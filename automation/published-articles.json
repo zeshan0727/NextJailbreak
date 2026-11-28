@@ -2,6 +2,40 @@
   "entries": [
     {
       "action": "update",
+      "candidate_fingerprint": "development.erosion-f6450a1-beta-ready-file-browser-cleanup-2026-11-29",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "compat": "The current README lists iOS/iPadOS 27.0–27.2.1 and 27.3 beta 1 build 24C5037i; iOS 26 support is limited and excludes MobileGestalt writes. worse_query is patched in 27.3 beta 2 build 24C5049d. This source cleanup does not expand firmware or device support and Erosion is not a jailbreak.",
+      "description": "The latest Erosion source consolidates cached file-browser refresh and sorting, removes dead loading code and is described as beta-ready. It is not a released 0.3.2 IPA; firmware support is unchanged.",
+      "developer": "jailbreakdotparty / lunginspector",
+      "entry_type": "development-update",
+      "href": "erosion-0-3-ios-27-sandbox-escape-toolbox/",
+      "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
+      "latest_checked_commit": "f6450a147cb42e7f4d13f187fd13496b493f5c30",
+      "media_alt": "Official Erosion app icon showing a black-handled white shovel on a brown rounded-square background",
+      "media_credit": "jailbreakdotparty/Erosion — official application icon from the version 0.3.1 tagged source",
+      "media_retrieval_status": "Reused the previously retrieved and inspected official PreviewIcon.png from the 0.3.1 tag. The article, homepage and tutorial listings embed the committed image; social metadata now references it directly.",
+      "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
+      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/0.3.1/PreviewIcon.png",
+      "modified_at": "2026-11-29T00:00:00+03:00",
+      "name": "Erosion",
+      "published_at": "2026-11-09T21:00:36Z",
+      "quality_target": 9,
+      "release": "Official commit f6450a1 (2026-11-26T22:41:16Z) changes 145 lines and is described by the maintainer as working well enough for a beta. Version 0.3.1 remains the latest official GitHub release and IPA.",
+      "route": "/erosion-0-3-ios-27-sandbox-escape-toolbox/",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "erosion-0-3-ios-27-sandbox-escape-toolbox",
+      "source_name": "Official Erosion commit, exact GitHub comparison, current README and 0.3.1 release",
+      "source_page_url": "https://github.com/jailbreakdotparty/Erosion/commit/f6450a147cb42e7f4d13f187fd13496b493f5c30",
+      "source_secondary_url": "https://github.com/jailbreakdotparty/Erosion/compare/642c5d7f46a7273f9280fc83d2c449b60bc9adfd...f6450a147cb42e7f4d13f187fd13496b493f5c30",
+      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/0.3.1",
+      "title": "Erosion Source Marked Beta-Ready After File Browser Cleanup",
+      "version": "0.3.1 official release / f6450a1 unreleased beta source / iOS 27.3 beta 2 patch boundary unchanged"
+    },
+    {
+      "action": "update",
       "candidate_fingerprint": "individual-update.tethera-1.3.0-ad-block-recent-sites-travel-esim-2026-11-28",
       "category": {
         "id": "individual-tweak-update",
@@ -12356,5 +12390,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-28T15:00:00+00:00"
+  "updated_at": "2026-11-28T21:00:00+00:00"
 }

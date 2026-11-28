@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Erosion Source Marked Beta-Ready After File Browser Cleanup</title>
+      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
+      <pubDate>Sat, 28 Nov 2026 21:00:00 GMT</pubDate>
+      <description>The latest source consolidates cached file-browser refresh and sorting, removes dead loading code and is described as beta-ready. It is not a released 0.3.2 IPA; firmware support is unchanged.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>Tethera 1.3.0 Adds Hotspot-Wide Ad Blocking and Recent Sites</title>
       <link>https://nextjailbreak.com/tethera-1-2-0-hotspot-widget-monthly-allowance-update/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/tethera-1-2-0-hotspot-widget-monthly-allowance-update/</guid>
@@ -68,14 +76,6 @@
       <pubDate>Fri, 27 Nov 2026 03:00:00 GMT</pubDate>
       <description>Reset Nugget MobileGestalt tweaks safely before moving to Erosion, with the correct iOS 17–27 order, backup steps, unsupported cases and recovery checks.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Erosion Source Adds File Browser Caching; 0.3.1 Is Still Latest</title>
-      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
-      <pubDate>Thu, 26 Nov 2026 21:00:00 GMT</pubDate>
-      <description>Three November 26 source commits add automatic container-hash retries and file-browser caching. The official IPA remains 0.3.1, and firmware support has not expanded.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>NowLyrics 1.3.1 Adds Word-by-Word Control Center Lyrics</title>
