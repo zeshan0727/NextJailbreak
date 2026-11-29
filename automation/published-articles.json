@@ -1,6 +1,39 @@
 {
   "entries": [
     {
+      "action": "create",
+      "candidate_fingerprint": "comparison.dynamicseth-1.0.2-visibleisland-2.0-2026-11-29",
+      "category": {"id": "tweak-roundup-comparison", "label": "Tweak Roundup & Comparison"},
+      "compat": "DynamicSeth: Havoc metadata iOS 15.0–26.0.1 on a compatible rootless jailbreak; explicit product-page testing covers iPhones 7–13 on iOS 15–18 and RootHide is not officially claimed. VisibleIsland: project README limits full support to iOS 16.0–16.6.1 rootless or RootHide Bootstrap + Serotonin, with six fully supported device presets and six estimated-offset devices. Package ranges do not establish jailbreak availability.",
+      "description": "Compare DynamicSeth 1.0.2 and VisibleIsland 2.0 by current firmware claims, tested devices, RootHide support, appearance controls, known layout risks and recovery.",
+      "developer": "Whoops / ethxnn88",
+      "entry_type": "tweak-comparison",
+      "href": "dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/",
+      "image": "assets/articles/source-media/dynamicseth-1-0-2-official-banner.png",
+      "media_alt": "Official DynamicSeth banner showing a Dynamic Island-style Now Playing panel on a purple background",
+      "media_credit": "Whoops/Havoc and ethxnn88/VisibleIsland — official package and project media",
+      "media_retrieval_status": "Reused the verified official DynamicSeth 1.0.2 Havoc banner and retrieved the exact official VisibleIsland Images/sc1.png Git blob, visually inspected it at 1400×2700 and embedded both committed assets.",
+      "media_sha256": "b552a694997da7b2a6ad05ff1d59658fb29dfc84ff506827041f64ee70068518",
+      "media_source_url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
+      "modified_at": "2026-11-29T12:08:01+03:00",
+      "name": "DynamicSeth vs VisibleIsland",
+      "package": "comparison.dynamicseth-visibleisland",
+      "published_at": "2026-11-29T12:08:01+03:00",
+      "quality_target": 9,
+      "release": "DynamicSeth 1.0.2 (2026-11-15T09:26:00Z) vs VisibleIsland 2.0 (2024-02-24T04:40:00Z)",
+      "route": "/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison",
+      "source_name": "Official DynamicSeth Havoc page and version history; official VisibleIsland repository, 2.0 release and package control",
+      "source_page_url": "https://havoc.app/package/dynamicseth",
+      "source_secondary_url": "https://github.com/ethxnn88/VisibleIsland",
+      "source_url": "https://github.com/ethxnn88/VisibleIsland/releases/tag/2.0",
+      "source_visual_origin": "Official Havoc banner and official GitHub repository screenshot",
+      "source_visual_url": "https://github.com/ethxnn88/VisibleIsland/blob/main/Images/sc1.png",
+      "title": "DynamicSeth 1.0.2 vs VisibleIsland 2.0: Which Dynamic Island Tweak Fits?",
+      "version": "DynamicSeth 1.0.2 / VisibleIsland 2.0"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "evergreen-guide.rootless-rootful-roothide-package-identification-2026-11-29",
       "category": {
@@ -8605,6 +8638,16 @@
   ],
   "events": [
     {
+      "action": "create",
+      "candidate_fingerprint": "comparison.dynamicseth-1.0.2-visibleisland-2.0-2026-11-29",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/",
+      "package": "comparison.dynamicseth-visibleisland",
+      "published_at": "2026-11-29T12:08:01+03:00",
+      "run_id": "scheduled-2026-11-29T09:00:00Z",
+      "version": "DynamicSeth 1.0.2 / VisibleIsland 2.0"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "evergreen-guide.rootless-rootful-roothide-package-identification-2026-11-29",
       "channel": "scheduled-evergreen-jailbreak-guide",
@@ -12437,5 +12480,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-29T03:00:00+00:00"
+  "updated_at": "2026-11-29T12:08:01+03:00"
 }

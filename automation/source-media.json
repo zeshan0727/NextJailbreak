@@ -1,6 +1,30 @@
 {
   "schema_version": 1,
   "packages": {
+    "comparison.dynamicseth-visibleisland": {
+      "credit_label": "Whoops/Havoc and ethxnn88/VisibleIsland — official package and project media",
+      "source_page_url": "https://github.com/ethxnn88/VisibleIsland",
+      "official_source": true,
+      "hero": {
+        "url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
+        "alt": "Official DynamicSeth banner showing a Dynamic Island-style Now Playing panel on a purple background",
+        "local_path": "assets/articles/source-media/dynamicseth-1-0-2-official-banner.png",
+        "sha256": "b552a694997da7b2a6ad05ff1d59658fb29dfc84ff506827041f64ee70068518",
+        "context": "Reused the current official DynamicSeth banner previously retrieved from the live Havoc 1.0.2 page."
+      },
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/ethxnn88/VisibleIsland/main/Images/sc1.png",
+          "alt": "Official VisibleIsland screenshot showing an expanded Now Playing Dynamic Island below an iPhone notch",
+          "local_path": "assets/articles/source-media/visibleisland-2-0-official-expanded-now-playing.jpg",
+          "git_blob_sha": "a7e9e08a3de57f72d89ab5b656a40a976fd58d78",
+          "sha256": "467a7c40c7c8ae2fa214b00cbb4acc31e72789bc11df347505ec1338b11e8a24",
+          "source_sha256": "b02c69c04b69d50598c0ae3c120f8ea20c49aba20f28f4a044cbe6ab16888d92",
+          "optimization": "Uncropped 1400×2700 JPEG derivative of the official PNG, quality 88"
+        }
+      ],
+      "retrieval_note": "The VisibleIsland PNG was retrieved from the exact official repository blob and visually inspected at 1400×2700. The committed JPEG is an uncropped quality-88 derivative with no generative or composited additions. The DynamicSeth banner is the exact official Havoc asset already registered for version 1.0.2."
+    },
     "com.c3x14n.nowlyrics": {
       "credit_label": "tuonghoa2k7/Havoc — official NowLyrics banner and Dynamic Island settings screenshot",
       "source_page_url": "https://havoc.app/package/nowlyrics",
@@ -2044,5 +2068,5 @@
       }
     }
   },
-  "updated_at": "2026-11-26T12:00:00+03:00"
+  "updated_at": "2026-11-29T12:08:01+03:00"
 }
