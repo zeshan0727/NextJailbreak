@@ -1,6 +1,42 @@
 {
   "entries": [
     {
+      "action": "update",
+      "candidate_fingerprint": "individual-update.autopower-1.3.2-icon-settings-compatibility-2026-11-29",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "compat": "Havoc lists rootless iOS 17.2.1–26.0.1. The release package depends on MobileSubstrate >= 0.9.5000, PreferenceLoader >= 2.2.3, firmware >= 17.0 and firmware < 27.0. This package range does not establish jailbreak availability or testing for every device; RootHide and rootful support are not officially claimed.",
+      "description": "AutoPower 1.3.2 adds an icon and improves settings readability. Compare its lock and delayed screen-off modes, exact rootless range, dependencies and recovery steps.",
+      "developer": "a6aj / ChengCY-2254",
+      "entry_type": "individual-tweak-update",
+      "href": "autopower-1-3-0-update/",
+      "image": "assets/articles/source-media/autopower-1-3-2-official-settings.jpg",
+      "media_alt": "Official AutoPower settings showing lock and screen-off Low Power Mode triggers",
+      "media_credit": "a6aj/Havoc — official AutoPower settings screenshot",
+      "media_retrieval_status": "Retrieved the live Havoc page HTML, parsed __NEXT_DATA__ pageProps content.screenshots and icon URLs, downloaded both exact assets, visually inspected the 603×1304 settings screenshot and embedded the committed files.",
+      "media_sha256": "fb68255e9aa9cb0c7344e24349c4b7ea202f8161989f274be5276fd41476101d",
+      "media_source_url": "https://media.havoc.app/6aa36918f0bde2bd368e602d",
+      "modified_at": "2026-11-29T18:00:05+03:00",
+      "name": "AutoPower",
+      "package": "run.cheng.autopower",
+      "previous_version": "1.3.0",
+      "published_at": "2026-09-15T07:13:37+00:00",
+      "quality_target": 9,
+      "release": "AutoPower 1.3.2; official Havoc publishedAt 2026-11-28T10:22:25.667Z; adds an icon and adjusts settings-interface readability.",
+      "route": "/autopower-1-3-0-update/",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "autopower-1-3-0-update",
+      "source_name": "Official Havoc package page, embedded package metadata and changelog; official developer repository and release control",
+      "source_page_url": "https://havoc.app/package/autopower",
+      "source_url": "https://github.com/ChengCY-2254/autopower",
+      "source_visual_origin": "Havoc __NEXT_DATA__ pageProps.content.screenshots[0]",
+      "source_visual_url": "https://media.havoc.app/6aa36918f0bde2bd368e602d",
+      "title": "AutoPower 1.3.2: Lock vs Screen-Off Mode, Compatibility and Fixes",
+      "version": "1.3.2"
+    },
+    {
       "category": {
         "id": "system-utilities",
         "label": "System & Utilities"
@@ -8665,6 +8701,14 @@
     }
   ],
   "events": [
+    {
+      "action": "update",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "autopower-1-3-0-update/",
+      "package": "run.cheng.autopower",
+      "published_at": "2026-11-29T18:00:05+03:00",
+      "run_id": "scheduled-2026-11-29T18:00:05+03:00-autopower-1.3.2"
+    },
     {
       "action": "create",
       "candidate_fingerprint": "comparison.dynamicseth-1.0.2-visibleisland-2.0-2026-11-29",

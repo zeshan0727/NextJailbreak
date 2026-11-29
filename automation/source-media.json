@@ -1,6 +1,24 @@
 {
   "schema_version": 1,
   "packages": {
+    "run.cheng.autopower": {
+      "credit_label": "a6aj/Havoc — official AutoPower package media",
+      "source_page_url": "https://havoc.app/package/autopower",
+      "official_source": true,
+      "hero": {
+        "url": "https://media.havoc.app/6aa36918f0bde2bd368e602d",
+        "alt": "Official AutoPower settings showing lock and screen-off Low Power Mode triggers",
+        "local_path": "assets/articles/source-media/autopower-1-3-2-official-settings.jpg",
+        "sha256": "fb68255e9aa9cb0c7344e24349c4b7ea202f8161989f274be5276fd41476101d"
+      },
+      "icon": {
+        "url": "https://media.havoc.app/6b0a321793aae1acc804bd22",
+        "alt": "Official AutoPower green lightning-bolt app icon",
+        "local_path": "assets/articles/source-media/autopower-1-3-2-official-icon.png",
+        "sha256": "9f71220a8900cbe294f6e106ae2e01bd816dbd2df62338dacb9af185a4c7a62a"
+      },
+      "retrieval_note": "Both assets were retrieved from the live Havoc 1.3.2 page's embedded __NEXT_DATA__ media URLs. The 603×1304 settings screenshot was visually inspected before publication."
+    },
     "comparison.dynamicseth-visibleisland": {
       "credit_label": "Whoops/Havoc and ethxnn88/VisibleIsland — official package and project media",
       "source_page_url": "https://github.com/ethxnn88/VisibleIsland",
