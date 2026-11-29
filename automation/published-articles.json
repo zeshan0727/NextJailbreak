@@ -1,9 +1,37 @@
 {
   "entries": [
     {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "Watusi for WhatsApp 1.0.2 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "watusi-for-whatsapp-1-0-2-update/",
+      "image": "assets/articles/source-media/watusi-for-whatsapp-1-0-2-update-68939f1c75.png",
+      "media_credit": "Source visual from github.com",
+      "media_source_url": "https://github.com/opa334/TrollStore",
+      "modified_at": "2026-11-29T14:41:14+00:00",
+      "name": "Watusi for WhatsApp",
+      "package": "com.fouadraheb.watusi",
+      "published_at": "2026-11-29T14:41:14+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "apt.fouadraheb.com",
+      "source_page_url": "https://apt.fouadraheb.com/Packages",
+      "source_url": "https://apt.fouadraheb.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://opengraph.githubassets.com/05947a10e653b70d13e9c46cdc6acfbaa15a3b0bfceafd43573bb5a0e238aed5/opa334/TrollStore",
+      "title": "Watusi 1.0.2 for WhatsApp adds tracking tools, backup controls and 26.45/26.46 compatibility updates",
+      "version": "1.0.2"
+    },
+    {
       "action": "create",
       "candidate_fingerprint": "comparison.dynamicseth-1.0.2-visibleisland-2.0-2026-11-29",
-      "category": {"id": "tweak-roundup-comparison", "label": "Tweak Roundup & Comparison"},
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
       "compat": "DynamicSeth: Havoc metadata iOS 15.0–26.0.1 on a compatible rootless jailbreak; explicit product-page testing covers iPhones 7–13 on iOS 15–18 and RootHide is not officially claimed. VisibleIsland: project README limits full support to iOS 16.0–16.6.1 rootless or RootHide Bootstrap + Serotonin, with six fully supported device presets and six estimated-offset devices. Package ranges do not establish jailbreak availability.",
       "description": "Compare DynamicSeth 1.0.2 and VisibleIsland 2.0 by current firmware claims, tested devices, RootHide support, appearance controls, known layout risks and recovery.",
       "developer": "Whoops / ethxnn88",
@@ -12477,8 +12505,17 @@
       "published_at": "2026-11-28T14:40:53+00:00",
       "run_id": "46155754621",
       "version": "7.2"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "watusi-for-whatsapp-1-0-2-update/",
+      "package": "com.fouadraheb.watusi",
+      "published_at": "2026-11-29T14:41:14+00:00",
+      "run_id": "46274061613",
+      "version": "1.0.2"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-29T12:08:01+03:00"
+  "updated_at": "2026-11-29T14:41:14+00:00"
 }

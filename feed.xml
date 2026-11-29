@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Watusi 1.0.2 for WhatsApp adds tracking tools, backup controls and 26.45/26.46 compatibility updates</title>
+      <link>https://nextjailbreak.com/watusi-for-whatsapp-1-0-2-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/watusi-for-whatsapp-1-0-2-update/</guid>
+      <pubDate>Sun, 29 Nov 2026 14:41:14 GMT</pubDate>
+      <description>Watusi for WhatsApp 1.0.2 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
+    </item>
+    <item>
       <title>DynamicSeth 1.0.2 vs VisibleIsland 2.0: Which Dynamic Island Tweak Fits?</title>
       <link>https://nextjailbreak.com/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/</guid>
@@ -18,7 +26,7 @@
       <link>https://nextjailbreak.com/tutorial-rootless-basics/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/tutorial-rootless-basics/</guid>
       <pubDate>Sun, 29 Nov 2026 03:00:00 GMT</pubDate>
-      <description>Match package architecture, path model and jailbreak environment before installing. Updated for Bootstrap 2.2.2, Dopamine RootHide 3.0.13-30 and Dopamine 3.0.13.</description>
+      <description>Identify rootful, rootless and RootHide packages using architecture, package scheme, path model and current project guidance before installing a tweak.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
     <item>
@@ -26,7 +34,7 @@
       <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
       <pubDate>Sat, 28 Nov 2026 21:00:00 GMT</pubDate>
-      <description>The latest source consolidates cached file-browser refresh and sorting, removes dead loading code and is described as beta-ready. It is not a released 0.3.2 IPA; firmware support is unchanged.</description>
+      <description>The latest Erosion source consolidates cached file-browser refresh and sorting, removes dead loading code and is described as beta-ready. It is not a released 0.3.2 IPA; firmware support is unchanged.</description>
       <category>Current Jailbreak Development</category>
     </item>
     <item>
@@ -92,6 +100,14 @@
       <pubDate>Fri, 27 Nov 2026 03:00:00 GMT</pubDate>
       <description>Reset Nugget MobileGestalt tweaks safely before moving to Erosion, with the correct iOS 17–27 order, backup steps, unsupported cases and recovery checks.</description>
       <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
+      <title>Erosion Source Adds File Browser Caching; 0.3.1 Is Still Latest</title>
+      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
+      <pubDate>Thu, 26 Nov 2026 21:00:00 GMT</pubDate>
+      <description>Three November 26 source commits add automatic container-hash retries and file-browser caching. The official IPA remains 0.3.1, and firmware support has not expanded.</description>
+      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>NowLyrics 1.3.1 Adds Word-by-Word Control Center Lyrics</title>
@@ -222,44 +238,12 @@
       <category>Current Jailbreak Development</category>
     </item>
     <item>
-      <title>RootHide Patcher 2.1.4 vs Derootifier 1.3: Which Package Converter Do You Need?</title>
-      <link>https://nextjailbreak.com/roothide-patcher-vs-derootifier-package-converter-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/roothide-patcher-vs-derootifier-package-converter-comparison/</guid>
-      <pubDate>Sat, 21 Nov 2026 09:03:16 GMT</pubDate>
-      <description>Compare RootHide Patcher 2.1.4 and Derootifier 1.3 by conversion direction, package architecture, jailbreak environment, dependencies, limits and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>Tethered vs Semi-Tethered vs Semi-Untethered Jailbreaks: What Happens After Reboot</title>
-      <link>https://nextjailbreak.com/tethered-vs-semi-tethered-vs-semi-untethered-jailbreak-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/tethered-vs-semi-tethered-vs-semi-untethered-jailbreak-guide/</guid>
-      <pubDate>Sat, 21 Nov 2026 03:00:51 GMT</pubDate>
-      <description>Understand tethered, semi-tethered, semi-untethered and untethered jailbreaks, with current Dopamine, palera1n and Liter8 examples and recovery steps.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>LockScreenRestore 1.9.6 Blocks iOS 17 Installs and Fixes Landscape Wallpaper</title>
-      <link>https://nextjailbreak.com/lockscreenrestore-1-8-2-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/lockscreenrestore-1-8-2-update/</guid>
-      <pubDate>Fri, 20 Nov 2026 15:00:00 GMT</pubDate>
-      <description>LockScreenRestore 1.9.6 fixes landscape wallpaper coverage and blocks unsupported iOS 17 installs. Check exact iOS 16 devices, limits and safe update steps.</description>
+      <title>Tethera 1.2.0 Adds Hotspot Widgets, Monthly Caps and Wi-Fi Automation</title>
+      <link>https://nextjailbreak.com/tethera-1-2-0-hotspot-widget-monthly-allowance-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/tethera-1-2-0-hotspot-widget-monthly-allowance-update/</guid>
+      <pubDate>Sat, 21 Nov 2026 15:02:51 GMT</pubDate>
+      <description>Tethera 1.2.0 adds Home and Lock Screen hotspot widgets, monthly data caps, Wi-Fi departure automation and IPv6 controls. Check iOS and jailbreak limits.</description>
       <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>Bezelify Lite 1.2.3 vs Pro 1.2.3: Is the $4.99 Upgrade Worth It?</title>
-      <link>https://nextjailbreak.com/bezelify-lite-vs-pro-screenshot-tweak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/bezelify-lite-vs-pro-screenshot-tweak-comparison/</guid>
-      <pubDate>Fri, 20 Nov 2026 09:00:32 GMT</pubDate>
-      <description>Compare Bezelify Lite and Pro 1.2.3 by price, screenshot frames, editor, video and GIF tools, iOS support, privacy, upgrade path and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Install OpenSSH and Transfer Files with SFTP on Dopamine</title>
-      <link>https://nextjailbreak.com/install-openssh-dopamine-rootless-jailbreak-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/install-openssh-dopamine-rootless-jailbreak-guide/</guid>
-      <pubDate>Fri, 20 Nov 2026 03:00:00 GMT</pubDate>
-      <description>Install Procursus OpenSSH on Dopamine 3.0.13, transfer files safely with SFTP or SCP, understand rootless paths, add SSH keys and fix connection or permission errors.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
   </channel>
 </rss>

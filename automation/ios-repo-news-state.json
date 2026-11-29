@@ -162,18 +162,18 @@
       "version": "1.5"
     },
     "https://www.ios-repo-updates.com/repository/fouad-s/package/com.fouadraheb.regram/": {
-      "checked_at": "2026-11-28T14:40:53+00:00",
+      "checked_at": "2026-11-29T14:41:14.130383+00:00",
       "package": "com.fouadraheb.regram",
-      "status": "published",
+      "status": "duplicate",
       "target_path": "regram-for-instagram-7-2-update/",
       "version": "7.2"
     },
     "https://www.ios-repo-updates.com/repository/fouad-s/package/com.fouadraheb.watusi/": {
-      "checked_at": "2026-11-21T22:54:27.819497+00:00",
+      "checked_at": "2026-11-29T14:41:14+00:00",
       "package": "com.fouadraheb.watusi",
-      "status": "duplicate",
-      "target_path": "watusi-for-whatsapp-1-0-1-update/",
-      "version": "1.0.1"
+      "status": "published",
+      "target_path": "watusi-for-whatsapp-1-0-2-update/",
+      "version": "1.0.2"
     },
     "https://www.ios-repo-updates.com/repository/fouad-s/package/com.fouadraheb.watusi3/": {
       "checked_at": "2026-11-21T22:54:27.819497+00:00",
@@ -218,7 +218,7 @@
       "version": "3.0"
     },
     "https://www.ios-repo-updates.com/repository/havoc/package/com.cercube.ios/": {
-      "checked_at": "2026-11-28T14:40:53.326895+00:00",
+      "checked_at": "2026-11-29T14:41:14.130383+00:00",
       "package": "com.cercube.ios",
       "status": "duplicate",
       "target_path": "cercube-for-youtube-6-1-3-update/",
@@ -371,7 +371,7 @@
       "version": "3.8.38"
     },
     "https://www.ios-repo-updates.com/repository/poomsmart/package/com.ps.ytlegacy/": {
-      "checked_at": "2026-11-28T14:40:53.326895+00:00",
+      "checked_at": "2026-11-29T14:41:14.130383+00:00",
       "package": "com.ps.ytlegacy",
       "reason": "resolved source does not independently identify the discovered package",
       "status": "failed"
@@ -3464,6 +3464,55 @@
       "package": "com.fouadraheb.regram",
       "target_path": "regram-for-instagram-7-2-update/",
       "version": "7.2"
+    },
+    {
+      "action": "published",
+      "api": {
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0f6b484d8537a9ee016b0c39b3d25887d18cda506ce9527738",
+          "usage": {
+            "input_tokens": 31155,
+            "input_tokens_details": {
+              "cache_write_tokens": 31152,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 31152
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 377,
+            "output_tokens_details": {
+              "reasoning_tokens": 264
+            },
+            "total_tokens": 31532
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_09b05b52747e6de6016b0c399ea07487d1bdf33eceacfbcded",
+          "usage": {
+            "input_tokens": 28898,
+            "input_tokens_details": {
+              "cache_write_tokens": 28895,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 28895
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2539,
+            "output_tokens_details": {
+              "reasoning_tokens": 78
+            },
+            "total_tokens": 31437
+          }
+        }
+      },
+      "at": "2026-11-29T14:41:14+00:00",
+      "package": "com.fouadraheb.watusi",
+      "target_path": "watusi-for-whatsapp-1-0-2-update/",
+      "version": "1.0.2"
     }
   ],
   "schema_version": 1
