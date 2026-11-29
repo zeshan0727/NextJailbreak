@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Rootless vs Rootful vs RootHide Jailbreaks: How to Identify Your Setup</title>
+      <link>https://nextjailbreak.com/tutorial-rootless-basics/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/tutorial-rootless-basics/</guid>
+      <pubDate>Sun, 29 Nov 2026 03:00:00 GMT</pubDate>
+      <description>Match package architecture, path model and jailbreak environment before installing. Updated for Bootstrap 2.2.2, Dopamine RootHide 3.0.13-30 and Dopamine 3.0.13.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>Erosion Source Marked Beta-Ready After File Browser Cleanup</title>
       <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>

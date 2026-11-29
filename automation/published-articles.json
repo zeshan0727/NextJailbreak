@@ -2,6 +2,42 @@
   "entries": [
     {
       "action": "update",
+      "candidate_fingerprint": "evergreen-guide.rootless-rootful-roothide-package-identification-2026-11-29",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "compat": "RootHide Bootstrap 2.2.2 documents iOS 15.0–17.0 on A8–A17 Pro and M1/M2. Dopamine RootHide 3.0.13-30 documents arm64e iOS 15.0–17.3.1, A12/A13 iOS 15.0–18.7.1 plus 26.0–26.0.1, and arm64 iOS 15.0–18.7.1. Package architecture does not establish jailbreak availability or tweak compatibility.",
+      "description": "Identify rootful, rootless and RootHide packages using architecture, package scheme, path model and current project guidance before installing a tweak.",
+      "developer": "Theos / RootHide / opa334",
+      "entry_type": "evergreen-jailbreak-guide",
+      "href": "tutorial-rootless-basics/",
+      "image": "assets/articles/source-media/roothide-bootstrap-official-icon.png",
+      "media_alt": "Official RootHide Bootstrap app icon with a white spiral on a dark background",
+      "media_credit": "RootHide — official Bootstrap application icon from the project source",
+      "media_retrieval_status": "Reused the previously retrieved and inspected official 1024×1024 Bootstrap icon. The updated article, homepage and tutorial listings embed the committed PNG, and social metadata now references it directly.",
+      "media_sha256": "64e76d863e8909ee7f028de58c3a079cf4099c4a449ba5b2051ff97cc7d62ab0",
+      "media_source_url": "https://github.com/roothide/Bootstrap/blob/main/Bootstrap/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "modified_at": "2026-11-29T06:00:00+03:00",
+      "name": "Rootless vs Rootful vs RootHide",
+      "package": "guide.jailbreak-environment-identification",
+      "published_at": "2026-07-30T00:00:00Z",
+      "quality_target": 9,
+      "release": "RootHide Bootstrap 2.2.2 (2026-10-25), Dopamine RootHide 3.0.13-30 (2026-11-06), Dopamine 3.0.13 (2026-11-03)",
+      "route": "/tutorial-rootless-basics/",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "tutorial-rootless-basics",
+      "source_name": "Official Theos package documentation, RootHide developer documentation, Bootstrap 2.2.2 and Dopamine RootHide 3.0.13-30 releases",
+      "source_page_url": "https://theos.dev/docs/rootless",
+      "source_secondary_url": "https://github.com/roothide/Developer/blob/main/roothide.md",
+      "source_url": "https://github.com/roothide/Dopamine-roothide/releases/tag/3.0.13-30",
+      "source_visual_origin": "official-project-app-icon",
+      "source_visual_url": "https://github.com/roothide/Bootstrap/blob/main/Bootstrap/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "title": "Rootless vs Rootful vs RootHide Jailbreaks: How to Identify Your Setup",
+      "version": "Guide revision 2026-11-29 / Bootstrap 2.2.2 / Dopamine RootHide 3.0.13-30 / Dopamine 3.0.13"
+    },
+    {
+      "action": "update",
       "candidate_fingerprint": "development.erosion-f6450a1-beta-ready-file-browser-cleanup-2026-11-29",
       "category": {
         "id": "current-jailbreak-development",
@@ -8569,6 +8605,17 @@
   ],
   "events": [
     {
+      "action": "update",
+      "candidate_fingerprint": "evergreen-guide.rootless-rootful-roothide-package-identification-2026-11-29",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "tutorial-rootless-basics/",
+      "package": "guide.jailbreak-environment-identification",
+      "previous_version": "Guide revision 2026-10-05",
+      "published_at": "2026-11-29T06:00:00+03:00",
+      "run_id": "scheduled-2026-11-29T03:00:00Z",
+      "version": "Guide revision 2026-11-29 / Bootstrap 2.2.2 / Dopamine RootHide 3.0.13-30 / Dopamine 3.0.13"
+    },
+    {
       "action": "create",
       "candidate_fingerprint": "evergreen-guide.diagnose-jailbreak-battery-drain-dopamine-3.0.13-2026-11-28",
       "channel": "scheduled-evergreen-jailbreak-guide",
@@ -12390,5 +12437,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-28T21:00:00+00:00"
+  "updated_at": "2026-11-29T03:00:00+00:00"
 }
