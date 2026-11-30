@@ -17,6 +17,10 @@ public partial class MainWindow : Window
     private readonly Dictionary<string,DateTime> aiRetry=new();
     private readonly CancellationTokenSource automationStop=new();
     private bool autoSaveRunning;
+    private System.Windows.Forms.NotifyIcon? tray;
+    private readonly HashSet<string> receivedSeen=new();
+    private bool receiptBaseline;
+    private FileRow[] previousRows=Array.Empty<FileRow>();
     private DateTime nextAutoSave=DateTime.MinValue;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string? editing;
@@ -35,6 +39,8 @@ public partial class MainWindow : Window
             UpdateReceivePath();
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
             RefreshItems(); LoadAddresses(); await server.StartBluetooth();
+            tray=new System.Windows.Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Information,Text="Next Phone Link",Visible=true};
+            tray.DoubleClick+=(_,_)=>Dispatcher.BeginInvoke(new Action(()=>{WindowState=WindowState.Normal;Activate();}));
             ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
             timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); TryAutoSave(); TryFolderSync(); TryAutoAI(); }; RefreshFiles(); TryAutoSave(); timer.Start();
         } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
@@ -43,6 +49,8 @@ public partial class MainWindow : Window
         if (!ready || server == null) return;
         var contact = server.LastContact;
         Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "iPhone offline · waiting";
+        ConnectionDot.Fill=new System.Windows.Media.SolidColorBrush(Status.Text.StartsWith("Connected")?System.Windows.Media.Color.FromRgb(22,134,90):System.Windows.Media.Color.FromRgb(211,155,64));
+        AutomationStatus.Text=(ai?.Config.AutoReview==true?"Automatic AI review enabled":"Automatic AI review off")+"  ·  "+(string.IsNullOrEmpty(ai?.ApiKey)?"API not configured":"API key saved")+(folderSyncEnabled?"  ·  Live folder sync enabled":"");
         LastSync.Text = (contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T")) + " · " + server.BluetoothStatus + "\n" + server.WiFiStatus + " · " + server.UsbStatus;
     }
     private void LoadAddresses() { var old = Addresses.SelectedItem as string; var ips = LinkServer.Addresses(); Addresses.ItemsSource = ips; Addresses.SelectedItem = ips.Contains(old) ? old : ips.FirstOrDefault(); }
@@ -72,7 +80,24 @@ public partial class MainWindow : Window
     }
     private void RefreshFiles() {
         if(server==null)return;
-        try { var selected=(FileRows.SelectedItem as FileRow)?.Id; var rows=server.Files.Rows(); FileRows.ItemsSource=rows; FileRows.SelectedItem=rows.FirstOrDefault(r=>r.Id==selected); } catch(Exception ex){Footer.Text=ex.Message;}
+        try {
+            var all=server.Files.Rows();
+            var completed=all.Where(r=>r.Direction=="From iPhone"&&r.Available).ToArray();
+            foreach(var row in completed)if(receivedSeen.Add(row.Id)&&receiptBaseline){
+                tray?.ShowBalloonTip(4000,"File received from iPhone",row.Name,System.Windows.Forms.ToolTipIcon.Info);
+                Footer.Text="Received · "+row.Name;
+            }
+            receiptBaseline=true;
+            var rows=server.Files.LiveRows(receiveFolder?.Folder);
+            if(previousRows.SequenceEqual(rows))return;
+            previousRows=rows;var selected=(FileRows.SelectedItem as FileRow)?.Id;
+            FileRows.ItemsSource=rows;FileRows.SelectedItem=rows.FirstOrDefault(r=>r.Id==selected);FileCount.Text=$"{rows.Length} files";
+        }catch(Exception ex){Footer.Text=ex.Message;}
+    }
+    private void OpenSelectedFile(object sender,System.Windows.Input.MouseButtonEventArgs e){
+        if(FileRows.SelectedItem is not FileRow row||row.SavedPath==null||!File.Exists(row.SavedPath))return;
+        try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo{FileName=row.SavedPath,UseShellExecute=true});}
+        catch(Exception ex){Footer.Text=ex.Message;}
     }
     private async void SendFiles(object sender,RoutedEventArgs e) {
         if(server==null)return;var dialog=new Microsoft.Win32.OpenFileDialog{Multiselect=true,Title="Choose files to send to iPhone"};
@@ -136,6 +161,7 @@ public partial class MainWindow : Window
     private async void ReviewFile(object sender,RoutedEventArgs e){
         if(reviewing||autoAiRunning||server==null||ai==null||FileRows.SelectedItem is not FileRow row)return;
         try{
+            if(row.Id.StartsWith("local:")){Footer.Text="Enable live folder sync and allow the file to be queued first.";return;}
             var source=server.Files.ReviewSource(row.Id);
             if(string.IsNullOrEmpty(ai.ApiKey)){ConfigureAI(this);if(string.IsNullOrEmpty(ai.ApiKey))return;}
             if(MessageBox.Show(this,"Send the selected document or extracted text to the configured AI provider?\n"+ai.Config.Endpoint+"\nOnly proceed if authorized to share this file.","Confirm AI review",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
@@ -196,7 +222,7 @@ public partial class MainWindow : Window
         if(closing||server==null||receiveFolder?.Folder is not string path||autoSaveRunning||DateTime.UtcNow<nextAutoSave)return;
         autoSaveRunning=true;nextAutoSave=DateTime.UtcNow.AddSeconds(2);
         try{
-            var hub=server.Files;var result=await Task.Run(()=>hub.AutoSaveCompleted(path));
+            var hub=server.Files;var result=await Task.Run(()=>hub.AutoSaveCompleted(path,folderSyncEnabled));
             if(result.Error!=null){Footer.Text="Automatic save failed: "+result.Error;nextAutoSave=DateTime.UtcNow.AddSeconds(10);}
             else if(result.Saved>0)Footer.Text=$"{result.Saved} received file(s) saved automatically.";
             RefreshFiles();
@@ -220,5 +246,5 @@ public partial class MainWindow : Window
     private void DraftChanged(object sender, TextChangedEventArgs e) { if (Count != null && Draft != null) Count.Text = $"{Encoding.UTF8.GetByteCount(Draft.Text)} / 4096 bytes"; }
     private void SaveItem(object sender, RoutedEventArgs e) { if (store == null || server == null) return; try { store.Save(server.Device, editing, Draft.Text, false); ResetEditor(); Footer.Text = "Saved locally · automatically synchronized when connected."; } catch (Exception ex) { Footer.Text = ex.Message; } }
     private void DeleteItem(object sender, RoutedEventArgs e) { if (store == null || server == null || editing == null) return; try { store.Save(server.Device, editing, "", true); ResetEditor(); Footer.Text = "Deleted · change will synchronize automatically."; } catch (Exception ex) { Footer.Text = ex.Message; } }
-    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); timer.Stop(); try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
+    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
 }

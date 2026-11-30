@@ -6,7 +6,7 @@ public sealed record FileOffer(string Id,string Name,long Size,string Hash);
 public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null,int Limit=4096);
 public sealed record FileReply(string? Error=null,long Offset=0,FileOffer[]? Files=null,byte[]? Data=null);
 public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false,string? DisplayName=null,bool AiReviewed=false);
-public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available,string? SavedPath=null);
+public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available,string? SavedPath=null,long Size=0){public string SizeLabel=>Size>=1024*1024?$"{Size/1048576.0:0.0} MB":$"{Size/1024.0:0.#} KB";}
 public sealed record AutoSaveResult(int Saved,string? Error);
 public sealed class FileHub {
     public const long MaxSize=25*1024*1024;
@@ -69,16 +69,16 @@ public sealed class FileHub {
         }
     }
     public (string Id,string Path,string Name)[] PendingAi(){
-        lock(gate)return Entries().Where(e=>!e.AiReviewed&&File.Exists(Blob(e.Offer.Id))).OrderBy(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>(e.Offer.Id,Blob(e.Offer.Id),e.DisplayName??e.Offer.Name)).ToArray();
+        lock(gate)return Entries().Where(e=>!e.AiReviewed&&File.Exists(Blob(e.Offer.Id))&&(SavedPath(e.Offer.Id)==null||File.Exists(SavedPath(e.Offer.Id)))).OrderBy(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>(e.Offer.Id,Blob(e.Offer.Id),e.DisplayName??e.Offer.Name)).ToArray();
     }
     public void MarkAiReviewed(string id){lock(gate){var e=Entry(id);if(e!=null)Save(e with{AiReviewed=true});}}
     private readonly object saveGate=new();
     private string? saveError;
-    public AutoSaveResult AutoSaveCompleted(string? folder){
+    public AutoSaveResult AutoSaveCompleted(string? folder,bool includeOutgoing=false){
         lock(saveGate){
             if(string.IsNullOrWhiteSpace(folder)){lock(gate)saveError=null;return new(0,null);}
             FileEntry[] pending;
-            lock(gate)pending=Entries().Where(e=>!e.Outgoing&&File.Exists(Blob(e.Offer.Id))&&SavedPath(e.Offer.Id)==null).ToArray();
+            lock(gate)pending=Entries().Where(e=>(!e.Outgoing||includeOutgoing)&&File.Exists(Blob(e.Offer.Id))&&SavedPath(e.Offer.Id)==null).ToArray();
             int count=0;string? error=null;
             foreach(var entry in pending){
                 var id=entry.Offer.Id;
@@ -92,7 +92,21 @@ public sealed class FileHub {
             return new(count,error);
         }
     }
-    public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.DisplayName??e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?"Delivered":"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?"Saved automatically":saveError!=null?"Received · save failed":"Received · waiting to save"):$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id))).ToArray();}
+    public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.DisplayName??e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?(e.DisplayName!=null?"AI renamed · delivered":"Delivered"):"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?(e.DisplayName!=null?"Renamed · synced":"Saved automatically"):saveError!=null?"Received · save failed":"Received · waiting to save"):$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id),e.Offer.Size)).ToArray();}
+    public FileRow[] LiveRows(string? folder){
+        lock(gate){
+            var rows=Rows();
+            if(string.IsNullOrWhiteSpace(folder)||!Directory.Exists(folder))return rows.Where(r=>r.SavedPath==null||File.Exists(r.SavedPath)).ToArray();
+            var visible=rows.Where(r=>r.SavedPath==null || File.Exists(r.SavedPath)&&string.Equals(Path.GetDirectoryName(r.SavedPath),folder,StringComparison.OrdinalIgnoreCase)).ToList();
+            var paths=new HashSet<string>(visible.Where(r=>r.SavedPath!=null).Select(r=>r.SavedPath!),StringComparer.OrdinalIgnoreCase);
+            foreach(var path in Directory.EnumerateFiles(folder).Take(5000)){
+                var info=new FileInfo(path);
+                if(paths.Contains(path)||info.Name.StartsWith(".")||info.Name.StartsWith("~$")||info.Name.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase)||info.Name.EndsWith(".part",StringComparison.OrdinalIgnoreCase)||(info.Attributes&(FileAttributes.Hidden|FileAttributes.System|FileAttributes.ReparsePoint))!=0)continue;
+                visible.Add(new FileRow("local:"+path,info.Name,"Local folder",info.Length>MaxSize?"Exceeds 25 MB":"Local file",true,path,info.Length));
+            }
+            return visible.ToArray();
+        }
+    }
     public (string Path,string Name) ReviewSource(string id){
         lock(gate){var e=Entry(id);if(e==null||!File.Exists(Blob(id)))throw new InvalidDataException("Select a completed file.");return(Blob(id),e.DisplayName??e.Offer.Name);}
     }

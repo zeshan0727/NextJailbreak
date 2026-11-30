@@ -12,6 +12,7 @@ struct TransferRow: Identifiable {
     private let root: URL
     private let fm = FileManager.default
     let syncFolder:URL
+    private let documents:URL
     private var observed:[String:FolderStamp]=[:]
     private var processed:[String:FolderStamp]=[:]
     private struct FolderStamp:Equatable {var size:Int;var date:Date}
@@ -22,7 +23,8 @@ struct TransferRow: Identifiable {
     init(token: String) throws {
         let key = SHA256.hash(data:Data(token.utf8)).map{String(format:"%02x",$0)}.joined()
         root = fm.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("transfers").appendingPathComponent(key)
-        syncFolder = fm.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("Sync-"+String(key.prefix(8)),isDirectory:true)
+        documents = fm.urls(for:.documentDirectory,in:.userDomainMask)[0]
+        syncFolder = documents.appendingPathComponent("Sync-"+String(key.prefix(8)),isDirectory:true)
         try fm.createDirectory(at:syncFolder,withIntermediateDirectories:true)
         try fm.createDirectory(at:root,withIntermediateDirectories:true)
         for dir in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:nil) {
@@ -77,39 +79,55 @@ struct TransferRow: Identifiable {
         try save(next)
     }
     func scanFolder() throws {
-        for e in entries where e.folderName==nil {try exportToFolder(e)}
-        let urls=try fm.contentsOfDirectory(at:syncFolder,includingPropertiesForKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey],options:[.skipsHiddenFiles])
+        try fm.createDirectory(at:syncFolder,withIntermediateDirectories:true)
+        var issue:Error?
+        for e in entries where e.folderName==nil {
+            do{try exportToFolder(e)}catch{issue=error}
+        }
+        let keys:Set<URLResourceKey>=[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
+        var candidates:[URL]=[]
+        for folder in [documents,syncFolder] {
+            if let urls=try? fm.contentsOfDirectory(at:folder,includingPropertiesForKeys:Array(keys),options:[.skipsHiddenFiles]){candidates.append(contentsOf:urls)}
+        }
         var live=Set<String>();var added=0
-        for url in urls.prefix(5000) {
+        for url in candidates.prefix(5000) {
             let name=url.lastPathComponent
             if name.hasPrefix("~$") || name.lowercased().hasSuffix(".tmp") || name.lowercased().hasSuffix(".part"){continue}
-            guard let info=try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]),info.isRegularFile==true,info.isSymbolicLink != true,let size=info.fileSize,size>0,size<=25*1024*1024,let date=info.contentModificationDate else{continue}
-            live.insert(name);let stamp=FolderStamp(size:size,date:date)
-            guard observed[name]==stamp else{observed[name]=stamp;continue}
-            guard Date().timeIntervalSince(date)>2,added<4,processed[name] != stamp else{continue}
-            guard let bytes=try? Data(contentsOf:url),bytes.count==size else{continue}
-            let hash=digest(bytes)
-            if entries.contains(where:{$0.offer.hash==hash&&$0.offer.size==Int64(size)}){processed[name]=stamp;continue}
-            try add(url,fromSync:true);processed[name]=stamp;added+=1
+            guard let info=try? url.resourceValues(forKeys:keys),info.isRegularFile==true,info.isSymbolicLink != true,let size=info.fileSize,size>0,size<=25*1024*1024,let date=info.contentModificationDate else{continue}
+            let identity=url.path
+            live.insert(identity);let stamp=FolderStamp(size:size,date:date)
+            guard observed[identity]==stamp else{observed[identity]=stamp;continue}
+            guard Date().timeIntervalSince(date)>2,added<8,processed[identity] != stamp else{continue}
+            do {
+                let bytes=try Data(contentsOf:url)
+                guard bytes.count==size else{continue}
+                let hash=digest(bytes)
+                if entries.contains(where:{$0.offer.hash==hash&&$0.offer.size==Int64(size)}){processed[identity]=stamp;continue}
+                // Root-level documents are imported in place, not removed from Files.
+                try add(url,fromSync:url.deletingLastPathComponent().standardizedFileURL==syncFolder.standardizedFileURL)
+                processed[identity]=stamp;added+=1
+            } catch {issue=error;continue}
         }
         observed=observed.filter{live.contains($0.key)}
         processed=processed.filter{live.contains($0.key)}
+        if let issue{throw issue}
     }
     private func renameFolderCopy(_ e:LocalTransfer,to name:String)throws->String? {
         guard let old=e.folderName else{return nil}
         let source=syncFolder.appendingPathComponent(old)
         if old==name{return old}
-        guard fm.fileExists(atPath:source.path) else{return nil}
-        guard digest(try Data(contentsOf:source))==e.offer.hash else{return nil}
+        guard fm.fileExists(atPath:source.path) else{return old}
+        guard digest(try Data(contentsOf:source))==e.offer.hash else{return old}
         let target=freeName(name)
         try fm.moveItem(at:source,to:target)
         return target.lastPathComponent
     }
     var rows:[TransferRow] {
-        entries.reversed().map { e in
+        entries.reversed().compactMap { e in
+            if let name=e.folderName,e.confirmed,!fm.fileExists(atPath:syncFolder.appendingPathComponent(name).path){return nil}
             let available=fm.fileExists(atPath:payload(e).path)
             let progress=e.outgoing ? e.progress : available ? e.offer.size : length(part(e))
-            return TransferRow(id:e.id,name:e.renamedName ?? e.offer.name,direction:e.outgoing ? "To Windows" : "From Windows",size:e.offer.size,progress:progress,status:e.outgoing ? (e.confirmed ? "Delivered" : "Queued / sending") : (available ? "Received" : "Receiving"),url:available ? payload(e) : nil)
+            return TransferRow(id:e.id,name:e.renamedName ?? e.offer.name,direction:e.outgoing ? "To Windows" : "From Windows",size:e.offer.size,progress:progress,status:e.outgoing ? (e.confirmed ? "Delivered" : "Queued / sending") : (available ? "Received" : "Receiving"),url:available ? (e.folderName.map{syncFolder.appendingPathComponent($0)} ?? payload(e)) : nil)
         }
     }
     func applyRenames(_ offers:[FileOffer]) throws {
@@ -176,6 +194,8 @@ struct TransferRow: Identifiable {
                 guard digest(try Data(contentsOf:part(e)))==e.offer.hash else{try fm.removeItem(at:part(e));throw error("File checksum mismatch; retrying")}
                 try fm.createDirectory(at:payload(e).deletingLastPathComponent(),withIntermediateDirectories:true)
                 try fm.moveItem(at:part(e),to:payload(e))
+                ReceiveNotifications.shared.received(id:e.id,name:e.renamedName ?? e.offer.name)
+                try exportToFolder(e)
             }
         default:throw error("Unknown transfer operation")
         }

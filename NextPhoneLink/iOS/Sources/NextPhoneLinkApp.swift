@@ -44,7 +44,8 @@ struct LinkHome: View {
                     if store.pairing != nil { Button("Disconnect", role: .destructive) { store.disconnect() } }
                 } header: { Text("Device link") }
                 Section {
-                    if !store.syncFolderName.isEmpty {Label("On My iPhone / Next Phone Link / \(store.syncFolderName)",systemImage:"folder.badge.plus").font(.caption).foregroundStyle(.secondary)}
+                    if !store.syncFolderName.isEmpty {Label("Files → On My iPhone → Next Phone Link → \(store.syncFolderName)",systemImage:"folder.badge.plus").font(.caption).foregroundStyle(.secondary)
+                        Text("Files dropped directly in Next Phone Link are also imported. Reopen the app to sync.").font(.caption2).foregroundStyle(.secondary)}
                     Button {importing=true} label:{Label("Send files",systemImage:"paperclip")}
                         .disabled(store.pairing==nil)
                     Button {scanning=true} label:{Label("Scan document to Windows",systemImage:"doc.viewfinder")}

@@ -90,6 +90,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     }
     func setActive(_ value: Bool) {
         active = value; poll?.cancel(); poll = nil
+        if value {nextFolderScan = .distantPast;ReceiveNotifications.shared.prepare()}
         guard value else { bluetooth?.stop(); bluetooth = nil; usb?.stop();usb=nil; return }
         poll = Task { [weak self] in
             while !Task.isCancelled {
@@ -147,11 +148,12 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     }
     func requestSync() {
         guard active, let pairing, let session, storageError == nil else { return }
-        guard !inFlight else { syncAgain = true; return }
         if Date() >= nextFolderScan,let transfers {
             nextFolderScan=Date().addingTimeInterval(3)
-            do {try transfers.scanFolder();fileRows=transfers.rows}catch{fileMessage="Folder sync: "+error.localizedDescription}
+            do {try transfers.scanFolder()}catch{fileMessage="Folder sync: "+error.localizedDescription}
+            fileRows=transfers.rows
         }
+        guard !inFlight else { syncAgain = true; return }
         inFlight = true; let run = generation
         Task {
             defer {

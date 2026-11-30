@@ -87,4 +87,15 @@ try {
     var legacy=new AiReview(legacyPath);Check(legacy.ApiKey==""&&!legacy.Config.AutoReview&&legacy.Config.Model=="old-model");
     legacy.Configure(endpoint,"old-model",sampleKey,true);Check(new AiReview(legacyPath).ApiKey==sampleKey);
     Console.WriteLine("10 encrypted API credential persistence assertions passed");
+    var actual=Path.Combine(syncDir,named);
+    Check(hub.LiveRows(syncDir).Any(x=>x.Id==drop.Id));
+    File.Delete(actual);
+    Check(!hub.LiveRows(syncDir).Any(x=>x.Id==drop.Id));
+    Check(hub.Rows().Any(x=>x.Id==drop.Id));
+    Check(hub.AutoSaveCompleted(syncDir,true).Error==null);
+    Check(!File.Exists(actual));
+    var localPath=Path.Combine(syncDir,"fresh.txt");File.WriteAllText(localPath,"not yet queued");
+    Check(hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"&&x.Direction=="Local folder"));
+    File.Delete(localPath);Check(!hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"));
+    Console.WriteLine("7 live folder preview assertions passed");
 } finally { Directory.Delete(folder, true); }
