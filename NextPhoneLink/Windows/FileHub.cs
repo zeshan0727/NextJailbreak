@@ -3,13 +3,13 @@ using System.Security.Cryptography;
 using System.Text.Json;
 namespace NextPhoneLink;
 public sealed record FileOffer(string Id,string Name,long Size,string Hash);
-public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null);
+public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null,int Limit=4096);
 public sealed record FileReply(string? Error=null,long Offset=0,FileOffer[]? Files=null,byte[]? Data=null);
 public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false);
 public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available);
 public sealed class FileHub {
     public const long MaxSize=25*1024*1024;
-    public const int Chunk=4096;
+    public const int Chunk=24*1024;
     private readonly string root;
     private readonly object gate=new();
     public FileHub(string root){this.root=root;Directory.CreateDirectory(root);}
@@ -52,7 +52,7 @@ public sealed class FileHub {
                 return new(Offset:pos);
             case "get":
                 if(e==null||!e.Outgoing||!File.Exists(Blob(id))||r.Offset<0||r.Offset>e.Offer.Size)throw new InvalidDataException("File unavailable");
-                using(var f=File.OpenRead(Blob(id))){f.Position=r.Offset;var bytes=new byte[(int)Math.Min(Chunk,e.Offer.Size-r.Offset)];f.ReadExactly(bytes);return new(Offset:r.Offset+bytes.Length,Data:bytes);}
+                using(var f=File.OpenRead(Blob(id))){f.Position=r.Offset;var bytes=new byte[(int)Math.Min(Math.Clamp(r.Limit,1,Chunk),e.Offer.Size-r.Offset)];f.ReadExactly(bytes);return new(Offset:r.Offset+bytes.Length,Data:bytes);}
             case "ack":
                 if(e==null||!e.Outgoing)throw new InvalidDataException("File unavailable");
                 Save(e with {Confirmed=true});return new(Offset:e.Offer.Size);

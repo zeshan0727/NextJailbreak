@@ -150,12 +150,18 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                 lastSync = Date(); status = "Connected · \(transport)"; diagnostic = ""
                 if let transfers,active,generation==run {
                     do {
+                        let batchStarted=Date()
+                        for _ in 0..<12 {
+                        guard active,generation==run else{return}
                         let request=try transfers.nextRequest()
                         let (reply,_)=try await exchange(JSONEncoder().encode(request),pairing:pairing,session:session,run:run)
                         guard generation==run else{return}
                         try transfers.apply(JSONDecoder().decode(FileReply.self,from:reply),to:request)
                         fileRows=transfers.rows
                         if request.op != "list" {fileMessage=""}
+                        if !transfers.hasPending || Date().timeIntervalSince(batchStarted)>8 {break}
+                        }
+                        if transfers.hasPending && active {syncAgain=true}
                     } catch {if generation==run {fileMessage=error.localizedDescription;fileRows=transfers.rows}}
                 }
             } catch {

@@ -13,7 +13,8 @@ struct TransferRow: Identifiable {
     private let fm = FileManager.default
     private var entries: [LocalTransfer] = []
     private var preferUpload = true
-    private let chunk: Int64 = 4096
+    private let chunk: Int64 = 24*1024
+    var hasPending: Bool { entries.contains { !$0.confirmed } }
     init(token: String) throws {
         let key = SHA256.hash(data:Data(token.utf8)).map{String(format:"%02x",$0)}.joined()
         root = fm.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("transfers").appendingPathComponent(key)
@@ -66,7 +67,7 @@ struct TransferRow: Identifiable {
         }
         if let e=incoming {
             if fm.fileExists(atPath:payload(e).path) {return FileRequest(op:"ack",id:e.id)}
-            return FileRequest(op:"get",id:e.id,offset:length(part(e)))
+            return FileRequest(op:"get",id:e.id,offset:length(part(e)),limit:Int(chunk))
         }
         return FileRequest(op:"list")
     }

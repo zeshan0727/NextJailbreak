@@ -13,6 +13,10 @@ import CryptoKit
     private var outgoing = Data(), incoming = Data(), requestNonce = Data()
     private var offset = 0
     private var phase = 0
+    private var burstEnabled = true
+    private var bursting = false
+    private var burstId = Data()
+    private var original = Data()
     private var timer: Task<Void,Never>?
     struct Failure: LocalizedError {
         let message: String
@@ -32,11 +36,18 @@ import CryptoKit
         guard continuation == nil else { throw Failure(message:"Bluetooth busy") }
         let box = try AES.GCM.seal(plain,using:key,authenticating:Data("NPL1-request".utf8))
         guard let data = box.combined, data.count <= 65536 else { throw Failure(message:"Bluetooth snapshot too large") }
-        outgoing = data; requestNonce = Data(data.prefix(12)); incoming = Data(); offset = 0; phase = 0
+        original = plain; bursting = false; outgoing = data; requestNonce = Data(data.prefix(12)); incoming = Data(); offset = 0; phase = 0
+        do { return try await performExchange() } catch {
+            guard bursting else { throw error }
+            burstEnabled = false; bursting = false
+            return try await exchange(plain)
+        }
+    }
+    private func performExchange() async throws -> Data {
         return try await withCheckedThrowingContinuation { cont in
             continuation = cont
             timer = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: 45_000_000_000)
+                try? await Task.sleep(nanoseconds: 90_000_000_000)
                 if !Task.isCancelled { self?.fail("Bluetooth timed out; check PC Bluetooth status") }
             }
             begin()
@@ -46,7 +57,7 @@ import CryptoKit
         guard continuation != nil else { return }
         switch central.state {
         case .poweredOn:
-            if let peer, peer.state == .connected, let characteristic { peer.writeValue(Data([0]),for:characteristic,type:.withResponse) }
+            if let peer, peer.state == .connected, let characteristic { startTransfer(peer,characteristic) }
             else if let peer, peer.state == .connecting { return }
             else { central.scanForPeripherals(withServices:[service],options:nil) }
         case .unknown,.resetting: break
@@ -87,11 +98,38 @@ import CryptoKit
     }
     func peripheral(_ peripheral:CBPeripheral,didDiscoverCharacteristicsFor service:CBService,error:Error?) {
         guard continuation != nil, error == nil,let c = service.characteristics?.first(where:{$0.uuid == channel}) else { fail("PC Bluetooth channel unavailable");return }
-        characteristic = c; peripheral.writeValue(Data([0]),for:c,type:.withResponse)
+        characteristic = c; startTransfer(peripheral,c)
     }
+    private func startTransfer(_ p:CBPeripheral,_ c:CBCharacteristic) {
+        bursting = burstEnabled && outgoing.count > 1024 && c.properties.contains(.writeWithoutResponse)
+        if bursting {
+            burstId=Data(requestNonce.prefix(4))
+            let size=UInt32(outgoing.count).littleEndian
+            var header=Data([3]);header.append(burstId)
+            var count=size;withUnsafeBytes(of:&count){header.append(contentsOf:$0)}
+            phase=3;p.writeValue(header,for:c,type:.withResponse)
+        } else {phase=0;p.writeValue(Data([0]),for:c,type:.withResponse)}
+    }
+    private func pump(_ p:CBPeripheral) {
+        guard continuation != nil,phase==4,let c=characteristic else{return}
+        let capacity=min(500,p.maximumWriteValueLength(for:.withoutResponse))-9
+        guard capacity>0 else{fail("Invalid Bluetooth packet size");return}
+        while offset<outgoing.count && p.canSendWriteWithoutResponse {
+            let n=min(capacity,outgoing.count-offset)
+            var frame=Data([4]);frame.append(burstId)
+            var index=UInt32(offset).littleEndian;withUnsafeBytes(of:&index){frame.append(contentsOf:$0)}
+            frame.append(outgoing[offset..<offset+n]);offset += n
+            p.writeValue(frame,for:c,type:.withoutResponse)
+        }
+        if offset==outgoing.count && p.canSendWriteWithoutResponse {
+            phase=1;var finish=Data([5]);finish.append(burstId);p.writeValue(finish,for:c,type:.withResponse)
+        }
+    }
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral:CBPeripheral) {pump(peripheral)}
     func peripheral(_ peripheral:CBPeripheral,didWriteValueFor characteristic:CBCharacteristic,error:Error?) {
         guard continuation != nil else { return }
         if let error { fail(error.localizedDescription); return }
+        if phase == 3 { phase=4;pump(peripheral);return }
         if phase == 1 { phase = 2; peripheral.readValue(for:characteristic);return }
         let n = min(180,peripheral.maximumWriteValueLength(for:.withResponse)-1,outgoing.count-offset)
         if n > 0 {

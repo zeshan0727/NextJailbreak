@@ -9,6 +9,6 @@ struct FileOffer: Codable, Equatable, Identifiable {
     }
 }
 struct FileRequest: Codable {
-    var op: String; var id: String? = nil; var offer: FileOffer? = nil; var offset: Int64 = 0; var data: Data? = nil
+    var op: String; var id: String? = nil; var offer: FileOffer? = nil; var offset: Int64 = 0; var data: Data? = nil; var limit: Int = 4096
 }
 struct FileReply: Codable { var error: String?; var offset: Int64; var files: [FileOffer]?; var data: Data? }
