@@ -3,6 +3,9 @@ on:
   push:
     branches: [agent/next-phone-link-0.1.0]
     paths: ['NextPhoneLink/**']
+  pull_request:
+    branches: [main]
+    paths: ['NextPhoneLink/**', '.github/workflows/next-phone-link.yml']
   workflow_dispatch:
 permissions:
   contents: read
