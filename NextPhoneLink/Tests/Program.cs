@@ -25,4 +25,14 @@ try {
     var output=Path.Combine(folder,"received.pdf");hub.Export(upload.Id,output);Check(File.ReadAllBytes(output).SequenceEqual(payload));
     Check(hub.Handle(new("get","../bad")).Error!=null);
     Console.WriteLine("8 file protocol assertions passed");
+    var chosen=Path.Combine(folder,"chosen");Directory.CreateDirectory(chosen);
+    var settings=new ReceiveFolder(Path.Combine(folder,"settings.json"));settings.Set(chosen);
+    Check(new ReceiveFolder(Path.Combine(folder,"settings.json")).Folder==chosen);
+    File.WriteAllText(Path.Combine(chosen,upload.Name),"original");
+    var automatic=hub.AutoSaveCompleted(settings.Folder);Check(automatic.Saved==1 && automatic.Error==null);
+    var saved=hub.Rows().Single(r=>r.Id==upload.Id);Check(saved.Progress=="Saved automatically"&&saved.SavedPath!=null);
+    Check(File.ReadAllBytes(saved.SavedPath!).SequenceEqual(payload));Check(File.ReadAllText(Path.Combine(chosen,upload.Name))=="original");
+    Check(hub.AutoSaveCompleted(settings.Folder).Saved==0);
+    Check(new FileHub(Path.Combine(folder,"transfers")).AutoSaveCompleted(settings.Folder).Saved==0);
+    Console.WriteLine("7 automatic receive folder assertions passed");
 } finally { Directory.Delete(folder, true); }

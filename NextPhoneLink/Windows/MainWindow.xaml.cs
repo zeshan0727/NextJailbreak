@@ -9,6 +9,9 @@ public partial class MainWindow : Window
 {
     private LinkStore? store;
     private LinkServer? server;
+    private ReceiveFolder? receiveFolder;
+    private bool autoSaveRunning;
+    private DateTime nextAutoSave=DateTime.MinValue;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string? editing;
     private bool refreshing, ready, closing;
@@ -19,10 +22,12 @@ public partial class MainWindow : Window
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NextPhoneLink");
             Directory.CreateDirectory(folder); store = new LinkStore(Path.Combine(folder, "items.json"));
             server = new LinkServer(folder, store);
+            receiveFolder=new ReceiveFolder(Path.Combine(folder,"receive-folder.json"));
+            UpdateReceivePath();
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
             RefreshItems(); LoadAddresses(); await server.StartBluetooth();
             ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
-            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); }; RefreshFiles(); timer.Start();
+            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); TryAutoSave(); }; RefreshFiles(); TryAutoSave(); timer.Start();
         } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
     }
     private void UpdateStatus() {
@@ -54,11 +59,48 @@ public partial class MainWindow : Window
         try { var hub=server.Files;await Task.Run(()=>{foreach(var path in dialog.FileNames)hub.Add(path);});Footer.Text="Files queued. Open Next Phone Link on your iPhone to receive.";RefreshFiles(); }
         catch(Exception ex){Footer.Text=ex.Message;RefreshFiles();}
     }
-    private void SaveFile(object sender,RoutedEventArgs e){
-        if(server==null||FileRows.SelectedItem is not FileRow row||!row.Available)return;
-        var dialog=new Microsoft.Win32.SaveFileDialog{FileName=row.Name,Title="Save shared file",OverwritePrompt=true};
-        if(dialog.ShowDialog()!=true)return;
-        try{server.Files.Export(row.Id,dialog.FileName);Footer.Text="File saved.";}catch(Exception ex){Footer.Text=ex.Message;}
+    private void UpdateReceivePath(){
+        if(receiveFolder==null)return;
+        ReceivePath.Text=receiveFolder.Folder is string path?"Automatically save to: "+path:"Choose receive folder in Settings to enable automatic saving.";
+        ReceivePath.ToolTip=receiveFolder.Folder??receiveFolder.SettingsError??"No receive folder selected.";
+    }
+    private void OpenSettings(object sender,RoutedEventArgs e){
+        if(receiveFolder==null)return;
+        var settings=new Window{Title="Next Phone Link · Settings",Owner=this,Width=560,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,Background=System.Windows.Media.Brushes.White};
+        var panel=new StackPanel{Margin=new Thickness(24)};
+        panel.Children.Add(new TextBlock{Text="Received files",FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,10)});
+        panel.Children.Add(new TextBlock{Text="Files and scanned PDFs received from your iPhone are automatically saved to the folder you choose. Existing files are never overwritten.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,14)});
+        var path=new TextBox{Text=receiveFolder.Folder??"",IsReadOnly=true,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(8),Margin=new Thickness(0,0,0,12)};
+        panel.Children.Add(path);
+        var choose=new Button{Content="Choose folder…",Padding=new Thickness(12,8),HorizontalAlignment=HorizontalAlignment.Left};
+        panel.Children.Add(choose);
+        var info=new TextBlock{Text="",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12)};
+        panel.Children.Add(info);
+        choose.Click+=(_,_)=>{
+            var dialog=new Microsoft.Win32.OpenFolderDialog{Title="Choose automatic receive folder",Multiselect=false};
+            if(receiveFolder.Folder is string old && Directory.Exists(old))dialog.InitialDirectory=old;
+            if(dialog.ShowDialog(settings)!=true)return;
+            try{receiveFolder.Set(dialog.FolderName);path.Text=receiveFolder.Folder;info.Text="Saved. Completed incoming files will be exported automatically.";UpdateReceivePath();nextAutoSave=DateTime.MinValue;TryAutoSave();}
+            catch(Exception ex){info.Text=ex.Message;}
+        };
+        var done=new Button{Content="Done",Padding=new Thickness(12,8),HorizontalAlignment=HorizontalAlignment.Right,IsDefault=true};
+        done.Click+=(_,_)=>settings.Close();panel.Children.Add(done);settings.Content=panel;settings.ShowDialog();
+    }
+    private void OpenReceiveFolder(object sender,RoutedEventArgs e){
+        if(receiveFolder?.Folder is not string path){OpenSettings(sender,e);return;}
+        try{if(!Directory.Exists(path))throw new DirectoryNotFoundException("Receive folder unavailable. Update Settings.");System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo{FileName=path,UseShellExecute=true});}
+        catch(Exception ex){Footer.Text=ex.Message;}
+    }
+    private async void TryAutoSave(){
+        if(closing||server==null||receiveFolder?.Folder is not string path||autoSaveRunning||DateTime.UtcNow<nextAutoSave)return;
+        autoSaveRunning=true;nextAutoSave=DateTime.UtcNow.AddSeconds(2);
+        try{
+            var hub=server.Files;var result=await Task.Run(()=>hub.AutoSaveCompleted(path));
+            if(result.Error!=null){Footer.Text="Automatic save failed: "+result.Error;nextAutoSave=DateTime.UtcNow.AddSeconds(10);}
+            else if(result.Saved>0)Footer.Text=$"{result.Saved} received file(s) saved automatically.";
+            RefreshFiles();
+        }catch(Exception ex){Footer.Text="Automatic save failed: "+ex.Message;nextAutoSave=DateTime.UtcNow.AddSeconds(10);}
+        finally{autoSaveRunning=false;}
     }
     private void RefreshItems() {
         if (store == null) return;

@@ -6,7 +6,8 @@ public sealed record FileOffer(string Id,string Name,long Size,string Hash);
 public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null,int Limit=4096);
 public sealed record FileReply(string? Error=null,long Offset=0,FileOffer[]? Files=null,byte[]? Data=null);
 public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false);
-public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available);
+public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available,string? SavedPath=null);
+public sealed record AutoSaveResult(int Saved,string? Error);
 public sealed class FileHub {
     public const long MaxSize=25*1024*1024;
     public const int Chunk=24*1024;
@@ -32,7 +33,32 @@ public sealed class FileHub {
             }catch{Directory.Delete(Dir(id),true);throw;}
         }
     }
-    public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?"Delivered":"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?"Received":$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)))).ToArray();}
+    private string Receipt(string id)=>Path.Combine(Dir(id),"saved-path.json");
+    private string? SavedPath(string id){
+        var path=Receipt(id);
+        return File.Exists(path)?JsonSerializer.Deserialize<string>(File.ReadAllText(path)):null;
+    }
+    private readonly object saveGate=new();
+    private string? saveError;
+    public AutoSaveResult AutoSaveCompleted(string? folder){
+        lock(saveGate){
+            if(string.IsNullOrWhiteSpace(folder)){lock(gate)saveError=null;return new(0,null);}
+            FileEntry[] pending;
+            lock(gate)pending=Entries().Where(e=>!e.Outgoing&&File.Exists(Blob(e.Offer.Id))&&SavedPath(e.Offer.Id)==null).ToArray();
+            int count=0;string? error=null;
+            foreach(var entry in pending){
+                var id=entry.Offer.Id;
+                try{
+                    var target=ReceiveFolder.SaveVerified(Blob(id),folder,entry.Offer);
+                    lock(gate){var receipt=Receipt(id);File.WriteAllText(receipt+".tmp",JsonSerializer.Serialize(target));File.Move(receipt+".tmp",receipt,true);}
+                    count++;
+                }catch(Exception ex){error=ex.Message;break;}
+            }
+            lock(gate)saveError=error;
+            return new(count,error);
+        }
+    }
+    public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?"Delivered":"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?"Saved automatically":saveError!=null?"Received · save failed":"Received · waiting to save"):$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id))).ToArray();}
     public void Export(string id,string target){lock(gate){if(Entry(id)==null||!File.Exists(Blob(id)))throw new InvalidDataException("Transfer not complete");File.Copy(Blob(id),target,true);}}
     public FileReply Handle(FileRequest r){lock(gate){try{
         if(r.Op=="list")return new(Files:Entries().Where(e=>e.Outgoing&&!e.Confirmed).Take(50).Select(e=>e.Offer).ToArray());
