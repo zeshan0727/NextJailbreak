@@ -1,0 +1,42 @@
+name: Next Phone Link test builds
+on:
+  push:
+    branches: [agent/next-phone-link-0.1.0]
+    paths: ['NextPhoneLink/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: NextPhoneLink
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project Tests/WindowsTests.csproj
+      - run: ./Windows/Build.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextPhoneLink-Windows-x64
+          path: NextPhoneLink/dist/windows/
+          if-no-files-found: error
+  ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: NextPhoneLink
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc iOS/Sources/SyncModel.swift Tests/main.swift -o /tmp/link-tests && /tmp/link-tests
+      - run: brew install xcodegen
+      - run: bash iOS/build-unsigned.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextPhoneLink-iOS-unsigned
+          path: NextPhoneLink/dist/ios/*.ipa
+          if-no-files-found: error
