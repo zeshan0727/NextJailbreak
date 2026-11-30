@@ -69,4 +69,22 @@ try {
     Check(!hub.PendingAi().Any(x=>x.Id==drop.Id));
     Check(hub.ScanFolder(syncDir)==0&&hub.ScanFolder(syncDir)==0);
     Console.WriteLine("8 live folder and automatic rename assertions passed");
+    var configPath=Path.Combine(folder,"ai-settings.json");
+    var ai=new AiReview(configPath);
+    const string sampleKey="test-only-not-a-real-api-key";
+    const string endpoint="https://example.invalid/v1/responses";
+    ai.Configure(endpoint,"example-model",sampleKey,true);
+    Check(File.Exists(configPath)&&File.Exists(configPath+".backup"));
+    Check(!File.ReadAllText(configPath).Contains(sampleKey)&&!File.ReadAllText(configPath+".backup").Contains(sampleKey));
+    var restarted=new AiReview(configPath);Check(restarted.ApiKey==sampleKey&&restarted.Config.AutoReview&&restarted.Config.Model=="example-model");
+    restarted.Configure(endpoint,"example-model-2","",true);
+    Check(new AiReview(configPath).ApiKey==sampleKey&&new AiReview(configPath).Config.Model=="example-model-2");
+    try{restarted.Configure("https://another.invalid/v1/responses","example-model","",true);throw new Exception("Key reused at another endpoint");}catch(InvalidDataException){}
+    File.WriteAllText(configPath,"corrupt json");
+    var recovered=new AiReview(configPath);Check(recovered.ApiKey==sampleKey&&recovered.Config.Model=="example-model-2");
+    Check(new AiReview(configPath).ApiKey==sampleKey);
+    var legacyPath=Path.Combine(folder,"legacy-ai.json");File.WriteAllText(legacyPath,"{\"Endpoint\":\"https://example.invalid/v1/responses\",\"Model\":\"old-model\",\"AutoReview\":true}");
+    var legacy=new AiReview(legacyPath);Check(legacy.ApiKey==""&&!legacy.Config.AutoReview&&legacy.Config.Model=="old-model");
+    legacy.Configure(endpoint,"old-model",sampleKey,true);Check(new AiReview(legacyPath).ApiKey==sampleKey);
+    Console.WriteLine("10 encrypted API credential persistence assertions passed");
 } finally { Directory.Delete(folder, true); }

@@ -9,18 +9,67 @@ namespace NextPhoneLink;
 public sealed record AiConfig(string Endpoint,string Model,bool AutoReview=false,string? ProtectedKey=null);
 public sealed class AiReview {
     private readonly string path;
+    private readonly object settingsGate=new();
     public AiConfig Config {get;private set;} = new("https://api.openai.com/v1/responses","gpt-4.1-mini");
     public string ApiKey {get;private set;}="";
+    public string CredentialStatus {get;private set;}="API key not configured";
     public AiReview(string path){
-        this.path=path;
-        if(File.Exists(path))try{Config=JsonSerializer.Deserialize<AiConfig>(File.ReadAllText(path))??Config;if(Config.ProtectedKey is string secret)ApiKey=LocalSecret.Unprotect(secret);}catch{ApiKey="";}
+        this.path=Path.GetFullPath(path);
+        foreach(var candidate in new[]{this.path,this.path+".backup"}){
+            if(!File.Exists(candidate))continue;
+            try{
+                var cfg=JsonSerializer.Deserialize<AiConfig>(File.ReadAllText(candidate))??throw new InvalidDataException("Invalid settings.");
+                Validate(cfg.Endpoint,cfg.Model);
+                if(candidate==this.path)Config=cfg with{AutoReview=false};
+                if(string.IsNullOrEmpty(cfg.ProtectedKey)){CredentialStatus="API key was not persisted by the earlier version. Enter it once.";continue;}
+                var key=LocalSecret.Unprotect(cfg.ProtectedKey);
+                if(string.IsNullOrWhiteSpace(key))throw new InvalidDataException("Empty protected key.");
+                Config=cfg;ApiKey=key;
+                CredentialStatus=candidate==this.path?"Saved · encrypted API key loaded":"Recovered encrypted API key from backup";
+                if(candidate!=this.path){
+                    try{WriteVerified(this.path,cfg,key);}catch{CredentialStatus+=" · primary settings could not be restored";}
+                }else if(!File.Exists(this.path+".backup")){
+                    try{WriteVerified(this.path+".backup",cfg,key);}catch{CredentialStatus+=" · backup could not be created";}
+                }
+                return;
+            }catch{CredentialStatus="Saved API key could not be restored for this Windows account.";}
+        }
+        Config=Config with{AutoReview=false};ApiKey="";
     }
-    public void Configure(string endpoint,string model,string key,bool autoReview=false){
+    private static Uri Validate(string endpoint,string model){
         if(!Uri.TryCreate(endpoint.Trim(),UriKind.Absolute,out var uri)||uri.Scheme!="https"||!string.IsNullOrEmpty(uri.UserInfo)||!string.IsNullOrEmpty(uri.Query)||!string.IsNullOrEmpty(uri.Fragment))
             throw new InvalidDataException("Enter the full HTTPS Responses API endpoint.");
-        if(string.IsNullOrWhiteSpace(model)||string.IsNullOrWhiteSpace(key))throw new InvalidDataException("Model and API key are required.");
-        var secret=LocalSecret.Protect(key.Trim());Config=new(uri.AbsoluteUri,model.Trim(),autoReview,secret);ApiKey=key.Trim();
-        File.WriteAllText(path+".tmp",JsonSerializer.Serialize(Config));File.Move(path+".tmp",path,true);
+        if(string.IsNullOrWhiteSpace(model))throw new InvalidDataException("Model is required.");
+        return uri;
+    }
+    private static void WriteVerified(string target,AiConfig cfg,string key){
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        var temp=target+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+            var data=Encoding.UTF8.GetBytes(JsonSerializer.Serialize(cfg));
+            using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){stream.Write(data);stream.Flush(true);}
+            var roundtrip=JsonSerializer.Deserialize<AiConfig>(File.ReadAllText(temp));
+            if(roundtrip!=cfg||roundtrip?.ProtectedKey==null||LocalSecret.Unprotect(roundtrip.ProtectedKey)!=key)
+                throw new IOException("API settings verification failed.");
+            File.Move(temp,target,true);
+        }finally{try{File.Delete(temp);}catch{}}
+    }
+    public void Configure(string endpoint,string model,string key,bool autoReview=false){
+        lock(settingsGate){
+            var uri=Validate(endpoint,model);
+            var supplied=key.Trim();
+            if(string.IsNullOrWhiteSpace(supplied)){
+                if(!string.Equals(uri.AbsoluteUri,Config.Endpoint,StringComparison.Ordinal))
+                    throw new InvalidDataException("Enter the API key again when changing the endpoint.");
+                supplied=ApiKey;
+            }
+            if(string.IsNullOrWhiteSpace(supplied))throw new InvalidDataException("API key is required.");
+            var secret=LocalSecret.Protect(supplied);
+            var cfg=new AiConfig(uri.AbsoluteUri,model.Trim(),autoReview,secret);
+            WriteVerified(path,cfg,supplied);
+            Config=cfg;ApiKey=supplied;CredentialStatus="Saved · encrypted API key verified";
+            try{WriteVerified(path+".backup",cfg,supplied);}catch{CredentialStatus+=" · backup could not be updated";}
+        }
     }
     public static bool Supports(string name,long size)=>size>0&&size<=15*1024*1024&&new[]{".pdf",".jpg",".jpeg",".png",".webp",".txt",".csv",".docx",".xlsx"}.Contains(Path.GetExtension(name).ToLowerInvariant());
     private static string ExtractOffice(string file,string ext){

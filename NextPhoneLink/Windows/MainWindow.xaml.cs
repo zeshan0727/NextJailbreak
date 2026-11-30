@@ -30,6 +30,7 @@ public partial class MainWindow : Window
             server = new LinkServer(folder, store);
             receiveFolder=new ReceiveFolder(Path.Combine(folder,"receive-folder.json"));
             ai=new AiReview(Path.Combine(folder,"ai-settings.json"));
+            if(!string.IsNullOrEmpty(ai.ApiKey)||File.Exists(Path.Combine(folder,"ai-settings.json")))Footer.Text=ai.CredentialStatus;
             folderSyncFlag=Path.Combine(folder,"folder-sync.enabled");folderSyncEnabled=File.Exists(folderSyncFlag);
             UpdateReceivePath();
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
@@ -124,11 +125,12 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock{Text="Use a company-approved, OpenAI Responses-compatible HTTPS API. The API key is encrypted using Windows user protection. Enable automatic review only for documents you are authorized to submit to this provider.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
         TextBox Field(string label,string value){panel.Children.Add(new TextBlock{Text=label});var box=new TextBox{Text=value,Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(box);return box;}
         var endpoint=Field("Full API endpoint",ai.Config.Endpoint);var model=Field("Model",ai.Config.Model);
-        panel.Children.Add(new TextBlock{Text="API key"});var key=new PasswordBox{Password=ai.ApiKey,Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(key);
+        panel.Children.Add(new TextBlock{Text="API key"});var key=new PasswordBox{Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(key);
+        panel.Children.Add(new TextBlock{Text=ai.CredentialStatus+(string.IsNullOrEmpty(ai.ApiKey)?"":" · Leave key blank to keep it."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
         var auto=new CheckBox{Content="Automatically review and rename files (no per-file prompts)",IsChecked=ai.Config.AutoReview,Margin=new Thickness(0,0,0,12)};panel.Children.Add(auto);
         var message=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)};panel.Children.Add(message);
         var save=new Button{Content="Apply",IsDefault=true,HorizontalAlignment=HorizontalAlignment.Right};
-        save.Click+=(_,_)=>{try{ai.Configure(endpoint.Text,model.Text,key.Password,auto.IsChecked==true);dialog.DialogResult=true;}catch(Exception ex){message.Text=ex.Message;}};
+        save.Click+=(_,_)=>{try{ai.Configure(endpoint.Text,model.Text,key.Password,auto.IsChecked==true);Footer.Text=ai.CredentialStatus;dialog.DialogResult=true;}catch(Exception ex){message.Text=ex.Message;}};
         panel.Children.Add(save);dialog.Content=panel;dialog.ShowDialog();
     }
     private async void ReviewFile(object sender,RoutedEventArgs e){
