@@ -1,6 +1,31 @@
 {
   "entries": [
     {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "Watusi for WhatsApp 1.1 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "watusi-for-whatsapp-1-1-update/",
+      "image": "assets/articles/source-media/watusi-for-whatsapp-1-1-update-7f54dcd82b.png",
+      "media_credit": "Source visual from github.com",
+      "media_source_url": "https://github.com/FouadRaheb/Watusi-for-WhatsApp",
+      "modified_at": "2026-11-30T17:37:43+00:00",
+      "name": "Watusi for WhatsApp",
+      "package": "com.fouadraheb.watusi",
+      "published_at": "2026-11-30T17:37:43+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "apt.fouadraheb.com",
+      "source_page_url": "https://apt.fouadraheb.com/Packages",
+      "source_url": "https://apt.fouadraheb.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://opengraph.githubassets.com/2eb153a173eb227e9986ef5f97aff4b47143837229a48c0958b5268e6380e8b6/FouadRaheb/Watusi-for-WhatsApp",
+      "title": "Watusi 1.1 launches with Direct Update, Message Tools and a major WhatsApp feature refresh",
+      "version": "1.1"
+    },
+    {
       "action": "create",
       "candidate_fingerprint": "comparison.rune-1.5.1-jade-1.0.5-control-center-2026-11-30",
       "category": {
@@ -12698,8 +12723,17 @@
       "published_at": "2026-11-29T14:41:14+00:00",
       "run_id": "46274061613",
       "version": "1.0.2"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "watusi-for-whatsapp-1-1-update/",
+      "package": "com.fouadraheb.watusi",
+      "published_at": "2026-11-30T17:37:43+00:00",
+      "run_id": "46475185086",
+      "version": "1.1"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-30T09:03:31+00:00"
+  "updated_at": "2026-11-30T17:37:43+00:00"
 }
