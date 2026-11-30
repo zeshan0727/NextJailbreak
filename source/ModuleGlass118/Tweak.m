@@ -20,6 +20,10 @@ static NSInteger const MGVolumePercentageOverlayTag = 0x4D475650;
 static NSInteger const MGSliderShellTag = 0x4D475353;
 
 static NSHashTable *MGControllers;
+static NSHashTable<UIImageView *> *MGBrightnessOverlays;
+static char MGBrightnessTraceKey;
+static char MGBrightnessTraceTimeKey;
+static char MGBrightnessOverlaySlotKey;
 // While any Control Center module is transitioning, all Module Glass renderers
 // are quarantined. Some Apple modules expand through a parent controller while
 // their customized child controller continues receiving layout/value callbacks.
@@ -205,6 +209,18 @@ static NSString *MGSlotForController(id controller, NSArray<NSString *> **outCan
     if (outCandidates) *outCandidates = candidates;
     NSString *blob = MGNormalize([candidates componentsJoinedByString:@"|"]);
 
+    // Check the controller's own identifiers before parent-derived aliases.
+    // Custom CC layouts can put brightness and audio modules under a shared
+    // container, whose name must not win over an explicit display identifier.
+    NSMutableArray<NSString *> *own=[NSMutableArray arrayWithObject:NSStringFromClass([controller class]) ?: @""];
+    for (NSString *key in @[@"moduleIdentifier",@"_moduleIdentifier",@"identifier",@"_identifier",@"module",@"_module",@"contentModule",@"_contentModule"]) {
+        @try {
+            id value=[controller valueForKey:key];
+            if (value && value!=controller) MGAddIdentifierValue(value,own,0);
+        } @catch (__unused NSException *e) {}
+    }
+    NSString *ownBlob=MGNormalize([own componentsJoinedByString:@"|"]);
+    if (MGContainsAny(ownBlob,@[@"comapplecontrolcenterdisplaymodule",@"ccuidisplaymodule",@"brightnessmodule",@"brightnessslider"])) return @"brightness";
     if (MGContainsAny(blob, @[@"comapplemediaremotecontrolcenteraudio", @"mediacontrolsaudiomodule", @"audiomodule", @"volume"])) return @"volume";
     if (MGContainsAny(blob, @[@"comapplecontrolcenterdisplaymodule", @"ccuidisplaymodule", @"displaymodule", @"brightness"])) return @"brightness";
     if (MGContainsAny(blob, @[@"comapplemediaremotecontrolcenternowplaying", @"mediacontrolsmodule", @"nowplaying", @"mrui"])) return @"media";
@@ -1283,6 +1299,28 @@ static BOOL MGNativeExpanded(id controller) {
     return ((BOOL (*)(id,SEL))[controller methodForSelector:sel])(controller,sel);
 }
 
+// Lightweight, deduplicated brightness trace. No NextLog toggle is required
+// for this test build. Only module identifiers, geometry and preset metadata
+// are recorded; never record image data or unrelated app information.
+static void MGBrightnessTrace(id controller, NSString *event, NSString *detail) {
+    if (![MGSlotForController(controller,NULL) isEqualToString:@"brightness"]) return;
+    NSString *signature=[NSString stringWithFormat:@"%@|%@",event,detail ?: @""];
+    NSString *last=objc_getAssociatedObject(controller,&MGBrightnessTraceKey);
+    CFTimeInterval now=CACurrentMediaTime();
+    CFTimeInterval lastTime=[objc_getAssociatedObject(controller,&MGBrightnessTraceTimeKey) doubleValue];
+    if ([last isEqualToString:signature] || now-lastTime<0.15) return;
+    objc_setAssociatedObject(controller,&MGBrightnessTraceKey,signature,OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(controller,&MGBrightnessTraceTimeKey,@(now),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGLog(@"brightness-trace event=%@ controller=%@ %@",event,NSStringFromClass([controller class]),detail ?: @"");
+}
+static void MGBrightnessDetachOverlays(void) {
+    for (UIImageView *image in MGBrightnessOverlays.allObjects) {
+        if (![objc_getAssociatedObject(image,&MGBrightnessOverlaySlotKey) isEqualToString:@"brightness"]) continue;
+        image.hidden=YES;
+        [image.layer removeAllAnimations];
+        [image removeFromSuperview];
+    }
+}
 static BOOL MGHasNativeCoordinator(id controller) {
     for (UIViewController *vc=controller; vc; vc=vc.parentViewController) {
         if (vc.transitionCoordinator) return YES;
@@ -1291,10 +1329,13 @@ static BOOL MGHasNativeCoordinator(id controller) {
 }
 
 static void MGApplyControllerNow(id controller, NSString *source) {
-    if (MGGlobalTransitionQuarantine) return;
+    if (MGGlobalTransitionQuarantine) { MGBrightnessTrace(controller,@"quarantine",source); return; }
     UIView *root=MGVisibleRoot(controller);
-    if (!root) return;
-    if (MGGeometryExpanded(controller,root) || MGNativeExpanded(controller)) {
+    if (!root) { MGBrightnessTrace(controller,@"root-not-visible",source); return; }
+    BOOL geometryExpanded=MGGeometryExpanded(controller,root);
+    BOOL nativeExpanded=MGNativeExpanded(controller);
+    if (geometryExpanded || nativeExpanded) {
+        MGBrightnessTrace(controller,@"expanded-gate",[NSString stringWithFormat:@"geometry=%d native=%d bounds=%@",geometryExpanded,nativeExpanded,NSStringFromCGRect(root.bounds)]);
         MGStartQuarantine(@"expanded-layout-fallback");
         return;
     }
@@ -1313,6 +1354,9 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     BOOL removeBlur = MGBoolPreference(@"CCModuleRemoveBlur", NO);
     NSString *path = [MGBackgroundDirectory stringByAppendingPathComponent:[slot stringByAppendingString:@".jpg"]];
     BOOL exists = [NSFileManager.defaultManager fileExistsAtPath:path];
+    if ([slot isEqualToString:@"brightness"] && (!enabled || !exists)) {
+        MGBrightnessTrace(controller,@"preset-unavailable",[NSString stringWithFormat:@"enabled=%d file=%d path=%@",enabled,exists,path]);
+    }
 
     BOOL volumeIconApplied = NO;
     NSString *volumeIconClass = @"<none>";
@@ -1348,9 +1392,16 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     UIView *parent = nil, *anchor = nil, *cornerSource = nil;
     CGRect imageFrame = CGRectZero;
     NSString *strategy = nil;
-    if (!MGPrepareInsertion(root, slot, &parent, &anchor, &imageFrame, &cornerSource, &strategy) || !parent) return;
+    if (!MGPrepareInsertion(root, slot, &parent, &anchor, &imageFrame, &cornerSource, &strategy) || !parent) {
+        MGBrightnessTrace(controller,@"host-unavailable",NSStringFromCGRect(root.bounds));
+        return;
+    }
 
+    // Same image-view factory, geometry, insertion, opacity and mask for both
+    // sliders. No brightness-specific subclass or pre-render geometry gate.
     UIImageView *imageView = MGImageViewInParent(parent);
+    objc_setAssociatedObject(imageView,&MGBrightnessOverlaySlotKey,slot,OBJC_ASSOCIATION_COPY_NONATOMIC);
+    if ([slot isEqualToString:@"brightness"]) [MGBrightnessOverlays addObject:imageView];
     MGRemoveTaggedImages(root, imageView);
 
     if (imageView.superview != parent) [imageView removeFromSuperview];
@@ -1406,6 +1457,11 @@ static void MGApplyControllerNow(id controller, NSString *source) {
         }
     }
 
+    if ([slot isEqualToString:@"brightness"]) {
+        NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:nil];
+        MGBrightnessTrace(controller,@"render-result",[NSString stringWithFormat:@"file=%d bytes=%llu decoded=%d root=%@ host=%@ slider=%@ frame=%@ alpha=%.2f hidden=%d fill=%.3f mask=%@",
+            exists,[attrs fileSize],imageView.image!=nil,NSStringFromCGRect(root.bounds),NSStringFromClass(parent.class),NSStringFromClass((MGFindSliderView(root) ?: root).class),NSStringFromCGRect(imageView.frame),imageView.alpha,imageView.hidden,volumeFillValue,NSStringFromClass(imageView.layer.mask.class)]);
+    }
     // Blur removal only touches module-sized non-interactive material surfaces.
     BOOL glow = MGBoolPreference(@"CCModuleControlGlowEnabled", NO);
     CGFloat glowIntensity = MGFloatPreference(@"CCModuleControlGlowIntensity", 0.0);
@@ -1523,7 +1579,10 @@ static void MGStartQuarantine(NSString *source) {
     if (!wasQuarantined) {
         // Hide in place, restore only values previously changed by Module Glass.
         // No view removal, reparenting, mask updates or transition registration.
-        [UIView performWithoutAnimation:^{ MGQuarantineAllTrackedControllers(source); }];
+        [UIView performWithoutAnimation:^{
+            MGQuarantineAllTrackedControllers(source);
+            MGBrightnessDetachOverlays();
+        }];
     }
     MGRecoveryTick(generation);
 }
@@ -1600,6 +1659,7 @@ static void MGPrefsChanged(CFNotificationCenterRef center, void *observer, CFStr
 __attribute__((constructor)) static void MGInit(void) {
     @autoreleasepool {
         MGControllers = [NSHashTable weakObjectsHashTable];
+        MGBrightnessOverlays = [NSHashTable weakObjectsHashTable];
         MGLoadLicenseState();
         void *handle = dlopen("/System/Library/PrivateFrameworks/ControlCenterUI.framework/ControlCenterUI", RTLD_LAZY);
         Class moduleClass = NSClassFromString(@"CCUIModuleContainerViewController");
@@ -1629,7 +1689,7 @@ __attribute__((constructor)) static void MGInit(void) {
         CFNotificationCenterAddObserver(darwin, NULL, MGPrefsChanged, CFSTR("com.nextsolution.nextlog/control.changed"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 
         [NSFileManager.defaultManager createDirectoryAtPath:MGBackgroundDirectory withIntermediateDirectories:YES attributes:nil error:nil];
-        MGLog(@"ModuleGlassRuntime 1.1.20 Expansion Session Recovery loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
+        MGLog(@"ModuleGlassRuntime 1.1.25 Renderer Parity loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
         MGLog(@"Glyph-safe stretch runtime with shared Brightness/Volume slider pattern process=%@ pid=%d dlopen=%p moduleClass=%@ contentClass=%@ sliderClass=%@", NSProcessInfo.processInfo.processName, getpid(), handle, moduleClass, contentClass, sliderClass);
         MGLog(@"diagnostic-control active=%d prefsDomain=%@ backgroundDirectory=%@ log=%@", MGVerboseDiagnosticsEnabled(), (__bridge NSString *)MGPrefsDomain, MGBackgroundDirectory, MGLogPath);
     }
