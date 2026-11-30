@@ -8,6 +8,7 @@ namespace NextPhoneLink;
 public sealed class BleLink
 {
     private readonly LinkStore store;
+    private readonly FileHub files;
     private readonly byte[] key;
     private readonly Action contact;
     private readonly object gate = new();
@@ -16,7 +17,7 @@ public sealed class BleLink
     private sealed class Transfer { public List<byte> Input = new(); public byte[] Output = Array.Empty<byte>(); public int Offset; public DateTime Seen; }
     private readonly Dictionary<string,Transfer> transfers = new();
     public string Status { get; private set; } = "Starting Bluetooth";
-    public BleLink(LinkStore store, string token, Action contact) { this.store=store; key=Convert.FromHexString(token); this.contact=contact; }
+    public BleLink(LinkStore store, FileHub files, string token, Action contact) { this.store=store; this.files=files; key=Convert.FromHexString(token); this.contact=contact; }
     public async Task Start()
     {
         try {
@@ -47,9 +48,7 @@ public sealed class BleLink
         var plain=new byte[packet.Length-28];
         using var aes=new AesGcm(key,16);
         aes.Decrypt(packet.AsSpan(0,12),packet.AsSpan(12,plain.Length),packet.AsSpan(packet.Length-16),plain,Encoding.ASCII.GetBytes("NPL1-request"));
-        var input=JsonSerializer.Deserialize<Envelope>(plain,LinkStore.Json) ?? throw new InvalidOperationException();
-        var merged=store.Merge(input.Items);
-        var json=JsonSerializer.SerializeToUtf8Bytes(new Envelope(merged),LinkStore.Json);
+        var json=files.Exchange(plain,store);
         if(json.Length>65500) throw new InvalidOperationException("Bluetooth snapshot too large; use Wi-Fi");
         var body=packet.AsSpan(0,12).ToArray().Concat(json).ToArray();
         byte[] nonce=RandomNumberGenerator.GetBytes(12), cipher=new byte[body.Length], tag=new byte[16];

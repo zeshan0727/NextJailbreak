@@ -35,7 +35,7 @@ jobs:
         working-directory: NextPhoneLink
     steps:
       - uses: actions/checkout@v4
-      - run: swiftc iOS/Sources/SyncModel.swift Tests/main.swift -o /tmp/link-tests && /tmp/link-tests
+      - run: swiftc iOS/Sources/SyncModel.swift iOS/Sources/FileProtocol.swift Tests/main.swift -o /tmp/link-tests && /tmp/link-tests
       - run: brew install xcodegen
       - run: bash iOS/build-unsigned.sh
       - uses: actions/upload-artifact@v4

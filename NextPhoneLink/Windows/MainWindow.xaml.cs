@@ -22,7 +22,7 @@ public partial class MainWindow : Window
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
             RefreshItems(); LoadAddresses(); await server.StartBluetooth();
             ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
-            timer.Tick += (_, _) => UpdateStatus(); timer.Start();
+            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); }; RefreshFiles(); timer.Start();
         } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
     }
     private void UpdateStatus() {
@@ -43,6 +43,22 @@ public partial class MainWindow : Window
         if (server == null) return; var ip = Addresses.SelectedItem as string ?? "127.0.0.1";
         try { Clipboard.SetText(server.PairingCode(ip)); Footer.Text = "Pairing code copied. Transfer it privately to your iPhone; it grants access to shared items."; }
         catch (Exception ex) { Footer.Text = ex.Message; }
+    }
+    private void RefreshFiles() {
+        if(server==null)return;
+        try { var selected=(FileRows.SelectedItem as FileRow)?.Id; var rows=server.Files.Rows(); FileRows.ItemsSource=rows; FileRows.SelectedItem=rows.FirstOrDefault(r=>r.Id==selected); } catch(Exception ex){Footer.Text=ex.Message;}
+    }
+    private async void SendFiles(object sender,RoutedEventArgs e) {
+        if(server==null)return;var dialog=new Microsoft.Win32.OpenFileDialog{Multiselect=true,Title="Choose files to send to iPhone"};
+        if(dialog.ShowDialog()!=true)return;
+        try { var hub=server.Files;await Task.Run(()=>{foreach(var path in dialog.FileNames)hub.Add(path);});Footer.Text="Files queued. Open Next Phone Link on your iPhone to receive.";RefreshFiles(); }
+        catch(Exception ex){Footer.Text=ex.Message;RefreshFiles();}
+    }
+    private void SaveFile(object sender,RoutedEventArgs e){
+        if(server==null||FileRows.SelectedItem is not FileRow row||!row.Available)return;
+        var dialog=new Microsoft.Win32.SaveFileDialog{FileName=row.Name,Title="Save shared file",OverwritePrompt=true};
+        if(dialog.ShowDialog()!=true)return;
+        try{server.Files.Export(row.Id,dialog.FileName);Footer.Text="File saved.";}catch(Exception ex){Footer.Text=ex.Message;}
     }
     private void RefreshItems() {
         if (store == null) return;

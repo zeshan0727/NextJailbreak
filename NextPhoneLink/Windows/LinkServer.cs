@@ -16,18 +16,19 @@ public sealed class LinkServer
     private readonly string token;
     private readonly X509Certificate2 certificate;
     private readonly LinkStore store;
+    public FileHub Files {get;}
     private WebApplication? app;
     private long lastContact;
     private BleLink? ble;
     public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";
     public string WiFiStatus {get;private set;} = "Wi-Fi disabled";
     public string Transport {get;private set;} = "Wi-Fi";
-    public async Task StartBluetooth() { ble = new BleLink(store, token, () => { Transport = "Bluetooth"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks); }); await ble.Start(); }
+    public async Task StartBluetooth() { ble = new BleLink(store, Files, token, () => { Transport = "Bluetooth"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks); }); await ble.Start(); }
     public DateTime? LastContact { get { long t = Interlocked.Read(ref lastContact); return t == 0 ? null : new DateTime(t, DateTimeKind.Utc); } }
     public string Device { get; }
     public LinkServer(string folder, LinkStore store)
     {
-        this.store = store;
+        this.store = store; Files = new FileHub(Path.Combine(folder,"transfers"));
         token = ReadOrCreate(Path.Combine(folder, "pairing-token"), () => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant());
         Device = ReadOrCreate(Path.Combine(folder, "device-id"), () => Guid.NewGuid().ToString());
         string pfx = Path.Combine(folder, "identity.pfx");
@@ -59,11 +60,10 @@ public sealed class LinkServer
             var expected = Encoding.UTF8.GetBytes("Bearer " + token);
             if (!CryptographicOperations.FixedTimeEquals(actual, expected)) return Results.Unauthorized();
             try {
-                var envelope = await System.Text.Json.JsonSerializer.DeserializeAsync<Envelope>(ctx.Request.Body, LinkStore.Json, ctx.RequestAborted);
-                if (envelope?.Items is null) return Results.BadRequest();
-                var merged = store.Merge(envelope.Items);
+                using var body = new MemoryStream(); await ctx.Request.Body.CopyToAsync(body,ctx.RequestAborted);
+                var result = Files.Exchange(body.ToArray(),store);
                 Transport = "Wi-Fi"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks);
-                return Results.Json(new Envelope(merged), LinkStore.Json);
+                return Results.Bytes(result,"application/json");
             } catch (System.Text.Json.JsonException) { return Results.BadRequest(); }
               catch (InvalidDataException) { return Results.BadRequest(); }
               catch (IOException) { return Results.StatusCode(507); }

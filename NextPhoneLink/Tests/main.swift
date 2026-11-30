@@ -20,3 +20,12 @@ assert(Pairing(code: "NPL1|192.168.1.2|\(secret)|\(secret)")?.url.absoluteString
 assert(Pairing(code: "NPL1|999.1.1.1|\(secret)|\(secret)") == nil)
 assert(Pairing(code: "NPL1|192.168.1.2|short|\(secret)") == nil)
 print("9 Swift model assertions passed")
+
+let f = FileOffer(id:id,name:"scan.pdf",size:3,hash:String(repeating:"a",count:64))
+assert(f.valid)
+var bad = f; bad.name = "../scan.pdf"; assert(!bad.valid)
+let request = FileRequest(op:"put",id:f.id,offer:f,offset:0,data:Data([1,2,3]))
+let wire = try JSONEncoder().encode(request)
+let decodedFile = try JSONDecoder().decode(FileRequest.self,from:wire)
+assert(decodedFile.data == Data([1,2,3]) && decodedFile.offer == f)
+print("3 file protocol assertions passed")

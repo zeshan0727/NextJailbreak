@@ -1,0 +1,68 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
+namespace NextPhoneLink;
+public sealed record FileOffer(string Id,string Name,long Size,string Hash);
+public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null);
+public sealed record FileReply(string? Error=null,long Offset=0,FileOffer[]? Files=null,byte[]? Data=null);
+public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false);
+public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available);
+public sealed class FileHub {
+    public const long MaxSize=25*1024*1024;
+    public const int Chunk=4096;
+    private readonly string root;
+    private readonly object gate=new();
+    public FileHub(string root){this.root=root;Directory.CreateDirectory(root);}
+    private static bool ValidId(string? id)=>id!=null&&Guid.TryParseExact(id,"D",out _)&&id==id.ToLowerInvariant();
+    private static bool Valid(FileOffer? o)=>o!=null&&ValidId(o.Id)&&o.Size>0&&o.Size<=MaxSize&&o.Name!=null&&o.Name.Length>0&&o.Name.Length<=180&&o.Name==Path.GetFileName(o.Name)&&!o.Name.Any(c=>char.IsControl(c)||"<>:\"/\\|?*".Contains(c))&&o.Name!="."&&o.Name!=".."&&o.Hash!=null&&o.Hash.Length==64&&o.Hash.All(c=>"0123456789abcdef".Contains(c));
+    private string Dir(string id)=>ValidId(id)?Path.Combine(root,id):throw new InvalidDataException("Invalid ID");
+    private string Blob(string id)=>Path.Combine(Dir(id),"payload");
+    private string Part(string id)=>Path.Combine(Dir(id),"partial");
+    private FileEntry? Entry(string id){var p=Path.Combine(Dir(id),"meta.json");return File.Exists(p)?JsonSerializer.Deserialize<FileEntry>(File.ReadAllText(p),LinkStore.Json):null;}
+    private void Save(FileEntry entry){var dir=Dir(entry.Offer.Id);Directory.CreateDirectory(dir);var p=Path.Combine(dir,"meta.json");File.WriteAllText(p+".tmp",JsonSerializer.Serialize(entry,LinkStore.Json));File.Move(p+".tmp",p,true);}
+    private FileEntry[] Entries()=>Directory.EnumerateDirectories(root).Select(Path.GetFileName).Where(ValidId).Select(x=>Entry(x!)).OfType<FileEntry>().ToArray();
+    private static string Hash(string path){using var s=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(s)).ToLowerInvariant();}
+    private static long Length(string p)=>File.Exists(p)?new FileInfo(p).Length:0;
+    public void Add(string path){
+        var info=new FileInfo(path);if(info.Length<=0||info.Length>MaxSize)throw new InvalidDataException("Choose a non-empty file up to 25 MB.");
+        var id=Guid.NewGuid().ToString();var name=info.Name;
+        lock(gate){if(Entries().Count(x=>x.Outgoing&&!x.Confirmed)>=50)throw new InvalidDataException("Outgoing queue full.");
+            Directory.CreateDirectory(Dir(id));try{using(var input=File.OpenRead(path))using(var output=File.Create(Blob(id))){var buffer=new byte[8192];long total=0;int n;while((n=input.Read(buffer))>0){total+=n;if(total>MaxSize)throw new InvalidDataException("File too large");output.Write(buffer,0,n);}}
+                var offer=new FileOffer(id,name,Length(Blob(id)),Hash(Blob(id)));if(!Valid(offer))throw new InvalidDataException("Unsupported file name or size");Save(new FileEntry(offer,true));
+            }catch{Directory.Delete(Dir(id),true);throw;}
+        }
+    }
+    public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?"Delivered":"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?"Received":$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)))).ToArray();}
+    public void Export(string id,string target){lock(gate){if(Entry(id)==null||!File.Exists(Blob(id)))throw new InvalidDataException("Transfer not complete");File.Copy(Blob(id),target,true);}}
+    public FileReply Handle(FileRequest r){lock(gate){try{
+        if(r.Op=="list")return new(Files:Entries().Where(e=>e.Outgoing&&!e.Confirmed).Take(50).Select(e=>e.Offer).ToArray());
+        if(!ValidId(r.Id))throw new InvalidDataException("Invalid file ID");
+        var id=r.Id!;var e=Entry(id);
+        switch(r.Op){
+            case "put":
+                if(!Valid(r.Offer)||r.Offer!.Id!=id||r.Data==null||r.Data.Length>Chunk||r.Offset<0)throw new InvalidDataException("Invalid upload");
+                if(e==null){if(Entries().Count(x=>!x.Outgoing&&!File.Exists(Blob(x.Offer.Id)))>=50)throw new InvalidDataException("Incoming queue full");e=new FileEntry(r.Offer,false);Save(e);}
+                if(e.Outgoing||e.Offer!=r.Offer)throw new InvalidDataException("File metadata mismatch");
+                if(File.Exists(Blob(id)))return new(Offset:e.Offer.Size);
+                long pos=Length(Part(id));if(pos!=r.Offset)return new(Offset:pos);
+                if(pos+r.Data.Length>e.Offer.Size)throw new InvalidDataException("File length exceeded");
+                using(var f=new FileStream(Part(id),FileMode.Append,FileAccess.Write)){f.Write(r.Data);f.Flush(true);}
+                pos+=r.Data.Length;
+                if(pos==e.Offer.Size){if(Hash(Part(id))!=e.Offer.Hash){File.Delete(Part(id));throw new InvalidDataException("Checksum mismatch; retry");}File.Move(Part(id),Blob(id),true);}
+                return new(Offset:pos);
+            case "get":
+                if(e==null||!e.Outgoing||!File.Exists(Blob(id))||r.Offset<0||r.Offset>e.Offer.Size)throw new InvalidDataException("File unavailable");
+                using(var f=File.OpenRead(Blob(id))){f.Position=r.Offset;var bytes=new byte[(int)Math.Min(Chunk,e.Offer.Size-r.Offset)];f.ReadExactly(bytes);return new(Offset:r.Offset+bytes.Length,Data:bytes);}
+            case "ack":
+                if(e==null||!e.Outgoing)throw new InvalidDataException("File unavailable");
+                Save(e with {Confirmed=true});return new(Offset:e.Offer.Size);
+            default:throw new InvalidDataException("Unknown file operation");
+        }
+    }catch(Exception ex){return new(Error:ex is IOException?"File operation failed":ex.Message);}}}
+    public byte[] Exchange(byte[] payload,LinkStore notes){
+        using var doc=JsonDocument.Parse(payload);
+        if(doc.RootElement.TryGetProperty("op",out _)){var req=JsonSerializer.Deserialize<FileRequest>(payload,LinkStore.Json)??throw new InvalidDataException("Invalid file request");return JsonSerializer.SerializeToUtf8Bytes(Handle(req),LinkStore.Json);}
+        var envelope=JsonSerializer.Deserialize<Envelope>(payload,LinkStore.Json)??throw new InvalidDataException("Invalid notes");
+        return JsonSerializer.SerializeToUtf8Bytes(new Envelope(notes.Merge(envelope.Items)),LinkStore.Json);
+    }
+}

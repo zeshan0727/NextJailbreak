@@ -1,5 +1,7 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
+import VisionKit
 
 @main struct NextPhoneLinkApp: App {
     @StateObject private var store = LinkStore()
@@ -19,6 +21,8 @@ struct LinkHome: View {
     @State private var editing: String?
     @State private var showPair = false
     @State private var invalid = false
+    @State private var importing = false
+    @State private var scanning = false
     var body: some View {
         NavigationStack {
             List {
@@ -38,6 +42,21 @@ struct LinkHome: View {
                     Button(store.pairing == nil ? "Pair Windows PC" : "Update pairing") { showPair = true }
                     if store.pairing != nil { Button("Disconnect", role: .destructive) { store.disconnect() } }
                 } header: { Text("Device link") }
+                Section {
+                    Button {importing=true} label:{Label("Send files",systemImage:"paperclip")}
+                        .disabled(store.pairing==nil)
+                    Button {scanning=true} label:{Label("Scan document to Windows",systemImage:"doc.viewfinder")}
+                        .disabled(store.pairing==nil || !VNDocumentCameraViewController.isSupported)
+                    if !store.fileMessage.isEmpty {Text(store.fileMessage).font(.caption).foregroundStyle(.secondary)}
+                    ForEach(store.fileRows) { row in
+                        VStack(alignment:.leading,spacing:5){
+                            Text(row.name).font(.subheadline.weight(.semibold))
+                            Text("\(row.direction) · \(row.status) · \(ByteCountFormatter.string(fromByteCount:row.size,countStyle:.file))").font(.caption).foregroundStyle(.secondary)
+                            if row.progress < row.size {ProgressView(value:Double(row.progress),total:Double(row.size))}
+                            if let url=row.url {ShareLink(item:url){Label("Open / Share",systemImage:"square.and.arrow.up").font(.caption)}}
+                        }
+                    }
+                } header:{Text("File transfers")}
                 if let error = store.storageError { Section { Text(error).foregroundStyle(.red) } }
                 Section {
                     TextEditor(text: $draft).frame(minHeight: 85).accessibilityLabel("Shared item")
@@ -61,6 +80,18 @@ struct LinkHome: View {
                         }.swipeActions { Button(role: .destructive) { store.save(text: "", id: item.id, deleted: true); if editing == item.id { editing = nil; draft = "" } } label: { Label("Delete", systemImage: "trash") } }
                     }
                 } header: { Text("Shared items · \(store.visible.count)") }
+            }
+            .fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:true){ result in
+                switch result {case .success(let urls):for url in urls{store.queueFile(url)}
+                case .failure(let error):store.fileMessage=error.localizedDescription}
+            }
+            .fullScreenCover(isPresented:$scanning){
+                DocumentScanner{result in
+                    scanning=false
+                    switch result {case .success(let url)?:store.queueFile(url);try? FileManager.default.removeItem(at:url)
+                    case .failure(let error)?:store.fileMessage=error.localizedDescription
+                    case nil:break}
+                }.ignoresSafeArea()
             }
             .navigationTitle("Next Phone Link")
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { store.requestSync() } label: { Image(systemName: "arrow.triangle.2.circlepath") }.accessibilityLabel("Sync now") } }

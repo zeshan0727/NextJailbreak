@@ -1,0 +1,105 @@
+import Foundation
+import CryptoKit
+
+struct LocalTransfer: Codable, Identifiable {
+    var offer: FileOffer; var outgoing: Bool; var progress: Int64 = 0; var confirmed = false
+    var id: String { offer.id }
+}
+struct TransferRow: Identifiable {
+    var id: String; var name: String; var direction: String; var size: Int64; var progress: Int64; var status: String; var url: URL?
+}
+@MainActor final class FileTransfers {
+    private let root: URL
+    private let fm = FileManager.default
+    private var entries: [LocalTransfer] = []
+    private var preferUpload = true
+    private let chunk: Int64 = 4096
+    init(token: String) throws {
+        let key = SHA256.hash(data:Data(token.utf8)).map{String(format:"%02x",$0)}.joined()
+        root = fm.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("transfers").appendingPathComponent(key)
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        for dir in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:nil) {
+            guard let data = try? Data(contentsOf:dir.appendingPathComponent("meta.json")),let entry = try? JSONDecoder().decode(LocalTransfer.self,from:data),entry.offer.valid,dir.lastPathComponent == entry.id else {continue}
+            entries.append(entry)
+        }
+    }
+    private func dir(_ e:LocalTransfer)->URL { root.appendingPathComponent(e.id) }
+    private func payload(_ e:LocalTransfer)->URL { dir(e).appendingPathComponent("data").appendingPathComponent(e.offer.name) }
+    private func part(_ e:LocalTransfer)->URL { dir(e).appendingPathComponent("partial") }
+    private func length(_ url:URL)->Int64 { ((try? fm.attributesOfItem(atPath:url.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
+    private func digest(_ data:Data)->String { SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined() }
+    private func save(_ e:LocalTransfer) throws {
+        try fm.createDirectory(at:dir(e),withIntermediateDirectories:true)
+        try JSONEncoder().encode(e).write(to:dir(e).appendingPathComponent("meta.json"),options:.atomic)
+        if let i=entries.firstIndex(where:{$0.id==e.id}) {entries[i]=e} else {entries.append(e)}
+    }
+    private func error(_ message:String)->NSError { NSError(domain:"NextPhoneLink.Files",code:1,userInfo:[NSLocalizedDescriptionKey:message]) }
+    func add(_ url:URL) throws {
+        let accessed=url.startAccessingSecurityScopedResource();defer{if accessed{url.stopAccessingSecurityScopedResource()}}
+        let info=try url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey])
+        guard info.isRegularFile==true,let size=info.fileSize,size>0,size<=25*1024*1024 else{throw error("Choose a non-empty file up to 25 MB.")}
+        guard entries.filter({$0.outgoing && !$0.confirmed}).count<50 else{throw error("Outgoing queue full")}
+        let data=try Data(contentsOf:url)
+        let offer=FileOffer(id:UUID().uuidString.lowercased(),name:url.lastPathComponent,size:Int64(data.count),hash:digest(data))
+        guard offer.valid else{throw error("Invalid file name or size")}
+        let e=LocalTransfer(offer:offer,outgoing:true)
+        do{try fm.createDirectory(at:payload(e).deletingLastPathComponent(),withIntermediateDirectories:true);try data.write(to:payload(e),options:.atomic);try save(e)}
+        catch{try? fm.removeItem(at:dir(e));throw error}
+    }
+    var rows:[TransferRow] {
+        entries.reversed().map { e in
+            let available=fm.fileExists(atPath:payload(e).path)
+            let progress=e.outgoing ? e.progress : available ? e.offer.size : length(part(e))
+            return TransferRow(id:e.id,name:e.offer.name,direction:e.outgoing ? "To Windows" : "From Windows",size:e.offer.size,progress:progress,status:e.outgoing ? (e.confirmed ? "Delivered" : "Queued / sending") : (available ? "Received" : "Receiving"),url:available ? payload(e) : nil)
+        }
+    }
+    func nextRequest() throws -> FileRequest {
+        let upload=entries.first{$0.outgoing && !$0.confirmed}
+        let incoming=entries.first{!$0.outgoing && !$0.confirmed}
+        defer{preferUpload.toggle()}
+        if let e=upload,preferUpload || incoming==nil {
+            let handle=try FileHandle(forReadingFrom:payload(e));defer{try? handle.close()}
+            let offset=max(0,min(e.progress,e.offer.size))
+            try handle.seek(toOffset:UInt64(offset))
+            let bytes=try handle.read(upToCount:Int(min(chunk,e.offer.size-offset))) ?? Data()
+            return FileRequest(op:"put",id:e.id,offer:e.offer,offset:offset,data:bytes)
+        }
+        if let e=incoming {
+            if fm.fileExists(atPath:payload(e).path) {return FileRequest(op:"ack",id:e.id)}
+            return FileRequest(op:"get",id:e.id,offset:length(part(e)))
+        }
+        return FileRequest(op:"list")
+    }
+    func apply(_ response:FileReply,to request:FileRequest) throws {
+        if let message=response.error {
+            if request.op=="put",message.contains("Checksum mismatch"),let i=entries.firstIndex(where:{$0.id==request.id}) {var e=entries[i];e.progress=0;try save(e)}
+            throw error(message)
+        }
+        if request.op=="list" {
+            for offer in response.files ?? [] where offer.valid && !entries.contains(where:{$0.id==offer.id}) {
+                if entries.filter({!$0.outgoing && !$0.confirmed}).count>=50 {break}
+                try save(LocalTransfer(offer:offer,outgoing:false))
+            }
+            return
+        }
+        guard let i=entries.firstIndex(where:{$0.id==request.id}) else {throw error("Transfer unavailable")}
+        var e=entries[i]
+        guard response.offset>=0,response.offset<=e.offer.size else{throw error("Invalid transfer offset")}
+        switch request.op {
+        case "put": e.progress=response.offset;e.confirmed=response.offset==e.offer.size;try save(e)
+        case "ack": e.confirmed=true;try save(e)
+        case "get":
+            guard let data=response.data,data.count<=Int(chunk),response.offset==request.offset+Int64(data.count),request.offset==length(part(e)),!data.isEmpty else{throw error("Invalid file chunk")}
+            if !fm.fileExists(atPath:part(e).path) {try Data().write(to:part(e))}
+            let handle=try FileHandle(forWritingTo:part(e));defer{try? handle.close()}
+            try handle.seek(toOffset:UInt64(request.offset));try handle.write(contentsOf:data);try handle.synchronize()
+            if response.offset==e.offer.size {
+                try handle.close()
+                guard digest(try Data(contentsOf:part(e)))==e.offer.hash else{try fm.removeItem(at:part(e));throw error("File checksum mismatch; retrying")}
+                try fm.createDirectory(at:payload(e).deletingLastPathComponent(),withIntermediateDirectories:true)
+                try fm.moveItem(at:part(e),to:payload(e))
+            }
+        default:throw error("Unknown transfer operation")
+        }
+    }
+}
