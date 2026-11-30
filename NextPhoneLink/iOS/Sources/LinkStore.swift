@@ -28,7 +28,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private let defaults = UserDefaults.standard
     private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("items.json")
     private var device = ""
-    @Published var mode = "Bluetooth" { didSet { defaults.set(mode,forKey:"transport"); requestSync() } }
+    @Published var mode = "Bluetooth" { didSet { defaults.set(mode,forKey:"transport"); if mode != "USB" {usb?.stop();usb=nil}; requestSync() } }
     @Published private(set) var diagnostic = ""
     @Published private(set) var fileRows:[TransferRow] = []
     @Published var fileMessage = ""
@@ -36,6 +36,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private var renameOffset:Int64=0
     private var nextRenameCheck=Date.distantPast
     private var bluetooth: BluetoothLink?
+    private var usb:UsbLink?
     private var session: URLSession?
     private var generation = UUID()
     private var inFlight = false
@@ -58,13 +59,13 @@ final class PinDelegate: NSObject, URLSessionDelegate {
            let code = String(data: data, encoding: .utf8), let pair = Pairing(code: code) { install(pair) }
     }
     private func install(_ pair: Pairing) {
-        bluetooth?.stop(); bluetooth = nil
+        bluetooth?.stop(); bluetooth = nil; usb?.stop();usb=nil
         session?.invalidateAndCancel(); generation = UUID(); inFlight = false; syncAgain = false; lastSync = nil
         pairing = pair
         renameOffset=0;nextRenameCheck = .distantPast
         do { transfers = try FileTransfers(token:pair.token); fileRows = transfers?.rows ?? []; fileMessage = "" } catch { transfers = nil; fileRows = []; fileMessage = error.localizedDescription }
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 4; config.timeoutIntervalForResource = 7
+        config.timeoutIntervalForRequest = 8; config.timeoutIntervalForResource = 20
         config.allowsCellularAccess = false; config.urlCache = nil
         session = URLSession(configuration: config, delegate: PinDelegate(pin: pair.pin), delegateQueue: nil)
         status = "Connecting…"
@@ -82,12 +83,12 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     }
     func disconnect() {
         let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
-        SecItemDelete(key as CFDictionary); bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
+        SecItemDelete(key as CFDictionary); usb?.stop();usb=nil; bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
         pairing = nil; transfers = nil; fileRows = []; lastSync = nil; status = "Not paired"
     }
     func setActive(_ value: Bool) {
         active = value; poll?.cancel(); poll = nil
-        guard value else { bluetooth?.stop(); bluetooth = nil; return }
+        guard value else { bluetooth?.stop(); bluetooth = nil; usb?.stop();usb=nil; return }
         poll = Task { [weak self] in
             while !Task.isCancelled {
                 self?.requestSync()
@@ -126,7 +127,14 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         do {try transfers.add(url);fileRows=transfers.rows;fileMessage="Queued for Windows";requestSync()}
         catch{fileMessage=error.localizedDescription}
     }
-    private func exchange(_ payload:Data,pairing:Pairing,session:URLSession,run:UUID) async throws -> (Data,String) {
+    private func exchange(_ payload:Data,pairing:Pairing,session:URLSession,run:UUID,preferred:String?=nil) async throws -> (Data,String) {
+        guard active,generation==run else{throw CancellationError()}
+        if mode == "USB" || preferred == "USB" {
+            guard mode=="USB" else{throw CancellationError()}
+            if usb==nil{usb=UsbLink(token:pairing.token)}
+            return (try await usb!.exchange(payload),"USB")
+        }
+        if preferred=="Wi-Fi" {return (try await wifiExchange(payload,pairing:pairing,session:session),"Wi-Fi")}
         if mode == "Wi-Fi" || mode == "Auto" {
             do { return (try await wifiExchange(payload,pairing:pairing,session:session),"Wi-Fi") }
             catch { guard mode == "Auto",generation==run else{throw error} }
@@ -168,8 +176,8 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                         let batchStarted=Date()
                         for _ in 0..<12 {
                         guard active,generation==run else{return}
-                        let request=try transfers.nextRequest()
-                        let (reply,_)=try await exchange(JSONEncoder().encode(request),pairing:pairing,session:session,run:run)
+                        let request=try transfers.nextRequest(fast:transport != "Bluetooth")
+                        let (reply,_)=try await exchange(JSONEncoder().encode(request),pairing:pairing,session:session,run:run,preferred:transport == "Bluetooth" ? nil : transport)
                         guard generation==run else{return}
                         try transfers.apply(JSONDecoder().decode(FileReply.self,from:reply),to:request)
                         fileRows=transfers.rows

@@ -11,7 +11,7 @@ public partial class MainWindow : Window
     private LinkServer? server;
     private ReceiveFolder? receiveFolder;
     private AiReview? ai;
-    private bool reviewing;
+    private bool reviewing,usbEnabled;
     private bool autoSaveRunning;
     private DateTime nextAutoSave=DateTime.MinValue;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -37,9 +37,21 @@ public partial class MainWindow : Window
         if (!ready || server == null) return;
         var contact = server.LastContact;
         Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "iPhone offline · waiting";
-        LastSync.Text = (contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T")) + " · " + server.BluetoothStatus + "\n" + server.WiFiStatus;
+        LastSync.Text = (contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T")) + " · " + server.BluetoothStatus + "\n" + server.WiFiStatus + " · " + server.UsbStatus;
     }
     private void LoadAddresses() { var old = Addresses.SelectedItem as string; var ips = LinkServer.Addresses(); Addresses.ItemsSource = ips; Addresses.SelectedItem = ips.Contains(old) ? old : ips.FirstOrDefault(); }
+    private async void ToggleUSB(object sender,RoutedEventArgs e){
+        if(server==null)return;
+        UsbButton.IsEnabled=false;
+        try{
+            if(usbEnabled){await server.StopUsb();usbEnabled=false;UsbButton.Content="Enable USB";}
+            else {
+                if(MessageBox.Show(this,"Use only an authorized USB data connection. Apple Devices or iTunes driver must already be installed. Continue?","USB connection",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+                server.StartUsb();usbEnabled=true;UsbButton.Content="Disable USB";Footer.Text="Connect the trusted iPhone and select USB in Next Phone Link.";
+            }
+        }catch(Exception ex){Footer.Text=ex.Message;}
+        finally{UsbButton.IsEnabled=true;}
+    }
     private async void EnableWiFi(object sender, RoutedEventArgs e) {
         if(server==null || WifiButton.IsEnabled==false)return;
         WifiButton.IsEnabled=false;

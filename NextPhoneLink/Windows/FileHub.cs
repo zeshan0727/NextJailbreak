@@ -11,6 +11,7 @@ public sealed record AutoSaveResult(int Saved,string? Error);
 public sealed class FileHub {
     public const long MaxSize=25*1024*1024;
     public const int Chunk=24*1024;
+    public const int FastChunk=1024*1024;
     private readonly string root;
     private readonly object gate=new();
     public FileHub(string root){this.root=root;Directory.CreateDirectory(root);}
@@ -92,14 +93,14 @@ public sealed class FileHub {
         }
     }
     public void Export(string id,string target){lock(gate){if(Entry(id)==null||!File.Exists(Blob(id)))throw new InvalidDataException("Transfer not complete");File.Copy(Blob(id),target,true);}}
-    public FileReply Handle(FileRequest r){lock(gate){try{
+    public FileReply Handle(FileRequest r,int maxChunk=Chunk){lock(gate){try{
         if(r.Op=="renames"){var aliases=Entries().Where(e=>!e.Outgoing&&e.DisplayName!=null).OrderBy(e=>e.Offer.Id,StringComparer.Ordinal).ToArray();int skip=(int)Math.Clamp(r.Offset,0,aliases.Length);var page=aliases.Skip(skip).Take(40).Select(e=>e.Offer with{Name=e.DisplayName!}).ToArray();return new(Offset:skip+page.Length<aliases.Length?skip+page.Length:0,Files:page);}
         if(r.Op=="list")return new(Files:Entries().Where(e=>e.Outgoing&&!e.Confirmed).Take(50).Select(e=>e.Offer).ToArray());
         if(!ValidId(r.Id))throw new InvalidDataException("Invalid file ID");
         var id=r.Id!;var e=Entry(id);
         switch(r.Op){
             case "put":
-                if(!Valid(r.Offer)||r.Offer!.Id!=id||r.Data==null||r.Data.Length>Chunk||r.Offset<0)throw new InvalidDataException("Invalid upload");
+                if(!Valid(r.Offer)||r.Offer!.Id!=id||r.Data==null||r.Data.Length>maxChunk||r.Offset<0)throw new InvalidDataException("Invalid upload");
                 if(e==null){if(Entries().Count(x=>!x.Outgoing&&!File.Exists(Blob(x.Offer.Id)))>=50)throw new InvalidDataException("Incoming queue full");e=new FileEntry(r.Offer,false);Save(e);}
                 if(e.Outgoing||e.Offer!=r.Offer)throw new InvalidDataException("File metadata mismatch");
                 if(File.Exists(Blob(id)))return new(Offset:e.Offer.Size);
@@ -111,16 +112,16 @@ public sealed class FileHub {
                 return new(Offset:pos);
             case "get":
                 if(e==null||!e.Outgoing||!File.Exists(Blob(id))||r.Offset<0||r.Offset>e.Offer.Size)throw new InvalidDataException("File unavailable");
-                using(var f=File.OpenRead(Blob(id))){f.Position=r.Offset;var bytes=new byte[(int)Math.Min(Math.Clamp(r.Limit,1,Chunk),e.Offer.Size-r.Offset)];f.ReadExactly(bytes);return new(Offset:r.Offset+bytes.Length,Data:bytes);}
+                using(var f=File.OpenRead(Blob(id))){f.Position=r.Offset;var bytes=new byte[(int)Math.Min(Math.Clamp(r.Limit,1,maxChunk),e.Offer.Size-r.Offset)];f.ReadExactly(bytes);return new(Offset:r.Offset+bytes.Length,Data:bytes);}
             case "ack":
                 if(e==null||!e.Outgoing)throw new InvalidDataException("File unavailable");
                 Save(e with {Confirmed=true});return new(Offset:e.Offer.Size);
             default:throw new InvalidDataException("Unknown file operation");
         }
     }catch(Exception ex){return new(Error:ex is IOException?"File operation failed":ex.Message);}}}
-    public byte[] Exchange(byte[] payload,LinkStore notes){
+    public byte[] Exchange(byte[] payload,LinkStore notes,int maxChunk=Chunk){
         using var doc=JsonDocument.Parse(payload);
-        if(doc.RootElement.TryGetProperty("op",out _)){var req=JsonSerializer.Deserialize<FileRequest>(payload,LinkStore.Json)??throw new InvalidDataException("Invalid file request");return JsonSerializer.SerializeToUtf8Bytes(Handle(req),LinkStore.Json);}
+        if(doc.RootElement.TryGetProperty("op",out _)){var req=JsonSerializer.Deserialize<FileRequest>(payload,LinkStore.Json)??throw new InvalidDataException("Invalid file request");return JsonSerializer.SerializeToUtf8Bytes(Handle(req,maxChunk),LinkStore.Json);}
         var envelope=JsonSerializer.Deserialize<Envelope>(payload,LinkStore.Json)??throw new InvalidDataException("Invalid notes");
         return JsonSerializer.SerializeToUtf8Bytes(new Envelope(notes.Merge(envelope.Items)),LinkStore.Json);
     }

@@ -20,6 +20,10 @@ public sealed class LinkServer
     private WebApplication? app;
     private long lastContact;
     private BleLink? ble;
+    private UsbLink? usb;
+    public string UsbStatus=>usb?.Status??"USB disabled";
+    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);});usb.Start();}
+    public async Task StopUsb(){if(usb!=null)await usb.Stop();}
     public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";
     public string WiFiStatus {get;private set;} = "Wi-Fi disabled";
     public string Transport {get;private set;} = "Wi-Fi";
@@ -61,7 +65,7 @@ public sealed class LinkServer
             if (!CryptographicOperations.FixedTimeEquals(actual, expected)) return Results.Unauthorized();
             try {
                 using var body = new MemoryStream(); await ctx.Request.Body.CopyToAsync(body,ctx.RequestAborted);
-                var result = Files.Exchange(body.ToArray(),store);
+                var result = Files.Exchange(body.ToArray(),store,FileHub.FastChunk);
                 Transport = "Wi-Fi"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks);
                 return Results.Bytes(result,"application/json");
             } catch (System.Text.Json.JsonException) { return Results.BadRequest(); }
@@ -70,5 +74,5 @@ public sealed class LinkServer
         });
         await app.StartAsync(); WiFiStatus = "Wi-Fi listening on port 47832";
     }
-    public async Task Stop() { ble?.Stop(); if (app != null) { await app.StopAsync(); await app.DisposeAsync(); } certificate.Dispose(); }
+    public async Task Stop() { await StopUsb();ble?.Stop(); if (app != null) { await app.StopAsync(); await app.DisposeAsync(); } certificate.Dispose(); }
 }

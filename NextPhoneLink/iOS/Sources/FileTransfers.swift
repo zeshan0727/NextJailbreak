@@ -72,7 +72,8 @@ struct TransferRow: Identifiable {
             } else {throw error("Original file unavailable for rename")}
         }
     }
-    func nextRequest() throws -> FileRequest {
+    func nextRequest(fast:Bool=false) throws -> FileRequest {
+        let chunk:Int64=fast ? 1024*1024 : self.chunk
         let upload=entries.first{$0.outgoing && !$0.confirmed}
         let incoming=entries.first{!$0.outgoing && !$0.confirmed}
         defer{preferUpload.toggle()}
@@ -108,7 +109,7 @@ struct TransferRow: Identifiable {
         case "put": e.progress=response.offset;e.confirmed=response.offset==e.offer.size;try save(e)
         case "ack": e.confirmed=true;try save(e)
         case "get":
-            guard let data=response.data,data.count<=Int(chunk),response.offset==request.offset+Int64(data.count),request.offset==length(part(e)),!data.isEmpty else{throw error("Invalid file chunk")}
+            guard let data=response.data,data.count<=request.limit,response.offset==request.offset+Int64(data.count),request.offset==length(part(e)),!data.isEmpty else{throw error("Invalid file chunk")}
             if !fm.fileExists(atPath:part(e).path) {try Data().write(to:part(e))}
             let handle=try FileHandle(forWritingTo:part(e));defer{try? handle.close()}
             try handle.seek(toOffset:UInt64(request.offset));try handle.write(contentsOf:data);try handle.synchronize()

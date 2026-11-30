@@ -45,4 +45,16 @@ try {
     try{hub.RenameReceived(upload.Id,"../invalid.pdf");throw new Exception("Unsafe rename accepted");}catch(InvalidDataException){}
     Check(new FileHub(Path.Combine(folder,"transfers")).Rows().Single(x=>x.Id==upload.Id).Name==renamed);
     Console.WriteLine("7 synchronized rename assertions passed");
+    var large=new byte[5*1024*1024];new Random(42).NextBytes(large);
+    var largeOffer=new FileOffer(Guid.NewGuid().ToString(),"test-5mb.bin",large.Length,Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(large)).ToLowerInvariant());
+    long position=0;int rounds=0;
+    while(position<large.Length){
+        var block=large.AsSpan((int)position,Math.Min(FileHub.FastChunk,large.Length-(int)position)).ToArray();
+        var request=new FileRequest("put",largeOffer.Id,largeOffer,position,block);
+        var frame=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(request,LinkStore.Json);
+        var reply=System.Text.Json.JsonSerializer.Deserialize<FileReply>(hub.Exchange(frame,store,FileHub.FastChunk),LinkStore.Json)!;
+        Check(reply.Error==null&&reply.Offset==position+block.Length);position=reply.Offset;rounds++;
+    }
+    Check(rounds==5);var largeOutput=Path.Combine(folder,"large-output.bin");hub.Export(largeOffer.Id,largeOutput);Check(File.ReadAllBytes(largeOutput).SequenceEqual(large));
+    Console.WriteLine("7 high-speed transfer assertions passed");
 } finally { Directory.Delete(folder, true); }

@@ -67,11 +67,11 @@ jobs:
         run: |
           set -euo pipefail
           test -f windows/NextPhoneLink.exe
-          test -f ios/NextPhoneLink-0.2.3-unsigned.ipa
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.2.3.zip .)
-          if ! gh release view next-phone-link-v0.2.3 >/dev/null 2>&1; then
-            gh release create next-phone-link-v0.2.3 NextPhoneLink-Windows-0.2.3.zip ios/NextPhoneLink-0.2.3-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link 0.2.3 (Test)' --notes 'AI review, approved filename synchronization, automatic receive folder. USB and high-speed transfer upgrades not included in this build.' --prerelease --latest=false
+          test -f ios/NextPhoneLink-0.3.0-unsigned.ipa
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.3.0.zip .)
+          if ! gh release view next-phone-link-v0.3.0 >/dev/null 2>&1; then
+            gh release create next-phone-link-v0.3.0 NextPhoneLink-Windows-0.3.0.zip ios/NextPhoneLink-0.3.0-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link 0.3.0 (Test)' --notes 'AI review, approved filename synchronization, automatic receive folder. Experimental USB cable transport and larger USB/Wi-Fi chunks. Hardware testing pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-v0.2.3 NextPhoneLink-Windows-0.2.3.zip ios/NextPhoneLink-0.2.3-unsigned.ipa --clobber
+            gh release upload next-phone-link-v0.3.0 NextPhoneLink-Windows-0.3.0.zip ios/NextPhoneLink-0.3.0-unsigned.ipa --clobber
           fi
-          gh release view next-phone-link-v0.2.3 --json url,assets
+          gh release view next-phone-link-v0.3.0 --json url,assets
