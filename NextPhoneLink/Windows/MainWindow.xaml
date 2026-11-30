@@ -1,0 +1,22 @@
+<Window x:Class="NextPhoneLink.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Next Phone Link" Width="920" Height="650" MinWidth="700" MinHeight="520" Background="#F5F6FA" FontFamily="Segoe UI" Loaded="OnLoaded" Closing="OnClosing">
+  <Window.Resources>
+    <Style TargetType="Button"><Setter Property="Padding" Value="15,9"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Background" Value="#E8EAF6"/><Setter Property="Foreground" Value="#262A4B"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/></Style>
+    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#24263C"/></Style>
+  </Window.Resources>
+  <Grid Margin="28">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Margin="0,0,0,20"><TextBlock Text="Next Phone Link" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="Your iPhone and PC. One shared workspace." Foreground="#676A81" FontSize="15" Margin="0,5,0,0"/></StackPanel>
+    <Border Grid.Row="1" Background="White" CornerRadius="12" Padding="18" Margin="0,0,0,18">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel><TextBlock x:Name="Status" Text="Starting local link…" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="LastSync" Text="Waiting for iPhone" Foreground="#676A81" Margin="0,4,0,10"/><StackPanel Orientation="Horizontal"><TextBlock Text="PC address" VerticalAlignment="Center" Margin="0,0,12,0"/><ComboBox x:Name="Addresses" Width="180" Padding="8,4"/><Button Content="Refresh" Margin="8,0,0,0" Click="RefreshAddresses"/></StackPanel></StackPanel>
+        <Button Grid.Column="1" x:Name="CopyPair" Content="Copy pairing code" Background="#4C51B8" Foreground="White" Click="CopyCode" VerticalAlignment="Center" IsEnabled="False"/>
+      </Grid>
+    </Border>
+    <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Background="White" CornerRadius="12" Padding="16"><DockPanel><TextBlock DockPanel.Dock="Top" x:Name="ItemCount" Text="Shared items" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,12"/>
+        <ListBox x:Name="Items" BorderThickness="0" Background="Transparent" SelectionChanged="SelectItem" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemTemplate><DataTemplate><StackPanel Margin="4,8"><TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="15"/><TextBlock Text="{Binding Revision, StringFormat='Revision {0}'}" Foreground="#676A81" FontSize="11" Margin="0,4,0,0"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox></DockPanel></Border>
+      <Border Grid.Column="2" Background="White" CornerRadius="12" Padding="16"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><TextBlock x:Name="EditorTitle" Text="New shared item" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,12"/><TextBox Grid.Row="1" x:Name="Draft" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="10" FontSize="15" BorderBrush="#D9DAE6" TextChanged="DraftChanged"/><TextBlock Grid.Row="2" x:Name="Count" Text="0 / 4096 bytes" Margin="0,8" Foreground="#676A81"/><WrapPanel Grid.Row="3"><Button x:Name="SaveButton" Content="Add item" Click="SaveItem" Background="#4C51B8" Foreground="White"/><Button Content="New" Click="NewItem"/><Button x:Name="DeleteButton" Content="Delete" Click="DeleteItem" IsEnabled="False"/></WrapPanel></Grid></Border>
+    </Grid>
+    <TextBlock Grid.Row="3" x:Name="Footer" Text="Local Wi-Fi • Encrypted connection • No cloud account" Foreground="#676A81" Margin="0,16,0,0" TextWrapping="Wrap"/>
+  </Grid>
+</Window>

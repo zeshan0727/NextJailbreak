@@ -1,0 +1,59 @@
+using System.ComponentModel;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+namespace NextPhoneLink;
+public partial class MainWindow : Window
+{
+    private LinkStore? store;
+    private LinkServer? server;
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private string? editing;
+    private bool refreshing, ready, closing;
+    public MainWindow() { InitializeComponent(); }
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        try {
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NextPhoneLink");
+            Directory.CreateDirectory(folder); store = new LinkStore(Path.Combine(folder, "items.json"));
+            server = new LinkServer(folder, store);
+            store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
+            RefreshItems(); LoadAddresses(); await server.Start();
+            ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
+            timer.Tick += (_, _) => UpdateStatus(); timer.Start();
+        } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
+    }
+    private void UpdateStatus() {
+        if (!ready || server == null) return;
+        var contact = server.LastContact;
+        Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · Wi-Fi" : "iPhone offline · waiting";
+        LastSync.Text = contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T");
+    }
+    private void LoadAddresses() { var old = Addresses.SelectedItem as string; var ips = LinkServer.Addresses(); Addresses.ItemsSource = ips; Addresses.SelectedItem = ips.Contains(old) ? old : ips.FirstOrDefault(); }
+    private void RefreshAddresses(object sender, RoutedEventArgs e) => LoadAddresses();
+    private void CopyCode(object sender, RoutedEventArgs e) {
+        if (server == null || Addresses.SelectedItem is not string ip) { Footer.Text = "Select your Wi-Fi or Ethernet address first."; return; }
+        try { Clipboard.SetText(server.PairingCode(ip)); Footer.Text = "Pairing code copied. Transfer it privately to your iPhone; it grants access to shared items."; }
+        catch (Exception ex) { Footer.Text = ex.Message; }
+    }
+    private void RefreshItems() {
+        if (store == null) return;
+        refreshing = true;
+        var items = store.Snapshot().Where(x => !x.Deleted).OrderByDescending(x => x.Revision).ThenBy(x => x.Id).ToArray();
+        Items.ItemsSource = items; Items.SelectedItem = items.FirstOrDefault(x => x.Id == editing);
+        ItemCount.Text = $"Shared items · {items.Length}"; refreshing = false;
+        if (editing != null && Items.SelectedItem == null) { ResetEditor(); Footer.Text = "Selected item was deleted on the other device."; }
+    }
+    private void SelectItem(object sender, SelectionChangedEventArgs e) {
+        if (refreshing || Items.SelectedItem is not LinkItem item) return;
+        editing = item.Id; Draft.Text = item.Text; EditorTitle.Text = "Edit shared item"; SaveButton.Content = "Save changes"; DeleteButton.IsEnabled = true;
+    }
+    private void ResetEditor() { editing = null; Items.SelectedItem = null; Draft.Text = ""; EditorTitle.Text = "New shared item"; SaveButton.Content = "Add item"; DeleteButton.IsEnabled = false; }
+    private void NewItem(object sender, RoutedEventArgs e) => ResetEditor();
+    private void DraftChanged(object sender, TextChangedEventArgs e) { if (Count != null && Draft != null) Count.Text = $"{Encoding.UTF8.GetByteCount(Draft.Text)} / 4096 bytes"; }
+    private void SaveItem(object sender, RoutedEventArgs e) { if (store == null || server == null) return; try { store.Save(server.Device, editing, Draft.Text, false); ResetEditor(); Footer.Text = "Saved locally · automatically synchronized when connected."; } catch (Exception ex) { Footer.Text = ex.Message; } }
+    private void DeleteItem(object sender, RoutedEventArgs e) { if (store == null || server == null || editing == null) return; try { store.Save(server.Device, editing, "", true); ResetEditor(); Footer.Text = "Deleted · change will synchronize automatically."; } catch (Exception ex) { Footer.Text = ex.Message; } }
+    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; timer.Stop(); try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
+}

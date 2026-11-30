@@ -1,0 +1,80 @@
+import SwiftUI
+import UIKit
+
+@main struct NextPhoneLinkApp: App {
+    @StateObject private var store = LinkStore()
+    @Environment(\.scenePhase) private var phase
+    var body: some Scene {
+        WindowGroup {
+            LinkHome(store: store)
+                .onAppear { store.setActive(phase == .active) }
+                .onChange(of: phase) { store.setActive($0 == .active) }
+        }
+    }
+}
+struct LinkHome: View {
+    @ObservedObject var store: LinkStore
+    @State private var code = ""
+    @State private var draft = ""
+    @State private var editing: String?
+    @State private var showPair = false
+    @State private var invalid = false
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: "desktopcomputer.and.arrow.down").font(.title2).foregroundStyle(Color.indigo)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(store.status).font(.headline)
+                            Text(store.pairing?.host ?? "Connect your Windows PC").font(.subheadline).foregroundStyle(.secondary)
+                            if let last = store.lastSync { Text("Last sync \(last.formatted(date: .omitted, time: .standard))").font(.caption).foregroundStyle(.secondary) }
+                        }
+                        Spacer()
+                        Circle().fill(store.status.hasPrefix("Connected") ? Color.green : Color.orange).frame(width: 10, height: 10)
+                    }
+                    Button(store.pairing == nil ? "Pair Windows PC" : "Update pairing") { showPair = true }
+                    if store.pairing != nil { Button("Disconnect", role: .destructive) { store.disconnect() } }
+                } header: { Text("Device link") }
+                if let error = store.storageError { Section { Text(error).foregroundStyle(.red) } }
+                Section {
+                    TextEditor(text: $draft).frame(minHeight: 85).accessibilityLabel("Shared item")
+                    HStack {
+                        Button(editing == nil ? "Add item" : "Save changes") {
+                            if store.save(text: draft, id: editing) { draft = ""; editing = nil }
+                        }.buttonStyle(.borderedProminent)
+                        .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.utf8.count > 4096 || store.storageError != nil)
+                        if editing != nil { Button("Cancel") { draft = ""; editing = nil } }
+                        Spacer(); Text("\(draft.utf8.count)/4096").font(.caption).foregroundStyle(.secondary)
+                    }
+                } header: { Text(editing == nil ? "New shared item" : "Edit shared item") }
+                Section {
+                    if store.visible.isEmpty { Text("Add a note on either device to begin.").foregroundStyle(.secondary) }
+                    ForEach(store.visible) { item in
+                        Button { editing = item.id; draft = item.text } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(item.text).foregroundStyle(.primary)
+                                Text("Tap to edit · revision \(item.revision)").font(.caption).foregroundStyle(.secondary)
+                            }.padding(.vertical, 5)
+                        }.swipeActions { Button(role: .destructive) { store.save(text: "", id: item.id, deleted: true); if editing == item.id { editing = nil; draft = "" } } label: { Label("Delete", systemImage: "trash") } }
+                    }
+                } header: { Text("Shared items · \(store.visible.count)") }
+            }
+            .navigationTitle("Next Phone Link")
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { store.requestSync() } label: { Image(systemName: "arrow.triangle.2.circlepath") }.accessibilityLabel("Sync now") } }
+            .sheet(isPresented: $showPair) {
+                NavigationStack {
+                    Form {
+                        Section("Pairing code") {
+                            Text("On Windows, select Copy pairing code. Transfer it privately and paste it here. Both devices must be on the same local network.")
+                            TextEditor(text: $code).frame(minHeight: 120).autocorrectionDisabled().textInputAutocapitalization(.never)
+                            Button("Paste from clipboard") { code = UIPasteboard.general.string ?? "" }
+                            Button("Connect") { if store.connect(code) { code = ""; showPair = false } else { invalid = true } }.buttonStyle(.borderedProminent)
+                        }
+                    }.navigationTitle("Pair PC").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { code = ""; showPair = false } } }
+                    .alert("Invalid pairing or storage error", isPresented: $invalid) { Button("OK", role: .cancel) {} }
+                }
+            }
+        }.tint(.indigo)
+    }
+}
