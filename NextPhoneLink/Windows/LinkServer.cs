@@ -18,6 +18,11 @@ public sealed class LinkServer
     private readonly LinkStore store;
     private WebApplication? app;
     private long lastContact;
+    private BleLink? ble;
+    public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";
+    public string WiFiStatus {get;private set;} = "Wi-Fi disabled";
+    public string Transport {get;private set;} = "Wi-Fi";
+    public async Task StartBluetooth() { ble = new BleLink(store, token, () => { Transport = "Bluetooth"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks); }); await ble.Start(); }
     public DateTime? LastContact { get { long t = Interlocked.Read(ref lastContact); return t == 0 ? null : new DateTime(t, DateTimeKind.Utc); } }
     public string Device { get; }
     public LinkServer(string folder, LinkStore store)
@@ -57,13 +62,13 @@ public sealed class LinkServer
                 var envelope = await System.Text.Json.JsonSerializer.DeserializeAsync<Envelope>(ctx.Request.Body, LinkStore.Json, ctx.RequestAborted);
                 if (envelope?.Items is null) return Results.BadRequest();
                 var merged = store.Merge(envelope.Items);
-                Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks);
+                Transport = "Wi-Fi"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks);
                 return Results.Json(new Envelope(merged), LinkStore.Json);
             } catch (System.Text.Json.JsonException) { return Results.BadRequest(); }
               catch (InvalidDataException) { return Results.BadRequest(); }
               catch (IOException) { return Results.StatusCode(507); }
         });
-        await app.StartAsync();
+        await app.StartAsync(); WiFiStatus = "Wi-Fi listening on port 47832";
     }
-    public async Task Stop() { if (app != null) { await app.StopAsync(); await app.DisposeAsync(); } certificate.Dispose(); }
+    public async Task Stop() { ble?.Stop(); if (app != null) { await app.StopAsync(); await app.DisposeAsync(); } certificate.Dispose(); }
 }

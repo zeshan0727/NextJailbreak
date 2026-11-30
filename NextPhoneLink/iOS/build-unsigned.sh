@@ -9,6 +9,6 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/Payload"
 cp -R build/Build/Products/Release-iphoneos/NextPhoneLink.app "$stage/Payload/"
-output="$(cd ../dist/ios && pwd)/NextPhoneLink-0.1.0-unsigned.ipa"
+output="$(cd ../dist/ios && pwd)/NextPhoneLink-0.1.1-unsigned.ipa"
 (cd "$stage" && zip -qr "$output" Payload)
 echo "$output (unsigned; sign or install with a compatible TrollStore workflow)"

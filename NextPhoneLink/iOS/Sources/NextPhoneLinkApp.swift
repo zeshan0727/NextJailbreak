@@ -33,6 +33,8 @@ struct LinkHome: View {
                         Spacer()
                         Circle().fill(store.status.hasPrefix("Connected") ? Color.green : Color.orange).frame(width: 10, height: 10)
                     }
+                    Picker("Connection", selection: $store.mode) { Text("Bluetooth").tag("Bluetooth"); Text("Wi-Fi").tag("Wi-Fi"); Text("Auto").tag("Auto") }
+                    if !store.diagnostic.isEmpty { Text(store.diagnostic).font(.caption).foregroundStyle(.secondary) }
                     Button(store.pairing == nil ? "Pair Windows PC" : "Update pairing") { showPair = true }
                     if store.pairing != nil { Button("Disconnect", role: .destructive) { store.disconnect() } }
                 } header: { Text("Device link") }
@@ -66,7 +68,7 @@ struct LinkHome: View {
                 NavigationStack {
                     Form {
                         Section("Pairing code") {
-                            Text("On Windows, select Copy pairing code. Transfer it privately and paste it here. Both devices must be on the same local network.")
+                            Text("On Windows, select Copy pairing code. Transfer it privately and paste it here. For Bluetooth, enable Bluetooth on both devices. Wi-Fi is optional and requires an authorized local network.")
                             TextEditor(text: $code).frame(minHeight: 120).autocorrectionDisabled().textInputAutocapitalization(.never)
                             Button("Paste from clipboard") { code = UIPasteboard.general.string ?? "" }
                             Button("Connect") { if store.connect(code) { code = ""; showPair = false } else { invalid = true } }.buttonStyle(.borderedProminent)

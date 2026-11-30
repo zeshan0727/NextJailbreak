@@ -28,6 +28,9 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private let defaults = UserDefaults.standard
     private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("items.json")
     private var device = ""
+    @Published var mode = "Bluetooth" { didSet { defaults.set(mode,forKey:"transport"); requestSync() } }
+    @Published private(set) var diagnostic = ""
+    private var bluetooth: BluetoothLink?
     private var session: URLSession?
     private var generation = UUID()
     private var inFlight = false
@@ -37,6 +40,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private let account = "uk.zeshanbarvi.nextphonelink.pairing"
 
     init() {
+        mode = defaults.string(forKey:"transport") ?? "Bluetooth"
         device = defaults.string(forKey: "device") ?? UUID().uuidString.lowercased()
         defaults.set(device, forKey: "device")
         if FileManager.default.fileExists(atPath: file.path) {
@@ -49,6 +53,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
            let code = String(data: data, encoding: .utf8), let pair = Pairing(code: code) { install(pair) }
     }
     private func install(_ pair: Pairing) {
+        bluetooth?.stop(); bluetooth = nil
         session?.invalidateAndCancel(); generation = UUID(); inFlight = false; syncAgain = false; lastSync = nil
         pairing = pair
         let config = URLSessionConfiguration.ephemeral
@@ -70,12 +75,12 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     }
     func disconnect() {
         let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
-        SecItemDelete(key as CFDictionary); session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
+        SecItemDelete(key as CFDictionary); bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
         pairing = nil; lastSync = nil; status = "Not paired"
     }
     func setActive(_ value: Bool) {
         active = value; poll?.cancel(); poll = nil
-        guard value else { return }
+        guard value else { bluetooth?.stop(); bluetooth = nil; return }
         poll = Task { [weak self] in
             while !Task.isCancelled {
                 self?.requestSync()
@@ -101,6 +106,14 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         if persist(LinkItem.merge(items, [change])) { requestSync(); return true }
         return false
     }
+    private func wifiExchange(_ payload:Data,pairing:Pairing,session:URLSession) async throws -> Data {
+        var request = URLRequest(url:pairing.url)
+        request.httpMethod = "POST";request.setValue("Bearer \(pairing.token)",forHTTPHeaderField:"Authorization")
+        request.setValue("application/json",forHTTPHeaderField:"Content-Type");request.httpBody = payload
+        let (data,response) = try await session.data(for:request)
+        guard let http = response as? HTTPURLResponse,http.statusCode == 200 else { throw BluetoothLink.Failure(message:"Wi-Fi sync rejected; check pairing") }
+        return data
+    }
     func requestSync() {
         guard active, let pairing, let session, storageError == nil else { return }
         guard !inFlight else { syncAgain = true; return }
@@ -110,21 +123,33 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                 if generation == run { inFlight = false; if syncAgain { syncAgain = false; requestSync() } }
             }
             do {
-                var request = URLRequest(url: pairing.url)
-                request.httpMethod = "POST"; request.setValue("Bearer \(pairing.token)", forHTTPHeaderField: "Authorization")
-                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                request.httpBody = try JSONEncoder().encode(Envelope(items: items))
-                let (data, response) = try await session.data(for: request)
-                guard generation == run else { return }
-                guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                    status = "Sync rejected — check pairing or capacity"; return
+                let payload = try JSONEncoder().encode(Envelope(items: items))
+                let data: Data
+                let transport: String
+                if mode == "Wi-Fi" || mode == "Auto" {
+                    do {
+                        data = try await wifiExchange(payload, pairing: pairing, session: session)
+                        transport = "Wi-Fi"
+                    } catch {
+                        guard mode == "Auto", generation == run else { throw error }
+                        diagnostic = "Wi-Fi: \(error.localizedDescription)"
+                        if bluetooth == nil { bluetooth = BluetoothLink(token:pairing.token) }
+                        data = try await bluetooth!.exchange(payload)
+                        transport = "Bluetooth"
+                    }
+                } else {
+                    if bluetooth == nil { bluetooth = BluetoothLink(token:pairing.token) }
+                    status = "Connecting · Bluetooth"
+                    data = try await bluetooth!.exchange(payload)
+                    transport = "Bluetooth"
                 }
+                guard generation == run else { return }
                 let remote = try JSONDecoder().decode(Envelope.self, from: data)
                 let next = LinkItem.merge(items, remote.items)
                 if next != items && !persist(next) { status = "Storage error"; return }
-                lastSync = Date(); status = "Connected · Wi-Fi"
+                lastSync = Date(); status = "Connected · \(transport)"; diagnostic = ""
             } catch {
-                if generation == run { status = "Offline · retrying" }
+                if generation == run { status = "Offline · retrying"; diagnostic = error.localizedDescription }
             }
         }
     }

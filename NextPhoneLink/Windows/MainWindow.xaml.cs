@@ -20,7 +20,7 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(folder); store = new LinkStore(Path.Combine(folder, "items.json"));
             server = new LinkServer(folder, store);
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
-            RefreshItems(); LoadAddresses(); await server.Start();
+            RefreshItems(); LoadAddresses(); await server.StartBluetooth();
             ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
             timer.Tick += (_, _) => UpdateStatus(); timer.Start();
         } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
@@ -28,13 +28,19 @@ public partial class MainWindow : Window
     private void UpdateStatus() {
         if (!ready || server == null) return;
         var contact = server.LastContact;
-        Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · Wi-Fi" : "iPhone offline · waiting";
-        LastSync.Text = contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T");
+        Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "iPhone offline · waiting";
+        LastSync.Text = (contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T")) + " · " + server.BluetoothStatus + "\n" + server.WiFiStatus;
     }
     private void LoadAddresses() { var old = Addresses.SelectedItem as string; var ips = LinkServer.Addresses(); Addresses.ItemsSource = ips; Addresses.SelectedItem = ips.Contains(old) ? old : ips.FirstOrDefault(); }
+    private async void EnableWiFi(object sender, RoutedEventArgs e) {
+        if(server==null || WifiButton.IsEnabled==false)return;
+        WifiButton.IsEnabled=false;
+        try { await server.Start(); Footer.Text="Wi-Fi enabled. Only use on a network where this is authorized."; }
+        catch(Exception ex) { Footer.Text=ex.Message; }
+    }
     private void RefreshAddresses(object sender, RoutedEventArgs e) => LoadAddresses();
     private void CopyCode(object sender, RoutedEventArgs e) {
-        if (server == null || Addresses.SelectedItem is not string ip) { Footer.Text = "Select your Wi-Fi or Ethernet address first."; return; }
+        if (server == null) return; var ip = Addresses.SelectedItem as string ?? "127.0.0.1";
         try { Clipboard.SetText(server.PairingCode(ip)); Footer.Text = "Pairing code copied. Transfer it privately to your iPhone; it grants access to shared items."; }
         catch (Exception ex) { Footer.Text = ex.Message; }
     }
