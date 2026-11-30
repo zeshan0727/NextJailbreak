@@ -20,6 +20,8 @@ public partial class MainWindow : Window
     private System.Windows.Forms.NotifyIcon? tray;
     private readonly HashSet<string> receivedSeen=new();
     private bool receiptBaseline;
+    private string? lastSignalStamp;
+    private DateTime nextSignal=DateTime.MinValue;
     private FileRow[] previousRows=Array.Empty<FileRow>();
     private DateTime nextAutoSave=DateTime.MinValue;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -48,7 +50,7 @@ public partial class MainWindow : Window
     private void UpdateStatus() {
         if (!ready || server == null) return;
         var contact = server.LastContact;
-        Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "iPhone offline · waiting";
+        Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "Idle · waiting for iPhone sync";
         ConnectionDot.Fill=new System.Windows.Media.SolidColorBrush(Status.Text.StartsWith("Connected")?System.Windows.Media.Color.FromRgb(22,134,90):System.Windows.Media.Color.FromRgb(211,155,64));
         AutomationStatus.Text=(ai?.Config.AutoReview==true?"Automatic AI review enabled":"Automatic AI review off")+"  ·  "+(string.IsNullOrEmpty(ai?.ApiKey)?"API not configured":"API key saved")+(folderSyncEnabled?"  ·  Live folder sync enabled":"");
         LastSync.Text = (contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T")) + " · " + server.BluetoothStatus + "\n" + server.WiFiStatus + " · " + server.UsbStatus;
@@ -82,6 +84,13 @@ public partial class MainWindow : Window
         if(server==null)return;
         try {
             var all=server.Files.Rows();
+            if(DateTime.UtcNow>=nextSignal){
+                nextSignal=DateTime.UtcNow.AddSeconds(2);
+                var stamp=string.Join("|",all.Where(x=>x.Direction=="To iPhone"||x.Available).OrderBy(x=>x.Id).Select(x=>x.Id+":"+x.Name))+":"+
+                    string.Join("|",store?.Snapshot().Select(x=>x.Id+":"+x.Revision+":"+x.Author)??Enumerable.Empty<string>());
+                if(lastSignalStamp!=null&&lastSignalStamp!=stamp)_=server.SignalBluetoothChange();
+                lastSignalStamp=stamp;
+            }
             var completed=all.Where(r=>r.Direction=="From iPhone"&&r.Available).ToArray();
             foreach(var row in completed)if(receivedSeen.Add(row.Id)&&receiptBaseline){
                 tray?.ShowBalloonTip(4000,"File received from iPhone",row.Name,System.Windows.Forms.ToolTipIcon.Info);
