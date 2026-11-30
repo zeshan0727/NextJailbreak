@@ -20,6 +20,39 @@ static NSInteger const MGVolumePercentageOverlayTag = 0x4D475650;
 static NSInteger const MGSliderShellTag = 0x4D475353;
 
 static NSHashTable *MGControllers;
+static NSHashTable<UIImageView *> *MGBrightnessImages;
+static char MGBrightnessCompactRectKey;
+static char MGBrightnessCompactScreenKey;
+static char MGBrightnessRetryKey;
+static char MGBrightnessOwnerKey;
+static char MGBrightnessImageKey;
+
+@interface MGBrightnessImageView : UIImageView
+@property(nonatomic, weak) UIView *expectedHost;
+@property(nonatomic, weak) UIView *expectedRoot;
+@end
+@implementation MGBrightnessImageView
+- (void)didMoveToSuperview {
+    [super didMoveToSuperview];
+    if (self.superview && self.superview!=self.expectedHost) self.hidden=YES;
+}
+@end
+
+static void MGBrightnessDetach(UIImageView *image) {
+    if (!image) return;
+    image.hidden=YES;
+    [image.layer removeAllAnimations];
+    [image removeFromSuperview];
+}
+static void MGBrightnessDetachAll(void) {
+    for (UIImageView *image in MGBrightnessImages.allObjects) MGBrightnessDetach(image);
+}
+static void MGBrightnessHideForController(id controller) {
+    for (UIImageView *image in MGBrightnessImages.allObjects) {
+        NSHashTable *owners=objc_getAssociatedObject(image,&MGBrightnessOwnerKey);
+        if ([owners containsObject:controller]) image.hidden=YES;
+    }
+}
 // While any Control Center module is transitioning, all Module Glass renderers
 // are quarantined. Some Apple modules expand through a parent controller while
 // their customized child controller continues receiving layout/value callbacks.
@@ -266,6 +299,19 @@ static UIView *MGFindSliderView(UIView *root) {
         if (view.tag == MGImageTag) continue;
         UIView *found = MGFindSliderView(view);
         if (found) return found;
+    }
+    return nil;
+}
+
+// Brightness-only: use the real continuous slider rather than the first
+// wrapper whose name happens to include "slider".
+static UIView *MGBrightnessFindSlider(UIView *root) {
+    if (!root || root.hidden || root.tag==MGImageTag) return nil;
+    Class sliderClass=NSClassFromString(@"CCUIContinuousSliderView");
+    if ((sliderClass && [root isKindOfClass:sliderClass]) || MGClassNameContains(root,@[@"continuousslider"])) return root;
+    for (UIView *child in root.subviews) {
+        UIView *slider=MGBrightnessFindSlider(child);
+        if (slider) return slider;
     }
     return nil;
 }
@@ -1118,6 +1164,14 @@ static void MGSliderSetValue(id self, SEL _cmd, CGFloat value) {
     if (MGGlobalTransitionQuarantine) return;
     if (![self isKindOfClass:UIView.class]) return;
     UIImageView *imageView=objc_getAssociatedObject(self, &MGVolumeFillImageKey);
+    if ([imageView isKindOfClass:MGBrightnessImageView.class]) {
+        MGBrightnessImageView *brightness=(MGBrightnessImageView *)imageView;
+        if (brightness.superview!=brightness.expectedHost ||
+            !brightness.expectedRoot || ![(UIView *)self isDescendantOfView:brightness.expectedRoot]) {
+            brightness.hidden=YES;
+            return;
+        }
+    }
     if ([imageView isKindOfClass:UIImageView.class] && imageView.superview && imageView.window && !imageView.hidden) MGApplySliderFillMask(imageView, (UIView *)self);
 }
 
@@ -1256,6 +1310,58 @@ static UIView *MGVisibleRoot(id controller) {
     return root;
 }
 
+// Only accept an image host when the actual slider is inside its own compact
+// tile and near its last known correct window-space geometry. A moved native
+// hierarchy may retain its old bounds while changing its screen position.
+static BOOL MGBrightnessCompactGeometry(id controller, UIView *root, UIView *slider, BOOL record) {
+    if (!root || !slider || !slider.window || slider.window!=root.window) return NO;
+    CGRect rect=[slider convertRect:slider.bounds toView:root.window];
+    CGRect tile=[root convertRect:root.bounds toView:root.window];
+    CGRect overlap=CGRectIntersection(rect,tile);
+    if (!isfinite(rect.origin.x) || !isfinite(rect.origin.y) ||
+        !isfinite(rect.size.width) || !isfinite(rect.size.height) ||
+        rect.size.width<=1 || rect.size.height<=1 || CGRectIsNull(overlap)) return NO;
+    if (overlap.size.width<rect.size.width*0.9 || overlap.size.height<rect.size.height*0.9) return NO;
+    CGSize screen=UIScreen.mainScreen.bounds.size;
+    CGFloat shortSide=MIN(screen.width,screen.height), longSide=MAX(screen.width,screen.height);
+    if (rect.size.width>shortSide*0.36 || rect.size.height>longSide*0.40) return NO;
+    NSValue *baseline=objc_getAssociatedObject(controller,&MGBrightnessCompactRectKey);
+    NSValue *oldScreen=objc_getAssociatedObject(controller,&MGBrightnessCompactScreenKey);
+    BOOL sameScreen=baseline && oldScreen && CGSizeEqualToSize(screen,oldScreen.CGSizeValue);
+    if (sameScreen) {
+        CGRect old=baseline.CGRectValue;
+        if (fabs(CGRectGetMidX(rect)-CGRectGetMidX(old))>MAX(24,old.size.width*0.45) ||
+            fabs(CGRectGetMidY(rect)-CGRectGetMidY(old))>MAX(30,old.size.height*0.25) ||
+            fabs(rect.size.width-old.size.width)>MAX(12,old.size.width*0.22) ||
+            fabs(rect.size.height-old.size.height)>MAX(18,old.size.height*0.22)) return NO;
+    }
+    if (record && !sameScreen) {
+        objc_setAssociatedObject(controller,&MGBrightnessCompactRectKey,[NSValue valueWithCGRect:rect],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(controller,&MGBrightnessCompactScreenKey,[NSValue valueWithCGSize:screen],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    return YES;
+}
+
+static void MGBrightnessRetry(id controller) {
+    if (!controller || [objc_getAssociatedObject(controller,&MGBrightnessRetryKey) boolValue]) return;
+    objc_setAssociatedObject(controller,&MGBrightnessRetryKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak id weakController=controller;
+    NSUInteger generation=MGGlobalTransitionGeneration;
+    // Several bounded checks cover the delayed post-collapse layout. This
+    // does not keep a permanent timer or modify Apple's transition state.
+    for (NSNumber *delay in @[@0.25,@0.55,@0.95,@1.45,@2.1]) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(delay.doubleValue*NSEC_PER_SEC)),dispatch_get_main_queue(), ^{
+            id strongController=weakController;
+            if (!strongController) return;
+            if (delay.doubleValue>=2.1) objc_setAssociatedObject(strongController,&MGBrightnessRetryKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            if (generation!=MGGlobalTransitionGeneration || MGGlobalTransitionQuarantine) return;
+            UIView *root=MGVisibleRoot(strongController);
+            UIView *slider=MGBrightnessFindSlider(root);
+            if (MGBrightnessCompactGeometry(strongController,root,slider,NO)) MGApplyController(strongController,@"brightness-compact-retry");
+        });
+    }
+}
+
 static BOOL MGGeometryExpanded(id controller, UIView *root) {
     if (!root) return NO;
     if (MGIsExpanded(root)) return YES;
@@ -1311,6 +1417,13 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     BOOL enabled = MGBoolPreference(@"CCModuleBackgroundsEnabled", YES);
     CGFloat opacity = MIN(1.0, MAX(0.0, MGFloatPreference(@"CCModuleBackgroundOpacity", 1.0)));
     BOOL removeBlur = MGBoolPreference(@"CCModuleRemoveBlur", NO);
+    BOOL brightnessOnly=[slot isEqualToString:@"brightness"];
+    UIView *brightnessSlider=brightnessOnly ? MGBrightnessFindSlider(root) : nil;
+    if (brightnessOnly && !MGBrightnessCompactGeometry(controller,root,brightnessSlider,NO)) {
+        MGBrightnessHideForController(controller);
+        MGBrightnessRetry(controller);
+        return;
+    }
     NSString *path = [MGBackgroundDirectory stringByAppendingPathComponent:[slot stringByAppendingString:@".jpg"]];
     BOOL exists = [NSFileManager.defaultManager fileExistsAtPath:path];
 
@@ -1350,7 +1463,56 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     NSString *strategy = nil;
     if (!MGPrepareInsertion(root, slot, &parent, &anchor, &imageFrame, &cornerSource, &strategy) || !parent) return;
 
-    UIImageView *imageView = MGImageViewInParent(parent);
+    UIImageView *imageView=nil;
+    if (brightnessOnly) {
+        // Keep 1.1.20's original visual host and mask. Only constrain the
+        // coordinates and explicitly own the image across reparenting.
+        if (parent!=root && ![parent isDescendantOfView:root]) return;
+        imageFrame=[brightnessSlider convertRect:brightnessSlider.bounds toView:parent];
+        CGRect target=[root convertRect:root.bounds toView:parent];
+        CGRect clipped=CGRectIntersection(imageFrame,target);
+        if (CGRectIsNull(clipped) || clipped.size.width<imageFrame.size.width*0.9 ||
+            clipped.size.height<imageFrame.size.height*0.9) {
+            MGBrightnessHideForController(controller);
+            MGBrightnessRetry(controller);
+            return;
+        }
+        cornerSource=brightnessSlider;
+        MGBrightnessImageView *owned=objc_getAssociatedObject(brightnessSlider,&MGBrightnessImageKey);
+        if (owned && (owned.superview!=parent || owned.expectedRoot!=root)) {
+            // Parent/child controllers may both see the same native slider.
+            // Reuse a still-valid host when it belongs to this slider and root.
+            if (owned.superview!=parent || ![brightnessSlider isDescendantOfView:owned.expectedRoot]) {
+                MGBrightnessDetach(owned);
+                owned=nil;
+            }
+        }
+        if (!owned) {
+            owned=[[MGBrightnessImageView alloc] initWithFrame:CGRectZero];
+            owned.tag=MGImageTag;
+            owned.userInteractionEnabled=NO;
+            owned.contentMode=UIViewContentModeScaleToFill;
+            owned.clipsToBounds=YES;
+            owned.layer.masksToBounds=YES;
+            objc_setAssociatedObject(brightnessSlider,&MGBrightnessImageKey,owned,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [MGBrightnessImages addObject:owned];
+        }
+        owned.expectedHost=parent;
+        owned.expectedRoot=root;
+        NSHashTable *owners=objc_getAssociatedObject(owned,&MGBrightnessOwnerKey);
+        if (!owners) {
+            owners=[NSHashTable weakObjectsHashTable];
+            objc_setAssociatedObject(owned,&MGBrightnessOwnerKey,owners,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        [owners addObject:controller];
+        for (UIImageView *old in MGBrightnessImages.allObjects) {
+            if (old==owned) continue;
+            NSHashTable *oldOwners=objc_getAssociatedObject(old,&MGBrightnessOwnerKey);
+            if ([oldOwners containsObject:controller]) MGBrightnessDetach(old);
+        }
+        imageView=owned;
+        MGBrightnessCompactGeometry(controller,root,brightnessSlider,YES);
+    } else imageView=MGImageViewInParent(parent);
     MGRemoveTaggedImages(root, imageView);
 
     if (imageView.superview != parent) [imageView removeFromSuperview];
@@ -1366,6 +1528,10 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     if (![loadedPath isEqualToString:path] || !imageView.image) {
         imageView.image = [UIImage imageWithContentsOfFile:path];
         objc_setAssociatedObject(imageView, @selector(setImage:), path, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    }
+    if (brightnessOnly) {
+        imageView.transform=CGAffineTransformIdentity;
+        imageView.autoresizingMask=UIViewAutoresizingNone;
     }
     imageView.frame = imageFrame;
     imageView.alpha = opacity;
@@ -1384,7 +1550,7 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     if (imageView.image) {
         BOOL sliderSlot = [slot isEqualToString:@"brightness"] || [slot isEqualToString:@"volume"];
         if (sliderSlot) {
-            UIView *imageScope = MGFindSliderView(root) ?: root;
+            UIView *imageScope = brightnessOnly ? brightnessSlider : (MGFindSliderView(root) ?: root);
             // Do not mutate any Apple-owned slider view/layer in this build.
             // Our external image receives the live mask; Apple's hierarchy remains native.
             volumeFillValue = MGApplySliderFillMask(imageView, imageScope);
@@ -1523,7 +1689,12 @@ static void MGStartQuarantine(NSString *source) {
     if (!wasQuarantined) {
         // Hide in place, restore only values previously changed by Module Glass.
         // No view removal, reparenting, mask updates or transition registration.
-        [UIView performWithoutAnimation:^{ MGQuarantineAllTrackedControllers(source); }];
+        [UIView performWithoutAnimation:^{
+            MGQuarantineAllTrackedControllers(source);
+            // Only remove brightness images we own; volume and connectivity
+            // retain the exact 1.1.20 transition behavior.
+            MGBrightnessDetachAll();
+        }];
     }
     MGRecoveryTick(generation);
 }
@@ -1600,6 +1771,7 @@ static void MGPrefsChanged(CFNotificationCenterRef center, void *observer, CFStr
 __attribute__((constructor)) static void MGInit(void) {
     @autoreleasepool {
         MGControllers = [NSHashTable weakObjectsHashTable];
+        MGBrightnessImages = [NSHashTable weakObjectsHashTable];
         MGLoadLicenseState();
         void *handle = dlopen("/System/Library/PrivateFrameworks/ControlCenterUI.framework/ControlCenterUI", RTLD_LAZY);
         Class moduleClass = NSClassFromString(@"CCUIModuleContainerViewController");
@@ -1629,7 +1801,7 @@ __attribute__((constructor)) static void MGInit(void) {
         CFNotificationCenterAddObserver(darwin, NULL, MGPrefsChanged, CFSTR("com.nextsolution.nextlog/control.changed"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 
         [NSFileManager.defaultManager createDirectoryAtPath:MGBackgroundDirectory withIntermediateDirectories:YES attributes:nil error:nil];
-        MGLog(@"ModuleGlassRuntime 1.1.20 Expansion Session Recovery loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
+        MGLog(@"ModuleGlassRuntime 1.1.23 Brightness Position Guard loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
         MGLog(@"Glyph-safe stretch runtime with shared Brightness/Volume slider pattern process=%@ pid=%d dlopen=%p moduleClass=%@ contentClass=%@ sliderClass=%@", NSProcessInfo.processInfo.processName, getpid(), handle, moduleClass, contentClass, sliderClass);
         MGLog(@"diagnostic-control active=%d prefsDomain=%@ backgroundDirectory=%@ log=%@", MGVerboseDiagnosticsEnabled(), (__bridge NSString *)MGPrefsDomain, MGBackgroundDirectory, MGLogPath);
     }
