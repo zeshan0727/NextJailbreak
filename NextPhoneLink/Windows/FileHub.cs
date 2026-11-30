@@ -43,11 +43,12 @@ public sealed class FileHub {
     }
     private void WriteReceipt(string id,string path){var receipt=Receipt(id);File.WriteAllText(receipt+".tmp",JsonSerializer.Serialize(path));File.Move(receipt+".tmp",receipt,true);}
     private readonly Dictionary<string,(long Size,DateTime Modified)> observed=new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string,(long Size,DateTime Modified)> processed=new(StringComparer.OrdinalIgnoreCase);
     private string? observedFolder;
     public int ScanFolder(string folder){
         if(!Directory.Exists(folder))return 0;
         lock(saveGate){
-            if(!string.Equals(observedFolder,folder,StringComparison.OrdinalIgnoreCase)){observed.Clear();observedFolder=folder;}
+            if(!string.Equals(observedFolder,folder,StringComparison.OrdinalIgnoreCase)){observed.Clear();processed.Clear();observedFolder=folder;}
             var live=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int added=0;
             foreach(var path in Directory.EnumerateFiles(folder).Take(5000)){
                 try{
@@ -56,13 +57,14 @@ public sealed class FileHub {
                     live.Add(path);var stamp=(info.Length,info.LastWriteTimeUtc);
                     if(!observed.TryGetValue(path,out var last)||last!=stamp){observed[path]=stamp;continue;}
                     if(DateTime.UtcNow-info.LastWriteTimeUtc<TimeSpan.FromSeconds(2))continue;
-                    if(added>=4)continue;
+                    if(added>=4||(processed.TryGetValue(path,out var done)&&done==stamp))continue;
                     string hash=Hash(path);
-                    lock(gate){if(Entries().Any(e=>e.Offer.Hash==hash&&e.Offer.Size==info.Length))continue;}
-                    Add(path,true);added++;
+                    lock(gate){if(Entries().Any(e=>e.Offer.Hash==hash&&e.Offer.Size==info.Length)){processed[path]=stamp;continue;}}
+                    Add(path,true);processed[path]=stamp;added++;
                 }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
             }
             foreach(var key in observed.Keys.Where(k=>!live.Contains(k)).ToArray())observed.Remove(key);
+            foreach(var key in processed.Keys.Where(k=>!live.Contains(k)).ToArray())processed.Remove(key);
             return added;
         }
     }

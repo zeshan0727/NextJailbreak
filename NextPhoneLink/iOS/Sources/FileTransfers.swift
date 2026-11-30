@@ -13,6 +13,7 @@ struct TransferRow: Identifiable {
     private let fm = FileManager.default
     let syncFolder:URL
     private var observed:[String:FolderStamp]=[:]
+    private var processed:[String:FolderStamp]=[:]
     private struct FolderStamp:Equatable {var size:Int;var date:Date}
     private var entries: [LocalTransfer] = []
     private var preferUpload = true
@@ -85,13 +86,14 @@ struct TransferRow: Identifiable {
             guard let info=try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]),info.isRegularFile==true,info.isSymbolicLink != true,let size=info.fileSize,size>0,size<=25*1024*1024,let date=info.contentModificationDate else{continue}
             live.insert(name);let stamp=FolderStamp(size:size,date:date)
             guard observed[name]==stamp else{observed[name]=stamp;continue}
-            guard Date().timeIntervalSince(date)>2,added<4 else{continue}
+            guard Date().timeIntervalSince(date)>2,added<4,processed[name] != stamp else{continue}
             guard let bytes=try? Data(contentsOf:url),bytes.count==size else{continue}
             let hash=digest(bytes)
-            if entries.contains(where:{$0.offer.hash==hash&&$0.offer.size==Int64(size)}){continue}
-            try add(url,fromSync:true);added+=1
+            if entries.contains(where:{$0.offer.hash==hash&&$0.offer.size==Int64(size)}){processed[name]=stamp;continue}
+            try add(url,fromSync:true);processed[name]=stamp;added+=1
         }
         observed=observed.filter{live.contains($0.key)}
+        processed=processed.filter{live.contains($0.key)}
     }
     private func renameFolderCopy(_ e:LocalTransfer,to name:String)throws->String? {
         guard let old=e.folderName else{return nil}

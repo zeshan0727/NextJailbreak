@@ -57,4 +57,16 @@ try {
     }
     Check(rounds==5);var largeOutput=Path.Combine(folder,"large-output.bin");hub.Export(largeOffer.Id,largeOutput);Check(File.ReadAllBytes(largeOutput).SequenceEqual(large));
     Console.WriteLine("7 high-speed transfer assertions passed");
+    var syncDir=Path.Combine(folder,"live");Directory.CreateDirectory(syncDir);
+    var newFile=Path.Combine(syncDir,"Drop.txt");File.WriteAllText(newFile,"Unique folder sync content");
+    File.SetLastWriteTimeUtc(newFile,DateTime.UtcNow.AddSeconds(-10));
+    Check(hub.ScanFolder(syncDir)==0);Check(hub.ScanFolder(syncDir)==1);Check(hub.ScanFolder(syncDir)==0);
+    var drop=hub.Handle(new("list")).Files!.Single(x=>x.Name=="Drop.txt");
+    Check(hub.PendingAi().Any(x=>x.Id==drop.Id));
+    var named=hub.RenameReceived(drop.Id,"AI reviewed.txt");
+    Check(named=="AI reviewed.txt"&&File.Exists(Path.Combine(syncDir,named))&&!File.Exists(newFile));
+    Check(hub.Handle(new("renames")).Files!.Any(x=>x.Id==drop.Id&&x.Name==named));
+    Check(!hub.PendingAi().Any(x=>x.Id==drop.Id));
+    Check(hub.ScanFolder(syncDir)==0&&hub.ScanFolder(syncDir)==0);
+    Console.WriteLine("8 live folder and automatic rename assertions passed");
 } finally { Directory.Delete(folder, true); }
