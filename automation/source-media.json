@@ -1,6 +1,31 @@
 {
   "schema_version": 1,
   "packages": {
+    "comparison.rune-jade": {
+      "credit_label": "iCraze/Havoc and Nightwind/thetimeloop/Chariz — official package media",
+      "source_page_url": "https://havoc.app/package/rune",
+      "official_source": true,
+      "hero": {
+        "url": "https://media.havoc.app/65725393d4f97796e0c5296e",
+        "alt": "Official Rune banner showing its icon and compact bottom control panel on an iPhone",
+        "local_path": "assets/articles/source-media/rune-1-5-1-official-banner.png",
+        "sha256": "b351d574f44baa41d6796f031db17fc44579538e91469cf79b7f9ecfe10849c2",
+        "width": 1920,
+        "height": 1080
+      },
+      "screenshots": [
+        {
+          "url": "https://cdn.chariz.cloud/asset/jade/-JIBp0zSDy1-3qiEsNyUFw5sf-6AfNwa/assets/xOCfJqDGtVVZYnMvkCkMTUTnz1LgXenjsPFuRMxx_M09JSZ2ORyM1CVj3iBl-ZzeJEF-uNvEGihsbdmXZtNdSQ.jpg",
+          "alt": "Official Jade depiction showing connectivity controls, sliders, utility buttons and a media module",
+          "local_path": "assets/articles/source-media/jade-1-0-5-official-control-center.jpg",
+          "sha256": "637da55bf358b68ae15226b5bcaf21c90ae5b9616398b968a30745d54e8cc87e",
+          "width": 1153,
+          "height": 2500,
+          "source_page_url": "https://chariz.com/buy/jade"
+        }
+      ],
+      "retrieval_note": "Retrieved unchanged from the current Havoc Rune package HTML and its __NEXT_DATA__ banner URL, and from the current Chariz Jade depiction HTML. Both source images were decoded and visually inspected before publication."
+    },
     "run.cheng.autopower": {
       "credit_label": "a6aj/Havoc — official AutoPower package media",
       "source_page_url": "https://havoc.app/package/autopower",
@@ -2086,5 +2111,5 @@
       }
     }
   },
-  "updated_at": "2026-11-29T12:08:01+03:00"
+  "updated_at": "2026-11-30T12:03:31+03:00"
 }
