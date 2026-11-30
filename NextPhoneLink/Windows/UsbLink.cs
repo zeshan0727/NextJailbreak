@@ -24,7 +24,7 @@ public sealed class UsbLink {
     }
     private static async Task<XElement> Command(NetworkStream stream,string command,CancellationToken ct,int? device=null){
         var dict=new XElement("dict",new XElement("key","MessageType"),new XElement("string",command),new XElement("key","ClientVersionString"),new XElement("string","NextPhoneLink"),new XElement("key","ProgName"),new XElement("string","NextPhoneLink"),new XElement("key","kLibUSBMuxVersion"),new XElement("integer",3));
-        if(device.HasValue)dict.Add(new XElement("key","DeviceID"),new XElement("integer",device.Value),new XElement("key","PortNumber"),new XElement("integer",(ushort)IPAddress.HostToNetworkOrder((short)Port)));
+        if(device.HasValue)dict.Add(new XElement("key","DeviceID"),new XElement("integer",device.Value),new XElement("key","PortNumber"),new XElement("integer",unchecked((ushort)IPAddress.HostToNetworkOrder(unchecked((short)Port)))));
         var xml=Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">"+new XElement("plist",new XAttribute("version","1.0"),dict).ToString(SaveOptions.DisableFormatting));
         var packet=new byte[16+xml.Length];BinaryPrimitives.WriteInt32LittleEndian(packet,packet.Length);BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(4),1);BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(8),8);BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(12),1);xml.CopyTo(packet,16);
         await stream.WriteAsync(packet,ct);
