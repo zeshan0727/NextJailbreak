@@ -91,7 +91,7 @@ public partial class MainWindow : Window
             var rows=server.Files.LiveRows(receiveFolder?.Folder);
             if(previousRows.SequenceEqual(rows))return;
             previousRows=rows;var selected=(FileRows.SelectedItem as FileRow)?.Id;
-            FileRows.ItemsSource=rows;FileRows.SelectedItem=rows.FirstOrDefault(r=>r.Id==selected);FileCount.Text=$"{rows.Length} files";
+            FileRows.ItemsSource=rows;FileRows.SelectedItem=rows.FirstOrDefault(r=>r.Id==selected);FileCount.Text=$"{rows.Length} files · Drop files here";
         }catch(Exception ex){Footer.Text=ex.Message;}
     }
     private void OpenSelectedFile(object sender,System.Windows.Input.MouseButtonEventArgs e){
@@ -99,11 +99,28 @@ public partial class MainWindow : Window
         try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo{FileName=row.SavedPath,UseShellExecute=true});}
         catch(Exception ex){Footer.Text=ex.Message;}
     }
+    private void FilesDragOver(object sender,System.Windows.DragEventArgs e){
+        e.Effects=e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)?System.Windows.DragDropEffects.Copy:System.Windows.DragDropEffects.None;
+        DropArea.BorderBrush=e.Effects==System.Windows.DragDropEffects.Copy?System.Windows.Media.Brushes.RoyalBlue:System.Windows.Media.Brushes.Transparent;e.Handled=true;
+    }
+    private void FilesDragLeave(object sender,System.Windows.DragEventArgs e){DropArea.BorderBrush=System.Windows.Media.Brushes.Transparent;}
+    private async void FilesDrop(object sender,System.Windows.DragEventArgs e){
+        DropArea.BorderBrush=System.Windows.Media.Brushes.Transparent;e.Handled=true;
+        if(e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] paths)await QueueFiles(paths);
+    }
+    private async Task QueueFiles(string[] paths){
+        if(server==null)return;
+        var hub=server.Files;int count=0;var errors=new List<string>();
+        await Task.Run(()=>{foreach(var path in paths.Distinct(StringComparer.OrdinalIgnoreCase)){
+            try{if(!File.Exists(path))throw new IOException("Choose files, not folders.");hub.Add(path);count++;}
+            catch(Exception ex){errors.Add(Path.GetFileName(path)+": "+ex.Message);}
+        }});
+        Footer.Text=$"{count} file(s) queued."+(errors.Count==0?"":" "+string.Join(" · ",errors.Take(3)));RefreshFiles();
+    }
     private async void SendFiles(object sender,RoutedEventArgs e) {
         if(server==null)return;var dialog=new Microsoft.Win32.OpenFileDialog{Multiselect=true,Title="Choose files to send to iPhone"};
         if(dialog.ShowDialog()!=true)return;
-        try { var hub=server.Files;await Task.Run(()=>{foreach(var path in dialog.FileNames)hub.Add(path);});Footer.Text="Files queued. Open Next Phone Link on your iPhone to receive.";RefreshFiles(); }
-        catch(Exception ex){Footer.Text=ex.Message;RefreshFiles();}
+        await QueueFiles(dialog.FileNames);
     }
     private void UpdateReceivePath(){
         if(receiveFolder==null)return;
@@ -150,8 +167,8 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock{Text="Use a company-approved, OpenAI Responses-compatible HTTPS API. The API key is encrypted using Windows user protection. Enable automatic review only for documents you are authorized to submit to this provider.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
         TextBox Field(string label,string value){panel.Children.Add(new TextBlock{Text=label});var box=new TextBox{Text=value,Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(box);return box;}
         var endpoint=Field("Full API endpoint",ai.Config.Endpoint);var model=Field("Model",ai.Config.Model);
-        panel.Children.Add(new TextBlock{Text="API key"});var key=new PasswordBox{Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(key);
-        panel.Children.Add(new TextBlock{Text=ai.CredentialStatus+(string.IsNullOrEmpty(ai.ApiKey)?"":" · Leave key blank to keep it."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
+        panel.Children.Add(new TextBlock{Text=string.IsNullOrEmpty(ai.ApiKey)?"API key (not saved)":"API key ✓ Stored securely — replace only if needed",FontWeight=FontWeights.SemiBold});var key=new PasswordBox{Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(key);
+        panel.Children.Add(new TextBlock{Text=ai.CredentialStatus+(string.IsNullOrEmpty(ai.ApiKey)?"":" · •••••••••••• (saved). Leave replacement field blank to keep it."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
         var auto=new CheckBox{Content="Automatically review and rename files (no per-file prompts)",IsChecked=ai.Config.AutoReview,Margin=new Thickness(0,0,0,12)};panel.Children.Add(auto);
         var message=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)};panel.Children.Add(message);
         var save=new Button{Content="Apply",IsDefault=true,HorizontalAlignment=HorizontalAlignment.Right};

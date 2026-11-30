@@ -8,6 +8,8 @@ import CryptoKit
     private var characteristic: CBCharacteristic?
     private let service: CBUUID
     private let channel = CBUUID(string: "D953735D-5E9F-44F3-A4E1-E2F996350E01")
+    private let signal = CBUUID(string:"D953735D-5E9F-44F3-A4E1-E2F996350E02")
+    private let onChange:()->Void
     private let key: SymmetricKey
     private var continuation: CheckedContinuation<Data, Error>?
     private var outgoing = Data(), incoming = Data(), requestNonce = Data()
@@ -22,7 +24,8 @@ import CryptoKit
         let message: String
         var errorDescription: String? { message }
     }
-    init(token: String) {
+    init(token: String,onChange:@escaping()->Void = {}) {
+        self.onChange=onChange
         let raw = Data(stride(from: 0,to: token.count,by: 2).compactMap { i in
             let start = token.index(token.startIndex,offsetBy:i)
             return UInt8(token[start..<token.index(start,offsetBy:2)],radix:16)
@@ -94,11 +97,13 @@ import CryptoKit
     }
     func peripheral(_ peripheral:CBPeripheral,didDiscoverServices error:Error?) {
         guard error == nil,let s = peripheral.services?.first(where:{$0.uuid == service}) else { fail("PC Bluetooth service unavailable");return }
-        peripheral.discoverCharacteristics([channel],for:s)
+        peripheral.discoverCharacteristics([channel,signal],for:s)
     }
     func peripheral(_ peripheral:CBPeripheral,didDiscoverCharacteristicsFor service:CBService,error:Error?) {
         guard continuation != nil, error == nil,let c = service.characteristics?.first(where:{$0.uuid == channel}) else { fail("PC Bluetooth channel unavailable");return }
-        characteristic = c; startTransfer(peripheral,c)
+        characteristic = c
+        if let notice=service.characteristics?.first(where:{$0.uuid==signal && $0.properties.contains(.notify)}){peripheral.setNotifyValue(true,for:notice)}
+        startTransfer(peripheral,c)
     }
     private func startTransfer(_ p:CBPeripheral,_ c:CBCharacteristic) {
         bursting = burstEnabled && outgoing.count > 1024 && c.properties.contains(.writeWithoutResponse)
@@ -138,6 +143,7 @@ import CryptoKit
         } else { phase = 1;peripheral.writeValue(Data([2]),for:characteristic,type:.withResponse) }
     }
     func peripheral(_ peripheral:CBPeripheral,didUpdateValueFor characteristic:CBCharacteristic,error:Error?) {
+        if characteristic.uuid==signal{if error==nil{onChange()};return}
         guard continuation != nil, phase == 2 else { return }
         guard error == nil,let frame=characteristic.value,let flag=frame.first,flag<=1 else { fail(error?.localizedDescription ?? "Invalid Bluetooth response");return }
         incoming.append(frame.dropFirst())

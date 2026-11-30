@@ -63,13 +63,13 @@ jobs:
         run: |
           set -euo pipefail
           test -f windows/NextPhoneLink.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.4.2.zip .)
-          if ! gh release view next-phone-link-windows-v0.4.2 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.4.2 NextPhoneLink-Windows-0.4.2.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.4.2 (Test)' --notes 'Compact dashboard, live folder preview and receive notifications.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.4.3.zip .)
+          if ! gh release view next-phone-link-windows-v0.4.3 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.4.3 NextPhoneLink-Windows-0.4.3.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.4.3 (Test)' --notes 'Larger file workspace, drag and drop, verified API credential recovery.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.4.2 NextPhoneLink-Windows-0.4.2.zip --clobber
+            gh release upload next-phone-link-windows-v0.4.3 NextPhoneLink-Windows-0.4.3.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.4.2 --json url,assets
+          gh release view next-phone-link-windows-v0.4.3 --json url,assets
 
   publish-ios:
     needs: ios
@@ -89,10 +89,10 @@ jobs:
       - name: Publish iOS folder and notification update
         run: |
           set -euo pipefail
-          test -f ios/NextPhoneLink-0.4.2-unsigned.ipa
-          if ! gh release view next-phone-link-ios-v0.4.2 >/dev/null 2>&1; then
-            gh release create next-phone-link-ios-v0.4.2 ios/NextPhoneLink-0.4.2-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.4.2 (Test)' --notes 'Files root and dedicated folder scanning, receive notifications and live file list. Hardware testing pending.' --prerelease --latest=false
+          test -f ios/NextPhoneLink-0.4.3-unsigned.ipa
+          if ! gh release view next-phone-link-ios-v0.4.3 >/dev/null 2>&1; then
+            gh release create next-phone-link-ios-v0.4.3 ios/NextPhoneLink-0.4.3-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.4.3 (Test)' --notes 'App icon, bounded background transfers and Bluetooth change notifications. Hardware testing pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-ios-v0.4.2 ios/NextPhoneLink-0.4.2-unsigned.ipa --clobber
+            gh release upload next-phone-link-ios-v0.4.3 ios/NextPhoneLink-0.4.3-unsigned.ipa --clobber
           fi
-          gh release view next-phone-link-ios-v0.4.2 --json url,assets
+          gh release view next-phone-link-ios-v0.4.3 --json url,assets

@@ -15,6 +15,8 @@ public sealed class BleLink
     private readonly object gate = new();
     private GattServiceProvider? provider;
     private GattLocalCharacteristic? characteristic;
+    private GattLocalCharacteristic? changeSignal;
+    private int notifying;
     private sealed class Transfer { public List<byte> Input = new(); public byte[] Output = Array.Empty<byte>(); public int Offset; public DateTime Seen; public uint BurstId; public byte[]? Burst; public bool[]? SeenBytes; public int Received; }
     private readonly Dictionary<string,Transfer> transfers = new();
     public string Status { get; private set; } = "Starting Bluetooth";
@@ -32,6 +34,7 @@ public sealed class BleLink
             var c=await provider.Service.CreateCharacteristicAsync(Guid.Parse("d953735d-5e9f-44f3-a4e1-e2f996350e01"),p);
             if(c.Error!=BluetoothError.Success) { Status="Bluetooth: "+c.Error; return; }
             characteristic=c.Characteristic;
+            try{var signal=await provider.Service.CreateCharacteristicAsync(Guid.Parse("d953735d-5e9f-44f3-a4e1-e2f996350e02"),new GattLocalCharacteristicParameters{CharacteristicProperties=GattCharacteristicProperties.Notify,ReadProtectionLevel=GattProtectionLevel.Plain});if(signal.Error==BluetoothError.Success)changeSignal=signal.Characteristic;}catch{}
             characteristic.ReadRequested+=Read;
             characteristic.WriteRequested+=Write;
             provider.AdvertisementStatusChanged += (_,a) => Status="Bluetooth: "+a.Status;
@@ -127,5 +130,11 @@ public sealed class BleLink
             } catch { req.RespondWithProtocolError(0x0E); }
         } catch { } finally { def.Complete(); }
     }
-    public void Stop(){provider?.StopAdvertising();if(characteristic!=null){characteristic.ReadRequested-=Read;characteristic.WriteRequested-=Write;}lock(gate)transfers.Clear();}
+    public async Task SignalChange(){
+        var signal=changeSignal;
+        if(signal==null||signal.SubscribedClients.Count==0||Interlocked.Exchange(ref notifying,1)!=0)return;
+        try{using var writer=new DataWriter();writer.WriteByte(1);await signal.NotifyValueAsync(writer.DetachBuffer());}
+        catch{}finally{Interlocked.Exchange(ref notifying,0);}
+    }
+    public void Stop(){changeSignal=null;provider?.StopAdvertising();if(characteristic!=null){characteristic.ReadRequested-=Read;characteristic.WriteRequested-=Write;}lock(gate)transfers.Clear();}
 }

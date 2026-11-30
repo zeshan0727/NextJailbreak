@@ -5,13 +5,13 @@ options:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: 0.4.2
-    CURRENT_PROJECT_VERSION: 8
+    MARKETING_VERSION: 0.4.3
+    CURRENT_PROJECT_VERSION: 9
 targets:
   NextPhoneLink:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources: [Sources, Resources]
     info:
       path: Info.plist
       properties:
@@ -21,6 +21,7 @@ targets:
         NSBluetoothAlwaysUsageDescription: Connect directly to your paired Windows PC when Wi-Fi is unavailable.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        UIBackgroundModes: [bluetooth-central]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         UILaunchScreen: {}
@@ -28,4 +29,5 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.zeshanbarvi.nextphonelink
         TARGETED_DEVICE_FAMILY: '1,2'
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic

@@ -10,7 +10,10 @@ import VisionKit
         WindowGroup {
             LinkHome(store: store)
                 .onAppear { store.setActive(phase == .active) }
-                .onChange(of: phase) { store.setActive($0 == .active) }
+                .onChange(of: phase) { phase in
+                    if phase == .active {store.setActive(true)}
+                    else if phase == .background {store.setActive(false)}
+                }
         }
     }
 }
@@ -38,7 +41,7 @@ struct LinkHome: View {
                         Circle().fill(store.status.hasPrefix("Connected") ? Color.green : Color.orange).frame(width: 10, height: 10)
                     }
                     Picker("Connection", selection: $store.mode) { Text("Bluetooth").tag("Bluetooth"); Text("Wi-Fi").tag("Wi-Fi"); Text("USB").tag("USB"); Text("Auto").tag("Auto") }
-                    if store.mode == "USB" {Text("Connect a trusted data cable. Enable USB in Windows. Keep this app open.").font(.caption).foregroundStyle(.secondary)}
+                    if store.mode == "USB" {Text("Connect a trusted data cable. Enable USB in Windows. Transfers resume automatically when reopened.").font(.caption).foregroundStyle(.secondary)}
                     if !store.diagnostic.isEmpty { Text(store.diagnostic).font(.caption).foregroundStyle(.secondary) }
                     Button(store.pairing == nil ? "Pair Windows PC" : "Update pairing") { showPair = true }
                     if store.pairing != nil { Button("Disconnect", role: .destructive) { store.disconnect() } }

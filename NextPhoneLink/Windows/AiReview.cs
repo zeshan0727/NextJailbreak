@@ -31,9 +31,22 @@ public sealed class AiReview {
                 }else if(!File.Exists(this.path+".backup")){
                     try{WriteVerified(this.path+".backup",cfg,key);}catch{CredentialStatus+=" · backup could not be created";}
                 }
+                try{if(!CredentialVault.Save(this.path,cfg))CredentialStatus+=" · vault unavailable";}catch{CredentialStatus+=" · vault unavailable";}
                 return;
             }catch{CredentialStatus="Saved API key could not be restored for this Windows account.";}
         }
+        try{
+            var recovered=CredentialVault.Load(this.path);
+            if(recovered?.ProtectedKey is string secret){
+                Validate(recovered.Endpoint,recovered.Model);
+                var key=LocalSecret.Unprotect(secret);
+                if(!string.IsNullOrWhiteSpace(key)){
+                    Config=recovered;ApiKey=key;CredentialStatus="Recovered from Windows Credential Manager";
+                    try{WriteVerified(this.path,recovered,key);WriteVerified(this.path+".backup",recovered,key);}catch{CredentialStatus+=" · disk recovery unavailable";}
+                    return;
+                }
+            }
+        }catch{CredentialStatus="Credential recovery unavailable for this Windows account.";}
         Config=Config with{AutoReview=false};ApiKey="";
     }
     private static Uri Validate(string endpoint,string model){
@@ -69,6 +82,7 @@ public sealed class AiReview {
             WriteVerified(path,cfg,supplied);
             Config=cfg;ApiKey=supplied;CredentialStatus="Saved · encrypted API key verified";
             try{WriteVerified(path+".backup",cfg,supplied);}catch{CredentialStatus+=" · backup could not be updated";}
+            try{if(CredentialVault.Save(path,cfg))CredentialStatus+=" · Windows vault saved";else{CredentialVault.Remove(path);CredentialStatus+=" · Windows vault unavailable";}}catch{CredentialStatus+=" · Windows vault unavailable";}
         }
     }
     public static bool Supports(string name,long size)=>size>0&&size<=15*1024*1024&&new[]{".pdf",".jpg",".jpeg",".png",".webp",".txt",".csv",".docx",".xlsx"}.Contains(Path.GetExtension(name).ToLowerInvariant());

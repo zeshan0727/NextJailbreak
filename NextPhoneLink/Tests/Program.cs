@@ -87,6 +87,14 @@ try {
     var legacy=new AiReview(legacyPath);Check(legacy.ApiKey==""&&!legacy.Config.AutoReview&&legacy.Config.Model=="old-model");
     legacy.Configure(endpoint,"old-model",sampleKey,true);Check(new AiReview(legacyPath).ApiKey==sampleKey);
     Console.WriteLine("10 encrypted API credential persistence assertions passed");
+    if(CredentialVault.Load(configPath)!=null){
+        File.Delete(configPath);File.Delete(configPath+".backup");
+        var vaultRecovery=new AiReview(configPath);
+        Check(vaultRecovery.ApiKey==sampleKey&&vaultRecovery.Config.Model=="example-model-2"&&vaultRecovery.Config.AutoReview);
+        Check(File.Exists(configPath));
+        Console.WriteLine("2 Credential Manager recovery assertions passed");
+    }else Console.WriteLine("Credential Manager unavailable on this runner; DPAPI persistence tested.");
+    CredentialVault.Remove(configPath);CredentialVault.Remove(legacyPath);
     var actual=Path.Combine(syncDir,named);
     Check(hub.LiveRows(syncDir).Any(x=>x.Id==drop.Id));
     File.Delete(actual);

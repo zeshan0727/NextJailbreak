@@ -24,6 +24,7 @@ public sealed class LinkServer
     public string UsbStatus=>usb?.Status??"USB disabled";
     public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);});usb.Start();}
     public async Task StopUsb(){if(usb!=null)await usb.Stop();}
+    public Task SignalBluetoothChange()=>ble?.SignalChange()??Task.CompletedTask;
     public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";
     public string WiFiStatus {get;private set;} = "Wi-Fi disabled";
     public string Transport {get;private set;} = "Wi-Fi";

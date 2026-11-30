@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import CryptoKit
 import Security
+import UIKit
 
 final class PinDelegate: NSObject, URLSessionDelegate {
     let pin: String
@@ -44,6 +45,9 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private var inFlight = false
     private var syncAgain = false
     private var active = false
+    private var foreground=false
+    private var backgroundTask:UIBackgroundTaskIdentifier = .invalid
+    private var backgroundDeadline:Task<Void,Never>?
     private var poll: Task<Void, Never>?
     private let account = "uk.zeshanbarvi.nextphonelink.pairing"
 
@@ -84,18 +88,47 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         install(pair); requestSync(); return true
     }
     func disconnect() {
+        endBackgroundWindow()
         let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
         SecItemDelete(key as CFDictionary); usb?.stop();usb=nil; bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
         pairing = nil; transfers = nil; syncFolderName="";fileRows = []; lastSync = nil; status = "Not paired"
     }
+    private func endBackgroundWindow(){
+        backgroundDeadline?.cancel();backgroundDeadline=nil
+        if backgroundTask != .invalid {UIApplication.shared.endBackgroundTask(backgroundTask);backgroundTask = .invalid}
+        if !foreground {active=false;syncAgain=false}
+    }
+    private func beginBackgroundWindow(){
+        guard !foreground,pairing != nil,backgroundTask == .invalid else{return}
+        backgroundTask=UIApplication.shared.beginBackgroundTask(withName:"Finish Next Phone Link transfer"){[weak self] in
+            Task{@MainActor in self?.endBackgroundWindow()}
+        }
+        guard backgroundTask != .invalid else{active=false;return}
+        active=true
+        backgroundDeadline=Task{[weak self] in
+            try? await Task.sleep(nanoseconds:18_000_000_000)
+            if !Task.isCancelled{self?.endBackgroundWindow()}
+        }
+    }
+    private func bluetoothChanged(){
+        guard pairing != nil,mode=="Bluetooth" || mode=="Auto" else{return}
+        if !foreground {beginBackgroundWindow()}
+        requestSync()
+    }
     func setActive(_ value: Bool) {
-        active = value; poll?.cancel(); poll = nil
-        if value {nextFolderScan = .distantPast;ReceiveNotifications.shared.prepare()}
-        guard value else { bluetooth?.stop(); bluetooth = nil; usb?.stop();usb=nil; return }
+        foreground=value;poll?.cancel();poll=nil
+        if !value {
+            // Do not tear down an established BLE or cable session when switching apps.
+            if pairing != nil{beginBackgroundWindow();if transfers?.hasPending==true{requestSync()}}
+            else{active=false}
+            return
+        }
+        endBackgroundWindow();active=true;nextFolderScan = .distantPast;ReceiveNotifications.shared.prepare()
+        requestSync()
         poll = Task { [weak self] in
             while !Task.isCancelled {
-                self?.requestSync()
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(nanoseconds:1_000_000_000)
+                if !Task.isCancelled{self?.requestSync()}
             }
         }
     }
@@ -143,7 +176,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
             catch { guard mode == "Auto",generation==run else{throw error} }
         }
         guard active,generation==run else{throw CancellationError()}
-        if bluetooth==nil{bluetooth=BluetoothLink(token:pairing.token)}
+        if bluetooth==nil{bluetooth=BluetoothLink(token:pairing.token,onChange:{[weak self] in self?.bluetoothChanged()})}
         return (try await bluetooth!.exchange(payload),"Bluetooth")
     }
     func requestSync() {
@@ -157,7 +190,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         inFlight = true; let run = generation
         Task {
             defer {
-                if generation == run { inFlight = false; if syncAgain { syncAgain = false; requestSync() } }
+                if generation == run { inFlight = false; if syncAgain { syncAgain = false; requestSync() } else if !foreground && transfers?.hasPending != true {endBackgroundWindow()} }
             }
             do {
                 let payload = try JSONEncoder().encode(Envelope(items: items))
