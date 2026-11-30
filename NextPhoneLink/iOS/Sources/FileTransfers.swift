@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 
 struct LocalTransfer: Codable, Identifiable {
-    var offer: FileOffer; var outgoing: Bool; var progress: Int64 = 0; var confirmed = false
+    var offer: FileOffer; var outgoing: Bool; var progress: Int64 = 0; var confirmed = false; var renamedName: String? = nil
     var id: String { offer.id }
 }
 struct TransferRow: Identifiable {
@@ -25,7 +25,7 @@ struct TransferRow: Identifiable {
         }
     }
     private func dir(_ e:LocalTransfer)->URL { root.appendingPathComponent(e.id) }
-    private func payload(_ e:LocalTransfer)->URL { dir(e).appendingPathComponent("data").appendingPathComponent(e.offer.name) }
+    private func payload(_ e:LocalTransfer)->URL { dir(e).appendingPathComponent("data").appendingPathComponent(e.renamedName ?? e.offer.name) }
     private func part(_ e:LocalTransfer)->URL { dir(e).appendingPathComponent("partial") }
     private func length(_ url:URL)->Int64 { ((try? fm.attributesOfItem(atPath:url.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
     private func digest(_ data:Data)->String { SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined() }
@@ -51,7 +51,25 @@ struct TransferRow: Identifiable {
         entries.reversed().map { e in
             let available=fm.fileExists(atPath:payload(e).path)
             let progress=e.outgoing ? e.progress : available ? e.offer.size : length(part(e))
-            return TransferRow(id:e.id,name:e.offer.name,direction:e.outgoing ? "To Windows" : "From Windows",size:e.offer.size,progress:progress,status:e.outgoing ? (e.confirmed ? "Delivered" : "Queued / sending") : (available ? "Received" : "Receiving"),url:available ? payload(e) : nil)
+            return TransferRow(id:e.id,name:e.renamedName ?? e.offer.name,direction:e.outgoing ? "To Windows" : "From Windows",size:e.offer.size,progress:progress,status:e.outgoing ? (e.confirmed ? "Delivered" : "Queued / sending") : (available ? "Received" : "Receiving"),url:available ? payload(e) : nil)
+        }
+    }
+    func applyRenames(_ offers:[FileOffer]) throws {
+        for offer in offers where offer.valid {
+            guard let i=entries.firstIndex(where:{$0.id==offer.id && $0.outgoing && $0.confirmed && $0.offer.hash==offer.hash && $0.offer.size==offer.size}) else{continue}
+            let old=entries[i]
+            if old.renamedName ?? old.offer.name == offer.name {continue}
+            guard (offer.name as NSString).pathExtension.lowercased()==(old.offer.name as NSString).pathExtension.lowercased() else{continue}
+            var updated=old;updated.renamedName=offer.name
+            let source=payload(old),target=payload(updated)
+            if fm.fileExists(atPath:source.path) {
+                if fm.fileExists(atPath:target.path) {throw error("Rename target already exists")}
+                try fm.moveItem(at:source,to:target)
+                do{try save(updated)}catch{try? fm.moveItem(at:target,to:source);throw error}
+            } else if fm.fileExists(atPath:target.path) {
+                guard digest(try Data(contentsOf:target))==offer.hash else{throw error("Renamed file checksum mismatch")}
+                try save(updated)
+            } else {throw error("Original file unavailable for rename")}
         }
     }
     func nextRequest() throws -> FileRequest {

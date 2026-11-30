@@ -44,8 +44,8 @@ jobs:
           path: NextPhoneLink/dist/ios/*.ipa
           if-no-files-found: error
 
-  publish-windows:
-    needs: windows
+  publish:
+    needs: [windows, ios]
     if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
@@ -59,15 +59,19 @@ jobs:
         with:
           name: NextPhoneLink-Windows-x64
           path: windows
-      - name: Publish Windows test release
-        shell: bash
+      - uses: actions/download-artifact@v4
+        with:
+          name: NextPhoneLink-iOS-unsigned
+          path: ios
+      - name: Publish test release
         run: |
           set -euo pipefail
           test -f windows/NextPhoneLink.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.2.2.zip .)
-          if ! gh release view next-phone-link-windows-v0.2.2 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.2.2 NextPhoneLink-Windows-0.2.2.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.2.2 (Test)' --notes 'Automatic receive folder settings and Bluetooth transfer optimization. Use with iOS 0.2.1 for burst transfers. Physical testing pending.' --prerelease --latest=false
+          test -f ios/NextPhoneLink-0.2.3-unsigned.ipa
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.2.3.zip .)
+          if ! gh release view next-phone-link-v0.2.3 >/dev/null 2>&1; then
+            gh release create next-phone-link-v0.2.3 NextPhoneLink-Windows-0.2.3.zip ios/NextPhoneLink-0.2.3-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link 0.2.3 (Test)' --notes 'AI review, approved filename synchronization, automatic receive folder. USB and high-speed transfer upgrades not included in this build.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.2.2 NextPhoneLink-Windows-0.2.2.zip --clobber
+            gh release upload next-phone-link-v0.2.3 NextPhoneLink-Windows-0.2.3.zip ios/NextPhoneLink-0.2.3-unsigned.ipa --clobber
           fi
-          gh release view next-phone-link-windows-v0.2.2 --json url,assets
+          gh release view next-phone-link-v0.2.3 --json url,assets

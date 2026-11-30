@@ -33,6 +33,8 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     @Published private(set) var fileRows:[TransferRow] = []
     @Published var fileMessage = ""
     private var transfers:FileTransfers?
+    private var renameOffset:Int64=0
+    private var nextRenameCheck=Date.distantPast
     private var bluetooth: BluetoothLink?
     private var session: URLSession?
     private var generation = UUID()
@@ -59,6 +61,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         bluetooth?.stop(); bluetooth = nil
         session?.invalidateAndCancel(); generation = UUID(); inFlight = false; syncAgain = false; lastSync = nil
         pairing = pair
+        renameOffset=0;nextRenameCheck = .distantPast
         do { transfers = try FileTransfers(token:pair.token); fileRows = transfers?.rows ?? []; fileMessage = "" } catch { transfers = nil; fileRows = []; fileMessage = error.localizedDescription }
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 4; config.timeoutIntervalForResource = 7
@@ -150,6 +153,18 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                 lastSync = Date(); status = "Connected · \(transport)"; diagnostic = ""
                 if let transfers,active,generation==run {
                     do {
+                        if Date() >= nextRenameCheck {
+                            do {
+                                let (renameData,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"renames",offset:renameOffset)),pairing:pairing,session:session,run:run)
+                                guard generation==run else{return}
+                                let names=try JSONDecoder().decode(FileReply.self,from:renameData)
+                                if names.error==nil {
+                                    try transfers.applyRenames(names.files ?? [])
+                                    renameOffset=max(0,names.offset);fileRows=transfers.rows
+                                }
+                            }catch{if generation==run{fileMessage="Rename sync: "+error.localizedDescription}}
+                            nextRenameCheck=Date().addingTimeInterval(renameOffset==0 ? 8 : 1)
+                        }
                         let batchStarted=Date()
                         for _ in 0..<12 {
                         guard active,generation==run else{return}

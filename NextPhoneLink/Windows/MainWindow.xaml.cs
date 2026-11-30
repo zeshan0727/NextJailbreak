@@ -10,6 +10,8 @@ public partial class MainWindow : Window
     private LinkStore? store;
     private LinkServer? server;
     private ReceiveFolder? receiveFolder;
+    private AiReview? ai;
+    private bool reviewing;
     private bool autoSaveRunning;
     private DateTime nextAutoSave=DateTime.MinValue;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -23,6 +25,7 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(folder); store = new LinkStore(Path.Combine(folder, "items.json"));
             server = new LinkServer(folder, store);
             receiveFolder=new ReceiveFolder(Path.Combine(folder,"receive-folder.json"));
+            ai=new AiReview(Path.Combine(folder,"ai-settings.json"));
             UpdateReceivePath();
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
             RefreshItems(); LoadAddresses(); await server.StartBluetooth();
@@ -83,8 +86,50 @@ public partial class MainWindow : Window
             try{receiveFolder.Set(dialog.FolderName);path.Text=receiveFolder.Folder;info.Text="Saved. Completed incoming files will be exported automatically.";UpdateReceivePath();nextAutoSave=DateTime.MinValue;TryAutoSave();}
             catch(Exception ex){info.Text=ex.Message;}
         };
+        var aiButton=new Button{Content="AI API settings…",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,12)};
+        aiButton.Click+=(_,_)=>ConfigureAI(settings);panel.Children.Add(aiButton);
         var done=new Button{Content="Done",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Right,IsDefault=true};
         done.Click+=(_,_)=>settings.Close();panel.Children.Add(done);settings.Content=panel;settings.ShowDialog();
+    }
+    private void ConfigureAI(Window owner){
+        if(ai==null)return;
+        var dialog=new Window{Title="AI API settings",Owner=owner,Width=560,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
+        var panel=new StackPanel{Margin=new Thickness(22)};
+        panel.Children.Add(new TextBlock{Text="Use a company-approved, OpenAI Responses-compatible HTTPS API. The key is kept in memory for this session only. The endpoint and model are remembered.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
+        TextBox Field(string label,string value){panel.Children.Add(new TextBlock{Text=label});var box=new TextBox{Text=value,Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(box);return box;}
+        var endpoint=Field("Full API endpoint",ai.Config.Endpoint);var model=Field("Model",ai.Config.Model);
+        panel.Children.Add(new TextBlock{Text="API key"});var key=new PasswordBox{Password=ai.ApiKey,Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(key);
+        var message=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)};panel.Children.Add(message);
+        var save=new Button{Content="Apply",IsDefault=true,HorizontalAlignment=HorizontalAlignment.Right};
+        save.Click+=(_,_)=>{try{ai.Configure(endpoint.Text,model.Text,key.Password);dialog.DialogResult=true;}catch(Exception ex){message.Text=ex.Message;}};
+        panel.Children.Add(save);dialog.Content=panel;dialog.ShowDialog();
+    }
+    private async void ReviewFile(object sender,RoutedEventArgs e){
+        if(reviewing||server==null||ai==null||FileRows.SelectedItem is not FileRow row)return;
+        try{
+            var source=server.Files.ReviewSource(row.Id);
+            if(string.IsNullOrEmpty(ai.ApiKey)){ConfigureAI(this);if(string.IsNullOrEmpty(ai.ApiKey))return;}
+            if(MessageBox.Show(this,"Send the selected document or extracted text to the configured AI provider?\n"+ai.Config.Endpoint+"\nOnly proceed if authorized to share this file.","Confirm AI review",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+            reviewing=true;Footer.Text="Reviewing "+source.Name+"…";
+            var suggested=await ai.Suggest(source.Path,source.Name,CancellationToken.None);
+            ShowRename(row.Id,source.Name,suggested);
+        }catch(Exception ex){Footer.Text=ex.Message;}finally{reviewing=false;}
+    }
+    private void RenameFile(object sender,RoutedEventArgs e){
+        if(server==null||FileRows.SelectedItem is not FileRow row)return;
+        try{var source=server.Files.ReviewSource(row.Id);ShowRename(row.Id,source.Name,source.Name);}catch(Exception ex){Footer.Text=ex.Message;}
+    }
+    private void ShowRename(string id,string original,string proposed){
+        if(server==null)return;
+        var dialog=new Window{Owner=this,Title="Approve filename",Width=570,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
+        var panel=new StackPanel{Margin=new Thickness(22)};
+        panel.Children.Add(new TextBlock{Text="Current: "+original,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
+        panel.Children.Add(new TextBlock{Text="Proposed filename (editable)"});
+        var name=new TextBox{Text=proposed,Padding=new Thickness(8),Margin=new Thickness(0,6,0,12)};panel.Children.Add(name);
+        var info=new TextBlock{Text="Approve to rename the saved file and sync the name to the iPhone.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};panel.Children.Add(info);
+        var approve=new Button{Content="Rename and sync",IsDefault=true,HorizontalAlignment=HorizontalAlignment.Right};
+        approve.Click+=(_,_)=>{try{var actual=server.Files.RenameReceived(id,name.Text);Footer.Text="Renamed to "+actual+" · iPhone sync on next connection.";RefreshFiles();dialog.DialogResult=true;}catch(Exception ex){info.Text=ex.Message;}};
+        panel.Children.Add(approve);dialog.Content=panel;dialog.ShowDialog();
     }
     private void OpenReceiveFolder(object sender,RoutedEventArgs e){
         if(receiveFolder?.Folder is not string path){OpenSettings(sender,e);return;}

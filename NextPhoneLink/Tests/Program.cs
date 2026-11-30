@@ -35,4 +35,14 @@ try {
     Check(hub.AutoSaveCompleted(settings.Folder).Saved==0);
     Check(new FileHub(Path.Combine(folder,"transfers")).AutoSaveCompleted(settings.Folder).Saved==0);
     Console.WriteLine("7 automatic receive folder assertions passed");
+    var renamed=hub.RenameReceived(upload.Id,"Reviewed sample.pdf");
+    Check(renamed=="Reviewed sample.pdf");
+    Check(File.ReadAllBytes(Path.Combine(chosen,renamed)).SequenceEqual(payload));
+    Check(!File.Exists(saved.SavedPath!));
+    var aliases=hub.Handle(new("renames")).Files!;
+    Check(aliases.Single().Name==renamed&&aliases.Single().Id==upload.Id);
+    Check(hub.Handle(new("put",upload.Id,upload,0,payload)).Offset==payload.Length);
+    try{hub.RenameReceived(upload.Id,"../invalid.pdf");throw new Exception("Unsafe rename accepted");}catch(InvalidDataException){}
+    Check(new FileHub(Path.Combine(folder,"transfers")).Rows().Single(x=>x.Id==upload.Id).Name==renamed);
+    Console.WriteLine("7 synchronized rename assertions passed");
 } finally { Directory.Delete(folder, true); }

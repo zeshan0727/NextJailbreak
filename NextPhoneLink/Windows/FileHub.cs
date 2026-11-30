@@ -5,7 +5,7 @@ namespace NextPhoneLink;
 public sealed record FileOffer(string Id,string Name,long Size,string Hash);
 public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null,int Limit=4096);
 public sealed record FileReply(string? Error=null,long Offset=0,FileOffer[]? Files=null,byte[]? Data=null);
-public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false);
+public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false,string? DisplayName=null);
 public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available,string? SavedPath=null);
 public sealed record AutoSaveResult(int Saved,string? Error);
 public sealed class FileHub {
@@ -49,7 +49,7 @@ public sealed class FileHub {
             foreach(var entry in pending){
                 var id=entry.Offer.Id;
                 try{
-                    var target=ReceiveFolder.SaveVerified(Blob(id),folder,entry.Offer);
+                    var target=ReceiveFolder.SaveVerified(Blob(id),folder,entry.Offer with {Name=entry.DisplayName??entry.Offer.Name});
                     lock(gate){var receipt=Receipt(id);File.WriteAllText(receipt+".tmp",JsonSerializer.Serialize(target));File.Move(receipt+".tmp",receipt,true);}
                     count++;
                 }catch(Exception ex){error=ex.Message;break;}
@@ -58,9 +58,42 @@ public sealed class FileHub {
             return new(count,error);
         }
     }
-    public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?"Delivered":"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?"Saved automatically":saveError!=null?"Received · save failed":"Received · waiting to save"):$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id))).ToArray();}
+    public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.DisplayName??e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?"Delivered":"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?"Saved automatically":saveError!=null?"Received · save failed":"Received · waiting to save"):$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id))).ToArray();}
+    public (string Path,string Name) ReviewSource(string id){
+        lock(gate){var e=Entry(id);if(e==null||e.Outgoing||!File.Exists(Blob(id)))throw new InvalidDataException("Select a completed incoming file.");return(Blob(id),e.DisplayName??e.Offer.Name);}
+    }
+    public string RenameReceived(string id,string requested){
+        lock(saveGate)lock(gate){
+            var e=Entry(id);if(e==null||e.Outgoing||!File.Exists(Blob(id)))throw new InvalidDataException("Select a completed incoming file.");
+            string old=e.DisplayName??e.Offer.Name;string name=requested.Trim();
+            if(!Valid(e.Offer with{Name=name})||!string.Equals(Path.GetExtension(name),Path.GetExtension(old),StringComparison.OrdinalIgnoreCase)||name!=ReceiveFolder.SafeName(name))throw new InvalidDataException("Invalid filename. Keep the original extension.");
+            if(name==old)return old;
+            var saved=SavedPath(id);string? target=null;
+            if(saved!=null){
+                if(!File.Exists(saved))throw new IOException("Previously saved file is missing; cannot safely rename it.");
+                var folder=Path.GetDirectoryName(saved)!;
+                var stem=Path.GetFileNameWithoutExtension(name);var ext=Path.GetExtension(name);
+                for(int i=0;i<10000;i++){
+                    var candidate=Path.Combine(folder,i==0?name:$"{stem} ({i}){ext}");
+                    if(string.Equals(saved,candidate,StringComparison.OrdinalIgnoreCase)){target=saved;name=Path.GetFileName(saved);break;}
+                    try{File.Move(saved,candidate,false);target=candidate;name=Path.GetFileName(candidate);break;}
+                    catch(IOException)when(File.Exists(candidate)||Directory.Exists(candidate)){}
+                }
+                if(target==null)throw new IOException("No unused filename available.");
+            }
+            try{
+                if(target!=null){var receipt=Receipt(id);File.WriteAllText(receipt+".tmp",JsonSerializer.Serialize(target));File.Move(receipt+".tmp",receipt,true);}
+                Save(e with{DisplayName=name});
+            }catch{
+                if(target!=null&&saved!=null&&target!=saved)try{File.Move(target,saved,false);File.WriteAllText(Receipt(id),JsonSerializer.Serialize(saved));}catch{}
+                throw;
+            }
+            return name;
+        }
+    }
     public void Export(string id,string target){lock(gate){if(Entry(id)==null||!File.Exists(Blob(id)))throw new InvalidDataException("Transfer not complete");File.Copy(Blob(id),target,true);}}
     public FileReply Handle(FileRequest r){lock(gate){try{
+        if(r.Op=="renames"){var aliases=Entries().Where(e=>!e.Outgoing&&e.DisplayName!=null).OrderBy(e=>e.Offer.Id,StringComparer.Ordinal).ToArray();int skip=(int)Math.Clamp(r.Offset,0,aliases.Length);var page=aliases.Skip(skip).Take(40).Select(e=>e.Offer with{Name=e.DisplayName!}).ToArray();return new(Offset:skip+page.Length<aliases.Length?skip+page.Length:0,Files:page);}
         if(r.Op=="list")return new(Files:Entries().Where(e=>e.Outgoing&&!e.Confirmed).Take(50).Select(e=>e.Offer).ToArray());
         if(!ValidId(r.Id))throw new InvalidDataException("Invalid file ID");
         var id=r.Id!;var e=Entry(id);
