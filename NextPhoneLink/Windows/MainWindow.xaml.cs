@@ -72,7 +72,7 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock{Text="Files and scanned PDFs received from your iPhone are automatically saved to the folder you choose. Existing files are never overwritten.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,14)});
         var path=new TextBox{Text=receiveFolder.Folder??"",IsReadOnly=true,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(8),Margin=new Thickness(0,0,0,12)};
         panel.Children.Add(path);
-        var choose=new Button{Content="Choose folder…",Padding=new Thickness(12,8),HorizontalAlignment=HorizontalAlignment.Left};
+        var choose=new Button{Content="Choose folder…",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Left};
         panel.Children.Add(choose);
         var info=new TextBlock{Text="",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12)};
         panel.Children.Add(info);
@@ -83,7 +83,7 @@ public partial class MainWindow : Window
             try{receiveFolder.Set(dialog.FolderName);path.Text=receiveFolder.Folder;info.Text="Saved. Completed incoming files will be exported automatically.";UpdateReceivePath();nextAutoSave=DateTime.MinValue;TryAutoSave();}
             catch(Exception ex){info.Text=ex.Message;}
         };
-        var done=new Button{Content="Done",Padding=new Thickness(12,8),HorizontalAlignment=HorizontalAlignment.Right,IsDefault=true};
+        var done=new Button{Content="Done",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Right,IsDefault=true};
         done.Click+=(_,_)=>settings.Close();panel.Children.Add(done);settings.Content=panel;settings.ShowDialog();
     }
     private void OpenReceiveFolder(object sender,RoutedEventArgs e){
