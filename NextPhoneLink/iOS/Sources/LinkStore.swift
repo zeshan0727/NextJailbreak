@@ -32,6 +32,8 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     @Published private(set) var diagnostic = ""
     @Published private(set) var fileRows:[TransferRow] = []
     @Published var fileMessage = ""
+    @Published private(set) var syncFolderName = ""
+    private var nextFolderScan=Date.distantPast
     private var transfers:FileTransfers?
     private var renameOffset:Int64=0
     private var nextRenameCheck=Date.distantPast
@@ -63,7 +65,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         session?.invalidateAndCancel(); generation = UUID(); inFlight = false; syncAgain = false; lastSync = nil
         pairing = pair
         renameOffset=0;nextRenameCheck = .distantPast
-        do { transfers = try FileTransfers(token:pair.token); fileRows = transfers?.rows ?? []; fileMessage = "" } catch { transfers = nil; fileRows = []; fileMessage = error.localizedDescription }
+        do { transfers = try FileTransfers(token:pair.token); fileRows = transfers?.rows ?? []; syncFolderName=transfers?.syncFolder.lastPathComponent ?? "";nextFolderScan = .distantPast;fileMessage = "" } catch { transfers = nil; fileRows = []; fileMessage = error.localizedDescription }
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 8; config.timeoutIntervalForResource = 20
         config.allowsCellularAccess = false; config.urlCache = nil
@@ -84,7 +86,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     func disconnect() {
         let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
         SecItemDelete(key as CFDictionary); usb?.stop();usb=nil; bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
-        pairing = nil; transfers = nil; fileRows = []; lastSync = nil; status = "Not paired"
+        pairing = nil; transfers = nil; syncFolderName="";fileRows = []; lastSync = nil; status = "Not paired"
     }
     func setActive(_ value: Bool) {
         active = value; poll?.cancel(); poll = nil
@@ -146,6 +148,10 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     func requestSync() {
         guard active, let pairing, let session, storageError == nil else { return }
         guard !inFlight else { syncAgain = true; return }
+        if Date() >= nextFolderScan,let transfers {
+            nextFolderScan=Date().addingTimeInterval(3)
+            do {try transfers.scanFolder();fileRows=transfers.rows}catch{fileMessage="Folder sync: "+error.localizedDescription}
+        }
         inFlight = true; let run = generation
         Task {
             defer {

@@ -11,7 +11,11 @@ public partial class MainWindow : Window
     private LinkServer? server;
     private ReceiveFolder? receiveFolder;
     private AiReview? ai;
-    private bool reviewing,usbEnabled;
+    private bool reviewing,usbEnabled,folderSyncEnabled,folderScanRunning,autoAiRunning;
+    private string? folderSyncFlag;
+    private DateTime nextFolderScan=DateTime.MinValue,nextAiCheck=DateTime.MinValue;
+    private readonly Dictionary<string,DateTime> aiRetry=new();
+    private readonly CancellationTokenSource automationStop=new();
     private bool autoSaveRunning;
     private DateTime nextAutoSave=DateTime.MinValue;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -26,11 +30,12 @@ public partial class MainWindow : Window
             server = new LinkServer(folder, store);
             receiveFolder=new ReceiveFolder(Path.Combine(folder,"receive-folder.json"));
             ai=new AiReview(Path.Combine(folder,"ai-settings.json"));
+            folderSyncFlag=Path.Combine(folder,"folder-sync.enabled");folderSyncEnabled=File.Exists(folderSyncFlag);
             UpdateReceivePath();
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
             RefreshItems(); LoadAddresses(); await server.StartBluetooth();
             ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
-            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); TryAutoSave(); }; RefreshFiles(); TryAutoSave(); timer.Start();
+            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); TryAutoSave(); TryFolderSync(); TryAutoAI(); }; RefreshFiles(); TryAutoSave(); timer.Start();
         } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
     }
     private void UpdateStatus() {
@@ -76,7 +81,7 @@ public partial class MainWindow : Window
     }
     private void UpdateReceivePath(){
         if(receiveFolder==null)return;
-        ReceivePath.Text=receiveFolder.Folder is string path?"Automatically save to: "+path:"Choose receive folder in Settings to enable automatic saving.";
+        ReceivePath.Text=receiveFolder.Folder is string path?(folderSyncEnabled?"Live sync folder: ":"Automatically save to: ")+path:"Choose receive folder in Settings to enable automatic saving.";
         ReceivePath.ToolTip=receiveFolder.Folder??receiveFolder.SettingsError??"No receive folder selected.";
     }
     private void OpenSettings(object sender,RoutedEventArgs e){
@@ -98,6 +103,15 @@ public partial class MainWindow : Window
             try{receiveFolder.Set(dialog.FolderName);path.Text=receiveFolder.Folder;info.Text="Saved. Completed incoming files will be exported automatically.";UpdateReceivePath();nextAutoSave=DateTime.MinValue;TryAutoSave();}
             catch(Exception ex){info.Text=ex.Message;}
         };
+        var live=new CheckBox{Content="Live two-way folder sync",IsChecked=folderSyncEnabled,Margin=new Thickness(0,8,0,10)};
+        panel.Children.Add(live);
+        live.Checked+=(_,_)=>{
+            if(receiveFolder.Folder==null){live.IsChecked=false;info.Text="Choose a dedicated sync folder first.";return;}
+            if(MessageBox.Show(settings,"All eligible files in this selected folder, including existing files, will be shared with your paired iPhone. Use only a dedicated, authorized folder. Enable live sync?","Enable folder sync",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){live.IsChecked=false;return;}
+            try{File.WriteAllText(folderSyncFlag!,"enabled");folderSyncEnabled=true;UpdateReceivePath();}
+            catch(Exception ex){live.IsChecked=false;info.Text=ex.Message;}
+        };
+        live.Unchecked+=(_,_)=>{try{File.Delete(folderSyncFlag!);folderSyncEnabled=false;UpdateReceivePath();}catch(Exception ex){info.Text=ex.Message;}};
         var aiButton=new Button{Content="AI API settings…",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,12)};
         aiButton.Click+=(_,_)=>ConfigureAI(settings);panel.Children.Add(aiButton);
         var done=new Button{Content="Done",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Right,IsDefault=true};
@@ -107,17 +121,18 @@ public partial class MainWindow : Window
         if(ai==null)return;
         var dialog=new Window{Title="AI API settings",Owner=owner,Width=560,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
         var panel=new StackPanel{Margin=new Thickness(22)};
-        panel.Children.Add(new TextBlock{Text="Use a company-approved, OpenAI Responses-compatible HTTPS API. The key is kept in memory for this session only. The endpoint and model are remembered.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
+        panel.Children.Add(new TextBlock{Text="Use a company-approved, OpenAI Responses-compatible HTTPS API. The API key is encrypted using Windows user protection. Enable automatic review only for documents you are authorized to submit to this provider.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
         TextBox Field(string label,string value){panel.Children.Add(new TextBlock{Text=label});var box=new TextBox{Text=value,Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(box);return box;}
         var endpoint=Field("Full API endpoint",ai.Config.Endpoint);var model=Field("Model",ai.Config.Model);
         panel.Children.Add(new TextBlock{Text="API key"});var key=new PasswordBox{Password=ai.ApiKey,Margin=new Thickness(0,4,0,12),Padding=new Thickness(7)};panel.Children.Add(key);
+        var auto=new CheckBox{Content="Automatically review and rename files (no per-file prompts)",IsChecked=ai.Config.AutoReview,Margin=new Thickness(0,0,0,12)};panel.Children.Add(auto);
         var message=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)};panel.Children.Add(message);
         var save=new Button{Content="Apply",IsDefault=true,HorizontalAlignment=HorizontalAlignment.Right};
-        save.Click+=(_,_)=>{try{ai.Configure(endpoint.Text,model.Text,key.Password);dialog.DialogResult=true;}catch(Exception ex){message.Text=ex.Message;}};
+        save.Click+=(_,_)=>{try{ai.Configure(endpoint.Text,model.Text,key.Password,auto.IsChecked==true);dialog.DialogResult=true;}catch(Exception ex){message.Text=ex.Message;}};
         panel.Children.Add(save);dialog.Content=panel;dialog.ShowDialog();
     }
     private async void ReviewFile(object sender,RoutedEventArgs e){
-        if(reviewing||server==null||ai==null||FileRows.SelectedItem is not FileRow row)return;
+        if(reviewing||autoAiRunning||server==null||ai==null||FileRows.SelectedItem is not FileRow row)return;
         try{
             var source=server.Files.ReviewSource(row.Id);
             if(string.IsNullOrEmpty(ai.ApiKey)){ConfigureAI(this);if(string.IsNullOrEmpty(ai.ApiKey))return;}
@@ -148,6 +163,33 @@ public partial class MainWindow : Window
         try{if(!Directory.Exists(path))throw new DirectoryNotFoundException("Receive folder unavailable. Update Settings.");System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo{FileName=path,UseShellExecute=true});}
         catch(Exception ex){Footer.Text=ex.Message;}
     }
+    private async void TryFolderSync(){
+        if(closing||server==null||!folderSyncEnabled||folderScanRunning||receiveFolder?.Folder is not string path||DateTime.UtcNow<nextFolderScan)return;
+        folderScanRunning=true;nextFolderScan=DateTime.UtcNow.AddSeconds(3);
+        try{var hub=server.Files;await Task.Run(()=>hub.ScanFolder(path));}
+        catch(Exception ex){Footer.Text="Folder sync: "+ex.Message;}
+        finally{folderScanRunning=false;}
+    }
+    private async void TryAutoAI(){
+        if(closing||server==null||ai==null||reviewing||autoAiRunning||!ai.Config.AutoReview||string.IsNullOrWhiteSpace(ai.ApiKey)||DateTime.UtcNow<nextAiCheck)return;
+        autoAiRunning=true;nextAiCheck=DateTime.UtcNow.AddSeconds(3);
+        try{
+            var hub=server.Files;var pending=await Task.Run(()=>hub.PendingAi());
+            foreach(var entry in pending){
+                if(closing||!ai.Config.AutoReview)break;
+                if(aiRetry.TryGetValue(entry.Id,out var retry)&&DateTime.UtcNow<retry)continue;
+                if(!AiReview.Supports(entry.Name,new FileInfo(entry.Path).Length)){hub.MarkAiReviewed(entry.Id);continue;}
+                try{
+                    var suggestion=await ai.Suggest(entry.Path,entry.Name,automationStop.Token);
+                    if(!closing&&ai.Config.AutoReview)await Task.Run(()=>hub.RenameReceived(entry.Id,suggestion));
+                    aiRetry.Remove(entry.Id);
+                }catch(OperationCanceledException){break;}
+                catch(Exception ex){aiRetry[entry.Id]=DateTime.UtcNow.AddMinutes(10);Footer.Text="AI review deferred: "+ex.Message;}
+                break;
+            }
+        }catch(Exception ex){Footer.Text="Automatic AI review: "+ex.Message;}
+        finally{autoAiRunning=false;}
+    }
     private async void TryAutoSave(){
         if(closing||server==null||receiveFolder?.Folder is not string path||autoSaveRunning||DateTime.UtcNow<nextAutoSave)return;
         autoSaveRunning=true;nextAutoSave=DateTime.UtcNow.AddSeconds(2);
@@ -176,5 +218,5 @@ public partial class MainWindow : Window
     private void DraftChanged(object sender, TextChangedEventArgs e) { if (Count != null && Draft != null) Count.Text = $"{Encoding.UTF8.GetByteCount(Draft.Text)} / 4096 bytes"; }
     private void SaveItem(object sender, RoutedEventArgs e) { if (store == null || server == null) return; try { store.Save(server.Device, editing, Draft.Text, false); ResetEditor(); Footer.Text = "Saved locally · automatically synchronized when connected."; } catch (Exception ex) { Footer.Text = ex.Message; } }
     private void DeleteItem(object sender, RoutedEventArgs e) { if (store == null || server == null || editing == null) return; try { store.Save(server.Device, editing, "", true); ResetEditor(); Footer.Text = "Deleted · change will synchronize automatically."; } catch (Exception ex) { Footer.Text = ex.Message; } }
-    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; timer.Stop(); try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
+    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); timer.Stop(); try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
 }

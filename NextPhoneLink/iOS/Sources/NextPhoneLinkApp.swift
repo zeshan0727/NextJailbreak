@@ -44,6 +44,7 @@ struct LinkHome: View {
                     if store.pairing != nil { Button("Disconnect", role: .destructive) { store.disconnect() } }
                 } header: { Text("Device link") }
                 Section {
+                    if !store.syncFolderName.isEmpty {Label("On My iPhone / Next Phone Link / \(store.syncFolderName)",systemImage:"folder.badge.plus").font(.caption).foregroundStyle(.secondary)}
                     Button {importing=true} label:{Label("Send files",systemImage:"paperclip")}
                         .disabled(store.pairing==nil)
                     Button {scanning=true} label:{Label("Scan document to Windows",systemImage:"doc.viewfinder")}
@@ -82,9 +83,11 @@ struct LinkHome: View {
                     }
                 } header: { Text("Shared items · \(store.visible.count)") }
             }
-            .fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:true){ result in
-                switch result {case .success(let urls):for url in urls{store.queueFile(url)}
-                case .failure(let error):store.fileMessage=error.localizedDescription}
+            .sheet(isPresented:$importing){
+                NativeFilePicker(onPick:{urls in
+                    for url in urls{store.queueFile(url)}
+                    importing=false
+                },onCancel:{importing=false})
             }
             .fullScreenCover(isPresented:$scanning){
                 DocumentScanner{result in

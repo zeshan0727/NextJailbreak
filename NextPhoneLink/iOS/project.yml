@@ -5,8 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: 0.3.0
-    CURRENT_PROJECT_VERSION: 6
+    MARKETING_VERSION: 0.4.0
+    CURRENT_PROJECT_VERSION: 7
 targets:
   NextPhoneLink:
     type: application
@@ -21,6 +21,8 @@ targets:
         NSBluetoothAlwaysUsageDescription: Connect directly to your paired Windows PC when Wi-Fi is unavailable.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         UILaunchScreen: {}
     settings:
       base:

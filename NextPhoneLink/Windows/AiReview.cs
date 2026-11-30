@@ -6,22 +6,23 @@ using System.Text;
 using System.Text.Json;
 using System.Xml;
 namespace NextPhoneLink;
-public sealed record AiConfig(string Endpoint,string Model);
+public sealed record AiConfig(string Endpoint,string Model,bool AutoReview=false,string? ProtectedKey=null);
 public sealed class AiReview {
     private readonly string path;
     public AiConfig Config {get;private set;} = new("https://api.openai.com/v1/responses","gpt-4.1-mini");
     public string ApiKey {get;private set;}="";
     public AiReview(string path){
         this.path=path;
-        if(File.Exists(path))try{Config=JsonSerializer.Deserialize<AiConfig>(File.ReadAllText(path))??Config;}catch{}
+        if(File.Exists(path))try{Config=JsonSerializer.Deserialize<AiConfig>(File.ReadAllText(path))??Config;if(Config.ProtectedKey is string secret)ApiKey=LocalSecret.Unprotect(secret);}catch{ApiKey="";}
     }
-    public void Configure(string endpoint,string model,string key){
+    public void Configure(string endpoint,string model,string key,bool autoReview=false){
         if(!Uri.TryCreate(endpoint.Trim(),UriKind.Absolute,out var uri)||uri.Scheme!="https"||!string.IsNullOrEmpty(uri.UserInfo)||!string.IsNullOrEmpty(uri.Query)||!string.IsNullOrEmpty(uri.Fragment))
             throw new InvalidDataException("Enter the full HTTPS Responses API endpoint.");
         if(string.IsNullOrWhiteSpace(model)||string.IsNullOrWhiteSpace(key))throw new InvalidDataException("Model and API key are required.");
-        Config=new(uri.AbsoluteUri,model.Trim());ApiKey=key.Trim();
+        var secret=LocalSecret.Protect(key.Trim());Config=new(uri.AbsoluteUri,model.Trim(),autoReview,secret);ApiKey=key.Trim();
         File.WriteAllText(path+".tmp",JsonSerializer.Serialize(Config));File.Move(path+".tmp",path,true);
     }
+    public static bool Supports(string name,long size)=>size>0&&size<=15*1024*1024&&new[]{".pdf",".jpg",".jpeg",".png",".webp",".txt",".csv",".docx",".xlsx"}.Contains(Path.GetExtension(name).ToLowerInvariant());
     private static string ExtractOffice(string file,string ext){
         using var zip=ZipFile.OpenRead(file);
         var sb=new StringBuilder();

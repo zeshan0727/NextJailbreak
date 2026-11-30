@@ -5,7 +5,7 @@ namespace NextPhoneLink;
 public sealed record FileOffer(string Id,string Name,long Size,string Hash);
 public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null,int Limit=4096);
 public sealed record FileReply(string? Error=null,long Offset=0,FileOffer[]? Files=null,byte[]? Data=null);
-public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false,string? DisplayName=null);
+public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false,string? DisplayName=null,bool AiReviewed=false);
 public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available,string? SavedPath=null);
 public sealed record AutoSaveResult(int Saved,string? Error);
 public sealed class FileHub {
@@ -25,12 +25,14 @@ public sealed class FileHub {
     private FileEntry[] Entries()=>Directory.EnumerateDirectories(root).Select(Path.GetFileName).Where(ValidId).Select(x=>Entry(x!)).OfType<FileEntry>().ToArray();
     private static string Hash(string path){using var s=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(s)).ToLowerInvariant();}
     private static long Length(string p)=>File.Exists(p)?new FileInfo(p).Length:0;
-    public void Add(string path){
+    public void Add(string path,bool fromSyncFolder=false){
         var info=new FileInfo(path);if(info.Length<=0||info.Length>MaxSize)throw new InvalidDataException("Choose a non-empty file up to 25 MB.");
         var id=Guid.NewGuid().ToString();var name=info.Name;
         lock(gate){if(Entries().Count(x=>x.Outgoing&&!x.Confirmed)>=50)throw new InvalidDataException("Outgoing queue full.");
             Directory.CreateDirectory(Dir(id));try{using(var input=File.OpenRead(path))using(var output=File.Create(Blob(id))){var buffer=new byte[8192];long total=0;int n;while((n=input.Read(buffer))>0){total+=n;if(total>MaxSize)throw new InvalidDataException("File too large");output.Write(buffer,0,n);}}
-                var offer=new FileOffer(id,name,Length(Blob(id)),Hash(Blob(id)));if(!Valid(offer))throw new InvalidDataException("Unsupported file name or size");Save(new FileEntry(offer,true));
+                var offer=new FileOffer(id,name,Length(Blob(id)),Hash(Blob(id)));if(!Valid(offer))throw new InvalidDataException("Unsupported file name or size");if(fromSyncFolder&&Entries().Any(e=>e.Offer.Hash==offer.Hash&&e.Offer.Size==offer.Size)){Directory.Delete(Dir(id),true);return;}
+                Save(new FileEntry(offer,true));
+                if(fromSyncFolder)WriteReceipt(id,Path.GetFullPath(path));
             }catch{Directory.Delete(Dir(id),true);throw;}
         }
     }
@@ -39,6 +41,35 @@ public sealed class FileHub {
         var path=Receipt(id);
         return File.Exists(path)?JsonSerializer.Deserialize<string>(File.ReadAllText(path)):null;
     }
+    private void WriteReceipt(string id,string path){var receipt=Receipt(id);File.WriteAllText(receipt+".tmp",JsonSerializer.Serialize(path));File.Move(receipt+".tmp",receipt,true);}
+    private readonly Dictionary<string,(long Size,DateTime Modified)> observed=new(StringComparer.OrdinalIgnoreCase);
+    private string? observedFolder;
+    public int ScanFolder(string folder){
+        if(!Directory.Exists(folder))return 0;
+        lock(saveGate){
+            if(!string.Equals(observedFolder,folder,StringComparison.OrdinalIgnoreCase)){observed.Clear();observedFolder=folder;}
+            var live=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int added=0;
+            foreach(var path in Directory.EnumerateFiles(folder).Take(5000)){
+                try{
+                    var info=new FileInfo(path);var name=info.Name;
+                    if(name.StartsWith(".")||name.StartsWith("~$")||name.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".part",StringComparison.OrdinalIgnoreCase)||(info.Attributes&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0||info.Length<=0||info.Length>MaxSize)continue;
+                    live.Add(path);var stamp=(info.Length,info.LastWriteTimeUtc);
+                    if(!observed.TryGetValue(path,out var last)||last!=stamp){observed[path]=stamp;continue;}
+                    if(DateTime.UtcNow-info.LastWriteTimeUtc<TimeSpan.FromSeconds(2))continue;
+                    if(added>=4)continue;
+                    string hash=Hash(path);
+                    lock(gate){if(Entries().Any(e=>e.Offer.Hash==hash&&e.Offer.Size==info.Length))continue;}
+                    Add(path,true);added++;
+                }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
+            }
+            foreach(var key in observed.Keys.Where(k=>!live.Contains(k)).ToArray())observed.Remove(key);
+            return added;
+        }
+    }
+    public (string Id,string Path,string Name)[] PendingAi(){
+        lock(gate)return Entries().Where(e=>!e.AiReviewed&&File.Exists(Blob(e.Offer.Id))).OrderBy(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>(e.Offer.Id,Blob(e.Offer.Id),e.DisplayName??e.Offer.Name)).ToArray();
+    }
+    public void MarkAiReviewed(string id){lock(gate){var e=Entry(id);if(e!=null)Save(e with{AiReviewed=true});}}
     private readonly object saveGate=new();
     private string? saveError;
     public AutoSaveResult AutoSaveCompleted(string? folder){
@@ -61,17 +92,19 @@ public sealed class FileHub {
     }
     public FileRow[] Rows(){lock(gate)return Entries().OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.DisplayName??e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?"Delivered":"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?"Saved automatically":saveError!=null?"Received · save failed":"Received · waiting to save"):$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id))).ToArray();}
     public (string Path,string Name) ReviewSource(string id){
-        lock(gate){var e=Entry(id);if(e==null||e.Outgoing||!File.Exists(Blob(id)))throw new InvalidDataException("Select a completed incoming file.");return(Blob(id),e.DisplayName??e.Offer.Name);}
+        lock(gate){var e=Entry(id);if(e==null||!File.Exists(Blob(id)))throw new InvalidDataException("Select a completed file.");return(Blob(id),e.DisplayName??e.Offer.Name);}
     }
     public string RenameReceived(string id,string requested){
         lock(saveGate)lock(gate){
-            var e=Entry(id);if(e==null||e.Outgoing||!File.Exists(Blob(id)))throw new InvalidDataException("Select a completed incoming file.");
-            string old=e.DisplayName??e.Offer.Name;string name=requested.Trim();
+            var e=Entry(id);if(e==null||!File.Exists(Blob(id)))throw new InvalidDataException("Select a completed file.");
+            string old=e.DisplayName??e.Offer.Name;string name=ReceiveFolder.SafeName(requested.Trim());
+            if(name!=requested.Trim()&&requested.IndexOfAny(new[]{'/','\\',':'})>=0)throw new InvalidDataException("Invalid filename.");
             if(!Valid(e.Offer with{Name=name})||!string.Equals(Path.GetExtension(name),Path.GetExtension(old),StringComparison.OrdinalIgnoreCase)||name!=ReceiveFolder.SafeName(name))throw new InvalidDataException("Invalid filename. Keep the original extension.");
-            if(name==old)return old;
+            if(name==old){Save(e with{AiReviewed=true});return old;}
             var saved=SavedPath(id);string? target=null;
             if(saved!=null){
                 if(!File.Exists(saved))throw new IOException("Previously saved file is missing; cannot safely rename it.");
+                if(Hash(saved)!=e.Offer.Hash)throw new IOException("The saved file has changed; its current contents were preserved.");
                 var folder=Path.GetDirectoryName(saved)!;
                 var stem=Path.GetFileNameWithoutExtension(name);var ext=Path.GetExtension(name);
                 for(int i=0;i<10000;i++){
@@ -84,7 +117,7 @@ public sealed class FileHub {
             }
             try{
                 if(target!=null){var receipt=Receipt(id);File.WriteAllText(receipt+".tmp",JsonSerializer.Serialize(target));File.Move(receipt+".tmp",receipt,true);}
-                Save(e with{DisplayName=name});
+                Save(e with{DisplayName=name,AiReviewed=true});
             }catch{
                 if(target!=null&&saved!=null&&target!=saved)try{File.Move(target,saved,false);File.WriteAllText(Receipt(id),JsonSerializer.Serialize(saved));}catch{}
                 throw;
@@ -94,7 +127,7 @@ public sealed class FileHub {
     }
     public void Export(string id,string target){lock(gate){if(Entry(id)==null||!File.Exists(Blob(id)))throw new InvalidDataException("Transfer not complete");File.Copy(Blob(id),target,true);}}
     public FileReply Handle(FileRequest r,int maxChunk=Chunk){lock(gate){try{
-        if(r.Op=="renames"){var aliases=Entries().Where(e=>!e.Outgoing&&e.DisplayName!=null).OrderBy(e=>e.Offer.Id,StringComparer.Ordinal).ToArray();int skip=(int)Math.Clamp(r.Offset,0,aliases.Length);var page=aliases.Skip(skip).Take(40).Select(e=>e.Offer with{Name=e.DisplayName!}).ToArray();return new(Offset:skip+page.Length<aliases.Length?skip+page.Length:0,Files:page);}
+        if(r.Op=="renames"){var aliases=Entries().Where(e=>e.DisplayName!=null).OrderBy(e=>e.Offer.Id,StringComparer.Ordinal).ToArray();int skip=(int)Math.Clamp(r.Offset,0,aliases.Length);var page=aliases.Skip(skip).Take(40).Select(e=>e.Offer with{Name=e.DisplayName!}).ToArray();return new(Offset:skip+page.Length<aliases.Length?skip+page.Length:0,Files:page);}
         if(r.Op=="list")return new(Files:Entries().Where(e=>e.Outgoing&&!e.Confirmed).Take(50).Select(e=>e.Offer).ToArray());
         if(!ValidId(r.Id))throw new InvalidDataException("Invalid file ID");
         var id=r.Id!;var e=Entry(id);
