@@ -109,7 +109,7 @@ struct LinkHome: View {
     }
     private var pairingPresentation: some View {
         AnyView(importPresentation)
-        .sheet(isPresented: $showPairScanner) { PairingScanner(onCode: { _ = store.connect($0) }) }
+        .sheet(isPresented: $showPairScanner) { PairingScanner(onCode: { store.connect($0) }) }
         .sheet(isPresented: $showPair) { manualPair }
     }
     private var filePresentation: some View {
