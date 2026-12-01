@@ -5,6 +5,31 @@
         "id": "system-utilities",
         "label": "System & Utilities"
       },
+      "description": "Watusi 3 for WhatsApp 1.3.33 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "watusi-3-for-whatsapp-1-3-33-update/",
+      "image": "assets/articles/source-media/watusi-3-for-whatsapp-1-3-33-update-878d7e47a1.png",
+      "media_credit": "Source visual from github.com",
+      "media_source_url": "https://github.com/enterprise/premium-support",
+      "modified_at": "2026-12-01T08:25:19+00:00",
+      "name": "Watusi 3 for WhatsApp",
+      "package": "com.fouadraheb.watusi3",
+      "published_at": "2026-12-01T08:25:19+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "apt.fouadraheb.com",
+      "source_page_url": "https://apt.fouadraheb.com/Packages",
+      "source_url": "https://apt.fouadraheb.com/Packages",
+      "source_visual_origin": "img",
+      "source_visual_url": "https://github.githubassets.com/assets/customer-card-illo-aa6e4183933c.png",
+      "title": "Watusi 3 for WhatsApp 1.3.33 fixes Return-key and Sideload/TrollStore crashes",
+      "version": "1.3.33"
+    },
+    {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
       "description": "Watusi for WhatsApp 1.1 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
       "entry_type": "source-news",
       "href": "watusi-for-whatsapp-1-1-update/",
@@ -12732,8 +12757,17 @@
       "published_at": "2026-11-30T17:37:43+00:00",
       "run_id": "46475185086",
       "version": "1.1"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "watusi-3-for-whatsapp-1-3-33-update/",
+      "package": "com.fouadraheb.watusi3",
+      "published_at": "2026-12-01T08:25:19+00:00",
+      "run_id": "46606528068",
+      "version": "1.3.33"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-30T17:37:43+00:00"
+  "updated_at": "2026-12-01T08:25:19+00:00"
 }
