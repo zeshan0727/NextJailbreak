@@ -5,3 +5,6 @@ Windows 0.5.6 uses the owner's Go-iOS at Documents/NextPhoneTools/ios.exe for ca
 
 
 0.1.3: updated touch event masks, pressure, and coordinates; experimental hardware testing needed. Windows 0.5.7 uses a bundled persistent USB Instruments helper. No screen file writes or network server. Go-iOS in Documents remains required for mounted-image preparation. The existing PIN and 5-minute authorization remain.
+
+
+Windows 0.5.8 retains DEB 0.1.3. Screen capture no longer holds the input queue; one active and one pending input maximum. Pending input expires after 850ms; only explicit device busy rejections can be retried briefly. Unknown execution results are not retried. No new DEB required.

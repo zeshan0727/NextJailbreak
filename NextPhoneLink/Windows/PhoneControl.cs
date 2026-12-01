@@ -8,6 +8,8 @@ internal sealed class PhoneControl:IDisposable{
     private readonly string udid,code;
     private Stream? stream;
     private readonly GoIosCapture capture;
+    private readonly SemaphoreSlim commandGate=new(1,1);
+    private sealed class Rejected(string message):IOException(message){}
     public double Width{get;private set;}
     public double Height{get;private set;}
     public bool AppOpened{get;private set;}
@@ -16,6 +18,13 @@ internal sealed class PhoneControl:IDisposable{
     public int LaunchState{get;private set;}
     public PhoneControl(string udid,string code){this.udid=udid;this.code=code;capture=new GoIosCapture(udid);}
     private async Task<JsonElement> Call(object body,CancellationToken ct){
+        await commandGate.WaitAsync(ct);
+        try{return await CallCore(body,ct);}
+        catch(Rejected){throw;}
+        catch{stream?.Dispose();stream=null;throw;}
+        finally{commandGate.Release();}
+    }
+    private async Task<JsonElement> CallCore(object body,CancellationToken ct){
         var socket=stream??throw new IOException("No active USB control session.");
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(7));
         byte[] payload=JsonSerializer.SerializeToUtf8Bytes(body);
@@ -29,7 +38,7 @@ internal sealed class PhoneControl:IDisposable{
         byte[] reply=new byte[n];await socket.ReadExactlyAsync(reply,timeout.Token);
         using var doc=JsonDocument.Parse(reply);
         var root=doc.RootElement;
-        if(!root.TryGetProperty("ok",out var ok)||ok.ValueKind!=JsonValueKind.True)throw new IOException(root.TryGetProperty("error",out var e)?e.GetString()??"Request rejected":"Request rejected");
+        if(!root.TryGetProperty("ok",out var ok)||ok.ValueKind!=JsonValueKind.True)throw new Rejected(root.TryGetProperty("error",out var e)?e.GetString()??"Request rejected":"Request rejected");
         return root.Clone();
         }catch(OperationCanceledException)when(!ct.IsCancellationRequested){throw new IOException("Control request timed out: "+(body.GetType().GetProperty("op")?.GetValue(body)?.ToString()??"unknown")+". Reconnect with the phone unlocked.");}
     }
@@ -56,21 +65,33 @@ internal sealed class PhoneControl:IDisposable{
         await Ping(ct);
         return bytes;
     }
+    // Retry only a confirmed rejection before execution, never ambiguous timeouts.
+    private async Task InputCommand(object command,CancellationToken ct){
+        var deadline=System.Diagnostics.Stopwatch.StartNew();
+        while(true){
+            try{await Call(command,ct);return;}
+            catch(Rejected ex) when(ex.Message=="Input busy."&&deadline.ElapsedMilliseconds<500){
+                await Task.Delay(45,ct);
+            }
+        }
+    }
     public async Task Gesture(double x,double y,double x2,double y2,int duration,CancellationToken ct){
         if(!InputAvailable)throw new IOException("iOS HID input API is unavailable.");
-        await Call(new{op="gesture",x,y,x2,y2,ms=Math.Clamp(duration,60,1000)},ct);
+        int ms=Math.Clamp(duration,60,1000);
+        await InputCommand(new{op="gesture",x,y,x2,y2,ms},ct);
+        await Task.Delay(ms+25,ct);
     }
     public async Task Type(string text,CancellationToken ct){
         if(string.IsNullOrEmpty(text))return;
         if(text.Length>64)throw new IOException("Use up to 64 ASCII characters per entry.");
         if(!InputAvailable)throw new IOException("iOS keyboard API is unavailable.");
-        await Call(new{op="type",text},ct);
+        await InputCommand(new{op="type",text},ct);
+        await Task.Delay(Math.Max(50,text.Length*50+15),ct);
     }
     public async Task Home(CancellationToken ct){await Call(new{op="home"},ct);}
     public async Task End(){
-        if(stream==null)return;
-        try{using var ct=new CancellationTokenSource(TimeSpan.FromSeconds(2));await Call(new{op="stop"},ct.Token);}catch{}
-        finally{capture.Dispose();stream?.Dispose();stream=null;}
+        try{if(stream!=null){using var ct=new CancellationTokenSource(TimeSpan.FromSeconds(2));await Call(new{op="stop"},ct.Token);}}catch{}
+        finally{Dispose();}
     }
     public void Dispose(){capture.Dispose();stream?.Dispose();stream=null;}
 }
