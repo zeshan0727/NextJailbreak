@@ -163,6 +163,16 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         do {try transfers.add(url);fileRows=transfers.rows;fileMessage="Queued for Windows";requestSync()}
         catch{fileMessage=error.localizedDescription}
     }
+    func renameLocalFile(_ id:String,to name:String) {
+        guard let transfers else{return}
+        do {try transfers.renameLocal(id,to:name);fileRows=transfers.rows;fileMessage="Local file renamed"}
+        catch{fileMessage=error.localizedDescription}
+    }
+    func removeLocalFile(_ id:String) {
+        guard let transfers else{return}
+        do {try transfers.removeLocal(id);fileRows=transfers.rows;fileMessage="Local exported copy removed"}
+        catch{fileMessage=error.localizedDescription}
+    }
     private func exchange(_ payload:Data,pairing:Pairing,session:URLSession,run:UUID,preferred:String?=nil) async throws -> (Data,String) {
         guard active,generation==run else{throw CancellationError()}
         if mode == "USB" || preferred == "USB" {

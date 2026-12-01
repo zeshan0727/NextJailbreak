@@ -127,8 +127,28 @@ struct TransferRow: Identifiable {
             if let name=e.folderName,e.confirmed,!fm.fileExists(atPath:syncFolder.appendingPathComponent(name).path){return nil}
             let available=fm.fileExists(atPath:payload(e).path)
             let progress=e.outgoing ? e.progress : available ? e.offer.size : length(part(e))
-            return TransferRow(id:e.id,name:e.renamedName ?? e.offer.name,direction:e.outgoing ? "To Windows" : "From Windows",size:e.offer.size,progress:progress,status:e.outgoing ? (e.confirmed ? "Delivered" : "Queued / sending") : (available ? "Received" : "Receiving"),url:available ? (e.folderName.map{syncFolder.appendingPathComponent($0)} ?? payload(e)) : nil)
+            return TransferRow(id:e.id,name:e.folderName ?? e.renamedName ?? e.offer.name,direction:e.outgoing ? "To Windows" : "From Windows",size:e.offer.size,progress:progress,status:e.outgoing ? (e.confirmed ? "Delivered" : "Queued / sending") : (available ? "Received" : "Receiving"),url:available ? (e.folderName.map{syncFolder.appendingPathComponent($0)} ?? payload(e)) : nil)
         }
+    }
+    func renameLocal(_ id:String,to raw:String)throws {
+        guard let e=entries.first(where:{$0.id==id && $0.confirmed}), let old=e.folderName else{throw error("Wait until the file is delivered and saved.")}
+        let name=raw.trimmingCharacters(in:.whitespacesAndNewlines)
+        let offer=FileOffer(id:e.id,name:name,size:e.offer.size,hash:e.offer.hash)
+        guard offer.valid, (name as NSString).pathExtension.lowercased()==(old as NSString).pathExtension.lowercased() else{throw error("Use a valid filename and keep the original extension.")}
+        if old==name{return}
+        let src=syncFolder.appendingPathComponent(old), dst=syncFolder.appendingPathComponent(name)
+        guard !fm.fileExists(atPath:dst.path), digest(try Data(contentsOf:src))==e.offer.hash else{throw error("File changed or name already exists.")}
+        var next=e; next.folderName=name
+        try fm.moveItem(at:src,to:dst)
+        do{try save(next)}catch{try? fm.moveItem(at:dst,to:src);throw error}
+    }
+    func removeLocal(_ id:String)throws {
+        guard let e=entries.first(where:{$0.id==id && $0.confirmed}),let name=e.folderName else{throw error("Wait until the file is delivered and saved.")}
+        let target=syncFolder.appendingPathComponent(name)
+        guard digest(try Data(contentsOf:target))==e.offer.hash else{throw error("File changed. Delete it directly in Files instead.")}
+        // Preserve the completed transfer metadata and internal payload; hiding the deleted
+        // exported copy prevents auto-import and avoids changing the remote file.
+        try fm.removeItem(at:target)
     }
     func applyRenames(_ offers:[FileOffer]) throws {
         for offer in offers where offer.valid {

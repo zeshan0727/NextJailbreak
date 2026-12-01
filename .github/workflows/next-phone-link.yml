@@ -2,59 +2,32 @@ name: Next Phone Link test builds
 on:
   push:
     branches: [agent/next-phone-link-0.1.0]
-    paths: ['NextPhoneLink/**', '.github/workflows/next-phone-link.yml']
+    paths: ['NextPhoneLink/iOS/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link.yml']
   pull_request:
     branches: [main]
-    paths: ['NextPhoneLink/**', '.github/workflows/next-phone-link.yml']
+    paths: ['NextPhoneLink/iOS/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  windows:
-    runs-on: windows-latest
+  ios:
+    runs-on: macos-15
     defaults:
       run:
         working-directory: NextPhoneLink
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - run: dotnet run --project Tests/WindowsTests.csproj
-      - run: ./Windows/Build.ps1
-        shell: pwsh
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-libimobiledevice mingw-w64-ucrt-x86_64-libplist
-      - name: Build bundled read-only USB inventory helper
-        shell: msys2 {0}
-        run: bash Windows/InventoryHelper/build.sh
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.26.5'
-          cache: false
-      - name: Build persistent Instruments capture helper
-        shell: pwsh
-        run: |
-          Push-Location Windows/CaptureHelper
-          go mod tidy
-          if ($LASTEXITCODE -ne 0) { throw 'go mod tidy failed' }
-          New-Item -ItemType Directory -Force ../../dist/windows/Capture | Out-Null
-          go build -trimpath -o ../../dist/windows/Capture/NextPhoneCapture.exe .
-          if ($LASTEXITCODE -ne 0) { throw 'capture helper build failed' }
-          Copy-Item main.go,go.mod,go.sum ../../dist/windows/Capture/
-          & ../../dist/windows/Capture/NextPhoneCapture.exe --version
-          if ($LASTEXITCODE -ne 0) { throw 'capture helper smoke test failed' }
-          Pop-Location
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build unsigned iOS application
+        run: bash iOS/build-unsigned.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: NextPhoneLink-Windows-x64
-          path: NextPhoneLink/dist/windows/
+          name: NextPhoneLink-iOS-unsigned
+          path: NextPhoneLink/dist/ios/NextPhoneLink-0.6.0-unsigned.ipa
           if-no-files-found: error
-  publish-windows:
-    needs: windows
+  publish-ios:
+    needs: ios
     if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
@@ -66,73 +39,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: NextPhoneLink-Windows-x64
-          path: windows
-      - name: Publish Windows dashboard update
+          name: NextPhoneLink-iOS-unsigned
+          path: ios
+      - name: Publish iOS redesign
         run: |
           set -euo pipefail
-          test -f windows/NextPhoneLink.exe
-          test -f windows/Inventory/NextPhoneInventory.exe
-          test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.5.8.zip .)
-          if ! gh release view next-phone-link-windows-v0.5.8 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.5.8 NextPhoneLink-Windows-0.5.8.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.5.8 (Test)' --notes 'Separates screenshot capture from input transport, bounded input queue, waits for gesture completion, retries only explicit busy rejections, discards stale frames. RootHide 0.1.3 unchanged. Hardware testing pending.' --prerelease --latest=false
+          test -f ios/NextPhoneLink-0.6.0-unsigned.ipa
+          unzip -tq ios/NextPhoneLink-0.6.0-unsigned.ipa
+          if ! gh release view next-phone-link-ios-v0.6.0 >/dev/null 2>&1; then
+            gh release create next-phone-link-ios-v0.6.0 ios/NextPhoneLink-0.6.0-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.6.0' --notes 'Approved three-tab iOS redesign, photo picker, search, local file actions, existing pairing and notes preserved. Unsigned IPA for TrollStore. Windows Bluetooth ANCS notifications do not require the optional remote control tweak. Physical device testing pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.5.8 NextPhoneLink-Windows-0.5.8.zip --clobber
+            gh release upload next-phone-link-ios-v0.6.0 ios/NextPhoneLink-0.6.0-unsigned.ipa --clobber
           fi
-          gh release view next-phone-link-windows-v0.5.8 --json url,assets
-  roothide:
-    runs-on: macos-15
-    defaults:
-      run:
-        working-directory: NextPhoneLink/RootHide
-    steps:
-      - uses: actions/checkout@v4
-      - name: Prepare RootHide Theos
-        run: |
-          set -euo pipefail
-          brew install ldid dpkg make xz
-          git clone --recursive https://github.com/roothide/theos.git "$RUNNER_TEMP/theos"
-          mkdir -p "$RUNNER_TEMP/theos/sdks"
-          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
-          version="$(xcrun --sdk iphoneos --show-sdk-version)"
-          ln -s "$sdk" "$RUNNER_TEMP/theos/sdks/iPhoneOS${version}.sdk"
-          echo "THEOS=$RUNNER_TEMP/theos" >> "$GITHUB_ENV"
-      - name: Build RootHide test DEB
-        run: |
-          set -euo pipefail
-          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
-          deb="$(find packages -name '*.deb' -type f | head -n1)"
-          test -n "$deb"
-          dpkg-deb -f "$deb"
-          test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
-          mkdir -p dist
-          cp "$deb" dist/NextPhoneControl-0.1.4-RootHide.deb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NextPhoneControl-RootHide
-          path: NextPhoneLink/RootHide/dist/NextPhoneControl-0.1.4-RootHide.deb
-          if-no-files-found: error
-  publish-roothide:
-    needs: roothide
-    if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      RELEASE_TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: NextPhoneControl-RootHide
-      - run: |
-          set -euo pipefail
-          test -f NextPhoneControl-0.1.4-RootHide.deb
-          if ! gh release view next-phone-control-v0.1.4 >/dev/null 2>&1; then
-            gh release create next-phone-control-v0.1.4 NextPhoneControl-0.1.4-RootHide.deb --target "$RELEASE_TARGET" --title 'Next Phone Control 0.1.4 RootHide (Hardware Test)' --notes 'Experimental RootHide agent for iOS 16. USB-only, explicit on-device activation, saved PIN, separate launch and USB screenshot service and experimental input. No developer certificate required. Physical-device verification pending. Companion Windows 0.5.8 required.' --prerelease --latest=false
-          else
-            gh release upload next-phone-control-v0.1.4 NextPhoneControl-0.1.4-RootHide.deb --clobber
-          fi
-          gh release view next-phone-control-v0.1.4 --json url,assets
+          gh release view next-phone-link-ios-v0.6.0 --json url,assets
