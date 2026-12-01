@@ -35,6 +35,14 @@ public sealed class UsbLink {
         using var reader=System.Xml.XmlReader.Create(new MemoryStream(body),new System.Xml.XmlReaderSettings{DtdProcessing=System.Xml.DtdProcessing.Ignore,XmlResolver=null});
         return XDocument.Load(reader).Root?.Element("dict")??throw new IOException("Invalid Apple USB response");
     }
+    public static async Task<string[]> AttachedDeviceIds(CancellationToken ct){
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        using var client=await Connect(timeout.Token);
+        var reply=await Command(client.GetStream(),"ListDevices",timeout.Token);
+        return (Value(reply,"DeviceList")?.Elements("dict")??Enumerable.Empty<XElement>())
+            .Select(d=>Value(d,"Properties")).Where(d=>Value(d,"ConnectionType")?.Value=="USB")
+            .Select(d=>Value(d,"SerialNumber")?.Value??"").Where(x=>x.Length>=20&&x.Length<=64&&x.All(c=>Uri.IsHexDigit(c)||c=='-')).Distinct().ToArray();
+    }
     private static async Task<byte[]> ReadFrame(NetworkStream stream,CancellationToken ct){
         var header=new byte[4];await stream.ReadExactlyAsync(header,ct);int len=BinaryPrimitives.ReadInt32LittleEndian(header);
         if(len<28||len>MaxFrame)throw new IOException("Invalid USB frame");

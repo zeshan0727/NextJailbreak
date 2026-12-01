@@ -23,6 +23,7 @@ struct LinkHome: View {
     @State private var draft = ""
     @State private var editing: String?
     @State private var showPair = false
+    @State private var showPairScanner = false
     @State private var invalid = false
     @State private var importing = false
     @State private var scanning = false
@@ -43,7 +44,9 @@ struct LinkHome: View {
                     Picker("Connection", selection: $store.mode) { Text("Bluetooth").tag("Bluetooth"); Text("Wi-Fi").tag("Wi-Fi"); Text("USB").tag("USB"); Text("Auto").tag("Auto") }
                     if store.mode == "USB" {Text("Connect a trusted data cable. Enable USB in Windows. Transfers resume automatically when reopened.").font(.caption).foregroundStyle(.secondary)}
                     if !store.diagnostic.isEmpty { Text(store.diagnostic).font(.caption).foregroundStyle(.secondary) }
-                    Button(store.pairing == nil ? "Pair Windows PC" : "Update pairing") { showPair = true }
+                    Button {showPairScanner=true} label:{Label(store.pairing == nil ? "Scan Windows pairing QR" : "Scan new pairing QR",systemImage:"qrcode.viewfinder")}
+                    Button("Manual pairing code") {showPair=true}
+                    Text("For Windows notification mirroring, pair in Bluetooth settings and allow Share System Notifications. USB file transfers can remain active.").font(.caption2).foregroundStyle(.secondary)
                     if store.pairing != nil { Button("Disconnect", role: .destructive) { store.disconnect() } }
                 } header: { Text("Device link") }
                 Section {
@@ -103,6 +106,7 @@ struct LinkHome: View {
             }
             .navigationTitle("Next Phone Link")
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { store.requestSync() } label: { Image(systemName: "arrow.triangle.2.circlepath") }.accessibilityLabel("Sync now") } }
+            .sheet(isPresented:$showPairScanner){PairingScanner(onCode:{store.connect($0)})}
             .sheet(isPresented: $showPair) {
                 NavigationStack {
                     Form {

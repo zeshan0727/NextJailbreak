@@ -18,12 +18,14 @@
     </DockPanel>
     <Border Grid.Row="1" Background="White" CornerRadius="10" Padding="9" Margin="0,0,0,8">
       <StackPanel>
-        <DockPanel LastChildFill="True"><Button DockPanel.Dock="Right" x:Name="CopyPair" Content="Pair device / copy code" Style="{StaticResource Primary}" Click="CopyCode" IsEnabled="False"/><StackPanel Orientation="Horizontal"><Ellipse x:Name="ConnectionDot" Width="10" Height="10" Fill="#D39B40" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock x:Name="Status" FontSize="15" FontWeight="SemiBold" Text="Starting local link…" VerticalAlignment="Center"/></StackPanel></DockPanel>
+        <DockPanel LastChildFill="True"><Button DockPanel.Dock="Right" x:Name="CopyPair" Content="Pair device · QR code" Style="{StaticResource Primary}" Click="ShowPairQr" IsEnabled="False"/><StackPanel Orientation="Horizontal"><Ellipse x:Name="ConnectionDot" Width="10" Height="10" Fill="#D39B40" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock x:Name="Status" FontSize="15" FontWeight="SemiBold" Text="Starting local link…" VerticalAlignment="Center"/></StackPanel></DockPanel>
         <TextBlock MaxHeight="30" x:Name="LastSync" Text="Waiting for iPhone" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,7"/>
         <Expander Header="Connection options" IsExpanded="False" FontSize="11"><WrapPanel Margin="0,5,0,0"><TextBlock Text="PC address" VerticalAlignment="Center" FontSize="12" Margin="0,0,8,0"/><ComboBox x:Name="Addresses" Width="140" Padding="4,2" Margin="0,0,6,0"/><Button Content="Refresh" Click="RefreshAddresses"/><Button x:Name="WifiButton" Content="Enable Wi-Fi" Click="EnableWiFi"/><Button x:Name="UsbButton" Content="Enable USB" Click="ToggleUSB"/></WrapPanel></Expander>
       </StackPanel>
     </Border>
-    <Border Grid.Row="2" x:Name="DropArea" Background="White" CornerRadius="12" Padding="10" Margin="0,0,0,8" BorderThickness="2" BorderBrush="Transparent" AllowDrop="True" PreviewDragOver="FilesDragOver" DragLeave="FilesDragLeave" PreviewDrop="FilesDrop">
+    <TabControl Grid.Row="2" x:Name="Workspace" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,6">
+      <TabItem Header="Files">
+    <Border x:Name="DropArea" Background="White" CornerRadius="12" Padding="10" Margin="0,0,0,8" BorderThickness="2" BorderBrush="Transparent" AllowDrop="True" PreviewDragOver="FilesDragOver" DragLeave="FilesDragLeave" PreviewDrop="FilesDrop">
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right"><Button Content="Open folder" Click="OpenReceiveFolder"/><Button Content="AI review" Click="ReviewFile"/><Button Content="Rename" Click="RenameFile"/><Button Content="+ Send files" Style="{StaticResource Primary}" Click="SendFiles"/></WrapPanel>
@@ -41,6 +43,48 @@
         </ListView>
       </DockPanel>
     </Border>
+      </TabItem>
+      <TabItem Header="Notifications">
+        <Border Background="White" CornerRadius="10" Padding="14">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Connect Bluetooth" Click="ConnectNotifications" Style="{StaticResource Primary}"/><Button Content="Disconnect" Click="DisconnectNotifications"/><Button Content="Clear list" Click="ClearNotifications"/></WrapPanel><TextBlock Text="iPhone notifications" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <TextBlock x:Name="AncsStatus" Text="Notification sharing off" FontSize="12" Foreground="#65728A" TextWrapping="Wrap" Margin="0,6,0,6"/>
+              <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="NoticeSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/><CheckBox x:Name="NoticeBanners" Content="Windows banners" IsChecked="True" Margin="14,0,0,0" VerticalAlignment="Center"/></WrapPanel>
+            </StackPanel>
+            <ListBox x:Name="NoticeRows" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/></Style></ListBox.ItemContainerStyle>
+              <ListBox.ItemTemplate><DataTemplate>
+                <Border BorderBrush="#E9EDF4" BorderThickness="0,0,0,1" Padding="8,10">
+                  <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Background="#EAF0FF" CornerRadius="9" Width="36" Height="36" VerticalAlignment="Top"><TextBlock Text="&#x1F514;" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <StackPanel Grid.Column="1"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Received,StringFormat='{}{0:HH:mm}'}" FontSize="11" Foreground="#65728A"/><TextBlock Text="{Binding App}" Foreground="#305DCA" FontSize="12"/></DockPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+      </TabItem>
+      <TabItem Header="Apps">
+        <Border Background="White" CornerRadius="10" Padding="14">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Load USB apps" Style="{StaticResource Primary}" Click="LoadUsbApps"/><Button Content="Mute / unmute" Click="ToggleAppMute"/></WrapPanel><TextBlock Text="iPhone apps" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <TextBlock x:Name="InventoryStatus" Text="Apps discovered through notifications. Connect USB for an installed-app inventory." Foreground="#65728A" TextWrapping="Wrap" Margin="0,6"/>
+              <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="AppSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/></WrapPanel>
+            </StackPanel>
+            <ListView x:Name="AppRows" BorderThickness="0"><ListView.View><GridView>
+              <GridViewColumn Header="App" DisplayMemberBinding="{Binding Name}" Width="240"/>
+              <GridViewColumn Header="Bundle identifier" DisplayMemberBinding="{Binding AppId}" Width="290"/>
+              <GridViewColumn Header="Version" DisplayMemberBinding="{Binding Version}" Width="95"/>
+              <GridViewColumn Header="Source" DisplayMemberBinding="{Binding Source}" Width="170"/>
+              <GridViewColumn Header="Notifications" DisplayMemberBinding="{Binding Mirror}" Width="105"/>
+            </GridView></ListView.View></ListView>
+          </DockPanel>
+        </Border>
+      </TabItem>
+    </TabControl>
     <Border Grid.Row="3" Background="White" CornerRadius="10" Padding="10" Margin="0,0,0,8">
       <Expander IsExpanded="False" Foreground="#192337">
         <Expander.Header><TextBlock x:Name="ItemCount" Text="Shared items" FontWeight="SemiBold" FontSize="13"/></Expander.Header>
@@ -57,6 +101,6 @@
         </Grid>
       </Expander>
     </Border>
-    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.4.3" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
+    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.5.0" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
   </Grid>
 </Window>

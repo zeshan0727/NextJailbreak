@@ -106,4 +106,16 @@ try {
     Check(hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"&&x.Direction=="Local folder"));
     File.Delete(localPath);Check(!hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"));
     Console.WriteLine("7 live folder preview assertions passed");
+    var command=NotificationProtocol.Request(0x01020304);
+    Check(command.SequenceEqual(new byte[]{0,4,3,2,1,0,1,0,1,2,0,1,3,0,4}));
+    var response=new List<byte>{0,4,3,2,1};
+    void Attr(byte id,string value){var bytes=System.Text.Encoding.UTF8.GetBytes(value);response.Add(id);response.Add((byte)bytes.Length);response.Add((byte)(bytes.Length>>8));response.AddRange(bytes);}
+    Attr(0,"com.example.mail");Attr(1,"New email");Attr(2,"Inbox");Attr(3,"Test content");
+    for(int cut=0;cut<response.Count;cut++)Check(!NotificationProtocol.TryNotice(response.Take(cut).ToArray(),0x01020304,out _));
+    Check(NotificationProtocol.TryNotice(response.ToArray(),0x01020304,out var notification)&&notification!.AppId=="com.example.mail"&&notification.Message=="Inbox\nTest content");
+    Check(!NotificationProtocol.TryNotice(response.ToArray(),123,out _));
+    var plist="<plist><array><dict><key>CFBundleIdentifier</key><string>com.example.mail</string><key>CFBundleDisplayName</key><string>Mail</string><key>CFBundleShortVersionString</key><string>1.2</string></dict></array></plist>";
+    Check(UsbAppInventory.Parse(plist).Single().Name=="Mail");
+    Check(UsbAppInventory.Parse(plist).Single().Version=="1.2");
+    Console.WriteLine("ANCS fragmented response and USB app inventory assertions passed");
 } finally { Directory.Delete(folder, true); }
