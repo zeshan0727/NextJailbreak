@@ -16,6 +16,7 @@ internal sealed class PhoneMirrorWindow:Window {
     private Point? down;
     private DateTime downAt;
     private bool started,ended,busy;
+    private readonly TextBlock inputStatus=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,0,6,4),Foreground=Brushes.DimGray};
     private readonly Button launch=new(){Content="Open selected app",IsEnabled=false,Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
     private int displayedFrames;
     public PhoneMirrorWindow(string udid,string bundle,string name,string code){
@@ -23,6 +24,7 @@ internal sealed class PhoneMirrorWindow:Window {
         Title=name.TrimStart('\uFEFF','\u200E','\u200F').Replace("â€Ž","")+" - iPhone live control";Width=460;Height=870;MinWidth=320;MinHeight=460;Background=Brushes.White;
         var dock=new DockPanel{Margin=new Thickness(10)};
         DockPanel.SetDock(status,Dock.Top);dock.Children.Add(status);
+        DockPanel.SetDock(inputStatus,Dock.Top);dock.Children.Add(inputStatus);
         var row=new StackPanel{Orientation=Orientation.Horizontal};
         launch.Click+=async(_,_)=>{launch.IsEnabled=false;try{await Input(()=>control.Launch(bundle,stop.Token));}finally{launch.IsEnabled=started&&!ended;}};row.Children.Add(launch);
         var end=new Button{Content="Stop",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
@@ -35,8 +37,8 @@ internal sealed class PhoneMirrorWindow:Window {
         DockPanel.SetDock(typing,Dock.Bottom);dock.Children.Add(typing);
         var border=new Border{Background=Brushes.Black,CornerRadius=new CornerRadius(12),Padding=new Thickness(4),Child=screen};
         dock.Children.Add(border);Content=dock;
-        screen.MouseLeftButtonDown+=(_,e)=>{if(!started||busy)return;var p=Position(e.GetPosition(screen));if(p==null)return;screen.Focus();down=p;downAt=DateTime.UtcNow;screen.CaptureMouse();};
-        screen.MouseLeftButtonUp+=async(_,e)=>{if(down is not Point first)return;down=null;screen.ReleaseMouseCapture();var last=Position(e.GetPosition(screen));if(last==null)return;await Input(()=>control.Gesture(first.X,first.Y,last.Value.X,last.Value.Y,(int)(DateTime.UtcNow-downAt).TotalMilliseconds,stop.Token));};
+        screen.MouseLeftButtonDown+=(_,e)=>{if(!started)return;var p=Position(e.GetPosition(screen));if(p==null){inputStatus.Text="Click inside the visible phone image.";return;}screen.Focus();down=p;downAt=DateTime.UtcNow;screen.CaptureMouse();};
+        screen.MouseLeftButtonUp+=async(_,e)=>{if(down is not Point first)return;e.Handled=true;down=null;screen.ReleaseMouseCapture();var last=Position(e.GetPosition(screen));if(last==null)return;await Input(()=>control.Gesture(first.X,first.Y,last.Value.X,last.Value.Y,(int)(DateTime.UtcNow-downAt).TotalMilliseconds,stop.Token));};
         screen.LostMouseCapture+=(_,_)=>down=null;
         screen.PreviewTextInput+=async(_,e)=>{if(!started||busy)return;e.Handled=true;await Input(()=>control.Type(e.Text,stop.Token));};
         screen.PreviewKeyDown+=async(_,e)=>{if(!started||busy)return;string? text=e.Key switch{Key.Back=>"\uE003",Key.Return=>"\n",Key.Tab=>"\t",_=>null};if(text!=null){e.Handled=true;await Input(()=>control.Type(text,stop.Token));}};
@@ -54,12 +56,12 @@ internal sealed class PhoneMirrorWindow:Window {
         return new Point(x,y);
     }
     private async Task<bool> Input(Func<Task> operation){
-        if(!started||ended||busy)return false;
+        if(!started||ended||busy){inputStatus.Text="Input busy or session not ready.";return false;}
         busy=true;
         try{
             await serial.WaitAsync(stop.Token);
-            try{await operation();status.Text="USB | Input request accepted; verify on iPhone";return true;}finally{serial.Release();}
-        }catch(OperationCanceledException){return false;}catch(Exception ex){if(!ended){status.Text=ex.Message;if(ex is IOException&&ex.Message.Contains("timed out",StringComparison.OrdinalIgnoreCase)){started=false;launch.IsEnabled=false;screen.Source=null;control.Dispose();}}return false;}finally{busy=false;}
+            try{await operation();inputStatus.Text="Input sent; check the phone response.";return true;}finally{serial.Release();}
+        }catch(OperationCanceledException){return false;}catch(Exception ex){if(!ended){inputStatus.Text=ex.Message;if(ex is IOException&&ex.Message.Contains("timed out",StringComparison.OrdinalIgnoreCase)){started=false;launch.IsEnabled=false;screen.Source=null;control.Dispose();}}return false;}finally{busy=false;}
     }
     private async Task Run(){
         try{
@@ -72,14 +74,15 @@ internal sealed class PhoneMirrorWindow:Window {
                 if(!busy){
                     await serial.WaitAsync(stop.Token);
                     try{
-                        status.Text=displayedFrames==0?"USB paired | Go-iOS first frame...":"USB paired | Go-iOS frame "+(displayedFrames+1)+"...";
+                        if(displayedFrames==0)status.Text="USB paired | Waiting for first screen image...";
                         var bytes=await control.Screenshot(stop.Token);
                         var bitmap=new BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();screen.Source=bitmap;displayedFrames++;started=true;launch.IsEnabled=true;
-                        status.Text="USB connected | Frame "+displayedFrames+" | "+(control.AppOpened?"App launch accepted":control.LaunchState==1?"App launching":control.LaunchState==3?"Launch failed; open app on iPhone":"Click Open selected app, or open it on iPhone");
+                        status.Text="Connected - Live | USB";status.Foreground=Brushes.SeaGreen;
+                        if(displayedFrames==1)inputStatus.Text="Click the phone image, drag to swipe, or type.";
                     }finally{serial.Release();}
                 }
-                await Task.Delay(450,stop.Token);
+                await Task.Delay(35,stop.Token);
             }
-        }catch(OperationCanceledException)when(stop.IsCancellationRequested){}catch(Exception ex){if(!ended){status.Text="Stopped after "+displayedFrames+" frame(s): "+ex.Message+" Tap Phone Control, verify developer image, and reconnect.";screen.Source=null;launch.IsEnabled=false;}started=false;await serial.WaitAsync();try{control.Dispose();}finally{serial.Release();}}
+        }catch(OperationCanceledException)when(stop.IsCancellationRequested){}catch(Exception ex){if(!ended){status.Foreground=Brushes.Firebrick;status.Text="Disconnected: "+ex.Message+" Tap Phone Control, verify developer image, and reconnect.";screen.Source=null;launch.IsEnabled=false;}started=false;await serial.WaitAsync();try{control.Dispose();}finally{serial.Release();}}
     }
 }

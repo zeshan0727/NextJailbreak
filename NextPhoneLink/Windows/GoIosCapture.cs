@@ -6,11 +6,13 @@ namespace NextPhoneLink;
 
 // Reuse the user-installed Go-iOS tool in Documents, independently of app updates.
 // Always scope the command to the selected USB device; do not download or sign anything.
-internal sealed class GoIosCapture
+internal sealed class GoIosCapture : IDisposable
 {
     private readonly string udid;
     private readonly string folder;
     private readonly string exe;
+    private Process? helper;
+    private Task<string>? helperErrors;
     public GoIosCapture(string udid)
     {
         if(udid.Length<20||udid.Length>64||udid.Any(c=>!Uri.IsHexDigit(c)&&c!='-'))
@@ -101,16 +103,38 @@ internal sealed class GoIosCapture
 
     public async Task<byte[]> Capture(CancellationToken ct)
     {
-        // The verified Go-iOS CLI writes to a file. Keep it in a unique temporary
-        // directory and remove it immediately after reading, even on failure.
-        string temp=Path.Combine(Path.GetTempPath(),"NextPhoneLink-"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(temp);
-        string frame=Path.Combine(temp,"frame.png");
+        if(helper==null){
+            string path=Path.Combine(AppContext.BaseDirectory,"Capture","NextPhoneCapture.exe");
+            if(!File.Exists(path))throw new IOException("Capture helper missing. Extract the complete Windows ZIP.");
+            helper=new Process{StartInfo=new ProcessStartInfo{FileName=path,WorkingDirectory=Path.GetDirectoryName(path)!,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true}};
+            helper.StartInfo.ArgumentList.Add(udid);
+            helper.Start();
+            helperErrors=helper.StandardError.ReadToEndAsync();
+        }
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(12));
         try{
-            await Run(new[]{"screenshot","--output="+frame},TimeSpan.FromSeconds(10),ct);
-            var file=new FileInfo(frame);
-            if(!file.Exists||file.Length<=0||file.Length>32*1024*1024)throw new IOException("Go-iOS returned no usable screenshot.");
-            return await File.ReadAllBytesAsync(frame,ct);
-        }finally{try{Directory.Delete(temp,true);}catch(IOException){}catch(UnauthorizedAccessException){}}
+            var input=helper.StandardInput.BaseStream;
+            await input.WriteAsync(new byte[]{1},timeout.Token);
+            await input.FlushAsync(timeout.Token);
+            byte[] header=new byte[4];
+            var output=helper.StandardOutput.BaseStream;
+            await output.ReadExactlyAsync(header,timeout.Token);
+            int length=System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header);
+            if(length<=0||length>32*1024*1024)throw new IOException("Invalid capture response size.");
+            byte[] frame=new byte[length];
+            await output.ReadExactlyAsync(frame,timeout.Token);
+            return frame;
+        }catch(Exception ex){
+            string detail=helperErrors?.IsCompletedSuccessfully==true?helperErrors.Result.Trim():"";
+            Dispose();
+            if(ct.IsCancellationRequested)throw;
+            throw new IOException("Persistent USB capture failed: "+(detail.Length>0?detail:ex.Message),ex);
+        }
+    }
+    public void Dispose(){
+        var process=helper;helper=null;helperErrors=null;
+        if(process==null)return;
+        try{if(!process.HasExited)process.Kill(true);}catch{}
+        process.Dispose();
     }
 }

@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json;
 namespace NextPhoneLink;
 // Explicitly authorized test session over the existing Apple USB transport.
-// No network listener. Go-iOS screenshots use transient local files with cleanup.
+// No network listener. Go-iOS captures are transferred through an anonymous pipe.
 internal sealed class PhoneControl:IDisposable{
     private readonly string udid,code;
     private Stream? stream;
@@ -70,7 +70,7 @@ internal sealed class PhoneControl:IDisposable{
     public async Task End(){
         if(stream==null)return;
         try{using var ct=new CancellationTokenSource(TimeSpan.FromSeconds(2));await Call(new{op="stop"},ct.Token);}catch{}
-        finally{stream.Dispose();stream=null;}
+        finally{capture.Dispose();stream?.Dispose();stream=null;}
     }
-    public void Dispose(){stream?.Dispose();stream=null;}
+    public void Dispose(){capture.Dispose();stream?.Dispose();stream=null;}
 }

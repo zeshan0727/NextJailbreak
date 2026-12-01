@@ -73,12 +73,12 @@ static BOOL LoadHID(void) {
 }
 static BOOL Touch(double x,double y,int phase) {
     if(!LoadHID()) return NO;
-    Boolean down=phase!=2; uint32_t mask=phase==1?4:3;
+    Boolean down=phase!=2; uint32_t mask=phase==1?4u:(1u|2u|4u|32u);
     uint64_t ts=mach_absolute_time();
-    CFTypeRef hand=makeHand(kCFAllocatorDefault,ts,3,0,0,mask,0,0,0,0,0,0,down,down,0);
-    CFTypeRef finger=makeFinger(kCFAllocatorDefault,ts,1,2,mask,x,y,0,0,0,down,down,0);
+    CFTypeRef hand=makeHand(kCFAllocatorDefault,ts,3,0,0,mask,0,x,y,0,0,0,down,down,0);
+    CFTypeRef finger=makeFinger(kCFAllocatorDefault,ts,1,2,mask,x,y,0,down?1.0:0.0,0,down,down,0);
     if(!hand||!finger){if(hand)CFRelease(hand);if(finger)CFRelease(finger);return NO;}
-    setInt(hand,0xB0019,1);appendEvent(hand,finger,0);
+    setInt(hand,0xB0019,1);setInt(finger,0xB0019,1);appendEvent(hand,finger,0);
     hidDispatch(hidClient,hand);CFRelease(finger);CFRelease(hand);
     fingerDown=down;lastX=x;lastY=y;return YES;
 }

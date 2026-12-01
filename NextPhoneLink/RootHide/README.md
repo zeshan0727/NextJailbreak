@@ -2,3 +2,6 @@
 Requires Windows 0.5.5 and iOS 16 developer disk image mounted. Same saved 5-digit PIN. Activate on unlocked iPhone. Pair and verify the first USB screenshot before launching an app. Click Open selected app after a frame is visible, or open the app manually on iPhone. LaunchServices call runs separately from SpringBoard main queue. Screen geometry is included in handshake; no post-launch size request. Main queue consent checks are bounded; stop or lock still ends authorization. Portrait snapshots, experimental mouse and ASCII input. No screenshot files or Apple credentials. Five-minute session; three wrong PIN attempts close activation; long-press idle control button to reset. Device verification pending.
 
 Windows 0.5.6 uses the owner's Go-iOS at Documents/NextPhoneTools/ios.exe for capture. It checks mounted images and attempts a local iOS 16.0 image mount when firmware can be verified. Go-iOS writes each frame to a temporary file, removed after reading. DEB 0.1.2 is unchanged.
+
+
+0.1.3: updated touch event masks, pressure, and coordinates; experimental hardware testing needed. Windows 0.5.7 uses a bundled persistent USB Instruments helper. No screen file writes or network server. Go-iOS in Documents remains required for mounted-image preparation. The existing PIN and 5-minute authorization remain.
