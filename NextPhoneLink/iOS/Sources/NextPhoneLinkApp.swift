@@ -3,6 +3,8 @@ import UIKit
 import UniformTypeIdentifiers
 import VisionKit
 import PhotosUI
+import QuickLook
+import ImageIO
 
 @main struct NextPhoneLinkApp: App {
     @StateObject private var store = LinkStore()
@@ -105,12 +107,19 @@ struct LinkHome: View {
         .sheet(isPresented: $showPair) { manualPair }
         .sheet(item: $selectedFile) { item in
             NavigationStack {
-                VStack(spacing: 20) {
-                    Image(systemName: "doc.fill").font(.system(size: 48)).foregroundStyle(linkBlue)
-                    Text(item.name).font(.headline).multilineTextAlignment(.center)
-                    ShareLink(item: item.url) { Label("Open or share file", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(.borderedProminent)
-                }.padding(24).navigationTitle("File").navigationBarTitleDisplayMode(.inline)
+                VStack(spacing: 12) {
+                    if QLPreviewController.canPreview(item.url as NSURL) {
+                        LinkFilePreview(url: item.url)
+                    } else {
+                        Spacer()
+                        Image(systemName: "doc.fill").font(.system(size: 48)).foregroundStyle(linkBlue)
+                        Text(item.name).font(.headline).multilineTextAlignment(.center)
+                        Text("No built-in preview for this file type.").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    ShareLink(item: item.url) { Label("Share file", systemImage: "square.and.arrow.up") }
+                        .buttonStyle(.borderedProminent).padding(.bottom, 12)
+                }.navigationTitle(item.name).navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { selectedFile = nil } } }
             }
         }
@@ -465,7 +474,11 @@ struct LinkHome: View {
                 guard let data = try await item.loadTransferable(type: Data.self), !data.isEmpty, data.count <= 25 * 1024 * 1024 else {
                     errors.append("A photo was unavailable or larger than 25 MB."); continue
                 }
-                let ext = item.supportedContentTypes.first(where: { $0.conforms(to: .image) })?.preferredFilenameExtension ?? "image"
+                guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+                      let type = CGImageSourceGetType(source),
+                      let ext = UTType(type as String)?.preferredFilenameExtension else {
+                    errors.append("Could not identify the photo format."); continue
+                }
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("Photo-\(UUID().uuidString.prefix(8)).\(ext)")
                 defer { try? FileManager.default.removeItem(at: url) }
                 try data.write(to: url, options: .atomic)
@@ -475,6 +488,23 @@ struct LinkHome: View {
         }
         if !errors.isEmpty { store.fileMessage = errors.joined(separator: " ") }
     }
+}
+
+private struct LinkFilePreview: UIViewControllerRepresentable {
+    let url: URL
+    final class Coordinator: NSObject, QLPreviewControllerDataSource {
+        let url: URL
+        init(url: URL) { self.url = url }
+        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+        func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { url as NSURL }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator(url: url) }
+    func makeUIViewController(context: Context) -> QLPreviewController {
+        let controller = QLPreviewController()
+        controller.dataSource = context.coordinator
+        return controller
+    }
+    func updateUIViewController(_ controller: QLPreviewController, context: Context) {}
 }
 
 private struct SharedNotes: View {
