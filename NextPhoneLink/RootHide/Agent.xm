@@ -123,7 +123,7 @@ static BOOL BundleValid(NSString *s){
     NSCharacterSet *valid=[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"];
     return [s rangeOfCharacterFromSet:valid.invertedSet].location==NSNotFound;
 }
-static NSDictionary *Size(void){
+static NSDictionary *NPLScreenSize(void){
     CGSize s=UIScreen.mainScreen.bounds.size;
     return @{@"ok":@YES,@"width":@(MIN(s.width,s.height)),@"height":@(MAX(s.width,s.height))};
 }
@@ -144,7 +144,7 @@ static NSDictionary *Frame(void){
     return @{@"ok":@YES,@"image":[jpeg base64EncodedStringWithOptions:0]};
 }
 static BOOL Num(id obj){return [obj isKindOfClass:NSNumber.class] && isfinite([obj doubleValue]);}
-static NSDictionary *Handle(NSDictionary *req,NSUInteger g,BOOL authenticated){
+static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authenticated){
     if(!Active(g))return Err(@"Session expired or iPhone locked.");
     NSString *op=req[@"op"];
     if(![op isKindOfClass:NSString.class])return Err(@"Invalid operation.");
@@ -161,7 +161,7 @@ static NSDictionary *Handle(NSDictionary *req,NSUInteger g,BOOL authenticated){
         return @{@"ok":@YES,@"opened":@(opened),@"inputAPI":@(LoadHID())};
     }
     if(!connected)return Err(@"Session ended.");
-    if([op isEqual:@"size"])return Size();
+    if([op isEqual:@"size"])return NPLScreenSize();
     if([op isEqual:@"frame"])return Frame();
     if([op isEqual:@"stop"]){StopSession();return Ok();}
     if([op isEqual:@"home"]){
@@ -238,7 +238,7 @@ static void Serve(NSUInteger g){
                 id req=[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
                 if(![req isKindOfClass:NSDictionary.class])break;
                 __block NSDictionary *response;
-                dispatch_sync(dispatch_get_main_queue(),^{@try{response=Handle(req,g,auth);}@catch(NSException *e){response=Err(@"iOS rejected this operation.");}});
+                dispatch_sync(dispatch_get_main_queue(),^{@try{response=NPLHandleRequest(req,g,auth);}@catch(NSException *e){response=Err(@"iOS rejected this operation.");}});
                 BOOL ok=[response[@"ok"] boolValue];
                 if(!auth && ok){auth=YES;paired=YES;}
                 NSData *out=[NSJSONSerialization dataWithJSONObject:response options:0 error:NULL];
