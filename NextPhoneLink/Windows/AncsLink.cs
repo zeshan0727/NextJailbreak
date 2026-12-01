@@ -114,8 +114,8 @@ public sealed class AncsLink : IDisposable {
             await serial.WaitAsync(ct);held=true;
             if(!connected||ct.IsCancellationRequested)return;
             lock(gate){if(revisions.GetValueOrDefault(id)!=rev)return;}
-            var raw=await Query(NotificationProtocol.Request(id),b=>NotificationProtocol.TryNotice(b,id,out _),ct);
-            if(!NotificationProtocol.TryNotice(raw,id,out var notice)||notice==null)return;
+            var raw=await Query(NotificationProtocol.Request(id,flags),b=>NotificationProtocol.TryNotice(b,id,out _,flags),ct);
+            if(!NotificationProtocol.TryNotice(raw,id,out var notice,flags)||notice==null)return;
             string name;lock(gate)name=appNames.GetValueOrDefault(notice.AppId,"");
             if(name.Length==0){
                 try{var app=notice.AppId;var appRaw=await Query(NotificationProtocol.AppRequest(app),b=>NotificationProtocol.TryApp(b,app,out _),ct);NotificationProtocol.TryApp(appRaw,app,out name);}
@@ -132,6 +132,23 @@ public sealed class AncsLink : IDisposable {
             Changed?.Invoke();if(kind==0&&!notice.Existing)Received?.Invoke(notice);
         }catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested){Status="Notification retrieval: "+ex.Message;Changed?.Invoke();}}
         finally{if(held)serial.Release();Interlocked.Decrement(ref queued);}
+    }
+    public async Task PerformAction(PhoneNotice selected,byte action){
+        var ct=stop.Token;
+        await serial.WaitAsync(ct);
+        try{
+            ct.ThrowIfCancellationRequested();
+            PhoneNotice current;
+            lock(gate){
+                if(!connected||!notices.TryGetValue(selected.Id,out var latest)||latest!=selected)throw new InvalidOperationException("This notification has changed or expired. Reopen it.");
+                current=latest;
+            }
+            if(action>1||string.IsNullOrEmpty(action==0?current.PositiveAction:current.NegativeAction))throw new InvalidOperationException("This action is not available.");
+            var c=control??throw new InvalidOperationException("Notification link disconnected.");
+            using var writer=new DataWriter();writer.WriteBytes(NotificationProtocol.ActionRequest(current.Id,action));
+            var status=await c.WriteValueAsync(writer.DetachBuffer(),GattWriteOption.WriteWithResponse);
+            if(status!=GattCommunicationStatus.Success)throw new IOException("iPhone action rejected: "+status);
+        }finally{serial.Release();}
     }
     public void Disconnect(){
         epoch++;connected=false;stop.Cancel();stop.Dispose();stop=new();

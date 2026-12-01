@@ -23,27 +23,19 @@ jobs:
       - run: dotnet run --project Tests/WindowsTests.csproj
       - run: ./Windows/Build.ps1
         shell: pwsh
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-libimobiledevice mingw-w64-ucrt-x86_64-libplist
+      - name: Build bundled read-only USB inventory helper
+        shell: msys2 {0}
+        run: bash Windows/InventoryHelper/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: NextPhoneLink-Windows-x64
           path: NextPhoneLink/dist/windows/
           if-no-files-found: error
-  ios:
-    runs-on: macos-15
-    defaults:
-      run:
-        working-directory: NextPhoneLink
-    steps:
-      - uses: actions/checkout@v4
-      - run: swiftc iOS/Sources/SyncModel.swift iOS/Sources/FileProtocol.swift Tests/main.swift -o /tmp/link-tests && /tmp/link-tests
-      - run: brew install xcodegen
-      - run: bash iOS/build-unsigned.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NextPhoneLink-iOS-unsigned
-          path: NextPhoneLink/dist/ios/*.ipa
-          if-no-files-found: error
-
   publish-windows:
     needs: windows
     if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
@@ -63,36 +55,11 @@ jobs:
         run: |
           set -euo pipefail
           test -f windows/NextPhoneLink.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.5.0.zip .)
-          if ! gh release view next-phone-link-windows-v0.5.0 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.5.0 NextPhoneLink-Windows-0.5.0.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.5.0 (Test)' --notes 'QR pairing, independent Bluetooth ANCS notifications, Apps inventory, existing file workflow. ANCS requires paired device permission; physical tests pending.' --prerelease --latest=false
+          test -f windows/Inventory/NextPhoneInventory.exe
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.5.1.zip .)
+          if ! gh release view next-phone-link-windows-v0.5.1 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.5.1 NextPhoneLink-Windows-0.5.1.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.5.1 (Test)' --notes 'Bundled read-only USB inventory helper, expanded notification viewer, draft transfer, iOS-provided actions. Compatible with iOS 0.5.0. Hardware testing pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.5.0 NextPhoneLink-Windows-0.5.0.zip --clobber
+            gh release upload next-phone-link-windows-v0.5.1 NextPhoneLink-Windows-0.5.1.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.5.0 --json url,assets
-
-  publish-ios:
-    needs: ios
-    if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      RELEASE_TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: NextPhoneLink-iOS-unsigned
-          path: ios
-      - name: Publish iOS folder and notification update
-        run: |
-          set -euo pipefail
-          test -f ios/NextPhoneLink-0.5.0-unsigned.ipa
-          if ! gh release view next-phone-link-ios-v0.5.0 >/dev/null 2>&1; then
-            gh release create next-phone-link-ios-v0.5.0 ios/NextPhoneLink-0.5.0-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.5.0 (Test)' --notes 'Native QR pairing scanner, existing USB and Bluetooth file workflow. Hardware testing pending.' --prerelease --latest=false
-          else
-            gh release upload next-phone-link-ios-v0.5.0 ios/NextPhoneLink-0.5.0-unsigned.ipa --clobber
-          fi
-          gh release view next-phone-link-ios-v0.5.0 --json url,assets
+          gh release view next-phone-link-windows-v0.5.1 --json url,assets

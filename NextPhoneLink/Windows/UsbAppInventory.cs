@@ -16,15 +16,16 @@ public static class UsbAppInventory {
         }).Where(x=>x.AppId.Length>0).DistinctBy(x=>x.AppId).OrderBy(x=>x.Name).ToArray();
     }
     public static async Task<PhoneApp[]> Load(string executable,string udid,CancellationToken ct){
-        if(!Path.IsPathFullyQualified(executable)||!File.Exists(executable))throw new FileNotFoundException("Select an approved ideviceinstaller executable.");
+        if(!Path.IsPathFullyQualified(executable)||!File.Exists(executable))throw new FileNotFoundException("The bundled USB inventory helper is missing. Extract the entire Windows ZIP, including the Inventory folder.");
         if(udid.Length<20||udid.Length>64||udid.Any(c=>!Uri.IsHexDigit(c)&&c!='-'))throw new InvalidDataException("Enter the USB device UDID to select the correct iPhone.");
         using var process=new Process{StartInfo=new ProcessStartInfo{FileName=executable,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,CreateNoWindow=true}};
-        foreach(var arg in new[]{"-u",udid,"list","--all","--xml"})process.StartInfo.ArgumentList.Add(arg);
+        process.StartInfo.ArgumentList.Add(udid);
+        process.StartInfo.WorkingDirectory=Path.GetDirectoryName(executable)!;
         process.Start();var output=process.StandardOutput.ReadToEndAsync(ct);var error=process.StandardError.ReadToEndAsync(ct);
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(45));
         try{await process.WaitForExitAsync(timeout.Token);}catch{try{process.Kill(true);}catch{}throw;}
         var result=await output;var details=await error;
-        if(process.ExitCode!=0)throw new IOException("Inventory failed. Verify USB trust, UDID and ideviceinstaller version. "+details[..Math.Min(details.Length,250)]);
-        return Parse(result);
+        if(process.ExitCode!=0)throw new IOException("Inventory failed. Verify USB trust and unlock your iPhone. "+details[..Math.Min(details.Length,250)]);
+        var start=result.IndexOf("<?xml",StringComparison.Ordinal);if(start>=0)result=result[start..];return Parse(result);
     }
 }

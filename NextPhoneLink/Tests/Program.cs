@@ -118,4 +118,9 @@ try {
     Check(UsbAppInventory.Parse(plist).Single().Name=="Mail");
     Check(UsbAppInventory.Parse(plist).Single().Version=="1.2");
     Console.WriteLine("ANCS fragmented response and USB app inventory assertions passed");
+    Check(NotificationProtocol.Request(0x01020304,24).TakeLast(2).SequenceEqual(new byte[]{6,7}));
+    Check(NotificationProtocol.ActionRequest(0x01020304,1).SequenceEqual(new byte[]{2,4,3,2,1,1}));
+    Attr(6,"Open");Attr(7,"Dismiss");
+    Check(NotificationProtocol.TryNotice(response.ToArray(),0x01020304,out var actionable,24)&&actionable!.PositiveAction=="Open"&&actionable.NegativeAction=="Dismiss");
+    Console.WriteLine("3 ANCS action-label assertions passed");
 } finally { Directory.Delete(folder, true); }

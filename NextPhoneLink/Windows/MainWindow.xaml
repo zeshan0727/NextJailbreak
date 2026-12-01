@@ -48,11 +48,11 @@
         <Border Background="White" CornerRadius="10" Padding="14">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Connect Bluetooth" Click="ConnectNotifications" Style="{StaticResource Primary}"/><Button Content="Disconnect" Click="DisconnectNotifications"/><Button Content="Clear list" Click="ClearNotifications"/></WrapPanel><TextBlock Text="iPhone notifications" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Connect Bluetooth" Click="ConnectNotifications" Style="{StaticResource Primary}"/><Button Content="Disconnect" Click="DisconnectNotifications"/><Button Content="Open notification" Click="OpenNotificationButton"/><Button Content="Clear list" Click="ClearNotifications"/></WrapPanel><TextBlock Text="iPhone notifications" FontSize="19" FontWeight="SemiBold"/></DockPanel>
               <TextBlock x:Name="AncsStatus" Text="Notification sharing off" FontSize="12" Foreground="#65728A" TextWrapping="Wrap" Margin="0,6,0,6"/>
               <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="NoticeSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/><CheckBox x:Name="NoticeBanners" Content="Windows banners" IsChecked="True" Margin="14,0,0,0" VerticalAlignment="Center"/></WrapPanel>
             </StackPanel>
-            <ListBox x:Name="NoticeRows" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox x:Name="NoticeRows" MouseDoubleClick="OpenNotification" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/></Style></ListBox.ItemContainerStyle>
               <ListBox.ItemTemplate><DataTemplate>
                 <Border BorderBrush="#E9EDF4" BorderThickness="0,0,0,1" Padding="8,10">
@@ -71,7 +71,7 @@
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
               <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Load USB apps" Style="{StaticResource Primary}" Click="LoadUsbApps"/><Button Content="Mute / unmute" Click="ToggleAppMute"/></WrapPanel><TextBlock Text="iPhone apps" FontSize="19" FontWeight="SemiBold"/></DockPanel>
-              <TextBlock x:Name="InventoryStatus" Text="Apps discovered through notifications. Connect USB for an installed-app inventory." Foreground="#65728A" TextWrapping="Wrap" Margin="0,6"/>
+              <TextBlock x:Name="InventoryStatus" Text="Apps discovered through notifications. Connect USB to load installed apps automatically." Foreground="#65728A" TextWrapping="Wrap" Margin="0,6"/>
               <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="AppSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/></WrapPanel>
             </StackPanel>
             <ListView x:Name="AppRows" BorderThickness="0"><ListView.View><GridView>
@@ -101,6 +101,6 @@
         </Grid>
       </Expander>
     </Border>
-    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.5.0" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
+    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.5.1" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
   </Grid>
 </Window>

@@ -147,24 +147,64 @@ public partial class MainWindow : Window
         AppRows.ItemsSource=apps;AppRows.SelectedItem=apps.FirstOrDefault(a=>a.AppId==selected);
     }
     private void ToggleAppMute(object sender,RoutedEventArgs e){if(AppRows.SelectedItem is AppView app){if(!mutedApps.Add(app.AppId))mutedApps.Remove(app.AppId);UpdateNotificationViews();}}
+    private void OpenNotification(object sender,System.Windows.Input.MouseButtonEventArgs e)=>OpenSelectedNotice();
+    private void OpenNotificationButton(object sender,RoutedEventArgs e)=>OpenSelectedNotice();
+    private void OpenSelectedNotice(){
+        if(NoticeRows.SelectedItem is not PhoneNotice notice)return;
+        var dialog=new Window{Title=notice.App+" · Notification",Owner=this,Width=580,MinHeight=440,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=System.Windows.Media.Brushes.White};
+        var panel=new StackPanel{Margin=new Thickness(20)};
+        panel.Children.Add(new TextBlock{Text=notice.App+" · "+notice.Received.ToString("g"),Foreground=System.Windows.Media.Brushes.SteelBlue,Margin=new Thickness(0,0,0,8)});
+        panel.Children.Add(new TextBlock{Text=notice.Title,FontSize=19,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});
+        var body=new TextBox{Text=notice.Message,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,AcceptsReturn=true,MaxHeight=190,MinHeight=65,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,BorderThickness=new Thickness(0),Margin=new Thickness(0,6,0,12)};
+        panel.Children.Add(body);
+        panel.Children.Add(new TextBlock{Text="Reply draft",FontWeight=FontWeights.SemiBold});
+        var reply=new TextBox{AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=100,MaxHeight=160,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(8),Margin=new Thickness(0,6,0,8)};panel.Children.Add(reply);
+        var message=new TextBlock{Text="iOS notification sharing does not support sending typed replies. Copy your draft or transfer it to your iPhone as a shared item, then paste it into the original conversation.",TextWrapping=TextWrapping.Wrap,Foreground=System.Windows.Media.Brushes.DimGray,Margin=new Thickness(0,0,0,10)};panel.Children.Add(message);
+        var buttons=new WrapPanel();panel.Children.Add(buttons);
+        var copy=new Button{Content="Copy reply draft"};copy.Click+=(_,_)=>{try{if(reply.Text.Trim().Length>0){Clipboard.SetText(reply.Text);message.Text="Draft copied. Not sent.";}}catch(Exception ex){message.Text=ex.Message;}};buttons.Children.Add(copy);
+        var send=new Button{Content="Transfer draft to iPhone"};
+        send.Click+=(_,_)=>{
+            try{
+                if(store==null||server==null||string.IsNullOrWhiteSpace(reply.Text))return;
+                if(Encoding.UTF8.GetByteCount(reply.Text)>4096)throw new InvalidDataException("Draft exceeds 4096 bytes.");
+                store.Save(server.Device,null,reply.Text,false);RefreshItems();message.Text="Draft queued as a shared item. Open the original app on iPhone to paste and send.";
+            }catch(Exception ex){message.Text=ex.Message;}
+        };buttons.Children.Add(send);
+        if(!string.IsNullOrWhiteSpace(notice.PositiveAction)||!string.IsNullOrWhiteSpace(notice.NegativeAction)){
+            panel.Children.Add(new TextBlock{Text="Actions supplied by iPhone",FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,16,0,6)});
+            var actions=new WrapPanel();panel.Children.Add(actions);
+            void AddAction(string label,byte id){
+                if(string.IsNullOrWhiteSpace(label))return;
+                var button=new Button{Content=label};actions.Children.Add(button);
+                button.Click+=async(_,_)=>{
+                    if(MessageBox.Show(dialog,"Perform the iPhone notification action \""+label+"\"?","Confirm iPhone action",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+                    actions.IsEnabled=false;
+                    try{await ancs.PerformAction(notice,id);message.Text="Action request accepted by iPhone. Check the phone for the result.";}
+                    catch(Exception ex){message.Text=ex.Message;actions.IsEnabled=true;}
+                };
+            }
+            AddAction(notice.PositiveAction,0);AddAction(notice.NegativeAction,1);
+        }
+        var close=new Button{Content="Close",IsCancel=true,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};panel.Children.Add(close);
+        dialog.Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dialog.MaxHeight=SystemParameters.WorkArea.Height-40;dialog.ShowDialog();
+    }
     private async void LoadUsbApps(object sender,RoutedEventArgs e){
         if(inventoryLoading)return;inventoryLoading=true;
         try{
             var ids=await UsbLink.AttachedDeviceIds(automationStop.Token);
             if(ids.Length==0){InventoryStatus.Text="Connect and trust an iPhone by USB. Apple Mobile Device Service is required.";return;}
-            var dialog=new Window{Title="Read-only USB app inventory",Owner=this,Width=540,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-            var panel=new StackPanel{Margin=new Thickness(20)};
-            panel.Children.Add(new TextBlock{Text="Select your trusted USB iPhone and a locally installed, approved ideviceinstaller executable (modern version). This queries installed app metadata only; it does not install, launch, or remove apps.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
-            var devices=new ComboBox{ItemsSource=ids,SelectedIndex=ids.Length==1?0:-1,Margin=new Thickness(0,0,0,8)};panel.Children.Add(devices);
-            var choose=new Button{Content="Select ideviceinstaller.exe"};panel.Children.Add(choose);
-            var path=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,8)};panel.Children.Add(path);
-            var ok=new Button{Content="Load installed apps",IsEnabled=false};panel.Children.Add(ok);
-            choose.Click+=(_,_)=>{var file=new Microsoft.Win32.OpenFileDialog{Filter="ideviceinstaller.exe|ideviceinstaller.exe",Title="Choose trusted local utility"};if(file.ShowDialog(dialog)==true){path.Text=file.FileName;ok.IsEnabled=true;}};
-            ok.Click+=(_,_)=>{if(devices.SelectedItem!=null)dialog.DialogResult=true;};
-            dialog.Content=panel;
-            if(dialog.ShowDialog()!=true||devices.SelectedItem is not string udid)return;
+            string? udid=ids.Length==1?ids[0]:null;
+            if(udid==null){
+                var dialog=new Window{Title="Select USB iPhone",Owner=this,Width=440,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+                var panel=new StackPanel{Margin=new Thickness(20)};panel.Children.Add(new TextBlock{Text="Choose the iPhone you want to inventory.",Margin=new Thickness(0,0,0,10)});
+                var devices=new ComboBox{ItemsSource=ids,SelectedIndex=-1,Margin=new Thickness(0,0,0,10)};panel.Children.Add(devices);
+                var ok=new Button{Content="Load installed apps",IsEnabled=false};panel.Children.Add(ok);devices.SelectionChanged+=(_,_)=>ok.IsEnabled=devices.SelectedItem!=null;
+                ok.Click+=(_,_)=>dialog.DialogResult=true;dialog.Content=panel;
+                if(dialog.ShowDialog()!=true||devices.SelectedItem is not string selected)return;udid=selected;
+            }
             InventoryStatus.Text="Loading installed apps over trusted USB…";
-            usbApps=await UsbAppInventory.Load(path.Text,udid,automationStop.Token);
+            string helper=Path.Combine(AppContext.BaseDirectory,"Inventory","NextPhoneInventory.exe");
+            usbApps=await UsbAppInventory.Load(helper,udid,automationStop.Token);
             InventoryStatus.Text=$"{usbApps.Length} apps returned by USB inventory. Some protected apps may be omitted.";
             UpdateNotificationViews();
         }catch(Exception ex){InventoryStatus.Text="USB app inventory: "+ex.Message;}
