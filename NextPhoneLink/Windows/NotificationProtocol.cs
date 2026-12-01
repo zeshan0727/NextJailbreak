@@ -24,7 +24,7 @@ public static class NotificationProtocol {
     public static bool TryNotice(byte[] bytes,uint uid,out PhoneNotice? notice){
         notice=null;if(bytes.Length<5||bytes[0]!=0||BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(1))!=uid)return false;
         if(!TryAttributes(bytes,5,4,out var attrs)||!attrs.TryGetValue(0,out var app)||string.IsNullOrWhiteSpace(app))return false;
-        notice=new PhoneNotice(uid,app,app,attrs.GetValueOrDefault(1,""),string.Join("\n",new[]{attrs.GetValueOrDefault(2,""),attrs.GetValueOrDefault(3,"")}.Where(x=>x.Length>0)),DateTime.Now);
+        notice=new PhoneNotice(uid,app,app,attrs.GetValueOrDefault((byte)1,""),string.Join("\n",new[]{attrs.GetValueOrDefault((byte)2,""),attrs.GetValueOrDefault((byte)3,"")}.Where(x=>x.Length>0)),DateTime.Now);
         return true;
     }
     public static bool TryApp(byte[] bytes,string app,out string name){
@@ -32,6 +32,6 @@ public static class NotificationProtocol {
         int end=Array.IndexOf(bytes,(byte)0,1);
         if(end<0||Encoding.UTF8.GetString(bytes,1,end-1)!=app)return false;
         if(!TryAttributes(bytes,end+1,1,out var attrs))return false;
-        name=attrs.GetValueOrDefault(0,app);return true;
+        name=attrs.GetValueOrDefault((byte)0,app);return true;
     }
 }
