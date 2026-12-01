@@ -2,10 +2,10 @@ name: Next Phone Link test builds
 on:
   push:
     branches: [agent/next-phone-link-0.1.0]
-    paths: ['NextPhoneLink/**']
+    paths: ['NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**']
   pull_request:
     branches: [main]
-    paths: ['NextPhoneLink/**', '.github/workflows/next-phone-link.yml']
+    paths: ['NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link.yml']
   workflow_dispatch:
 permissions:
   contents: read

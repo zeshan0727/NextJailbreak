@@ -17,6 +17,8 @@
 // one authenticated, short-lived session. No file, credential, or network relay.
 static UIWindow *panel;
 static UIButton *toggle;
+static UIButton *testButton;
+static NSUInteger testHits;
 static NSString *code;
 static NSTimeInterval until;
 static NSUInteger generation;
@@ -49,6 +51,8 @@ typedef CFTypeRef (*Finger)(CFAllocatorRef,uint64_t,uint32_t,uint32_t,uint32_t,d
 typedef CFTypeRef (*Keyboard)(CFAllocatorRef,uint64_t,uint32_t,uint32_t,Boolean,uint32_t);
 typedef void (*Append)(CFTypeRef,CFTypeRef,uint32_t);
 typedef void (*SetInt)(CFTypeRef,uint32_t,int64_t);
+typedef void (*SetFloat)(CFTypeRef,uint32_t,double);
+static SetFloat setFloat;
 static CFTypeRef hidClient;
 static ClientDispatch hidDispatch;
 static Digitizer makeHand;
@@ -67,18 +71,26 @@ static BOOL LoadHID(void) {
     makeKey=(Keyboard)dlsym(lib,"IOHIDEventCreateKeyboardEvent");
     appendEvent=(Append)dlsym(lib,"IOHIDEventAppendEvent");
     setInt=(SetInt)dlsym(lib,"IOHIDEventSetIntegerValue");
+    setFloat=(SetFloat)dlsym(lib,"IOHIDEventSetFloatValue");
     if(!create || !hidDispatch || !makeHand || !makeFinger || !appendEvent || !setInt || !makeKey) return NO;
     hidClient=create(kCFAllocatorDefault);
     return hidClient!=NULL;
 }
 static BOOL Touch(double x,double y,int phase) {
     if(!LoadHID()) return NO;
-    Boolean down=phase!=2; uint32_t mask=phase==1?4u:(1u|2u|4u|32u);
-    uint64_t ts=mach_absolute_time();
-    CFTypeRef hand=makeHand(kCFAllocatorDefault,ts,3,0,0,mask,0,x,y,0,0,0,down,down,0);
-    CFTypeRef finger=makeFinger(kCFAllocatorDefault,ts,1,2,mask,x,y,0,down?1.0:0.0,0,down,down,0);
+    // Parent and finger masks describe different transitions.
+    // Use normalized display coordinates; do not impersonate a hardware sender.
+    Boolean down=phase!=2;
+    const uint32_t range=1u,touch=2u,position=4u,identity=32u;
+    const uint32_t handMask=phase==1?position:(range|touch|identity|(phase==2?position:0));
+    const uint32_t fingerMask=phase==1?position:(range|touch);
+    const uint64_t ts=mach_absolute_time();
+    CFTypeRef hand=makeHand(kCFAllocatorDefault,ts,3,0,0,handMask,0,x,y,0,0,0,false,down,0);
+    CFTypeRef finger=makeFinger(kCFAllocatorDefault,ts,1,2,fingerMask,x,y,0,0,0,down,down,0);
     if(!hand||!finger){if(hand)CFRelease(hand);if(finger)CFRelease(finger);return NO;}
-    setInt(hand,0xB0019,1);setInt(finger,0xB0019,1);appendEvent(hand,finger,0);
+    setInt(hand,0xB0019,1);setInt(finger,0xB0019,1);
+    if(setFloat){setFloat(finger,0xB0014,down?5.0:0.0);setFloat(finger,0xB0015,down?5.0:0.0);}
+    appendEvent(hand,finger,0);
     hidDispatch(hidClient,hand);CFRelease(finger);CFRelease(hand);
     fingerDown=down;lastX=x;lastY=y;return YES;
 }
@@ -110,9 +122,12 @@ static BOOL MapKey(unichar c,uint32_t *k,BOOL *shift) {
 static void RefreshPanel(void) {
     if(!panel)return;
     BOOL unlocked=Unlocked();panel.hidden=!unlocked;
-    CGFloat w=(code && !connected)?272:132;
+    CGFloat w=connected?232:((code && !connected)?272:132);
     panel.frame=CGRectMake(UIScreen.mainScreen.bounds.size.width-w-8,70,w,44);
-    toggle.frame=panel.bounds;
+    toggle.frame=CGRectMake(0,0,connected?132:w,44);
+    testButton.frame=CGRectMake(136,0,96,44);
+    testButton.hidden=!connected;
+    [testButton setTitle:[NSString stringWithFormat:@"TEST %lu",(unsigned long)testHits] forState:UIControlStateNormal];
     [toggle setTitle:connected?@"CONTROL • STOP":code?[NSString stringWithFormat:@"Code %@ • STOP",code]:@"Phone Control" forState:UIControlStateNormal];
     toggle.backgroundColor=connected||code?[UIColor colorWithRed:.70 green:.16 blue:.15 alpha:.96]:[UIColor colorWithRed:.12 green:.27 blue:.48 alpha:.94];
 }
@@ -140,7 +155,7 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
     if(!authenticated){
         NSString *given=req[@"code"];
         if(![op isEqual:@"hello"]||!code||connected||![given isKindOfClass:NSString.class]||![given isEqualToString:code]){if(++failures>=3)StopSession();return Err(@"Incorrect code; after three attempts activate again on the phone.");}
-        connected=YES;code=nil;RefreshPanel();
+        connected=YES;code=nil;testHits=0;RefreshPanel();
         CGSize s=UIScreen.mainScreen.bounds.size;
         return @{@"ok":@YES,@"protocol":@3,@"width":@(MIN(s.width,s.height)),@"height":@(MAX(s.width,s.height))};
     }
@@ -283,6 +298,7 @@ static void Serve(NSUInteger g){
 @interface NPLControlActions : NSObject
 -(void)toggle;
 -(void)tick;
+-(void)testTap;
 -(void)resetCode:(UILongPressGestureRecognizer *)press;
 @end
 @implementation NPLControlActions
@@ -299,6 +315,7 @@ static void Serve(NSUInteger g){
     [pinPrefs setObject:savedCode forKey:@"PairingPIN"];[pinPrefs synchronize];
     [self toggle];
 }
+-(void)testTap{if(connected&&Active(generation)){testHits++;RefreshPanel();}}
 -(void)tick{if((code||connected)&&(!Unlocked()||until<=NSProcessInfo.processInfo.systemUptime))StopSession();else RefreshPanel();}
 @end
 static NPLControlActions *actions;
@@ -318,6 +335,14 @@ static void Setup(void){
     panel.windowLevel=UIWindowLevelAlert+5;
     UIViewController *vc=[UIViewController new];vc.view.backgroundColor=UIColor.clearColor;panel.rootViewController=vc;panel.backgroundColor=UIColor.clearColor;
     toggle=[UIButton buttonWithType:UIButtonTypeSystem];toggle.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;toggle.titleLabel.font=[UIFont boldSystemFontOfSize:12];toggle.layer.cornerRadius=12;[toggle setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];[toggle addTarget:actions action:@selector(toggle) forControlEvents:UIControlEventTouchUpInside];[vc.view addSubview:toggle];
+    // This counter changes only when UIKit delivers a real touch-up to the button.
+    // It never changes merely because a command was acknowledged.
+    testButton=[UIButton buttonWithType:UIButtonTypeSystem];
+    testButton.backgroundColor=[UIColor colorWithRed:.12 green:.45 blue:.25 alpha:1];
+    testButton.titleLabel.font=[UIFont boldSystemFontOfSize:12];testButton.layer.cornerRadius=12;
+    [testButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [testButton addTarget:actions action:@selector(testTap) forControlEvents:UIControlEventTouchUpInside];
+    [vc.view addSubview:testButton];
     UILongPressGestureRecognizer *reset=[[UILongPressGestureRecognizer alloc] initWithTarget:actions action:@selector(resetCode:)];
     reset.minimumPressDuration=1.2;[toggle addGestureRecognizer:reset];
     RefreshPanel();

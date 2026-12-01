@@ -8,3 +8,6 @@ Windows 0.5.6 uses the owner's Go-iOS at Documents/NextPhoneTools/ios.exe for ca
 
 
 Windows 0.5.8 retains DEB 0.1.3. Screen capture no longer holds the input queue; one active and one pending input maximum. Pending input expires after 850ms; only explicit device busy rejections can be retried briefly. Unknown execution results are not retried. No new DEB required.
+
+
+0.1.4: separate digitizer hand and finger transition masks, zero tip pressure and optional contact radius. While connected, the visible TEST button counts UIKit touch-up events. Without touching the real phone, click TEST 0 in the Windows mirror: an increment to TEST 1 confirms delivery to this on-device target. An accepted request alone does not establish actual delivery. No sender ID impersonation, no new privileges, and no change to local PIN activation or session expiry. General app interaction must be independently verified. Compatible with Windows 0.5.7 and 0.5.8.
