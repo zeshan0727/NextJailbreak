@@ -80,13 +80,16 @@ struct LinkHome: View {
         }
     }
     private var pending: [TransferRow] { store.fileRows.filter { $0.status == "Receiving" || $0.status == "Queued / sending" } }
-    var body: some View {
+    private var tabs: some View {
         TabView(selection: $tab) {
             NavigationStack { home }.tabItem { Label("Home", systemImage: "house.fill") }.tag(LinkTab.home)
             NavigationStack { files }.tabItem { Label("Files", systemImage: "folder.fill") }.tag(LinkTab.files)
             NavigationStack { settings }.tabItem { Label("Settings", systemImage: "gearshape.fill") }.tag(LinkTab.settings)
         }
         .tint(linkBlue)
+    }
+    private var importPresentation: some View {
+        AnyView(tabs)
         .sheet(isPresented: $importing) {
             NativeFilePicker(onPick: { urls in
                 for url in urls { store.queueFile(url) }
@@ -103,8 +106,14 @@ struct LinkHome: View {
                 }
             }.ignoresSafeArea()
         }
+    }
+    private var pairingPresentation: some View {
+        AnyView(importPresentation)
         .sheet(isPresented: $showPairScanner) { PairingScanner(onCode: { _ = store.connect($0) }) }
         .sheet(isPresented: $showPair) { manualPair }
+    }
+    private var filePresentation: some View {
+        AnyView(pairingPresentation)
         .sheet(item: $selectedFile) { item in
             NavigationStack {
                 VStack(spacing: 12) {
@@ -123,19 +132,31 @@ struct LinkHome: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { selectedFile = nil } } }
             }
         }
+    }
+    private var disconnectConfirmation: some View {
+        AnyView(filePresentation)
         .alert("Disconnect this PC?", isPresented: $showDisconnect) {
             Button("Disconnect", role: .destructive) { store.disconnect() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Your local documents remain on this iPhone. You can pair again using the Windows QR code.") }
+    }
+    private var renameConfirmation: some View {
+        AnyView(disconnectConfirmation)
         .alert("Rename local file", isPresented: Binding(get: { renameFile != nil }, set: { if !$0 { renameFile = nil } })) {
             TextField("File name", text: $renameText).autocorrectionDisabled()
             Button("Save") { if let item = renameFile { store.renameLocalFile(item.id, to: renameText) }; renameFile = nil }
             Button("Cancel", role: .cancel) { renameFile = nil }
         } message: { Text("This changes the iPhone copy only. A subsequent Windows rename may replace it.") }
+    }
+    private var deleteConfirmation: some View {
+        AnyView(renameConfirmation)
         .alert("Delete local copy?", isPresented: Binding(get: { removeFile != nil }, set: { if !$0 { removeFile = nil } })) {
             Button("Delete", role: .destructive) { if let item = removeFile { store.removeLocalFile(item.id) }; removeFile = nil }
             Button("Cancel", role: .cancel) { removeFile = nil }
         } message: { Text("The Windows copy will not be deleted.") }
+    }
+    var body: some View {
+        AnyView(deleteConfirmation)
         .onChange(of: photos) { items in
             guard !items.isEmpty else { return }
             photos = []
