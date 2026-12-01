@@ -22,9 +22,9 @@ internal sealed class PhoneMirrorWindow:Window {
         var dock=new DockPanel{Margin=new Thickness(10)};
         DockPanel.SetDock(status,Dock.Top);dock.Children.Add(status);
         var row=new StackPanel{Orientation=Orientation.Horizontal};
-        var home=new Button{Content="Home",Padding=new Thickness(9,5),Margin=new Thickness(4)};
+        var home=new Button{Content="Home",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
         home.Click+=async(_,_)=>await Input(()=>control.Home(stop.Token));row.Children.Add(home);
-        var end=new Button{Content="Stop",Padding=new Thickness(9,5),Margin=new Thickness(4)};
+        var end=new Button{Content="Stop",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
         end.Click+=(_,_)=>Close();row.Children.Add(end);
         DockPanel.SetDock(row,Dock.Bottom);dock.Children.Add(row);
         var typing=new DockPanel();
