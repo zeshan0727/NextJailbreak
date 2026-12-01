@@ -63,14 +63,16 @@ internal sealed class PhoneMirrorWindow:Window {
     }
     private async Task Run(){
         try{
-            status.Text="Connecting to on-device RootHide control session over USB…";
+            status.Text="Checking Go-iOS and mounted developer image...";
+            await control.PrepareCapture(stop.Token);
+            status.Text="Connecting to on-device RootHide control session over USB...";
             await serial.WaitAsync(stop.Token);
             try{await control.Start(bundle,stop.Token);status.Text="USB paired | Checking initial screen before app launch...";}finally{serial.Release();}
             while(!stop.IsCancellationRequested){
                 if(!busy){
                     await serial.WaitAsync(stop.Token);
                     try{
-                        status.Text=displayedFrames==0?"USB paired | Receiving initial screen frame...":"USB paired | Receiving frame "+(displayedFrames+1)+"...";
+                        status.Text=displayedFrames==0?"USB paired | Go-iOS first frame...":"USB paired | Go-iOS frame "+(displayedFrames+1)+"...";
                         var bytes=await control.Screenshot(stop.Token);
                         var bitmap=new BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();screen.Source=bitmap;displayedFrames++;started=true;launch.IsEnabled=true;
                         status.Text="USB connected | Frame "+displayedFrames+" | "+(control.AppOpened?"App launch accepted":control.LaunchState==1?"App launching":control.LaunchState==3?"Launch failed; open app on iPhone":"Click Open selected app, or open it on iPhone");
