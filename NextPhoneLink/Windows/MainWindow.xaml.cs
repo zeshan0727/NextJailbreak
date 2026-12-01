@@ -38,18 +38,20 @@ public partial class MainWindow : Window
     private void OpenAppDoubleClick(object sender,System.Windows.Input.MouseButtonEventArgs e)=>StartSelectedApp();
     private void OpenAppControl(object sender,RoutedEventArgs e)=>StartSelectedApp();
     private void StartSelectedApp(){if(AppRows.SelectedItem is AppView app)StartPhoneControl(app.AppId,app.Name);}
+    private readonly Dictionary<string,string> recentControlCodes=new(StringComparer.OrdinalIgnoreCase);
     private void StartPhoneControl(string bundle,string name){
         if(inventoryUdid==null){InventoryStatus.Text="Load USB apps first to select your trusted iPhone.";return;}
         if(mirror!=null){mirror.Activate();return;}
-        if(MessageBox.Show(this,"Open "+name+" on your own unlocked iPhone? Install the Next Phone Control RootHide DEB first, then tap Phone Control on the iPhone to generate a one-time code. This grants temporary screen viewing and experimental input over the selected USB connection. No screen images are saved. Locking the phone or tapping STOP ends control.","Start local iPhone control",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        if(MessageBox.Show(this,"Open "+name+" on your own unlocked iPhone? Install the Next Phone Control RootHide DEB first, then tap Phone Control on the iPhone to activate your saved five-digit code. This grants temporary screen viewing and experimental input over the selected USB connection. No screen images are saved. Locking the phone or tapping STOP ends control.","Start local iPhone control",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
         var dialog=new Window{Title="On-device control code",Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner,SizeToContent=SizeToContent.WidthAndHeight,ResizeMode=ResizeMode.NoResize};
         var stack=new StackPanel{Margin=new Thickness(18),Width=320};
-        stack.Children.Add(new TextBlock{Text="On the unlocked iPhone, tap Phone Control. Enter its 12-character code.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
-        var box=new PasswordBox{MaxLength=12,Margin=new Thickness(0,0,0,10)};stack.Children.Add(box);
+        stack.Children.Add(new TextBlock{Text="Tap Phone Control on the unlocked iPhone. Enter its saved 5-digit code. Long-press the idle Phone Control button to reset the code.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
+        var box=new PasswordBox{MaxLength=5,Margin=new Thickness(0,0,0,10)};if(recentControlCodes.TryGetValue(inventoryUdid,out var previousCode))box.Password=previousCode;stack.Children.Add(box);
         var start=new Button{Content="Connect via USB",IsDefault=true,Padding=new Thickness(8)};stack.Children.Add(start);
-        string code="";start.Click+=(_,_)=>{var input=box.Password.Trim().ToUpperInvariant();if(input.Length!=12||input.Any(c=>!Uri.IsHexDigit(c))){MessageBox.Show(dialog,"Enter the 12 hexadecimal characters shown on your iPhone.");return;}code=input;dialog.DialogResult=true;};
+        string code="";start.Click+=(_,_)=>{var input=box.Password.Trim().ToUpperInvariant();if(input.Length!=5||input.Any(c=>c<'0'||c>'9')){MessageBox.Show(dialog,"Enter the five digits shown on your iPhone.");return;}code=input;dialog.DialogResult=true;};
         dialog.Content=stack;dialog.Loaded+=(_,_)=>box.Focus();
         if(dialog.ShowDialog()!=true)return;
+        recentControlCodes[inventoryUdid]=code;
         var window=new PhoneMirrorWindow(inventoryUdid,bundle,name,code){Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner};
         mirror=window;window.Closed+=(_,_)=>mirror=null;window.Show();
     }

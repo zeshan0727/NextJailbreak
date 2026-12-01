@@ -56,13 +56,13 @@ jobs:
           set -euo pipefail
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.5.3.zip .)
-          if ! gh release view next-phone-link-windows-v0.5.3 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.5.3 NextPhoneLink-Windows-0.5.3.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.5.3 (Test)' --notes 'Experimental RootHide-only local control client; install companion Next Phone Control DEB. Explicit on-device pairing, portrait screen snapshots, experimental HID input. Hardware testing pending. No Apple signing credentials needed.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.5.4.zip .)
+          if ! gh release view next-phone-link-windows-v0.5.4 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.5.4 NextPhoneLink-Windows-0.5.4.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.5.4 (Test)' --notes 'Experimental RootHide-only local control client; install companion Next Phone Control DEB. Saved five-digit PIN, separate launch and developer-image USB screenshot service, experimental HID input. Hardware testing pending. No Apple signing credentials needed.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.5.3 NextPhoneLink-Windows-0.5.3.zip --clobber
+            gh release upload next-phone-link-windows-v0.5.4 NextPhoneLink-Windows-0.5.4.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.5.3 --json url,assets
+          gh release view next-phone-link-windows-v0.5.4 --json url,assets
 
   roothide:
     runs-on: macos-15
@@ -90,11 +90,11 @@ jobs:
           dpkg-deb -f "$deb"
           test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
           mkdir -p dist
-          cp "$deb" dist/NextPhoneControl-0.1.0-RootHide.deb
+          cp "$deb" dist/NextPhoneControl-0.1.1-RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
           name: NextPhoneControl-RootHide
-          path: NextPhoneLink/RootHide/dist/NextPhoneControl-0.1.0-RootHide.deb
+          path: NextPhoneLink/RootHide/dist/NextPhoneControl-0.1.1-RootHide.deb
           if-no-files-found: error
   publish-roothide:
     needs: roothide
@@ -112,10 +112,10 @@ jobs:
           name: NextPhoneControl-RootHide
       - run: |
           set -euo pipefail
-          test -f NextPhoneControl-0.1.0-RootHide.deb
-          if ! gh release view next-phone-control-v0.1.0 >/dev/null 2>&1; then
-            gh release create next-phone-control-v0.1.0 NextPhoneControl-0.1.0-RootHide.deb --target "$RELEASE_TARGET" --title 'Next Phone Control 0.1.0 RootHide (Hardware Test)' --notes 'Experimental RootHide agent for iOS 16. USB-only, explicit on-device pairing, short-lived session, portrait snapshots and experimental input. No developer certificate required. Physical-device verification pending. Companion Windows 0.5.3 required.' --prerelease --latest=false
+          test -f NextPhoneControl-0.1.1-RootHide.deb
+          if ! gh release view next-phone-control-v0.1.1 >/dev/null 2>&1; then
+            gh release create next-phone-control-v0.1.1 NextPhoneControl-0.1.1-RootHide.deb --target "$RELEASE_TARGET" --title 'Next Phone Control 0.1.1 RootHide (Hardware Test)' --notes 'Experimental RootHide agent for iOS 16. USB-only, explicit on-device activation, saved PIN, separate launch and USB screenshot service and experimental input. No developer certificate required. Physical-device verification pending. Companion Windows 0.5.4 required.' --prerelease --latest=false
           else
-            gh release upload next-phone-control-v0.1.0 NextPhoneControl-0.1.0-RootHide.deb --clobber
+            gh release upload next-phone-control-v0.1.1 NextPhoneControl-0.1.1-RootHide.deb --clobber
           fi
-          gh release view next-phone-control-v0.1.0 --json url,assets
+          gh release view next-phone-control-v0.1.1 --json url,assets

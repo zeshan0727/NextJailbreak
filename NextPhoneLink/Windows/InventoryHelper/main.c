@@ -8,8 +8,22 @@
 #include <libimobiledevice/libimobiledevice.h>
 #include <libimobiledevice/installation_proxy.h>
 #include <libimobiledevice/sbservices.h>
+#include <libimobiledevice/screenshotr.h>
 #include <plist/plist.h>
+static int capture(const char *udid){
+    idevice_t device=NULL;screenshotr_client_t client=NULL;char *data=NULL;uint64_t size=0;int result=1;
+    if(strlen(udid)<20||strlen(udid)>64)return 2;
+    for(const char *p=udid;*p;p++)if(!isxdigit((unsigned char)*p)&&*p!='-')return 2;
+    if(idevice_new_with_options(&device,udid,IDEVICE_LOOKUP_USBMUX)!=IDEVICE_E_SUCCESS){fputs("USB device unavailable\\n",stderr);goto done;}
+    if(screenshotr_client_start_service(device,&client,"NextPhoneLinkCapture")!=SCREENSHOTR_E_SUCCESS){fputs("Screenshot service unavailable. Verify developer image is mounted and device unlocked.\\n",stderr);goto done;}
+    if(screenshotr_take_screenshot(client,&data,&size)!=SCREENSHOTR_E_SUCCESS||!data||size==0||size>32*1024*1024){fputs("Screenshot service returned no usable frame\\n",stderr);goto done;}
+    _setmode(_fileno(stdout),_O_BINARY);
+    result=fwrite(data,1,(size_t)size,stdout)==size?0:1;
+done:
+    free(data);if(client)screenshotr_client_free(client);if(device)idevice_free(device);return result;
+}
 int main(int argc,char **argv){
+    if(argc==3&&!strcmp(argv[1],"--screen"))return capture(argv[2]);
     if(argc==2 && !strcmp(argv[1],"--version")){puts("Next Phone Link inventory helper 1");return 0;}
     if(argc!=2 || strlen(argv[1])<20 || strlen(argv[1])>64){fputs("Expected USB UDID\n",stderr);return 2;}
     for(const char *p=argv[1];*p;p++)if(!isxdigit((unsigned char)*p)&&*p!='-'){fputs("Invalid UDID\n",stderr);return 2;}

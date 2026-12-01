@@ -1,6 +1,6 @@
 Package: com.nextjailbreak.nextphonecontrol
 Name: Next Phone Control
-Version: 0.1.0
+Version: 0.1.1
 Architecture: iphoneos-arm64e
 Description: Explicitly authorized USB-only local screen and input testing for Next Phone Link.
 Maintainer: Next Jailbreak

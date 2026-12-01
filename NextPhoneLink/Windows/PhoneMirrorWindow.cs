@@ -18,7 +18,7 @@ internal sealed class PhoneMirrorWindow:Window {
     private bool started,ended,busy;
     public PhoneMirrorWindow(string udid,string bundle,string name,string code){
         this.bundle=bundle;control=new PhoneControl(udid,code);
-        Title=name+" - iPhone live control";Width=460;Height=870;MinWidth=320;MinHeight=460;Background=Brushes.White;
+        Title=name.TrimStart('\uFEFF','\u200E','\u200F').Replace("â€Ž","")+" - iPhone live control";Width=460;Height=870;MinWidth=320;MinHeight=460;Background=Brushes.White;
         var dock=new DockPanel{Margin=new Thickness(10)};
         DockPanel.SetDock(status,Dock.Top);dock.Children.Add(status);
         var row=new StackPanel{Orientation=Orientation.Horizontal};
@@ -64,20 +64,22 @@ internal sealed class PhoneMirrorWindow:Window {
         try{
             status.Text="Connecting to on-device RootHide control session over USB…";
             await serial.WaitAsync(stop.Token);
-            try{await control.Start(bundle,stop.Token);started=true;}finally{serial.Release();}
+            try{await control.Start(bundle,stop.Token);status.Text="USB paired | Requesting app launch...";await control.Launch(bundle,stop.Token);status.Text="USB paired | Waiting for first screen frame...";started=true;}finally{serial.Release();}
+            await Task.Delay(900,stop.Token);
             int frames=0;
             while(!stop.IsCancellationRequested){
                 if(!busy){
                     await serial.WaitAsync(stop.Token);
                     try{
                         if(frames++%8==0)await control.RefreshSize(stop.Token);
+                        status.Text="USB paired | Receiving screen frame...";
                         var bytes=await control.Screenshot(stop.Token);
                         var bitmap=new BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();screen.Source=bitmap;
-                        status.Text="USB | "+(control.AppOpened?"App launch accepted":"Open the selected app manually")+" | "+(control.InputAvailable?"Experimental touch and ASCII keyboard":"Screen only: input API unavailable");
+                        status.Text="USB connected | "+(control.AppOpened?"App launch accepted":control.LaunchState==1?"App launching":"Open the app manually")+" | Touch and keyboard experimental";
                     }finally{serial.Release();}
                 }
-                await Task.Delay(350,stop.Token);
+                await Task.Delay(450,stop.Token);
             }
-        }catch(OperationCanceledException){}catch(Exception ex){if(!ended)status.Text=ex.Message+" Tap Phone Control on your unlocked iPhone, enter a new code and reconnect.";started=false;}
+        }catch(OperationCanceledException)when(stop.IsCancellationRequested){}catch(Exception ex){if(!ended){status.Text="Stopped: "+ex.Message+" Tap Phone Control, verify developer image, and reconnect.";screen.Source=null;}started=false;await serial.WaitAsync();try{control.Dispose();}finally{serial.Release();}}
     }
 }

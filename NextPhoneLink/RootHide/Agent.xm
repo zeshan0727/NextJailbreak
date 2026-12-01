@@ -23,6 +23,10 @@ static NSUInteger generation;
 static BOOL connected, gestureBusy, typingBusy, fingerDown;
 static double lastX,lastY;
 static id timer;
+static NSInteger launchState;
+static NSString *savedCode;
+static NSUserDefaults *pinPrefs;
+static NSUInteger failures;
 static BOOL Unlocked(void) {
     Class cls=NSClassFromString(@"SBLockScreenManager");
     SEL shared=NSSelectorFromString(@"sharedInstance");
@@ -114,7 +118,7 @@ static void RefreshPanel(void) {
 }
 static void StopSession(void) {
     if(fingerDown)Touch(lastX,lastY,2);
-    ++generation;code=nil;until=0;connected=NO;gestureBusy=NO;typingBusy=NO;RefreshPanel();
+    ++generation;code=nil;until=0;connected=NO;launchState=0;gestureBusy=NO;typingBusy=NO;RefreshPanel();
 }
 static NSDictionary *Err(NSString *s){return @{@"ok":@NO,@"error":s?:@"Request rejected"};}
 static NSDictionary *Ok(void){return @{@"ok":@YES};}
@@ -127,22 +131,6 @@ static NSDictionary *NPLScreenSize(void){
     CGSize s=UIScreen.mainScreen.bounds.size;
     return @{@"ok":@YES,@"width":@(MIN(s.width,s.height)),@"height":@(MAX(s.width,s.height))};
 }
-static NSDictionary *Frame(void){
-    typedef UIImage *(*ScreenImage)(BOOL);
-    ScreenImage snap=(ScreenImage)dlsym(RTLD_DEFAULT,"_UICreateScreenUIImageWithRotation");
-    if(!snap)return Err(@"Screen capture API unavailable on this iOS build.");
-    UIImage *image=snap(YES);
-    if(!image||image.size.width<1||image.size.height<1)return Err(@"iOS did not provide a screen image.");
-    if(image.size.width>=image.size.height)return Err(@"Portrait orientation required in this test build.");
-    CGFloat scale=MIN(1.0,960.0/image.size.height);
-    CGSize size=CGSizeMake(round(image.size.width*scale),round(image.size.height*scale));
-    UIGraphicsBeginImageContextWithOptions(size,YES,1.0);
-    [image drawInRect:(CGRect){CGPointZero,size}];
-    UIImage *small=UIGraphicsGetImageFromCurrentImageContext();UIGraphicsEndImageContext();
-    NSData *jpeg=UIImageJPEGRepresentation(small,0.72);
-    if(!jpeg||jpeg.length>5*1024*1024||!Unlocked())return Err(@"Frame unavailable.");
-    return @{@"ok":@YES,@"image":[jpeg base64EncodedStringWithOptions:0]};
-}
 static BOOL Num(id obj){return [obj isKindOfClass:NSNumber.class] && isfinite([obj doubleValue]);}
 static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authenticated){
     if(!Active(g))return Err(@"Session expired or iPhone locked.");
@@ -150,19 +138,30 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
     if(![op isKindOfClass:NSString.class])return Err(@"Invalid operation.");
     if(!authenticated){
         NSString *given=req[@"code"];
-        if(![op isEqual:@"hello"]||!code||connected||![given isKindOfClass:NSString.class]||![given isEqualToString:code])return Err(@"Incorrect or expired on-device code.");
-        NSString *bundle=req[@"bundle"];
-        if(!BundleValid(bundle))return Err(@"Invalid application identifier.");
+        if(![op isEqual:@"hello"]||!code||connected||![given isKindOfClass:NSString.class]||![given isEqualToString:code]){if(++failures>=3)StopSession();return Err(@"Incorrect code; after three attempts activate again on the phone.");}
         connected=YES;code=nil;RefreshPanel();
-        Class cls=NSClassFromString(@"LSApplicationWorkspace");
-        SEL shared=NSSelectorFromString(@"defaultWorkspace"),launch=NSSelectorFromString(@"openApplicationWithBundleID:");
-        id workspace=cls&&[cls respondsToSelector:shared]?((id(*)(id,SEL))objc_msgSend)(cls,shared):nil;
-        BOOL opened=workspace&&[workspace respondsToSelector:launch]&&((BOOL(*)(id,SEL,id))objc_msgSend)(workspace,launch,bundle);
-        return @{@"ok":@YES,@"opened":@(opened),@"inputAPI":@(LoadHID())};
+        return @{@"ok":@YES,@"protocol":@2};
     }
     if(!connected)return Err(@"Session ended.");
+    if([op isEqual:@"ping"])return @{@"ok":@YES,@"launchState":@(launchState)};
     if([op isEqual:@"size"])return NPLScreenSize();
-    if([op isEqual:@"frame"])return Frame();
+    if([op isEqual:@"launch"]){
+        NSString *bundle=req[@"bundle"];
+        if(!BundleValid(bundle))return Err(@"Invalid application identifier.");
+        if(launchState==1)return Err(@"App launch already queued.");
+        launchState=1;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            if(!Active(g))return;
+            @try {
+                Class cls=NSClassFromString(@"LSApplicationWorkspace");
+                SEL shared=NSSelectorFromString(@"defaultWorkspace"),launch=NSSelectorFromString(@"openApplicationWithBundleID:");
+                id workspace=cls&&[cls respondsToSelector:shared]?((id(*)(id,SEL))objc_msgSend)(cls,shared):nil;
+                BOOL opened=workspace&&[workspace respondsToSelector:launch]&&((BOOL(*)(id,SEL,id))objc_msgSend)(workspace,launch,bundle);
+                if(g==generation)launchState=opened?2:3;
+            }@catch(NSException *e){if(g==generation)launchState=3;}
+        });
+        return Ok();
+    }
     if([op isEqual:@"stop"]){StopSession();return Ok();}
     if([op isEqual:@"home"]){
         // No undocumented lock/unlock or hardware-button bypass in this build.
@@ -224,12 +223,12 @@ static void Serve(NSUInteger g){
         close(server);dispatch_async(dispatch_get_main_queue(),^{if(g==generation)StopSession();});return;
     }
     int attempts=0;BOOL paired=NO;
-    while(Live(g)&&attempts<5&&!paired){
+    while(Live(g)&&attempts<3&&!paired){
         fd_set fds;FD_ZERO(&fds);FD_SET(server,&fds);struct timeval wait={1,0};
         if(select(server+1,&fds,NULL,NULL,&wait)<=0)continue;
         int fd=accept(server,NULL,NULL);if(fd<0)continue;
         ++attempts;
-        struct timeval timeout={5,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_NOSIGPIPE,&one,sizeof(one));
+        struct timeval timeout={20,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_NOSIGPIPE,&one,sizeof(one));
         BOOL auth=NO;
         while(Live(g)){
             @autoreleasepool{
@@ -256,21 +255,33 @@ static void Serve(NSUInteger g){
 @interface NPLControlActions : NSObject
 -(void)toggle;
 -(void)tick;
+-(void)resetCode:(UILongPressGestureRecognizer *)press;
 @end
 @implementation NPLControlActions
 -(void)toggle{
     if(code||connected){StopSession();return;}
     if(!Unlocked())return;
-    uint8_t bytes[6];if(SecRandomCopyBytes(kSecRandomDefault,sizeof(bytes),bytes)!=errSecSuccess)return;
-    NSMutableString *s=[NSMutableString string];for(int i=0;i<6;i++)[s appendFormat:@"%02X",bytes[i]];
-    code=[s copy];until=NSProcessInfo.processInfo.systemUptime+300;NSUInteger g=++generation;RefreshPanel();
+    if(!savedCode)return;
+    code=[savedCode copy];failures=0;launchState=0;until=NSProcessInfo.processInfo.systemUptime+300;NSUInteger g=++generation;RefreshPanel();
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{Serve(g);});
+}
+-(void)resetCode:(UILongPressGestureRecognizer *)press{
+    if(press.state!=UIGestureRecognizerStateBegan||code||connected||!Unlocked())return;
+    savedCode=[NSString stringWithFormat:@"%05u",arc4random_uniform(100000)];
+    [pinPrefs setObject:savedCode forKey:@"PairingPIN"];[pinPrefs synchronize];
+    [self toggle];
 }
 -(void)tick{if((code||connected)&&(!Unlocked()||until<=NSProcessInfo.processInfo.systemUptime))StopSession();else RefreshPanel();}
 @end
 static NPLControlActions *actions;
 static void Setup(void){
     if(panel)return;
+    pinPrefs=[[NSUserDefaults alloc] initWithSuiteName:@"com.nextjailbreak.nextphonecontrol"];
+    savedCode=[pinPrefs stringForKey:@"PairingPIN"];
+    if(savedCode.length!=5||[savedCode rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789"] invertedSet]].location!=NSNotFound){
+        savedCode=[NSString stringWithFormat:@"%05u",arc4random_uniform(100000)];
+        [pinPrefs setObject:savedCode forKey:@"PairingPIN"];[pinPrefs synchronize];
+    }
     actions=[NPLControlActions new];
     panel=[[UIWindow alloc] initWithFrame:CGRectMake(0,70,132,44)];
     for(UIScene *scene in UIApplication.sharedApplication.connectedScenes){
@@ -279,8 +290,11 @@ static void Setup(void){
     panel.windowLevel=UIWindowLevelAlert+5;
     UIViewController *vc=[UIViewController new];vc.view.backgroundColor=UIColor.clearColor;panel.rootViewController=vc;panel.backgroundColor=UIColor.clearColor;
     toggle=[UIButton buttonWithType:UIButtonTypeSystem];toggle.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;toggle.titleLabel.font=[UIFont boldSystemFontOfSize:12];toggle.layer.cornerRadius=12;[toggle setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];[toggle addTarget:actions action:@selector(toggle) forControlEvents:UIControlEventTouchUpInside];[vc.view addSubview:toggle];
+    UILongPressGestureRecognizer *reset=[[UILongPressGestureRecognizer alloc] initWithTarget:actions action:@selector(resetCode:)];
+    reset.minimumPressDuration=1.2;[toggle addGestureRecognizer:reset];
     RefreshPanel();
-    timer=[NSTimer scheduledTimerWithTimeInterval:.3 target:actions selector:@selector(tick) userInfo:nil repeats:YES];
+    timer=[NSTimer timerWithTimeInterval:.3 target:actions selector:@selector(tick) userInfo:nil repeats:YES];
+    [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
 }
 %ctor {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,4*NSEC_PER_SEC),dispatch_get_main_queue(),^{Setup();});
