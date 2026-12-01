@@ -16,14 +16,15 @@ internal sealed class PhoneMirrorWindow:Window {
     private Point? down;
     private DateTime downAt;
     private bool started,ended,busy;
+    private readonly Button launch=new(){Content="Open selected app",IsEnabled=false,Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
+    private int displayedFrames;
     public PhoneMirrorWindow(string udid,string bundle,string name,string code){
         this.bundle=bundle;control=new PhoneControl(udid,code);
         Title=name.TrimStart('\uFEFF','\u200E','\u200F').Replace("â€Ž","")+" - iPhone live control";Width=460;Height=870;MinWidth=320;MinHeight=460;Background=Brushes.White;
         var dock=new DockPanel{Margin=new Thickness(10)};
         DockPanel.SetDock(status,Dock.Top);dock.Children.Add(status);
         var row=new StackPanel{Orientation=Orientation.Horizontal};
-        var home=new Button{Content="Home gesture info",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
-        home.Click+=async(_,_)=>await Input(()=>control.Home(stop.Token));row.Children.Add(home);
+        launch.Click+=async(_,_)=>{launch.IsEnabled=false;try{await Input(()=>control.Launch(bundle,stop.Token));}finally{launch.IsEnabled=started&&!ended;}};row.Children.Add(launch);
         var end=new Button{Content="Stop",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
         end.Click+=(_,_)=>Close();row.Children.Add(end);
         DockPanel.SetDock(row,Dock.Bottom);dock.Children.Add(row);
@@ -58,28 +59,25 @@ internal sealed class PhoneMirrorWindow:Window {
         try{
             await serial.WaitAsync(stop.Token);
             try{await operation();status.Text="USB | Input request accepted; verify on iPhone";return true;}finally{serial.Release();}
-        }catch(OperationCanceledException){return false;}catch(Exception ex){if(!ended)status.Text=ex.Message;return false;}finally{busy=false;}
+        }catch(OperationCanceledException){return false;}catch(Exception ex){if(!ended){status.Text=ex.Message;if(ex is IOException&&ex.Message.Contains("timed out",StringComparison.OrdinalIgnoreCase)){started=false;launch.IsEnabled=false;screen.Source=null;control.Dispose();}}return false;}finally{busy=false;}
     }
     private async Task Run(){
         try{
             status.Text="Connecting to on-device RootHide control session over USB…";
             await serial.WaitAsync(stop.Token);
-            try{await control.Start(bundle,stop.Token);status.Text="USB paired | Requesting app launch...";await control.Launch(bundle,stop.Token);status.Text="USB paired | Waiting for first screen frame...";started=true;}finally{serial.Release();}
-            await Task.Delay(900,stop.Token);
-            int frames=0;
+            try{await control.Start(bundle,stop.Token);status.Text="USB paired | Checking initial screen before app launch...";}finally{serial.Release();}
             while(!stop.IsCancellationRequested){
                 if(!busy){
                     await serial.WaitAsync(stop.Token);
                     try{
-                        if(frames++%8==0)await control.RefreshSize(stop.Token);
-                        status.Text="USB paired | Receiving screen frame...";
+                        status.Text=displayedFrames==0?"USB paired | Receiving initial screen frame...":"USB paired | Receiving frame "+(displayedFrames+1)+"...";
                         var bytes=await control.Screenshot(stop.Token);
-                        var bitmap=new BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();screen.Source=bitmap;
-                        status.Text="USB connected | "+(control.AppOpened?"App launch accepted":control.LaunchState==1?"App launching":"Open the app manually")+" | Touch and keyboard experimental";
+                        var bitmap=new BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();screen.Source=bitmap;displayedFrames++;started=true;launch.IsEnabled=true;
+                        status.Text="USB connected | Frame "+displayedFrames+" | "+(control.AppOpened?"App launch accepted":control.LaunchState==1?"App launching":control.LaunchState==3?"Launch failed; open app on iPhone":"Click Open selected app, or open it on iPhone");
                     }finally{serial.Release();}
                 }
                 await Task.Delay(450,stop.Token);
             }
-        }catch(OperationCanceledException)when(stop.IsCancellationRequested){}catch(Exception ex){if(!ended){status.Text="Stopped: "+ex.Message+" Tap Phone Control, verify developer image, and reconnect.";screen.Source=null;}started=false;await serial.WaitAsync();try{control.Dispose();}finally{serial.Release();}}
+        }catch(OperationCanceledException)when(stop.IsCancellationRequested){}catch(Exception ex){if(!ended){status.Text="Stopped after "+displayedFrames+" frame(s): "+ex.Message+" Tap Phone Control, verify developer image, and reconnect.";screen.Source=null;launch.IsEnabled=false;}started=false;await serial.WaitAsync();try{control.Dispose();}finally{serial.Release();}}
     }
 }

@@ -17,7 +17,7 @@ internal sealed class PhoneControl:IDisposable{
     public PhoneControl(string udid,string code){this.udid=udid;this.code=code;}
     private async Task<JsonElement> Call(object body,CancellationToken ct){
         var socket=stream??throw new IOException("No active USB control session.");
-        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(7));
         byte[] payload=JsonSerializer.SerializeToUtf8Bytes(body);
         if(payload.Length>65536)throw new InvalidDataException("Request too large.");
         byte[] header=new byte[4];BinaryPrimitives.WriteInt32BigEndian(header,payload.Length);
@@ -38,14 +38,10 @@ internal sealed class PhoneControl:IDisposable{
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(8));
         try{stream=await UsbLink.OpenDeviceStream(udid,9100,timeout.Token);}catch(OperationCanceledException)when(!ct.IsCancellationRequested){throw new IOException("USB connection timed out.");}
         var root=await Call(new{op="hello",code},timeout.Token);
-        if(!root.TryGetProperty("protocol",out var protocol)||protocol.GetInt32()!=2)throw new IOException("Install Next Phone Control 0.1.1 before connecting.");
+        if(!root.TryGetProperty("protocol",out var protocol)||protocol.GetInt32()!=3)throw new IOException("Install Next Phone Control 0.1.2 before connecting.");
+        Width=root.GetProperty("width").GetDouble();Height=root.GetProperty("height").GetDouble();
+        if(Width<=0||Height<=0)throw new IOException("Invalid initial screen geometry.");
         Paired=true;
-        await RefreshSize(ct);
-    }
-    public async Task RefreshSize(CancellationToken ct){
-        var result=await Call(new{op="size"},ct);
-        Width=result.GetProperty("width").GetDouble();Height=result.GetProperty("height").GetDouble();
-        if(Width<=0||Height<=0)throw new IOException("Invalid device screen size.");
     }
     public async Task Launch(string bundle,CancellationToken ct){await Call(new{op="launch",bundle},ct);}
     public async Task Ping(CancellationToken ct){

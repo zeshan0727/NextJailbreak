@@ -12,13 +12,13 @@ public static class UsbAppInventory {
             var children=d.Elements().ToArray();var map=new Dictionary<string,string>();
             for(int i=0;i+1<children.Length;i+=2)if(children[i].Name=="key"&&(children[i+1].Name=="string"||children[i+1].Name=="data"))map[children[i].Value]=children[i+1].Value;
             var id=map.GetValueOrDefault("CFBundleIdentifier","");
-            return new PhoneApp(id,map.GetValueOrDefault("CFBundleDisplayName",map.GetValueOrDefault("CFBundleName",id)),map.GetValueOrDefault("CFBundleShortVersionString",map.GetValueOrDefault("CFBundleVersion","")),"USB inventory",map.GetValueOrDefault("ApplicationType",""),map.GetValueOrDefault("NPLIconPNG"));
+            return new PhoneApp(id,map.GetValueOrDefault("CFBundleDisplayName",map.GetValueOrDefault("CFBundleName",id)).TrimStart('\uFEFF','\u200E','\u200F'),map.GetValueOrDefault("CFBundleShortVersionString",map.GetValueOrDefault("CFBundleVersion","")),"USB inventory",map.GetValueOrDefault("ApplicationType",""),map.GetValueOrDefault("NPLIconPNG"));
         }).Where(x=>x.AppId.Length>0).DistinctBy(x=>x.AppId).OrderBy(x=>x.Name).ToArray();
     }
     public static async Task<PhoneApp[]> Load(string executable,string udid,CancellationToken ct){
         if(!Path.IsPathFullyQualified(executable)||!File.Exists(executable))throw new FileNotFoundException("The bundled USB inventory helper is missing. Extract the entire Windows ZIP, including the Inventory folder.");
         if(udid.Length<20||udid.Length>64||udid.Any(c=>!Uri.IsHexDigit(c)&&c!='-'))throw new InvalidDataException("Enter the USB device UDID to select the correct iPhone.");
-        using var process=new Process{StartInfo=new ProcessStartInfo{FileName=executable,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,CreateNoWindow=true}};
+        using var process=new Process{StartInfo=new ProcessStartInfo{FileName=executable,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=System.Text.Encoding.UTF8,StandardErrorEncoding=System.Text.Encoding.UTF8,CreateNoWindow=true}};
         process.StartInfo.ArgumentList.Add(udid);
         process.StartInfo.WorkingDirectory=Path.GetDirectoryName(executable)!;
         process.Start();var output=process.StandardOutput.ReadToEndAsync(ct);var error=process.StandardError.ReadToEndAsync(ct);

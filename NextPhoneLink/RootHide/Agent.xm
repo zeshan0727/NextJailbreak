@@ -131,6 +131,7 @@ static NSDictionary *NPLScreenSize(void){
     CGSize s=UIScreen.mainScreen.bounds.size;
     return @{@"ok":@YES,@"width":@(MIN(s.width,s.height)),@"height":@(MAX(s.width,s.height))};
 }
+static BOOL Live(NSUInteger g);
 static BOOL Num(id obj){return [obj isKindOfClass:NSNumber.class] && isfinite([obj doubleValue]);}
 static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authenticated){
     if(!Active(g))return Err(@"Session expired or iPhone locked.");
@@ -140,7 +141,8 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
         NSString *given=req[@"code"];
         if(![op isEqual:@"hello"]||!code||connected||![given isKindOfClass:NSString.class]||![given isEqualToString:code]){if(++failures>=3)StopSession();return Err(@"Incorrect code; after three attempts activate again on the phone.");}
         connected=YES;code=nil;RefreshPanel();
-        return @{@"ok":@YES,@"protocol":@2};
+        CGSize s=UIScreen.mainScreen.bounds.size;
+        return @{@"ok":@YES,@"protocol":@3,@"width":@(MIN(s.width,s.height)),@"height":@(MAX(s.width,s.height))};
     }
     if(!connected)return Err(@"Session ended.");
     if([op isEqual:@"ping"])return @{@"ok":@YES,@"launchState":@(launchState)};
@@ -150,15 +152,17 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
         if(!BundleValid(bundle))return Err(@"Invalid application identifier.");
         if(launchState==1)return Err(@"App launch already queued.");
         launchState=1;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
-            if(!Active(g))return;
+        // A synchronous LaunchServices call must not hold the SpringBoard UI queue.
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0), ^{
+            if(!Live(g))return;
+            BOOL opened=NO;
             @try {
                 Class cls=NSClassFromString(@"LSApplicationWorkspace");
                 SEL shared=NSSelectorFromString(@"defaultWorkspace"),launch=NSSelectorFromString(@"openApplicationWithBundleID:");
                 id workspace=cls&&[cls respondsToSelector:shared]?((id(*)(id,SEL))objc_msgSend)(cls,shared):nil;
-                BOOL opened=workspace&&[workspace respondsToSelector:launch]&&((BOOL(*)(id,SEL,id))objc_msgSend)(workspace,launch,bundle);
-                if(g==generation)launchState=opened?2:3;
-            }@catch(NSException *e){if(g==generation)launchState=3;}
+                opened=workspace&&[workspace respondsToSelector:launch]&&((BOOL(*)(id,SEL,id))objc_msgSend)(workspace,launch,bundle);
+            }@catch(NSException *e){}
+            dispatch_async(dispatch_get_main_queue(),^{if(g==generation)launchState=opened?2:3;});
         });
         return Ok();
     }
@@ -213,7 +217,32 @@ static BOOL ReadAll(int fd,void *buf,size_t count){
 static BOOL WriteAll(int fd,const void *buf,size_t count){
     size_t done=0;while(done<count){ssize_t n=send(fd,(const char*)buf+done,count-done,0);if(n<=0)return NO;done+=(size_t)n;}return YES;
 }
-static BOOL Live(NSUInteger g){__block BOOL yes;dispatch_sync(dispatch_get_main_queue(),^{yes=Active(g);});return yes;}
+// Bound the UI consent check. If SpringBoard cannot respond, fail closed.
+static BOOL Live(NSUInteger g){
+    __block BOOL yes=NO;
+    dispatch_semaphore_t sem=dispatch_semaphore_create(0);
+    dispatch_async(dispatch_get_main_queue(),^{yes=Active(g);dispatch_semaphore_signal(sem);});
+    if(dispatch_semaphore_wait(sem,dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC))!=0)return NO;
+    return yes;
+}
+static NSDictionary *ProcessRequest(NSDictionary *req,NSUInteger g,BOOL auth){
+    __block NSDictionary *reply=nil;
+    dispatch_semaphore_t sem=dispatch_semaphore_create(0);
+    NSTimeInterval deadline=NSProcessInfo.processInfo.systemUptime+3;
+    dispatch_async(dispatch_get_main_queue(),^{
+        if(NSProcessInfo.processInfo.systemUptime>=deadline){
+            if(g==generation)StopSession();
+            reply=Err(@"SpringBoard busy; expired request discarded.");
+        }else{
+            @try{reply=NPLHandleRequest(req,g,auth);}
+            @catch(NSException *e){reply=Err(@"iOS rejected this operation.");}
+        }
+        dispatch_semaphore_signal(sem);
+    });
+    if(dispatch_semaphore_wait(sem,dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC))!=0)
+        return Err(@"SpringBoard main queue unavailable; session must be reactivated.");
+    return reply?:Err(@"No response.");
+}
 static void Serve(NSUInteger g){
     int server=socket(AF_INET,SOCK_STREAM,0);
     if(server<0){dispatch_async(dispatch_get_main_queue(),^{if(g==generation)StopSession();});return;}
@@ -230,21 +259,20 @@ static void Serve(NSUInteger g){
         ++attempts;
         struct timeval timeout={20,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_NOSIGPIPE,&one,sizeof(one));
         BOOL auth=NO;
-        while(Live(g)){
+        while(true){
             @autoreleasepool{
                 uint32_t len=0;if(!ReadAll(fd,&len,4))break;len=ntohl(len);if(!len||len>65536)break;
                 NSMutableData *data=[NSMutableData dataWithLength:len];if(!ReadAll(fd,data.mutableBytes,len))break;
                 id req=[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
                 if(![req isKindOfClass:NSDictionary.class])break;
-                __block NSDictionary *response;
-                dispatch_sync(dispatch_get_main_queue(),^{@try{response=NPLHandleRequest(req,g,auth);}@catch(NSException *e){response=Err(@"iOS rejected this operation.");}});
+                NSDictionary *response=ProcessRequest(req,g,auth);
                 BOOL ok=[response[@"ok"] boolValue];
                 if(!auth && ok){auth=YES;paired=YES;}
                 NSData *out=[NSJSONSerialization dataWithJSONObject:response options:0 error:NULL];
                 if(!out||out.length>8*1024*1024)break;
                 uint32_t n=htonl((uint32_t)out.length);
                 if(!WriteAll(fd,&n,4)||!WriteAll(fd,out.bytes,out.length))break;
-                if(!auth||[req[@"op"] isEqual:@"stop"])break;
+                if(!auth||[req[@"op"] isEqual:@"stop"]||(!ok&&[response[@"error"] hasPrefix:@"SpringBoard"]))break;
             }
         }
         close(fd);
