@@ -11,18 +11,18 @@ internal sealed class PhoneMirrorWindow:Window {
     private readonly SemaphoreSlim serial=new(1,1);
     private readonly Image screen=new(){Stretch=Stretch.Uniform,Focusable=true,ClipToBounds=true};
     private readonly TextBlock status=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6)};
-    private readonly TextBox composer=new(){MinWidth=150,AcceptsReturn=false,MaxLength=4096,Margin=new Thickness(4)};
+    private readonly TextBox composer=new(){MinWidth=150,AcceptsReturn=false,MaxLength=64,Margin=new Thickness(4)};
     private readonly string bundle;
     private Point? down;
     private DateTime downAt;
     private bool started,ended,busy;
-    public PhoneMirrorWindow(string udid,string bundle,string name){
-        this.bundle=bundle;control=new PhoneControl(udid);
-        Title=name+" · iPhone live control";Width=460;Height=870;MinWidth=320;MinHeight=460;Background=Brushes.White;
+    public PhoneMirrorWindow(string udid,string bundle,string name,string code){
+        this.bundle=bundle;control=new PhoneControl(udid,code);
+        Title=name+" - iPhone live control";Width=460;Height=870;MinWidth=320;MinHeight=460;Background=Brushes.White;
         var dock=new DockPanel{Margin=new Thickness(10)};
         DockPanel.SetDock(status,Dock.Top);dock.Children.Add(status);
         var row=new StackPanel{Orientation=Orientation.Horizontal};
-        var home=new Button{Content="Home",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
+        var home=new Button{Content="Home gesture info",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
         home.Click+=async(_,_)=>await Input(()=>control.Home(stop.Token));row.Children.Add(home);
         var end=new Button{Content="Stop",Padding=new Thickness(9,5,9,5),Margin=new Thickness(4)};
         end.Click+=(_,_)=>Close();row.Children.Add(end);
@@ -57,12 +57,12 @@ internal sealed class PhoneMirrorWindow:Window {
         busy=true;
         try{
             await serial.WaitAsync(stop.Token);
-            try{await operation();status.Text="USB · Input sent to the real iPhone";return true;}finally{serial.Release();}
+            try{await operation();status.Text="USB | Input request accepted; verify on iPhone";return true;}finally{serial.Release();}
         }catch(OperationCanceledException){return false;}catch(Exception ex){if(!ended)status.Text=ex.Message;return false;}finally{busy=false;}
     }
     private async Task Run(){
         try{
-            status.Text="Connecting to authorized developer test agent over USB…";
+            status.Text="Connecting to on-device RootHide control session over USB…";
             await serial.WaitAsync(stop.Token);
             try{await control.Start(bundle,stop.Token);started=true;}finally{serial.Release();}
             int frames=0;
@@ -73,11 +73,11 @@ internal sealed class PhoneMirrorWindow:Window {
                         if(frames++%8==0)await control.RefreshSize(stop.Token);
                         var bytes=await control.Screenshot(stop.Token);
                         var bitmap=new BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();screen.Source=bitmap;
-                        status.Text="USB · Live iPhone screen · Click, drag, scroll or type";
+                        status.Text="USB | "+(control.AppOpened?"App launch accepted":"Open the selected app manually")+" | "+(control.InputAvailable?"Experimental touch and ASCII keyboard":"Screen only: input API unavailable");
                     }finally{serial.Release();}
                 }
-                await Task.Delay(180,stop.Token);
+                await Task.Delay(350,stop.Token);
             }
-        }catch(OperationCanceledException){}catch(Exception ex){if(!ended)status.Text=ex.Message+" Keep the iPhone unlocked and start its signed WebDriverAgent test runner.";started=false;}
+        }catch(OperationCanceledException){}catch(Exception ex){if(!ended)status.Text=ex.Message+" Tap Phone Control on your unlocked iPhone, enter a new code and reconnect.";started=false;}
     }
 }

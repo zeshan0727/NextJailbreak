@@ -41,8 +41,16 @@ public partial class MainWindow : Window
     private void StartPhoneControl(string bundle,string name){
         if(inventoryUdid==null){InventoryStatus.Text="Load USB apps first to select your trusted iPhone.";return;}
         if(mirror!=null){mirror.Activate();return;}
-        if(MessageBox.Show(this,"Open "+name+" on your connected iPhone and allow this PC to display its screen and send your mouse and keyboard input? Keep your own test iPhone unlocked. This requires an already running, development-signed WebDriverAgent test runner. No screen images are saved by Next Phone Link.","Start interactive iPhone control",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
-        var window=new PhoneMirrorWindow(inventoryUdid,bundle,name){Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        if(MessageBox.Show(this,"Open "+name+" on your own unlocked iPhone? Install the Next Phone Control RootHide DEB first, then tap Phone Control on the iPhone to generate a one-time code. This grants temporary screen viewing and experimental input over the selected USB connection. No screen images are saved. Locking the phone or tapping STOP ends control.","Start local iPhone control",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        var dialog=new Window{Title="On-device control code",Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner,SizeToContent=SizeToContent.WidthAndHeight,ResizeMode=ResizeMode.NoResize};
+        var stack=new StackPanel{Margin=new Thickness(18),Width=320};
+        stack.Children.Add(new TextBlock{Text="On the unlocked iPhone, tap Phone Control. Enter its 12-character code.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
+        var box=new PasswordBox{MaxLength=12,Margin=new Thickness(0,0,0,10)};stack.Children.Add(box);
+        var start=new Button{Content="Connect via USB",IsDefault=true,Padding=new Thickness(8)};stack.Children.Add(start);
+        string code="";start.Click+=(_,_)=>{var input=box.Password.Trim().ToUpperInvariant();if(input.Length!=12||input.Any(c=>!Uri.IsHexDigit(c))){MessageBox.Show(dialog,"Enter the 12 hexadecimal characters shown on your iPhone.");return;}code=input;dialog.DialogResult=true;};
+        dialog.Content=stack;dialog.Loaded+=(_,_)=>box.Focus();
+        if(dialog.ShowDialog()!=true)return;
+        var window=new PhoneMirrorWindow(inventoryUdid,bundle,name,code){Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner};
         mirror=window;window.Closed+=(_,_)=>mirror=null;window.Show();
     }
     private bool reviewing,usbEnabled,folderSyncEnabled,folderScanRunning,autoAiRunning;

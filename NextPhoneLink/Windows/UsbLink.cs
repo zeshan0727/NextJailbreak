@@ -58,7 +58,7 @@ public sealed class UsbLink {
         var cable=await Connect(ct);
         try{
             var stream=cable.GetStream();var result=await Command(stream,"Connect",ct,id,port);
-            if(Value(result,"Number")?.Value!="0")throw new IOException("Developer test agent unavailable. Start the signed WebDriverAgent runner on the unlocked iPhone.");
+            if(Value(result,"Number")?.Value!="0")throw new IOException("iPhone control agent unavailable. Tap Phone Control on the unlocked iPhone before connecting.");
             return stream;
         }catch{cable.Dispose();throw;}
     }
