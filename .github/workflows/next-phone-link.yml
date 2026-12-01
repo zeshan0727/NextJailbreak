@@ -56,10 +56,10 @@ jobs:
           set -euo pipefail
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.5.1.zip .)
-          if ! gh release view next-phone-link-windows-v0.5.1 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.5.1 NextPhoneLink-Windows-0.5.1.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.5.1 (Test)' --notes 'Bundled read-only USB inventory helper, expanded notification viewer, draft transfer, iOS-provided actions. Compatible with iOS 0.5.0. Hardware testing pending.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.5.2.zip .)
+          if ! gh release view next-phone-link-windows-v0.5.2 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.5.2 NextPhoneLink-Windows-0.5.2.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.5.2 (Test)' --notes 'Native app icons, filtered app launcher and USB-only interactive viewer for an already running developer-authorized WebDriverAgent. Requires signed test agent on iPhone. Compatible with iOS 0.5.0. Hardware testing pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.5.1 NextPhoneLink-Windows-0.5.1.zip --clobber
+            gh release upload next-phone-link-windows-v0.5.2 NextPhoneLink-Windows-0.5.2.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.5.1 --json url,assets
+          gh release view next-phone-link-windows-v0.5.2 --json url,assets

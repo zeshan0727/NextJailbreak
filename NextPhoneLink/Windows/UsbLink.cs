@@ -22,9 +22,9 @@ public sealed class UsbLink {
         var nodes=dict?.Elements().ToArray()??Array.Empty<XElement>();
         for(int i=0;i+1<nodes.Length;i+=2)if(nodes[i].Name.LocalName=="key"&&nodes[i].Value==name)return nodes[i+1];return null;
     }
-    private static async Task<XElement> Command(NetworkStream stream,string command,CancellationToken ct,int? device=null){
+    private static async Task<XElement> Command(NetworkStream stream,string command,CancellationToken ct,int? device=null,int port=Port){
         var dict=new XElement("dict",new XElement("key","MessageType"),new XElement("string",command),new XElement("key","ClientVersionString"),new XElement("string","NextPhoneLink"),new XElement("key","ProgName"),new XElement("string","NextPhoneLink"),new XElement("key","kLibUSBMuxVersion"),new XElement("integer",3));
-        if(device.HasValue)dict.Add(new XElement("key","DeviceID"),new XElement("integer",device.Value),new XElement("key","PortNumber"),new XElement("integer",unchecked((ushort)IPAddress.HostToNetworkOrder(unchecked((short)Port)))));
+        if(device.HasValue)dict.Add(new XElement("key","DeviceID"),new XElement("integer",device.Value),new XElement("key","PortNumber"),new XElement("integer",unchecked((ushort)IPAddress.HostToNetworkOrder(unchecked((short)port)))));
         var xml=Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">"+new XElement("plist",new XAttribute("version","1.0"),dict).ToString(SaveOptions.DisableFormatting));
         var packet=new byte[16+xml.Length];BinaryPrimitives.WriteInt32LittleEndian(packet,packet.Length);BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(4),1);BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(8),8);BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(12),1);xml.CopyTo(packet,16);
         await stream.WriteAsync(packet,ct);
@@ -42,6 +42,25 @@ public sealed class UsbLink {
         return (Value(reply,"DeviceList")?.Elements("dict")??Enumerable.Empty<XElement>())
             .Select(d=>Value(d,"Properties")).Where(d=>Value(d,"ConnectionType")?.Value=="USB")
             .Select(d=>Value(d,"SerialNumber")?.Value??"").Where(x=>x.Length>=20&&x.Length<=64&&x.All(c=>Uri.IsHexDigit(c)||c=='-')).Distinct().ToArray();
+    }
+    // Direct USB-only tunnel to the selected test device. No PC listening socket.
+    public static async Task<Stream> OpenDeviceStream(string udid,int port,CancellationToken ct){
+        if(port!=8100 && port!=9100)throw new ArgumentOutOfRangeException(nameof(port));
+        int id=0;
+        using(var list=await Connect(ct)){
+            var reply=await Command(list.GetStream(),"ListDevices",ct);
+            foreach(var d in Value(reply,"DeviceList")?.Elements("dict")??Enumerable.Empty<XElement>()){
+                var properties=Value(d,"Properties");
+                if(Value(properties,"ConnectionType")?.Value=="USB"&&string.Equals(Value(properties,"SerialNumber")?.Value,udid,StringComparison.OrdinalIgnoreCase)&&int.TryParse(Value(d,"DeviceID")?.Value,out var found)&&found>0){id=found;break;}
+            }
+        }
+        if(id==0)throw new IOException("Selected iPhone is no longer connected by USB.");
+        var cable=await Connect(ct);
+        try{
+            var stream=cable.GetStream();var result=await Command(stream,"Connect",ct,id,port);
+            if(Value(result,"Number")?.Value!="0")throw new IOException("Developer test agent unavailable. Start the signed WebDriverAgent runner on the unlocked iPhone.");
+            return stream;
+        }catch{cable.Dispose();throw;}
     }
     private static async Task<byte[]> ReadFrame(NetworkStream stream,CancellationToken ct){
         var header=new byte[4];await stream.ReadExactlyAsync(header,ct);int len=BinaryPrimitives.ReadInt32LittleEndian(header);

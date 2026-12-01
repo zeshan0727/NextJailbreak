@@ -70,12 +70,12 @@
         <Border Background="White" CornerRadius="10" Padding="14">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Load USB apps" Style="{StaticResource Primary}" Click="LoadUsbApps"/><Button Content="Mute / unmute" Click="ToggleAppMute"/></WrapPanel><TextBlock Text="iPhone apps" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Load USB apps" Style="{StaticResource Primary}" Click="LoadUsbApps"/><Button Content="Open on iPhone / Control" Click="OpenAppControl" Style="{StaticResource Primary}"/><Button Content="Mute / unmute" Click="ToggleAppMute"/></WrapPanel><TextBlock Text="iPhone apps" FontSize="19" FontWeight="SemiBold"/></DockPanel>
               <TextBlock x:Name="InventoryStatus" Text="Apps discovered through notifications. Connect USB to load installed apps automatically." Foreground="#65728A" TextWrapping="Wrap" Margin="0,6"/>
-              <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="AppSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/></WrapPanel>
+              <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="AppSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/><CheckBox x:Name="ShowSystemApps" Content="Include system components" Margin="15,0,0,0" VerticalAlignment="Center" Checked="FilterApps" Unchecked="FilterApps"/></WrapPanel>
             </StackPanel>
-            <ListView x:Name="AppRows" BorderThickness="0"><ListView.View><GridView>
-              <GridViewColumn Header="App" DisplayMemberBinding="{Binding Name}" Width="240"/>
+            <ListView x:Name="AppRows" MouseDoubleClick="OpenAppDoubleClick" BorderThickness="0"><ListView.View><GridView>
+              <GridViewColumn Header="App" Width="260"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Grid Width="36" Height="36" Margin="0,2,10,2"><Border CornerRadius="8" Background="#EAF0FF"><TextBlock Text="{Binding Initial}" FontSize="15" Foreground="#305DCA" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image Source="{Binding Icon}" Width="36" Height="36" Stretch="Uniform"/></Grid><TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
               <GridViewColumn Header="Bundle identifier" DisplayMemberBinding="{Binding AppId}" Width="290"/>
               <GridViewColumn Header="Version" DisplayMemberBinding="{Binding Version}" Width="95"/>
               <GridViewColumn Header="Source" DisplayMemberBinding="{Binding Source}" Width="170"/>
@@ -101,6 +101,6 @@
         </Grid>
       </Expander>
     </Border>
-    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.5.1" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
+    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.5.2" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
   </Grid>
 </Window>

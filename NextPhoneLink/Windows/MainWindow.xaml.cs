@@ -17,7 +17,34 @@ public partial class MainWindow : Window
     private DateTime nextNotificationReconnect=DateTime.MinValue;
     private PhoneApp[] usbApps=Array.Empty<PhoneApp>();
     private readonly HashSet<string> mutedApps=new(StringComparer.Ordinal);
-    private record AppView(string AppId,string Name,string Version,string Source,string Mirror);
+    private record AppView(string AppId,string Name,string Version,string Source,string Mirror,System.Windows.Media.ImageSource? Icon){public string Initial=>string.IsNullOrWhiteSpace(Name)?"?":Name[..1].ToUpperInvariant();}
+    private string? inventoryUdid;
+    private PhoneMirrorWindow? mirror;
+    private readonly Dictionary<string,System.Windows.Media.ImageSource?> appIcons=new(StringComparer.Ordinal);
+    private System.Windows.Media.ImageSource? AppIcon(PhoneApp app){
+        if(appIcons.TryGetValue(app.AppId,out var cached))return cached;
+        System.Windows.Media.ImageSource? image=null;
+        if(!string.IsNullOrWhiteSpace(app.IconBase64))try{
+            var bytes=Convert.FromBase64String(app.IconBase64);
+            if(bytes.Length<=524288){
+                var bitmap=new System.Windows.Media.Imaging.BitmapImage();
+                using var stream=new MemoryStream(bytes);
+                bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.DecodePixelWidth=80;bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();image=bitmap;
+            }
+        }catch{}
+        appIcons[app.AppId]=image;return image;
+    }
+    private void FilterApps(object sender,RoutedEventArgs e)=>UpdateNotificationViews();
+    private void OpenAppDoubleClick(object sender,System.Windows.Input.MouseButtonEventArgs e)=>StartSelectedApp();
+    private void OpenAppControl(object sender,RoutedEventArgs e)=>StartSelectedApp();
+    private void StartSelectedApp(){if(AppRows.SelectedItem is AppView app)StartPhoneControl(app.AppId,app.Name);}
+    private void StartPhoneControl(string bundle,string name){
+        if(inventoryUdid==null){InventoryStatus.Text="Load USB apps first to select your trusted iPhone.";return;}
+        if(mirror!=null){mirror.Activate();return;}
+        if(MessageBox.Show(this,"Open "+name+" on your connected iPhone and allow this PC to display its screen and send your mouse and keyboard input? Keep your own test iPhone unlocked. This requires an already running, development-signed WebDriverAgent test runner. No screen images are saved by Next Phone Link.","Start interactive iPhone control",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        var window=new PhoneMirrorWindow(inventoryUdid,bundle,name){Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        mirror=window;window.Closed+=(_,_)=>mirror=null;window.Show();
+    }
     private bool reviewing,usbEnabled,folderSyncEnabled,folderScanRunning,autoAiRunning;
     private string? folderSyncFlag;
     private DateTime nextFolderScan=DateTime.MinValue,nextAiCheck=DateTime.MinValue;
@@ -143,7 +170,10 @@ public partial class MainWindow : Window
         bool Match(string x,string q)=>x.Contains(q,StringComparison.OrdinalIgnoreCase);
         NoticeRows.ItemsSource=ancs.Snapshot().Where(n=>!mutedApps.Contains(n.AppId)&&(Match(n.App,query)||Match(n.Title,query)||Match(n.Message,query))).ToArray();
         var selected=(AppRows.SelectedItem as AppView)?.AppId;
-        var apps=usbApps.Concat(ancs.Apps()).DistinctBy(a=>a.AppId).OrderBy(a=>a.Name).Where(a=>Match(a.Name,AppSearch.Text)||Match(a.AppId,AppSearch.Text)).Select(a=>new AppView(a.AppId,a.Name,a.Version,a.Source,mutedApps.Contains(a.AppId)?"Muted":"Enabled")).ToArray();
+        var apps=usbApps.Concat(ancs.Apps()).DistinctBy(a=>a.AppId)
+            .Where(a=>ShowSystemApps?.IsChecked==true||a.Source!="USB inventory"||a.ApplicationType=="User"||!string.IsNullOrWhiteSpace(a.IconBase64))
+            .OrderBy(a=>a.Name).Where(a=>Match(a.Name,AppSearch.Text)||Match(a.AppId,AppSearch.Text))
+            .Select(a=>new AppView(a.AppId,a.Name,a.Version,a.Source,mutedApps.Contains(a.AppId)?"Muted":"Enabled",AppIcon(a))).ToArray();
         AppRows.ItemsSource=apps;AppRows.SelectedItem=apps.FirstOrDefault(a=>a.AppId==selected);
     }
     private void ToggleAppMute(object sender,RoutedEventArgs e){if(AppRows.SelectedItem is AppView app){if(!mutedApps.Add(app.AppId))mutedApps.Remove(app.AppId);UpdateNotificationViews();}}
@@ -185,6 +215,7 @@ public partial class MainWindow : Window
             }
             AddAction(notice.PositiveAction,0);AddAction(notice.NegativeAction,1);
         }
+        var openApp=new Button{Content="Open app on iPhone / control",Margin=new Thickness(0,12,0,0)};openApp.Click+=(_,_)=>{dialog.Close();StartPhoneControl(notice.AppId,notice.App);};panel.Children.Add(openApp);
         var close=new Button{Content="Close",IsCancel=true,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};panel.Children.Add(close);
         dialog.Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dialog.MaxHeight=SystemParameters.WorkArea.Height-40;dialog.ShowDialog();
     }
@@ -205,7 +236,8 @@ public partial class MainWindow : Window
             InventoryStatus.Text="Loading installed apps over trusted USB…";
             string helper=Path.Combine(AppContext.BaseDirectory,"Inventory","NextPhoneInventory.exe");
             usbApps=await UsbAppInventory.Load(helper,udid,automationStop.Token);
-            InventoryStatus.Text=$"{usbApps.Length} apps returned by USB inventory. Some protected apps may be omitted.";
+            inventoryUdid=udid;appIcons.Clear();
+            InventoryStatus.Text=$"{usbApps.Length} installed entries · {usbApps.Count(a=>!string.IsNullOrWhiteSpace(a.IconBase64))} device icons · System components hidden by default.";
             UpdateNotificationViews();
         }catch(Exception ex){InventoryStatus.Text="USB app inventory: "+ex.Message;}
         finally{inventoryLoading=false;}
@@ -407,5 +439,5 @@ public partial class MainWindow : Window
     private void DraftChanged(object sender, TextChangedEventArgs e) { if (Count != null && Draft != null) Count.Text = $"{Encoding.UTF8.GetByteCount(Draft.Text)} / 4096 bytes"; }
     private void SaveItem(object sender, RoutedEventArgs e) { if (store == null || server == null) return; try { store.Save(server.Device, editing, Draft.Text, false); ResetEditor(); Footer.Text = "Saved locally · automatically synchronized when connected."; } catch (Exception ex) { Footer.Text = ex.Message; } }
     private void DeleteItem(object sender, RoutedEventArgs e) { if (store == null || server == null || editing == null) return; try { store.Save(server.Device, editing, "", true); ResetEditor(); Footer.Text = "Deleted · change will synchronize automatically."; } catch (Exception ex) { Footer.Text = ex.Message; } }
-    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
+    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); mirror?.Close();notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
 }

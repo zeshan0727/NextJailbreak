@@ -123,4 +123,8 @@ try {
     Attr(6,"Open");Attr(7,"Dismiss");
     Check(NotificationProtocol.TryNotice(response.ToArray(),0x01020304,out var actionable,24)&&actionable!.PositiveAction=="Open"&&actionable.NegativeAction=="Dismiss");
     Console.WriteLine("3 ANCS action-label assertions passed");
+    var icons=UsbAppInventory.Parse(plist.Replace("</dict>","<key>ApplicationType</key><string>User</string><key>NPLIconPNG</key><data>YWJj</data></dict>"));
+    Check(icons.Single().ApplicationType=="User");
+    Check(icons.Single().IconBase64=="YWJj");
+    Console.WriteLine("2 app icon inventory assertions passed");
 } finally { Directory.Delete(folder, true); }

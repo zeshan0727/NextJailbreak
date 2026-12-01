@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 namespace NextPhoneLink;
 public sealed record PhoneNotice(uint Id,string AppId,string App,string Title,string Message,DateTime Received,bool Existing=false,string PositiveAction="",string NegativeAction="");
-public sealed record PhoneApp(string AppId,string Name,string Version,string Source);
+public sealed record PhoneApp(string AppId,string Name,string Version,string Source,string ApplicationType="",string? IconBase64=null);
 public static class NotificationProtocol {
     public static byte[] Request(uint id,byte flags=0){
         var bytes=new byte[15];BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(1),id);
