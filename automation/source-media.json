@@ -1629,16 +1629,17 @@
       "screenshots": []
     },
     "comparison.regram-rocket": {
-      "credit_label": "Rocket — official developer banner and Reels action-menu interface screenshot",
+      "credit_label": "Fouad Raheb and Rocket — official developer interface images and Rocket banner",
       "source_page_url": "https://apt.getrocketapp.io/",
       "secondary_source_page_urls": [
         "https://fouadraheb.com/apt/package/com.fouadraheb.regram"
       ],
       "official_source": true,
-      "retrieval_status": "Re-fetched the current official Rocket banner and Reels action-menu screenshot on 2026-11-10; both files remain byte-for-byte identical to the committed assets.",
-      "verified_at": "2026-11-10T09:04:04Z",
+      "retrieval_status": "Re-fetched the current official Rocket banner and Reels action-menu screenshot on 2026-12-02; both remain byte-for-byte identical. Retrieved and visually inspected the exact official Regram Profile Analyzer interface image from Fouad Raheb's live project site.",
+      "verified_at": "2026-12-02T09:08:13Z",
       "hero": {
-        "url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
+        "url": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
+        "source_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
         "alt": "Official Rocket for Instagram social banner",
         "local_path": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
         "git_blob_sha": "38e94fe9ccb3583c56b303379c66e568b057523e",
@@ -1646,7 +1647,16 @@
       },
       "screenshots": [
         {
-          "url": "https://cdn.getrocketapp.io/metadata/screenshots/02-reels-action-menu.webp",
+          "url": "assets/articles/source-media/regram-official-profile-analyzer-dashboard.webp",
+          "source_url": "https://fouadraheb.com/images/landing/regram/01a-profile-analyzer-dashboard.webp",
+          "alt": "Official Regram Profile Analyzer dashboard showing follower changes, scan history and relationship summaries",
+          "local_path": "assets/articles/source-media/regram-official-profile-analyzer-dashboard.webp",
+          "git_blob_sha": "55bf0d42499cd8642e14e728ef784f23fbfce362",
+          "sha256": "dd26c2f21d1d6dbbe9224725c5468f961ec930454f61dcfd4877298adbec6264"
+        },
+        {
+          "url": "assets/articles/source-media/rocket-4-24-0-official-reels-menu.webp",
+          "source_url": "https://cdn.getrocketapp.io/metadata/screenshots/02-reels-action-menu.webp",
           "alt": "Official Rocket Reels action menu with Auto-scroll, Save, Copy media URL, Repost, Copy caption and Settings",
           "local_path": "assets/articles/source-media/rocket-4-24-0-official-reels-menu.webp",
           "git_blob_sha": "7a8c1f3fbd205ea049296d88b1544807c3697662",
@@ -2111,5 +2121,5 @@
       }
     }
   },
-  "updated_at": "2026-11-30T12:03:31+03:00"
+  "updated_at": "2026-12-02T12:08:13+03:00"
 }
