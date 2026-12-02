@@ -6415,27 +6415,28 @@
         "id": "apps",
         "label": "YouTube Tweak"
       },
-      "compat": "iOS 15.0–26.0.1 package range; jailbreak required; rootless supported; YouTube app required",
-      "description": "Cercube 6.3.0 redesigns its iPad settings and cache interfaces, adds an All cache filter, and refreshes thumbnails, duration badges and the settings icon.",
+      "compat": "iOS 15.0+ package requirement; jailbreak package-manager or sideloading workflow; YouTube app required; exact device and environment support varies",
+      "description": "Cercube 6.6.2 restores its missing Shorts action button. Check the official changelog, iOS 15+ package requirements, jailbreak limits and safe fixes.",
       "entry_type": "tweak-update",
       "href": "cercube-for-youtube-6-1-3-update/",
       "image": "assets/articles/source-media/cercube-6-3-0-official-banner.png?v=59625e5a",
-      "media_credit": "Official Cercube banner supplied by the developer on Havoc",
+      "media_credit": "Official Cercube artwork supplied by the developer on Havoc",
       "media_source_url": "https://havoc.app/package/cercube",
-      "modified_at": "2026-10-04T17:03:59Z",
+      "modified_at": "2026-12-02T18:00:00+03:00",
       "name": "Cercube for YouTube",
       "package": "com.cercube.ios",
       "published_at": "2026-09-18T20:35:19+00:00",
       "quality_target": 9,
-      "release": "2026-10-01",
-      "selection_pool": "official-havoc-individual-update",
-      "source_name": "Havoc",
-      "source_page_url": "https://havoc.app/package/cercube",
-      "source_url": "https://havoc.app/package/cercube",
+      "release": null,
+      "release_date_note": "The official depiction showed '4 days ago' when checked 2026-12-02 and did not expose an exact timestamp; the repository Release index is dated 2026-12-02T11:16:36Z.",
+      "selection_pool": "official-developer-repo-individual-update",
+      "source_name": "Official Cercube repository",
+      "source_page_url": "https://apt.cercube.com/",
+      "source_url": "https://apt.cercube.com/",
       "source_visual_origin": "official-havoc-banner",
       "source_visual_url": "https://media.havoc.app/6aa7fe6ca92a9a59adbc26f5",
-      "title": "Cercube 6.3.0 Adds iPad Sidebar Layouts and a Cache “All” Filter",
-      "version": "6.3.0"
+      "title": "Cercube 6.6.2 Restores Shorts Actions: Compatibility and Fixes",
+      "version": "6.6.2"
     },
     {
       "category": {
@@ -12782,5 +12783,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-02T09:08:13+00:00"
+  "updated_at": "2026-12-02T15:00:00+00:00"
 }
