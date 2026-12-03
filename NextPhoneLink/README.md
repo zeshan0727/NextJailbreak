@@ -4,3 +4,6 @@ Native iOS 16+ SwiftUI and Windows .NET 8 WPF LAN synchronization test. Use the 
 
 ## iOS 0.6.0 redesign
 Home, Files and Settings tabs; existing USB/Wi-Fi/Bluetooth transport and Keychain pairing retained. Photo picker and document scanner, shared notes, search, transfer progress, and local exported-file actions. Local deletion leaves completed transfer metadata and internal payload; it does not delete the Windows copy. Notification forwarding is Windows ANCS; no RootHide remote-control package required. Screen mirroring/control development discontinued. This release does not update Windows. Background file sync still depends on iOS lifecycle restrictions. UI/hardware validation pending.
+
+
+Windows 0.6.0 + iOS 0.6.1: USB starts by default, Wi-Fi is opt-in in Settings. View-only USB mirror with manual clipboard copy (no remote input). The trusted Apple USB service and developer disk image are required. Notification filters, selected-device reconnect, and linked-file deletion sync. Deletion is explicit or opt-in for a live folder; the original internal recovery payload is retained. Updated iOS required to apply Windows deletion records. No automatic iPhone-to-Windows deletion. Native PDF preview is not included; open with default app. Hardware validation pending.

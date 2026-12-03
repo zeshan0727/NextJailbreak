@@ -18,8 +18,6 @@ public partial class MainWindow : Window
     private PhoneApp[] usbApps=Array.Empty<PhoneApp>();
     private readonly HashSet<string> mutedApps=new(StringComparer.Ordinal);
     private record AppView(string AppId,string Name,string Version,string Source,string Mirror,System.Windows.Media.ImageSource? Icon){public string Initial=>string.IsNullOrWhiteSpace(Name)?"?":Name[..1].ToUpperInvariant();}
-    private string? inventoryUdid;
-    private PhoneMirrorWindow? mirror;
     private readonly Dictionary<string,System.Windows.Media.ImageSource?> appIcons=new(StringComparer.Ordinal);
     private System.Windows.Media.ImageSource? AppIcon(PhoneApp app){
         if(appIcons.TryGetValue(app.AppId,out var cached))return cached;
@@ -35,28 +33,14 @@ public partial class MainWindow : Window
         appIcons[app.AppId]=image;return image;
     }
     private void FilterApps(object sender,RoutedEventArgs e)=>UpdateNotificationViews();
-    private void OpenAppDoubleClick(object sender,System.Windows.Input.MouseButtonEventArgs e)=>StartSelectedApp();
-    private void OpenAppControl(object sender,RoutedEventArgs e)=>StartSelectedApp();
-    private void StartSelectedApp(){if(AppRows.SelectedItem is AppView app)StartPhoneControl(app.AppId,app.Name);}
-    private readonly Dictionary<string,string> recentControlCodes=new(StringComparer.OrdinalIgnoreCase);
-    private void StartPhoneControl(string bundle,string name){
-        if(inventoryUdid==null){InventoryStatus.Text="Load USB apps first to select your trusted iPhone.";return;}
-        if(mirror!=null){mirror.Activate();return;}
-        if(MessageBox.Show(this,"Open "+name+" on your own unlocked iPhone? Install the Next Phone Control RootHide DEB first, then tap Phone Control on the iPhone to activate your saved five-digit code. This grants temporary screen viewing and experimental input over the selected USB connection. Screen images travel locally over USB and an in-memory pipe; no screenshot files are written. Locking the phone or tapping STOP ends control.","Start local iPhone control",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
-        var dialog=new Window{Title="On-device control code",Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner,SizeToContent=SizeToContent.WidthAndHeight,ResizeMode=ResizeMode.NoResize};
-        var stack=new StackPanel{Margin=new Thickness(18),Width=320};
-        stack.Children.Add(new TextBlock{Text="Tap Phone Control on the unlocked iPhone. Enter its saved 5-digit code. Long-press the idle Phone Control button to reset the code.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
-        var box=new PasswordBox{MaxLength=5,Margin=new Thickness(0,0,0,10)};if(recentControlCodes.TryGetValue(inventoryUdid,out var previousCode))box.Password=previousCode;stack.Children.Add(box);
-        var start=new Button{Content="Connect via USB",IsDefault=true,Padding=new Thickness(8)};stack.Children.Add(start);
-        string code="";start.Click+=(_,_)=>{var input=box.Password.Trim().ToUpperInvariant();if(input.Length!=5||input.Any(c=>c<'0'||c>'9')){MessageBox.Show(dialog,"Enter the five digits shown on your iPhone.");return;}code=input;dialog.DialogResult=true;};
-        dialog.Content=stack;dialog.Loaded+=(_,_)=>box.Focus();
-        if(dialog.ShowDialog()!=true)return;
-        recentControlCodes[inventoryUdid]=code;
-        var window=new PhoneMirrorWindow(inventoryUdid,bundle,name,code){Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-        mirror=window;window.Closed+=(_,_)=>mirror=null;window.Show();
-    }
     private bool reviewing,usbEnabled,folderSyncEnabled,folderScanRunning,autoAiRunning;
-    private string? folderSyncFlag;
+    private string? folderSyncFlag,usbDisabledFlag,notificationDevicePath,deleteSyncFlag;
+    private string? selectedAddress;
+    private bool filteringNotices,deleteSyncEnabled;
+    private CancellationTokenSource? mirrorCancel;
+    private Task? mirrorTask;
+    private record NoticeApp(string Id,string Name);
+    private record NoticeView(PhoneNotice Notice,System.Windows.Media.ImageSource? Icon){public string App=>Notice.App;public string Title=>Notice.Title;public string Message=>Notice.Message;public DateTime Received=>Notice.Received;public string Initial=>string.IsNullOrEmpty(App)?"?":App[..1].ToUpperInvariant();}
     private DateTime nextFolderScan=DateTime.MinValue,nextAiCheck=DateTime.MinValue;
     private readonly Dictionary<string,DateTime> aiRetry=new();
     private readonly CancellationTokenSource automationStop=new();
@@ -84,13 +68,20 @@ public partial class MainWindow : Window
             folderSyncFlag=Path.Combine(folder,"folder-sync.enabled");folderSyncEnabled=File.Exists(folderSyncFlag);
             UpdateReceivePath();
             store.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshItems));
-            RefreshItems(); LoadAddresses(); await server.StartBluetooth();
+            RefreshItems(); LoadAddresses();
+            usbDisabledFlag=Path.Combine(folder,"usb.disabled");
+            notificationDevicePath=Path.Combine(folder,"notification-device.txt");
+            deleteSyncFlag=Path.Combine(folder,"delete-sync.enabled");deleteSyncEnabled=File.Exists(deleteSyncFlag);
+            if(!File.Exists(usbDisabledFlag)){server.StartUsb();usbEnabled=true;}
+            if(File.Exists(notificationDevicePath))notificationDevice=File.ReadAllText(notificationDevicePath).Trim();
+            if(string.IsNullOrWhiteSpace(notificationDevice))notificationDevice=null;
+            try{await server.StartBluetooth();}catch(Exception ex){Footer.Text="Bluetooth file link: "+ex.Message;}
             tray=new System.Windows.Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Information,Text="Next Phone Link",Visible=true};
             tray.DoubleClick+=(_,_)=>Dispatcher.BeginInvoke(new Action(()=>{WindowState=WindowState.Normal;Activate();}));
             ancs.Changed+=()=>Dispatcher.BeginInvoke(new Action(UpdateNotificationViews));
             ancs.Received+=notice=>Dispatcher.BeginInvoke(new Action(()=>ShowPhoneNotice(notice)));
             ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
-            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); TryAutoSave(); TryFolderSync(); TryAutoAI(); TryReconnectNotifications(); }; RefreshFiles(); TryAutoSave(); timer.Start();
+            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); TryAutoSave(); TryFolderSync(); TryAutoAI(); TryReconnectNotifications(); }; RefreshFiles(); TryAutoSave(); UpdateStatus(); UpdateNotificationViews(); timer.Start(); TryReconnectNotifications();
         } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
     }
     private void UpdateStatus() {
@@ -99,31 +90,29 @@ public partial class MainWindow : Window
         Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "Idle · waiting for iPhone sync";
         ConnectionDot.Fill=new System.Windows.Media.SolidColorBrush(Status.Text.StartsWith("Connected")?System.Windows.Media.Color.FromRgb(22,134,90):System.Windows.Media.Color.FromRgb(211,155,64));
         AutomationStatus.Text=(ai?.Config.AutoReview==true?"Automatic AI review enabled":"Automatic AI review off")+"  ·  "+(string.IsNullOrEmpty(ai?.ApiKey)?"API not configured":"API key saved")+(folderSyncEnabled?"  ·  Live folder sync enabled":"");
-        LastSync.Text = (contact is null ? "No sync yet" : "Last sync " + contact.Value.ToLocalTime().ToString("T")) + " · " + server.BluetoothStatus + "\n" + server.WiFiStatus + " · " + server.UsbStatus;
+        LastSync.Text = contact is null ? "No sync yet" : "Last sync · " + contact.Value.ToLocalTime().ToString("g");
+        bool recent=contact.HasValue&&(DateTime.UtcNow-contact.Value).TotalSeconds<6;
+        bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&recent&&server.Transport=="USB";
+        UsbSummary.Text=usbLive?"Connected":!usbEnabled?"Off":server.UsbStatus.Contains("Service unavailable")?"Driver unavailable":"Waiting for iPhone";
+        UsbSummary.ToolTip=server.UsbStatus;
+        WifiSummary.Text=server.WiFiStatus.StartsWith("Wi-Fi listening")?(server.Transport=="Wi-Fi"&&recent?"Connected":"Enabled"):"Off";
+        WifiSummary.ToolTip=server.WiFiStatus;
+        NotificationSummary.Text=ancs.Connected?"Connected":notificationDevice!=null?"Reconnecting":"Not connected";
+        NotificationSummary.ToolTip=ancs.Status;
+        UsbSummary.Foreground=usbLive?System.Windows.Media.Brushes.SeaGreen:System.Windows.Media.Brushes.DimGray;
+        NotificationSummary.Foreground=ancs.Connected?System.Windows.Media.Brushes.SeaGreen:System.Windows.Media.Brushes.DimGray;
     }
-    private void LoadAddresses() { var old = Addresses.SelectedItem as string; var ips = LinkServer.Addresses(); Addresses.ItemsSource = ips; Addresses.SelectedItem = ips.Contains(old) ? old : ips.FirstOrDefault(); }
-    private async void ToggleUSB(object sender,RoutedEventArgs e){
-        if(server==null)return;
-        UsbButton.IsEnabled=false;
-        try{
-            if(usbEnabled){await server.StopUsb();usbEnabled=false;UsbButton.Content="Enable USB";}
-            else {
-                if(MessageBox.Show(this,"Use only an authorized USB data connection. Apple Devices or iTunes driver must already be installed. Continue?","USB connection",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-                server.StartUsb();usbEnabled=true;UsbButton.Content="Disable USB";Footer.Text="Connect the trusted iPhone and select USB in Next Phone Link.";
-            }
-        }catch(Exception ex){Footer.Text=ex.Message;}
-        finally{UsbButton.IsEnabled=true;}
+    private void LoadAddresses(){var ips=LinkServer.Addresses();if(selectedAddress==null||!ips.Contains(selectedAddress))selectedAddress=ips.FirstOrDefault();}
+    private void RefreshDashboard(object sender,RoutedEventArgs e){UpdateStatus();RefreshFiles();UpdateNotificationViews();TryAutoSave();TryFolderSync();nextNotificationReconnect=DateTime.MinValue;TryReconnectNotifications();Footer.Text="Dashboard refreshed · iPhone sync runs automatically while active.";}
+    private async Task SetUSB(bool enabled){
+        if(server==null||enabled==usbEnabled)return;
+        if(enabled){server.StartUsb();usbEnabled=true;if(usbDisabledFlag!=null)File.Delete(usbDisabledFlag);}
+        else{await server.StopUsb();usbEnabled=false;if(usbDisabledFlag!=null)File.WriteAllText(usbDisabledFlag,"disabled");}
+        UpdateStatus();
     }
-    private async void EnableWiFi(object sender, RoutedEventArgs e) {
-        if(server==null || WifiButton.IsEnabled==false)return;
-        WifiButton.IsEnabled=false;
-        try { await server.Start(); Footer.Text="Wi-Fi enabled. Only use on a network where this is authorized."; }
-        catch(Exception ex) { Footer.Text=ex.Message; }
-    }
-    private void RefreshAddresses(object sender, RoutedEventArgs e) => LoadAddresses();
     private void ShowPairQr(object sender,RoutedEventArgs e){
         if(server==null)return;
-        var code=server.PairingCode(Addresses.SelectedItem as string??"127.0.0.1");
+        var code=server.PairingCode(selectedAddress??"127.0.0.1");
         try{
             using var qrData=QRCoder.QRCodeGenerator.GenerateQrCode(code,QRCoder.QRCodeGenerator.ECCLevel.M);
             using var qr=new QRCoder.PngByteQRCode(qrData);
@@ -155,7 +144,7 @@ public partial class MainWindow : Window
             list.SelectionChanged+=(_,_)=>ok.IsEnabled=list.SelectedItem!=null;
             ok.Click+=(_,_)=>dialog.DialogResult=true;panel.Children.Add(ok);dialog.Content=panel;
             if(dialog.ShowDialog()!=true||list.SelectedItem is not Windows.Devices.Enumeration.DeviceInformation chosen)return;
-            notificationDevice=chosen.Id;usbApps=Array.Empty<PhoneApp>();mutedApps.Clear();nextNotificationReconnect=DateTime.UtcNow.AddSeconds(20);
+            notificationDevice=chosen.Id;if(notificationDevicePath!=null)File.WriteAllText(notificationDevicePath,chosen.Id);usbApps=Array.Empty<PhoneApp>();appIcons.Clear();mutedApps.Clear();nextNotificationReconnect=DateTime.UtcNow.AddSeconds(20);
             await ancs.Connect(notificationDevice);
         }catch(Exception ex){AncsStatus.Text=ex.Message;}
         finally{notificationConnecting=false;}
@@ -165,7 +154,7 @@ public partial class MainWindow : Window
         nextNotificationReconnect=DateTime.UtcNow.AddSeconds(30);notificationConnecting=true;
         try{await ancs.Connect(notificationDevice);}finally{notificationConnecting=false;}
     }
-    private void DisconnectNotifications(object sender,RoutedEventArgs e){notificationDevice=null;ancs.Disconnect();usbApps=Array.Empty<PhoneApp>();mutedApps.Clear();UpdateNotificationViews();}
+    private void DisconnectNotifications(object sender,RoutedEventArgs e){notificationDevice=null;try{if(notificationDevicePath!=null)File.Delete(notificationDevicePath);}catch(Exception ex){Footer.Text=ex.Message;}ancs.Disconnect();usbApps=Array.Empty<PhoneApp>();appIcons.Clear();mutedApps.Clear();UpdateNotificationViews();}
     private void ClearNotifications(object sender,RoutedEventArgs e)=>ancs.Clear();
     private void ShowPhoneNotice(PhoneNotice notice){
         if(closing||notificationDevice==null||mutedApps.Contains(notice.AppId)||NoticeBanners.IsChecked!=true)return;
@@ -173,12 +162,19 @@ public partial class MainWindow : Window
         tray?.ShowBalloonTip(4000,"iPhone · "+notice.App,"New notification. Open Next Phone Link to view.",System.Windows.Forms.ToolTipIcon.Info);
     }
     private void FilterNotifications(object sender,TextChangedEventArgs e)=>UpdateNotificationViews();
+    private void FilterNoticeApp(object sender,SelectionChangedEventArgs e){if(!filteringNotices)UpdateNotificationViews();}
     private void UpdateNotificationViews(){
         if(closing||NoticeRows==null||AppRows==null||AncsStatus==null||NoticeSearch==null||AppSearch==null)return;
         AncsStatus.Text=ancs.Status+" · independent of USB / Wi-Fi file transfers";
         string query=NoticeSearch.Text.Trim();
         bool Match(string x,string q)=>x.Contains(q,StringComparison.OrdinalIgnoreCase);
-        NoticeRows.ItemsSource=ancs.Snapshot().Where(n=>!mutedApps.Contains(n.AppId)&&(Match(n.App,query)||Match(n.Title,query)||Match(n.Message,query))).ToArray();
+        var snapshot=ancs.Snapshot();
+        var appChoice=(NoticeAppFilter?.SelectedItem as NoticeApp)?.Id??"";
+        var noticesApps=new[]{new NoticeApp("","All apps")}.Concat(snapshot.GroupBy(n=>n.AppId).Select(g=>new NoticeApp(g.Key,g.First().App)).OrderBy(a=>a.Name)).ToArray();
+        if(NoticeAppFilter!=null){filteringNotices=true;try{NoticeAppFilter.ItemsSource=noticesApps;NoticeAppFilter.SelectedItem=noticesApps.FirstOrDefault(a=>a.Id==appChoice)??noticesApps[0];}finally{filteringNotices=false;}appChoice=(NoticeAppFilter.SelectedItem as NoticeApp)?.Id??"";}
+        var selectedNotice=(NoticeRows.SelectedItem as NoticeView)?.Notice.Id;
+        var noticeViews=snapshot.Where(n=>!mutedApps.Contains(n.AppId)&&(appChoice==""||n.AppId==appChoice)&&(Match(n.App,query)||Match(n.Title,query)||Match(n.Message,query))).Select(n=>new NoticeView(n,usbApps.FirstOrDefault(a=>a.AppId==n.AppId) is PhoneApp app?AppIcon(app):null)).ToArray();
+        NoticeRows.ItemsSource=noticeViews;NoticeRows.SelectedItem=noticeViews.FirstOrDefault(n=>n.Notice.Id==selectedNotice);
         var selected=(AppRows.SelectedItem as AppView)?.AppId;
         var apps=usbApps.Concat(ancs.Apps()).DistinctBy(a=>a.AppId)
             .Where(a=>ShowSystemApps?.IsChecked==true||a.Source!="USB inventory"||a.ApplicationType=="User"||!string.IsNullOrWhiteSpace(a.IconBase64))
@@ -190,7 +186,8 @@ public partial class MainWindow : Window
     private void OpenNotification(object sender,System.Windows.Input.MouseButtonEventArgs e)=>OpenSelectedNotice();
     private void OpenNotificationButton(object sender,RoutedEventArgs e)=>OpenSelectedNotice();
     private void OpenSelectedNotice(){
-        if(NoticeRows.SelectedItem is not PhoneNotice notice)return;
+        if(NoticeRows.SelectedItem is not NoticeView view)return;
+        var notice=view.Notice;
         var dialog=new Window{Title=notice.App+" · Notification",Owner=this,Width=580,MinHeight=440,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=System.Windows.Media.Brushes.White};
         var panel=new StackPanel{Margin=new Thickness(20)};
         panel.Children.Add(new TextBlock{Text=notice.App+" · "+notice.Received.ToString("g"),Foreground=System.Windows.Media.Brushes.SteelBlue,Margin=new Thickness(0,0,0,8)});
@@ -225,7 +222,6 @@ public partial class MainWindow : Window
             }
             AddAction(notice.PositiveAction,0);AddAction(notice.NegativeAction,1);
         }
-        var openApp=new Button{Content="Open app on iPhone / control",Margin=new Thickness(0,12,0,0)};openApp.Click+=(_,_)=>{dialog.Close();StartPhoneControl(notice.AppId,notice.App);};panel.Children.Add(openApp);
         var close=new Button{Content="Close",IsCancel=true,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};panel.Children.Add(close);
         dialog.Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dialog.MaxHeight=SystemParameters.WorkArea.Height-40;dialog.ShowDialog();
     }
@@ -246,14 +242,14 @@ public partial class MainWindow : Window
             InventoryStatus.Text="Loading installed apps over trusted USB…";
             string helper=Path.Combine(AppContext.BaseDirectory,"Inventory","NextPhoneInventory.exe");
             usbApps=await UsbAppInventory.Load(helper,udid,automationStop.Token);
-            inventoryUdid=udid;appIcons.Clear();
+            appIcons.Clear();
             InventoryStatus.Text=$"{usbApps.Length} installed entries · {usbApps.Count(a=>!string.IsNullOrWhiteSpace(a.IconBase64))} device icons · System components hidden by default.";
             UpdateNotificationViews();
         }catch(Exception ex){InventoryStatus.Text="USB app inventory: "+ex.Message;}
         finally{inventoryLoading=false;}
     }
     private void CopyCode(object sender, RoutedEventArgs e) {
-        if (server == null) return; var ip = Addresses.SelectedItem as string ?? "127.0.0.1";
+        if (server == null) return; var ip = selectedAddress ?? "127.0.0.1";
         try { Clipboard.SetText(server.PairingCode(ip)); Footer.Text = "Pairing code copied. Transfer it privately to your iPhone; it grants access to shared items."; }
         catch (Exception ex) { Footer.Text = ex.Message; }
     }
@@ -276,9 +272,43 @@ public partial class MainWindow : Window
             receiptBaseline=true;
             var rows=server.Files.LiveRows(receiveFolder?.Folder);
             if(previousRows.SequenceEqual(rows))return;
-            previousRows=rows;var selected=(FileRows.SelectedItem as FileRow)?.Id;
-            FileRows.ItemsSource=rows;FileRows.SelectedItem=rows.FirstOrDefault(r=>r.Id==selected);FileCount.Text=$"{rows.Length} files · Drop files here";
+            previousRows=rows;ApplyFileFilter();
         }catch(Exception ex){Footer.Text=ex.Message;}
+    }
+    private void FilterFileRows(object sender,SelectionChangedEventArgs e)=>ApplyFileFilter();
+    private void FilterFileSearch(object sender,TextChangedEventArgs e)=>ApplyFileFilter();
+    private void ApplyFileFilter(){
+        if(FileRows==null||FileCount==null||FileDirection==null||FileSort==null||FileSearch==null)return;
+        var selected=(FileRows.SelectedItem as FileRow)?.Id;
+        IEnumerable<FileRow> rows=previousRows.Where(r=>r.Name.Contains(FileSearch.Text.Trim(),StringComparison.OrdinalIgnoreCase));
+        rows=FileDirection.SelectedIndex switch{1=>rows.Where(r=>r.Direction=="From iPhone"),2=>rows.Where(r=>r.Direction=="To iPhone"),3=>rows.Where(r=>r.Direction=="Local folder"),_=>rows};
+        rows=FileSort.SelectedIndex switch{1=>rows.OrderBy(r=>r.Name,StringComparer.OrdinalIgnoreCase),2=>rows.OrderByDescending(r=>r.Size),_=>rows};
+        var visible=rows.ToArray();FileRows.ItemsSource=visible;FileRows.SelectedItem=visible.FirstOrDefault(r=>r.Id==selected);
+        FileCount.Text=$"{visible.Length} of {previousRows.Length} files · Drop files here";
+    }
+    private async void DeleteLinkedFile(object sender,RoutedEventArgs e){
+        if(server==null||FileRows.SelectedItem is not FileRow row)return;
+        if(row.Direction=="Local folder"){Footer.Text="This file has not been linked; delete it in File Explorer.";return;}
+        if(MessageBox.Show(this,"Delete "+row.Name+" from the Windows sync folder and its linked iPhone copy? Internal recovery data is retained.","Delete linked file",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try{await Task.Run(()=>server.Files.DeleteLinked(row.Id));Footer.Text="Deletion queued for iPhone sync.";RefreshFiles();await server.SignalBluetoothChange();}catch(Exception ex){Footer.Text=ex.Message;}
+    }
+    private void PreviewSelectedFile(object sender,RoutedEventArgs e){
+        if(FileRows.SelectedItem is not FileRow row||row.SavedPath==null||!File.Exists(row.SavedPath)){Footer.Text="Select a saved file to preview.";return;}
+        try{
+            var ext=Path.GetExtension(row.SavedPath).ToLowerInvariant();
+            var dlg=new Window{Title=row.Name,Owner=this,Width=660,Height=580,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            var layout=new DockPanel{Margin=new Thickness(18)};var bar=new WrapPanel{Margin=new Thickness(0,0,0,10)};DockPanel.SetDock(bar,Dock.Top);layout.Children.Add(bar);
+            var open=new Button{Content="Open in default app",Padding=new Thickness(12,7,12,7),Margin=new Thickness(0,0,8,0)};open.Click+=(_,_)=>{try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo{FileName=row.SavedPath,UseShellExecute=true});}catch(Exception ex){Footer.Text=ex.Message;}};bar.Children.Add(open);
+            bar.Children.Add(new TextBlock{Text=row.SizeLabel+" · "+row.Direction,VerticalAlignment=VerticalAlignment.Center});
+            if(new[]{".png",".jpg",".jpeg",".gif",".bmp",".tiff"}.Contains(ext)){
+                var bitmap=new System.Windows.Media.Imaging.BitmapImage();using(var stream=File.OpenRead(row.SavedPath)){bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.DecodePixelWidth=1200;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();layout.Children.Add(new Image{Source=bitmap,Stretch=System.Windows.Media.Stretch.Uniform});
+            }else{layout.Children.Add(new TextBlock{Text=row.Name+"\n\nUse Open in default app for this file type.",TextWrapping=TextWrapping.Wrap,FontSize=16});}
+            dlg.Content=layout;dlg.ShowDialog();
+        }catch(Exception ex){Footer.Text="Preview: "+ex.Message;}
+    }
+    private void OpenContainingFolder(object sender,RoutedEventArgs e){
+        if(FileRows.SelectedItem is not FileRow row||row.SavedPath==null||!File.Exists(row.SavedPath))return;
+        try{var args=new System.Diagnostics.ProcessStartInfo{FileName="explorer.exe",UseShellExecute=false};args.ArgumentList.Add("/select,"+row.SavedPath);System.Diagnostics.Process.Start(args);}catch(Exception ex){Footer.Text=ex.Message;}
     }
     private void OpenSelectedFile(object sender,System.Windows.Input.MouseButtonEventArgs e){
         if(FileRows.SelectedItem is not FileRow row||row.SavedPath==null||!File.Exists(row.SavedPath))return;
@@ -292,7 +322,17 @@ public partial class MainWindow : Window
     private void FilesDragLeave(object sender,System.Windows.DragEventArgs e){DropArea.BorderBrush=System.Windows.Media.Brushes.Transparent;}
     private async void FilesDrop(object sender,System.Windows.DragEventArgs e){
         DropArea.BorderBrush=System.Windows.Media.Brushes.Transparent;e.Handled=true;
-        if(e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] paths)await QueueFiles(paths);
+        if(e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] paths){
+            var expanded=new List<string>(paths.Where(File.Exists));var folders=paths.Where(Directory.Exists).ToArray();
+            if(folders.Length>0){
+                if(MessageBox.Show(this,"Send eligible files directly inside the dropped folders? Subfolders are excluded. Only send files you are authorized to share.","Confirm folder transfer",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+                foreach(var folder in folders)try{
+                    if((File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)continue;
+                    expanded.AddRange(Directory.EnumerateFiles(folder).Where(path=>{var i=new FileInfo(path);return i.Length>0&&i.Length<=FileHub.MaxSize&&(i.Attributes&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))==0&&!i.Name.StartsWith("~$")&&!i.Name.StartsWith(".")&&!i.Name.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase)&&!i.Name.EndsWith(".part",StringComparison.OrdinalIgnoreCase);}).Take(50));
+                }catch(Exception ex){Footer.Text=ex.Message;}
+            }
+            await QueueFiles(expanded.Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToArray());
+        }
     }
     private async Task QueueFiles(string[] paths){
         if(server==null)return;
@@ -317,6 +357,13 @@ public partial class MainWindow : Window
         if(receiveFolder==null)return;
         var settings=new Window{Title="Next Phone Link · Settings",Owner=this,Width=560,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,Background=System.Windows.Media.Brushes.White};
         var panel=new StackPanel{Margin=new Thickness(24)};
+        panel.Children.Add(new TextBlock{Text="Connections",FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,10)});
+        var usb=new CheckBox{Content="Enable USB automatically",IsChecked=usbEnabled,Margin=new Thickness(0,0,0,10)};panel.Children.Add(usb);
+        usb.Click+=async(_,_)=>{usb.IsEnabled=false;try{await SetUSB(usb.IsChecked==true);}catch(Exception ex){Footer.Text=ex.Message;usb.IsChecked=usbEnabled;}finally{usb.IsEnabled=true;}};
+        var wifi=new Button{Content="Enable Wi-Fi for this session",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8),IsEnabled=server!=null&&!server.WiFiStatus.StartsWith("Wi-Fi listening")};panel.Children.Add(wifi);
+        wifi.Click+=async(_,_)=>{if(server==null)return;if(MessageBox.Show(settings,"Enable local Wi-Fi access only on an authorized network? Windows may request firewall approval.","Enable Wi-Fi",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;wifi.IsEnabled=false;try{await server.Start();UpdateStatus();}catch(Exception ex){Footer.Text=ex.Message;wifi.IsEnabled=true;}};
+        panel.Children.Add(new TextBlock{Text="Advanced network address (used for Wi-Fi pairing)",FontSize=12,Foreground=System.Windows.Media.Brushes.DimGray});
+        LoadAddresses();var addresses=new ComboBox{ItemsSource=LinkServer.Addresses(),SelectedItem=selectedAddress,Margin=new Thickness(0,5,0,16)};addresses.SelectionChanged+=(_,_)=>{selectedAddress=addresses.SelectedItem as string;};panel.Children.Add(addresses);
         panel.Children.Add(new TextBlock{Text="Received files",FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,10)});
         panel.Children.Add(new TextBlock{Text="Files and scanned PDFs received from your iPhone are automatically saved to the folder you choose. Existing files are never overwritten.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,14)});
         var path=new TextBox{Text=receiveFolder.Folder??"",IsReadOnly=true,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(8),Margin=new Thickness(0,0,0,12)};
@@ -341,10 +388,15 @@ public partial class MainWindow : Window
             catch(Exception ex){live.IsChecked=false;info.Text=ex.Message;}
         };
         live.Unchecked+=(_,_)=>{try{File.Delete(folderSyncFlag!);folderSyncEnabled=false;UpdateReceivePath();}catch(Exception ex){info.Text=ex.Message;}};
+        var deletion=new CheckBox{Content="Mirror deletions from the live Windows folder to iPhone",IsChecked=deleteSyncEnabled,Margin=new Thickness(0,8,0,10)};panel.Children.Add(deletion);
+        deletion.Click+=(_,_)=>{
+            if(deletion.IsChecked==true&&(!folderSyncEnabled||MessageBox.Show(settings,"When a completed linked file disappears from the live folder, its matching iPhone copy will also be removed after verification. Enable?","Deletion synchronization",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)){deletion.IsChecked=false;return;}
+            try{if(deletion.IsChecked==true){File.WriteAllText(deleteSyncFlag!,"enabled");deleteSyncEnabled=true;}else{File.Delete(deleteSyncFlag!);deleteSyncEnabled=false;}}catch(Exception ex){info.Text=ex.Message;deletion.IsChecked=deleteSyncEnabled;}
+        };
         var aiButton=new Button{Content="AI API settings…",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,12)};
         aiButton.Click+=(_,_)=>ConfigureAI(settings);panel.Children.Add(aiButton);
         var done=new Button{Content="Done",Padding=new Thickness(12,8,12,8),HorizontalAlignment=HorizontalAlignment.Right,IsDefault=true};
-        done.Click+=(_,_)=>settings.Close();panel.Children.Add(done);settings.Content=panel;settings.ShowDialog();
+        done.Click+=(_,_)=>settings.Close();panel.Children.Add(done);settings.MaxHeight=SystemParameters.WorkArea.Height-40;settings.Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};settings.ShowDialog();
     }
     private void ConfigureAI(Window owner){
         if(ai==null)return;
@@ -397,7 +449,7 @@ public partial class MainWindow : Window
     private async void TryFolderSync(){
         if(closing||server==null||!folderSyncEnabled||folderScanRunning||receiveFolder?.Folder is not string path||DateTime.UtcNow<nextFolderScan)return;
         folderScanRunning=true;nextFolderScan=DateTime.UtcNow.AddSeconds(3);
-        try{var hub=server.Files;await Task.Run(()=>hub.ScanFolder(path));}
+        try{var hub=server.Files;await Task.Run(()=>hub.ScanFolder(path,deleteSyncEnabled));}
         catch(Exception ex){Footer.Text="Folder sync: "+ex.Message;}
         finally{folderScanRunning=false;}
     }
@@ -432,6 +484,35 @@ public partial class MainWindow : Window
         }catch(Exception ex){Footer.Text="Automatic save failed: "+ex.Message;nextAutoSave=DateTime.UtcNow.AddSeconds(10);}
         finally{autoSaveRunning=false;}
     }
+    private async void StartMirror(object sender,RoutedEventArgs e){
+        if(mirrorTask!=null&&!mirrorTask.IsCompleted)return;
+        if(MessageBox.Show(this,"View your own trusted, unlocked iPhone over USB? Screen images remain in this PC's memory; copying is manual. No remote input is enabled.","Start screen preview",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+        MirrorStart.IsEnabled=false;MirrorStop.IsEnabled=true;MirrorCopy.IsEnabled=false;MirrorImage.Source=null;
+        mirrorCancel=new CancellationTokenSource();var ct=mirrorCancel.Token;
+        mirrorTask=RunMirror(ct);
+        try{await mirrorTask;}finally{MirrorImage.Source=null;MirrorCopy.IsEnabled=false;MirrorStop.IsEnabled=false;MirrorStart.IsEnabled=true;mirrorCancel.Dispose();mirrorCancel=null;}
+    }
+    private async Task RunMirror(CancellationToken ct){
+        try{
+            MirrorStatus.Text="Checking trusted USB devices…";
+            var ids=await UsbLink.AttachedDeviceIds(ct);
+            if(ids.Length!=1)throw new IOException(ids.Length==0?"Connect and trust an iPhone first.":"Connect only the iPhone you want to view.");
+            using var capture=new GoIosCapture(ids[0]);
+            MirrorStatus.Text="Checking developer image…";await capture.Prepare(ct);
+            while(!ct.IsCancellationRequested){
+                var bytes=await capture.Capture(ct);ct.ThrowIfCancellationRequested();
+                var bitmap=new System.Windows.Media.Imaging.BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();
+                ct.ThrowIfCancellationRequested();MirrorImage.Source=bitmap;MirrorCopy.IsEnabled=true;MirrorStatus.Text="USB · Live preview · View only";
+                await Task.Delay(100,ct);
+            }
+        }catch(OperationCanceledException)when(ct.IsCancellationRequested){MirrorStatus.Text="Preview stopped.";}catch(Exception ex){MirrorStatus.Text=ex.Message;}
+    }
+    private void StopMirror(object sender,RoutedEventArgs e){mirrorCancel?.Cancel();MirrorCopy.IsEnabled=false;MirrorImage.Source=null;}
+    private void CopyMirror(object sender,RoutedEventArgs e){
+        if(MirrorImage.Source is System.Windows.Media.Imaging.BitmapSource bitmap&&mirrorCancel?.IsCancellationRequested==false)try{
+            Clipboard.SetImage(bitmap);MirrorStatus.Text="Screenshot copied. Paste with Ctrl+V.";
+        }catch(Exception ex){MirrorStatus.Text="Clipboard: "+ex.Message;}
+    }
     private void RefreshItems() {
         if (store == null) return;
         refreshing = true;
@@ -449,5 +530,5 @@ public partial class MainWindow : Window
     private void DraftChanged(object sender, TextChangedEventArgs e) { if (Count != null && Draft != null) Count.Text = $"{Encoding.UTF8.GetByteCount(Draft.Text)} / 4096 bytes"; }
     private void SaveItem(object sender, RoutedEventArgs e) { if (store == null || server == null) return; try { store.Save(server.Device, editing, Draft.Text, false); ResetEditor(); Footer.Text = "Saved locally · automatically synchronized when connected."; } catch (Exception ex) { Footer.Text = ex.Message; } }
     private void DeleteItem(object sender, RoutedEventArgs e) { if (store == null || server == null || editing == null) return; try { store.Save(server.Device, editing, "", true); ResetEditor(); Footer.Text = "Deleted · change will synchronize automatically."; } catch (Exception ex) { Footer.Text = ex.Message; } }
-    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); mirror?.Close();notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if (server != null) await server.Stop(); } catch { } finally { Close(); } }
+    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); mirrorCancel?.Cancel();notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if(mirrorTask!=null)await mirrorTask; if (server != null) await server.Stop(); } catch { } finally { Close(); } }
 }
