@@ -76,23 +76,64 @@ static BOOL LoadHID(void) {
     hidClient=create(kCFAllocatorDefault);
     return hidClient!=NULL;
 }
+// Use a separately registered, honestly identified virtual digitizer rather
+// than submitting anonymous events through the HID event system client.
+// No hardware sender IDs, entitlements, or lock-screen permissions are changed.
+typedef CFTypeRef (*UserDeviceCreate)(CFAllocatorRef,CFDictionaryRef);
+typedef int32_t (*UserDeviceReport)(CFTypeRef,const uint8_t*,CFIndex);
+static CFTypeRef virtualDigitizer;
+static UserDeviceReport reportDigitizer;
+static NSString *touchError;
+static NSTimeInterval deviceReadyAt;
+static BOOL PrepareDigitizer(void) {
+    if(virtualDigitizer)return YES;
+    void *lib=dlopen("/System/Library/Frameworks/IOKit.framework/IOKit",RTLD_LAZY|RTLD_LOCAL);
+    if(!lib){touchError=@"IOKit unavailable.";return NO;}
+    UserDeviceCreate create=(UserDeviceCreate)dlsym(lib,"IOHIDUserDeviceCreate");
+    reportDigitizer=(UserDeviceReport)dlsym(lib,"IOHIDUserDeviceHandleReport");
+    if(!create||!reportDigitizer){touchError=@"Virtual digitizer API unavailable.";return NO;}
+    // HID Touch Screen, one logical finger. Report: flags, contact ID,
+    // little-endian absolute X/Y, number of active contacts.
+    static const uint8_t descriptor[]={
+        0x05,0x0D,0x09,0x04,0xA1,0x01,
+        0x09,0x22,0xA1,0x02,
+        0x09,0x42,0x09,0x32,0x09,0x47,0x15,0x00,0x25,0x01,
+        0x75,0x01,0x95,0x03,0x81,0x02,
+        0x75,0x05,0x95,0x01,0x81,0x03,
+        0x09,0x51,0x15,0x00,0x25,0x7F,0x75,0x08,0x95,0x01,0x81,0x02,
+        0x05,0x01,0x09,0x30,0x09,0x31,0x15,0x00,0x26,0xFF,0x7F,
+        0x75,0x10,0x95,0x02,0x81,0x02,0xC0,
+        0x05,0x0D,0x09,0x54,0x15,0x00,0x25,0x01,0x75,0x08,0x95,0x01,0x81,0x02,
+        0xC0
+    };
+    NSDictionary *properties=@{
+        @"ReportDescriptor":[NSData dataWithBytes:descriptor length:sizeof(descriptor)],
+        @"Product":@"Next Phone Link Virtual Touch",
+        @"Manufacturer":@"Next Jailbreak",
+        @"Transport":@"Virtual",
+        @"PrimaryUsagePage":@13,@"PrimaryUsage":@4
+    };
+    virtualDigitizer=create(kCFAllocatorDefault,(__bridge CFDictionaryRef)properties);
+    if(!virtualDigitizer){touchError=@"iOS rejected virtual digitizer registration. No input sent.";return NO;}
+    deviceReadyAt=NSProcessInfo.processInfo.systemUptime+0.5;
+    touchError=nil;
+    return YES;
+}
 static BOOL Touch(double x,double y,int phase) {
-    if(!LoadHID()) return NO;
-    // Parent and finger masks describe different transitions.
-    // Use normalized display coordinates; do not impersonate a hardware sender.
-    Boolean down=phase!=2;
-    const uint32_t range=1u,touch=2u,position=4u,identity=32u;
-    const uint32_t handMask=phase==1?position:(range|touch|identity|(phase==2?position:0));
-    const uint32_t fingerMask=phase==1?position:(range|touch);
-    const uint64_t ts=mach_absolute_time();
-    CFTypeRef hand=makeHand(kCFAllocatorDefault,ts,3,0,0,handMask,0,x,y,0,0,0,false,down,0);
-    CFTypeRef finger=makeFinger(kCFAllocatorDefault,ts,1,2,fingerMask,x,y,0,0,0,down,down,0);
-    if(!hand||!finger){if(hand)CFRelease(hand);if(finger)CFRelease(finger);return NO;}
-    setInt(hand,0xB0019,1);setInt(finger,0xB0019,1);
-    if(setFloat){setFloat(finger,0xB0014,down?5.0:0.0);setFloat(finger,0xB0015,down?5.0:0.0);}
-    appendEvent(hand,finger,0);
-    hidDispatch(hidClient,hand);CFRelease(finger);CFRelease(hand);
-    fingerDown=down;lastX=x;lastY=y;return YES;
+    if(!virtualDigitizer || !reportDigitizer){touchError=@"Virtual digitizer is not registered.";return NO;}
+    if(phase!=2 && NSProcessInfo.processInfo.systemUptime<deviceReadyAt){touchError=@"Digitizer starting; try again.";return NO;}
+    BOOL down=phase!=2;
+    uint16_t px=(uint16_t)llround(fmax(0.0,fmin(1.0,x))*32767.0);
+    uint16_t py=(uint16_t)llround(fmax(0.0,fmin(1.0,y))*32767.0);
+    uint8_t report[]={ (uint8_t)(down?7:4),1,(uint8_t)(px&255),(uint8_t)(px>>8),(uint8_t)(py&255),(uint8_t)(py>>8),(uint8_t)(down?1:0) };
+    int32_t result=reportDigitizer(virtualDigitizer,report,sizeof(report));
+    if(result!=0){touchError=[NSString stringWithFormat:@"Virtual digitizer rejected report (0x%08x).",(unsigned int)result];return NO;}
+    touchError=nil;fingerDown=down;lastX=x;lastY=y;
+    return YES;
+}
+static void ReleaseDigitizer(void){
+    if(virtualDigitizer){CFRelease(virtualDigitizer);virtualDigitizer=NULL;}
+    fingerDown=NO;
 }
 static void Key(uint32_t key,BOOL down) {
     if(!LoadHID())return;
@@ -133,6 +174,7 @@ static void RefreshPanel(void) {
 }
 static void StopSession(void) {
     if(fingerDown)Touch(lastX,lastY,2);
+    ReleaseDigitizer();
     ++generation;code=nil;until=0;connected=NO;launchState=0;gestureBusy=NO;typingBusy=NO;RefreshPanel();
 }
 static NSDictionary *Err(NSString *s){return @{@"ok":@NO,@"error":s?:@"Request rejected"};}
@@ -155,12 +197,12 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
     if(!authenticated){
         NSString *given=req[@"code"];
         if(![op isEqual:@"hello"]||!code||connected||![given isKindOfClass:NSString.class]||![given isEqualToString:code]){if(++failures>=3)StopSession();return Err(@"Incorrect code; after three attempts activate again on the phone.");}
-        connected=YES;code=nil;testHits=0;RefreshPanel();
+        connected=YES;code=nil;testHits=0;PrepareDigitizer();RefreshPanel();
         CGSize s=UIScreen.mainScreen.bounds.size;
         return @{@"ok":@YES,@"protocol":@3,@"width":@(MIN(s.width,s.height)),@"height":@(MAX(s.width,s.height))};
     }
     if(!connected)return Err(@"Session ended.");
-    if([op isEqual:@"ping"])return @{@"ok":@YES,@"launchState":@(launchState)};
+    if([op isEqual:@"ping"])return @{@"ok":@YES,@"launchState":@(launchState),@"testHits":@(testHits),@"digitizerReady":@(virtualDigitizer!=NULL)};
     if([op isEqual:@"size"])return NPLScreenSize();
     if([op isEqual:@"launch"]){
         NSString *bundle=req[@"bundle"];
@@ -191,7 +233,8 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
         for(NSString *k in @[@"x",@"y",@"x2",@"y2",@"ms"])if(!Num(req[k]))return Err(@"Invalid gesture.");
         double x=[req[@"x"] doubleValue],y=[req[@"y"] doubleValue],a=[req[@"x2"] doubleValue],b=[req[@"y2"] doubleValue];
         if(x<0||x>1||y<0||y>1||a<0||a>1||b<0||b>1)return Err(@"Coordinates out of range.");
-        if(!Touch(x,y,0))return Err(@"HID input API unavailable.");
+        if(!virtualDigitizer && !PrepareDigitizer())return Err(touchError?:@"Virtual digitizer registration failed.");
+        if(!Touch(x,y,0))return Err(touchError?:@"Digitizer rejected touch.");
         gestureBusy=YES;
         int ms=(int)MAX(60,MIN(1000,[req[@"ms"] doubleValue]));
         int steps=(fabs(x-a)+fabs(y-b)<.003)?1:8;
@@ -200,7 +243,7 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(ms*f*NSEC_PER_MSEC)),dispatch_get_main_queue(),^{
                 if(g!=generation)return;
                 if(!Active(g)){StopSession();return;}
-                Touch(x+(a-x)*f,y+(b-y)*f,i==steps?2:1);
+                if(!Touch(x+(a-x)*f,y+(b-y)*f,i==steps?2:1)){StopSession();return;}
                 if(i==steps)gestureBusy=NO;
             });
         }
