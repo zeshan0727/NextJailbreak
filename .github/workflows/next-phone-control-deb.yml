@@ -34,13 +34,13 @@ jobs:
           test -n "$deb"
           dpkg-deb -f "$deb"
           test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$deb" Version)" = 0.1.5
+          test "$(dpkg-deb -f "$deb" Version)" = 0.1.6
           mkdir -p dist
-          cp "$deb" dist/NextPhoneControl-0.1.5-RootHide.deb
+          cp "$deb" dist/NextPhoneControl-0.1.6-RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
           name: NextPhoneControl-RootHide
-          path: NextPhoneLink/RootHide/dist/NextPhoneControl-0.1.5-RootHide.deb
+          path: NextPhoneLink/RootHide/dist/NextPhoneControl-0.1.6-RootHide.deb
           if-no-files-found: error
   publish-roothide:
     needs: roothide
@@ -58,10 +58,10 @@ jobs:
           name: NextPhoneControl-RootHide
       - run: |
           set -euo pipefail
-          test -f NextPhoneControl-0.1.5-RootHide.deb
-          if ! gh release view next-phone-control-v0.1.5 >/dev/null 2>&1; then
-            gh release create next-phone-control-v0.1.5 NextPhoneControl-0.1.5-RootHide.deb --target "$RELEASE_TARGET" --title 'Next Phone Control 0.1.5 RootHide (Hardware Test)' --notes 'Experimental iOS 16 virtual touchscreen backend. USB-only, explicit on-device activation, saved PIN; explicit registration/report errors. No sender impersonation or added entitlements. No developer certificate required. Physical-device verification pending. Compatible with Windows 0.6.6 live mirror; separate explicit touch authorization.' --prerelease --latest=false
+          test -f NextPhoneControl-0.1.6-RootHide.deb
+          if ! gh release view next-phone-control-v0.1.6 >/dev/null 2>&1; then
+            gh release create next-phone-control-v0.1.6 NextPhoneControl-0.1.6-RootHide.deb --target "$RELEASE_TARGET" --title 'Next Phone Control 0.1.6 RootHide (Hardware Test)' --notes 'Experimental iOS 16 touch backend fallback with corrected contact state and scheduled client. USB-only, explicit on-device activation, saved PIN; original registration error retained. No sender impersonation or added entitlements. No developer certificate required. Physical-device verification pending. Compatible with Windows 0.6.6 live mirror; separate explicit touch authorization.' --prerelease --latest=false
           else
-            gh release upload next-phone-control-v0.1.5 NextPhoneControl-0.1.5-RootHide.deb --clobber
+            gh release upload next-phone-control-v0.1.6 NextPhoneControl-0.1.6-RootHide.deb --clobber
           fi
-          gh release view next-phone-control-v0.1.5 --json url,assets
+          gh release view next-phone-control-v0.1.6 --json url,assets

@@ -14,3 +14,6 @@ Windows 0.5.8 retains DEB 0.1.3. Screen capture no longer holds the input queue;
 
 
 0.1.5: experimental separately registered single-contact virtual HID touchscreen replaces anonymous digitizer event dispatch; report errors returned explicitly; registration and actual UIKit delivery require device verification. No additional entitlements or sender impersonation. USB session still requires local activation and expires on lock or after five minutes. Windows 0.6.6 supported. If registration is rejected, the agent fails closed.
+
+
+0.1.6: retain virtual digitizer when registration succeeds; on rejection, try a run-loop-scheduled existing event client with corrected hand/finger range, pressure and transition masks. No sender spoofing, added privileges, or lock bypass. Ping reports the selected backend and original registration error. A successful dispatch is not proof of actual touch delivery: click the visible TEST button from Windows without touching the phone, and confirm the counter changes. Physical-device testing pending. Existing USB session, PIN, lock expiry and mirror builds unchanged.
