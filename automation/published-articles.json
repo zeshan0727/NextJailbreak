@@ -134,26 +134,28 @@
         "assets/articles/source-media/regram-official-profile-analyzer-dashboard.webp",
         "assets/articles/source-media/rocket-4-24-0-official-reels-menu.webp"
       ],
-      "article_sha256": "df333433053c4bb1a64835c188e0eebcbac0dd9a5e6868779370c8f3289fbf93",
-      "candidate_fingerprint": "comparison.regram-7.2-rocket-4.27.2-instagram-457-2026-12-02",
+      "action": "update",
+      "article_sha256": "97c5058db47ea1b0b41ffe83744f6342d5611522639d34b8c3d8eed6d5dcc12d",
+      "candidate_fingerprint": "comparison.regram-7.3-rocket-4.27.4-instagram-457-2026-12-03",
       "category": {
         "id": "tweak-comparison",
         "label": "Tweak Roundup & Comparison"
       },
-      "compat": "Regram 7.2 official downloads pair with Instagram 457.0 and use separate jailbreak, TrollStore and sideload paths; its package stanza declares firmware 14.0+ while the depiction says iOS 15.1+, and native RootHide support is not explicitly promised. Rocket 4.27.2 requires iOS 15+ and App Store Instagram; its official repository serves rootful, rootless and RootHide builds. Package compatibility does not establish jailbreak availability for every device or firmware.",
-      "description": "Compare Regram 7.2 and Rocket 4.27.2 by Instagram compatibility, privacy, filters, download quality, jailbreak environments, TrollStore and sideloading.",
+      "compat": "Regram 7.3 official downloads pair with Instagram 457.0 and use separate jailbreak, TrollStore and sideload paths; its package stanza declares firmware 14.0+ while the depiction says iOS 15.1+, and native RootHide support is not explicitly promised. Rocket 4.27.4 requires iOS 15+ and App Store Instagram; its official repository serves rootful, rootless and RootHide builds. Package compatibility does not establish jailbreak availability for every device or firmware.",
+      "description": "Compare Regram 7.3 and Rocket 4.27.4 by themes, privacy, media tools, Instagram compatibility, RootHide, TrollStore and sideloading.",
       "developer": "Fouad Raheb; Rocket",
       "entry_type": "comparison",
       "href": "regram-vs-rocket-instagram-tweak-comparison/",
       "image": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
       "media_credit": "Fouad Raheb and Rocket — official developer interface images and Rocket banner",
       "media_source_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
-      "modified_at": "2026-12-02T09:08:13Z",
-      "name": "Regram 7.2 vs Rocket 4.27.2",
+      "modified_at": "2026-12-03T12:00:00+03:00",
+      "name": "Regram 7.3 vs Rocket 4.27.4",
       "package": "com.fouadraheb.regram; me.alfhaily.rocket",
       "published_at": "2026-10-18T08:58:53Z",
       "quality_target": 9,
-      "release": "Regram 7.2 released November 26, 2026; Rocket 4.27.2 verified current December 2, 2026 (official public changelog exposes no release timestamp)",
+      "release": "Regram 7.3 released December 2, 2026; Rocket 4.27.4 verified current December 3, 2026 (official public changelog exposes no release timestamp)",
+      "run_id": "scheduled-2026-12-03T09:00:00Z",
       "selection_pool": "scheduled-tweak-roundup-comparison",
       "slug": "regram-vs-rocket-instagram-tweak-comparison",
       "source_name": "Official Regram and Rocket package, changelog, installation and project pages",
@@ -162,8 +164,8 @@
       "source_url": "https://apt.getrocketapp.io/",
       "source_visual_origin": "official-developer-banner-and-interface-screenshots",
       "source_visual_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
-      "title": "Regram 7.2 vs Rocket 4.27.2: Which Instagram Tweak Fits?",
-      "version": "Regram 7.2; Rocket 4.27.2"
+      "title": "Regram 7.3 vs Rocket 4.27.4: Which Instagram Tweak Fits?",
+      "version": "Regram 7.3; Rocket 4.27.4"
     },
     {
       "category": {
@@ -12826,8 +12828,19 @@
       "published_at": "2026-12-03T05:48:00+00:00",
       "run_id": "47045047099",
       "version": "7.3"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "comparison.regram-7.3-rocket-4.27.4-instagram-457-2026-12-03",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "regram-vs-rocket-instagram-tweak-comparison/",
+      "package": "com.fouadraheb.regram; me.alfhaily.rocket",
+      "previous_version": "Regram 7.2; Rocket 4.27.2",
+      "published_at": "2026-12-03T12:00:00+03:00",
+      "run_id": "scheduled-2026-12-03T09:00:00Z",
+      "version": "Regram 7.3; Rocket 4.27.4"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-03T05:48:00+00:00"
+  "updated_at": "2026-12-03T12:00:00+03:00"
 }
