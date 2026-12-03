@@ -10,3 +10,5 @@ Windows 0.6.0 + iOS 0.6.1: USB starts by default, Wi-Fi is opt-in in Settings. V
 
 
 Windows 0.6.1: larger phone-shaped mirror canvas, separate maximized preview, actual-pixel zoom, full-resolution clipboard capture, background screenshot decoding and latest-frame rendering. The measured capture FPS/latency is shown; Instruments screenshot service is not a video encoder and real hardware speed remains to be tested. Existing iOS 0.6.1 is unchanged.
+
+Windows 0.6.2 replaces the embedded screen mirror with one standalone transparent phone-shaped window. Open from the dashboard; minimize and close controls, drag to move, scroll or +/- to resize, Ctrl+C or copy button for native screenshot. Closing stops capture; minimizing does not. Existing iOS 0.6.1 compatible.

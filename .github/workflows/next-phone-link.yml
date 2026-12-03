@@ -74,11 +74,11 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.6.1.zip .)
-          if ! gh release view next-phone-link-windows-v0.6.1 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.6.1 NextPhoneLink-Windows-0.6.1.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.6.1 (Test)' --notes 'Larger aspect-correct phone preview, maximized mirror window, actual-pixel zoom, native-resolution clipboard, background capture and latest-frame-only render with real FPS and latency metrics. No remote input. Existing iOS 0.6.1 compatible. Physical capture performance requires testing.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.6.2.zip .)
+          if ! gh release view next-phone-link-windows-v0.6.2 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.6.2 NextPhoneLink-Windows-0.6.2.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.6.2 (Test)' --notes 'Standalone phone-shaped USB mirror window with minimize and close, resize by wheel, clipboard, and latest-frame rendering. No embedded mirror or remote input. Existing iOS 0.6.1 compatible. Physical device testing pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.6.1 NextPhoneLink-Windows-0.6.1.zip --clobber
+            gh release upload next-phone-link-windows-v0.6.2 NextPhoneLink-Windows-0.6.2.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.6.1 --json url,assets
+          gh release view next-phone-link-windows-v0.6.2 --json url,assets
 
