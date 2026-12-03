@@ -5,10 +5,12 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using System.IO;
+using System.Diagnostics;
 
 namespace NextPhoneLink;
 
-// Separate, transparent, phone-sized window. No remote input, no artificial
+// Separate, transparent, phone-sized window. Optional locally authorized input; no artificial
 // notch overlay, no large desktop canvas. Capture stays in memory.
 internal sealed class PhonePreviewWindow : Window
 {
@@ -23,6 +25,16 @@ internal sealed class PhonePreviewWindow : Window
     private readonly Grid surface=new(){Width=340,Height=738};
     private double ratio=2556d/1179d;
     private string status="Connecting USB…";
+    private readonly MenuItem controlItem;
+    private readonly MenuItem controlStatus;
+    private PhoneControl? control;
+    private readonly CancellationTokenSource controlLifetime=new();
+    private readonly SemaphoreSlim inputGate=new(1,1);
+    private readonly System.Windows.Threading.DispatcherTimer heartbeat=new(){Interval=TimeSpan.FromSeconds(4)};
+    private bool enabling,stopping;
+    private Point? touchStart;
+    private long touchBegan,frameAt;
+    private bool TouchReady=>control?.Paired==true&&!stopping&&image.ImageSource is BitmapSource b&&b.PixelHeight>b.PixelWidth&&Math.Abs((double)b.PixelWidth/b.PixelHeight-control.Width/control.Height)<0.06&&Stopwatch.GetElapsedTime(frameAt).TotalSeconds<2;
 
     public PhonePreviewWindow(Action copy)
     {
@@ -57,18 +69,92 @@ internal sealed class PhonePreviewWindow : Window
         statusItem=new MenuItem{Header=status,IsEnabled=false};menu.Items.Add(statusItem);menu.Items.Add(new Separator());
         copyItem=new MenuItem{Header="Copy screenshot    Ctrl+C",IsEnabled=false};copyItem.Click+=(_,_)=>copy();menu.Items.Add(copyItem);
         MenuItem Add(string label,Action action){var item=new MenuItem{Header=label};item.Click+=(_,_)=>action();menu.Items.Add(item);return item;}
+        controlItem=Add("Enable touch control",()=>_ = ToggleControl());
+        controlStatus=new MenuItem{Header="Touch off",IsEnabled=false};menu.Items.Add(controlStatus);
+        menu.Items.Add(new Separator());
         Add("Increase size    +",()=>ScaleWindow(1.15));Add("Decrease size    −",()=>ScaleWindow(1/1.15));Add("Fit to screen",()=>ResizeTo(Math.Min(790,SystemParameters.WorkArea.Height*0.93)));
         var pin=Add("Always on top",()=>{});pin.IsCheckable=true;pin.Checked+=(_,_)=>Topmost=true;pin.Unchecked+=(_,_)=>Topmost=false;
         Add("Minimize",()=>WindowState=WindowState.Minimized);Add("Close",()=>Close());
         surface.ContextMenu=menu;
-        surface.MouseLeftButtonDown+=(_,e)=>{if(e.ButtonState==MouseButtonState.Pressed&&e.OriginalSource is not Button){try{DragMove();}catch(InvalidOperationException){}}};
-        surface.MouseWheel+=(_,e)=>{ScaleWindow(e.Delta>0?1.10:1/1.10);e.Handled=true;};
+        surface.MouseLeftButtonDown+=(_,e)=>{if(e.ButtonState==MouseButtonState.Pressed&&e.OriginalSource is not Button&&!(e.OriginalSource==display&&control!=null)){try{DragMove();}catch(InvalidOperationException){}}};
+        surface.MouseWheel+=(_,e)=>{if(control!=null&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))return;ScaleWindow(e.Delta>0?1.10:1/1.10);e.Handled=true;};
+        display.MouseLeftButtonDown+=(_,e)=>{
+            if(control==null)return;e.Handled=true;
+            if(!TouchReady){controlStatus.Header="Touch paused · waiting for fresh portrait frame";return;}
+            if(inputGate.CurrentCount==0)return;
+            touchStart=Position(e.GetPosition(display));touchBegan=Stopwatch.GetTimestamp();display.CaptureMouse();
+        };
+        display.MouseLeftButtonUp+=async(_,e)=>{
+            if(control==null)return;e.Handled=true;
+            var start=touchStart;touchStart=null;display.ReleaseMouseCapture();
+            if(start is not Point a||!TouchReady)return;
+            var b=Position(e.GetPosition(display));if(b is not Point end)return;
+            var ms=(int)Stopwatch.GetElapsedTime(touchBegan).TotalMilliseconds;
+            await SendTouch(a,end,Math.Clamp(ms,60,1000));
+        };
+        display.LostMouseCapture+=(_,_)=>touchStart=null;
+        display.MouseWheel+=async(_,e)=>{
+            if(control==null||Keyboard.Modifiers.HasFlag(ModifierKeys.Control))return;e.Handled=true;
+            if(!TouchReady||Position(e.GetPosition(display)) is not Point a)return;
+            await SendTouch(a,new Point(a.X,Math.Clamp(a.Y+(e.Delta>0?0.28:-0.28),0.02,0.98)),220);
+        };
+        heartbeat.Tick+=async(_,_)=>{
+            if(control==null||stopping||!await inputGate.WaitAsync(0))return;
+            try{await control.Ping(controlLifetime.Token);}
+            catch(Exception ex){controlStatus.Header=ex.Message;_ = StopControl();}
+            finally{inputGate.Release();}
+        };
+        Closed+=(_,_)=>{controlLifetime.Cancel();_ = StopControl();};
+        StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized){touchStart=null;display.ReleaseMouseCapture();}};
         PreviewKeyDown+=(_,e)=>{
             if(e.Key==Key.Escape){Close();e.Handled=true;}
             else if(e.Key==Key.C&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){if(copyItem.IsEnabled)copy();e.Handled=true;}
             else if(e.Key==Key.Add||e.Key==Key.OemPlus){ScaleWindow(1.15);e.Handled=true;}
             else if(e.Key==Key.Subtract||e.Key==Key.OemMinus){ScaleWindow(1/1.15);e.Handled=true;}
         };
+    }
+    private Point? Position(Point p){
+        if(display.ActualWidth<=0||display.ActualHeight<=0)return null;
+        double x=p.X/display.ActualWidth,y=p.Y/display.ActualHeight;
+        if(x<0||x>1||y<0||y>1)return null;return new Point(x,y);
+    }
+    private async Task ToggleControl(){
+        if(enabling||stopping)return;
+        if(control!=null){await StopControl();return;}
+        if(image.ImageSource==null){controlStatus.Header="Start live mirroring first.";return;}
+        enabling=true;controlItem.IsEnabled=false;
+        PhoneControl? candidate=null;
+        try{
+            var ids=await UsbLink.AttachedDeviceIds(controlLifetime.Token);
+            if(ids.Length!=1)throw new IOException("Connect exactly one trusted iPhone.");
+            var dialog=new Window{Title="Enable iPhone touch",Owner=this,Width=390,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
+            var stack=new StackPanel{Margin=new Thickness(18)};
+            stack.Children.Add(new TextBlock{Text="Unlock your iPhone and tap Phone Control in the installed RootHide tweak. Enter its displayed 5-digit control PIN. This authorizes a separate 5-minute touch session.",TextWrapping=TextWrapping.Wrap});
+            var pin=new PasswordBox{MaxLength=5,Margin=new Thickness(0,12,0,12)};stack.Children.Add(pin);
+            var ok=new Button{Content="Enable touch",IsDefault=true,IsEnabled=false};pin.PasswordChanged+=(_,_)=>ok.IsEnabled=pin.Password.Length==5&&pin.Password.All(char.IsAsciiDigit);
+            ok.Click+=(_,_)=>dialog.DialogResult=true;stack.Children.Add(ok);dialog.Content=stack;
+            if(dialog.ShowDialog()!=true)return;
+            candidate=new PhoneControl(ids[0],pin.Password);pin.Clear();
+            await candidate.Start("uk.zeshanbarvi.nextphonelink",controlLifetime.Token);
+            controlLifetime.Token.ThrowIfCancellationRequested();
+            control=candidate;candidate=null;controlItem.Header="Disable touch control";controlStatus.Header="Touch enabled · verify TEST button";display.Cursor=Cursors.Hand;heartbeat.Start();
+        }catch(Exception ex){controlStatus.Header="Touch: "+ex.Message;}
+        finally{candidate?.Dispose();enabling=false;controlItem.IsEnabled=!controlLifetime.IsCancellationRequested;}
+    }
+    private async Task SendTouch(Point a,Point b,int ms){
+        if(!TouchReady||!await inputGate.WaitAsync(0))return;
+        try{
+            var agent=control;if(agent==null||!TouchReady)return;
+            await agent.Gesture(a.X,a.Y,b.X,b.Y,ms,controlLifetime.Token);
+            controlStatus.Header="Touch command acknowledged · verify on phone";
+        }catch(Exception ex){controlStatus.Header=ex.Message;_ = StopControl();}
+        finally{inputGate.Release();}
+    }
+    private async Task StopControl(){
+        if(stopping)return;stopping=true;heartbeat.Stop();touchStart=null;display.ReleaseMouseCapture();
+        await inputGate.WaitAsync();
+        try{var agent=control;control=null;if(agent!=null)await agent.End();}
+        finally{inputGate.Release();stopping=false;controlItem.Header="Enable touch control";display.Cursor=Cursors.Arrow;}
     }
     private void ScaleWindow(double factor)=>ResizeTo(Height*factor);
     private void ResizeTo(double height)
@@ -81,6 +167,7 @@ internal sealed class PhonePreviewWindow : Window
     public void ShowFrame(BitmapSource? bitmap)
     {
         if(bitmap!=null){
+            frameAt=Stopwatch.GetTimestamp();
             double next=(double)bitmap.PixelHeight/bitmap.PixelWidth;
             if(Math.Abs(next-ratio)>0.01){ratio=next;surface.Height=322*ratio+18;ResizeTo(Height);}
             image.ImageSource=bitmap;if(!ReferenceEquals(display.Fill,image))display.Fill=image;if(placeholder.Visibility!=Visibility.Collapsed)placeholder.Visibility=Visibility.Collapsed;if(!copyItem.IsEnabled)copyItem.IsEnabled=true;
@@ -89,5 +176,5 @@ internal sealed class PhonePreviewWindow : Window
         }
     }
     public void SetStatus(string message){status=message;statusItem.Header=message;if(placeholder.Visibility==Visibility.Visible)placeholder.Text=message;}
-    public void SetStopped(){placeholder.Text=status+"\nClose this window to restart.";copyItem.IsEnabled=false;}
+    public void SetStopped(){_ = StopControl();placeholder.Text=status+"\nClose this window to restart.";copyItem.IsEnabled=false;}
 }

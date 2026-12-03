@@ -10,7 +10,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/Payload"
 cp -R build/Build/Products/Release-iphoneos/NextPhoneLink.app "$stage/Payload/"
-output="$(cd ../dist/ios && pwd)/NextPhoneLink-0.6.6-unsigned.ipa"
+output="$(cd ../dist/ios && pwd)/NextPhoneLink-0.6.7-unsigned.ipa"
 app="$stage/Payload/NextPhoneLink.app"
 extension="$app/PlugIns/NextPhoneBroadcast.appex/NextPhoneBroadcast"
 test -f "$extension"

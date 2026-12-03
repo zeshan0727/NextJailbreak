@@ -121,6 +121,22 @@ public partial class MainWindow : Window
         else{await server.StopUsb();usbEnabled=false;if(usbDisabledFlag!=null)File.WriteAllText(usbDisabledFlag,"disabled");}
         UpdateStatus();
     }
+    private bool cablePairing;
+    private async void PairCable(object sender,RoutedEventArgs e){
+        if(server==null||cablePairing)return;
+        cablePairing=true;
+        try{
+            var ids=await UsbLink.AttachedDeviceIds(automationStop.Token);
+            if(ids.Length!=1)throw new IOException("Connect exactly one trusted iPhone by USB.");
+            if(!usbEnabled)await SetUSB(true);
+            Footer.Text="Open Settings → Pair via USB on the iPhone.";
+            await UsbPairing.Pair(ids[0],server.PairingCode(selectedAddress??"127.0.0.1"),code=>
+                MessageBox.Show(this,"Confirm the same code on the unlocked iPhone:\n\n"+code+"\n\nApprove on iPhone, then select Yes here.","Verify USB pairing",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes,automationStop.Token);
+            Footer.Text="USB pairing saved on iPhone. No QR needed.";
+        }catch(OperationCanceledException){Footer.Text="USB pairing cancelled or expired.";}
+        catch(Exception ex){Footer.Text="USB pairing: "+ex.Message;}
+        finally{cablePairing=false;}
+    }
     private void ShowPairQr(object sender,RoutedEventArgs e){
         if(server==null)return;
         var code=server.PairingCode(selectedAddress??"127.0.0.1");

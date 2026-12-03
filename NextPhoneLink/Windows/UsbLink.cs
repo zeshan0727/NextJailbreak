@@ -45,7 +45,7 @@ public sealed class UsbLink {
     }
     // Direct USB-only tunnel to the selected test device. No PC listening socket.
     public static async Task<Stream> OpenDeviceStream(string udid,int port,CancellationToken ct){
-        if(port!=8100 && port!=9100 && port!=47834)throw new ArgumentOutOfRangeException(nameof(port));
+        if(port!=8100 && port!=9100 && port!=47834 && port!=47835)throw new ArgumentOutOfRangeException(nameof(port));
         int id=0;
         using(var list=await Connect(ct)){
             var reply=await Command(list.GetStream(),"ListDevices",ct);
@@ -58,7 +58,7 @@ public sealed class UsbLink {
         var cable=await Connect(ct);
         try{
             var stream=cable.GetStream();var result=await Command(stream,"Connect",ct,id,port);
-            if(Value(result,"Number")?.Value!="0")throw new IOException(port==47834?"Broadcast USB port 47834 unavailable (usbmux code "+(Value(result,"Number")?.Value??"unknown")+"). Start broadcast on iPhone.":"iPhone control agent unavailable.");
+            if(Value(result,"Number")?.Value!="0")throw new IOException(port==47834?"Broadcast USB port 47834 unavailable (usbmux code "+(Value(result,"Number")?.Value??"unknown")+"). Start broadcast on iPhone.":port==47835?"Open Pair via USB in the iPhone app first.":"iPhone control agent unavailable.");
             return stream;
         }catch{cable.Dispose();throw;}
     }

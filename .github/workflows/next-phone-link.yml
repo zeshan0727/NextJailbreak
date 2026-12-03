@@ -74,13 +74,13 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.6.5.zip .)
-          if ! gh release view next-phone-link-windows-v0.6.5 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.6.5 NextPhoneLink-Windows-0.6.5.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.6.5 (Test)' --notes '60 FPS target: display-refresh rendering, independent USB receive and JPEG decode, bounded latest-frame queue, adaptive iOS JPEG stream in companion v0.6.6. Actual FPS requires hardware verification. Screenshot fallback retained.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.6.6.zip .)
+          if ! gh release view next-phone-link-windows-v0.6.6 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.6.6 NextPhoneLink-Windows-0.6.6.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.6.6 (Test)' --notes '60 FPS engine retained; explicit cable pairing with encrypted credentials and code comparison; opt-in touch commands through existing RootHide control 0.1.4, separate from video. Touch delivery requires hardware testing.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.6.5 NextPhoneLink-Windows-0.6.5.zip --clobber
+            gh release upload next-phone-link-windows-v0.6.6 NextPhoneLink-Windows-0.6.6.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.6.5 --json url,assets
+          gh release view next-phone-link-windows-v0.6.6 --json url,assets
 
 
   ios:
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: NextPhoneLink-iOS-unsigned
-          path: NextPhoneLink/dist/ios/NextPhoneLink-0.6.6-unsigned.ipa
+          path: NextPhoneLink/dist/ios/NextPhoneLink-0.6.7-unsigned.ipa
           if-no-files-found: error
   publish-ios:
     needs: ios
@@ -117,10 +117,10 @@ jobs:
       - name: Publish experimental broadcast build
         run: |
           set -euo pipefail
-          unzip -tq ios/NextPhoneLink-0.6.6-unsigned.ipa
-          if ! gh release view next-phone-link-ios-v0.6.6 >/dev/null 2>&1; then
-            gh release create next-phone-link-ios-v0.6.6 ios/NextPhoneLink-0.6.6-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.6.6 (Broadcast Test)' --notes 'Adaptive 60 FPS target for ReplayKit USB stream, 480–900 px short-edge quality, newest-frame-only backpressure. Pairing, authentication and consent unchanged. Windows v0.6.5 recommended. Actual FPS requires hardware testing.' --prerelease --latest=false
+          unzip -tq ios/NextPhoneLink-0.6.7-unsigned.ipa
+          if ! gh release view next-phone-link-ios-v0.6.7 >/dev/null 2>&1; then
+            gh release create next-phone-link-ios-v0.6.7 ios/NextPhoneLink-0.6.7-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.6.7 (Broadcast Test)' --notes 'Trusted USB cable pairing with ephemeral P-256 key exchange, visual code confirmation and encrypted credential delivery. No QR required. Existing 60 FPS stream unchanged. Windows v0.6.6 required for cable pairing.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-ios-v0.6.6 ios/NextPhoneLink-0.6.6-unsigned.ipa --clobber
+            gh release upload next-phone-link-ios-v0.6.7 ios/NextPhoneLink-0.6.7-unsigned.ipa --clobber
           fi
-          gh release view next-phone-link-ios-v0.6.6 --json url,assets
+          gh release view next-phone-link-ios-v0.6.7 --json url,assets

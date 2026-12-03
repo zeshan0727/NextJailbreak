@@ -45,13 +45,14 @@ private struct LinkBadge: View {
     }
 }
 private enum LinkModal: Identifiable {
-    case files, scan, qr, pair, preview(FileChoice)
+    case files, scan, qr, pair, usbPair, preview(FileChoice)
     var id: String {
         switch self {
         case .files: return "files"
         case .scan: return "scan"
         case .qr: return "qr"
         case .pair: return "pair"
+        case .usbPair: return "usbPair"
         case .preview(let item): return "preview-" + item.id
         }
     }
@@ -123,6 +124,8 @@ struct LinkHome: View {
                 })
             case .pair:
                 manualPair
+            case .usbPair:
+                UsbPairingView(store: store)
             case .preview(let file):
                 NavigationStack {
                     VStack(spacing: 12) {
@@ -149,7 +152,7 @@ struct LinkHome: View {
         .alert("Disconnect this PC?", isPresented: $showDisconnect) {
             Button("Disconnect", role: .destructive) { store.disconnect() }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("Your local documents remain on this iPhone. You can pair again using the Windows QR code.") }
+        } message: { Text("Your local documents remain on this iPhone. You can pair again using USB or QR.") }
     }
     private var renameConfirmation: some View {
         AnyView(disconnectConfirmation)
@@ -246,7 +249,7 @@ struct LinkHome: View {
                 Image(systemName: "desktopcomputer").font(.system(size: 38, weight: .light)).foregroundStyle(Color(red: 0.70, green: 0.79, blue: 0.98))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(store.pairing == nil ? "Connect Windows" : "My Windows PC").font(.title3.bold())
-                    Text(store.pairing == nil ? "Scan the pairing QR code" : store.status).font(.subheadline).foregroundStyle(.white.opacity(0.72))
+                    Text(store.pairing == nil ? "Pair using USB or QR" : store.status).font(.subheadline).foregroundStyle(.white.opacity(0.72))
                     if let host = store.pairing?.host { Text(host).font(.caption).foregroundStyle(.white.opacity(0.60)) }
                 }
                 Spacer(minLength: 0)
@@ -260,8 +263,8 @@ struct LinkHome: View {
                     .foregroundStyle(.white.opacity(0.82))
             }.font(.caption.weight(.medium))
             if store.pairing == nil {
-                Button { modal = .qr } label: {
-                    Label("Pair Windows PC", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity)
+                Button { modal = store.mode == "USB" ? .usbPair : .qr } label: {
+                    Label(store.mode == "USB" ? "Pair via USB" : "Pair Windows PC", systemImage: store.mode == "USB" ? "cable.connector" : "qrcode.viewfinder").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).tint(linkBlue)
             }
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
@@ -440,6 +443,7 @@ struct LinkHome: View {
             sectionTitle("DEVICE & STORAGE")
             LinkCard {
                 VStack(alignment: .leading, spacing: 14) {
+                    Button { modal = .usbPair } label: { Label("Pair via USB", systemImage: "cable.connector") }
                     Button { modal = .qr } label: { Label("Scan pairing QR", systemImage: "qrcode.viewfinder") }
                     Divider()
                     Button { modal = .pair } label: { Label("Manual pairing", systemImage: "keyboard") }
