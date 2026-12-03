@@ -7,3 +7,6 @@ Home, Files and Settings tabs; existing USB/Wi-Fi/Bluetooth transport and Keycha
 
 
 Windows 0.6.0 + iOS 0.6.1: USB starts by default, Wi-Fi is opt-in in Settings. View-only USB mirror with manual clipboard copy (no remote input). The trusted Apple USB service and developer disk image are required. Notification filters, selected-device reconnect, and linked-file deletion sync. Deletion is explicit or opt-in for a live folder; the original internal recovery payload is retained. Updated iOS required to apply Windows deletion records. No automatic iPhone-to-Windows deletion. Native PDF preview is not included; open with default app. Hardware validation pending.
+
+
+Windows 0.6.1: larger phone-shaped mirror canvas, separate maximized preview, actual-pixel zoom, full-resolution clipboard capture, background screenshot decoding and latest-frame rendering. The measured capture FPS/latency is shown; Instruments screenshot service is not a video encoder and real hardware speed remains to be tested. Existing iOS 0.6.1 is unchanged.

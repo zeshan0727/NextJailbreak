@@ -10,48 +10,6 @@ on:
 permissions:
   contents: read
 jobs:
-  ios:
-    runs-on: macos-15
-    defaults:
-      run:
-        working-directory: NextPhoneLink
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Build unsigned iOS application
-        run: bash iOS/build-unsigned.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NextPhoneLink-iOS-unsigned
-          path: NextPhoneLink/dist/ios/NextPhoneLink-0.6.1-unsigned.ipa
-          if-no-files-found: error
-  publish-ios:
-    needs: ios
-    if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      RELEASE_TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: NextPhoneLink-iOS-unsigned
-          path: ios
-      - name: Publish iOS redesign
-        run: |
-          set -euo pipefail
-          test -f ios/NextPhoneLink-0.6.1-unsigned.ipa
-          unzip -tq ios/NextPhoneLink-0.6.1-unsigned.ipa
-          if ! gh release view next-phone-link-ios-v0.6.1 >/dev/null 2>&1; then
-            gh release create next-phone-link-ios-v0.6.1 ios/NextPhoneLink-0.6.1-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.6.1' --notes 'Approved three-tab iOS redesign, photo picker, search, local file actions, existing pairing and notes preserved. Unsigned IPA for TrollStore. Windows Bluetooth ANCS notifications do not require the optional remote control tweak. Physical device testing pending.' --prerelease --latest=false
-          else
-            gh release upload next-phone-link-ios-v0.6.1 ios/NextPhoneLink-0.6.1-unsigned.ipa --clobber
-          fi
-          gh release view next-phone-link-ios-v0.6.1 --json url,assets
   windows:
     runs-on: windows-latest
     defaults:
@@ -116,11 +74,11 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.6.0.zip .)
-          if ! gh release view next-phone-link-windows-v0.6.0 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.6.0 NextPhoneLink-Windows-0.6.0.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.6.0 (Test)' --notes 'USB starts by default; compact dashboard, notification filtering, file actions, durable deletion sync, view-only USB preview and clipboard capture. No control tweak required. Companion iOS 0.6.1 required for deletion sync. Hardware testing pending.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.6.1.zip .)
+          if ! gh release view next-phone-link-windows-v0.6.1 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.6.1 NextPhoneLink-Windows-0.6.1.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.6.1 (Test)' --notes 'Larger aspect-correct phone preview, maximized mirror window, actual-pixel zoom, native-resolution clipboard, background capture and latest-frame-only render with real FPS and latency metrics. No remote input. Existing iOS 0.6.1 compatible. Physical capture performance requires testing.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.6.0 NextPhoneLink-Windows-0.6.0.zip --clobber
+            gh release upload next-phone-link-windows-v0.6.1 NextPhoneLink-Windows-0.6.1.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.6.0 --json url,assets
+          gh release view next-phone-link-windows-v0.6.1 --json url,assets
 

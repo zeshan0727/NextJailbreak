@@ -39,6 +39,16 @@ public partial class MainWindow : Window
     private bool filteringNotices,deleteSyncEnabled;
     private CancellationTokenSource? mirrorCancel;
     private Task? mirrorTask;
+    private MirrorViewport? mirrorViewport, enlargedViewport;
+    private Window? enlargedMirror;
+    private TextBlock? enlargedStatus;
+    private Button? enlargedCopy, enlargedStop;
+    private readonly DispatcherTimer mirrorRenderTimer=new(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(50)};
+    private sealed record MirrorFrame(System.Windows.Media.Imaging.BitmapSource Bitmap,double CaptureMs,double DecodeMs,double Fps,long Timestamp);
+    private MirrorFrame? pendingFrame,shownFrame;
+    private long lastMirrorStatus;
+    private string? clipboardNotice;
+    private DateTime clipboardNoticeUntil;
     private record NoticeApp(string Id,string Name);
     private record NoticeView(PhoneNotice Notice,System.Windows.Media.ImageSource? Icon){public string App=>Notice.App;public string Title=>Notice.Title;public string Message=>Notice.Message;public DateTime Received=>Notice.Received;public string Initial=>string.IsNullOrEmpty(App)?"?":App[..1].ToUpperInvariant();}
     private DateTime nextFolderScan=DateTime.MinValue,nextAiCheck=DateTime.MinValue;
@@ -55,7 +65,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string? editing;
     private bool refreshing, ready, closing;
-    public MainWindow() { InitializeComponent(); }
+    public MainWindow() { InitializeComponent(); mirrorViewport=new MirrorViewport();MirrorHost.Content=mirrorViewport;mirrorRenderTimer.Tick+=(_,_)=>RenderMirrorFrame(); }
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         try {
@@ -484,35 +494,111 @@ public partial class MainWindow : Window
         }catch(Exception ex){Footer.Text="Automatic save failed: "+ex.Message;nextAutoSave=DateTime.UtcNow.AddSeconds(10);}
         finally{autoSaveRunning=false;}
     }
+    private void WorkspaceChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(!ReferenceEquals(e.Source,Workspace)||ConnectionPanel==null||SharedPanel==null||MirrorTab==null)return;
+        bool active=ReferenceEquals(Workspace.SelectedItem,MirrorTab);
+        ConnectionPanel.Visibility=active?Visibility.Collapsed:Visibility.Visible;
+        SharedPanel.Visibility=active?Visibility.Collapsed:Visibility.Visible;
+    }
+    private void ToggleMirrorZoom(object sender,RoutedEventArgs e)
+    {
+        mirrorViewport?.ToggleZoom();MirrorZoom.Content=mirrorViewport?.ActualPixels==true?"Fit screen":"Actual pixels";
+    }
+    private void OpenMirrorWindow(object sender,RoutedEventArgs e)
+    {
+        if(enlargedMirror!=null){enlargedMirror.Activate();return;}
+        var window=new Window{Title="Next Phone Link · iPhone screen",Owner=this,Width=680,Height=880,WindowState=WindowState.Maximized,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(25,35,55))};
+        var layout=new DockPanel{Margin=new Thickness(10)};
+        var toolbar=new DockPanel{LastChildFill=true,Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(toolbar,Dock.Top);layout.Children.Add(toolbar);
+        var actions=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};DockPanel.SetDock(actions,Dock.Right);toolbar.Children.Add(actions);
+        Button Add(string label,RoutedEventHandler click){var button=new Button{Content=label,Padding=new Thickness(12,7,12,7),Margin=new Thickness(0,0,6,0)};button.Click+=click;actions.Children.Add(button);return button;}
+        enlargedCopy=Add("Copy screenshot",CopyMirror);enlargedCopy.IsEnabled=shownFrame!=null;
+        enlargedStop=Add("Stop preview",StopMirror);enlargedStop.IsEnabled=mirrorCancel!=null;
+        enlargedViewport=new MirrorViewport();
+        var zoom=Add("Actual pixels",(_,_)=>{enlargedViewport?.ToggleZoom();});zoom.Click+=(_,_)=>zoom.Content=enlargedViewport?.ActualPixels==true?"Fit screen":"Actual pixels";
+        Add("Close",(_,_)=>window.Close());
+        enlargedStatus=new TextBlock{Text=MirrorStatus.Text,Foreground=System.Windows.Media.Brushes.White,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};toolbar.Children.Add(enlargedStatus);
+        layout.Children.Add(enlargedViewport);enlargedViewport.ShowFrame(shownFrame?.Bitmap);
+        window.Content=layout;window.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape)window.Close();};
+        window.Closed+=(_,_)=>{enlargedMirror=null;enlargedViewport=null;enlargedStatus=null;enlargedCopy=null;enlargedStop=null;};
+        enlargedMirror=window;window.Show();
+    }
+    private void SetMirrorStatus(string message){MirrorStatus.Text=message;if(enlargedStatus!=null)enlargedStatus.Text=message;}
+    private void RenderMirrorFrame()
+    {
+        var frame=Interlocked.Exchange(ref pendingFrame,null);
+        if(frame!=null&&mirrorCancel?.IsCancellationRequested==false){
+            shownFrame=frame;mirrorViewport?.ShowFrame(frame.Bitmap);enlargedViewport?.ShowFrame(frame.Bitmap);
+            MirrorCopy.IsEnabled=true;if(enlargedCopy!=null)enlargedCopy.IsEnabled=true;
+        }
+        long now=System.Diagnostics.Stopwatch.GetTimestamp();
+        if(shownFrame!=null&&System.Diagnostics.Stopwatch.GetElapsedTime(lastMirrorStatus,now).TotalMilliseconds>=500){
+            lastMirrorStatus=now;
+            var f=shownFrame;
+            var age=System.Diagnostics.Stopwatch.GetElapsedTime(f.Timestamp,now).TotalSeconds;
+            string status=age>2?$"Waiting for new frame · last frame {age:0.0}s ago":$"USB · {f.Fps:0.0} fps · {f.Bitmap.PixelWidth} × {f.Bitmap.PixelHeight} · capture {f.CaptureMs:0} ms · decode {f.DecodeMs:0} ms";
+            if(DateTime.UtcNow<clipboardNoticeUntil&&clipboardNotice!=null)status=clipboardNotice+" · "+status;
+            SetMirrorStatus(status);
+        }
+    }
     private async void StartMirror(object sender,RoutedEventArgs e){
         if(mirrorTask!=null&&!mirrorTask.IsCompleted)return;
         if(MessageBox.Show(this,"View your own trusted, unlocked iPhone over USB? Screen images remain in this PC's memory; copying is manual. No remote input is enabled.","Start screen preview",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-        MirrorStart.IsEnabled=false;MirrorStop.IsEnabled=true;MirrorCopy.IsEnabled=false;MirrorImage.Source=null;
+        MirrorStart.IsEnabled=false;MirrorStop.IsEnabled=true;MirrorCopy.IsEnabled=false;
+        if(enlargedStop!=null)enlargedStop.IsEnabled=true;
+        if(enlargedCopy!=null)enlargedCopy.IsEnabled=false;
+        shownFrame=null;Interlocked.Exchange(ref pendingFrame,null);mirrorViewport?.ShowFrame(null);enlargedViewport?.ShowFrame(null);
         mirrorCancel=new CancellationTokenSource();var ct=mirrorCancel.Token;
-        mirrorTask=RunMirror(ct);
-        try{await mirrorTask;}finally{MirrorImage.Source=null;MirrorCopy.IsEnabled=false;MirrorStop.IsEnabled=false;MirrorStart.IsEnabled=true;mirrorCancel.Dispose();mirrorCancel=null;}
+        SetMirrorStatus("Checking trusted USB devices…");
+        mirrorRenderTimer.Start();
+        mirrorTask=Task.Run(()=>RunMirror(ct),ct);
+        try{await mirrorTask;}
+        catch(OperationCanceledException){SetMirrorStatus("Preview stopped.");}
+        finally{
+            mirrorRenderTimer.Stop();Interlocked.Exchange(ref pendingFrame,null);shownFrame=null;
+            mirrorViewport?.ShowFrame(null);enlargedViewport?.ShowFrame(null);MirrorCopy.IsEnabled=false;MirrorStop.IsEnabled=false;MirrorStart.IsEnabled=true;
+            if(enlargedCopy!=null)enlargedCopy.IsEnabled=false;if(enlargedStop!=null)enlargedStop.IsEnabled=false;
+            mirrorCancel.Dispose();mirrorCancel=null;
+        }
     }
     private async Task RunMirror(CancellationToken ct){
+        string result="Preview stopped.";
         try{
-            MirrorStatus.Text="Checking trusted USB devices…";
-            var ids=await UsbLink.AttachedDeviceIds(ct);
+            var ids=await UsbLink.AttachedDeviceIds(ct).ConfigureAwait(false);
             if(ids.Length!=1)throw new IOException(ids.Length==0?"Connect and trust an iPhone first.":"Connect only the iPhone you want to view.");
             using var capture=new GoIosCapture(ids[0]);
-            MirrorStatus.Text="Checking developer image…";await capture.Prepare(ct);
+            await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Checking developer image…"));
+            await capture.Prepare(ct).ConfigureAwait(false);
+            double fps=0;
+            long last=System.Diagnostics.Stopwatch.GetTimestamp();
             while(!ct.IsCancellationRequested){
-                var bytes=await capture.Capture(ct);ct.ThrowIfCancellationRequested();
-                var bitmap=new System.Windows.Media.Imaging.BitmapImage();using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}bitmap.Freeze();
-                ct.ThrowIfCancellationRequested();MirrorImage.Source=bitmap;MirrorCopy.IsEnabled=true;MirrorStatus.Text="USB · Live preview · View only";
-                await Task.Delay(100,ct);
+                var started=System.Diagnostics.Stopwatch.GetTimestamp();
+                var bytes=await capture.Capture(ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();
+                var captured=System.Diagnostics.Stopwatch.GetTimestamp();
+                var bitmap=new System.Windows.Media.Imaging.BitmapImage();
+                using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}
+                bitmap.Freeze();
+                var decoded=System.Diagnostics.Stopwatch.GetTimestamp();
+                var elapsed=System.Diagnostics.Stopwatch.GetElapsedTime(last,decoded).TotalSeconds;
+                var instant=1/Math.Max(elapsed,0.001);fps=fps==0?instant:fps*0.75+instant*0.25;last=decoded;
+                ct.ThrowIfCancellationRequested();
+                // One latest frame, never a backlog of stale frames or UI callbacks.
+                Interlocked.Exchange(ref pendingFrame,new MirrorFrame(bitmap,System.Diagnostics.Stopwatch.GetElapsedTime(started,captured).TotalMilliseconds,System.Diagnostics.Stopwatch.GetElapsedTime(captured,decoded).TotalMilliseconds,fps,decoded));
+                // Only throttle very fast captures; do not add a fixed delay.
+                int remaining=40-(int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                if(remaining>0)await Task.Delay(remaining,ct).ConfigureAwait(false);
             }
-        }catch(OperationCanceledException)when(ct.IsCancellationRequested){MirrorStatus.Text="Preview stopped.";}catch(Exception ex){MirrorStatus.Text=ex.Message;}
+        }catch(OperationCanceledException)when(ct.IsCancellationRequested){}catch(Exception ex){result=ex.Message;}
+        await Dispatcher.InvokeAsync(()=>SetMirrorStatus(result));
     }
-    private void StopMirror(object sender,RoutedEventArgs e){mirrorCancel?.Cancel();MirrorCopy.IsEnabled=false;MirrorImage.Source=null;}
+    private void StopMirror(object sender,RoutedEventArgs e){mirrorCancel?.Cancel();MirrorCopy.IsEnabled=false;if(enlargedCopy!=null)enlargedCopy.IsEnabled=false;mirrorViewport?.ShowFrame(null);enlargedViewport?.ShowFrame(null);}
     private void CopyMirror(object sender,RoutedEventArgs e){
-        if(MirrorImage.Source is System.Windows.Media.Imaging.BitmapSource bitmap&&mirrorCancel?.IsCancellationRequested==false)try{
-            Clipboard.SetImage(bitmap);MirrorStatus.Text="Screenshot copied. Paste with Ctrl+V.";
-        }catch(Exception ex){MirrorStatus.Text="Clipboard: "+ex.Message;}
+        if(shownFrame is MirrorFrame frame&&mirrorCancel?.IsCancellationRequested==false)try{
+            Clipboard.SetImage(frame.Bitmap);clipboardNotice="Full-resolution screenshot copied";clipboardNoticeUntil=DateTime.UtcNow.AddSeconds(3);SetMirrorStatus("Screenshot copied. Paste with Ctrl+V.");
+        }catch(Exception ex){SetMirrorStatus("Clipboard: "+ex.Message);}
     }
+    
     private void RefreshItems() {
         if (store == null) return;
         refreshing = true;
@@ -530,5 +616,5 @@ public partial class MainWindow : Window
     private void DraftChanged(object sender, TextChangedEventArgs e) { if (Count != null && Draft != null) Count.Text = $"{Encoding.UTF8.GetByteCount(Draft.Text)} / 4096 bytes"; }
     private void SaveItem(object sender, RoutedEventArgs e) { if (store == null || server == null) return; try { store.Save(server.Device, editing, Draft.Text, false); ResetEditor(); Footer.Text = "Saved locally · automatically synchronized when connected."; } catch (Exception ex) { Footer.Text = ex.Message; } }
     private void DeleteItem(object sender, RoutedEventArgs e) { if (store == null || server == null || editing == null) return; try { store.Save(server.Device, editing, "", true); ResetEditor(); Footer.Text = "Deleted · change will synchronize automatically."; } catch (Exception ex) { Footer.Text = ex.Message; } }
-    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); mirrorCancel?.Cancel();notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if(mirrorTask!=null)await mirrorTask; if (server != null) await server.Stop(); } catch { } finally { Close(); } }
+    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); mirrorCancel?.Cancel(); mirrorRenderTimer.Stop(); enlargedMirror?.Close();notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if(mirrorTask!=null)await mirrorTask; if (server != null) await server.Stop(); } catch { } finally { Close(); } }
 }

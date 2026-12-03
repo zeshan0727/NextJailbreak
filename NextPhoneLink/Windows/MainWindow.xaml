@@ -16,7 +16,7 @@
       <Border DockPanel.Dock="Left" Background="#305DCA" Width="34" Height="34" CornerRadius="10" Margin="0,0,12,0"><TextBlock Text="↔" Foreground="White" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <TextBlock Text="Next Phone Link" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
     </DockPanel>
-    <Border Grid.Row="1" Background="White" CornerRadius="12" Padding="14,10" Margin="0,0,0,10">
+    <Border x:Name="ConnectionPanel" Grid.Row="1" Background="White" CornerRadius="12" Padding="14,10" Margin="0,0,0,10">
       <StackPanel>
         <DockPanel LastChildFill="True"><WrapPanel DockPanel.Dock="Right"><Button Content="Refresh" Click="RefreshDashboard"/><Button x:Name="CopyPair" Content="Pair device · QR" Style="{StaticResource Primary}" Click="ShowPairQr" IsEnabled="False"/></WrapPanel><StackPanel Orientation="Horizontal"><Ellipse x:Name="ConnectionDot" Width="10" Height="10" Fill="#D39B40" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock x:Name="Status" FontSize="16" FontWeight="SemiBold" Text="Starting local link…" VerticalAlignment="Center"/></StackPanel></DockPanel>
         <UniformGrid Columns="3" Margin="0,9,0,0">
@@ -26,7 +26,7 @@
         </UniformGrid><TextBlock x:Name="LastSync" Text="No sync yet" Foreground="#65728A" FontSize="11" Margin="0,7,0,0"/>
       </StackPanel>
     </Border>
-    <TabControl Grid.Row="2" x:Name="Workspace" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,6">
+    <TabControl Grid.Row="2" x:Name="Workspace" SelectionChanged="WorkspaceChanged" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,6">
       <TabItem Header="Files">
     <Border x:Name="DropArea" Background="White" CornerRadius="12" Padding="10" Margin="0,0,0,8" BorderThickness="2" BorderBrush="Transparent" AllowDrop="True" PreviewDragOver="FilesDragOver" DragLeave="FilesDragLeave" PreviewDrop="FilesDrop">
       <DockPanel>
@@ -91,19 +91,19 @@
           </DockPanel>
         </Border>
       </TabItem>
-      <TabItem Header="Screen Mirror">
+      <TabItem x:Name="MirrorTab" Header="Screen Mirror">
         <Border Background="White" CornerRadius="12" Padding="12">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button x:Name="MirrorStart" Content="Start USB preview" Click="StartMirror" Style="{StaticResource Primary}"/><Button x:Name="MirrorCopy" Content="Copy screenshot" Click="CopyMirror" IsEnabled="False"/><Button x:Name="MirrorStop" Content="Stop" Click="StopMirror" IsEnabled="False"/></WrapPanel><TextBlock Text="Screen Mirror" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button x:Name="MirrorStart" Content="Start USB preview" Click="StartMirror" Style="{StaticResource Primary}"/><Button x:Name="MirrorZoom" Content="Actual pixels" Click="ToggleMirrorZoom"/><Button Content="Enlarge" Click="OpenMirrorWindow"/><Button x:Name="MirrorCopy" Content="Copy screenshot" Click="CopyMirror" IsEnabled="False"/><Button x:Name="MirrorStop" Content="Stop" Click="StopMirror" IsEnabled="False"/></WrapPanel><TextBlock Text="Screen Mirror" FontSize="19" FontWeight="SemiBold"/></DockPanel>
               <TextBlock x:Name="MirrorStatus" Text="View only · trusted USB · keep your iPhone unlocked" Foreground="#65728A" TextWrapping="Wrap" Margin="0,6,0,0"/>
             </StackPanel>
-            <Border Background="#192337" CornerRadius="10" Padding="8"><Image x:Name="MirrorImage" Stretch="Uniform"/></Border>
+            <Border Background="#192337" CornerRadius="10" Padding="4"><ContentControl x:Name="MirrorHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/></Border>
           </DockPanel>
         </Border>
       </TabItem>
     </TabControl>
-    <Border Grid.Row="3" Background="White" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+    <Border x:Name="SharedPanel" Grid.Row="3" Background="White" CornerRadius="10" Padding="10" Margin="0,0,0,8">
       <Expander IsExpanded="False" Foreground="#192337">
         <Expander.Header><TextBlock x:Name="ItemCount" Text="Shared items" FontWeight="SemiBold" FontSize="13"/></Expander.Header>
         <Grid Height="112" Margin="0,8,0,0">
@@ -119,6 +119,6 @@
         </Grid>
       </Expander>
     </Border>
-    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.6.0" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
+    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.6.1" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
   </Grid>
 </Window>
