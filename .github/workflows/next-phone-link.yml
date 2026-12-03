@@ -97,7 +97,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: NextPhoneLink-iOS-unsigned
-          path: NextPhoneLink/dist/ios/NextPhoneLink-0.6.3-unsigned.ipa
+          path: NextPhoneLink/dist/ios/NextPhoneLink-0.6.4-unsigned.ipa
           if-no-files-found: error
   publish-ios:
     needs: ios
@@ -117,10 +117,10 @@ jobs:
       - name: Publish experimental broadcast build
         run: |
           set -euo pipefail
-          unzip -tq ios/NextPhoneLink-0.6.3-unsigned.ipa
-          if ! gh release view next-phone-link-ios-v0.6.3 >/dev/null 2>&1; then
-            gh release create next-phone-link-ios-v0.6.3 ios/NextPhoneLink-0.6.3-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.6.3 (Broadcast Test)' --notes 'Fix zero-sized system broadcast picker initialization; add Control Centre fallback, preparation countdown, embedded extension diagnostics and validated IPA metadata. Windows v0.6.3 remains compatible. TrollStore registration and device streaming still require testing.' --prerelease --latest=false
+          unzip -tq ios/NextPhoneLink-0.6.4-unsigned.ipa
+          if ! gh release view next-phone-link-ios-v0.6.4 >/dev/null 2>&1; then
+            gh release create next-phone-link-ios-v0.6.4 ios/NextPhoneLink-0.6.4-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.6.4 (Broadcast Test)' --notes 'Replace missing temporary session file with verified shared Keychain handoff, consume after authentication, consolidate attachment presentations and photo picker. Windows v0.6.3 remains compatible; device validation required.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-ios-v0.6.3 ios/NextPhoneLink-0.6.3-unsigned.ipa --clobber
+            gh release upload next-phone-link-ios-v0.6.4 ios/NextPhoneLink-0.6.4-unsigned.ipa --clobber
           fi
-          gh release view next-phone-link-ios-v0.6.3 --json url,assets
+          gh release view next-phone-link-ios-v0.6.4 --json url,assets

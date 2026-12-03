@@ -21,7 +21,7 @@ struct MirrorBroadcastView: View {
                     do {
                         try MirrorSession.prepare(token: pair.token)
                         expires = Date().addingTimeInterval(120)
-                        message = "Preparation complete. Use the round recording button or Control Centre."
+                        message = "Secure session saved and verified. Use the round recording button or Control Centre."
                     } catch { expires = nil; message = error.localizedDescription }
                 }.disabled(store.pairing == nil || broadcastBundle == nil)
                 if let expiry = expires {
@@ -61,6 +61,7 @@ struct MirrorBroadcastView: View {
                 Text(broadcastBundle?.bundleIdentifier ?? "No broadcast extension found in app bundle.")
                     .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 LabeledContent("Shared container", value: (try? MirrorSession.location()) == nil ? "Unavailable" : "Available")
+                Text("Session: " + MirrorSession.diagnostic).font(.footnote).foregroundStyle(.secondary)
                 Text("Presence in the app bundle does not prove registration by iOS. If Control Centre does not list the extension, use the original Screenshot mode. Live USB streams encrypted reduced-resolution frames; no audio is sent.")
                     .font(.footnote).foregroundStyle(.secondary)
             }

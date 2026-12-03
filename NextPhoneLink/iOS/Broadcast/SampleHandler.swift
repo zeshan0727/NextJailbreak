@@ -81,6 +81,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
             c.send(content: response, completion: .contentProcessed { [weak self, weak c] error in
                 guard let self, let c, self.peer === c, !self.ended else { return }
                 if let error { self.end(error.localizedDescription); return }
+                MirrorSession.revoke()
                 self.authenticated = true
                 self.deadline?.cancel()
                 self.deadline = nil

@@ -44,6 +44,18 @@ private struct LinkBadge: View {
         }.foregroundStyle(color)
     }
 }
+private enum LinkModal: Identifiable {
+    case files, scan, qr, pair, preview(FileChoice)
+    var id: String {
+        switch self {
+        case .files: return "files"
+        case .scan: return "scan"
+        case .qr: return "qr"
+        case .pair: return "pair"
+        case .preview(let item): return "preview-" + item.id
+        }
+    }
+}
 private enum LinkTab: Hashable { case home, files, settings }
 private enum FileFilter: String, CaseIterable { case all = "All", received = "Received", sent = "Sent" }
 private struct FileChoice: Identifiable {
@@ -57,17 +69,14 @@ struct LinkHome: View {
     @AppStorage("npl.appearance") private var appearance = "System"
     @State private var tab: LinkTab = .home
     @State private var code = ""
-    @State private var showPair = false
-    @State private var showPairScanner = false
+    @State private var modal: LinkModal?
+    @State private var showPhotos = false
     @State private var invalid = false
-    @State private var importing = false
-    @State private var scanning = false
     @State private var photos: [PhotosPickerItem] = []
     @State private var photoBusy = false
     @State private var filter: FileFilter = .all
     @State private var search = ""
     @State private var showDisconnect = false
-    @State private var selectedFile: FileChoice?
     @State private var removeFile: FileChoice?
     @State private var renameFile: FileChoice?
     @State private var renameText = ""
@@ -88,50 +97,52 @@ struct LinkHome: View {
         }
         .tint(linkBlue)
     }
-    private var importPresentation: some View {
-        AnyView(tabs)
-        .sheet(isPresented: $importing) {
-            NativeFilePicker(onPick: { urls in
-                for url in urls { store.queueFile(url) }
-                importing = false
-            }, onCancel: { importing = false })
-        }
-        .fullScreenCover(isPresented: $scanning) {
-            DocumentScanner { result in
-                scanning = false
-                switch result {
-                case .success(let url)?: store.queueFile(url); try? FileManager.default.removeItem(at: url)
-                case .failure(let error)?: store.fileMessage = error.localizedDescription
-                case nil: break
-                }
-            }.ignoresSafeArea()
-        }
-    }
-    private var pairingPresentation: some View {
-        AnyView(importPresentation)
-        .sheet(isPresented: $showPairScanner) { PairingScanner(onCode: { store.connect($0) }) }
-        .sheet(isPresented: $showPair) { manualPair }
-    }
     private var filePresentation: some View {
-        AnyView(pairingPresentation)
-        .sheet(item: $selectedFile) { item in
-            NavigationStack {
-                VStack(spacing: 12) {
-                    if QLPreviewController.canPreview(item.url as NSURL) {
-                        LinkFilePreview(url: item.url)
-                    } else {
-                        Spacer()
-                        Image(systemName: "doc.fill").font(.system(size: 48)).foregroundStyle(linkBlue)
-                        Text(item.name).font(.headline).multilineTextAlignment(.center)
-                        Text("No built-in preview for this file type.").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
+        AnyView(tabs)
+        .sheet(item: $modal) { item in
+            switch item {
+            case .files:
+                NativeFilePicker(onPick: { urls in
+                    for url in urls { store.queueFile(url) }
+                    modal = nil
+                }, onCancel: { modal = nil })
+            case .scan:
+                DocumentScanner { result in
+                    modal = nil
+                    switch result {
+                    case .success(let url)?: store.queueFile(url); try? FileManager.default.removeItem(at: url)
+                    case .failure(let error)?: store.fileMessage = error.localizedDescription
+                    case nil: break
                     }
-                    ShareLink(item: item.url) { Label("Share file", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(.borderedProminent).padding(.bottom, 12)
-                }.navigationTitle(item.name).navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { selectedFile = nil } } }
+                }.ignoresSafeArea()
+            case .qr:
+                PairingScanner(onCode: { code in
+                    let ok = store.connect(code)
+                    if ok { modal = nil }
+                    return ok
+                })
+            case .pair:
+                manualPair
+            case .preview(let file):
+                NavigationStack {
+                    VStack(spacing: 12) {
+                        if QLPreviewController.canPreview(file.url as NSURL) {
+                            LinkFilePreview(url: file.url)
+                        } else {
+                            Spacer()
+                            Image(systemName: "doc.fill").font(.system(size: 48)).foregroundStyle(linkBlue)
+                            Text(file.name).font(.headline).multilineTextAlignment(.center)
+                            Text("No built-in preview for this file type.").font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                        }
+                        ShareLink(item: file.url) { Label("Share file", systemImage: "square.and.arrow.up") }
+                            .buttonStyle(.borderedProminent).padding(.bottom, 12)
+                    }.navigationTitle(file.name).navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { modal = nil } } }
+                }
             }
         }
+        .photosPicker(isPresented: $showPhotos, selection: $photos, maxSelectionCount: 10, matching: .images)
     }
     private var disconnectConfirmation: some View {
         AnyView(filePresentation)
@@ -179,7 +190,7 @@ struct LinkHome: View {
                     Text("Your devices").font(.largeTitle.bold())
                 }
                 Spacer()
-                Button { showPairScanner = true } label: {
+                Button { modal = .qr } label: {
                     Image(systemName: "qrcode.viewfinder").font(.system(size: 20, weight: .medium))
                         .frame(width: 44, height: 44).background(linkBlue.opacity(0.10), in: RoundedRectangle(cornerRadius: 13))
                 }.accessibilityLabel("Scan Windows pairing QR")
@@ -187,14 +198,14 @@ struct LinkHome: View {
             connectionCard
             Text("Quick actions").font(.headline)
             HStack(alignment: .top, spacing: 12) {
-                Button { importing = true } label: { quickTile("Send files", detail: "Documents & media", icon: "arrow.up.doc", color: linkBlue) }
+                Button { modal = .files } label: { quickTile("Send files", detail: "Documents & media", icon: "arrow.up.doc", color: linkBlue) }
                     .buttonStyle(.plain).disabled(store.pairing == nil)
-                PhotosPicker(selection: $photos, maxSelectionCount: 10, matching: .images) {
+                Button { showPhotos = true } label: {
                     quickTile("Send photos", detail: photoBusy ? "Importing…" : "Photo library", icon: "photo", color: .teal)
                 }.buttonStyle(.plain).disabled(store.pairing == nil || photoBusy)
             }
             HStack(spacing: 12) {
-                Button { scanning = true } label: { quickTile("Scan document", detail: "Create a PDF", icon: "doc.viewfinder", color: .orange) }
+                Button { modal = .scan } label: { quickTile("Scan document", detail: "Create a PDF", icon: "doc.viewfinder", color: .orange) }
                     .buttonStyle(.plain).disabled(store.pairing == nil || !VNDocumentCameraViewController.isSupported)
                 NavigationLink { SharedNotes(store: store) } label: { quickTile("Shared notes", detail: "Text between devices", icon: "note.text", color: .purple) }.buttonStyle(.plain)
             }
@@ -249,7 +260,7 @@ struct LinkHome: View {
                     .foregroundStyle(.white.opacity(0.82))
             }.font(.caption.weight(.medium))
             if store.pairing == nil {
-                Button { showPairScanner = true } label: {
+                Button { modal = .qr } label: {
                     Label("Pair Windows PC", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).tint(linkBlue)
             }
@@ -277,9 +288,9 @@ struct LinkHome: View {
                 Text("Files").font(.largeTitle.bold())
                 Spacer()
                 Menu {
-                    Button { importing = true } label: { Label("Send files", systemImage: "doc") }
+                    Button { modal = .files } label: { Label("Send files", systemImage: "doc") }
                     PhotosPicker(selection: $photos, maxSelectionCount: 10, matching: .images) { Label("Send photos", systemImage: "photo") }
-                    Button { scanning = true } label: { Label("Scan document", systemImage: "doc.viewfinder") }.disabled(!VNDocumentCameraViewController.isSupported)
+                    Button { modal = .scan } label: { Label("Scan document", systemImage: "doc.viewfinder") }.disabled(!VNDocumentCameraViewController.isSupported)
                 } label: {
                     Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(.white)
                         .frame(width: 44, height: 44).background(linkBlue, in: Circle())
@@ -355,11 +366,11 @@ struct LinkHome: View {
             if let url = row.url {
                 let item = FileChoice(id: row.id, name: row.name, url: url)
                 if compact {
-                    Button { selectedFile = item } label: { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                    Button { modal = .preview(item) } label: { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
                         .accessibilityLabel("Open \(row.name)")
                 } else {
                     Menu {
-                        Button { selectedFile = item } label: { Label("Open", systemImage: "doc") }
+                        Button { modal = .preview(item) } label: { Label("Open", systemImage: "doc") }
                         ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
                         if done {
                             Button { renameText = row.name; renameFile = item } label: { Label("Rename local copy", systemImage: "pencil") }
@@ -384,7 +395,7 @@ struct LinkHome: View {
                         LinkBadge(title: store.pairing == nil ? "Not paired" : connected ? "Connected" : "Paired device", color: connected ? .green : .secondary)
                     }
                     Spacer()
-                    Button { showPairScanner = true } label: { Image(systemName: "qrcode.viewfinder").font(.title3) }.accessibilityLabel("Pair a PC")
+                    Button { modal = .qr } label: { Image(systemName: "qrcode.viewfinder").font(.title3) }.accessibilityLabel("Pair a PC")
                 }
             }
             sectionTitle("CONNECTION")
@@ -429,9 +440,9 @@ struct LinkHome: View {
             sectionTitle("DEVICE & STORAGE")
             LinkCard {
                 VStack(alignment: .leading, spacing: 14) {
-                    Button { showPairScanner = true } label: { Label("Scan pairing QR", systemImage: "qrcode.viewfinder") }
+                    Button { modal = .qr } label: { Label("Scan pairing QR", systemImage: "qrcode.viewfinder") }
                     Divider()
-                    Button { showPair = true } label: { Label("Manual pairing", systemImage: "keyboard") }
+                    Button { modal = .pair } label: { Label("Manual pairing", systemImage: "keyboard") }
                     Divider()
                     NavigationLink { SharedNotes(store: store) } label: { Label("Shared notes", systemImage: "note.text") }
                     Divider()
@@ -484,9 +495,9 @@ struct LinkHome: View {
                     Text("Copy the pairing code from Windows and transfer it privately.")
                     TextEditor(text: $code).frame(minHeight: 120).autocorrectionDisabled().textInputAutocapitalization(.never)
                     Button("Paste from clipboard") { code = UIPasteboard.general.string ?? "" }
-                    Button("Connect") { if store.connect(code) { code = ""; showPair = false } else { invalid = true } }.buttonStyle(.borderedProminent)
+                    Button("Connect") { if store.connect(code) { code = ""; modal = nil } else { invalid = true } }.buttonStyle(.borderedProminent)
                 }
-            }.navigationTitle("Pair PC").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { code = ""; showPair = false } } }
+            }.navigationTitle("Pair PC").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { code = ""; modal = nil } } }
                 .alert("Invalid pairing or storage error", isPresented: $invalid) { Button("OK", role: .cancel) {} }
         }
     }
