@@ -25,6 +25,9 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var paused = false
     private var ended = false
     private var deadline: DispatchWorkItem?
+    private var handshakeStage = "starting listener"
+    private var firstFrameSent = false
+    private var frameDeadline: DispatchWorkItem?
     private func failure(_ reason: String) -> NSError {
         NSError(domain: "NextPhoneLink.Broadcast", code: 1, userInfo: [NSLocalizedDescriptionKey: reason])
     }
@@ -38,21 +41,27 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 let listener = try NWListener(using: params)
                 self.listener = listener
                 listener.stateUpdateHandler = { [weak self] state in
-                    if case .failed(let error) = state { self?.end("USB broadcast unavailable: " + error.localizedDescription) }
+                    switch state {
+                    case .ready: self?.handshakeStage = "USB listener ready; waiting for Windows"
+                    case .failed(let error): self?.end("USB broadcast unavailable: " + error.localizedDescription)
+                    case .waiting(let error): self?.handshakeStage = "listener waiting: " + error.localizedDescription
+                    default: break
+                    }
                 }
                 listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
                 listener.start(queue: self.queue)
                 let deadline = DispatchWorkItem { [weak self] in
-                    if self?.authenticated != true { self?.end("No authenticated Windows mirror connected.") }
+                    if let self, !self.authenticated { self.end("Windows connection timed out: " + self.handshakeStage + ". Open Live USB on Windows and prepare again.") }
                 }
                 self.deadline = deadline
-                self.queue.asyncAfter(deadline: .now() + 45, execute: deadline)
+                self.queue.asyncAfter(deadline: .now() + 90, execute: deadline)
             } catch { self.end(error.localizedDescription) }
         }
     }
     private func accept(_ c: NWConnection) {
         guard active, !ended, peer == nil, let key = secret else { c.cancel(); return }
         peer = c
+        handshakeStage = "USB tunnel opened; waiting for authentication"
         c.stateUpdateHandler = { [weak self, weak c] state in
             guard let self, let c, self.peer === c else { return }
             switch state {
@@ -69,11 +78,11 @@ final class SampleHandler: RPBroadcastSampleHandler {
         }
         c.receive(minimumIncompleteLength: 64, maximumLength: 64) { [weak self, weak c] data, _, _, error in
             guard let self, let c, self.peer === c else { return }
-            guard error == nil, let data, data.count == 64 else { self.peer = nil; c.cancel(); return }
+            guard error == nil, let data, data.count == 64 else { self.handshakeStage = "Incomplete Windows authentication message"; self.peer = nil; c.cancel(); return }
             let challenge = Data(data.prefix(32))
             let proof = Data(data.suffix(32))
             guard HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: Data("NPL-client".utf8) + challenge, using: key) else {
-                self.peer = nil; c.cancel(); return
+                self.handshakeStage = "Pairing authentication mismatch"; self.peer = nil; c.cancel(); return
             }
             let response = Data(HMAC<SHA256>.authenticationCode(for: Data("NPL-server".utf8) + challenge, using: key))
             self.streamKey = SymmetricKey(data: Data(HMAC<SHA256>.authenticationCode(for: Data("NPL-stream".utf8) + challenge, using: key)))
@@ -83,6 +92,12 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 if let error { self.end(error.localizedDescription); return }
                 MirrorSession.revoke()
                 self.authenticated = true
+                self.handshakeStage = "Authenticated; waiting for video samples"
+                let first = DispatchWorkItem { [weak self] in
+                    if let self, !self.firstFrameSent, !self.ended { self.end("Windows authenticated, but no video frames were delivered.") }
+                }
+                self.frameDeadline = first
+                self.queue.asyncAfter(deadline: .now() + 20, execute: first)
                 self.deadline?.cancel()
                 self.deadline = nil
                 self.listener?.cancel()
@@ -128,6 +143,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
                         guard let self else { return }
                         self.sending = false
                         if let error { self.end(error.localizedDescription) }
+                        else if !self.firstFrameSent { self.firstFrameSent = true; self.frameDeadline?.cancel(); self.frameDeadline = nil }
                     })
                 } catch { self.end("Frame encryption failed.") }
             }
@@ -138,6 +154,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     override func broadcastFinished() { queue.async { self.cleanup() } }
     private func cleanup() {
         ended = true; active = false; authenticated = false
+        frameDeadline?.cancel(); frameDeadline = nil
         deadline?.cancel(); deadline = nil
         listener?.cancel(); listener = nil
         let c = peer; peer = nil; c?.cancel()

@@ -25,10 +25,12 @@ import CryptoKit
         params.requiredLocalEndpoint = .hostPort(host:"127.0.0.1",port:47833)
         let l=try NWListener(using:params)
         listener=l
-        l.stateUpdateHandler={ [weak self] state in Task{@MainActor in
+        l.stateUpdateHandler={ [weak self, weak l] state in Task{@MainActor in
+            guard let self, let l, self.listener === l else { return }
             switch state {
-            case .ready:self?.status="USB ready · connect trusted PC"
-            case .failed(let error):self?.status=error.localizedDescription
+            case .ready:self.status="USB ready · connect trusted PC"
+            case .failed(let error):self.stop();self.status=error.localizedDescription
+            case .cancelled:self.stop()
             default:break
             }
         }}

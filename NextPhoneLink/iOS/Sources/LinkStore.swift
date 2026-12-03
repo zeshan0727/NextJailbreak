@@ -29,7 +29,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private let defaults = UserDefaults.standard
     private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("items.json")
     private var device = ""
-    @Published var mode = "Bluetooth" { didSet { defaults.set(mode,forKey:"transport"); if mode != "USB" {usb?.stop();usb=nil}; requestSync() } }
+    @Published var mode = "USB" { didSet { defaults.set(mode,forKey:"transport"); if mode != "USB" {usb?.stop();usb=nil}; requestSync() } }
     @Published private(set) var diagnostic = ""
     @Published private(set) var fileRows:[TransferRow] = []
     @Published var fileMessage = ""
@@ -51,19 +51,56 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private var backgroundDeadline:Task<Void,Never>?
     private var poll: Task<Void, Never>?
     private let account = "uk.zeshanbarvi.nextphonelink.pairing"
+    private var pairingQuery: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account, kSecAttrService as String: "NextPhoneLink.pairing.v2", kSecAttrAccessGroup as String: MirrorSession.group] }
+    private var legacyPairingQuery: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account] }
 
     init() {
-        mode = defaults.string(forKey:"transport") ?? "Bluetooth"
+        mode = defaults.string(forKey:"transport") ?? "USB"
         device = defaults.string(forKey: "device") ?? UUID().uuidString.lowercased()
         defaults.set(device, forKey: "device")
         if FileManager.default.fileExists(atPath: file.path) {
             do { items = try JSONDecoder().decode(Envelope.self, from: Data(contentsOf: file)).items }
             catch { storageError = "Local data could not be read. Changes are disabled to protect it." }
         }
-        var result: CFTypeRef?
-        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account, kSecReturnData as String: true]
-        if SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data,
-           let code = String(data: data, encoding: .utf8), let pair = Pairing(code: code) { install(pair) }
+        restorePairing()
+    }
+    private func readPairing(_ key: [String: Any]) -> (OSStatus, String?) {
+        var query = key
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var value: CFTypeRef?
+        let result = SecItemCopyMatching(query as CFDictionary, &value)
+        let text = (value as? Data).flatMap { String(data: $0, encoding: .utf8) }
+        return (result, text)
+    }
+    private func savePairing(_ code: String) -> OSStatus {
+        let key = pairingQuery
+        let data = Data(code.utf8)
+        let update = SecItemUpdate(key as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if update == errSecItemNotFound {
+            var add = key
+            add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            return SecItemAdd(add as CFDictionary, nil)
+        }
+        return update
+    }
+    private func restorePairing() {
+        guard pairing == nil else { return }
+        let primary = readPairing(pairingQuery)
+        if let code = primary.1, let pair = Pairing(code: code) { install(pair); return }
+        // Keep the legacy credential until the migration is confirmed.
+        let legacy = readPairing(legacyPairingQuery)
+        if let code = legacy.1, let pair = Pairing(code: code) {
+            let result = savePairing(code)
+            install(pair)
+            if result != errSecSuccess { diagnostic = "Saved legacy pairing restored; Keychain migration OSStatus \(result)." }
+            return
+        }
+        if primary.0 != errSecItemNotFound || legacy.0 != errSecItemNotFound {
+            status = "Saved pairing unavailable · retrying"
+            diagnostic = "Keychain read: \(primary.0), \(legacy.0). Unlock the iPhone and reopen the app."
+        }
     }
     private func install(_ pair: Pairing) {
         MirrorSession.revoke()
@@ -80,26 +117,21 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     }
     func connect(_ code: String) -> Bool {
         guard let pair = Pairing(code: code) else { return false }
-        let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
-        let data = Data(code.trimmingCharacters(in: .whitespacesAndNewlines).utf8)
-        let update = SecItemUpdate(key as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if update == errSecItemNotFound {
-            var add = key; add[kSecValueData as String] = data; add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            guard SecItemAdd(add as CFDictionary, nil) == errSecSuccess else { status = "Could not save pairing"; return false }
-        } else if update != errSecSuccess { status = "Could not save pairing"; return false }
+        let saved = savePairing(code.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard saved == errSecSuccess else { diagnostic = "Could not persist pairing (OSStatus \(saved))."; return false }
+        guard let stored = readPairing(pairingQuery).1, Pairing(code: stored) != nil else { diagnostic = "Pairing storage verification failed."; return false }
         install(pair); requestSync(); return true
     }
     func disconnect() {
         MirrorSession.revoke()
         endBackgroundWindow()
-        let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
-        SecItemDelete(key as CFDictionary); usb?.stop();usb=nil; bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
+        SecItemDelete(pairingQuery as CFDictionary); SecItemDelete(legacyPairingQuery as CFDictionary); usb?.stop();usb=nil; bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false
         pairing = nil; transfers = nil; syncFolderName="";fileRows = []; lastSync = nil; status = "Not paired"
     }
     private func endBackgroundWindow(){
         backgroundDeadline?.cancel();backgroundDeadline=nil
         if backgroundTask != .invalid {UIApplication.shared.endBackgroundTask(backgroundTask);backgroundTask = .invalid}
-        if !foreground {active=false;syncAgain=false}
+        if !foreground {active=false;syncAgain=false;if pairing != nil {status = "Paired · sync paused"}}
     }
     private func beginBackgroundWindow(){
         guard !foreground,pairing != nil,backgroundTask == .invalid else{return}
@@ -126,12 +158,13 @@ final class PinDelegate: NSObject, URLSessionDelegate {
             else{active=false}
             return
         }
+        if pairing == nil { restorePairing() }
         endBackgroundWindow();active=true;nextFolderScan = .distantPast;ReceiveNotifications.shared.prepare()
         requestSync()
         poll = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds:1_000_000_000)
-                if !Task.isCancelled{self?.requestSync()}
+                if !Task.isCancelled{if self?.pairing == nil { self?.restorePairing() };self?.requestSync()}
             }
         }
     }
@@ -263,7 +296,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                     } catch {if generation==run {fileMessage=error.localizedDescription;fileRows=transfers.rows}}
                 }
             } catch {
-                if generation == run { status = "Offline · retrying"; diagnostic = error.localizedDescription }
+                if generation == run { status = "Paired · reconnecting"; diagnostic = error.localizedDescription }
             }
         }
     }

@@ -95,13 +95,13 @@ public partial class MainWindow : Window
     private void UpdateStatus() {
         if (!ready || server == null) return;
         var contact = server.LastContact;
-        Status.Text = contact is null ? "Ready · waiting for iPhone" : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "Idle · waiting for iPhone sync";
+        Status.Text = contact is null ? (server.HasPairedUsb?"Paired · waiting for iPhone":"Ready · waiting for iPhone") : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "Paired · sync paused / reconnecting";
         ConnectionDot.Fill=new System.Windows.Media.SolidColorBrush(Status.Text.StartsWith("Connected")?System.Windows.Media.Color.FromRgb(22,134,90):System.Windows.Media.Color.FromRgb(211,155,64));
         AutomationStatus.Text=(ai?.Config.AutoReview==true?"Automatic AI review enabled":"Automatic AI review off")+"  ·  "+(string.IsNullOrEmpty(ai?.ApiKey)?"API not configured":"API key saved")+(folderSyncEnabled?"  ·  Live folder sync enabled":"");
         LastSync.Text = contact is null ? "No sync yet" : "Last sync · " + contact.Value.ToLocalTime().ToString("g");
         bool recent=contact.HasValue&&(DateTime.UtcNow-contact.Value).TotalSeconds<6;
         bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&recent&&server.Transport=="USB";
-        UsbSummary.Text=usbLive?"Connected":!usbEnabled?"Off":server.UsbStatus.Contains("Service unavailable")?"Driver unavailable":"Waiting for iPhone";
+        UsbSummary.Text=usbLive?"Connected":!usbEnabled?"Off":server.UsbStatus.Contains("Service unavailable")?"Driver unavailable":server.HasPairedUsb?"Paired · auto reconnect":"Waiting for iPhone";
         UsbSummary.ToolTip=server.UsbStatus;
         WifiSummary.Text=server.WiFiStatus.StartsWith("Wi-Fi listening")?(server.Transport=="Wi-Fi"&&recent?"Connected":"Enabled"):"Off";
         WifiSummary.ToolTip=server.WiFiStatus;
@@ -554,11 +554,15 @@ public partial class MainWindow : Window
                 await Dispatcher.InvokeAsync(()=>SetMirrorStatus("On iPhone: Settings → Live USB mirror → Prepare broadcast → Start Broadcast."));
                 var secret=server.MirrorSecret();
                 try{
-                    var until=DateTime.UtcNow.AddSeconds(45);
+                    var until=DateTime.UtcNow.AddSeconds(120);
                     while(liveCapture==null){
                         ct.ThrowIfCancellationRequested();
                         try{liveCapture=await LiveUsbCapture.Connect(ids[0],secret,ct).ConfigureAwait(false);}
-                        catch(Exception) when(!ct.IsCancellationRequested&&DateTime.UtcNow<until){await Task.Delay(750,ct).ConfigureAwait(false);}
+                        catch(Exception ex) when(!ct.IsCancellationRequested&&DateTime.UtcNow<until){
+                            string detail=ex is OperationCanceledException?"USB handshake timed out":ex.Message;
+                            await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Waiting for iPhone broadcast ("+Math.Max(0,(int)(until-DateTime.UtcNow).TotalSeconds)+"s remaining)\n"+detail+"\nPrepare and start broadcast on iPhone."));
+                            await Task.Delay(1000,ct).ConfigureAwait(false);
+                        }
                     }
                 }finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);}
             }else{
@@ -566,6 +570,7 @@ public partial class MainWindow : Window
                 await legacyCapture!.Prepare(ct).ConfigureAwait(false);
             }
             using var liveSession=liveCapture;
+            if(liveSession!=null)await Dispatcher.InvokeAsync(()=>SetMirrorStatus("USB authenticated · waiting for first video frame…"));
             double fps=0;
             long last=System.Diagnostics.Stopwatch.GetTimestamp();
             while(!ct.IsCancellationRequested){

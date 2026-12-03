@@ -21,8 +21,10 @@ public sealed class LinkServer
     private long lastContact;
     private BleLink? ble;
     private UsbLink? usb;
+    private readonly string usbPairMarker;
+    public bool HasPairedUsb=>File.Exists(usbPairMarker);
     public string UsbStatus=>usb?.Status??"USB disabled";
-    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);});usb.Start();}
+    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);try{if(!File.Exists(usbPairMarker))File.WriteAllText(usbPairMarker,"Authenticated USB");}catch(IOException){}catch(UnauthorizedAccessException){} });usb.Start();}
     public async Task StopUsb(){if(usb!=null)await usb.Stop();}
     public Task SignalBluetoothChange()=>ble?.SignalChange()??Task.CompletedTask;
     public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";
@@ -34,7 +36,7 @@ public sealed class LinkServer
     internal byte[] MirrorSecret()=>SHA256.HashData(Encoding.UTF8.GetBytes("NPL-MIRROR-1:"+token));
     public LinkServer(string folder, LinkStore store)
     {
-        this.store = store; Files = new FileHub(Path.Combine(folder,"transfers"));
+        this.store = store; usbPairMarker=Path.Combine(folder,"usb-authenticated"); Files = new FileHub(Path.Combine(folder,"transfers"));
         token = ReadOrCreate(Path.Combine(folder, "pairing-token"), () => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant());
         Device = ReadOrCreate(Path.Combine(folder, "device-id"), () => Guid.NewGuid().ToString());
         string pfx = Path.Combine(folder, "identity.pfx");

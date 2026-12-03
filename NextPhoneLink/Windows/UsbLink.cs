@@ -58,7 +58,7 @@ public sealed class UsbLink {
         var cable=await Connect(ct);
         try{
             var stream=cable.GetStream();var result=await Command(stream,"Connect",ct,id,port);
-            if(Value(result,"Number")?.Value!="0")throw new IOException(port==47834?"Live broadcast not available. Start Next Phone Link USB broadcast on the iPhone.":"iPhone control agent unavailable.");
+            if(Value(result,"Number")?.Value!="0")throw new IOException(port==47834?"Broadcast USB port 47834 unavailable (usbmux code "+(Value(result,"Number")?.Value??"unknown")+"). Start broadcast on iPhone.":"iPhone control agent unavailable.");
             return stream;
         }catch{cable.Dispose();throw;}
     }
