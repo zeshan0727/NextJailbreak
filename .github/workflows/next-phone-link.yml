@@ -74,13 +74,13 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.6.7.zip .)
-          if ! gh release view next-phone-link-windows-v0.6.7 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.6.7 NextPhoneLink-Windows-0.6.7.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.6.7 (Test)' --notes '60 FPS engine retained; explicit cable pairing with encrypted credentials and code comparison; opt-in touch commands through existing RootHide control 0.1.4, separate from video. Read actual device TEST verification after touch requests; keep sessions open for ordinary input rejections. iOS touch delivery remains unverified.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.0.zip .)
+          if ! gh release view next-phone-link-windows-v0.7.0 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.7.0 NextPhoneLink-Windows-0.7.0.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.0 (Native HID Test)' --notes 'Native BLE HID mouse and keyboard test mode using Windows GATT server and explicit bonded peer selection. USB video engine unchanged. No new DEB or IPA required for native mode. Bluetooth hardware and iOS AssistiveTouch pairing/delivery require physical testing.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.6.7 NextPhoneLink-Windows-0.6.7.zip --clobber
+            gh release upload next-phone-link-windows-v0.7.0 NextPhoneLink-Windows-0.7.0.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.6.7 --json url,assets
+          gh release view next-phone-link-windows-v0.7.0 --json url,assets
 
 
   ios:

@@ -28,6 +28,11 @@ internal sealed class PhonePreviewWindow : Window
     private readonly MenuItem controlItem;
     private readonly MenuItem controlStatus;
     private PhoneControl? control;
+    private NativeHidWindow? native;
+    private Point? nativeLast;
+    private Point? nativeDown;
+    private bool nativeDragging;
+    private long nativeDownAt;
     private readonly CancellationTokenSource controlLifetime=new();
     private readonly SemaphoreSlim inputGate=new(1,1);
     private readonly System.Windows.Threading.DispatcherTimer heartbeat=new(){Interval=TimeSpan.FromSeconds(4)};
@@ -69,22 +74,36 @@ internal sealed class PhonePreviewWindow : Window
         statusItem=new MenuItem{Header=status,IsEnabled=false};menu.Items.Add(statusItem);menu.Items.Add(new Separator());
         copyItem=new MenuItem{Header="Copy screenshot    Ctrl+C",IsEnabled=false};copyItem.Click+=(_,_)=>copy();menu.Items.Add(copyItem);
         MenuItem Add(string label,Action action){var item=new MenuItem{Header=label};item.Click+=(_,_)=>action();menu.Items.Add(item);return item;}
-        controlItem=Add("Enable touch control",()=>_ = ToggleControl());
+        Add("Native Bluetooth mouse / keyboard",()=>_ = OpenNative());
+        controlItem=Add("Enable legacy touch control",()=>_ = ToggleControl());
         controlStatus=new MenuItem{Header="Touch off",IsEnabled=false};menu.Items.Add(controlStatus);
         menu.Items.Add(new Separator());
         Add("Increase size    +",()=>ScaleWindow(1.15));Add("Decrease size    −",()=>ScaleWindow(1/1.15));Add("Fit to screen",()=>ResizeTo(Math.Min(790,SystemParameters.WorkArea.Height*0.93)));
         var pin=Add("Always on top",()=>{});pin.IsCheckable=true;pin.Checked+=(_,_)=>Topmost=true;pin.Unchecked+=(_,_)=>Topmost=false;
         Add("Minimize",()=>WindowState=WindowState.Minimized);Add("Close",()=>Close());
         surface.ContextMenu=menu;
-        surface.MouseLeftButtonDown+=(_,e)=>{if(e.ButtonState==MouseButtonState.Pressed&&e.OriginalSource is not Button&&!(e.OriginalSource==display&&control!=null)){try{DragMove();}catch(InvalidOperationException){}}};
-        surface.MouseWheel+=(_,e)=>{if(control!=null&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))return;ScaleWindow(e.Delta>0?1.10:1/1.10);e.Handled=true;};
+        surface.MouseLeftButtonDown+=(_,e)=>{if(e.ButtonState==MouseButtonState.Pressed&&e.OriginalSource is not Button&&!(e.OriginalSource==display&&(control!=null||native?.Armed==true))){try{DragMove();}catch(InvalidOperationException){}}};
+        surface.MouseWheel+=(_,e)=>{if((control!=null||native?.Armed==true)&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))return;ScaleWindow(e.Delta>0?1.10:1/1.10);e.Handled=true;};
+        display.MouseEnter+=(_,e)=>nativeLast=e.GetPosition(display);
+        display.MouseLeave+=(_,_)=>{nativeLast=null;if(!nativeDragging)native?.PauseMirror();};
+        display.MouseMove+=(_,e)=>{
+            if(native?.Armed!=true||!IsActive)return;
+            var p=e.GetPosition(display);
+            if(nativeDown is Point start&&!nativeDragging&&(p-start).Length>5){nativeDragging=true;native.SetButton(true);}
+            if(nativeLast is Point old)native.Move(p.X-old.X,p.Y-old.Y);
+            nativeLast=p;
+        };
         display.MouseLeftButtonDown+=(_,e)=>{
+            if(native?.Armed==true){e.Handled=true;nativeDown=e.GetPosition(display);nativeDownAt=Stopwatch.GetTimestamp();nativeDragging=false;nativeLast=nativeDown;display.CaptureMouse();return;}
             if(control==null)return;e.Handled=true;
             if(!TouchReady){controlStatus.Header="Touch paused · waiting for fresh portrait frame";return;}
             if(inputGate.CurrentCount==0)return;
             touchStart=Position(e.GetPosition(display));touchBegan=Stopwatch.GetTimestamp();display.CaptureMouse();
         };
         display.MouseLeftButtonUp+=async(_,e)=>{
+            if(nativeDown!=null){e.Handled=true;bool drag=nativeDragging;nativeDown=null;nativeDragging=false;
+                if(drag)native?.SetButton(false);else if(native?.Armed==true)await native.MirrorClick();
+                display.ReleaseMouseCapture();return;}
             if(control==null)return;e.Handled=true;
             var start=touchStart;touchStart=null;display.ReleaseMouseCapture();
             if(start is not Point a||!TouchReady)return;
@@ -92,9 +111,11 @@ internal sealed class PhonePreviewWindow : Window
             var ms=(int)Stopwatch.GetElapsedTime(touchBegan).TotalMilliseconds;
             await SendTouch(a,end,Math.Clamp(ms,60,1000));
         };
-        display.LostMouseCapture+=(_,_)=>touchStart=null;
+        display.LostMouseCapture+=(_,_)=>{touchStart=null;nativeDown=null;nativeDragging=false;native?.PauseMirror();};
         display.MouseWheel+=async(_,e)=>{
-            if(control==null||Keyboard.Modifiers.HasFlag(ModifierKeys.Control))return;e.Handled=true;
+            if(Keyboard.Modifiers.HasFlag(ModifierKeys.Control))return;
+            if(native?.Armed==true){e.Handled=true;native.Scroll(e.Delta);return;}
+            if(control==null)return;e.Handled=true;
             if(!TouchReady||Position(e.GetPosition(display)) is not Point a)return;
             await SendTouch(a,new Point(a.X,Math.Clamp(a.Y+(e.Delta>0?0.28:-0.28),0.02,0.98)),220);
         };
@@ -104,8 +125,9 @@ internal sealed class PhonePreviewWindow : Window
             catch(Exception ex){controlStatus.Header=ex.Message;_ = StopControl();}
             finally{inputGate.Release();}
         };
-        Closed+=(_,_)=>{controlLifetime.Cancel();_ = StopControl();};
-        StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized){touchStart=null;display.ReleaseMouseCapture();}};
+        Closed+=(_,_)=>{native?.Close();controlLifetime.Cancel();_ = StopControl();};
+        Deactivated+=(_,_)=>{nativeDown=null;nativeDragging=false;nativeLast=null;native?.PauseMirror();};
+        StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized){native?.PauseMirror();touchStart=null;display.ReleaseMouseCapture();}};
         PreviewKeyDown+=(_,e)=>{
             if(e.Key==Key.Escape){Close();e.Handled=true;}
             else if(e.Key==Key.C&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){if(copyItem.IsEnabled)copy();e.Handled=true;}
@@ -118,7 +140,14 @@ internal sealed class PhonePreviewWindow : Window
         double x=p.X/display.ActualWidth,y=p.Y/display.ActualHeight;
         if(x<0||x>1||y<0||y>1)return null;return new Point(x,y);
     }
+    private async Task OpenNative(){
+        if(native!=null){native.Activate();return;}
+        if(control!=null)await StopControl();
+        var window=new NativeHidWindow{Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner};native=window;
+        window.Closed+=(_,_)=>{if(ReferenceEquals(native,window)){native=null;nativeLast=null;}};window.Show();
+    }
     private async Task ToggleControl(){
+        if(native!=null){controlStatus.Header="Close native Bluetooth control before using legacy touch.";return;}
         if(enabling||stopping)return;
         if(control!=null){await StopControl();return;}
         if(image.ImageSource==null){controlStatus.Header="Start live mirroring first.";return;}
@@ -178,5 +207,5 @@ internal sealed class PhonePreviewWindow : Window
         }
     }
     public void SetStatus(string message){status=message;statusItem.Header=message;if(placeholder.Visibility==Visibility.Visible)placeholder.Text=message;}
-    public void SetStopped(){_ = StopControl();placeholder.Text=status+"\nClose this window to restart.";copyItem.IsEnabled=false;}
+    public void SetStopped(){native?.Close();_ = StopControl();placeholder.Text=status+"\nClose this window to restart.";copyItem.IsEnabled=false;}
 }
