@@ -108,6 +108,6 @@
         </Grid>
       </Expander>
     </Border>
-    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.6.2" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
+    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.6.3" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
   </Grid>
 </Window>

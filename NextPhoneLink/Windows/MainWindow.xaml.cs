@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? mirrorCancel;
     private Task? mirrorTask;
     private PhonePreviewWindow? phonePreview;
+    private bool liveMirror;
     private readonly DispatcherTimer mirrorRenderTimer=new(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(50)};
     private sealed record MirrorFrame(System.Windows.Media.Imaging.BitmapSource Bitmap,double CaptureMs,double DecodeMs,double Fps,long Timestamp);
     private MirrorFrame? pendingFrame,shownFrame;
@@ -502,7 +503,7 @@ public partial class MainWindow : Window
         if(shownFrame!=null&&System.Diagnostics.Stopwatch.GetElapsedTime(lastMirrorStatus,now).TotalMilliseconds>=500){
             lastMirrorStatus=now;var f=shownFrame;
             var age=System.Diagnostics.Stopwatch.GetElapsedTime(f.Timestamp,now).TotalSeconds;
-            string status=age>2?$"Waiting for new frame · {age:0.0}s ago":$"USB · {f.Fps:0.0} fps · {f.Bitmap.PixelWidth} × {f.Bitmap.PixelHeight} · capture {f.CaptureMs:0} ms · decode {f.DecodeMs:0} ms";
+            string status=age>2?$"Waiting for new frame · {age:0.0}s ago":$"{(liveMirror?"Live USB":"Screenshot USB")} · {f.Fps:0.0} fps · {f.Bitmap.PixelWidth} × {f.Bitmap.PixelHeight} · capture {f.CaptureMs:0} ms · decode {f.DecodeMs:0} ms";
             if(DateTime.UtcNow<clipboardNoticeUntil&&clipboardNotice!=null)status=clipboardNotice+" · "+status;
             SetMirrorStatus(status);
         }
@@ -512,6 +513,16 @@ public partial class MainWindow : Window
         if(closing)return;
         if(phonePreview!=null){if(phonePreview.WindowState==WindowState.Minimized)phonePreview.WindowState=WindowState.Normal;phonePreview.Activate();return;}
         if(mirrorTask!=null&&!mirrorTask.IsCompleted){Footer.Text="Previous preview is stopping.";return;}
+        var selection=new Window{Title="iPhone mirror",Owner=this,Width=420,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        var choices=new StackPanel{Margin=new Thickness(18)};
+        choices.Children.Add(new TextBlock{Text="Choose screen capture method",FontSize=19,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,10)});
+        choices.Children.Add(new TextBlock{Text="Live USB uses the new iOS broadcast extension. Start it manually on the iPhone. Screenshot mode works with the existing developer image.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
+        var live=new Button{Content="Live USB · experimental",Margin=new Thickness(0,0,0,8),Padding=new Thickness(8)};
+        var legacy=new Button{Content="Screenshot mode · native resolution",Padding=new Thickness(8)};
+        live.Click+=(_,_)=>{liveMirror=true;selection.DialogResult=true;};
+        legacy.Click+=(_,_)=>{liveMirror=false;selection.DialogResult=true;};
+        choices.Children.Add(live);choices.Children.Add(legacy);selection.Content=choices;
+        if(selection.ShowDialog()!=true)return;
         var preview=new PhonePreviewWindow(CopyMirror);
         preview.Closed+=(_,_)=>{
             if(ReferenceEquals(phonePreview,preview)){phonePreview=null;mirrorCancel?.Cancel();shownFrame=null;Interlocked.Exchange(ref pendingFrame,null);}
@@ -536,14 +547,30 @@ public partial class MainWindow : Window
         try{
             var ids=await UsbLink.AttachedDeviceIds(ct).ConfigureAwait(false);
             if(ids.Length!=1)throw new IOException(ids.Length==0?"Connect and trust an iPhone first.":"Connect only the iPhone you want to view.");
-            using var capture=new GoIosCapture(ids[0]);
-            await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Checking developer image…"));
-            await capture.Prepare(ct).ConfigureAwait(false);
+            using var legacyCapture=liveMirror?null:new GoIosCapture(ids[0]);
+            LiveUsbCapture? liveCapture=null;
+            if(liveMirror){
+                if(server==null)throw new IOException("Pair your iPhone first.");
+                await Dispatcher.InvokeAsync(()=>SetMirrorStatus("On iPhone: Settings → Live USB mirror → Prepare broadcast → Start Broadcast."));
+                var secret=server.MirrorSecret();
+                try{
+                    var until=DateTime.UtcNow.AddSeconds(45);
+                    while(liveCapture==null){
+                        ct.ThrowIfCancellationRequested();
+                        try{liveCapture=await LiveUsbCapture.Connect(ids[0],secret,ct).ConfigureAwait(false);}
+                        catch(Exception) when(!ct.IsCancellationRequested&&DateTime.UtcNow<until){await Task.Delay(750,ct).ConfigureAwait(false);}
+                    }
+                }finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);}
+            }else{
+                await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Checking developer image…"));
+                await legacyCapture!.Prepare(ct).ConfigureAwait(false);
+            }
+            using var liveSession=liveCapture;
             double fps=0;
             long last=System.Diagnostics.Stopwatch.GetTimestamp();
             while(!ct.IsCancellationRequested){
                 var started=System.Diagnostics.Stopwatch.GetTimestamp();
-                var bytes=await capture.Capture(ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();
+                var bytes=liveSession!=null?await liveSession.Capture(ct).ConfigureAwait(false):await legacyCapture!.Capture(ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();
                 var captured=System.Diagnostics.Stopwatch.GetTimestamp();
                 var bitmap=new System.Windows.Media.Imaging.BitmapImage();
                 using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}
@@ -564,7 +591,7 @@ public partial class MainWindow : Window
     private void CopyMirror()
     {
         if(shownFrame is MirrorFrame frame&&mirrorCancel?.IsCancellationRequested==false)try{
-            Clipboard.SetImage(frame.Bitmap);clipboardNotice="Full-resolution screenshot copied";clipboardNoticeUntil=DateTime.UtcNow.AddSeconds(3);SetMirrorStatus("Screenshot copied. Paste with Ctrl+V.");
+            Clipboard.SetImage(frame.Bitmap);clipboardNotice=liveMirror?"Live frame copied":"Full-resolution screenshot copied";clipboardNoticeUntil=DateTime.UtcNow.AddSeconds(3);SetMirrorStatus("Screenshot copied. Paste with Ctrl+V.");
         }catch(Exception ex){SetMirrorStatus("Clipboard: "+ex.Message);}
     }
     

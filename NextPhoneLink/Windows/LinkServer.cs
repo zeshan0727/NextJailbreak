@@ -31,6 +31,7 @@ public sealed class LinkServer
     public async Task StartBluetooth() { ble = new BleLink(store, Files, token, () => { Transport = "Bluetooth"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks); }); await ble.Start(); }
     public DateTime? LastContact { get { long t = Interlocked.Read(ref lastContact); return t == 0 ? null : new DateTime(t, DateTimeKind.Utc); } }
     public string Device { get; }
+    internal byte[] MirrorSecret()=>SHA256.HashData(Encoding.UTF8.GetBytes("NPL-MIRROR-1:"+token));
     public LinkServer(string folder, LinkStore store)
     {
         this.store = store; Files = new FileHub(Path.Combine(folder,"transfers"));

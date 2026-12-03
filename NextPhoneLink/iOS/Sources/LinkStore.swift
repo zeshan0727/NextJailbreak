@@ -66,6 +66,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
            let code = String(data: data, encoding: .utf8), let pair = Pairing(code: code) { install(pair) }
     }
     private func install(_ pair: Pairing) {
+        MirrorSession.revoke()
         bluetooth?.stop(); bluetooth = nil; usb?.stop();usb=nil
         session?.invalidateAndCancel(); generation = UUID(); inFlight = false; syncAgain = false; lastSync = nil
         pairing = pair
@@ -89,6 +90,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         install(pair); requestSync(); return true
     }
     func disconnect() {
+        MirrorSession.revoke()
         endBackgroundWindow()
         let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
         SecItemDelete(key as CFDictionary); usb?.stop();usb=nil; bluetooth?.stop(); bluetooth = nil; session?.invalidateAndCancel(); session = nil; generation = UUID(); inFlight = false; syncAgain = false

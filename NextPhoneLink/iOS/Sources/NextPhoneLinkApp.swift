@@ -404,6 +404,8 @@ struct LinkHome: View {
             sectionTitle("SYNC & NOTIFICATIONS")
             LinkCard {
                 VStack(alignment: .leading, spacing: 14) {
+                    NavigationLink { MirrorBroadcastView(store: store) } label: { Label("Live USB mirror", systemImage: "rectangle.inset.filled.and.person.filled") }
+                    Divider()
                     NavigationLink { notificationHelp } label: {
                         HStack {
                             Label("Notification forwarding", systemImage: "bell.badge").foregroundStyle(.primary)

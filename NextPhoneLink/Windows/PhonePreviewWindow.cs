@@ -87,6 +87,6 @@ internal sealed class PhonePreviewWindow : Window
             image.ImageSource=null;display.Fill=Brushes.Black;placeholder.Visibility=Visibility.Visible;copyItem.IsEnabled=false;placeholder.Text=status;
         }
     }
-    public void SetStatus(string message){status=message;statusItem.Header=message;ToolTip=message;if(placeholder.Visibility==Visibility.Visible)placeholder.Text=message;}
+    public void SetStatus(string message){status=message;statusItem.Header=message;if(placeholder.Visibility==Visibility.Visible)placeholder.Text=message;}
     public void SetStopped(){placeholder.Text=status+"\nClose this window to restart.";copyItem.IsEnabled=false;}
 }

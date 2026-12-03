@@ -45,7 +45,7 @@ public sealed class UsbLink {
     }
     // Direct USB-only tunnel to the selected test device. No PC listening socket.
     public static async Task<Stream> OpenDeviceStream(string udid,int port,CancellationToken ct){
-        if(port!=8100 && port!=9100)throw new ArgumentOutOfRangeException(nameof(port));
+        if(port!=8100 && port!=9100 && port!=47834)throw new ArgumentOutOfRangeException(nameof(port));
         int id=0;
         using(var list=await Connect(ct)){
             var reply=await Command(list.GetStream(),"ListDevices",ct);
@@ -58,7 +58,7 @@ public sealed class UsbLink {
         var cable=await Connect(ct);
         try{
             var stream=cable.GetStream();var result=await Command(stream,"Connect",ct,id,port);
-            if(Value(result,"Number")?.Value!="0")throw new IOException("iPhone control agent unavailable. Tap Phone Control on the unlocked iPhone before connecting.");
+            if(Value(result,"Number")?.Value!="0")throw new IOException(port==47834?"Live broadcast not available. Start Next Phone Link USB broadcast on the iPhone.":"iPhone control agent unavailable.");
             return stream;
         }catch{cable.Dispose();throw;}
     }
