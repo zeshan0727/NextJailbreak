@@ -19,6 +19,8 @@ static UIWindow *panel;
 static UIButton *toggle;
 static UIButton *testButton;
 static NSUInteger testHits;
+static BOOL touchVerified;
+static NSTimeInterval testDeadline;
 static NSString *code;
 static NSTimeInterval until;
 static NSUInteger generation;
@@ -140,12 +142,14 @@ static BOOL FallbackTouch(double x,double y,int phase){
     if(!hidClient||!hidDispatch||!makeHand||!makeFinger||!appendEvent||!setInt)return NO;
     const BOOL down=phase!=2;
     const uint32_t range=1u,touch=2u,position=4u,identity=32u;
-    const uint32_t handMask=phase==1?position:(range|touch|position|identity);
-    const uint32_t fingerMask=phase==1?position:(range|touch|position);
+    const uint32_t handMask=phase==1?position:(range|touch|identity|(phase==2?position:0));
+    const uint32_t fingerMask=phase==1?position:(range|touch);
     const uint64_t ts=mach_absolute_time();
-    CFTypeRef hand=makeHand(kCFAllocatorDefault,ts,3,1,1,handMask,0,x,y,0,down?1.0:0.0,0,down,down,0);
-    CFTypeRef finger=makeFinger(kCFAllocatorDefault,ts,1,2,fingerMask,x,y,0,down?1.0:0.0,0,down,down,0);
+    // Match the previously tested NextAgent contact geometry, without a fixed hardware sender ID.
+    CFTypeRef hand=makeHand(kCFAllocatorDefault,ts,3,1u<<22,1,handMask,0,x,y,0,down?1.0:0.0,0,true,down,0);
+    CFTypeRef finger=makeFinger(kCFAllocatorDefault,ts,3,2,fingerMask,x,y,0,down?1.0:0.0,0,true,down,0);
     if(!hand||!finger){if(hand)CFRelease(hand);if(finger)CFRelease(finger);return NO;}
+    setInt(hand,4u,1);
     setInt(hand,0xB0019,1);
     appendEvent(hand,finger,0);
     // Dispatch is void; accepted submission is not proof of UIKit delivery.
@@ -202,14 +206,14 @@ static void RefreshPanel(void) {
     toggle.frame=CGRectMake(0,0,connected?132:w,44);
     testButton.frame=CGRectMake(136,0,96,44);
     testButton.hidden=!connected;
-    [testButton setTitle:[NSString stringWithFormat:@"TEST %lu",(unsigned long)testHits] forState:UIControlStateNormal];
+    [testButton setTitle:touchVerified?@"TEST OK":[NSString stringWithFormat:@"TEST %lu",(unsigned long)testHits] forState:UIControlStateNormal];
     [toggle setTitle:connected?@"CONTROL • STOP":code?[NSString stringWithFormat:@"Code %@ • STOP",code]:@"Phone Control" forState:UIControlStateNormal];
     toggle.backgroundColor=connected||code?[UIColor colorWithRed:.70 green:.16 blue:.15 alpha:.96]:[UIColor colorWithRed:.12 green:.27 blue:.48 alpha:.94];
 }
 static void StopSession(void) {
     if(fingerDown)Touch(lastX,lastY,2);
     ReleaseDigitizer();
-    ++generation;code=nil;until=0;connected=NO;launchState=0;gestureBusy=NO;typingBusy=NO;RefreshPanel();
+    ++generation;code=nil;until=0;connected=NO;launchState=0;gestureBusy=NO;typingBusy=NO;touchVerified=NO;testDeadline=0;RefreshPanel();
 }
 static NSDictionary *Err(NSString *s){return @{@"ok":@NO,@"error":s?:@"Request rejected"};}
 static NSDictionary *Ok(void){return @{@"ok":@YES};}
@@ -231,12 +235,12 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
     if(!authenticated){
         NSString *given=req[@"code"];
         if(![op isEqual:@"hello"]||!code||connected||![given isKindOfClass:NSString.class]||![given isEqualToString:code]){if(++failures>=3)StopSession();return Err(@"Incorrect code; after three attempts activate again on the phone.");}
-        connected=YES;code=nil;testHits=0;PrepareTouch();RefreshPanel();
+        connected=YES;code=nil;testHits=0;touchVerified=NO;testDeadline=0;PrepareTouch();RefreshPanel();
         CGSize s=UIScreen.mainScreen.bounds.size;
         return @{@"ok":@YES,@"protocol":@3,@"width":@(MIN(s.width,s.height)),@"height":@(MAX(s.width,s.height))};
     }
     if(!connected)return Err(@"Session ended.");
-    if([op isEqual:@"ping"])return @{@"ok":@YES,@"launchState":@(launchState),@"testHits":@(testHits),@"digitizerReady":@(virtualDigitizer!=NULL||fallbackTouch),@"touchBackend":TouchBackend(),@"registrationError":registrationError?:@"",@"touchError":touchError?:@""};
+    if([op isEqual:@"ping"])return @{@"ok":@YES,@"launchState":@(launchState),@"testHits":@(testHits),@"digitizerReady":@(virtualDigitizer!=NULL||fallbackTouch),@"touchBackend":TouchBackend(),@"registrationError":registrationError?:@"",@"touchError":touchError?:@"",@"touchVerified":@(touchVerified)};
     if([op isEqual:@"size"])return NPLScreenSize();
     if([op isEqual:@"launch"]){
         NSString *bundle=req[@"bundle"];
@@ -267,8 +271,17 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
         for(NSString *k in @[@"x",@"y",@"x2",@"y2",@"ms"])if(!Num(req[k]))return Err(@"Invalid gesture.");
         double x=[req[@"x"] doubleValue],y=[req[@"y"] doubleValue],a=[req[@"x2"] doubleValue],b=[req[@"y2"] doubleValue];
         if(x<0||x>1||y<0||y>1||a<0||a>1||b<0||b>1)return Err(@"Coordinates out of range.");
+        if(!touchVerified){
+            CGSize s=UIScreen.mainScreen.bounds.size;
+            CGRect target=[testButton convertRect:testButton.bounds toView:panel];
+            target=[panel convertRect:target toWindow:nil];
+            CGPoint p=CGPointMake(x*MIN(s.width,s.height),y*MAX(s.width,s.height));
+            if(!CGRectContainsPoint(CGRectInset(target,-5,-5),p)||fabs(x-a)+fabs(y-b)>.02)
+                return Err(@"Touch not verified. Click the on-phone TEST button in the Windows mirror first.");
+            testDeadline=NSProcessInfo.processInfo.systemUptime+2;
+        }
         if(!virtualDigitizer && !fallbackTouch && !PrepareTouch())return Err(touchError?:@"Touch backend unavailable.");
-        if(!Touch(x,y,0))return Err(touchError?:@"Digitizer rejected touch.");
+        if(!Touch(x,y,0)){testDeadline=0;return Err(touchError?:@"Digitizer rejected touch.");}
         gestureBusy=YES;
         int ms=(int)MAX(60,MIN(1000,[req[@"ms"] doubleValue]));
         int steps=(fabs(x-a)+fabs(y-b)<.003)?1:8;
@@ -285,6 +298,7 @@ static NSDictionary *NPLHandleRequest(NSDictionary *req,NSUInteger g,BOOL authen
     }
     if([op isEqual:@"type"]){
         if(gestureBusy||typingBusy)return Err(@"Input busy.");
+        if(!touchVerified)return Err(@"Verify touch using the on-phone TEST button before typing.");
         NSString *text=req[@"text"];
         if(![text isKindOfClass:NSString.class]||text.length==0||text.length>64)return Err(@"Use 1–64 ASCII characters per entry.");
         if(!LoadHID())return Err(@"Keyboard API unavailable.");
@@ -392,7 +406,7 @@ static void Serve(NSUInteger g){
     [pinPrefs setObject:savedCode forKey:@"PairingPIN"];[pinPrefs synchronize];
     [self toggle];
 }
--(void)testTap{if(connected&&Active(generation)){testHits++;RefreshPanel();}}
+-(void)testTap{if(connected&&Active(generation)){testHits++;if(testDeadline>NSProcessInfo.processInfo.systemUptime){touchVerified=YES;testDeadline=0;}RefreshPanel();}}
 -(void)tick{if((code||connected)&&(!Unlocked()||until<=NSProcessInfo.processInfo.systemUptime))StopSession();else RefreshPanel();}
 @end
 static NPLControlActions *actions;

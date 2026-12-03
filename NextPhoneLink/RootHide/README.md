@@ -17,3 +17,6 @@ Windows 0.5.8 retains DEB 0.1.3. Screen capture no longer holds the input queue;
 
 
 0.1.6: retain virtual digitizer when registration succeeds; on rejection, try a run-loop-scheduled existing event client with corrected hand/finger range, pressure and transition masks. No sender spoofing, added privileges, or lock bypass. Ping reports the selected backend and original registration error. A successful dispatch is not proof of actual touch delivery: click the visible TEST button from Windows without touching the phone, and confirm the counter changes. Physical-device testing pending. Existing USB session, PIN, lock expiry and mirror builds unchanged.
+
+
+0.1.7: align the scheduled-client contact geometry with the earlier NextAgent implementation, omitting its fixed sender identifier. Require a real UIKit TEST button callback during a requested test gesture before accepting general touch or keyboard input. The button displays TEST OK only after that callback. Do not physically press TEST during the Windows-driven test. This is an experimental delivery check, not proof that every app will accept touch. USB activation, saved PIN, lock and expiry guards remain. No new privileges, no additional app dependency, no Windows change. Hardware verification pending.
