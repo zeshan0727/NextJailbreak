@@ -9,7 +9,10 @@ internal sealed class PhoneControl:IDisposable{
     private Stream? stream;
     private readonly GoIosCapture capture;
     private readonly SemaphoreSlim commandGate=new(1,1);
-    private sealed class Rejected(string message):IOException(message){}
+    internal sealed class Rejected(string message):IOException(message){}
+    public bool TouchVerified{get;private set;}
+    public int TestHits{get;private set;}
+    public bool ReportsTouchVerification{get;private set;}
     public double Width{get;private set;}
     public double Height{get;private set;}
     public bool AppOpened{get;private set;}
@@ -57,6 +60,9 @@ internal sealed class PhoneControl:IDisposable{
     public async Task Ping(CancellationToken ct){
         var reply=await Call(new{op="ping"},ct);
         LaunchState=reply.GetProperty("launchState").GetInt32();AppOpened=LaunchState==2;
+        ReportsTouchVerification=reply.TryGetProperty("touchVerified",out var v);
+        TouchVerified=ReportsTouchVerification&&v.ValueKind==JsonValueKind.True;
+        TestHits=reply.TryGetProperty("testHits",out var hits)&&hits.TryGetInt32(out var count)?count:0;
     }
     public async Task<byte[]> Screenshot(CancellationToken ct){
         await Ping(ct);

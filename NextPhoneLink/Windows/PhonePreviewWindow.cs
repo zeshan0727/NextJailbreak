@@ -146,8 +146,10 @@ internal sealed class PhonePreviewWindow : Window
         try{
             var agent=control;if(agent==null||!TouchReady)return;
             await agent.Gesture(a.X,a.Y,b.X,b.Y,ms,controlLifetime.Token);
-            controlStatus.Header="Touch command acknowledged · verify on phone";
-        }catch(Exception ex){controlStatus.Header=ex.Message;_ = StopControl();}
+            await agent.Ping(controlLifetime.Token);
+            controlStatus.Header=agent.TouchVerified?"Touch test verified on iPhone":agent.ReportsTouchVerification?"No touch delivery confirmed · TEST "+agent.TestHits:"Touch delivery unverified · install agent 0.1.7 or newer";
+        }catch(PhoneControl.Rejected ex){controlStatus.Header=ex.Message;}
+        catch(Exception ex){controlStatus.Header=ex.Message;_ = StopControl();}
         finally{inputGate.Release();}
     }
     private async Task StopControl(){
