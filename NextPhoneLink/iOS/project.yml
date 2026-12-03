@@ -1,0 +1,54 @@
+name: NextPhoneLink
+options:
+  deploymentTarget:
+    iOS: '16.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    MARKETING_VERSION: 0.6.7
+    CURRENT_PROJECT_VERSION: 18
+targets:
+  NextPhoneLink:
+    type: application
+    platform: iOS
+    sources: [Sources, Resources, Shared]
+    dependencies:
+      - target: NextPhoneBroadcast
+        embed: true
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Next Phone Link
+        NSLocalNetworkUsageDescription: Connect to your Windows PC to synchronize shared items on your local network.
+        NSCameraUsageDescription: Scan pairing QR codes and documents for sharing with your paired PC.
+        NSBluetoothAlwaysUsageDescription: Connect directly to your paired Windows PC when Wi-Fi is unavailable.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIBackgroundModes: [bluetooth-central]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.zeshanbarvi.nextphonelink
+        TARGETED_DEVICE_FAMILY: '1,2'
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+  NextPhoneBroadcast:
+    type: app-extension
+    platform: iOS
+    sources: [Broadcast, Shared]
+    info:
+      path: BroadcastInfo.plist
+      properties:
+        CFBundleDisplayName: Next Phone Link USB
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.zeshanbarvi.nextphonelink.broadcast
+        TARGETED_DEVICE_FAMILY: '1,2'
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
