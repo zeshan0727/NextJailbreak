@@ -106,6 +106,18 @@ try {
     Check(hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"&&x.Direction=="Local folder"));
     File.Delete(localPath);Check(!hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"));
     Console.WriteLine("7 live folder preview assertions passed");
+    hub.DeleteLinked(upload.Id);
+    Check(!hub.Rows().Any(x=>x.Id==upload.Id));
+    Check(!File.Exists(Path.Combine(chosen,renamed)));
+    var deletion=hub.Handle(new("deletions")).Files!.Single();
+    Check(deletion.Id==upload.Id);
+    Check(hub.Handle(new("put",upload.Id,upload,0,payload)).Error!=null);
+    var reopened=new FileHub(Path.Combine(folder,"transfers"));
+    Check(reopened.Handle(new("deletions")).Files!.Single().Id==upload.Id);
+    Check(reopened.Handle(new("deleteAck",upload.Id,deletion)).Error==null);
+    Check(reopened.Handle(new("deletions")).Files!.Length==0);
+    Check(!reopened.Rows().Any(x=>x.Id==upload.Id));
+    Console.WriteLine("8 durable deletion synchronization assertions passed");
     var command=NotificationProtocol.Request(0x01020304);
     Check(command.SequenceEqual(new byte[]{0,4,3,2,1,0,1,0,1,2,0,1,3,0,4}));
     var response=new List<byte>{0,4,3,2,1};

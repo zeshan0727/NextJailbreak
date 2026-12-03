@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 
 struct LocalTransfer: Codable, Identifiable {
-    var offer: FileOffer; var outgoing: Bool; var progress: Int64 = 0; var confirmed = false; var renamedName: String? = nil; var folderName:String? = nil
+    var offer: FileOffer; var outgoing: Bool; var progress: Int64 = 0; var confirmed = false; var renamedName: String? = nil; var folderName:String? = nil; var deleted:Bool? = nil
     var id: String { offer.id }
 }
 struct TransferRow: Identifiable {
@@ -19,7 +19,7 @@ struct TransferRow: Identifiable {
     private var entries: [LocalTransfer] = []
     private var preferUpload = true
     private let chunk: Int64 = 24*1024
-    var hasPending: Bool { entries.contains { !$0.confirmed } }
+    var hasPending: Bool { entries.contains { $0.deleted != true && !$0.confirmed } }
     init(token: String) throws {
         let key = SHA256.hash(data:Data(token.utf8)).map{String(format:"%02x",$0)}.joined()
         root = fm.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("transfers").appendingPathComponent(key)
@@ -47,7 +47,7 @@ struct TransferRow: Identifiable {
         let accessed=url.startAccessingSecurityScopedResource();defer{if accessed{url.stopAccessingSecurityScopedResource()}}
         let info=try url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey])
         guard info.isRegularFile==true,let size=info.fileSize,size>0,size<=25*1024*1024 else{throw error("Choose a non-empty file up to 25 MB.")}
-        guard entries.filter({$0.outgoing && !$0.confirmed}).count<50 else{throw error("Outgoing queue full")}
+        guard entries.filter({$0.deleted != true && $0.outgoing && !$0.confirmed}).count<50 else{throw error("Outgoing queue full")}
         let data=try Data(contentsOf:url)
         let offer=FileOffer(id:UUID().uuidString.lowercased(),name:url.lastPathComponent,size:Int64(data.count),hash:digest(data))
         guard offer.valid else{throw error("Invalid file name or size")}
@@ -81,7 +81,7 @@ struct TransferRow: Identifiable {
     func scanFolder() throws {
         try fm.createDirectory(at:syncFolder,withIntermediateDirectories:true)
         var issue:Error?
-        for e in entries where e.folderName==nil {
+        for e in entries where e.deleted != true && e.folderName==nil {
             do{try exportToFolder(e)}catch{issue=error}
         }
         let keys:Set<URLResourceKey>=[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
@@ -124,6 +124,7 @@ struct TransferRow: Identifiable {
     }
     var rows:[TransferRow] {
         entries.reversed().compactMap { e in
+            if e.deleted == true {return nil}
             if let name=e.folderName,e.confirmed,!fm.fileExists(atPath:syncFolder.appendingPathComponent(name).path){return nil}
             let available=fm.fileExists(atPath:payload(e).path)
             let progress=e.outgoing ? e.progress : available ? e.offer.size : length(part(e))
@@ -131,7 +132,7 @@ struct TransferRow: Identifiable {
         }
     }
     func renameLocal(_ id:String,to raw:String)throws {
-        guard let e=entries.first(where:{$0.id==id && $0.confirmed}), let old=e.folderName else{throw error("Wait until the file is delivered and saved.")}
+        guard let e=entries.first(where:{$0.id==id && $0.confirmed && $0.deleted != true}), let old=e.folderName else{throw error("Wait until the file is delivered and saved.")}
         let name=raw.trimmingCharacters(in:.whitespacesAndNewlines)
         let offer=FileOffer(id:e.id,name:name,size:e.offer.size,hash:e.offer.hash)
         guard offer.valid, (name as NSString).pathExtension.lowercased()==(old as NSString).pathExtension.lowercased() else{throw error("Use a valid filename and keep the original extension.")}
@@ -152,7 +153,7 @@ struct TransferRow: Identifiable {
     }
     func applyRenames(_ offers:[FileOffer]) throws {
         for offer in offers where offer.valid {
-            guard let i=entries.firstIndex(where:{$0.id==offer.id && $0.confirmed && $0.offer.hash==offer.hash && $0.offer.size==offer.size}) else{continue}
+            guard let i=entries.firstIndex(where:{$0.id==offer.id && $0.confirmed && $0.deleted != true && $0.offer.hash==offer.hash && $0.offer.size==offer.size}) else{continue}
             let old=entries[i]
             if old.renamedName ?? old.offer.name == offer.name {continue}
             guard (offer.name as NSString).pathExtension.lowercased()==(old.offer.name as NSString).pathExtension.lowercased() else{continue}
@@ -168,10 +169,28 @@ struct TransferRow: Identifiable {
             } else {throw error("Original file unavailable for rename")}
         }
     }
+    func applyDeletion(_ offer:FileOffer)throws {
+        guard offer.valid else{throw error("Invalid deletion record")}
+        guard let e=entries.first(where:{$0.id==offer.id}) else{return}
+        guard e.offer.hash==offer.hash,e.offer.size==offer.size else{throw error("Deletion identity mismatch")}
+        if e.deleted==true{return}
+        guard e.confirmed else{throw error("Deletion deferred until transfer is complete")}
+        // Never remove an edited file, a symlink or a different file with the same name.
+        if let name=e.folderName {
+            let url=syncFolder.appendingPathComponent(name)
+            if fm.fileExists(atPath:url.path){
+                let values=try url.resourceValues(forKeys:[.isSymbolicLinkKey,.isRegularFileKey])
+                guard values.isSymbolicLink != true,values.isRegularFile==true,
+                      digest(try Data(contentsOf:url))==offer.hash else{throw error("Changed local copy preserved: "+name)}
+                try fm.removeItem(at:url)
+            }
+        }
+        var next=e;next.deleted=true;try save(next)
+    }
     func nextRequest(fast:Bool=false) throws -> FileRequest {
         let chunk:Int64=fast ? 1024*1024 : self.chunk
-        let upload=entries.first{$0.outgoing && !$0.confirmed}
-        let incoming=entries.first{!$0.outgoing && !$0.confirmed}
+        let upload=entries.first{$0.deleted != true && $0.outgoing && !$0.confirmed}
+        let incoming=entries.first{$0.deleted != true && !$0.outgoing && !$0.confirmed}
         defer{preferUpload.toggle()}
         if let e=upload,preferUpload || incoming==nil {
             let handle=try FileHandle(forReadingFrom:payload(e));defer{try? handle.close()}
@@ -193,7 +212,7 @@ struct TransferRow: Identifiable {
         }
         if request.op=="list" {
             for offer in response.files ?? [] where offer.valid && !entries.contains(where:{$0.id==offer.id}) {
-                if entries.filter({!$0.outgoing && !$0.confirmed}).count>=50 {break}
+                if entries.filter({$0.deleted != true && !$0.outgoing && !$0.confirmed}).count>=50 {break}
                 try save(LocalTransfer(offer:offer,outgoing:false))
             }
             return

@@ -38,6 +38,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private var transfers:FileTransfers?
     private var renameOffset:Int64=0
     private var nextRenameCheck=Date.distantPast
+    private var nextDeletionCheck=Date.distantPast
     private var bluetooth: BluetoothLink?
     private var usb:UsbLink?
     private var session: URLSession?
@@ -68,7 +69,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         bluetooth?.stop(); bluetooth = nil; usb?.stop();usb=nil
         session?.invalidateAndCancel(); generation = UUID(); inFlight = false; syncAgain = false; lastSync = nil
         pairing = pair
-        renameOffset=0;nextRenameCheck = .distantPast
+        renameOffset=0;nextRenameCheck = .distantPast;nextDeletionCheck = .distantPast
         do { transfers = try FileTransfers(token:pair.token); fileRows = transfers?.rows ?? []; syncFolderName=transfers?.syncFolder.lastPathComponent ?? "";nextFolderScan = .distantPast;fileMessage = "" } catch { transfers = nil; fileRows = []; fileMessage = error.localizedDescription }
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 8; config.timeoutIntervalForResource = 20
@@ -212,6 +213,27 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                 lastSync = Date(); status = "Connected · \(transport)"; diagnostic = ""
                 if let transfers,active,generation==run {
                     do {
+                        if Date() >= nextDeletionCheck {
+                            nextDeletionCheck=Date().addingTimeInterval(3)
+                            do {
+                                let (bytes,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"deletions")),pairing:pairing,session:session,run:run)
+                                guard generation==run else{return}
+                                let deletions=try JSONDecoder().decode(FileReply.self,from:bytes)
+                                if deletions.error==nil {
+                                    for offer in deletions.files ?? [] {
+                                        guard generation==run,active else{return}
+                                        do {
+                                            try transfers.applyDeletion(offer)
+                                            fileRows=transfers.rows
+                                            let (ack,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"deleteAck",id:offer.id,offer:offer)),pairing:pairing,session:session,run:run)
+                                            guard generation==run else{return}
+                                            let result=try JSONDecoder().decode(FileReply.self,from:ack)
+                                            if let error=result.error {fileMessage=error}
+                                        } catch {fileMessage="Deletion sync: "+error.localizedDescription}
+                                    }
+                                }
+                            }catch{if generation==run{fileMessage="Deletion sync: "+error.localizedDescription}}
+                        }
                         if Date() >= nextRenameCheck {
                             do {
                                 let (renameData,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"renames",offset:renameOffset)),pairing:pairing,session:session,run:run)
