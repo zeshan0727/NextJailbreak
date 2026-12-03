@@ -112,7 +112,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 let scale = min(1, 900/min(extent.width, extent.height))
                 image = image.transformed(by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY))
                     .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-                guard let jpeg = self.ci.jpegRepresentation(of: image, colorSpace: self.color, options: [.lossyCompressionQuality: 0.74]),
+                guard let jpeg = self.ci.jpegRepresentation(of: image, colorSpace: self.color, options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.74]),
                       jpeg.count <= 2*1024*1024 else { return }
                 do {
                     self.sequence += 1
