@@ -18,7 +18,17 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var secret: SymmetricKey?
     private var streamKey: SymmetricKey?
     private var sequence: UInt64 = 0
-    private var lastFrame: CFAbsoluteTime = 0
+    private var lastFrame: TimeInterval = 0
+    // Aim for 60 fresh frames/sec. Start near the phone-window's useful
+    // resolution and adapt only at coarse intervals to avoid size thrashing.
+    private var edgeIndex = 2
+    private let edges: [CGFloat] = [480, 540, 640, 720, 900]
+    private var encodeAverage: Double = 0
+    private var sendAverage: Double = 0
+    private var lastAdjustment: TimeInterval = 0
+    private var fastIntervals = 0
+    private var pendingJPEG: Data?
+    private var pendingReplacements = 0
     private var active = false
     private var authenticated = false
     private var sending = false
@@ -113,43 +123,77 @@ final class SampleHandler: RPBroadcastSampleHandler {
         guard sampleBufferType == .video, gate.wait(timeout: .now()) == .success else { return }
         queue.async {
             defer { self.gate.signal() }
-            guard self.active, !self.ended, !self.paused, self.authenticated, !self.sending,
-                  let c = self.peer, let key = self.streamKey,
+            guard self.active, !self.ended, !self.paused, self.authenticated,
+                  self.peer != nil, self.streamKey != nil,
                   let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-            let now = CFAbsoluteTimeGetCurrent()
-            guard now - self.lastFrame >= 1.0/20.0 else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            // Tolerance avoids accidentally halving a 59.94/60 Hz source.
+            guard now - self.lastFrame >= 0.015 else { return }
             self.lastFrame = now
+            self.adjustQuality(now: now)
             autoreleasepool {
                 var image = CIImage(cvPixelBuffer: pixels)
                 if let number = CMGetAttachment(sampleBuffer, key: RPVideoSampleOrientationKey as CFString, attachmentModeOut: nil) as? NSNumber,
                    let orientation = CGImagePropertyOrientation(rawValue: number.uint32Value) { image = image.oriented(orientation) }
                 let extent = image.extent
                 guard extent.width > 0, extent.height > 0 else { return }
-                let scale = min(1, 900/min(extent.width, extent.height))
+                let scale = min(1, self.edges[self.edgeIndex]/min(extent.width, extent.height))
                 image = image.transformed(by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY))
                     .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-                guard let jpeg = self.ci.jpegRepresentation(of: image, colorSpace: self.color, options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.74]),
+                guard let jpeg = self.ci.jpegRepresentation(of: image, colorSpace: self.color, options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): self.edgeIndex >= 3 ? 0.70 : 0.64]),
                       jpeg.count <= 2*1024*1024 else { return }
-                do {
-                    self.sequence += 1
-                    var seq = self.sequence.bigEndian
-                    let aad = withUnsafeBytes(of: &seq) { Data($0) }
-                    guard let sealed = try AES.GCM.seal(jpeg, using: key, authenticating: aad).combined else { return }
-                    var size = UInt32(sealed.count).bigEndian
-                    var packet = withUnsafeBytes(of: &size) { Data($0) }
-                    packet.append(sealed)
-                    self.sending = true
-                    c.send(content: packet, completion: .contentProcessed { [weak self] error in
-                        guard let self else { return }
-                        self.sending = false
-                        if let error { self.end(error.localizedDescription) }
-                        else if !self.firstFrameSent { self.firstFrameSent = true; self.frameDeadline?.cancel(); self.frameDeadline = nil }
-                    })
-                } catch { self.end("Frame encryption failed.") }
+                let duration = (ProcessInfo.processInfo.systemUptime - now) * 1000
+                self.encodeAverage = self.encodeAverage == 0 ? duration : self.encodeAverage * 0.85 + duration * 0.15
+                if self.pendingJPEG != nil { self.pendingReplacements += 1 }
+                self.pendingJPEG = jpeg
+                self.flushLatest()
             }
         }
     }
-    override func broadcastPaused() { queue.async { self.paused = true } }
+    private func adjustQuality(now: TimeInterval) {
+        guard now - lastAdjustment >= 2 else { return }
+        lastAdjustment = now
+        if encodeAverage > 16 || sendAverage > 16 || pendingReplacements > 8 {
+            edgeIndex = max(0, edgeIndex - 1)
+            fastIntervals = 0
+        } else if encodeAverage > 0 && encodeAverage < 8 && sendAverage > 0 && sendAverage < 6 && pendingReplacements < 2 {
+            fastIntervals += 1
+            if fastIntervals >= 3 {
+                edgeIndex = min(edges.count - 1, edgeIndex + 1)
+                fastIntervals = 0
+            }
+        } else { fastIntervals = 0 }
+        pendingReplacements = 0
+    }
+    // Only a single network write and one replaceable pending frame.
+    // Sequence numbers are assigned when a frame is actually sent, so
+    // dropping stale frames does not disrupt AES-GCM authentication.
+    private func flushLatest() {
+        guard active, authenticated, !ended, !paused, !sending,
+              let jpeg = pendingJPEG, let c = peer, let key = streamKey else { return }
+        pendingJPEG = nil
+        do {
+            sequence += 1
+            var seq = sequence.bigEndian
+            let aad = withUnsafeBytes(of: &seq) { Data($0) }
+            guard let sealed = try AES.GCM.seal(jpeg, using: key, authenticating: aad).combined else { end("Frame encryption failed."); return }
+            var size = UInt32(sealed.count).bigEndian
+            var packet = withUnsafeBytes(of: &size) { Data($0) }
+            packet.append(sealed)
+            sending = true
+            let began = ProcessInfo.processInfo.systemUptime
+            c.send(content: packet, completion: .contentProcessed { [weak self] error in
+                guard let self, !self.ended else { return }
+                self.sending = false
+                let ms = (ProcessInfo.processInfo.systemUptime - began) * 1000
+                self.sendAverage = self.sendAverage == 0 ? ms : self.sendAverage * 0.85 + ms * 0.15
+                if let error { self.end(error.localizedDescription); return }
+                if !self.firstFrameSent { self.firstFrameSent = true; self.frameDeadline?.cancel(); self.frameDeadline = nil }
+                self.flushLatest()
+            })
+        } catch { end("Frame encryption failed.") }
+    }
+    override func broadcastPaused() { queue.async { self.paused = true; self.pendingJPEG = nil } }
     override func broadcastResumed() { queue.async { self.paused = false } }
     override func broadcastFinished() { queue.async { self.cleanup() } }
     private func cleanup() {
@@ -158,7 +202,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
         deadline?.cancel(); deadline = nil
         listener?.cancel(); listener = nil
         let c = peer; peer = nil; c?.cancel()
-        secret = nil; streamKey = nil
+        pendingJPEG = nil; secret = nil; streamKey = nil
     }
     private func end(_ reason: String) {
         guard !ended else { return }

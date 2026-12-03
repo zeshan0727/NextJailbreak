@@ -62,7 +62,7 @@ struct MirrorBroadcastView: View {
                     .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 LabeledContent("Shared container", value: (try? MirrorSession.location()) == nil ? "Unavailable" : "Available")
                 Text("Session: " + MirrorSession.diagnostic).font(.footnote).foregroundStyle(.secondary)
-                Text("Presence in the app bundle does not prove registration by iOS. If Control Centre does not list the extension, use the original Screenshot mode. Live USB streams encrypted reduced-resolution frames; no audio is sent.")
+                Text("Presence in the app bundle does not prove registration by iOS. If Control Centre does not list the extension, use the original Screenshot mode. Live USB targets up to 60 FPS with adaptive 480–900 pixel short-edge resolution. The achieved FPS depends on the device and PC. No audio is sent.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }.navigationTitle("Live USB mirror").navigationBarTitleDisplayMode(.inline)

@@ -16,3 +16,7 @@ Windows 0.6.2 replaces the embedded screen mirror with one standalone transparen
 
 ## Experimental Live USB (Windows 0.6.3 + iOS 0.6.2)
 ReplayKit user-started screen broadcast delivers encrypted JPEG frames at up to 20 samples/s (not a measured FPS guarantee) at 900px short edge. No audio, no remote input, no Windows listener or driver changes. Uses shared App Group and short-lived, single-use preparation; HMAC mutual authentication and AES-GCM per-frame sequence binding. Close Windows mirror to end the broadcast, or stop in iOS Control Center. Screenshot mode retained for exact native-resolution clipboard and older iOS builds. App Group/extension registration with TrollStore, actual USB reachability, memory and throughput require physical-device testing. No H.264 decoder in this first test.
+
+
+## Smooth 60 target — iOS 0.6.6 / Windows 0.6.5
+ReplayKit requests fresh samples up to approximately 60 Hz when the source supplies them. Adaptive 480–900 px short edge JPEG quality and bounded pending frame on iOS. Windows reads and authenticates USB packets independently of decoding, drops stale queued frames, and consumes newest decoded bitmap on WPF CompositionTarget.Rendering. Actual displayed and decoded FPS shown separately; no synthetic interpolation, no guarantee of 60 FPS. Full native resolution remains in screenshot mode. Existing trusted USB pairing and system-started broadcast preserved; no driver installation. Physical performance and extension memory usage need testing.

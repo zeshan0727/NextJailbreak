@@ -41,7 +41,10 @@ public partial class MainWindow : Window
     private Task? mirrorTask;
     private PhonePreviewWindow? phonePreview;
     private bool liveMirror;
-    private readonly DispatcherTimer mirrorRenderTimer=new(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(50)};
+    private bool mirrorRendering;
+    private long presentedSince;
+    private int presentedFrames;
+    private double presentedFps;
     private sealed record MirrorFrame(System.Windows.Media.Imaging.BitmapSource Bitmap,double CaptureMs,double DecodeMs,double Fps,long Timestamp);
     private MirrorFrame? pendingFrame,shownFrame;
     private long lastMirrorStatus;
@@ -63,7 +66,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string? editing;
     private bool refreshing, ready, closing;
-    public MainWindow() { InitializeComponent(); mirrorRenderTimer.Tick+=(_,_)=>RenderMirrorFrame(); }
+    public MainWindow() { InitializeComponent(); }
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         try {
@@ -493,17 +496,22 @@ public partial class MainWindow : Window
         finally{autoSaveRunning=false;}
     }
     private void SetMirrorStatus(string message){phonePreview?.SetStatus(message);}
+    private void StartMirrorRendering(){if(mirrorRendering)return;presentedSince=System.Diagnostics.Stopwatch.GetTimestamp();presentedFrames=0;presentedFps=0;mirrorRendering=true;System.Windows.Media.CompositionTarget.Rendering+=OnMirrorRendering;}
+    private void StopMirrorRendering(){if(!mirrorRendering)return;System.Windows.Media.CompositionTarget.Rendering-=OnMirrorRendering;mirrorRendering=false;}
+    private void OnMirrorRendering(object? sender,EventArgs e)=>RenderMirrorFrame();
     private void RenderMirrorFrame()
     {
         var frame=Interlocked.Exchange(ref pendingFrame,null);
         if(frame!=null&&mirrorCancel?.IsCancellationRequested==false){
-            shownFrame=frame;phonePreview?.ShowFrame(frame.Bitmap);
+            shownFrame=frame;phonePreview?.ShowFrame(frame.Bitmap);if(phonePreview?.WindowState!=WindowState.Minimized)presentedFrames++;
         }
         long now=System.Diagnostics.Stopwatch.GetTimestamp();
+        double interval=System.Diagnostics.Stopwatch.GetElapsedTime(presentedSince,now).TotalSeconds;
+        if(interval>=1){presentedFps=presentedFrames/interval;presentedFrames=0;presentedSince=now;}
         if(shownFrame!=null&&System.Diagnostics.Stopwatch.GetElapsedTime(lastMirrorStatus,now).TotalMilliseconds>=500){
             lastMirrorStatus=now;var f=shownFrame;
             var age=System.Diagnostics.Stopwatch.GetElapsedTime(f.Timestamp,now).TotalSeconds;
-            string status=age>2?$"Waiting for new frame · {age:0.0}s ago":$"{(liveMirror?"Live USB":"Screenshot USB")} · {f.Fps:0.0} fps · {f.Bitmap.PixelWidth} × {f.Bitmap.PixelHeight} · capture {f.CaptureMs:0} ms · decode {f.DecodeMs:0} ms";
+            string status=age>2?$"Waiting for new frame · {age:0.0}s ago":$"{(liveMirror?"Live USB":"Screenshot USB")} · {presentedFps:0.0} display fps · {f.Fps:0.0} decoded fps · {f.Bitmap.PixelWidth} × {f.Bitmap.PixelHeight} · capture {f.CaptureMs:0} ms · decode {f.DecodeMs:0} ms";
             if(DateTime.UtcNow<clipboardNoticeUntil&&clipboardNotice!=null)status=clipboardNotice+" · "+status;
             SetMirrorStatus(status);
         }
@@ -532,11 +540,11 @@ public partial class MainWindow : Window
         mirrorCancel=new CancellationTokenSource();var ct=mirrorCancel.Token;
         preview.SetStatus("Connecting to your trusted USB iPhone…");
         preview.Show();
-        mirrorRenderTimer.Start();mirrorTask=Task.Run(()=>RunMirror(ct),ct);
+        StartMirrorRendering();mirrorTask=Task.Run(()=>RunMirror(ct),ct);
         try{await mirrorTask;}
         catch(OperationCanceledException){SetMirrorStatus("Preview stopped.");}
         finally{
-            mirrorRenderTimer.Stop();Interlocked.Exchange(ref pendingFrame,null);shownFrame=null;
+            StopMirrorRendering();Interlocked.Exchange(ref pendingFrame,null);shownFrame=null;
             preview.ShowFrame(null);
             mirrorCancel.Dispose();mirrorCancel=null;
             if(ReferenceEquals(phonePreview,preview))preview.SetStopped();
@@ -571,27 +579,61 @@ public partial class MainWindow : Window
             }
             using var liveSession=liveCapture;
             if(liveSession!=null)await Dispatcher.InvokeAsync(()=>SetMirrorStatus("USB authenticated · waiting for first video frame…"));
-            double fps=0;
-            long last=System.Diagnostics.Stopwatch.GetTimestamp();
-            while(!ct.IsCancellationRequested){
-                var started=System.Diagnostics.Stopwatch.GetTimestamp();
-                var bytes=liveSession!=null?await liveSession.Capture(ct).ConfigureAwait(false):await legacyCapture!.Capture(ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();
-                var captured=System.Diagnostics.Stopwatch.GetTimestamp();
-                var bitmap=new System.Windows.Media.Imaging.BitmapImage();
-                using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}
-                bitmap.Freeze();
-                var decoded=System.Diagnostics.Stopwatch.GetTimestamp();
-                var elapsed=System.Diagnostics.Stopwatch.GetElapsedTime(last,decoded).TotalSeconds;
-                var instant=1/Math.Max(elapsed,0.001);fps=fps==0?instant:fps*0.75+instant*0.25;last=decoded;
-                ct.ThrowIfCancellationRequested();
-                // One latest frame, never a backlog of stale frames or UI callbacks.
-                Interlocked.Exchange(ref pendingFrame,new MirrorFrame(bitmap,System.Diagnostics.Stopwatch.GetElapsedTime(started,captured).TotalMilliseconds,System.Diagnostics.Stopwatch.GetElapsedTime(captured,decoded).TotalMilliseconds,fps,decoded));
-                // Only throttle very fast captures; do not add a fixed delay.
-                int remaining=40-(int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-                if(remaining>0)await Task.Delay(remaining,ct).ConfigureAwait(false);
+            if(liveSession!=null){
+                await RunLiveFrames(liveSession,ct).ConfigureAwait(false);
+            }else{
+                double fps=0;
+                long last=System.Diagnostics.Stopwatch.GetTimestamp();
+                while(!ct.IsCancellationRequested){
+                    var started=System.Diagnostics.Stopwatch.GetTimestamp();
+                    var bytes=await legacyCapture!.Capture(ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();
+                    var captured=System.Diagnostics.Stopwatch.GetTimestamp();
+                    PublishDecoded(bytes,started,captured,ref last,ref fps,ct);
+                    int remaining=40-(int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                    if(remaining>0)await Task.Delay(remaining,ct).ConfigureAwait(false);
+                }
             }
         }catch(OperationCanceledException)when(ct.IsCancellationRequested){}catch(Exception ex){result=ex.Message;}
         await Dispatcher.InvokeAsync(()=>SetMirrorStatus(result));
+    }
+    private sealed record EncodedMirrorFrame(byte[] Bytes,long Started,long Received);
+    private async Task RunLiveFrames(LiveUsbCapture capture,CancellationToken ct)
+    {
+        using var stop=CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var token=stop.Token;
+        var queue=System.Threading.Channels.Channel.CreateBounded<EncodedMirrorFrame>(
+            new System.Threading.Channels.BoundedChannelOptions(1){SingleReader=true,SingleWriter=true,FullMode=System.Threading.Channels.BoundedChannelFullMode.DropOldest});
+        // USB reads/authentication continue while the independent JPEG decoder
+        // works. Only the newest complete authenticated image is retained.
+        var receiver=Task.Run(async ()=>{
+            try{
+                while(!token.IsCancellationRequested){
+                    long start=System.Diagnostics.Stopwatch.GetTimestamp();
+                    byte[] bytes=await capture.Capture(token).ConfigureAwait(false);
+                    queue.Writer.TryWrite(new EncodedMirrorFrame(bytes,start,System.Diagnostics.Stopwatch.GetTimestamp()));
+                }
+                queue.Writer.TryComplete();
+            }catch(OperationCanceledException)when(token.IsCancellationRequested){queue.Writer.TryComplete();}
+            catch(Exception ex){queue.Writer.TryComplete(ex);}
+        },CancellationToken.None);
+        try{
+            long last=System.Diagnostics.Stopwatch.GetTimestamp();double fps=0;
+            await foreach(var frame in queue.Reader.ReadAllAsync(token).ConfigureAwait(false)){
+                PublishDecoded(frame.Bytes,frame.Started,frame.Received,ref last,ref fps,token);
+            }
+        }finally{stop.Cancel();await receiver.ConfigureAwait(false);}
+    }
+    private void PublishDecoded(byte[] bytes,long started,long captured,ref long last,ref double fps,CancellationToken ct)
+    {
+        var decodeStarted=System.Diagnostics.Stopwatch.GetTimestamp();
+        var bitmap=new System.Windows.Media.Imaging.BitmapImage();
+        using(var stream=new MemoryStream(bytes)){bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();}
+        bitmap.Freeze();
+        var decoded=System.Diagnostics.Stopwatch.GetTimestamp();
+        var elapsed=System.Diagnostics.Stopwatch.GetElapsedTime(last,decoded).TotalSeconds;
+        var instant=1/Math.Max(elapsed,0.001);fps=fps==0?instant:fps*0.75+instant*0.25;last=decoded;
+        ct.ThrowIfCancellationRequested();
+        Interlocked.Exchange(ref pendingFrame,new MirrorFrame(bitmap,System.Diagnostics.Stopwatch.GetElapsedTime(started,captured).TotalMilliseconds,System.Diagnostics.Stopwatch.GetElapsedTime(decodeStarted,decoded).TotalMilliseconds,fps,decoded));
     }
     private void CopyMirror()
     {
@@ -617,5 +659,5 @@ public partial class MainWindow : Window
     private void DraftChanged(object sender, TextChangedEventArgs e) { if (Count != null && Draft != null) Count.Text = $"{Encoding.UTF8.GetByteCount(Draft.Text)} / 4096 bytes"; }
     private void SaveItem(object sender, RoutedEventArgs e) { if (store == null || server == null) return; try { store.Save(server.Device, editing, Draft.Text, false); ResetEditor(); Footer.Text = "Saved locally · automatically synchronized when connected."; } catch (Exception ex) { Footer.Text = ex.Message; } }
     private void DeleteItem(object sender, RoutedEventArgs e) { if (store == null || server == null || editing == null) return; try { store.Save(server.Device, editing, "", true); ResetEditor(); Footer.Text = "Deleted · change will synchronize automatically."; } catch (Exception ex) { Footer.Text = ex.Message; } }
-    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); mirrorCancel?.Cancel(); mirrorRenderTimer.Stop(); phonePreview?.Close();notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if(mirrorTask!=null)await mirrorTask; if (server != null) await server.Stop(); } catch { } finally { Close(); } }
+    private async void OnClosing(object? sender, CancelEventArgs e) { if (closing) return; e.Cancel = true; closing = true; automationStop.Cancel(); mirrorCancel?.Cancel(); StopMirrorRendering(); phonePreview?.Close();notificationDevice=null;ancs.Dispose();timer.Stop(); if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;} try { if(mirrorTask!=null)await mirrorTask; if (server != null) await server.Stop(); } catch { } finally { Close(); } }
 }

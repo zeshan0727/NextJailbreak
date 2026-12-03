@@ -51,7 +51,8 @@ internal sealed class PhonePreviewWindow : Window
         screen.Children.Add(controls);
         handset.Child=screen;surface.Children.Add(handset);
         frame.Child=surface;Content=frame;
-        RenderOptions.SetBitmapScalingMode(display,BitmapScalingMode.HighQuality);
+        // Bilinear sampling avoids costly high-quality resampling on every live frame.
+        RenderOptions.SetBitmapScalingMode(display,BitmapScalingMode.Linear);
         var menu=new ContextMenu();
         statusItem=new MenuItem{Header=status,IsEnabled=false};menu.Items.Add(statusItem);menu.Items.Add(new Separator());
         copyItem=new MenuItem{Header="Copy screenshot    Ctrl+C",IsEnabled=false};copyItem.Click+=(_,_)=>copy();menu.Items.Add(copyItem);
@@ -82,7 +83,7 @@ internal sealed class PhonePreviewWindow : Window
         if(bitmap!=null){
             double next=(double)bitmap.PixelHeight/bitmap.PixelWidth;
             if(Math.Abs(next-ratio)>0.01){ratio=next;surface.Height=322*ratio+18;ResizeTo(Height);}
-            image.ImageSource=bitmap;display.Fill=image;placeholder.Visibility=Visibility.Collapsed;copyItem.IsEnabled=true;
+            image.ImageSource=bitmap;if(!ReferenceEquals(display.Fill,image))display.Fill=image;if(placeholder.Visibility!=Visibility.Collapsed)placeholder.Visibility=Visibility.Collapsed;if(!copyItem.IsEnabled)copyItem.IsEnabled=true;
         }else{
             image.ImageSource=null;display.Fill=Brushes.Black;placeholder.Visibility=Visibility.Visible;copyItem.IsEnabled=false;placeholder.Text=status;
         }
