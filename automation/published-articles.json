@@ -1,6 +1,46 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "additional_media": [],
+      "article_sha256": "27db088ae15d80fa25daac13733e92bda319b4c2b943d6162bd5cf2924f3cc2c",
+      "candidate_fingerprint": "evergreen-guide.dopamine-3.0.13-failed-troubleshooting-2026-12-04",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Official conventional Dopamine 3.0.13 only. General arm64e support is iOS 15.0–17.3.1; arm64 is iOS 15.0–18.7.1; A12/A13 additionally have selected iOS 26.0–26.0.1 support. Exact device, chip and build still matter. RootHide forks and other jailbreak environments use different recovery paths.",
+      "description": "Fix a failed Dopamine 3.0.13 attempt safely by identifying the exact failure stage, checking device and build support, saving verbose logs and choosing the right recovery path.",
+      "developer": "opa334 and Dopamine contributors",
+      "entry_type": "evergreen-guide",
+      "href": "dopamine-jailbreak-failed-troubleshooting-guide/",
+      "image": "assets/articles/source-media/dopamine-3-0-13-official-app-icon.png",
+      "media_alt": "Official green Dopamine 3.0.13 jailbreak app icon",
+      "media_credit": "opa334 — official Dopamine 3.0.13 source tag",
+      "media_git_blob_sha": "8c1f831d43aee23aec3079608400467b9c6985fc",
+      "media_retrieval_status": "Existing verified source asset from the official Dopamine 3.0.13 AppIcon asset catalog; embedded in the article and social metadata.",
+      "media_sha256": "f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6",
+      "media_source_url": "https://raw.githubusercontent.com/opa334/Dopamine/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
+      "modified_at": "2026-12-04T06:00:00+03:00",
+      "name": "Dopamine failed jailbreak troubleshooting guide",
+      "package": "editorial.dopamine-failed-troubleshooting",
+      "published_at": "2026-12-04T06:00:00+03:00",
+      "quality_target": 9,
+      "release": "Dopamine 3.0.13, published 2026-11-03; 3.0.7 or later includes the documented jbupdate corruption fix and recovery logic.",
+      "route": "dopamine-jailbreak-failed-troubleshooting-guide/",
+      "run_id": "scheduled-2026-12-04T03:00:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "dopamine-jailbreak-failed-troubleshooting-guide",
+      "source_name": "Official Dopamine 3.0.13 release, tagged source and 3.0.7 recovery changelog",
+      "source_page_url": "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Jailbreak/DOJailbreaker.m",
+      "source_url": "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
+      "source_visual_origin": "official-tagged-project-app-icon",
+      "source_visual_url": "https://raw.githubusercontent.com/opa334/Dopamine/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
+      "title": "Dopamine Jailbreak Failed? Safe Troubleshooting for 3.0.13",
+      "version": "3.0.13"
+    },
+    {
       "action": "update",
       "additional_media": [],
       "article_sha256": "483acbad287c5255e4e556847735b93e716167a2411749d7d922bed43aefd15c",
@@ -12861,8 +12901,18 @@
       "published_at": "2026-12-04T00:00:00+03:00",
       "run_id": "scheduled-2026-12-03T21:00:00Z",
       "version": "Liter8 v0.4.0 / verified commit b10c5df"
+    },
+    {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.dopamine-3.0.13-failed-troubleshooting-2026-12-04",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "dopamine-jailbreak-failed-troubleshooting-guide/",
+      "package": "editorial.dopamine-failed-troubleshooting",
+      "published_at": "2026-12-04T06:00:00+03:00",
+      "run_id": "scheduled-2026-12-04T03:00:00Z",
+      "version": "3.0.13"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-04T00:00:00+03:00"
+  "updated_at": "2026-12-04T06:00:00+03:00"
 }
