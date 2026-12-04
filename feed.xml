@@ -5,6 +5,14 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
+    <item>
+      <title>Erosion Source Jumps to 1.0; No 1.0 IPA Is Released Yet</title>
+      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
+      <guid isPermaLink="false">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/#2026-12-05-source-1.0</guid>
+      <pubDate>Fri, 04 Dec 2026 21:00:00 GMT</pubDate>
+      <description>Erosion's current source identifies as 1.0 and restores firmware checks and cache refresh behavior, but 0.3.1 remains the latest public release and IPA.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
     <item><title>InfoBar 1.5.0 Adds Directional Growth and New Branding</title><link>https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/</link><guid isPermaLink="false">https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/#2026-12-04-v1.5.0</guid><pubDate>Fri, 04 Dec 2026 15:00:00 GMT</pubDate><description>Choose how InfoBar's live CPU, RAM, battery and network overlay expands, verify the rootless package requirements and fix edge-position clipping.</description><category>Individual Tweak Update</category></item>
     <item><title>Nugget 7.4.1 vs Erosion 0.3.1: Which iOS Customization Tool Fits?</title><link>https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</link><guid isPermaLink="true">https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</guid><pubDate>Fri, 04 Dec 2026 09:00:00 GMT</pubDate><description>Compare exact iOS 17–27 support, MobileGestalt access, host requirements, signing, backup risks and recovery.</description><category>Tweak Roundup &amp; Comparison</category></item>
     <item><title>Dopamine Jailbreak Failed? Safe Troubleshooting for 3.0.13</title><link>https://nextjailbreak.com/dopamine-jailbreak-failed-troubleshooting-guide/</link><guid isPermaLink="true">https://nextjailbreak.com/dopamine-jailbreak-failed-troubleshooting-guide/</guid><pubDate>Fri, 04 Dec 2026 03:00:00 GMT</pubDate><description>Identify the exact Dopamine failure stage, verify device and build support, save useful logs and follow the least-destructive recovery path.</description><category>Evergreen Jailbreak Guide</category></item>
@@ -97,14 +105,6 @@
       <category>Evergreen Jailbreak Guide</category>
     </item>
     <item>
-      <title>Erosion Beta Source Adds File Browser Favorites and Sorting Fixes</title>
-      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
-      <pubDate>Sun, 29 Nov 2026 21:04:00 GMT</pubDate>
-      <description>Two official November 29 commits add file-browser favorites, direct paths and reactive sorting. They remain unreleased source; 0.3.1 is still the latest official IPA.</description>
-      <category>Current Jailbreak Development</category>
-    </item>
-    <item>
       <title>AutoPower 1.3.2: Lock vs Screen-Off Mode, Compatibility and Fixes</title>
       <link>https://nextjailbreak.com/autopower-1-3-0-update/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/autopower-1-3-0-update/</guid>
@@ -135,14 +135,6 @@
       <pubDate>Sun, 29 Nov 2026 03:00:00 GMT</pubDate>
       <description>Identify rootful, rootless and RootHide packages using architecture, package scheme, path model and current project guidance before installing a tweak.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Erosion Source Marked Beta-Ready After File Browser Cleanup</title>
-      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
-      <pubDate>Sat, 28 Nov 2026 21:00:00 GMT</pubDate>
-      <description>The latest Erosion source consolidates cached file-browser refresh and sorting, removes dead loading code and is described as beta-ready. It is not a released 0.3.2 IPA; firmware support is unchanged.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>Tethera 1.3.0 Adds Hotspot-Wide Ad Blocking and Recent Sites</title>
@@ -207,14 +199,6 @@
       <pubDate>Fri, 27 Nov 2026 03:00:00 GMT</pubDate>
       <description>Reset Nugget MobileGestalt tweaks safely before moving to Erosion, with the correct iOS 17–27 order, backup steps, unsupported cases and recovery checks.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Erosion Source Adds File Browser Caching; 0.3.1 Is Still Latest</title>
-      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
-      <pubDate>Thu, 26 Nov 2026 21:00:00 GMT</pubDate>
-      <description>Three November 26 source commits add automatic container-hash retries and file-browser caching. The official IPA remains 0.3.1, and firmware support has not expanded.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>NowLyrics 1.3.1 Adds Word-by-Word Control Center Lyrics</title>
