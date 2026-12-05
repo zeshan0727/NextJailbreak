@@ -1,28 +1,43 @@
 {
   "entries": [
     {
+      "additional_media": [
+        {
+          "image": "assets/articles/source-media/fakeclockup-1-0-0-official-settings.png",
+          "media_alt": "Official FakeClockUp 1.0.0 settings showing speed, SpringBoard and per-app controls",
+          "media_credit": "ichitaso — official FakeClockUp 1.0.0 settings screenshot",
+          "media_source_url": "https://github.com/ichitaso/FakeClockUp/blob/master/Artwork/Images/FakeClockUp-01.png"
+        }
+      ],
+      "article_sha256": "898be5050320a6d67a01f074de4c4e6de0caa19fddd942c4952aed8ddf9d8ef6",
+      "candidate_fingerprint": "individual.fakeclockup-1.0.0-rootless-roothide-2026-12-05",
       "category": {
-        "id": "system-utilities",
-        "label": "System & Utilities"
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
       },
-      "description": "FakeClockUp 1.0.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
-      "entry_type": "source-news",
+      "compat": "Developer-stated iOS 15–26 support on a compatible rootless or RootHide jailbreak with tweak injection; firmware compatibility does not imply jailbreak availability for every device or build.",
+      "description": "FakeClockUp 1.0.0 returns for rootless and RootHide jailbreaks on iOS 15–26. Check its real compatibility limits, settings and safe troubleshooting.",
+      "developer": "ichitaso, based on FakeClockUp by Yusuke Ito (novi)",
+      "entry_type": "individual-update",
       "href": "fakeclockup-1-0-0-update/",
-      "image": "assets/articles/source-media/fakeclockup-1-0-0-update-9536eef2cd.png",
-      "media_credit": "Source visual from github.com",
-      "media_source_url": "https://github.com/novi/FakeClockUp/commit/7fa36ecf699abec9941237dd950658561e397b44",
-      "modified_at": "2026-12-05T14:49:51+00:00",
+      "image": "assets/articles/source-media/fakeclockup-1-0-0-official-cover.jpg",
+      "media_alt": "Official FakeClockUp project artwork with a gray GHZ icon on a dark background",
+      "media_credit": "ichitaso — official FakeClockUp 1.0.0 project cover",
+      "media_retrieval_status": "Embedded the exact official cover and settings screenshot from ichitaso/FakeClockUp master after visual inspection; removed the unrelated generic GitHub commit preview.",
+      "media_source_url": "https://github.com/ichitaso/FakeClockUp/blob/master/Artwork/Images/cover.jpg",
+      "modified_at": "2026-12-05T18:00:00+03:00",
       "name": "FakeClockUp",
       "package": "com.ichitaso.fakeclockup",
       "published_at": "2026-12-05T14:49:51+00:00",
       "quality_target": 9,
-      "selection_pool": "ios-repo-discovery-original-source",
-      "source_name": "cydia.ichitaso.com",
-      "source_page_url": "https://cydia.ichitaso.com/Packages.gz",
-      "source_url": "https://cydia.ichitaso.com/Packages.gz",
-      "source_visual_origin": "og:image",
-      "source_visual_url": "https://opengraph.githubassets.com/0859a539035b23581947d5c160f146bcc62d74483227c50417781e60fcf7fc4f/novi/FakeClockUp/commit/7fa36ecf699abec9941237dd950658561e397b44",
-      "title": "FakeClockUp 1.0.0 brings unified animation controls to rootless and roothide jailbreaks",
+      "release": "1.0.0; rootless/RootHide rework commit dated 2026-12-04; repository README updated 2026-12-05",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "source_name": "ichitaso/FakeClockUp and ichitaso repository",
+      "source_page_url": "https://cydia.ichitaso.com/depiction/fakeclockup.html",
+      "source_url": "https://github.com/ichitaso/FakeClockUp",
+      "source_visual_origin": "official repository artwork",
+      "source_visual_url": "https://github.com/ichitaso/FakeClockUp/blob/master/Artwork/Images/cover.jpg",
+      "title": "FakeClockUp 1.0.0 Returns for Rootless and RootHide on iOS 15–26",
       "version": "1.0.0"
     },
     {
@@ -13025,8 +13040,19 @@
       "published_at": "2026-12-05T14:49:51+00:00",
       "run_id": "47532587905",
       "version": "1.0.0"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "individual.fakeclockup-1.0.0-rootless-roothide-2026-12-05",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "fakeclockup-1-0-0-update/",
+      "package": "com.ichitaso.fakeclockup",
+      "previous_version": "1.0.0 source-discovery draft",
+      "published_at": "2026-12-05T18:00:00+03:00",
+      "run_id": "scheduled-2026-12-05T15:00:00Z",
+      "version": "1.0.0 verified rootless/RootHide article"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-05T14:49:51+00:00"
+  "updated_at": "2026-12-05T18:00:00+03:00"
 }
