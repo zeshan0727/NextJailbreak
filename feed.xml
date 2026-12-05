@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Tims‑Cooked Narrows iOS 27 Kernel R/W Claims</title>
+      <link>https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</guid>
+      <pubDate>Sat, 05 Dec 2026 21:00:00 GMT</pubDate>
+      <description>Tims‑Cooked’s December 5 review finds no verified controlled kernel R/W release for its iPhone 13 Pro or 17 Pro targets. See the exact device and build limits.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+
+    <item>
       <title>FakeClockUp 1.0.0 Returns for Rootless and RootHide on iOS 15–26</title>
       <link>https://nextjailbreak.com/fakeclockup-1-0-0-update/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/fakeclockup-1-0-0-update/</guid>
@@ -197,14 +206,7 @@
       <description>Diagnose battery drain on Dopamine 3.0.13 by separating app activity, battery health, the jailbreak environment and tweak injection without deleting everything.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-    <item>
-      <title>Tims‑Cooked iOS 27 OOL Audit Narrows a Conditional Map Write</title>
-      <link>https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</guid>
-      <pubDate>Fri, 27 Nov 2026 21:00:00 GMT</pubDate>
-      <description>Tims-Cooked’s November 26 iOS 27 audit traces a conditional OOL map-field write and cleanup path. See the exact build, evidence limits and why no exploit exists.</description>
-      <category>Current Jailbreak Development</category>
-    </item>
+    
     <item>
       <title>WorkTweaks 7.0 Adds Save Vault, Diagnostics and Wi-Fi File Sharing</title>
       <link>https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</link>

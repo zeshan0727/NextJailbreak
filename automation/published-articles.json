@@ -1,6 +1,35 @@
 {
   "entries": [
     {
+      "action": "update",
+      "candidate_fingerprint": "jailbreak-development.tims-cooked-ios27-public-kernel-rw-review-2026-12-05",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Public-source review only. Liter8 documents kernel R/W on iPhone 11 (iPhone12,1) / iOS 27.0.1 build 24A446, but no controlled kernel R/W release was verified for Tims-Cooked’s iPhone 13 Pro (iPhone14,2 / 24A5390f) or iPhone 17 Pro (iPhone18,1 / 24A446) targets. Tims-Cooked remains a research harness, not a jailbreak.",
+      "description": "Tims‑Cooked’s December 5 review finds no verified controlled kernel R/W release for its iPhone 13 Pro or 17 Pro targets. See the exact device and build limits.",
+      "entry_type": "jailbreak-development",
+      "href": "tims-cooked-ios-27-socket-uaf-correction/",
+      "modified_at": "2026-12-06T00:00:00+03:00",
+      "name": "Tims Cooked iOS 27 IOSurface research",
+      "package": "research.tims-cooked",
+      "published_at": "2026-11-21T00:00:13+03:00",
+      "quality_target": 9,
+      "release": "December 4–5, 2026 documentation checkpoint: public kernel R/W lead and Apple CVE mapping review; no new app binary",
+      "route": "tims-cooked-ios-27-socket-uaf-correction/",
+      "run_id": "scheduled-2026-12-05T21:00:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "tims-cooked-ios-27-socket-uaf-correction",
+      "source_name": "Official Tims-Cooked December 4–5 public kernel R/W lead review",
+      "source_page_url": "https://github.com/ramonburf/Tims-Cooked/commit/fea2b71aeaa19bf0d7bfb7482443ac6107205571",
+      "source_url": "https://github.com/ramonburf/Tims-Cooked/blob/fea2b71aeaa19bf0d7bfb7482443ac6107205571/research-updates/2026-12-04-public-kernel-rw-leads.md",
+      "title": "Tims‑Cooked Narrows iOS 27 Kernel R/W Claims",
+      "version": "December 5, 2026 public-source review / exact device and build boundaries / documentation-only checkpoint",
+      "visual_status": "No suitable original source visual documents the December public-source and CVE-mapping review. The official repository’s AGXProbe icon and older F1 contact sheet concern different research, so no article image or fabricated substitute is embedded."
+    },
+    {
       "additional_media": [
         {
           "image": "assets/articles/source-media/fakeclockup-1-0-0-official-settings.png",
@@ -881,35 +910,6 @@
       "source_visual_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-16-pro-settings-battery-view-all-battery-usage-ontap-crop.png",
       "title": "How to Diagnose Jailbreak Battery Drain on Dopamine",
       "version": "Dopamine 3.0.13 / Apple iOS 27 battery guidance"
-    },
-    {
-      "action": "update",
-      "candidate_fingerprint": "jailbreak-development.tims-cooked-ios27-ool-map-audit-2026-11-26",
-      "category": {
-        "id": "current-jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "channel": "scheduled-current-jailbreak-development",
-      "compat": "Exact-build static analysis only: iPhone14,2 / iOS 27.0 build 24A5390f. The November 26 notes trace a conditional OOL map-field write, error cleanup and getter consumer, but do not establish runtime execution, final destruction, a dangling reference, UAF, OOB, kernel read/write, exploit or jailbreak availability. No new IPA was published.",
-      "description": "Tims-Cooked’s November 26 iOS 27 audit traces a conditional OOL map-field write and cleanup path. See the exact build, evidence limits and why no exploit exists.",
-      "entry_type": "jailbreak-development",
-      "href": "tims-cooked-ios-27-socket-uaf-correction/",
-      "modified_at": "2026-11-28T00:00:00+03:00",
-      "name": "Tims Cooked iOS 27 IOSurface research",
-      "package": "research.tims-cooked",
-      "published_at": "2026-11-21T00:00:13+03:00",
-      "quality_target": 9,
-      "release": "November 26, 2026 documentation checkpoint: exact-build IOSurface OOL marshalling and map-field audit; no new app binary",
-      "route": "tims-cooked-ios-27-socket-uaf-correction/",
-      "run_id": "scheduled-2026-11-27T21:00:00Z",
-      "selection_pool": "scheduled-current-jailbreak-development",
-      "slug": "tims-cooked-ios-27-socket-uaf-correction",
-      "source_name": "Official Tims-Cooked November 26 commit and exact-build OOL audit notes",
-      "source_page_url": "https://github.com/ramonburf/Tims-Cooked/commit/2a79ef1",
-      "source_url": "https://github.com/ramonburf/Tims-Cooked/blob/2a79ef1/research-updates/2026-11-26-ool-status4-map-publication-24A5390f.md",
-      "title": "Tims‑Cooked iOS 27 OOL Audit Narrows a Conditional Map Write",
-      "version": "iPhone14,2 / iOS 27.0 build 24A5390f / exact-build static OOL audit / documentation-only checkpoint",
-      "visual_status": "No suitable original source visual documents the November 26 OOL control-flow and object-lifetime audit. The official checkpoint contains text and disassembly findings only; the repository's F1 contact sheet and AGXProbe icon do not depict this result. No article image or substitute artwork is embedded."
     },
     {
       "action": "create",
@@ -13051,8 +13051,19 @@
       "published_at": "2026-12-05T18:00:00+03:00",
       "run_id": "scheduled-2026-12-05T15:00:00Z",
       "version": "1.0.0 verified rootless/RootHide article"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "jailbreak-development.tims-cooked-ios27-public-kernel-rw-review-2026-12-05",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "tims-cooked-ios-27-socket-uaf-correction/",
+      "package": "research.tims-cooked",
+      "previous_version": "iPhone14,2 / iOS 27.0 build 24A5390f / exact-build static OOL audit / documentation-only checkpoint",
+      "published_at": "2026-12-06T00:00:00+03:00",
+      "run_id": "scheduled-2026-12-05T21:00:00Z",
+      "version": "December 5, 2026 public-source review / exact device and build boundaries / documentation-only checkpoint"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-05T18:00:00+03:00"
+  "updated_at": "2026-12-06T00:00:00+03:00"
 }
