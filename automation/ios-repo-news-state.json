@@ -317,6 +317,13 @@
       "target_path": "bottomcontrolx-1-0-1-update/",
       "version": "1.0.1"
     },
+    "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.fakeclockup/": {
+      "checked_at": "2026-12-05T14:49:51+00:00",
+      "package": "com.ichitaso.fakeclockup",
+      "status": "published",
+      "target_path": "fakeclockup-1-0-0-update/",
+      "version": "1.0.0"
+    },
     "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.notificationtest/": {
       "checked_at": "2026-09-15T07:14:57+00:00",
       "package": "com.ichitaso.notificationtest",
@@ -364,7 +371,7 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2026-12-05T00:44:29.960249+00:00",
+      "checked_at": "2026-12-05T14:49:51.773652+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
@@ -3698,6 +3705,95 @@
         "codes.wilma24.spotifix: resolved source does not independently identify the discovered package"
       ],
       "reason": "no-high-quality-original-source-candidate"
+    },
+    {
+      "action": "published",
+      "api": {
+        "initial_verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0e51ef937b9fc5c5016b1424bbf17887d0b23d4b93b9e502cc",
+          "usage": {
+            "input_tokens": 35739,
+            "input_tokens_details": {
+              "cache_write_tokens": 35736,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 35736
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 576,
+            "output_tokens_details": {
+              "reasoning_tokens": 389
+            },
+            "total_tokens": 36315
+          }
+        },
+        "repair": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_08c14d2600e541df016b1424cf9f3c87d0b5af2f3ec56a72df",
+          "usage": {
+            "input_tokens": 35897,
+            "input_tokens_details": {
+              "cache_write_tokens": 35894,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 35894
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2671,
+            "output_tokens_details": {
+              "reasoning_tokens": 37
+            },
+            "total_tokens": 38568
+          }
+        },
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0ba8b420c55666a4016b1424e97ebc87d0a8462b7263d3967f",
+          "usage": {
+            "input_tokens": 35826,
+            "input_tokens_details": {
+              "cache_write_tokens": 35823,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 35823
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 527,
+            "output_tokens_details": {
+              "reasoning_tokens": 402
+            },
+            "total_tokens": 36353
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_067ed3d69a1ebaf1016b14249f000887d2bf461d383509bf8b",
+          "usage": {
+            "input_tokens": 33369,
+            "input_tokens_details": {
+              "cache_write_tokens": 33366,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 33366
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2628,
+            "output_tokens_details": {
+              "reasoning_tokens": 79
+            },
+            "total_tokens": 35997
+          }
+        }
+      },
+      "at": "2026-12-05T14:49:51+00:00",
+      "package": "com.ichitaso.fakeclockup",
+      "target_path": "fakeclockup-1-0-0-update/",
+      "version": "1.0.0"
     }
   ],
   "schema_version": 1

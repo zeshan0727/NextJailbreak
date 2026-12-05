@@ -4,6 +4,8 @@
   "https://cdn.getrocketapp.io/metadata/screenshots/01-post-action-menu.webp": "rocket-for-instagram-4-18-0-update",
   "https://cydia.ichitaso.com/depiction/srmusic/banner.png": "screenrecordingmusic-1-0-1-update",
   "https://getrocketapp.io/assets/optimized/rocket-social-banner.jpg": "rocket-for-instagram-3-8-38-update",
+  "https://github.com/Mathelord/infobar/blob/v1.5.0/screenshots/banner.png": "infobar-1-3-0-system-monitor-overlay-localization",
+  "https://github.com/jailbreakdotparty/Erosion/blob/eabd61a581f344fb85facb9035101012ac9fe080/PreviewIcon.png": "erosion-0-3-ios-27-sandbox-escape-toolbox",
   "https://github.githubassets.com/assets/changelog-dark-b1c25ae971bd641b.png": "watusi-3-for-whatsapp-1-3-31-update",
   "https://github.githubassets.com/assets/copilot-f1325176442b.png": "watusi-3-for-whatsapp-1-3-26-update",
   "https://github.githubassets.com/assets/customer-card-illo-aa6e4183933c.png": "watusi-3-for-whatsapp-1-3-33-update",
@@ -49,6 +51,7 @@
   "https://opengraph.githubassets.com/00a3d2c2a4ea5ab0f8b648ac55a4e9b015aa37b8f7e74ebe4bfdf8e85560967d/PoomSmart/AppColorClose/commit/4681f3888eb8ae5bfdbc48c9ac354cbd68abba3d": "appcolorclose-1-2-2-update",
   "https://opengraph.githubassets.com/042b9563d085721994e696c12e2e2851d7d74d7467deefae7a280e2ce0ebcb54/Yves000/Crescendo/commit/33c60a69d76454c268709b381ad987832403e534": "crescendo-1-1-1-update",
   "https://opengraph.githubassets.com/05947a10e653b70d13e9c46cdc6acfbaa15a3b0bfceafd43573bb5a0e238aed5/opa334/TrollStore": "watusi-for-whatsapp-1-0-2-update",
+  "https://opengraph.githubassets.com/0859a539035b23581947d5c160f146bcc62d74483227c50417781e60fcf7fc4f/novi/FakeClockUp/commit/7fa36ecf699abec9941237dd950658561e397b44": "fakeclockup-1-0-0-update",
   "https://opengraph.githubassets.com/12ca73b6beb873fab7d31dc9ecc62b7176bb90b40f57db52ce41abf549ba671b/pisknk/twenty-one-reborn/commit/ab1332c703bce30e8004d2ae7de7dfcd5dbba758": "twentyone-2-0-update",
   "https://opengraph.githubassets.com/13f23b46dc3f72639368fa7e3136d44a8b3020e21bfb8c2da77b51ee1645c520/ichitaso/ShowVolumeControls/commit/15d573b9fa83650bcfce0cf762eb45d928008d63": "showvolumecontrol-1-0-0-update",
   "https://opengraph.githubassets.com/1436bf5cf3a9921dbab34e71f1f38d9e04b377ccdc316b23189d8333cc2c3dff/FouadRaheb/Regram-for-Instagram": "regram-for-instagram-7-2-update",
@@ -117,7 +120,5 @@
   "https://raw.githubusercontent.com/saihgupr/RemoteCompanion/404dd82175fe70f5b31bf45eeeb12c0dbb32c724/images/4.5.0/settings-webui.png": "triggr-1-0-4-activator-automation-dopamine",
   "https://raw.githubusercontent.com/waruhachi/Jikan/1.0.2/Resources/Banner.png": "jikan-1-0-0-lock-screen-charge-time-estimate",
   "https://unc0ver.dev/img/device.png": "unc0ver-8-1-0-ios-12-5-8-support",
-  "https://www.limneos.net/cydia/packageImages/net.limneos.audiorecorderxs/AudioRecorder1.png": "net-limneos-audiorecorderxs-update",
-  "https://github.com/Mathelord/infobar/blob/v1.5.0/screenshots/banner.png": "infobar-1-3-0-system-monitor-overlay-localization",
-  "https://github.com/jailbreakdotparty/Erosion/blob/eabd61a581f344fb85facb9035101012ac9fe080/PreviewIcon.png": "erosion-0-3-ios-27-sandbox-escape-toolbox"
+  "https://www.limneos.net/cydia/packageImages/net.limneos.audiorecorderxs/AudioRecorder1.png": "net-limneos-audiorecorderxs-update"
 }

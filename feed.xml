@@ -5,34 +5,69 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
-    <item><title>Geranium 1.1.4 vs WorkTweaks 7.0 vs TrollBox 0.2: Which iOS Utility Fits?</title><link>https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</link><guid isPermaLink="false">https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/#2026-12-05-worktweaks-7.0-comparison</guid><pubDate>Sat, 05 Dec 2026 09:02:14 GMT</pubDate><description>Compare exact firmware and privilege boundaries, maintenance and app-data tools, recovery, and why TrollBox is now legacy-only.</description><category>Tweak Roundup &amp; Comparison</category></item>
-    <item><title>Tweak Settings Missing? Fix PreferenceLoader on Rootless and RootHide</title><link>https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</link><guid isPermaLink="true">https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</guid><pubDate>Sat, 05 Dec 2026 03:02:32 GMT</pubDate><description>Find moved tweak panes on iOS 18+, verify the correct PreferenceLoader package and architecture, and diagnose missing or crashing settings safely.</description><category>Evergreen Jailbreak Guide</category></item>
+    <item>
+      <title>FakeClockUp 1.0.0 brings unified animation controls to rootless and roothide jailbreaks</title>
+      <link>https://nextjailbreak.com/fakeclockup-1-0-0-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/fakeclockup-1-0-0-update/</guid>
+      <pubDate>Sat, 05 Dec 2026 14:49:51 GMT</pubDate>
+      <description>FakeClockUp 1.0.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
+    </item>
+    <item>
+      <title>Geranium 1.1.4 vs WorkTweaks 7.0 vs TrollBox 0.2: Which iOS Utility Fits?</title>
+      <link>https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</guid>
+      <pubDate>Sat, 05 Dec 2026 09:02:14 GMT</pubDate>
+      <description>Compare Geranium 1.1.4, WorkTweaks 7.0 and TrollBox 0.2 by exact firmware support, privilege route, maintenance tools, app-data features and recovery.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
+      <title>Tweak Settings Missing? Fix PreferenceLoader on Rootless and RootHide</title>
+      <link>https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</guid>
+      <pubDate>Sat, 05 Dec 2026 03:02:32 GMT</pubDate>
+      <description>Find moved tweak panes on iOS 18+, verify the correct PreferenceLoader package and architecture, and separate missing entries from broken preference bundles without stacking loaders.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
     <item>
       <title>Erosion Source Jumps to 1.0; No 1.0 IPA Is Released Yet</title>
       <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
-      <guid isPermaLink="false">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/#2026-12-05-source-1.0</guid>
+      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
       <pubDate>Fri, 04 Dec 2026 21:00:00 GMT</pubDate>
-      <description>Erosion's current source identifies as 1.0 and restores firmware checks and cache refresh behavior, but 0.3.1 remains the latest public release and IPA.</description>
+      <description>Current Erosion source identifies as 1.0 and restores firmware checks and cache refresh behavior, while 0.3.1 remains the latest public release and IPA.</description>
       <category>Current Jailbreak Development</category>
     </item>
-    <item><title>InfoBar 1.5.0 Adds Directional Growth and New Branding</title><link>https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/</link><guid isPermaLink="false">https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/#2026-12-04-v1.5.0</guid><pubDate>Fri, 04 Dec 2026 15:00:00 GMT</pubDate><description>Choose how InfoBar's live CPU, RAM, battery and network overlay expands, verify the rootless package requirements and fix edge-position clipping.</description><category>Individual Tweak Update</category></item>
-    <item><title>Nugget 7.4.1 vs Erosion 0.3.1: Which iOS Customization Tool Fits?</title><link>https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</link><guid isPermaLink="true">https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</guid><pubDate>Fri, 04 Dec 2026 09:00:00 GMT</pubDate><description>Compare exact iOS 17–27 support, MobileGestalt access, host requirements, signing, backup risks and recovery.</description><category>Tweak Roundup &amp; Comparison</category></item>
-    <item><title>Dopamine Jailbreak Failed? Safe Troubleshooting for 3.0.13</title><link>https://nextjailbreak.com/dopamine-jailbreak-failed-troubleshooting-guide/</link><guid isPermaLink="true">https://nextjailbreak.com/dopamine-jailbreak-failed-troubleshooting-guide/</guid><pubDate>Fri, 04 Dec 2026 03:00:00 GMT</pubDate><description>Identify the exact Dopamine failure stage, verify device and build support, save useful logs and follow the least-destructive recovery path.</description><category>Evergreen Jailbreak Guide</category></item>
+    <item>
+      <title>InfoBar 1.5.0 Adds Directional Growth and New Branding</title>
+      <link>https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/</guid>
+      <pubDate>Fri, 04 Dec 2026 15:00:00 GMT</pubDate>
+      <description>InfoBar 1.5.0 lets its movable CPU, RAM, battery and network overlay grow in a chosen direction, with exact rootless requirements and positioning fixes.</description>
+      <category>Individual Tweak Update</category>
+    </item>
+    <item>
+      <title>Nugget 7.4.1 vs Erosion 0.3.1: Which iOS Customization Tool Fits?</title>
+      <link>https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</guid>
+      <pubDate>Fri, 04 Dec 2026 09:00:00 GMT</pubDate>
+      <description>Compare Nugget 7.4.1 and Erosion 0.3.1 by exact iOS support, MobileGestalt access, host requirements, backup risks, installation and recovery.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
+      <title>Dopamine Jailbreak Failed? Safe Troubleshooting for 3.0.13</title>
+      <link>https://nextjailbreak.com/dopamine-jailbreak-failed-troubleshooting-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/dopamine-jailbreak-failed-troubleshooting-guide/</guid>
+      <pubDate>Fri, 04 Dec 2026 03:00:00 GMT</pubDate>
+      <description>Fix a failed Dopamine 3.0.13 attempt safely by identifying the exact failure stage, checking device and build support, saving verbose logs and choosing the right recovery path.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
     <item>
       <title>Liter8 v0.4.0 Adds Passcode, Certificate Trust and Restore Safety</title>
       <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
-      <guid isPermaLink="false">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/#2026-12-04-v0.4.0</guid>
+      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
       <pubDate>Thu, 03 Dec 2026 21:00:00 GMT</pubDate>
       <description>Liter8 v0.4.0 packages limited software passcode and certificate-trust support, plus safer restore handling and honest failure reporting, without expanding its tethered iPhone 11 support boundary.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>ReplyActions 3.0.3 Fixes Missing Keyboard Focus on Rootless and RootHide</title>
-      <link>https://nextjailbreak.com/replyactions-1-0-3-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/replyactions-1-0-3-update/</guid>
-      <pubDate>Thu, 03 Dec 2026 15:00:00 GMT</pubDate>
-      <description>ReplyActions 3.0.3 fixes a rare popup-focus bug that can stop the keyboard appearing, plus settings-navigation and validity-check fixes from 3.0.2.</description>
-      <category>Individual Tweak Update</category>
     </item>
     <item>
       <title>Regram 7.3 vs Rocket 4.27.4: Which Instagram Tweak Fits?</title>
@@ -57,14 +92,6 @@
       <pubDate>Thu, 03 Dec 2026 05:48:00 GMT</pubDate>
       <description>Regram for Instagram 7.3 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
       <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>Liter8 Main Adds Passcode Emulation and Certificate Trust on iPhone 11</title>
-      <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
-      <pubDate>Wed, 02 Dec 2026 20:55:00 GMT</pubDate>
-      <description>Liter8’s December 2 main branch adds device-tested passcode set/change flows and user certificate trust on SEP-less iPhone 11 boots, with important unreleased and security limits.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>Cercube 6.6.2 Restores Shorts Actions: Compatibility and Fixes</title>
@@ -218,38 +245,5 @@
       <description>Compare Dopamine 3.0.13 with palera1n 3.0 Beta 4 and stable 2.4 by device support, reboot workflow, computer needs, A11 limits and release risk.</description>
       <category>Jailbreak Comparison</category>
     </item>
-    <item>
-      <title>How to Check If an iOS Version Is Still Signed with TSSChecker</title>
-      <link>https://nextjailbreak.com/check-ios-signing-status-tsschecker-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/check-ios-signing-status-tsschecker-guide/</guid>
-      <pubDate>Thu, 26 Nov 2026 03:00:00 GMT</pubDate>
-      <description>Use TSSChecker Build 450 to check iOS signing safely, understand its Cryptex-request fix, verify official downloads and separate signing status from usable SHSH restores.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>PullOver Pro 3.0.1 vs Aerial 5.1 vs PanoramicView 1.1.0: Which Multitasking Style Fits?</title>
-      <link>https://nextjailbreak.com/pullover-pro-vs-aerial-multitasking-tweak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/pullover-pro-vs-aerial-multitasking-tweak-comparison/</guid>
-      <pubDate>Wed, 25 Nov 2026 15:00:00 GMT</pubDate>
-      <description>Updated with PanoramicView 1.1.0: Home-button iPhone pairing, Dynamic Island pairing, pair recovery, keyboard and rotation fixes, exact iOS/device limits, troubleshooting and current original-source media.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>Deck 1.2.0 vs KillX Pro Neo 3.0.1 vs CloseAll 1.0: Which App Switcher Tweak Fits?</title>
-      <link>https://nextjailbreak.com/deck-vs-killx-pro-neo-vs-closeall-app-switcher-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/deck-vs-killx-pro-neo-vs-closeall-app-switcher-comparison/</guid>
-      <pubDate>Wed, 25 Nov 2026 08:56:15 GMT</pubDate>
-      <description>Compare Deck, KillX Pro Neo and CloseAll by App Switcher design, Close All safety, iOS support, jailbreak environment, device limits, price and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Jailbreak with palera1n: Stable 2.4 vs 3.0 Beta 4</title>
-      <link>https://nextjailbreak.com/how-to-jailbreak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/how-to-jailbreak/</guid>
-      <pubDate>Wed, 25 Nov 2026 03:00:00 GMT</pubDate>
-      <description>Choose palera1n 2.4 stable or 3.0.0-beta.4, verify A8–A11 device and A11 passcode limits, then follow the official Mac, Linux or palen1x setup.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
   </channel>
 </rss>
-
