@@ -8915,6 +8915,39 @@
       "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/eabd61a581f344fb85facb9035101012ac9fe080/PreviewIcon.png",
       "title": "Erosion Source Jumps to 1.0; No 1.0 IPA Is Released Yet",
       "version": "0.3.1 official release / 1.0 unreleased source through eabd61a"
+    },
+    {
+      "action": "publish",
+      "additional_media": [],
+      "article_sha256": "150645095d67cf53564e6ba4fe902973feba239b308309c760608ae5b6df361e",
+      "candidate_fingerprint": "evergreen-guide.preferenceloader-missing-tweak-settings-rootless-roothide-2026-12-05",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Troubleshooting covers conventional rootful iphoneos-arm, conventional rootless iphoneos-arm64 and explicitly supported RootHide iphoneos-arm64e packages. Dopamine 3.0.13, Dopamine RootHide 3.0.13-30 and standalone Bootstrap 2.2.2 are distinct environments. A PreferenceLoader package or iOS range does not establish jailbreak availability for every device and firmware.",
+      "description": "Find moved tweak panes on iOS 18+, verify the correct PreferenceLoader package and architecture, and separate missing entries from broken preference bundles without stacking loaders.",
+      "developer": "Editorial guide using DHowett, opa334, palera1n, RootHide, Chariz and Yves000 primary sources",
+      "entry_type": "evergreen-guide",
+      "href": "fix-tweak-settings-not-showing-preferenceloader-guide/",
+      "media_retrieval_status": "No visual embedded. The upstream PreferenceLoader repository, palera1n package repository and maintainer guidance provide source code or text but no suitable official troubleshooting screenshot, banner or release artwork; no generic repository card or fabricated image was substituted.",
+      "modified_at": "2026-12-05T06:02:32+03:00",
+      "name": "PreferenceLoader missing tweak settings troubleshooting",
+      "package": "editorial.preferenceloader-missing-settings",
+      "published_at": "2026-12-05T06:02:32+03:00",
+      "quality_target": 9,
+      "release": "Current checked baselines: Dopamine 3.0.13; palera1n conventional rootless PreferenceLoader 2.2.8; optional Yves000 fork 2.3.3; Dopamine RootHide 3.0.13-30; RootHide Bootstrap 2.2.2.",
+      "route": "/fix-tweak-settings-not-showing-preferenceloader-guide/",
+      "run_id": "scheduled-2026-12-05T03:02:32Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "fix-tweak-settings-not-showing-preferenceloader-guide",
+      "source_name": "Official PreferenceLoader source, Dopamine maintainer guidance, palera1n essentials package index, RootHide documentation, Chariz package checks and Yves000 2.3.3 release",
+      "source_page_url": "https://github.com/opa334/Dopamine/issues/1008",
+      "source_secondary_url": "https://github.com/DHowett/preferenceloader",
+      "source_url": "https://github.com/palera1n/repo.palera.in",
+      "title": "Tweak Settings Missing? Fix PreferenceLoader on Rootless and RootHide",
+      "version": "Guide revision 2026-12-05 / PreferenceLoader 2.2.8 conventional baseline / optional fork 2.3.3 / Dopamine 3.0.13 / RootHide 3.0.13-30"
     }
   ],
   "events": [
@@ -12930,8 +12963,18 @@
       "published_at": "2026-12-05T00:00:00+03:00",
       "run_id": "scheduled-2026-12-04T21:00:00Z",
       "version": "0.3.1 official release / 1.0 unreleased source through eabd61a"
+    },
+    {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.preferenceloader-missing-tweak-settings-rootless-roothide-2026-12-05",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "fix-tweak-settings-not-showing-preferenceloader-guide/",
+      "package": "editorial.preferenceloader-missing-settings",
+      "published_at": "2026-12-05T06:02:32+03:00",
+      "run_id": "scheduled-2026-12-05T03:02:32Z",
+      "version": "Guide revision 2026-12-05 / PreferenceLoader 2.2.8 conventional baseline / optional fork 2.3.3 / Dopamine 3.0.13 / RootHide 3.0.13-30"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-05T00:00:00+03:00"
+  "updated_at": "2026-12-05T06:02:32+03:00"
 }
