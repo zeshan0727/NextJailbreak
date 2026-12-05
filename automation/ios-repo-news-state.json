@@ -318,9 +318,9 @@
       "version": "1.0.1"
     },
     "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.fakeclockup/": {
-      "checked_at": "2026-12-05T14:49:51+00:00",
+      "checked_at": "2026-12-05T23:54:42.867338+00:00",
       "package": "com.ichitaso.fakeclockup",
-      "status": "published",
+      "status": "duplicate",
       "target_path": "fakeclockup-1-0-0-update/",
       "version": "1.0.0"
     },
@@ -337,6 +337,13 @@
       "status": "duplicate",
       "target_path": "screenrecordingmusic-1-0-1-update/",
       "version": "1.0.1"
+    },
+    "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.rileytestut.altdaemon/": {
+      "checked_at": "2026-12-05T23:54:42+00:00",
+      "package": "com.rileytestut.altdaemon",
+      "status": "published",
+      "target_path": "altdaemon-modern-1-1-9-update/",
+      "version": "1.1.9"
     },
     "https://www.ios-repo-updates.com/repository/icraze-s-repo/package/com.icraze.alarmsearch/": {
       "checked_at": "2026-09-15T07:15:59+00:00",
@@ -371,7 +378,7 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2026-12-05T14:49:51.773652+00:00",
+      "checked_at": "2026-12-05T23:54:42.867338+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
@@ -3794,6 +3801,55 @@
       "package": "com.ichitaso.fakeclockup",
       "target_path": "fakeclockup-1-0-0-update/",
       "version": "1.0.0"
+    },
+    {
+      "action": "published",
+      "api": {
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_03287a1f2ee53c6c016b14a46e542c87d08e9bfc3f90950ec2",
+          "usage": {
+            "input_tokens": 27730,
+            "input_tokens_details": {
+              "cache_write_tokens": 27727,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 27727
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 440,
+            "output_tokens_details": {
+              "reasoning_tokens": 313
+            },
+            "total_tokens": 28170
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0684a59f5ab83d70016b14a45ac4bc87d19527c2572958eba1",
+          "usage": {
+            "input_tokens": 25616,
+            "input_tokens_details": {
+              "cache_write_tokens": 25613,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 25613
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2471,
+            "output_tokens_details": {
+              "reasoning_tokens": 120
+            },
+            "total_tokens": 28087
+          }
+        }
+      },
+      "at": "2026-12-05T23:54:42+00:00",
+      "package": "com.rileytestut.altdaemon",
+      "target_path": "altdaemon-modern-1-1-9-update/",
+      "version": "1.1.9"
     }
   ],
   "schema_version": 1

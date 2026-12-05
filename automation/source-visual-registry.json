@@ -5,6 +5,8 @@
   "https://cydia.ichitaso.com/depiction/srmusic/banner.png": "screenrecordingmusic-1-0-1-update",
   "https://getrocketapp.io/assets/optimized/rocket-social-banner.jpg": "rocket-for-instagram-3-8-38-update",
   "https://github.com/Mathelord/infobar/blob/v1.5.0/screenshots/banner.png": "infobar-1-3-0-system-monitor-overlay-localization",
+  "https://github.com/ichitaso/FakeClockUp/blob/master/Artwork/Images/FakeClockUp-01.png": "fakeclockup-1-0-0-update",
+  "https://github.com/ichitaso/FakeClockUp/blob/master/Artwork/Images/cover.jpg": "fakeclockup-1-0-0-update",
   "https://github.com/jailbreakdotparty/Erosion/blob/eabd61a581f344fb85facb9035101012ac9fe080/PreviewIcon.png": "erosion-0-3-ios-27-sandbox-escape-toolbox",
   "https://github.githubassets.com/assets/changelog-dark-b1c25ae971bd641b.png": "watusi-3-for-whatsapp-1-3-31-update",
   "https://github.githubassets.com/assets/copilot-f1325176442b.png": "watusi-3-for-whatsapp-1-3-26-update",
@@ -51,8 +53,6 @@
   "https://opengraph.githubassets.com/00a3d2c2a4ea5ab0f8b648ac55a4e9b015aa37b8f7e74ebe4bfdf8e85560967d/PoomSmart/AppColorClose/commit/4681f3888eb8ae5bfdbc48c9ac354cbd68abba3d": "appcolorclose-1-2-2-update",
   "https://opengraph.githubassets.com/042b9563d085721994e696c12e2e2851d7d74d7467deefae7a280e2ce0ebcb54/Yves000/Crescendo/commit/33c60a69d76454c268709b381ad987832403e534": "crescendo-1-1-1-update",
   "https://opengraph.githubassets.com/05947a10e653b70d13e9c46cdc6acfbaa15a3b0bfceafd43573bb5a0e238aed5/opa334/TrollStore": "watusi-for-whatsapp-1-0-2-update",
-  "https://github.com/ichitaso/FakeClockUp/blob/master/Artwork/Images/FakeClockUp-01.png": "fakeclockup-1-0-0-update",
-  "https://github.com/ichitaso/FakeClockUp/blob/master/Artwork/Images/cover.jpg": "fakeclockup-1-0-0-update",
   "https://opengraph.githubassets.com/12ca73b6beb873fab7d31dc9ecc62b7176bb90b40f57db52ce41abf549ba671b/pisknk/twenty-one-reborn/commit/ab1332c703bce30e8004d2ae7de7dfcd5dbba758": "twentyone-2-0-update",
   "https://opengraph.githubassets.com/13f23b46dc3f72639368fa7e3136d44a8b3020e21bfb8c2da77b51ee1645c520/ichitaso/ShowVolumeControls/commit/15d573b9fa83650bcfce0cf762eb45d928008d63": "showvolumecontrol-1-0-0-update",
   "https://opengraph.githubassets.com/1436bf5cf3a9921dbab34e71f1f38d9e04b377ccdc316b23189d8333cc2c3dff/FouadRaheb/Regram-for-Instagram": "regram-for-instagram-7-2-update",
@@ -70,6 +70,7 @@
   "https://opengraph.githubassets.com/2f251d2f970876fd4e741d294a739968fefee25d2e47b5d0550c8f049c758eee/SideStore/SideStore/commit/0dd743f75afc358b0ba4a002feb5f19474492371": "sidestore-nightly-2026-09-20-pairing-update",
   "https://opengraph.githubassets.com/316f579010141fcacbe771241fa353ec8cbd22cd71046992abd3269bcce728d0/opa334/TrollStore": "regram-for-instagram-6-3-update",
   "https://opengraph.githubassets.com/349be28ae55f70eb9c9f238e82fb0579c48df6a511dae458241db0a4975477f4/LiveContainer/LiveContainer/releases/tag/3.8.0": "livecontainer-3-8-0-stable-vs-nightly",
+  "https://opengraph.githubassets.com/364db913737f89485450ef44c776276b6ef404860c757c531cd3731e74dfc300/rileytestut/Roxas": "altdaemon-modern-1-1-9-update",
   "https://opengraph.githubassets.com/437add3db99cf45168ff930ae1c7cef872c4b0ece3cd825116300eca11b49f5d/FouadRaheb/Regram-for-Instagram": "regram-for-instagram-7-0-1-update",
   "https://opengraph.githubassets.com/456dd12083bee8555d3b0b22be72f219c39d22dcbe81286980b59113ffdb2913/leminlimez/Nugget/releases/tag/v7.3.2": "nugget-7-4-posterboard-ios-26-4",
   "https://opengraph.githubassets.com/47ff0534fb8e92d11907a6db02220224b79956ce90c21cea1a054892ebf0211f/FouadRaheb/Regram-for-Instagram/commit/9020d9dca3220e801247ed9df5075bcd17c6e9fc": "regram-for-instagram-6-4-update",
@@ -123,4 +124,3 @@
   "https://unc0ver.dev/img/device.png": "unc0ver-8-1-0-ios-12-5-8-support",
   "https://www.limneos.net/cydia/packageImages/net.limneos.audiorecorderxs/AudioRecorder1.png": "net-limneos-audiorecorderxs-update"
 }
-

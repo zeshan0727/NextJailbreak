@@ -30,6 +30,31 @@
       "visual_status": "No suitable original source visual documents the December public-source and CVE-mapping review. The official repository’s AGXProbe icon and older F1 contact sheet concern different research, so no article image or fabricated substitute is embedded."
     },
     {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "AltDaemon Modern 1.1.9 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "altdaemon-modern-1-1-9-update/",
+      "image": "assets/articles/source-media/altdaemon-modern-1-1-9-update-c9485c11fe.png",
+      "media_credit": "Source visual from github.com",
+      "media_source_url": "https://github.com/rileytestut/roxas",
+      "modified_at": "2026-12-05T23:54:42+00:00",
+      "name": "AltDaemon Modern",
+      "package": "com.rileytestut.altdaemon",
+      "published_at": "2026-12-05T23:54:42+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "cydia.ichitaso.com",
+      "source_page_url": "https://cydia.ichitaso.com/Packages.gz",
+      "source_url": "https://cydia.ichitaso.com/Packages.gz",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://opengraph.githubassets.com/364db913737f89485450ef44c776276b6ef404860c757c531cd3731e74dfc300/rileytestut/Roxas",
+      "title": "AltDaemon Modern 1.1.9 brings rootless AltStore refresh support to Dopamine jailbreaks",
+      "version": "1.1.9"
+    },
+    {
       "additional_media": [
         {
           "image": "assets/articles/source-media/fakeclockup-1-0-0-official-settings.png",
@@ -13062,8 +13087,17 @@
       "published_at": "2026-12-06T00:00:00+03:00",
       "run_id": "scheduled-2026-12-05T21:00:00Z",
       "version": "December 5, 2026 public-source review / exact device and build boundaries / documentation-only checkpoint"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "altdaemon-modern-1-1-9-update/",
+      "package": "com.rileytestut.altdaemon",
+      "published_at": "2026-12-05T23:54:42+00:00",
+      "run_id": "47584813573",
+      "version": "1.1.9"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-06T00:00:00+03:00"
+  "updated_at": "2026-12-05T23:54:42+00:00"
 }

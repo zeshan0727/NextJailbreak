@@ -13,7 +13,14 @@
       <description>Tims‑Cooked’s December 5 review finds no verified controlled kernel R/W release for its iPhone 13 Pro or 17 Pro targets. See the exact device and build limits.</description>
       <category>Current Jailbreak Development</category>
     </item>
-
+    <item>
+      <title>AltDaemon Modern 1.1.9 brings rootless AltStore refresh support to Dopamine jailbreaks</title>
+      <link>https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</guid>
+      <pubDate>Sat, 05 Dec 2026 23:54:42 GMT</pubDate>
+      <description>AltDaemon Modern 1.1.9 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
+    </item>
     <item>
       <title>FakeClockUp 1.0.0 Returns for Rootless and RootHide on iOS 15–26</title>
       <link>https://nextjailbreak.com/fakeclockup-1-0-0-update/</link>
@@ -206,7 +213,6 @@
       <description>Diagnose battery drain on Dopamine 3.0.13 by separating app activity, battery health, the jailbreak environment and tweak injection without deleting everything.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-    
     <item>
       <title>WorkTweaks 7.0 Adds Save Vault, Diagnostics and Wi-Fi File Sharing</title>
       <link>https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</link>
@@ -239,14 +245,5 @@
       <description>NowLyrics 1.3.1 adds configurable word-by-word Control Center lyrics and dedicated modules. Check the iOS 16/26 feature scope, rootless limits and practical upgrade fixes.</description>
       <category>Individual Tweak Update</category>
     </item>
-    <item>
-      <title>Dopamine 3.0.13 vs palera1n 3.0 Beta 4: Which Jailbreak Fits?</title>
-      <link>https://nextjailbreak.com/dopamine-vs-palera1n-jailbreak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/dopamine-vs-palera1n-jailbreak-comparison/</guid>
-      <pubDate>Thu, 26 Nov 2026 09:00:00 GMT</pubDate>
-      <description>Compare Dopamine 3.0.13 with palera1n 3.0 Beta 4 and stable 2.4 by device support, reboot workflow, computer needs, A11 limits and release risk.</description>
-      <category>Jailbreak Comparison</category>
-    </item>
   </channel>
 </rss>
-
