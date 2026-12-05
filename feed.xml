@@ -5,6 +5,7 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
+    <item><title>Geranium 1.1.4 vs WorkTweaks 7.0 vs TrollBox 0.2: Which iOS Utility Fits?</title><link>https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</link><guid isPermaLink="false">https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/#2026-12-05-worktweaks-7.0-comparison</guid><pubDate>Sat, 05 Dec 2026 09:02:14 GMT</pubDate><description>Compare exact firmware and privilege boundaries, maintenance and app-data tools, recovery, and why TrollBox is now legacy-only.</description><category>Tweak Roundup &amp; Comparison</category></item>
     <item><title>Tweak Settings Missing? Fix PreferenceLoader on Rootless and RootHide</title><link>https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</link><guid isPermaLink="true">https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</guid><pubDate>Sat, 05 Dec 2026 03:02:32 GMT</pubDate><description>Find moved tweak panes on iOS 18+, verify the correct PreferenceLoader package and architecture, and diagnose missing or crashing settings safely.</description><category>Evergreen Jailbreak Guide</category></item>
     <item>
       <title>Erosion Source Jumps to 1.0; No 1.0 IPA Is Released Yet</title>
@@ -251,3 +252,4 @@
     </item>
   </channel>
 </rss>
+
