@@ -32,7 +32,16 @@ static NSArray *NLCApps(void) {
         id hidden=NLCGet(p,@"isHidden"); if([hidden respondsToSelector:@selector(boolValue)] && [hidden boolValue])continue;
         NSString *name=NLCGet(p,@"localizedName"); if(![name isKindOfClass:NSString.class] || !name.length) name=bid;
         [seen addObject:bid];
-        [out addObject:@{@"name":name,@"kind":@"app",@"id":bid,@"path":exe,@"image":exe.lastPathComponent}];
+        NSMutableArray *extensions=[NSMutableArray array];
+        NSString *plugins=[url.path stringByAppendingPathComponent:@"PlugIns"];
+        for(NSString *leaf in [NSFileManager.defaultManager contentsOfDirectoryAtPath:plugins error:nil]){
+            if(![leaf.pathExtension.lowercaseString isEqual:@"appex"])continue;
+            NSBundle *ext=[NSBundle bundleWithPath:[plugins stringByAppendingPathComponent:leaf]];
+            if(ext.executablePath.length && ext.bundleIdentifier.length)
+                [extensions addObject:@{@"path":ext.executablePath,@"id":ext.bundleIdentifier,@"image":ext.executablePath.lastPathComponent}];
+            if(extensions.count>=32)break;
+        }
+        [out addObject:@{@"name":name,@"kind":@"app",@"id":bid,@"path":exe,@"image":exe.lastPathComponent,@"extensions":extensions}];
     }
     return NLCSorted(out);
 }
@@ -160,9 +169,10 @@ static NSArray *NLCTweaks(void) {
     for(NSString *line in [header componentsSeparatedByString:@"\n"]){
         if([line hasPrefix:@"Started: "])started=[fmt dateFromString:[line substringFromIndex:9]];
         if([line hasPrefix:@"Executable: "])[processes addObject:[[line substringFromIndex:12] lastPathComponent]];
+        if([line hasPrefix:@"Extension executable: "])[processes addObject:[[line substringFromIndex:22] lastPathComponent]];
         if([line hasPrefix:@"Host context: "]){
             NSString *host=[[[line substringFromIndex:14] componentsSeparatedByString:@";"] firstObject];
-            if(host.length && ![host isEqual:@"off"])[processes addObject:host];
+            for(NSString *part in [host componentsSeparatedByString:@", "])if(part.length && ![part isEqual:@"off"])[processes addObject:part];
         }
         if([line hasPrefix:@"Target: "] && [line hasSuffix:@" (app)"])[processes addObject:[[line substringFromIndex:8] stringByReplacingOccurrencesOfString:@" (app)" withString:@""]];
         if([line hasPrefix:@"[collector"])break;
@@ -306,27 +316,31 @@ static NSArray *NLCTweaks(void) {
     c.imageView.image=[UIImage systemImageNamed:@[@"app",@"puzzlepiece.extension",@"doc.text"][self.mode]]; c.imageView.tintColor=UIColor.systemTealColor; return c;
 }
 - (void)alert:(NSString *)text { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Next Logs" message:text preferredStyle:UIAlertControllerStyleAlert]; [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]]; [self presentViewController:a animated:YES completion:nil]; }
+- (void)startTarget:(NSDictionary *)v mode:(NSString *)mode hosts:(NSArray *)hosts {
+    NSMutableDictionary *target=[v mutableCopy];
+    target[@"captureMode"]=mode;
+    if(hosts.count){target[@"captureHosts"]=hosts;target[@"host"]=[hosts componentsJoinedByString:@", "];}
+    if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot write capture request. Check RootHide storage access."];
+    else [self updateStatus];
+}
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
     [t deselectRowAtIndexPath:p animated:YES]; NSDictionary *v=self.shown[p.row];
-    if(self.mode==2) { NLCDetail *d=[NLCDetail new]; d.file=v[@"path"]; d.title=@"Session log"; [self.navigationController pushViewController:d animated:YES]; return; }
-    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:(self.mode==1?@"Choose the capture mode. Compatibility captures more events from the selected host; Focused limits noise. Host logs may include unrelated activity. Review before sharing.":@"Start a diagnostic session? Leave Next Logs and reproduce the issue. Stop saves emitted logs locally.") preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    [a addAction:[UIAlertAction actionWithTitle:(self.mode==1?@"Tweak only":@"Start capture") style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
-        if(!NLCCommand(@{@"action":@"start",@"target":v})) [self alert:@"Cannot write the capture request. Check RootHide storage access."];
-        else [self updateStatus];
-    }]];
-    if(self.mode==1){
-        [a addAction:[UIAlertAction actionWithTitle:@"Compatibility capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
-            dispatch_async(dispatch_get_main_queue(),^{[self chooseHost:v mode:@"compatibility"];});
-        }]];
-        [a addAction:[UIAlertAction actionWithTitle:@"Focused capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
-            dispatch_async(dispatch_get_main_queue(),^{[self chooseHost:v mode:@"focused"];});
-        }]];
+    if(self.mode==2){NLCDetail *d=[NLCDetail new];d.file=v[@"path"];d.title=@"Session log";[self.navigationController pushViewController:d animated:YES];return;}
+    BOOL tweak=[v[@"kind"] isEqual:@"tweak"];
+    NSArray *hosts=[v[@"hosts"] isKindOfClass:NSArray.class]?v[@"hosts"]:@[];
+    NSString *message=tweak?(hosts.count?[NSString stringWithFormat:@"Automatic capture matches this package and its detected injection hosts: %@. Host activity is labeled separately.",[hosts componentsJoinedByString:@", "]]:@"No injection host detected. Automatic capture matches package images and tags only. Choose a host manually if needed."):@"Capture the selected app and its bundled extensions. All logs emitted inside those processes are included and labeled.";
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:message preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"Start capture (automatic)" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self startTarget:v mode:@"automatic" hosts:tweak?hosts:@[]];}]];
+    if(tweak){
+        [a addAction:[UIAlertAction actionWithTitle:@"Tweak only" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self startTarget:v mode:@"direct" hosts:@[]];}]];
+        [a addAction:[UIAlertAction actionWithTitle:@"Compatibility • choose host" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseHost:v mode:@"compatibility"];});}]];
+        [a addAction:[UIAlertAction actionWithTitle:@"Focused • choose host" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseHost:v mode:@"focused"];});}]];
+        [a addAction:[UIAlertAction actionWithTitle:@"Advanced • choose host" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseHost:v mode:@"advanced"];});}]];
+    }else{
+        [a addAction:[UIAlertAction actionWithTitle:@"Standard app capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self startTarget:v mode:@"direct" hosts:@[]];}]];
+        [a addAction:[UIAlertAction actionWithTitle:@"Advanced diagnostics" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self startTarget:v mode:@"advanced" hosts:@[]];}]];
     }
-    [a addAction:[UIAlertAction actionWithTitle:@"Advanced diagnostics" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
-        if(self.mode==1){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseHost:v mode:@"advanced"];});}
-        else {NSMutableDictionary *target=[v mutableCopy];target[@"captureMode"]=@"advanced";if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot start advanced capture."];else [self updateStatus];}
-    }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:a animated:YES completion:nil];
 }
 - (void)chooseHost:(NSDictionary *)v mode:(NSString *)mode {
