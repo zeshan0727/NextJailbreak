@@ -1,0 +1,162 @@
+#import <UIKit/UIKit.h>
+#import <objc/message.h>
+#import <dlfcn.h>
+#import <math.h>
+#import "../Shared.h"
+static id NLCGet(id obj, NSString *key) {
+    @try { return [obj valueForKey:key]; } @catch (__unused NSException *e) { return nil; }
+}
+static NSArray *NLCSorted(NSArray *a) {
+    return [a sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *x, NSDictionary *y) {
+        return [x[@"name"] localizedCaseInsensitiveCompare:y[@"name"]];
+    }];
+}
+static NSArray *NLCApps(void) {
+    Class cls=NSClassFromString(@"LSApplicationWorkspace");
+    if (!cls) { dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices",RTLD_LAZY); cls=NSClassFromString(@"LSApplicationWorkspace"); }
+    SEL ws=NSSelectorFromString(@"defaultWorkspace"), all=NSSelectorFromString(@"allApplications");
+    if (![cls respondsToSelector:ws]) return @[];
+    id workspace=((id(*)(id,SEL))objc_msgSend)(cls,ws);
+    if (![workspace respondsToSelector:all]) return @[];
+    NSArray *apps=((id(*)(id,SEL))objc_msgSend)(workspace,all);
+    NSMutableArray *out=[NSMutableArray array]; NSMutableSet *seen=[NSMutableSet set];
+    for(id p in apps) {
+        NSString *bid=NLCGet(p,@"applicationIdentifier") ?: NLCGet(p,@"bundleIdentifier");
+        NSURL *url=NLCGet(p,@"bundleURL");
+        if(![bid isKindOfClass:NSString.class] || ![url isKindOfClass:NSURL.class] || [seen containsObject:bid]) continue;
+        if([bid isEqualToString:@"com.nextjailbreak.nextlogcollector.app"]) continue;
+        NSBundle *b=[NSBundle bundleWithURL:url];
+        NSString *exe=b.executablePath; if(!exe.length) continue;
+        NSString *name=NLCGet(p,@"localizedName"); if(![name isKindOfClass:NSString.class] || !name.length) name=bid;
+        [seen addObject:bid];
+        [out addObject:@{@"name":name,@"kind":@"app",@"id":bid,@"path":exe,@"image":exe.lastPathComponent}];
+    }
+    return NLCSorted(out);
+}
+static NSArray *NLCTweaks(void) {
+    NSFileManager *fm=NSFileManager.defaultManager; NSMutableArray *out=[NSMutableArray array]; NSMutableSet *seen=[NSMutableSet set];
+    for(NSString *dir in @[jbroot(@"/Library/MobileSubstrate/DynamicLibraries"),jbroot(@"/usr/lib/TweakInject"),jbroot(@"/Library/TweakInject")]) {
+        for(NSString *f in [fm contentsOfDirectoryAtPath:dir error:nil]) {
+            if(![f.pathExtension.lowercaseString isEqual:@"dylib"] || [seen containsObject:f]) continue;
+            if([f isEqual:@"NextLogOverlay.dylib"]) continue;
+            NSString *path=[dir stringByAppendingPathComponent:f];
+            [seen addObject:f];
+            [out addObject:@{@"name":f.stringByDeletingPathExtension,@"kind":@"tweak",@"id":f,@"image":f,@"path":path}];
+        }
+    }
+    return NLCSorted(out);
+}
+@interface NLCDetail : UIViewController
+@property(nonatomic,copy) NSString *file;
+@end
+@implementation NLCDetail
+- (void)viewDidLoad {
+    [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
+    UITextView *v=[[UITextView alloc] initWithFrame:CGRectZero]; v.translatesAutoresizingMaskIntoConstraints=NO;
+    v.editable=NO; v.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];
+    NSData *data=[NSData dataWithContentsOfFile:self.file];
+    v.text=[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"Unable to read this log.";
+    [self.view addSubview:v]; UILayoutGuide *g=self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[[v.topAnchor constraintEqualToAnchor:g.topAnchor],[v.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],[v.leadingAnchor constraintEqualToAnchor:g.leadingAnchor],[v.trailingAnchor constraintEqualToAnchor:g.trailingAnchor]]];
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction target:self action:@selector(share:)];
+}
+- (void)share:(id)sender {
+    UIActivityViewController *a=[[UIActivityViewController alloc] initWithActivityItems:@[[NSURL fileURLWithPath:self.file]] applicationActivities:nil]; a.popoverPresentationController.barButtonItem=self.navigationItem.rightBarButtonItem; [self presentViewController:a animated:YES completion:nil];
+}
+@end
+@interface NLCList : UITableViewController <UISearchResultsUpdating>
+@property(nonatomic) NSInteger mode;
+@property(nonatomic,strong) NSArray<NSDictionary *> *items;
+@property(nonatomic,strong) NSArray<NSDictionary *> *shown;
+@property(nonatomic,strong) UISearchController *search;
+@property(nonatomic,strong) UILabel *status;
+@property(nonatomic,strong) NSTimer *timer;
+@end
+@implementation NLCList
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title=@[@"Apps",@"Tweaks",@"Saved"][self.mode];
+    self.navigationController.navigationBar.prefersLargeTitles=YES;
+    self.search=[[UISearchController alloc] initWithSearchResultsController:nil];
+    self.search.obscuresBackgroundDuringPresentation=NO; self.search.searchResultsUpdater=self;
+    self.navigationItem.searchController=self.search; self.navigationItem.hidesSearchBarWhenScrolling=NO;
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(reloadItems)];
+    self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:@"Stop" style:UIBarButtonItemStylePlain target:self action:@selector(stop)];
+    self.status=[[UILabel alloc] initWithFrame:CGRectMake(0,0,320,70)];
+    self.status.numberOfLines=3; self.status.textAlignment=NSTextAlignmentCenter; self.status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleFootnote]; self.status.textColor=UIColor.secondaryLabelColor; self.tableView.tableHeaderView=self.status;
+    self.tableView.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;
+}
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated]; [self reloadItems]; [self updateStatus];
+    self.timer=[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(updateStatus) userInfo:nil repeats:YES];
+}
+- (void)viewDidDisappear:(BOOL)animated { [super viewDidDisappear:animated]; [self.timer invalidate]; self.timer=nil; }
+- (void)updateStatus {
+    NSDictionary *s=NLCRead(@"state.plist"); double t=[s[@"heartbeat"] doubleValue];
+    BOOL fresh=t>0 && fabs(NSDate.date.timeIntervalSince1970-t)<5;
+    NSString *state=fresh?(s[@"status"] ?: @"Ready"):@"Overlay not responding • respring after installation";
+    self.status.text=[NSString stringWithFormat:@"%@\n%@",state,self.mode==2?@"Local files only • tap to view or share":@"Select your own development target to capture"];
+}
+- (void)reloadItems {
+    if(self.mode==0) self.items=NLCApps();
+    else if(self.mode==1) self.items=NLCTweaks();
+    else {
+        NSMutableArray *a=[NSMutableArray array];
+        for(NSString *f in [NSFileManager.defaultManager contentsOfDirectoryAtPath:NLCPath(@"Saved") error:nil]) {
+            if(![f.pathExtension isEqual:@"log"]) continue;
+            NSString *p=[NLCPath(@"Saved") stringByAppendingPathComponent:f];
+            NSDictionary *att=[NSFileManager.defaultManager attributesOfItemAtPath:p error:nil];
+            [a addObject:@{@"name":f,@"path":p,@"bytes":att[NSFileSize]?:@0,@"date":att[NSFileModificationDate]?:NSDate.distantPast}];
+        }
+        self.items=[a sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"date" ascending:NO]]];
+    }
+    [self updateSearchResultsForSearchController:self.search];
+}
+- (void)updateSearchResultsForSearchController:(UISearchController *)s {
+    NSString *q=s.searchBar.text;
+    if(!q.length) self.shown=self.items;
+    else self.shown=[self.items filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *v, NSDictionary *bindings){ return [v[@"name"] localizedCaseInsensitiveContainsString:q] || [v[@"id"] localizedCaseInsensitiveContainsString:q]; }]];
+    [self.tableView reloadData];
+}
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.shown.count; }
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p {
+    UITableViewCell *c=[t dequeueReusableCellWithIdentifier:@"row"];
+    if(!c)c=[[UITableViewCell alloc]initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"row"];
+    NSDictionary *v=self.shown[p.row]; c.textLabel.text=v[@"name"]; c.textLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody]; c.detailTextLabel.text=self.mode==2?[NSByteCountFormatter stringFromByteCount:[v[@"bytes"] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]:v[@"id"]; c.detailTextLabel.textColor=UIColor.secondaryLabelColor; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    c.imageView.image=[UIImage systemImageNamed:@[@"app",@"puzzlepiece.extension",@"doc.text"][self.mode]]; c.imageView.tintColor=UIColor.systemTealColor; return c;
+}
+- (void)alert:(NSString *)text { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Next Logs" message:text preferredStyle:UIAlertControllerStyleAlert]; [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]]; [self presentViewController:a animated:YES completion:nil]; }
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
+    [t deselectRowAtIndexPath:p animated:YES]; NSDictionary *v=self.shown[p.row];
+    if(self.mode==2) { NLCDetail *d=[NLCDetail new]; d.file=v[@"path"]; d.title=@"Session log"; [self.navigationController pushViewController:d animated:YES]; return; }
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:@"Start an explicit diagnostic session? Leave Next Logs and reproduce the issue. Stop saves the selected target's emitted logs locally." preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Start capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+        if(!NLCCommand(@{@"action":@"start",@"target":v})) [self alert:@"Cannot write the capture request. Check RootHide storage access."];
+        else [self updateStatus];
+    }]]; [self presentViewController:a animated:YES completion:nil];
+}
+- (void)stop { if(!NLCCommand(@{@"action":@"stop"})) [self alert:@"Could not send stop request."]; else [self updateStatus]; }
+- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return self.mode==2; }
+- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)e forRowAtIndexPath:(NSIndexPath *)p {
+    if(self.mode==2 && e==UITableViewCellEditingStyleDelete) { NSError *err=nil; if(![NSFileManager.defaultManager removeItemAtPath:self.shown[p.row][@"path"] error:&err]) [self alert:err.localizedDescription]; [self reloadItems]; }
+}
+@end
+@interface NLCApp : UIResponder <UIApplicationDelegate>
+@property(nonatomic,strong) UIWindow *window;
+@end
+@implementation NLCApp
+- (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options {
+    NLCPrepare();
+    UITabBarController *tabs=[UITabBarController new]; NSMutableArray *controllers=[NSMutableArray array];
+    for(NSInteger i=0;i<3;i++){
+        NLCList *v=[[NLCList alloc] initWithStyle:UITableViewStyleInsetGrouped]; v.mode=i;
+        UINavigationController *n=[[UINavigationController alloc]initWithRootViewController:v];
+        n.tabBarItem=[[UITabBarItem alloc]initWithTitle:@[@"Apps",@"Tweaks",@"Saved"][i] image:[UIImage systemImageNamed:@[@"square.grid.2x2",@"puzzlepiece.extension",@"folder"][i]] tag:i];
+        [controllers addObject:n];
+    }
+    tabs.viewControllers=controllers; tabs.tabBar.tintColor=UIColor.systemTealColor;
+    self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds]; self.window.rootViewController=tabs; [self.window makeKeyAndVisible]; return YES;
+}
+@end
+int main(int argc,char **argv) { @autoreleasepool { return UIApplicationMain(argc,argv,nil,NSStringFromClass(NLCApp.class)); } }
