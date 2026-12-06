@@ -1,3 +1,0 @@
-cc5821613af7531ec0d1a171479877f7aec92b72b39f2c2175c75f299af4cb4d  AccountantsMobile-0.2.0.tipa
-cc5821613af7531ec0d1a171479877f7aec92b72b39f2c2175c75f299af4cb4d  AccountantsMobile-0.2.0.ipa
-4e07adc941b4fbaaabe21316d85a804c9d3e485bef45cbbd8afa64dc261302ae  AccountantsMobile-0.2.0-source.zip

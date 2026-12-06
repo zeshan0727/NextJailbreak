@@ -1,0 +1,28 @@
+name: ScreenshotFrame RootHide test
+on:
+  push:
+    branches: [screenshotframe-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          brew install make ldid dpkg
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+          git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+      - name: Build package
+        run: |
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+          ls -lh packages
+          for p in packages/*.deb; do dpkg-deb -I "$p"; dpkg-deb -c "$p"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenshotFrame-1.0.0-RootHide
+          path: packages/*.deb
+          if-no-files-found: error

@@ -1,9 +1,0 @@
-Package: com.nextsolution.nextlockdatefix17
-Name: NextLock Date Fix 17
-Version: 1.1.5~test17
-Architecture: iphoneos-arm64e
-Description: Date-only native iOS 16 Lock Screen fix for NextLock Test 17.
-Maintainer: Next Jailbreak
-Author: Next Jailbreak
-Section: Tweaks
-Depends: mobilesubstrate, firmware (>= 16.0)

@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /install/
-
-Sitemap: https://nextjailbreak.com/sitemap.xml

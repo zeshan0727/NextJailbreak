@@ -1,9 +1,0 @@
-#!/bin/sh
-launchctl bootout system/com.nextsolution.dailyledger.smsimport 2>/dev/null || true
-launchctl bootout gui/501/com.nextsolution.dailyledger.smsimport 2>/dev/null || true
-if command -v sbreload >/dev/null 2>&1; then
-    sbreload
-else
-    killall -9 SpringBoard 2>/dev/null || true
-fi
-exit 0
