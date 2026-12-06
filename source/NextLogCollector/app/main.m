@@ -203,9 +203,9 @@ static NSArray *NLCTweaks(void) {
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
     [t deselectRowAtIndexPath:p animated:YES]; NSDictionary *v=self.shown[p.row];
     if(self.mode==2) { NLCDetail *d=[NLCDetail new]; d.file=v[@"path"]; d.title=@"Session log"; [self.navigationController pushViewController:d animated:YES]; return; }
-    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:@"Start an explicit diagnostic session? Leave Next Logs and reproduce the issue. Stop saves the selected target's emitted logs locally." preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:(self.mode==1?@"Tweak only matches the image, UUID or log tags. Including host context captures additional messages from that process; those entries are labeled and may contain unrelated information.":@"Start a diagnostic session? Leave Next Logs and reproduce the issue. Stop saves emitted logs locally.") preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    [a addAction:[UIAlertAction actionWithTitle:self.mode==1?@"Tweak only":@"Start capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+    [a addAction:[UIAlertAction actionWithTitle:(self.mode==1?@"Tweak only":@"Start capture") style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
         if(!NLCCommand(@{@"action":@"start",@"target":v})) [self alert:@"Cannot write the capture request. Check RootHide storage access."];
         else [self updateStatus];
     }]];
