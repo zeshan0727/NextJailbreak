@@ -42,6 +42,11 @@ static BOOL NLCLocked(void) {
 @property(nonatomic,strong) NSMutableArray<NSString *> *tail;
 @property(nonatomic) NSUInteger dropped;
 @property(nonatomic) NSUInteger lines;
+@property(nonatomic) NSUInteger attributed;
+@property(nonatomic) NSUInteger references;
+@property(nonatomic) NSUInteger context;
+@property(nonatomic) NSUInteger errors;
+@property(nonatomic,copy) NSString *workerStats;
 @property(nonatomic) NSUInteger bytes;
 @property(nonatomic) NSTimeInterval started;
 @property(nonatomic) NSTimeInterval lastHeartbeat;
@@ -85,7 +90,7 @@ static BOOL NLCLocked(void) {
 }
 - (void)begin:(NSDictionary *)t {
     if(self.active) [self finish:@"Replaced by new session"];
-    self.target=[t copy]; self.lines=0; self.bytes=0; self.dropped=0; self.minimized=NO; self.expandedHeight=260;
+    self.target=[t copy]; self.lines=0; self.bytes=0; self.dropped=0; self.attributed=0; self.references=0; self.context=0; self.errors=0; self.workerStats=nil; self.minimized=NO; self.expandedHeight=260;
     self.started=NSDate.date.timeIntervalSince1970;
     self.session=NSUUID.UUID.UUIDString;
     self.pending=[NSMutableArray array]; [self.tail removeAllObjects];
@@ -98,8 +103,13 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.3\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
-    [self write:[NSString stringWithFormat:@"Host context: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off"]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.4\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Focused host context: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off"]];
+    if([t[@"kind"] isEqual:@"tweak"]){
+        NSArray *parts=[t[@"components"] isKindOfClass:NSArray.class]?t[@"components"]:@[];
+        NSMutableArray *names=[NSMutableArray array]; for(NSDictionary *p in parts)if([p[@"image"] isKindOfClass:NSString.class])[names addObject:p[@"image"]];
+        [self write:[NSString stringWithFormat:@"Package: %@ %@\nComponents: %@\n\n",t[@"id"]?:@"",t[@"version"]?:@"",names.count?[names componentsJoinedByString:@", "]:t[@"image"]]];
+    }
     [self showWindow]; [self publish];
     self.workerReady=NO; self.workerError=nil; self.pipeBuffer=[NSMutableData data];
     int fds[2];
@@ -113,7 +123,10 @@ static BOOL NLCLocked(void) {
     posix_spawn_file_actions_addclose(&actions,fds[1]);
     NSString *exe=jbroot(@"/usr/bin/NextLogWorker");
     NSString *host=[t[@"host"] isKindOfClass:NSString.class]?t[@"host"]:@"";
-    char *args[]={(char *)exe.fileSystemRepresentation,(char *)[t[@"kind"] UTF8String],(char *)[t[@"path"] UTF8String],(char *)[t[@"image"] UTF8String],(char *)host.UTF8String,NULL};
+    NSData *cfgData=[NSJSONSerialization dataWithJSONObject:t options:0 error:nil];
+    NSString *cfg=[[NSString alloc] initWithData:cfgData encoding:NSUTF8StringEncoding]?:@"{}";
+    if(cfg.length>50000)cfg=@"{}";
+    char *args[]={(char *)exe.fileSystemRepresentation,(char *)[t[@"kind"] UTF8String],(char *)[t[@"path"] UTF8String],(char *)[t[@"image"] UTF8String],(char *)host.UTF8String,(char *)cfg.UTF8String,NULL};
     pid_t child=0;
     int rc=posix_spawn(&child,exe.fileSystemRepresentation,&actions,NULL,args,environ);
     posix_spawn_file_actions_destroy(&actions);
@@ -145,6 +158,7 @@ static BOOL NLCLocked(void) {
         if([kind isEqual:@"log"]){if(self.pending.count<400)[self.pending addObject:msg];else self.dropped++;}
         else if([kind isEqual:@"ready"]){self.workerReady=YES; self.status=msg; self.console.text=msg; [self publish];}
         else if([kind isEqual:@"status"]){self.status=msg; self.console.text=msg; [self write:[NSString stringWithFormat:@"[collector status] %@\n",msg]];}
+        else if([kind isEqual:@"stats"]){self.workerStats=msg;}
         else if([kind isEqual:@"error"]){[self failWorker:msg];}
     }
     if(start)[self.pipeBuffer replaceBytesInRange:NSMakeRange(0,start) withBytes:NULL length:0];
@@ -167,6 +181,15 @@ static BOOL NLCLocked(void) {
     if(!batch.count)return;
     NSString *text=[[batch componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"];
     [self write:text]; self.lines+=batch.count;
+    for(NSString *line in batch){
+        NSArray *fields=[line componentsSeparatedByString:@"] ["];
+        NSString *source=fields.count>1?fields[1]:@"";
+        if([source isEqual:@"TWEAK_REFERENCE"])self.references++;
+        else if([source isEqual:@"HOST_CONTEXT"])self.context++;
+        else if([@[@"TWEAK_IMAGE",@"TWEAK_UUID",@"TWEAK_TAG",@"APP"] containsObject:source])self.attributed++;
+        NSString *severity=fields.count>2?fields[2]:@"";
+        if([severity hasPrefix:@"ERROR]"]||[severity hasPrefix:@"FAULT]"])self.errors++;
+    }
     [self.tail addObjectsFromArray:batch];
     if(self.tail.count>120)[self.tail removeObjectsInRange:NSMakeRange(0,self.tail.count-120)];
     if(!self.workerError)self.status=[NSString stringWithFormat:@"Recording • %lu logs",(unsigned long)self.lines];
@@ -179,8 +202,9 @@ static BOOL NLCLocked(void) {
     if(self.worker>0){pid_t p=self.worker; self.worker=0; kill(p,SIGTERM); dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{while(waitpid(p,NULL,0)<0 && errno==EINTR){} });}
     if(self.readFD>=0){close(self.readFD);self.readFD=-1;}
     [self drain];
-    if(!self.lines && [self.target[@"kind"] isEqual:@"tweak"])[self write:@"[collector note] No matching emitted logs. This tweak may be silent or its messages may be attributed to its host. Try the explicit host-context mode.\n"];
+    if(!self.attributed && [self.target[@"kind"] isEqual:@"tweak"])[self write:@"[collector note] No directly attributed emitted logs. The tweak may be silent or messages may lack source metadata. Context alone is not proof of internal behavior; instrument the source for deeper diagnostics.\n"];
     if(self.dropped)[self write:[NSString stringWithFormat:@"[collector note] %lu entries dropped at buffer limit.\n",(unsigned long)self.dropped]];
+    [self write:[NSString stringWithFormat:@"\n--- Session summary ---\nAttributed (image/UUID/tag or app): %lu\nPackage references: %lu\nHost UI error context: %lu\nError/fault entries: %lu\nBuffer drops: %lu\n%@\nWorker statistics are the latest periodic snapshot; counts above reflect saved entries.\n", (unsigned long)self.attributed,(unsigned long)self.references,(unsigned long)self.context,(unsigned long)self.errors,(unsigned long)self.dropped,self.workerStats?:@"Worker statistics unavailable"]];
     [self write:[NSString stringWithFormat:@"\nStopped: %@\nReason: %@\nCaptured: %lu entries\n",NSDate.date,reason,(unsigned long)self.lines]];
     @try {[self.file synchronizeFile]; [self.file closeFile];} @catch(__unused NSException *e){}
     self.file=nil; self.window.hidden=YES; self.window=nil; self.console=nil; self.heading=nil; self.collapse=nil; self.handle=nil;
@@ -195,7 +219,7 @@ static BOOL NLCLocked(void) {
     [self drain];
     if(self.workerError){if(now-self.started>900)[self finish:@"Session limit reached"];return;}
     if(!self.workerReady && now-self.started>12){[self failWorker:@"Timed out waiting for log service"];return;}
-    self.heading.text=[NSString stringWithFormat:@"● %@ · %lu",self.target[@"name"],(unsigned long)self.lines];
+    self.heading.text=[NSString stringWithFormat:@"● %@ · %lu/%lu",self.target[@"name"],(unsigned long)self.attributed,(unsigned long)self.lines];
     if(now-self.started>900 || self.bytes>=10*1024*1024) [self finish:@"Session limit reached"];
 }
 - (UIButton *)button:(NSString *)title action:(SEL)action {
