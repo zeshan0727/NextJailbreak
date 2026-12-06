@@ -78,10 +78,10 @@ jobs:
           dpkg-deb -e "$D" "$C"
           test -x "$C/postinst"
           mkdir -p output
-          cp "$D" output/ScreenshotFrame_1.1.1_RootHide.deb
+          cp "$D" output/ScreenshotFrame_1.1.2_RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: ScreenshotFrame-1.1.1-RootHide
+          name: ScreenshotFrame-1.1.2-RootHide
           path: output/*.deb
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
