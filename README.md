@@ -1,4 +1,4 @@
-# ScreenshotFrame 1.0.0 — Next Jailbreak
+# ScreenshotFrame 1.0.1 — Next Jailbreak
 Experimental RootHide iOS 16+ build. SpringBoard observes new native screenshot assets after they are saved to Photos; it creates a separate PNG using the selected offline vector device template. Original screenshots remain intact. No network, external template downloads or protected-content capture. The 18 model templates and 6 metal palettes are compiled into the binary. Rendering runs on a serial queue, with an output width cap to limit SpringBoard memory usage. Settings are read on each scan.
  
 ## Test
