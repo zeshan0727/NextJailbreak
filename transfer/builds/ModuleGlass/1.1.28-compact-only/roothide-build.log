@@ -1,10 +1,16 @@
 [0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
 [1;31m> [1;3;39mMaking all for tweak CCModuleBackgrounds…[m
 [0;32m==> [1;39mCompiling Tweak.m (arm64)…[m
-[1mTweak.m:2076:15: [0m[0;1;31merror: [0m[1munused variable 'slot' [-Werror,-Wunused-variable][0m
- 2076 |     NSString *slot=MGSlotForController(controller,NULL);[0m
-      | [0;1;32m              ^~~~
-[0m1 error generated.
+[1mTweak.m:1426:13: [0m[0;1;31merror: [0m[1munused function 'MGGeometryExpanded' [-Werror,-Wunused-function][0m
+ 1426 | static BOOL MGGeometryExpanded(id controller, UIView *root) {[0m
+      | [0;1;32m            ^~~~~~~~~~~~~~~~~~
+[0m[1mTweak.m:1442:13: [0m[0;1;31merror: [0m[1munused function 'MGNativeExpanded' [-Werror,-Wunused-function][0m
+ 1442 | static BOOL MGNativeExpanded(id controller) {[0m
+      | [0;1;32m            ^~~~~~~~~~~~~~~~
+[0m[1mTweak.m:1558:13: [0m[0;1;31merror: [0m[1munused function 'MGSharedGeometryValid' [-Werror,-Wunused-function][0m
+ 1558 | static BOOL MGSharedGeometryValid(UIView *root, UIView *slider, UIView *host, CGRect frame) {[0m
+      | [0;1;32m            ^~~~~~~~~~~~~~~~~~~~~
+[0m3 errors generated.
 make[3]: *** [/Users/runner/work/_temp/moduleglass-roothide/.theos/obj/arm64/Tweak.m.44d69103.o] Error 1
 make[2]: *** [/Users/runner/work/_temp/moduleglass-roothide/.theos/obj/arm64/CCModuleBackgrounds.dylib] Error 2
 make[1]: *** [internal-library-all_] Error 2
