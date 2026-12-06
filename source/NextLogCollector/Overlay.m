@@ -7,6 +7,8 @@
 #import "Shared.h"
 
 #import <spawn.h>
+#import <mach-o/dyld.h>
+#import <mach/mach.h>
 #import <sys/wait.h>
 #import <fcntl.h>
 #import <unistd.h>
@@ -46,6 +48,8 @@ static BOOL NLCLocked(void) {
 @property(nonatomic) NSUInteger references;
 @property(nonatomic) NSUInteger context;
 @property(nonatomic) NSUInteger errors;
+@property(nonatomic) NSUInteger markers;
+@property(nonatomic) NSTimeInterval lastSnapshot;
 @property(nonatomic,copy) NSString *workerStats;
 @property(nonatomic) NSUInteger bytes;
 @property(nonatomic) NSTimeInterval started;
@@ -90,7 +94,7 @@ static BOOL NLCLocked(void) {
 }
 - (void)begin:(NSDictionary *)t {
     if(self.active) [self finish:@"Replaced by new session"];
-    self.target=[t copy]; self.lines=0; self.bytes=0; self.dropped=0; self.attributed=0; self.references=0; self.context=0; self.errors=0; self.workerStats=nil; self.minimized=NO; self.expandedHeight=260;
+    self.target=[t copy]; self.lines=0; self.bytes=0; self.dropped=0; self.attributed=0; self.references=0; self.context=0; self.errors=0; self.workerStats=nil; self.markers=0; self.lastSnapshot=0; self.minimized=NO; self.expandedHeight=260;
     self.started=NSDate.date.timeIntervalSince1970;
     self.session=NSUUID.UUID.UUIDString;
     self.pending=[NSMutableArray array]; [self.tail removeAllObjects];
@@ -103,14 +107,16 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.5\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.6\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
     [self write:[NSString stringWithFormat:@"Host context: %@; mode: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off",t[@"captureMode"]?:@"direct"]];
     if([t[@"kind"] isEqual:@"tweak"]){
         NSArray *parts=[t[@"components"] isKindOfClass:NSArray.class]?t[@"components"]:@[];
         NSMutableArray *names=[NSMutableArray array]; for(NSDictionary *p in parts)if([p[@"image"] isKindOfClass:NSString.class])[names addObject:p[@"image"]];
         [self write:[NSString stringWithFormat:@"Package: %@ %@\nComponents: %@\n\n",t[@"id"]?:@"",t[@"version"]?:@"",names.count?[names componentsJoinedByString:@", "]:t[@"image"]]];
     }
+    [self write:[NSString stringWithFormat:@"Executable: %@\nDevice OS: %@\n\n",t[@"image"],UIDevice.currentDevice.systemVersion]];
     [self showWindow]; [self publish];
+    if([t[@"captureMode"] isEqual:@"advanced"])[self snapshot:@"Session start"];
     self.workerReady=NO; self.workerError=nil; self.pipeBuffer=[NSMutableData data];
     int fds[2];
     if(pipe(fds)!=0){[self failWorker:@"Could not create worker pipe"];return;}
@@ -144,7 +150,7 @@ static BOOL NLCLocked(void) {
 - (void)pollWorker {
     if(self.readFD<0)return;
     unsigned char bytes[8192]; ssize_t n; NSUInteger total=0;
-    while(total<128*1024 && (n=read(self.readFD,bytes,sizeof(bytes)))>0){
+    while(total<256*1024 && (n=read(self.readFD,bytes,sizeof(bytes)))>0){
         [self.pipeBuffer appendBytes:bytes length:(NSUInteger)n]; total+=(NSUInteger)n;
     }
     const unsigned char *p=self.pipeBuffer.bytes;
@@ -155,14 +161,14 @@ static BOOL NLCLocked(void) {
         id obj=[NSJSONSerialization JSONObjectWithData:line options:0 error:nil];
         if(![obj isKindOfClass:NSDictionary.class] || ![obj[@"message"] isKindOfClass:NSString.class])continue;
         NSString *kind=obj[@"kind"],*msg=obj[@"message"];
-        if([kind isEqual:@"log"]){if(self.pending.count<400)[self.pending addObject:msg];else self.dropped++;}
+        if([kind isEqual:@"log"]){if(self.pending.count<800)[self.pending addObject:msg];else self.dropped++;}
         else if([kind isEqual:@"ready"]){self.workerReady=YES; self.status=msg; if(!self.lines)self.console.text=msg; [self write:[NSString stringWithFormat:@"[collector ready] %@\n",msg]]; [self publish];}
         else if([kind isEqual:@"status"]){self.status=msg; self.console.text=msg; [self write:[NSString stringWithFormat:@"[collector status] %@\n",msg]];}
         else if([kind isEqual:@"stats"]){self.workerStats=msg; if(!self.lines && !self.workerError && !self.minimized)self.console.text=msg;}
         else if([kind isEqual:@"error"]){[self failWorker:msg];}
     }
     if(start)[self.pipeBuffer replaceBytesInRange:NSMakeRange(0,start) withBytes:NULL length:0];
-    if(self.pipeBuffer.length>65536)[self.pipeBuffer setLength:0];
+    if(self.pipeBuffer.length>256*1024)[self.pipeBuffer setLength:0];
     if(self.worker>0){
         int status=0; pid_t done=waitpid(self.worker,&status,WNOHANG);
         if(done==self.worker || (done<0 && errno==ECHILD)){
@@ -202,6 +208,8 @@ static BOOL NLCLocked(void) {
     if(self.worker>0){pid_t p=self.worker; self.worker=0; kill(p,SIGTERM); dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{while(waitpid(p,NULL,0)<0 && errno==EINTR){} });}
     if(self.readFD>=0){close(self.readFD);self.readFD=-1;}
     [self drain];
+    if([self.target[@"captureMode"] isEqual:@"advanced"])[self snapshot:@"Session end"];
+    [self write:[NSString stringWithFormat:@"\nUser markers: %lu\n",(unsigned long)self.markers]];
     if(!self.attributed && [self.target[@"kind"] isEqual:@"tweak"])[self write:@"[collector note] No directly attributed emitted logs. The tweak may be silent or messages may lack source metadata. Context alone is not proof of internal behavior; instrument the source for deeper diagnostics.\n"];
     if(self.dropped)[self write:[NSString stringWithFormat:@"[collector note] %lu entries dropped at buffer limit.\n",(unsigned long)self.dropped]];
     [self write:[NSString stringWithFormat:@"\n--- Session summary ---\nAttributed (image/UUID/tag or app): %lu\nPackage references: %lu\nHost context entries: %lu\nError/fault entries: %lu\nBuffer drops: %lu\n%@\nWorker statistics are the latest periodic snapshot; counts above reflect saved entries.\n", (unsigned long)self.attributed,(unsigned long)self.references,(unsigned long)self.context,(unsigned long)self.errors,(unsigned long)self.dropped,self.workerStats?:@"Worker statistics unavailable"]];
@@ -220,7 +228,37 @@ static BOOL NLCLocked(void) {
     if(self.workerError){if(now-self.started>900)[self finish:@"Session limit reached"];return;}
     if(!self.workerReady && now-self.started>20){[self failWorker:@"Timed out waiting for log service"];return;}
     self.heading.text=[NSString stringWithFormat:@"● %@ · %lu",self.target[@"name"],(unsigned long)self.lines];
-    if(now-self.started>900 || self.bytes>=10*1024*1024) [self finish:@"Session limit reached"];
+    if([self.target[@"captureMode"] isEqual:@"advanced"] && now-self.lastSnapshot>=10)[self snapshot:@"Periodic"];
+    NSUInteger limit=[self.target[@"captureMode"] isEqual:@"advanced"]?32*1024*1024:10*1024*1024;
+    if(now-self.started>900 || self.bytes>=limit) [self finish:@"Session limit reached"];
+}
+- (void)snapshot:(NSString *)reason {
+    // Inspect only this process (SpringBoard), never task ports of other processes.
+    self.lastSnapshot=NSDate.date.timeIntervalSince1970;
+    NSString *host=self.target[@"host"];
+    if(![host isEqual:@"SpringBoard"])return;
+    NSMutableSet *wanted=[NSMutableSet set];
+    for(NSDictionary *part in self.target[@"components"])if([part[@"image"] isKindOfClass:NSString.class])[wanted addObject:part[@"image"]];
+    NSMutableSet *loaded=[NSMutableSet set];
+    for(uint32_t i=0;i<_dyld_image_count();i++){
+        const char *name=_dyld_get_image_name(i);if(!name)continue;
+        NSString *leaf=[NSString stringWithUTF8String:name].lastPathComponent;
+        if(leaf && [wanted containsObject:leaf])[loaded addObject:leaf];
+    }
+    NSMutableSet *missing=[wanted mutableCopy];[missing minusSet:loaded];
+    mach_task_basic_info_data_t info;mach_msg_type_number_t count=MACH_TASK_BASIC_INFO_COUNT;
+    kern_return_t rc=task_info(mach_task_self(),MACH_TASK_BASIC_INFO,(task_info_t)&info,&count);
+    NSString *rss=rc==KERN_SUCCESS?[NSString stringWithFormat:@"%.1f MiB",(double)info.resident_size/1048576.0]:@"unavailable";
+    [self write:[NSString stringWithFormat:@"[%@] [SNAPSHOT] %@; SpringBoard PID=%d; resident memory=%@; loaded target images=%@; not observed=%@ (may belong to other hosts)\n",NSDate.date,reason,getpid(),rss,[[loaded allObjects] componentsJoinedByString:@", "],[[missing allObjects] componentsJoinedByString:@", "]]];
+}
+- (void)markEvent {
+    if(!self.active)return;
+    self.markers++;
+    NSString *line=[NSString stringWithFormat:@"[%@] [USER_MARKER] Reproduced issue #%lu",NSDate.date,(unsigned long)self.markers];
+    [self write:[line stringByAppendingString:@"\n"]];
+    [self.tail addObject:line];if(self.tail.count>120)[self.tail removeObjectAtIndex:0];
+    if(!self.minimized)self.console.text=[self.tail componentsJoinedByString:@"\n\n"];
+    if([self.target[@"captureMode"] isEqual:@"advanced"])[self snapshot:@"User marker"];
 }
 - (UIButton *)button:(NSString *)title action:(SEL)action {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];
@@ -241,16 +279,18 @@ static BOOL NLCLocked(void) {
     self.heading=[UILabel new]; self.heading.text=@"● Next Logs"; self.heading.textColor=UIColor.systemGreenColor; self.heading.font=[UIFont boldSystemFontOfSize:13]; self.heading.lineBreakMode=NSLineBreakByTruncatingTail; self.heading.userInteractionEnabled=YES;
     [self.heading addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(move:)]];
     self.collapse=[self button:@"−" action:@selector(minimize)]; [self.collapse setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    UIButton *mark=[self button:@"Mark" action:@selector(markEvent)]; [mark setTitleColor:UIColor.systemYellowColor forState:UIControlStateNormal];
     UIButton *stop=[self button:@"Stop" action:@selector(stopButton)]; [stop setTitleColor:UIColor.systemRedColor forState:UIControlStateNormal];
     self.console=[UITextView new]; self.console.backgroundColor=UIColor.clearColor; self.console.textColor=[UIColor colorWithWhite:0.92 alpha:1]; self.console.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]; self.console.editable=NO; self.console.text=@"Waiting for matching logs…";
     self.handle=[UILabel new]; self.handle.text=@"◢"; self.handle.textColor=UIColor.lightGrayColor; self.handle.textAlignment=NSTextAlignmentRight; self.handle.userInteractionEnabled=YES;
     [self.handle addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(resize:)]];
-    for(UIView *x in @[self.heading,self.collapse,stop,self.console,self.handle]){x.translatesAutoresizingMaskIntoConstraints=NO; [v addSubview:x];}
+    for(UIView *x in @[self.heading,self.collapse,mark,stop,self.console,self.handle]){x.translatesAutoresizingMaskIntoConstraints=NO; [v addSubview:x];}
     [NSLayoutConstraint activateConstraints:@[
         [self.heading.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:12],[self.heading.topAnchor constraintEqualToAnchor:v.topAnchor],[self.heading.heightAnchor constraintEqualToConstant:40],
         [stop.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-8],[stop.topAnchor constraintEqualToAnchor:v.topAnchor],[stop.widthAnchor constraintEqualToConstant:54],[stop.heightAnchor constraintEqualToConstant:40],
         [self.collapse.trailingAnchor constraintEqualToAnchor:stop.leadingAnchor],[self.collapse.widthAnchor constraintEqualToConstant:38],[self.collapse.heightAnchor constraintEqualToConstant:40],[self.collapse.topAnchor constraintEqualToAnchor:v.topAnchor],
-        [self.heading.trailingAnchor constraintEqualToAnchor:self.collapse.leadingAnchor constant:-5],
+        [mark.trailingAnchor constraintEqualToAnchor:self.collapse.leadingAnchor],[mark.topAnchor constraintEqualToAnchor:v.topAnchor],[mark.widthAnchor constraintEqualToConstant:44],[mark.heightAnchor constraintEqualToConstant:40],
+        [self.heading.trailingAnchor constraintEqualToAnchor:mark.leadingAnchor constant:-4],
         [self.console.topAnchor constraintEqualToAnchor:self.heading.bottomAnchor],[self.console.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:7],[self.console.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-7],
         [self.handle.bottomAnchor constraintEqualToAnchor:v.bottomAnchor],[self.handle.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-5],[self.handle.widthAnchor constraintEqualToConstant:36],[self.handle.heightAnchor constraintEqualToConstant:24],
         [self.console.bottomAnchor constraintEqualToAnchor:self.handle.topAnchor]
