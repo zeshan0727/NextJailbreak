@@ -23,4 +23,8 @@ assert "os_log_create(\"com.nextsolution.nextaura.cc-module-backgrounds\",\"life
 assert 'switch("Debug Logging", "CCModuleDebugLogging", False' in p
 assert "MGInstallLocalHook(sliderClass,@selector(didMoveToWindow)" in s
 assert "&& !expanded" in s
-print("Shared slider lifecycle source invariants passed.")
+assert "MGRecoverCachedPhotos(@\"compact-grid-refresh\")" in s
+assert "MGApplyControllerAtTile(owner,source,tile,slot)" in s
+assert "MGInstallLocalHook(gridView,@selector(didMoveToWindow)" in s
+assert "host.bounds.size.height<=1" in s
+print("Compact grid recovery source invariants passed.")

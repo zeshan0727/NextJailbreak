@@ -36,9 +36,14 @@ static void MGEvent(NSString *slot, NSUInteger instance, NSString *event, NSStri
 static BOOL MGCompactPhotoAllowed(UIView *host, UIView *tile);
 static UIView *MGCompactTileForView(UIView *view);
 static void MGHideInvalidPhotos(void);
+static void MGRequestGridRecovery(void);
+static BOOL MGGridRecoveryPending=NO;
+static CFTimeInterval MGLastGridRecovery=0;
 @interface MGCompactPhotoView : UIImageView
 @property(nonatomic,weak) UIView *compactTile;
 @property(nonatomic,weak) UIView *expectedHost;
+@property(nonatomic,weak) UIViewController *owner;
+@property(nonatomic,copy) NSString *presetSlot;
 @end
 static NSHashTable<MGCompactPhotoView *> *MGCompactPhotos;
 @interface MGSharedSliderImage : MGCompactPhotoView
@@ -129,6 +134,8 @@ static void (*MGOrigMRUSuperview)(id,SEL);
 static void (*MGOrigContentContainerWillMove)(id,SEL,UIView *);
 static void (*MGOrigContentContainerLayout)(id,SEL);
 static void (*MGOrigTileLayout)(id,SEL);
+static void (*MGOrigGridLayout)(id,SEL);
+static void (*MGOrigGridWindow)(id,SEL);
 static void (*MGOrigModuleAppeared)(id,SEL,BOOL);
 static void (*MGOrigContentAppeared)(id,SEL,BOOL);
 static void MGStartQuarantine(NSString *source);
@@ -1464,8 +1471,15 @@ static UIView *MGCompactTileForView(UIView *view) {
     return nil;
 }
 static BOOL MGCompactPhotoAllowed(UIView *host,UIView *tile) {
-    return !MGGlobalTransitionQuarantine && host && tile && MGNativeEffectiveAlpha(host)>=0.90 &&
-        MGCompactTileForView(host)==tile;
+    if (MGGlobalTransitionQuarantine || !host || !tile || MGNativeEffectiveAlpha(host)<0.90 ||
+        MGCompactTileForView(tile)!=tile || (host!=tile && ![host isDescendantOfView:tile])) return NO;
+    if (MGCompactTileForView(host)==tile) return YES;
+    // A native clipped fill legitimately has zero height at minimum volume.
+    // Keep the image ready inside that host, instead of dropping its lifecycle.
+    UIView *slider=host.superview;
+    return host.clipsToBounds && MGClassNameContains(slider,@[@"continuousslider"]) &&
+        MGCompactTileForView(slider)==tile && host.bounds.size.width>1 &&
+        host.bounds.size.height<=1;
 }
 static UIView *MGNativeCompactTile(UIView *slider) {
     return MGCompactTileForView(slider);
@@ -1772,11 +1786,11 @@ static void MGRecoverNativeCompactState(MGSharedSliderState *st,NSString *source
     @try { MGRenderSharedSliderCandidate(controller,tile,st.slot,source,slider); }
     @finally { objc_setAssociatedObject(controller,&MGApplyInProgressKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
 }
-static void MGApplyControllerNow(id controller, NSString *source) {
+static void MGApplyControllerAtTile(id controller, NSString *source, UIView *knownTile, NSString *knownSlot) {
     if (MGGlobalTransitionQuarantine) return;
-    UIView *root=MGVisibleRoot(controller);
+    UIView *root=knownTile ?: MGVisibleRoot(controller);
     if (!root) return;
-    NSString *mapped=MGSlotForController(controller,NULL);
+    NSString *mapped=knownSlot ?: MGSlotForController(controller,NULL);
     UIView *tile=MGCompactTileForView(root);
     if (!tile) { MGHideInvalidPhotos(); MGEvent(mapped,0,@"native_expanded_only",@"reason=no-compact-tile"); return; }
     root=tile;
@@ -1784,7 +1798,7 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     if ([mapped isEqualToString:@"other"] && MGFindActualSlider(root,0)) return;
 
     NSArray<NSString *> *candidates = nil;
-    NSString *slot = MGSlotForController(controller, &candidates);
+    NSString *slot = knownSlot ?: MGSlotForController(controller, &candidates);
     MGRestoreVolumeColorPresentation(root);
     MGRestoreVolumeVisuals(root);
     MGRestoreBrightnessLayers(root.layer);
@@ -1841,6 +1855,8 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     if ([imageView isKindOfClass:MGCompactPhotoView.class]) {
         ((MGCompactPhotoView *)imageView).compactTile=tile;
         ((MGCompactPhotoView *)imageView).expectedHost=parent;
+        ((MGCompactPhotoView *)imageView).owner=controller;
+        ((MGCompactPhotoView *)imageView).presetSlot=slot;
     }
     BOOL connectivity=[slot isEqualToString:@"connectivity"];
     if (connectivity) {
@@ -1903,7 +1919,7 @@ static void MGApplyControllerNow(id controller, NSString *source) {
         }
     }
 
-    if ([slot isEqualToString:@"connectivity"] && MGDebugLogging)
+    if (MGDebugLogging)
         MGEvent(slot,0,@"restoration_success",[NSString stringWithFormat:@"attached=%d visible=%d frame=%@",imageView.superview==parent,!imageView.hidden,NSStringFromCGRect(imageView.frame)]);
     // Blur removal only touches module-sized non-interactive material surfaces.
     BOOL glow = MGBoolPreference(@"CCModuleControlGlowEnabled", NO);
@@ -1916,6 +1932,49 @@ static void MGApplyControllerNow(id controller, NSString *source) {
                       source, NSStringFromClass([controller class]), candidates, slot, path, exists, enabled, imageView.image != nil, removeBlur, (unsigned long)blurSuppressed, blurSuppressedClasses, opacity, strategy, NSStringFromClass(root.class), NSStringFromCGRect(root.frame), NSStringFromClass(parent.class), anchor ? NSStringFromClass(anchor.class) : @"<none>", anchor ? NSStringFromCGRect(anchor.frame) : @"<none>", cornerSource.layer.cornerRadius, NSStringFromCGRect(imageView.frame), (unsigned long)parent.subviews.count, imageView, (unsigned long)imageFirstSuppressed, imageFirstSuppressedClasses, volumeIconColorEnabled, volumeIconApplied, volumeIconColorHex, volumeIconClass, NSStringFromCGRect(volumeIconFrame), volumePercentageApplied, volumePercentageClass, NSStringFromCGRect(volumePercentageFrame), volumePercentageText, volumeFillValue, glow, glowIntensity, glowWidth]);
 }
 
+static void MGApplyControllerNow(id controller, NSString *source) {
+    MGApplyControllerAtTile(controller,source,nil,nil);
+}
+static void MGRecoverCachedPhotos(NSString *source) {
+    if (MGGlobalTransitionQuarantine || !MGBoolPreference(@"CCModuleBackgroundsEnabled",YES)) return;
+    // Reconcile the actual compact grid, independent of stale controller
+    // viewIfLoaded pointers. Reuse decoded photos and their original owners.
+    for (MGCompactPhotoView *photo in MGCompactPhotos.allObjects) {
+        UIView *tile=photo.compactTile;
+        if (!photo.hidden || !photo.image || !tile ||
+            MGCompactTileForView(tile)!=tile) continue;
+        if ([photo isKindOfClass:MGSharedSliderImage.class]) {
+            MGSharedSliderState *st=((MGSharedSliderImage *)photo).state;
+            if (st && st.slider && MGNativeCompactTile(st.slider)==tile)
+                MGRecoverNativeCompactState(st,source);
+            continue;
+        }
+        UIViewController *owner=photo.owner;
+        NSString *slot=photo.presetSlot;
+        if (!owner || !slot || [objc_getAssociatedObject(owner,&MGApplyInProgressKey) boolValue]) continue;
+        objc_setAssociatedObject(owner,&MGApplyInProgressKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        @try { MGApplyControllerAtTile(owner,source,tile,slot); }
+        @finally { objc_setAssociatedObject(owner,&MGApplyInProgressKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+    }
+}
+static void MGRequestGridRecovery(void) {
+    if (MGGlobalTransitionQuarantine || MGGridRecoveryPending) return;
+    BOOL needed=NO;
+    for (MGCompactPhotoView *photo in MGCompactPhotos.allObjects) {
+        if (photo.hidden && photo.image && photo.compactTile &&
+            MGCompactTileForView(photo.compactTile)==photo.compactTile) { needed=YES; break; }
+    }
+    if (!needed) return;
+    MGGridRecoveryPending=YES;
+    NSUInteger generation=MGGlobalTransitionGeneration;
+    CFTimeInterval delay=MAX(0.0,0.12-(CACurrentMediaTime()-MGLastGridRecovery));
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(delay*NSEC_PER_SEC)),dispatch_get_main_queue(), ^{
+        MGGridRecoveryPending=NO;
+        if (MGGlobalTransitionQuarantine || generation!=MGGlobalTransitionGeneration) return;
+        MGLastGridRecovery=CACurrentMediaTime();
+        MGRecoverCachedPhotos(@"compact-grid-layout");
+    });
+}
 static void MGApplyController(id controller, NSString *source) {
     if (!controller || MGGlobalTransitionQuarantine ||
         [objc_getAssociatedObject(controller,&MGApplyInProgressKey) boolValue]) return;
@@ -1956,6 +2015,7 @@ static void MGRefreshAll(NSString *source, BOOL forceReloadImages) {
         // still points to the expanded wrapper after the animation.
         for (MGSharedSliderState *st in MGSharedStates.allObjects)
             MGRecoverNativeCompactState(st,@"compact-native-reconciliation");
+        MGRecoverCachedPhotos(@"compact-grid-refresh");
         MGLog(@"refresh source=%@ controllers=%lu enabled=%d directoryExists=%d directory=%@", source, (unsigned long)controllers.count, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), [NSFileManager.defaultManager fileExistsAtPath:MGBackgroundDirectory], MGBackgroundDirectory);
     });
 }
@@ -2001,7 +2061,9 @@ static void MGStartQuarantine(NSString *source) {
             for (UIView *view in MGChangedTintViews.allObjects) MGRestoreVolumeColorPresentation(view);
         }];
     }
-    for (NSNumber *delay in @[@0.85,@1.15,@1.65,@2.4]) {
+    // The ancestry guard still prohibits expanded rendering. Reconcile as
+    // soon as the actual compact grid becomes visible, with bounded retries.
+    for (NSNumber *delay in @[@0.30,@0.55,@0.85,@1.25,@1.80,@2.4]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(delay.doubleValue*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
             if (generation!=MGGlobalTransitionGeneration) return;
             MGGlobalTransitionQuarantine=NO;
@@ -2048,6 +2110,7 @@ static void MGPostLayoutRecovery(id controller, NSString *source) {
 static void MGSliderRequestRecovery(UIView *slider,NSString *source) {
     MGSharedSliderState *st=objc_getAssociatedObject(slider,&MGSharedSliderStateKey);
     if (st.controller) {
+        if (MGGlobalTransitionQuarantine) return;
         if (!MGNativeCompactTile(slider)) {
             MGSetSharedVisible(st,NO,@"native-expanded-only"); st.applied=NO;
             return;
@@ -2114,10 +2177,31 @@ static void MGContentContainerWillMove(id self,SEL sel,UIView *newParent) {
 static void MGContentContainerLayout(id self,SEL sel) {
     if (MGOrigContentContainerLayout) MGOrigContentContainerLayout(self,sel);
     MGHideInvalidPhotos();
+    MGRequestGridRecovery();
 }
 static void MGTileLayout(id self,SEL sel) {
     if (MGOrigTileLayout) MGOrigTileLayout(self,sel);
     MGHideInvalidPhotos();
+    MGRequestGridRecovery();
+}
+static void MGGridLayout(id self,SEL sel) {
+    if (MGOrigGridLayout) MGOrigGridLayout(self,sel);
+    MGHideInvalidPhotos();
+    MGRequestGridRecovery();
+}
+static void MGGridWindow(id self,SEL sel) {
+    if (MGOrigGridWindow) MGOrigGridWindow(self,sel);
+    if (![(UIView *)self window]) return;
+    // Opening Control Center does not necessarily invoke each module's
+    // controller layout. Schedule a finite recovery burst for the grid.
+    NSUInteger generation=MGGlobalTransitionGeneration;
+    __weak UIView *grid=self;
+    for (NSNumber *delay in @[@0.0,@0.18,@0.40,@0.75]) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(delay.doubleValue*NSEC_PER_SEC)),dispatch_get_main_queue(), ^{
+            if (!grid.window || generation!=MGGlobalTransitionGeneration || MGGlobalTransitionQuarantine) return;
+            MGRefreshAll(@"compact-grid-appeared",NO);
+        });
+    }
 }
 static void MGModuleAppeared(id self,SEL sel,BOOL animated) {
     if (MGOrigModuleAppeared) MGOrigModuleAppeared(self,sel,animated);
@@ -2207,6 +2291,9 @@ __attribute__((constructor)) static void MGInit(void) {
         MGOrigContentContainerWillMove=(void (*)(id,SEL,UIView *))MGInstallLocalHook(contentView,@selector(willMoveToSuperview:),(IMP)MGContentContainerWillMove);
         MGOrigContentContainerLayout=(void (*)(id,SEL))MGInstallLocalHook(contentView,@selector(layoutSubviews),(IMP)MGContentContainerLayout);
         MGOrigTileLayout=(void (*)(id,SEL))MGInstallLocalHook(tileView,@selector(layoutSubviews),(IMP)MGTileLayout);
+        Class gridView=NSClassFromString(@"CCUIModuleCollectionView");
+        MGOrigGridLayout=(void (*)(id,SEL))MGInstallLocalHook(gridView,@selector(layoutSubviews),(IMP)MGGridLayout);
+        MGOrigGridWindow=(void (*)(id,SEL))MGInstallLocalHook(gridView,@selector(didMoveToWindow),(IMP)MGGridWindow);
         if (sliderClass && class_getInstanceMethod(sliderClass, @selector(setValue:))) {
             MSHookMessageEx(sliderClass, @selector(setValue:), (IMP)MGSliderSetValue, (IMP *)&MGOrigSliderSetValue);
         }
@@ -2223,7 +2310,7 @@ __attribute__((constructor)) static void MGInit(void) {
         CFNotificationCenterAddObserver(darwin, NULL, MGPrefsChanged, CFSTR("com.nextsolution.nextlog/control.changed"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 
         [NSFileManager.defaultManager createDirectoryAtPath:MGBackgroundDirectory withIntermediateDirectories:YES attributes:nil error:nil];
-        MGLog(@"ModuleGlassRuntime 1.1.28 Compact Preset Only loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
+        MGLog(@"ModuleGlassRuntime 1.1.29 Compact Grid Recovery loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
         MGLog(@"Glyph-safe stretch runtime with shared Brightness/Volume slider pattern process=%@ pid=%d dlopen=%p moduleClass=%@ contentClass=%@ sliderClass=%@", NSProcessInfo.processInfo.processName, getpid(), handle, moduleClass, contentClass, sliderClass);
         MGLog(@"diagnostic-control active=%d prefsDomain=%@ backgroundDirectory=%@ log=%@", MGVerboseDiagnosticsEnabled(), (__bridge NSString *)MGPrefsDomain, MGBackgroundDirectory, MGLogPath);
     }
