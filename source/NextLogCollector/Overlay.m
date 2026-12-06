@@ -103,8 +103,8 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.4\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
-    [self write:[NSString stringWithFormat:@"Focused host context: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off"]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.5\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Host context: %@; mode: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off",t[@"captureMode"]?:@"direct"]];
     if([t[@"kind"] isEqual:@"tweak"]){
         NSArray *parts=[t[@"components"] isKindOfClass:NSArray.class]?t[@"components"]:@[];
         NSMutableArray *names=[NSMutableArray array]; for(NSDictionary *p in parts)if([p[@"image"] isKindOfClass:NSString.class])[names addObject:p[@"image"]];
@@ -156,9 +156,9 @@ static BOOL NLCLocked(void) {
         if(![obj isKindOfClass:NSDictionary.class] || ![obj[@"message"] isKindOfClass:NSString.class])continue;
         NSString *kind=obj[@"kind"],*msg=obj[@"message"];
         if([kind isEqual:@"log"]){if(self.pending.count<400)[self.pending addObject:msg];else self.dropped++;}
-        else if([kind isEqual:@"ready"]){self.workerReady=YES; self.status=msg; self.console.text=msg; [self publish];}
+        else if([kind isEqual:@"ready"]){self.workerReady=YES; self.status=msg; if(!self.lines)self.console.text=msg; [self write:[NSString stringWithFormat:@"[collector ready] %@\n",msg]]; [self publish];}
         else if([kind isEqual:@"status"]){self.status=msg; self.console.text=msg; [self write:[NSString stringWithFormat:@"[collector status] %@\n",msg]];}
-        else if([kind isEqual:@"stats"]){self.workerStats=msg;}
+        else if([kind isEqual:@"stats"]){self.workerStats=msg; if(!self.lines && !self.workerError && !self.minimized)self.console.text=msg;}
         else if([kind isEqual:@"error"]){[self failWorker:msg];}
     }
     if(start)[self.pipeBuffer replaceBytesInRange:NSMakeRange(0,start) withBytes:NULL length:0];
@@ -204,7 +204,7 @@ static BOOL NLCLocked(void) {
     [self drain];
     if(!self.attributed && [self.target[@"kind"] isEqual:@"tweak"])[self write:@"[collector note] No directly attributed emitted logs. The tweak may be silent or messages may lack source metadata. Context alone is not proof of internal behavior; instrument the source for deeper diagnostics.\n"];
     if(self.dropped)[self write:[NSString stringWithFormat:@"[collector note] %lu entries dropped at buffer limit.\n",(unsigned long)self.dropped]];
-    [self write:[NSString stringWithFormat:@"\n--- Session summary ---\nAttributed (image/UUID/tag or app): %lu\nPackage references: %lu\nHost UI error context: %lu\nError/fault entries: %lu\nBuffer drops: %lu\n%@\nWorker statistics are the latest periodic snapshot; counts above reflect saved entries.\n", (unsigned long)self.attributed,(unsigned long)self.references,(unsigned long)self.context,(unsigned long)self.errors,(unsigned long)self.dropped,self.workerStats?:@"Worker statistics unavailable"]];
+    [self write:[NSString stringWithFormat:@"\n--- Session summary ---\nAttributed (image/UUID/tag or app): %lu\nPackage references: %lu\nHost context entries: %lu\nError/fault entries: %lu\nBuffer drops: %lu\n%@\nWorker statistics are the latest periodic snapshot; counts above reflect saved entries.\n", (unsigned long)self.attributed,(unsigned long)self.references,(unsigned long)self.context,(unsigned long)self.errors,(unsigned long)self.dropped,self.workerStats?:@"Worker statistics unavailable"]];
     [self write:[NSString stringWithFormat:@"\nStopped: %@\nReason: %@\nCaptured: %lu entries\n",NSDate.date,reason,(unsigned long)self.lines]];
     @try {[self.file synchronizeFile]; [self.file closeFile];} @catch(__unused NSException *e){}
     self.file=nil; self.window.hidden=YES; self.window=nil; self.console=nil; self.heading=nil; self.collapse=nil; self.handle=nil;
@@ -218,8 +218,8 @@ static BOOL NLCLocked(void) {
     [self pollWorker];
     [self drain];
     if(self.workerError){if(now-self.started>900)[self finish:@"Session limit reached"];return;}
-    if(!self.workerReady && now-self.started>12){[self failWorker:@"Timed out waiting for log service"];return;}
-    self.heading.text=[NSString stringWithFormat:@"● %@ · %lu/%lu",self.target[@"name"],(unsigned long)self.attributed,(unsigned long)self.lines];
+    if(!self.workerReady && now-self.started>20){[self failWorker:@"Timed out waiting for log service"];return;}
+    self.heading.text=[NSString stringWithFormat:@"● %@ · %lu",self.target[@"name"],(unsigned long)self.lines];
     if(now-self.started>900 || self.bytes>=10*1024*1024) [self finish:@"Session limit reached"];
 }
 - (UIButton *)button:(NSString *)title action:(SEL)action {
