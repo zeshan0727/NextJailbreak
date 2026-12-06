@@ -1,8 +1,8 @@
 {
   "entries": [
     {
-      "title": "ScreenshotFrame 1.1.4: Automatic iPhone Frames for Screenshots and Screen Recordings",
-      "description": "ScreenshotFrame 1.1.4 automatically frames screenshots and screen recordings on RootHide. Explore 18 iPhone templates, save modes and installation steps.",
+      "title": "ScreenshotFrame 1.1.4 for RootHide: Features, Limits and Safe Setup",
+      "description": "ScreenshotFrame 1.1.4 is a RootHide arm64e tweak for iOS 16+ that frames screenshots and recordings. Check confirmed requirements, limits and fixes.",
       "slug": "screenshotframe-1-1-4-release",
       "href": "screenshotframe-1-1-4-release/",
       "name": "ScreenshotFrame",
@@ -14,17 +14,12 @@
         "label": "Individual Tweak Update"
       },
       "entry_type": "individual-update",
-      "image": "assets/articles/source-media/screenshotframe-1-1-4-cover.png",
-      "media_alt": "Illustrative ScreenshotFrame original capture and framed result",
-      "media_credit": "Next Jailbreak — original product illustration",
-      "media_retrieval_status": "Developer-created illustrative graphics based on released features; no personal screenshots or recordings published.",
-      "source_visual_origin": "original product illustration",
-      "source_visual_url": "https://nextjailbreak.com/assets/articles/source-media/screenshotframe-1-1-4-cover.png",
-      "source_name": "Next Jailbreak",
-      "source_url": "https://github.com/zeshan0727/NextJailbreak/tree/9d9913a57d92c2942ff197424f7c4abb7a04a5d4",
-      "source_page_url": "https://nextjailbreak.com/depictions/screenshotframe.html",
-      "compat": "RootHide package with minimum iOS 16.0, tested on iPhone 14 Pro Max iOS 16.0. Requires compatible tweak injection and PreferenceLoader.",
-      "release": "1.1.4; user-approved RootHide test build",
+      "media_retrieval_status": "No source visual embedded. The public package stanza, publication commit and official depiction provide package metadata and text but no genuine app interface screenshot or release artwork. The two generated product illustrations from the earlier workflow were removed rather than presented as source media.",
+      "source_name": "Next Jailbreak public Packages stanza, package depiction and publication commit",
+      "source_url": "https://github.com/zeshan0727/NextJailbreak/blob/f29952fe564315092056ea3f1ae4be4ab5951fa1/Packages",
+      "source_page_url": "https://github.com/zeshan0727/NextJailbreak/commit/e8afaa93ffb14883aad47b3fbd79911879316de2",
+      "compat": "Published package is iphoneos-arm64e for RootHide and depends on firmware 16.0 or later, MobileSubstrate and PreferenceLoader. The developer depiction reports iPhone 14 Pro Max / iOS 16.0 RootHide testing; this editorial update did not independently reproduce it. Package firmware compatibility does not prove RootHide or jailbreak availability for every device and later build.",
+      "release": "ScreenshotFrame 1.1.4 package published 2026-12-06T11:14:34Z; public package stanza verified on current main",
       "tags": [
         "ScreenshotFrame",
         "RootHide",
@@ -35,20 +30,13 @@
         "Sileo",
         "Next Jailbreak"
       ],
-      "additional_media": [
-        {
-          "image": "assets/articles/source-media/screenshotframe-1-1-4-settings.png",
-          "media_alt": "Illustrative ScreenshotFrame preferences",
-          "media_credit": "Next Jailbreak — original preferences illustration",
-          "media_source_url": "https://nextjailbreak.com/assets/articles/source-media/screenshotframe-1-1-4-settings.png"
-        }
-      ],
-      "candidate_fingerprint": "original.screenshotframe-1.1.4-roothide-2026-12-06",
-      "selection_pool": "manual-original-nextjailbreak-release",
+      "candidate_fingerprint": "individual-update.screenshotframe-1.1.4-roothide-package-verification-2026-12-06",
+      "selection_pool": "scheduled-individual-tweak-update",
       "published_at": "2026-12-06T11:14:33+00:00",
-      "modified_at": "2026-12-06T11:14:33+00:00",
-      "article_sha256": "f927f65deec0be9ccfaf4c55e240c6ccf45952bed0268b342d82da54c6d27984",
-      "media_sha256": "fcfb215e265b419a17f1ffa14460d590f55933df11bbfc889152b1502bf1629d"
+      "modified_at": "2026-12-06T18:00:00+03:00",
+      "action": "update",
+      "channel": "scheduled-individual-tweak-update",
+      "visual_status": "Published without a visual: no genuine developer screenshot, release artwork or app interface is available in the public source. Generated product illustrations were removed."
     },
     {
       "additional_media": [
