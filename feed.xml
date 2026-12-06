@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Erosion 1.0 Source Improves iPad UI; 0.3.1 Is Still Latest IPA</title>
+      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
+      <pubDate>Sun, 06 Dec 2026 21:00:00 GMT</pubDate>
+      <description>December 6 source improves iPad split-view navigation and reorganizes code, but 0.3.1 remains the latest official IPA and firmware support is unchanged.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+
+    <item>
       <title>ScreenshotFrame 1.1.4 for RootHide: Features, Limits and Safe Setup</title>
       <link>https://nextjailbreak.com/screenshotframe-1-1-4-release/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/screenshotframe-1-1-4-release/</guid>
@@ -62,14 +71,6 @@
       <pubDate>Sat, 05 Dec 2026 03:02:32 GMT</pubDate>
       <description>Find moved tweak panes on iOS 18+, verify the correct PreferenceLoader package and architecture, and separate missing entries from broken preference bundles without stacking loaders.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Erosion Source Jumps to 1.0; No 1.0 IPA Is Released Yet</title>
-      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
-      <pubDate>Fri, 04 Dec 2026 21:00:00 GMT</pubDate>
-      <description>Current Erosion source identifies as 1.0 and restores firmware checks and cache refresh behavior, while 0.3.1 remains the latest public release and IPA.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>InfoBar 1.5.0 Adds Directional Growth and New Branding</title>
