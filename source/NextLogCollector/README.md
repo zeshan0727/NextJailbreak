@@ -7,3 +7,5 @@ Install in Sileo, respring, launch Next Logs, select a target, confirm, then lea
 Build: RootHide Theos, iOS SDK, make package FINALPACKAGE=1. The isolated branch's Actions workflow produces a test DEB; no live Sileo repository changes.
 
 0.1.1: dedicated signed child process owns the unified-log stream; SpringBoard only hosts the panel and consumes selected-target records. Errors remain visible until Stop. The helper has a parent-lifetime watchdog. The application list excludes known hidden apps and extensions. No private-data unredaction.
+
+0.1.2: export uses UIDocumentPicker and explicit local-only clipboard instead of UIActivityViewController after an AirDrop icon rendering crash. Capture engine unchanged.
