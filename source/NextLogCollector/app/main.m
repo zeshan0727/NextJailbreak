@@ -26,7 +26,10 @@ static NSArray *NLCApps(void) {
         if(![bid isKindOfClass:NSString.class] || ![url isKindOfClass:NSURL.class] || [seen containsObject:bid]) continue;
         if([bid isEqualToString:@"com.nextjailbreak.nextlogcollector.app"]) continue;
         NSBundle *b=[NSBundle bundleWithURL:url];
-        NSString *exe=b.executablePath; if(!exe.length) continue;
+        NSString *exe=b.executablePath; if(!exe.length || ![url.pathExtension.lowercaseString isEqual:@"app"]) continue;
+        id tags=NLCGet(p,@"appTags"); if([tags respondsToSelector:@selector(containsObject:)] && [tags containsObject:@"hidden"])continue;
+        NSString *type=NLCGet(p,@"applicationType"); if([type isEqual:@"PluginKitPlugin"])continue;
+        id hidden=NLCGet(p,@"isHidden"); if([hidden respondsToSelector:@selector(boolValue)] && [hidden boolValue])continue;
         NSString *name=NLCGet(p,@"localizedName"); if(![name isKindOfClass:NSString.class] || !name.length) name=bid;
         [seen addObject:bid];
         [out addObject:@{@"name":name,@"kind":@"app",@"id":bid,@"path":exe,@"image":exe.lastPathComponent}];
@@ -58,6 +61,8 @@ static NSArray *NLCTweaks(void) {
     v.text=[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"Unable to read this log.";
     [self.view addSubview:v]; UILayoutGuide *g=self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[[v.topAnchor constraintEqualToAnchor:g.topAnchor],[v.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],[v.leadingAnchor constraintEqualToAnchor:g.leadingAnchor],[v.trailingAnchor constraintEqualToAnchor:g.trailingAnchor]]];
+    self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
+    v.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction target:self action:@selector(share:)];
 }
 - (void)share:(id)sender {
