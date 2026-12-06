@@ -81,11 +81,25 @@ static BOOL namedToken(NSString *field,NSString *name) {
     NSArray *parts=[field.lowercaseString componentsSeparatedByCharactersInSet:[[NSCharacterSet alphanumericCharacterSet] invertedSet]];
     return [parts containsObject:name];
 }
-static NSString *attribution(NSString *kind,NSString *path,NSString *image,NSSet *names,NSSet *uuids,NSSet *tags,id event) {
+static BOOL matchesExecutable(NSString *actual, NSString *path, NSString *image) {
+    if(!actual.length || !path.length || !image.length)return NO;
+    NSString *suffix=[NSString stringWithFormat:@"/%@/%@",path.stringByDeletingLastPathComponent.lastPathComponent,image];
+    return [actual isEqual:path] || [actual hasSuffix:suffix];
+}
+static NSString *attribution(NSString *kind,NSString *path,NSString *image,NSSet *names,NSSet *uuids,NSSet *tags,NSArray *extensions,BOOL includeExtensions,id event) {
     NSString *actual=str(event,@"processImagePath");
     if([kind isEqual:@"app"]){
-        NSString *suffix=[NSString stringWithFormat:@"/%@/%@",path.stringByDeletingLastPathComponent.lastPathComponent,image];
-        return ([actual isEqual:path]||[actual hasSuffix:suffix])?@"APP":nil;
+        if(matchesExecutable(actual,path,image))return @"APP";
+        if(includeExtensions){
+            NSString *bundle=path.stringByDeletingLastPathComponent.lastPathComponent;
+            for(NSDictionary *ext in extensions){
+                NSString *ep=ext[@"path"],*ei=ext[@"image"];
+                if(![ep isKindOfClass:NSString.class]||![ei isKindOfClass:NSString.class])continue;
+                NSString *suffix=[NSString stringWithFormat:@"/%@/PlugIns/%@/%@",bundle,ep.stringByDeletingLastPathComponent.lastPathComponent,ei];
+                if([actual isEqual:ep]||[actual hasSuffix:suffix])return @"APP_EXTENSION";
+            }
+        }
+        return nil;
     }
     for(NSString *key in @[@"senderImagePath",@"sender",@"imagePath",@"imageName"]){
         NSString *name=normalizedImage(str(event,key));
@@ -168,8 +182,16 @@ int main(int argc,char **argv) { @autoreleasepool {
         }
     }
     BOOL verbose=tweak && argc==6;
-    BOOL deep=[cfg[@"captureMode"] isEqual:@"advanced"];
-    BOOL broad=tweak && host.length && ([cfg[@"captureMode"] isEqual:@"compatibility"] || deep);
+    BOOL automatic=[cfg[@"captureMode"] isEqual:@"automatic"];
+    BOOL deep=[cfg[@"captureMode"] isEqual:@"advanced"]||automatic;
+    NSMutableSet *selectedHosts=[NSMutableSet set];
+    if(tweak){
+        id list=cfg[@"captureHosts"];
+        if([list isKindOfClass:NSArray.class])for(id item in list)if([item isKindOfClass:NSString.class] && [item length] && [item length]<128)[selectedHosts addObject:item];
+        if(!selectedHosts.count && host.length)[selectedHosts addObject:host];
+    }
+    NSArray *extensions=[cfg[@"extensions"] isKindOfClass:NSArray.class]?cfg[@"extensions"]:@[];
+    BOOL broad=tweak && selectedHosts.count && ([cfg[@"captureMode"] isEqual:@"compatibility"] || deep);
     // Preserve the proven app and compatibility stream flags. Advanced mode requests the same verbose stream for apps too.
     verbose=(tweak || deep) && argc==6;
     NSObject *filterLock=[NSObject new];
@@ -179,7 +201,7 @@ int main(int argc,char **argv) { @autoreleasepool {
     __block BOOL announced=NO;
     __block NSTimeInterval contextWindow=0;
     __block NSUInteger contextCount=0;
-    if(tweak)emit(@"status",[NSString stringWithFormat:@"Package match: %lu images, %lu UUIDs; context: %@ (%@)",(unsigned long)names.count,(unsigned long)uuids.count,host.length?host:@"off",broad?@"compatibility":@"focused"]);
+    if(tweak)emit(@"status",[NSString stringWithFormat:@"Package match: %lu images, %lu UUIDs; context: %@ (%@)",(unsigned long)names.count,(unsigned long)uuids.count,host.length?host:@"off",automatic?@"automatic":(deep?@"advanced":(broad?@"compatibility":@"focused"))]);
     pid_t parent=getppid();
     if(parent<=1)return 64;
     void *lib=dlopen("/System/Library/PrivateFrameworks/LoggingSupport.framework/LoggingSupport",RTLD_NOW|RTLD_LOCAL);
@@ -197,9 +219,9 @@ int main(int argc,char **argv) { @autoreleasepool {
             @try {
                 id event=[[cls alloc] initWithEntry:e];
                 if(!event)return true;
-                NSString *source=attribution(kind,path,image,names,uuids,tags,event);
+                NSString *source=attribution(kind,path,image,names,uuids,tags,extensions,deep,event);
                 NSString *actual=str(event,@"processImagePath");
-                BOOL selectedHost=tweak && host.length && ([actual.lastPathComponent isEqual:host] || [str(event,@"process") isEqual:host]);
+                BOOL selectedHost=tweak && selectedHosts.count && ((actual.lastPathComponent.length && [selectedHosts containsObject:actual.lastPathComponent]) || [selectedHosts containsObject:str(event,@"process")]);
                 if(selectedHost){@synchronized(filterLock){hostSeen++;}}
                 if(!source && !selectedHost)return true;
                 NSString *level=severity(event);
@@ -222,7 +244,7 @@ int main(int argc,char **argv) { @autoreleasepool {
                         if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>(deep?400:(broad?120:8))){omitted++;return true;}
                     }
                 }
-                if((tweak || deep) && sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
+                if((tweak || deep) && (sensitiveBody(body) || sensitiveContext(event))){@synchronized(filterLock){omitted++;}return true;}
                 @synchronized(filterLock){
                     if([source isEqual:@"TWEAK_REFERENCE"])references++;
                     else if([source isEqual:@"HOST_CONTEXT"])context++;
