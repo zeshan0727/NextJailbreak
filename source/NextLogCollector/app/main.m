@@ -36,15 +36,35 @@ static NSArray *NLCApps(void) {
     }
     return NLCSorted(out);
 }
+static NSArray *NLCHosts(NSString *path,NSArray *apps) {
+    NSDictionary *plist=[NSDictionary dictionaryWithContentsOfFile:[path.stringByDeletingPathExtension stringByAppendingPathExtension:@"plist"]];
+    id filter=plist[@"Filter"];
+    if(![filter isKindOfClass:NSDictionary.class])filter=@{};
+    NSMutableOrderedSet *hosts=[NSMutableOrderedSet orderedSet];
+    id bundles=filter[@"Bundles"], execs=filter[@"Executables"];
+    if([bundles isKindOfClass:NSArray.class]){
+        for(id b in bundles){
+            if(![b isKindOfClass:NSString.class])continue;
+            if([b isEqual:@"com.apple.springboard"])[hosts addObject:@"SpringBoard"];
+            if([b isEqual:@"com.apple.Preferences"])[hosts addObject:@"Preferences"];
+            for(NSDictionary *a in apps)if([a[@"id"] isEqual:b] && [a[@"image"] length])[hosts addObject:a[@"image"]];
+        }
+    }
+    if([execs isKindOfClass:NSArray.class]){
+        for(id e in execs)if([e isKindOfClass:NSString.class] && [e length] && [e length]<100)[hosts addObject:[e lastPathComponent]];
+    }
+    return hosts.array;
+}
 static NSArray *NLCTweaks(void) {
     NSFileManager *fm=NSFileManager.defaultManager; NSMutableArray *out=[NSMutableArray array]; NSMutableSet *seen=[NSMutableSet set];
+    NSArray *apps=NLCApps();
     for(NSString *dir in @[jbroot(@"/Library/MobileSubstrate/DynamicLibraries"),jbroot(@"/usr/lib/TweakInject"),jbroot(@"/Library/TweakInject")]) {
         for(NSString *f in [fm contentsOfDirectoryAtPath:dir error:nil]) {
             if(![f.pathExtension.lowercaseString isEqual:@"dylib"] || [seen containsObject:f]) continue;
             if([f isEqual:@"NextLogOverlay.dylib"]) continue;
             NSString *path=[dir stringByAppendingPathComponent:f];
             [seen addObject:f];
-            [out addObject:@{@"name":f.stringByDeletingPathExtension,@"kind":@"tweak",@"id":f,@"image":f,@"path":path}];
+            [out addObject:@{@"name":f.stringByDeletingPathExtension,@"kind":@"tweak",@"id":f,@"image":f,@"path":path,@"hosts":NLCHosts(path,apps)}];
         }
     }
     return NLCSorted(out);
@@ -176,7 +196,7 @@ static NSArray *NLCTweaks(void) {
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p {
     UITableViewCell *c=[t dequeueReusableCellWithIdentifier:@"row"];
     if(!c)c=[[UITableViewCell alloc]initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"row"];
-    NSDictionary *v=self.shown[p.row]; c.textLabel.text=v[@"name"]; c.textLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody]; c.detailTextLabel.text=self.mode==2?[NSByteCountFormatter stringFromByteCount:[v[@"bytes"] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]:v[@"id"]; c.detailTextLabel.textColor=UIColor.secondaryLabelColor; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    NSDictionary *v=self.shown[p.row]; c.textLabel.text=v[@"name"]; c.textLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody]; c.detailTextLabel.text=self.mode==2?[NSByteCountFormatter stringFromByteCount:[v[@"bytes"] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]:v[@"id"]; if(self.mode==1 && [v[@"hosts"] count])c.detailTextLabel.text=[NSString stringWithFormat:@"%@ • %@",v[@"id"],[v[@"hosts"] componentsJoinedByString:@", "]]; c.detailTextLabel.textColor=UIColor.secondaryLabelColor; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
     c.imageView.image=[UIImage systemImageNamed:@[@"app",@"puzzlepiece.extension",@"doc.text"][self.mode]]; c.imageView.tintColor=UIColor.systemTealColor; return c;
 }
 - (void)alert:(NSString *)text { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Next Logs" message:text preferredStyle:UIAlertControllerStyleAlert]; [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]]; [self presentViewController:a animated:YES completion:nil]; }
@@ -185,10 +205,22 @@ static NSArray *NLCTweaks(void) {
     if(self.mode==2) { NLCDetail *d=[NLCDetail new]; d.file=v[@"path"]; d.title=@"Session log"; [self.navigationController pushViewController:d animated:YES]; return; }
     UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:@"Start an explicit diagnostic session? Leave Next Logs and reproduce the issue. Stop saves the selected target's emitted logs locally." preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    [a addAction:[UIAlertAction actionWithTitle:@"Start capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+    [a addAction:[UIAlertAction actionWithTitle:self.mode==1?@"Tweak only":@"Start capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
         if(!NLCCommand(@{@"action":@"start",@"target":v})) [self alert:@"Cannot write the capture request. Check RootHide storage access."];
         else [self updateStatus];
-    }]]; [self presentViewController:a animated:YES completion:nil];
+    }]];
+    if(self.mode==1){
+        NSArray *hosts=v[@"hosts"];
+        if(!hosts.count)hosts=@[@"SpringBoard",@"Preferences"];
+        for(NSString *host in [hosts subarrayWithRange:NSMakeRange(0,MIN(hosts.count,5))]){
+            [a addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"Include %@ context",host] style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+                NSMutableDictionary *target=[v mutableCopy]; target[@"host"]=host;
+                if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot write capture request."];
+                else [self updateStatus];
+            }]];
+        }
+    }
+    [self presentViewController:a animated:YES completion:nil];
 }
 - (void)stop { if(!NLCCommand(@{@"action":@"stop"})) [self alert:@"Could not send stop request."]; else [self updateStatus]; }
 - (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return self.mode==2; }
