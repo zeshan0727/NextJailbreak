@@ -11,7 +11,7 @@ static NSError *SFError(NSString *message) {
 @property(nonatomic,assign) CMTimeRange timeRange;
 @property(nonatomic,assign) BOOL enablePostProcessing;
 @property(nonatomic,assign) BOOL containsTweening;
-@property(nonatomic,copy) NSArray<NSValue *> *requiredSourceTrackIDs;
+@property(nonatomic,strong) NSArray<NSValue *> *requiredSourceTrackIDs;
 @property(nonatomic,assign) CMPersistentTrackID passthroughTrackID;
 @property(nonatomic,assign) CMPersistentTrackID sourceTrackID;
 @property(nonatomic,assign) CGAffineTransform sourceToCanvas;
