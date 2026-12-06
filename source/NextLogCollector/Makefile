@@ -6,7 +6,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = NextLogOverlay
 NextLogOverlay_FILES = Overlay.m
 NextLogOverlay_CFLAGS = -fobjc-arc
-NextLogOverlay_FRAMEWORKS = UIKit Foundation
+NextLogOverlay_FRAMEWORKS = UIKit Foundation QuartzCore
 include $(THEOS_MAKE_PATH)/tweak.mk
 SUBPROJECTS += app worker
 include $(THEOS_MAKE_PATH)/aggregate.mk
