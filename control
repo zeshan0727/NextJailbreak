@@ -1,6 +1,6 @@
 Package: com.nextjailbreak.screenshotframe
 Name: ScreenshotFrame
-Version: 1.1.2
+Version: 1.1.3
 Architecture: iphoneos-arm64e
 Description: Automatically save native screenshots and screen recordings inside offline device frames.
 Maintainer: Next Jailbreak
