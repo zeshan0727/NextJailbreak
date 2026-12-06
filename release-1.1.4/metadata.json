@@ -1,0 +1,46 @@
+{
+  "title": "ScreenshotFrame 1.1.4: Automatic iPhone Frames for Screenshots and Screen Recordings",
+  "description": "ScreenshotFrame 1.1.4 automatically frames screenshots and screen recordings on RootHide. Explore 18 iPhone templates, save modes and installation steps.",
+  "slug": "screenshotframe-1-1-4-release",
+  "href": "screenshotframe-1-1-4-release/",
+  "name": "ScreenshotFrame",
+  "package": "com.nextjailbreak.screenshotframe",
+  "version": "1.1.4",
+  "developer": "Next Jailbreak",
+  "category": {
+    "id": "individual-tweak-update",
+    "label": "Individual Tweak Update"
+  },
+  "entry_type": "individual-update",
+  "image": "assets/articles/source-media/screenshotframe-1-1-4-cover.png",
+  "media_alt": "Illustrative ScreenshotFrame original capture and framed result",
+  "media_credit": "Next Jailbreak — original product illustration",
+  "media_retrieval_status": "Developer-created illustrative graphics based on released features; no personal screenshots or recordings published.",
+  "source_visual_origin": "original product illustration",
+  "source_visual_url": "https://nextjailbreak.com/assets/articles/source-media/screenshotframe-1-1-4-cover.png",
+  "source_name": "Next Jailbreak",
+  "source_url": "https://github.com/zeshan0727/NextJailbreak/tree/9d9913a57d92c2942ff197424f7c4abb7a04a5d4",
+  "source_page_url": "https://nextjailbreak.com/depictions/screenshotframe.html",
+  "compat": "RootHide package with minimum iOS 16.0, tested on iPhone 14 Pro Max iOS 16.0. Requires compatible tweak injection and PreferenceLoader.",
+  "release": "1.1.4; user-approved RootHide test build",
+  "tags": [
+    "ScreenshotFrame",
+    "RootHide",
+    "iOS 16",
+    "Screenshot",
+    "Screen Recording",
+    "Dynamic Island",
+    "Sileo",
+    "Next Jailbreak"
+  ],
+  "additional_media": [
+    {
+      "image": "assets/articles/source-media/screenshotframe-1-1-4-settings.png",
+      "media_alt": "Illustrative ScreenshotFrame preferences",
+      "media_credit": "Next Jailbreak — original preferences illustration",
+      "media_source_url": "https://nextjailbreak.com/assets/articles/source-media/screenshotframe-1-1-4-settings.png"
+    }
+  ],
+  "candidate_fingerprint": "original.screenshotframe-1.1.4-roothide-2026-12-06",
+  "selection_pool": "manual-original-nextjailbreak-release"
+}

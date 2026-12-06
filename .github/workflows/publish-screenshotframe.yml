@@ -1,0 +1,71 @@
+name: Publish approved ScreenshotFrame 1.1.4 and article
+on:
+  push:
+    branches: [screenshotframe-test]
+    paths: ['.github/workflows/publish-screenshotframe.yml','release-1.1.4/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: screenshotframe-1.1.4-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: release-src
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+          fetch-depth: 0
+      - name: Install index and visual tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin zstd
+      - name: Retrieve the approved test artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          A="$RUNNER_TEMP/screenshotframe-approved.zip"
+          curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15981346742/zip" -o "$A"
+          echo '12db3058a4aeb2901855e3b13c9caa76703b03b4432c110ffd8c89cea806e015  '"$A" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/sf-approved"
+          unzip -q "$A" -d "$RUNNER_TEMP/sf-approved"
+          D="$(find "$RUNNER_TEMP/sf-approved" -type f -name ScreenshotFrame_1.1.4_RootHide.deb -print -quit)"
+          test -n "$D"
+          test "$(dpkg-deb -f "$D" Package)" = com.nextjailbreak.screenshotframe
+          test "$(dpkg-deb -f "$D" Version)" = 1.1.4
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
+          echo "SF_DEB=$D" >> "$GITHUB_ENV"
+      - name: Publish exact DEB, Sileo indexes and original article
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd site
+          git config user.name 'Next Jailbreak Build Bot'
+          git config user.email 'actions@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 ../release-src/release-1.1.4/publish.py "$PWD" "$GITHUB_WORKSPACE/release-src/release-1.1.4" "$SF_DEB"
+            gzip -9 -n -c Packages > Packages.gz
+            bzip2 -9 -c Packages > Packages.bz2
+            xz -9e -c Packages > Packages.xz
+            zstd -19 -q -c Packages > Packages.zst
+            cmp Packages <(gzip -dc Packages.gz)
+            cmp Packages <(bzip2 -dc Packages.bz2)
+            cmp Packages <(xz -dc Packages.xz)
+            cmp Packages <(zstd -q -dc Packages.zst)
+            git add -- debfiles/ScreenshotFrame_1.1.4_RootHide.deb Packages Packages.gz Packages.bz2 Packages.xz Packages.zst Release depictions/screenshotframe.html screenshotframe-1-1-4-release/index.html assets/articles/source-media/screenshotframe-1-1-4-cover.png assets/articles/source-media/screenshotframe-1-1-4-settings.png index.html tutorials.html tutorials/index.html articles/index.html feed.xml sitemap.xml automation/published-articles.json
+            git diff --cached --check
+            git diff --cached --stat
+            git commit -m 'Publish ScreenshotFrame 1.1.4 RootHide and official release article'
+            if git push origin HEAD:main; then exit 0; fi
+            sleep $((attempt*3))
+          done
+          exit 1
