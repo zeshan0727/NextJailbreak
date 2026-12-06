@@ -1,6 +1,45 @@
 {
   "entries": [
     {
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "description": "Install AltDaemon Modern 1.2.4 on Dopamine rootless or RootHide, refresh AltStore apps without a computer, automate Refresh All and fix -22410 or HTTP 503.",
+      "entry_type": "evergreen-guide",
+      "href": "altdaemon-modern-1-1-9-update/",
+      "image": "assets/articles/source-media/altdaemon-modern-1-2-4-official-icon.png",
+      "media_credit": "ichitaso/AltDaemonModern — official 1.2.4 repository icon",
+      "media_source_url": "https://raw.githubusercontent.com/ichitaso/AltDaemonModern/v1.2.4/Repo/Icon-60%403x.png",
+      "modified_at": "2026-12-06T06:00:00+03:00",
+      "name": "AltDaemon Modern",
+      "package": "com.rileytestut.altdaemon",
+      "published_at": "2026-12-05T23:54:42+00:00",
+      "quality_target": 9,
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "source_name": "ichitaso/AltDaemonModern v1.2.4 release and official setup depiction",
+      "source_page_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
+      "source_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/ichitaso/AltDaemonModern/v1.2.4/Repo/Icon-60%403x.png",
+      "title": "How to Refresh AltStore Apps on Dopamine with AltDaemon Modern 1.2.4",
+      "version": "1.2.4 / standard Dopamine rootless + Dopamine RootHide",
+      "action": "update",
+      "additional_source_urls": [
+        "https://github.com/ichitaso/AltDaemonModern/blob/v1.2.4/RELEASE_NOTES_1.2.4.md",
+        "https://github.com/ichitaso/AltDaemonModern/blob/v1.2.4/AltDaemon/README.md",
+        "https://github.com/ichitaso/AltDaemonModern/blob/v1.2.4/AltDaemon/package/DEBIAN/control",
+        "https://cydia.ichitaso.com/depiction/altdaemon.html"
+      ],
+      "candidate_fingerprint": "evergreen-guide.altdaemon-modern-1.2.4-altstore-refresh-dopamine-2026-12-06",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "AltDaemon Modern 1.2.4 supports standard Dopamine rootless (iphoneos-arm64) and Dopamine RootHide (iphoneos-arm64e); legacy RootHide Bootstrap was not tested upstream. The rootless package requires ellekit 1.2 or later. Project minimum deployment target is iOS 15.0, while the official packaged setup page focuses on iOS 16 or later and reports tests on iOS 26.0.1.",
+      "media_alt": "Official blue AltDaemon Modern app icon from the tagged 1.2.4 source repository",
+      "release": "AltDaemon Modern 1.2.4 stable, released 2026-11-22",
+      "run_id": "scheduled-2026-12-06T03:00:00Z",
+      "visual_status": "Embedded the official 180×180 AltDaemon Modern icon from ichitaso/AltDaemonModern tag v1.2.4, visually inspected before publication."
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "jailbreak-development.tims-cooked-ios27-public-kernel-rw-review-2026-12-05",
       "category": {
@@ -28,31 +67,6 @@
       "title": "Tims‑Cooked Narrows iOS 27 Kernel R/W Claims",
       "version": "December 5, 2026 public-source review / exact device and build boundaries / documentation-only checkpoint",
       "visual_status": "No suitable original source visual documents the December public-source and CVE-mapping review. The official repository’s AGXProbe icon and older F1 contact sheet concern different research, so no article image or fabricated substitute is embedded."
-    },
-    {
-      "category": {
-        "id": "system-utilities",
-        "label": "System & Utilities"
-      },
-      "description": "AltDaemon Modern 1.1.9 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
-      "entry_type": "source-news",
-      "href": "altdaemon-modern-1-1-9-update/",
-      "image": "assets/articles/source-media/altdaemon-modern-1-1-9-update-c9485c11fe.png",
-      "media_credit": "Source visual from github.com",
-      "media_source_url": "https://github.com/rileytestut/roxas",
-      "modified_at": "2026-12-05T23:54:42+00:00",
-      "name": "AltDaemon Modern",
-      "package": "com.rileytestut.altdaemon",
-      "published_at": "2026-12-05T23:54:42+00:00",
-      "quality_target": 9,
-      "selection_pool": "ios-repo-discovery-original-source",
-      "source_name": "cydia.ichitaso.com",
-      "source_page_url": "https://cydia.ichitaso.com/Packages.gz",
-      "source_url": "https://cydia.ichitaso.com/Packages.gz",
-      "source_visual_origin": "og:image",
-      "source_visual_url": "https://opengraph.githubassets.com/364db913737f89485450ef44c776276b6ef404860c757c531cd3731e74dfc300/rileytestut/Roxas",
-      "title": "AltDaemon Modern 1.1.9 brings rootless AltStore refresh support to Dopamine jailbreaks",
-      "version": "1.1.9"
     },
     {
       "additional_media": [
@@ -13096,8 +13110,19 @@
       "published_at": "2026-12-05T23:54:42+00:00",
       "run_id": "47584813573",
       "version": "1.1.9"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "evergreen-guide.altdaemon-modern-1.2.4-altstore-refresh-dopamine-2026-12-06",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "altdaemon-modern-1-1-9-update/",
+      "package": "com.rileytestut.altdaemon",
+      "previous_version": "1.1.9",
+      "published_at": "2026-12-06T06:00:00+03:00",
+      "run_id": "scheduled-2026-12-06T03:00:00Z",
+      "version": "1.2.4 / standard Dopamine rootless + Dopamine RootHide"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-05T23:54:42+00:00"
+  "updated_at": "2026-12-06T06:00:00+03:00"
 }

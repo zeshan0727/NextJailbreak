@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Refresh AltStore Apps on Dopamine with AltDaemon Modern 1.2.4</title>
+      <link>https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</guid>
+      <pubDate>Sun, 06 Dec 2026 03:00:00 GMT</pubDate>
+      <description>Install AltDaemon Modern 1.2.4 on Dopamine rootless or RootHide, refresh AltStore apps without a computer, automate Refresh All and fix -22410 or HTTP 503.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+
+    <item>
       <title>Tims‑Cooked Narrows iOS 27 Kernel R/W Claims</title>
       <link>https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</guid>
@@ -13,14 +22,7 @@
       <description>Tims‑Cooked’s December 5 review finds no verified controlled kernel R/W release for its iPhone 13 Pro or 17 Pro targets. See the exact device and build limits.</description>
       <category>Current Jailbreak Development</category>
     </item>
-    <item>
-      <title>AltDaemon Modern 1.1.9 brings rootless AltStore refresh support to Dopamine jailbreaks</title>
-      <link>https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</guid>
-      <pubDate>Sat, 05 Dec 2026 23:54:42 GMT</pubDate>
-      <description>AltDaemon Modern 1.1.9 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
-    </item>
+    
     <item>
       <title>FakeClockUp 1.0.0 Returns for Rootless and RootHide on iOS 15–26</title>
       <link>https://nextjailbreak.com/fakeclockup-1-0-0-update/</link>

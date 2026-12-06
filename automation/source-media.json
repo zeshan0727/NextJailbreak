@@ -2123,7 +2123,33 @@
         "jailbreak_environment": "Dopamine; Rootless and RootHide",
         "device_scope": "Regular iPhone including Home-button models; iPhone Duo and iPad unsupported"
       }
+    },
+    "com.rileytestut.altdaemon": {
+      "credit_label": "ichitaso/AltDaemonModern — official 1.2.4 repository icon",
+      "source_page_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/ichitaso/AltDaemonModern/v1.2.4/Repo/Icon-60%403x.png",
+        "alt": "Official blue AltDaemon Modern app icon from the tagged 1.2.4 source repository",
+        "local_path": "assets/articles/source-media/altdaemon-modern-1-2-4-official-icon.png",
+        "git_blob_sha": "90229cb5c0255e5418b5995bd799cef091dcfddf",
+        "source_blob_sha": "90229cb5c0255e5418b5995bd799cef091dcfddf",
+        "source_commit": "b444d79bfcaeae89741574cea0548cd8d70305cf",
+        "width": 180,
+        "height": 180
+      },
+      "screenshots": [],
+      "retrieval_note": "Retrieved unchanged from the official ichitaso/AltDaemonModern v1.2.4 repository tag and visually inspected. The previous auto-generated page used an unrelated rileytestut/Roxas Open Graph card; that asset is no longer referenced.",
+      "latest_project_state": {
+        "latest_stable_tag": "v1.2.4",
+        "latest_stable_release_date": "2026-11-22",
+        "release_commit": "b444d79bfcaeae89741574cea0548cd8d70305cf",
+        "standard_rootless_package": "AltDaemonModern_1.2.4_iphoneos-arm64.deb",
+        "roothide_package": "AltDaemonModern_1.2.4_iphoneos-arm64e.deb",
+        "dependency": "ellekit >= 1.2",
+        "testing_note": "Upstream release notes report Refresh All success on iPad 7 / iPadOS 18.3.2 / Dopamine rootless and iPhone 11 Pro / iOS 26.0.1 / Dopamine RootHide; they do not guarantee every account, device or future Apple server state."
+      }
     }
   },
-  "updated_at": "2026-12-02T12:08:13+03:00"
+  "updated_at": "2026-12-06T06:00:00+03:00"
 }
