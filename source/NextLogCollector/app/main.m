@@ -55,17 +55,79 @@ static NSArray *NLCHosts(NSString *path,NSArray *apps) {
     }
     return hosts.array;
 }
-static NSArray *NLCTweaks(void) {
-    NSFileManager *fm=NSFileManager.defaultManager; NSMutableArray *out=[NSMutableArray array]; NSMutableSet *seen=[NSMutableSet set];
-    NSArray *apps=NLCApps();
-    for(NSString *dir in @[jbroot(@"/Library/MobileSubstrate/DynamicLibraries"),jbroot(@"/usr/lib/TweakInject"),jbroot(@"/Library/TweakInject")]) {
-        for(NSString *f in [fm contentsOfDirectoryAtPath:dir error:nil]) {
-            if(![f.pathExtension.lowercaseString isEqual:@"dylib"] || [seen containsObject:f]) continue;
-            if([f isEqual:@"NextLogOverlay.dylib"]) continue;
-            NSString *path=[dir stringByAppendingPathComponent:f];
-            [seen addObject:f];
-            [out addObject:@{@"name":f.stringByDeletingPathExtension,@"kind":@"tweak",@"id":f,@"image":f,@"path":path,@"hosts":NLCHosts(path,apps)}];
+static NSDictionary *NLCPackageNames(NSString *db) {
+    NSString *status=[NSString stringWithContentsOfFile:[db stringByAppendingPathComponent:@"status"] encoding:NSUTF8StringEncoding error:nil];
+    NSMutableDictionary *out=[NSMutableDictionary dictionary];
+    for(NSString *paragraph in [status componentsSeparatedByString:@"\n\n"]){
+        NSString *pkg=nil,*name=nil,*state=nil,*version=nil;
+        for(NSString *line in [paragraph componentsSeparatedByString:@"\n"]){
+            if([line hasPrefix:@"Package: "])pkg=[line substringFromIndex:9];
+            else if([line hasPrefix:@"Name: "])name=[line substringFromIndex:6];
+            else if([line hasPrefix:@"Status: "])state=[line substringFromIndex:8];
+            else if([line hasPrefix:@"Version: "])version=[line substringFromIndex:9];
         }
+        if(pkg.length && [state hasSuffix:@" installed"])out[pkg]=@{@"name":name.length?name:pkg,@"version":version?:@""};
+    }
+    return out;
+}
+static NSArray *NLCTweaks(void) {
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSMutableDictionary *components=[NSMutableDictionary dictionary];
+    NSArray *apps=NLCApps();
+    for(NSString *dir in @[jbroot(@"/Library/MobileSubstrate/DynamicLibraries"),jbroot(@"/usr/lib/TweakInject"),jbroot(@"/Library/TweakInject")]){
+        for(NSString *f in [fm contentsOfDirectoryAtPath:dir error:nil]){
+            if(![f.pathExtension.lowercaseString isEqual:@"dylib"] || components[f] || [f isEqual:@"NextLogOverlay.dylib"])continue;
+            NSString *path=[dir stringByAppendingPathComponent:f];
+            components[f]=@{@"name":f.stringByDeletingPathExtension,@"image":f,@"path":path,@"hosts":NLCHosts(path,apps)};
+        }
+    }
+    NSMutableDictionary *groups=[NSMutableDictionary dictionary];
+    NSMutableDictionary *owners=[NSMutableDictionary dictionary];
+    NSMutableDictionary *metadata=[NSMutableDictionary dictionary];
+    NSMutableDictionary *aliases=[NSMutableDictionary dictionary];
+    for(NSString *db in @[jbroot(@"/var/lib/dpkg"),jbroot(@"/Library/dpkg")]){
+        NSString *info=[db stringByAppendingPathComponent:@"info"];
+        NSDictionary *names=NLCPackageNames(db); [metadata addEntriesFromDictionary:names];
+        for(NSString *file in [fm contentsOfDirectoryAtPath:info error:nil]){
+            if(![file hasSuffix:@".list"])continue;
+            NSString *pkg=file.stringByDeletingPathExtension;
+            NSString *base=[[pkg componentsSeparatedByString:@":"] firstObject];
+            if(!names[base])continue;
+            NSString *list=[NSString stringWithContentsOfFile:[info stringByAppendingPathComponent:file] encoding:NSUTF8StringEncoding error:nil];
+            for(NSString *line in [list componentsSeparatedByString:@"\n"]){
+                NSString *leaf=line.lastPathComponent;
+                if(components[leaf] && ([line containsString:@"/DynamicLibraries/"] || [line containsString:@"/TweakInject/"])){
+                    NSString *previous=owners[leaf];
+                    if(!previous)owners[leaf]=base; else if(![previous isEqual:base])owners[leaf]=@"";
+                }
+                if([line containsString:@"/PreferenceBundles/"] && [leaf hasSuffix:@".bundle"]){
+                    if(!aliases[base])aliases[base]=[NSMutableOrderedSet orderedSet];
+                    [aliases[base] addObject:leaf.stringByDeletingPathExtension];
+                }
+            }
+        }
+    }
+    for(NSString *leaf in components){
+        NSString *pkg=owners[leaf]; if(!pkg.length)pkg=[@"unowned:" stringByAppendingString:leaf];
+        if(!groups[pkg])groups[pkg]=[NSMutableArray array];
+        [groups[pkg] addObject:components[leaf]];
+    }
+    NSMutableArray *out=[NSMutableArray array];
+    for(NSString *pkg in groups){
+        NSArray *parts=NLCSorted(groups[pkg]); NSDictionary *first=parts.firstObject;
+        NSMutableOrderedSet *hosts=[NSMutableOrderedSet orderedSet];
+        NSMutableArray *runtime=[NSMutableArray array],*prefs=[NSMutableArray array];
+        for(NSDictionary *p in parts){
+            NSArray *h=p[@"hosts"]; [hosts addObjectsFromArray:h];
+            if(h.count==1 && [h containsObject:@"Preferences"])[prefs addObject:p];else [runtime addObject:p];
+        }
+        // Put runtime hosts first; retain preferences as a separate selectable scope.
+        NSMutableOrderedSet *ordered=[NSMutableOrderedSet orderedSet];
+        for(NSDictionary *p in runtime)[ordered addObjectsFromArray:p[@"hosts"]];
+        [ordered addObjectsFromArray:hosts.array];
+        NSString *name=metadata[pkg][@"name"]?:first[@"name"];
+        NSArray *extra=[aliases[pkg] array]?:@[];
+        [out addObject:@{@"name":name,@"kind":@"tweak",@"id":pkg,@"image":first[@"image"],@"path":first[@"path"],@"hosts":ordered.array,@"components":parts,@"aliases":extra,@"version":metadata[pkg][@"version"]?:@"",@"runtimeCount":@(runtime.count),@"prefsCount":@(prefs.count)}];
     }
     return NLCSorted(out);
 }
@@ -189,21 +251,21 @@ static NSArray *NLCTweaks(void) {
 - (void)updateSearchResultsForSearchController:(UISearchController *)s {
     NSString *q=s.searchBar.text;
     if(!q.length) self.shown=self.items;
-    else self.shown=[self.items filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *v, NSDictionary *bindings){ return [v[@"name"] localizedCaseInsensitiveContainsString:q] || [v[@"id"] localizedCaseInsensitiveContainsString:q]; }]];
+    else self.shown=[self.items filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *v, NSDictionary *bindings){ if([v[@"name"] localizedCaseInsensitiveContainsString:q] || [v[@"id"] localizedCaseInsensitiveContainsString:q])return YES; for(NSDictionary *p in v[@"components"])if([p[@"name"] localizedCaseInsensitiveContainsString:q])return YES; return NO; }]];
     [self.tableView reloadData];
 }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.shown.count; }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p {
     UITableViewCell *c=[t dequeueReusableCellWithIdentifier:@"row"];
     if(!c)c=[[UITableViewCell alloc]initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"row"];
-    NSDictionary *v=self.shown[p.row]; c.textLabel.text=v[@"name"]; c.textLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody]; c.detailTextLabel.text=self.mode==2?[NSByteCountFormatter stringFromByteCount:[v[@"bytes"] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]:v[@"id"]; if(self.mode==1 && [v[@"hosts"] count])c.detailTextLabel.text=[NSString stringWithFormat:@"%@ • %@",v[@"id"],[v[@"hosts"] componentsJoinedByString:@", "]]; c.detailTextLabel.textColor=UIColor.secondaryLabelColor; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    NSDictionary *v=self.shown[p.row]; c.textLabel.text=v[@"name"]; c.textLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody]; c.detailTextLabel.text=self.mode==2?[NSByteCountFormatter stringFromByteCount:[v[@"bytes"] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]:v[@"id"]; if(self.mode==1)c.detailTextLabel.text=[NSString stringWithFormat:@"%@ · %@ runtime / %@ prefs · %@",v[@"version"]?:@"",v[@"runtimeCount"]?:@0,v[@"prefsCount"]?:@0,[v[@"hosts"] componentsJoinedByString:@", "]]; c.detailTextLabel.textColor=UIColor.secondaryLabelColor; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
     c.imageView.image=[UIImage systemImageNamed:@[@"app",@"puzzlepiece.extension",@"doc.text"][self.mode]]; c.imageView.tintColor=UIColor.systemTealColor; return c;
 }
 - (void)alert:(NSString *)text { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Next Logs" message:text preferredStyle:UIAlertControllerStyleAlert]; [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]]; [self presentViewController:a animated:YES completion:nil]; }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
     [t deselectRowAtIndexPath:p animated:YES]; NSDictionary *v=self.shown[p.row];
     if(self.mode==2) { NLCDetail *d=[NLCDetail new]; d.file=v[@"path"]; d.title=@"Session log"; [self.navigationController pushViewController:d animated:YES]; return; }
-    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:(self.mode==1?@"Tweak only matches the image, UUID or log tags. Including host context captures additional messages from that process; those entries are labeled and may contain unrelated information.":@"Start a diagnostic session? Leave Next Logs and reproduce the issue. Stop saves emitted logs locally.") preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:(self.mode==1?@"This package includes all discovered dylibs. Tweak only matches images, UUIDs and tags. Focused context adds package references and limited UI errors from the chosen host; context is not proof of attribution.":@"Start a diagnostic session? Leave Next Logs and reproduce the issue. Stop saves emitted logs locally.") preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [a addAction:[UIAlertAction actionWithTitle:(self.mode==1?@"Tweak only":@"Start capture") style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
         if(!NLCCommand(@{@"action":@"start",@"target":v})) [self alert:@"Cannot write the capture request. Check RootHide storage access."];
@@ -213,7 +275,7 @@ static NSArray *NLCTweaks(void) {
         NSArray *hosts=v[@"hosts"];
         if(!hosts.count)hosts=@[@"SpringBoard",@"Preferences"];
         for(NSString *host in [hosts subarrayWithRange:NSMakeRange(0,MIN(hosts.count,5))]){
-            [a addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"Include %@ context",host] style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+            [a addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"Focused %@ context",host] style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
                 NSMutableDictionary *target=[v mutableCopy]; target[@"host"]=host;
                 if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot write capture request."];
                 else [self updateStatus];
