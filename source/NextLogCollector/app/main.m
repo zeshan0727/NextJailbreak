@@ -272,8 +272,8 @@ static NSArray *NLCTweaks(void) {
     self.navigationItem.searchController=self.search; self.navigationItem.hidesSearchBarWhenScrolling=NO;
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(reloadItems)];
     self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:@"Stop" style:UIBarButtonItemStylePlain target:self action:@selector(stop)];
-    self.status=[[UILabel alloc] initWithFrame:CGRectMake(0,0,320,70)];
-    self.status.numberOfLines=3; self.status.textAlignment=NSTextAlignmentCenter; self.status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleFootnote]; self.status.textColor=UIColor.secondaryLabelColor; self.tableView.tableHeaderView=self.status;
+    self.status=[[UILabel alloc] initWithFrame:CGRectMake(0,0,320,104)];
+    self.status.numberOfLines=4; self.status.textAlignment=NSTextAlignmentCenter; self.status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleFootnote]; self.status.textColor=UIColor.secondaryLabelColor; self.tableView.tableHeaderView=self.status;
     self.tableView.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;
 }
 - (void)viewWillAppear:(BOOL)animated {
@@ -285,7 +285,7 @@ static NSArray *NLCTweaks(void) {
     NSDictionary *s=NLCRead(@"state.plist"); double t=[s[@"heartbeat"] doubleValue];
     BOOL fresh=t>0 && fabs(NSDate.date.timeIntervalSince1970-t)<5;
     NSString *state=fresh?(s[@"status"] ?: @"Ready"):@"Overlay not responding • respring after installation";
-    self.status.text=[NSString stringWithFormat:@"%@\n%@",state,self.mode==2?@"Local files only • tap to view or share":@"Select your own development target to capture"];
+    self.status.text=[NSString stringWithFormat:@"NEXT JAILBREAK · NEXT LOG COLLECTOR\n%@\n%@",state,self.mode==2?@"Local files only • tap to view or share":@"Select your own development target to capture"];
 }
 - (void)reloadItems {
     if(self.mode==0) self.items=NLCApps();
@@ -315,7 +315,7 @@ static NSArray *NLCTweaks(void) {
     NSDictionary *v=self.shown[p.row]; c.textLabel.text=v[@"name"]; c.textLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody]; c.detailTextLabel.text=self.mode==2?[NSByteCountFormatter stringFromByteCount:[v[@"bytes"] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]:v[@"id"]; if(self.mode==1)c.detailTextLabel.text=[NSString stringWithFormat:@"%@ · %@ runtime / %@ prefs · %@",v[@"version"]?:@"",v[@"runtimeCount"]?:@0,v[@"prefsCount"]?:@0,[v[@"hosts"] componentsJoinedByString:@", "]]; c.detailTextLabel.textColor=UIColor.secondaryLabelColor; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
     c.imageView.image=[UIImage systemImageNamed:@[@"app",@"puzzlepiece.extension",@"doc.text"][self.mode]]; c.imageView.tintColor=UIColor.systemTealColor; return c;
 }
-- (void)alert:(NSString *)text { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Next Logs" message:text preferredStyle:UIAlertControllerStyleAlert]; [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]]; [self presentViewController:a animated:YES completion:nil]; }
+- (void)alert:(NSString *)text { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Next Log Collector" message:text preferredStyle:UIAlertControllerStyleAlert]; [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]]; [self presentViewController:a animated:YES completion:nil]; }
 - (void)startTarget:(NSDictionary *)v mode:(NSString *)mode hosts:(NSArray *)hosts {
     NSMutableDictionary *target=[v mutableCopy];
     target[@"captureMode"]=mode;
@@ -393,6 +393,7 @@ static NSArray *NLCTweaks(void) {
         [controllers addObject:n];
     }
     tabs.viewControllers=controllers; tabs.tabBar.tintColor=UIColor.systemTealColor;
+    tabs.view.tintColor=UIColor.systemTealColor;
     self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds]; self.window.rootViewController=tabs; [self.window makeKeyAndVisible]; return YES;
 }
 @end
