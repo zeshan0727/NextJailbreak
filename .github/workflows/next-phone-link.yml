@@ -74,10 +74,10 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.0.zip .)
-          if ! gh release view next-phone-link-windows-v0.7.0 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.7.0 NextPhoneLink-Windows-0.7.0.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.0 (Native HID Test)' --notes 'Native BLE HID mouse and keyboard test mode using Windows GATT server and explicit bonded peer selection. USB video engine unchanged. No new DEB required for native mode; paired iOS 0.7.0 has an independent build workflow. Bluetooth hardware and iOS AssistiveTouch pairing/delivery require physical testing.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.1.zip .)
+          if ! gh release view next-phone-link-windows-v0.7.1 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.7.1 NextPhoneLink-Windows-0.7.1.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.1 (Document Scanner)' --notes 'Native Windows scanner discovery and acquisition, DPI/color/paper/source/duplex preferences, PDF/PNG/JPEG/TIFF export to existing receive folder, duplicate-safe file naming and saved scanner preferences. Existing mirroring and native HID retained. Hardware scan test pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.7.0 NextPhoneLink-Windows-0.7.0.zip --clobber
+            gh release upload next-phone-link-windows-v0.7.1 NextPhoneLink-Windows-0.7.1.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.7.0 --json url,assets
+          gh release view next-phone-link-windows-v0.7.1 --json url,assets

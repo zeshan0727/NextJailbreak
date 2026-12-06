@@ -31,7 +31,7 @@
     <Border x:Name="DropArea" Background="White" CornerRadius="12" Padding="10" Margin="0,0,0,8" BorderThickness="2" BorderBrush="Transparent" AllowDrop="True" PreviewDragOver="FilesDragOver" DragLeave="FilesDragLeave" PreviewDrop="FilesDrop">
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-          <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right"><Button Content="Open folder" Click="OpenReceiveFolder"/><Button Content="Preview" Click="PreviewSelectedFile"/><Button Content="Delete" Click="DeleteLinkedFile"/><Button Content="AI review" Click="ReviewFile"/><Button Content="Rename" Click="RenameFile"/><Button Content="+ Send files" Style="{StaticResource Primary}" Click="SendFiles"/></WrapPanel>
+          <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right"><Button Content="Scan document" Style="{StaticResource Primary}" Click="OpenScanner"/><Button Content="Open folder" Click="OpenReceiveFolder"/><Button Content="Preview" Click="PreviewSelectedFile"/><Button Content="Delete" Click="DeleteLinkedFile"/><Button Content="AI review" Click="ReviewFile"/><Button Content="Rename" Click="RenameFile"/><Button Content="+ Send files" Style="{StaticResource Primary}" Click="SendFiles"/></WrapPanel>
           <StackPanel><TextBlock Text="File transfers" FontSize="19" FontWeight="SemiBold"/><TextBlock x:Name="FileCount" Text="0 files · Drop files here" Foreground="#65728A" FontSize="11"/></StackPanel>
         </DockPanel>
         <Border DockPanel.Dock="Top" Background="#F1F5FC" CornerRadius="6" Padding="9,6" Margin="0,0,0,8"><TextBlock x:Name="ReceivePath" Text="Choose sync folder in Settings" TextTrimming="CharacterEllipsis" Foreground="#526079" FontSize="12"/></Border>
