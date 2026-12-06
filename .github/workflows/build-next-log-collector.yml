@@ -1,0 +1,69 @@
+name: Next Log Collector RootHide test
+on:
+  push:
+    branches: [next-log-collector]
+    paths:
+      - 'source/NextLogCollector/**'
+      - '.github/workflows/build-next-log-collector.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: next-log-collector-test
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: brew install dpkg ldid xz zstd
+      - name: Compile RootHide package
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/source/NextLogCollector"
+          T="$RUNNER_TEMP/theos-rh"
+          git init "$T"
+          git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" checkout --detach 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" submodule update --init --recursive --depth 1
+          export THEOS="$T" THEOS_PACKAGE_SCHEME=roothide
+          plutil -lint "$P/app/Resources/Info.plist" "$P/app/entitlements.plist"
+          make -C "$P" clean package FINALPACKAGE=1
+          mkdir -p "$RUNNER_TEMP/out"
+          D="$(find "$P/packages" -name '*.deb' -print -quit)"
+          test -n "$D"
+          cp "$D" "$RUNNER_TEMP/out/NextLogCollector_0.1.0_RootHide.deb"
+      - name: Validate app and tweak payload
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/out/NextLogCollector_0.1.0_RootHide.deb"
+          test "$(dpkg-deb -f "$D" Package)" = com.nextjailbreak.nextlogcollector
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
+          X="$(mktemp -d)"
+          dpkg-deb -x "$D" "$X"
+          A="$(find "$X" -path '*/NextLogCollector.app/NextLogCollector' -print -quit)"
+          T="$(find "$X" -name 'NextLogOverlay.dylib' -print -quit)"
+          test -f "$A"; test -f "$T"
+          find "$X" -name 'NextLogOverlay.plist' | grep -q .
+          lipo -archs "$A" | grep -q arm64
+          lipo -archs "$T" | grep -q arm64e
+          ldid -e "$A" | grep -q 'platform-application'
+          shasum -a 256 "$D" > "$RUNNER_TEMP/out/SHA256SUMS.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextLogCollector-0.1.0-RootHide
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+      - name: Publish isolated test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="next-log-collector-0.1.0-test"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Next Log Collector 0.1.0 — device test" --notes "RootHide test build; install via Sileo and respring. Device compatibility not yet verified."
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/out/"* --clobber --repo "$GITHUB_REPOSITORY"
