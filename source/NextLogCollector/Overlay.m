@@ -335,7 +335,19 @@ static BOOL NLCLocked(void) {
             if([scene isKindOfClass:UIWindowScene.class] && scene.activationState==UISceneActivationStateForegroundActive)
                 [windows addObjectsFromArray:((UIWindowScene *)scene).windows];
         }
-        if(!windows.count)[windows addObjectsFromArray:UIApplication.sharedApplication.windows];
+        if(!windows.count){
+            for(UIScene *scene in UIApplication.sharedApplication.connectedScenes){
+                if([scene isKindOfClass:UIWindowScene.class] &&
+                   (scene.activationState==UISceneActivationStateForegroundActive ||
+                    scene.activationState==UISceneActivationStateForegroundInactive))
+                    [windows addObjectsFromArray:((UIWindowScene *)scene).windows];
+            }
+        }
+        if(!windows.count){
+            self.runtimeLimited++;
+            [self write:@"[runtime] No eligible window scene; sample unavailable.\n"];
+            return;
+        }
         NSMutableArray *queue=[NSMutableArray array];
         for(UIWindow *w in windows){if(w==self.window || [w isKindOfClass:NLCWindow.class] || w.hidden || w.alpha<=0.01)continue;[queue addObject:@[w,@NO,@0]];}
         NSMutableDictionary<NSNumber *,NSString *> *current=[NSMutableDictionary dictionary];
