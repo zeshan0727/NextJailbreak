@@ -1362,3 +1362,22 @@ Section: Tweaks
 Description: Opt-in AI summaries for Notification Center on iOS 16.
 Author: Next Jailbreak
 Name: Next Summary
+
+Package: com.nextjailbreak.screenshotframe
+Name: ScreenshotFrame
+Description: Automatically save native screenshots and screen recordings inside offline device frames.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com
+Architecture: iphoneos-arm64e
+Version: 1.1.4
+Installed-Size: 428
+Filename: ./debfiles/ScreenshotFrame_1.1.4_RootHide.deb
+Size: 39060
+MD5sum: ae576459a26ebb43a9bb93b994a9c553
+SHA1: 1b708bebd1246aa4e91db81d95326038147c26b6
+SHA256: 79a5fe243f1362cc8f54ea104b006991d1319d8775a895bff8256589826b359e
+Depiction: https://nextjailbreak.com/depictions/screenshotframe.html
+Icon: https://nextjailbreak.com/CydiaIcon.png
