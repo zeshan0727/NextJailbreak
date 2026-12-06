@@ -226,6 +226,8 @@ ROOT = {
         category_link("Display & System", "ModuleGlassDisplaySystem"),
         category_link("Accessories & Apps", "ModuleGlassAccessoriesApps"),
         category_link("Other & Reset", "ModuleGlassOtherReset"),
+        group("DIAGNOSTICS", "Enable attributed Module Glass runtime logging for troubleshooting. Off by default."),
+        switch("Debug Logging", "CCModuleDebugLogging", False, "Log module lifecycle, geometry, image and visibility states; no personal data."),
         group(
             "APPLY CHANGES",
             "Apply your saved settings immediately, or respring if another tweak has cached Control Center.",
