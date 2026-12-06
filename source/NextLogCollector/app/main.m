@@ -323,6 +323,17 @@ static NSArray *NLCTweaks(void) {
     if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot write capture request. Check RootHide storage access."];
     else [self updateStatus];
 }
+- (void)chooseRuntimeScope:(NSDictionary *)v {
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Runtime UI diagnostics" message:@"Read-only snapshots of SpringBoard views, sampled during this session. Choose a scope. Target-owned classes or implementations can be identified when their image metadata is available; Control Center context includes native views and is not proof of tweak ownership. No text or screenshots are collected." preferredStyle:UIAlertControllerStyleAlert];
+    for(NSArray *choice in @[@[@"Target-owned views",@"owned"],@[@"Control Center layout",@"controlcenter"]]){
+        [a addAction:[UIAlertAction actionWithTitle:choice[0] style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+            NSMutableDictionary *target=[v mutableCopy];target[@"runtimeScope"]=choice[1];
+            [self startTarget:target mode:@"runtime" hosts:@[@"SpringBoard"]];
+        }]];
+    }
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:a animated:YES completion:nil];
+}
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
     [t deselectRowAtIndexPath:p animated:YES]; NSDictionary *v=self.shown[p.row];
     if(self.mode==2){NLCDetail *d=[NLCDetail new];d.file=v[@"path"];d.title=@"Session log";[self.navigationController pushViewController:d animated:YES];return;}
@@ -332,6 +343,11 @@ static NSArray *NLCTweaks(void) {
     UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:message preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"Start capture (automatic)" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self startTarget:v mode:@"automatic" hosts:tweak?hosts:@[]];}]];
     if(tweak){
+        if([hosts containsObject:@"SpringBoard"] || !hosts.count){
+            [a addAction:[UIAlertAction actionWithTitle:@"Runtime UI diagnostics (SpringBoard)" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseRuntimeScope:v];});
+            }]];
+        }
         [a addAction:[UIAlertAction actionWithTitle:@"Tweak only" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self startTarget:v mode:@"direct" hosts:@[]];}]];
         [a addAction:[UIAlertAction actionWithTitle:@"Compatibility • choose host" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseHost:v mode:@"compatibility"];});}]];
         [a addAction:[UIAlertAction actionWithTitle:@"Focused • choose host" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseHost:v mode:@"focused"];});}]];
