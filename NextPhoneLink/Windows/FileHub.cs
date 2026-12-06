@@ -6,10 +6,10 @@ public sealed record FileOffer(string Id,string Name,long Size,string Hash);
 public sealed record FileRequest(string Op,string? Id=null,FileOffer? Offer=null,long Offset=0,byte[]? Data=null,int Limit=4096);
 public sealed record FileReply(string? Error=null,long Offset=0,FileOffer[]? Files=null,byte[]? Data=null);
 public sealed record FileEntry(FileOffer Offer,bool Outgoing,bool Confirmed=false,string? DisplayName=null,bool AiReviewed=false,bool Deleted=false,bool DeleteAck=false);
-public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available,string? SavedPath=null,long Size=0){public string TypeLabel=>Path.GetExtension(Name).TrimStart('.').ToUpperInvariant() is string ext&&ext.Length>0?ext[..Math.Min(4,ext.Length)]:"FILE";public string SizeLabel=>Size>=1024*1024?$"{Size/1048576.0:0.0} MB":$"{Size/1024.0:0.#} KB";}
+public sealed record FileRow(string Id,string Name,string Direction,string Progress,bool Available,string? SavedPath=null,long Size=0){public string TypeLabel=>Path.GetExtension(Name).TrimStart('.').ToUpperInvariant() is string ext&&ext.Length>0?ext[..Math.Min(4,ext.Length)]:"FILE";public string SizeLabel=>Size>=1073741824?$"{Size/1073741824.0:0.00} GB":Size>=1024*1024?$"{Size/1048576.0:0.0} MB":$"{Size/1024.0:0.#} KB";}
 public sealed record AutoSaveResult(int Saved,string? Error);
 public sealed class FileHub {
-    public const long MaxSize=25*1024*1024;
+    public const long MaxSize=long.MaxValue; // total file length; frame limits remain bounded
     public const int Chunk=24*1024;
     public const int FastChunk=1024*1024;
     private readonly string root;
@@ -26,10 +26,10 @@ public sealed class FileHub {
     private static string Hash(string path){using var s=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(s)).ToLowerInvariant();}
     private static long Length(string p)=>File.Exists(p)?new FileInfo(p).Length:0;
     public void Add(string path,bool fromSyncFolder=false){
-        var info=new FileInfo(path);if(info.Length<=0||info.Length>MaxSize)throw new InvalidDataException("Choose a non-empty file up to 25 MB.");
+        var info=new FileInfo(path);if(info.Length<=0)throw new InvalidDataException("Choose a non-empty file.");
         var id=Guid.NewGuid().ToString();var name=info.Name;
         lock(gate){if(Entries().Count(x=>!x.Deleted&&x.Outgoing&&!x.Confirmed)>=50)throw new InvalidDataException("Outgoing queue full.");
-            Directory.CreateDirectory(Dir(id));try{using(var input=File.OpenRead(path))using(var output=File.Create(Blob(id))){var buffer=new byte[8192];long total=0;int n;while((n=input.Read(buffer))>0){total+=n;if(total>MaxSize)throw new InvalidDataException("File too large");output.Write(buffer,0,n);}}
+            Directory.CreateDirectory(Dir(id));try{using(var input=File.OpenRead(path))using(var output=File.Create(Blob(id))){input.CopyTo(output,1024*1024);}
                 var offer=new FileOffer(id,name,Length(Blob(id)),Hash(Blob(id)));if(!Valid(offer))throw new InvalidDataException("Unsupported file name or size");if(fromSyncFolder&&Entries().Any(e=>e.Offer.Hash==offer.Hash&&e.Offer.Size==offer.Size)){Directory.Delete(Dir(id),true);return;}
                 Save(new FileEntry(offer,true));
                 if(fromSyncFolder)WriteReceipt(id,Path.GetFullPath(path));
@@ -94,7 +94,7 @@ public sealed class FileHub {
             return new(count,error);
         }
     }
-    public FileRow[] Rows(){lock(gate)return Entries().Where(e=>!e.Deleted).OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.DisplayName??e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?(e.DisplayName!=null?"AI renamed · delivered":"Delivered"):"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?(e.DisplayName!=null?"Renamed · synced":"Saved automatically"):saveError!=null?"Received · save failed":"Received · waiting to save"):$"{Length(Part(e.Offer.Id))*100/e.Offer.Size}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id),e.Offer.Size)).ToArray();}
+    public FileRow[] Rows(){lock(gate)return Entries().Where(e=>!e.Deleted).OrderByDescending(e=>Directory.GetCreationTimeUtc(Dir(e.Offer.Id))).Select(e=>new FileRow(e.Offer.Id,e.DisplayName??e.Offer.Name,e.Outgoing?"To iPhone":"From iPhone", e.Outgoing?(e.Confirmed?(e.DisplayName!=null?"AI renamed · delivered":"Delivered"):"Waiting / sending"):File.Exists(Blob(e.Offer.Id))?(SavedPath(e.Offer.Id)!=null?(e.DisplayName!=null?"Renamed · synced":"Saved automatically"):saveError!=null?"Received · save failed":"Received · waiting to save"):$"{(int)(100d*Length(Part(e.Offer.Id))/e.Offer.Size)}%",File.Exists(Blob(e.Offer.Id)),SavedPath(e.Offer.Id),e.Offer.Size)).ToArray();}
     public FileRow[] LiveRows(string? folder){
         lock(gate){
             var rows=Rows();
@@ -104,7 +104,7 @@ public sealed class FileHub {
             foreach(var path in Directory.EnumerateFiles(folder).Take(5000)){
                 var info=new FileInfo(path);
                 if(paths.Contains(path)||info.Name.StartsWith(".")||info.Name.StartsWith("~$")||info.Name.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase)||info.Name.EndsWith(".part",StringComparison.OrdinalIgnoreCase)||(info.Attributes&(FileAttributes.Hidden|FileAttributes.System|FileAttributes.ReparsePoint))!=0)continue;
-                visible.Add(new FileRow("local:"+path,info.Name,"Local folder",info.Length>MaxSize?"Exceeds 25 MB":"Local file",true,path,info.Length));
+                visible.Add(new FileRow("local:"+path,info.Name,"Local folder","Local file",true,path,info.Length));
             }
             return visible.ToArray();
         }
@@ -237,7 +237,7 @@ public sealed class FileHub {
                 if(e.Outgoing||e.Offer!=r.Offer)throw new InvalidDataException("File metadata mismatch");
                 if(File.Exists(Blob(id)))return new(Offset:e.Offer.Size);
                 long pos=Length(Part(id));if(pos!=r.Offset)return new(Offset:pos);
-                if(pos+r.Data.Length>e.Offer.Size)throw new InvalidDataException("File length exceeded");
+                if(pos>e.Offer.Size||r.Data.Length>e.Offer.Size-pos)throw new InvalidDataException("File length exceeded");
                 using(var f=new FileStream(Part(id),FileMode.Append,FileAccess.Write)){f.Write(r.Data);f.Flush(true);}
                 pos+=r.Data.Length;
                 if(pos==e.Offer.Size){if(Hash(Part(id))!=e.Offer.Hash){File.Delete(Part(id));throw new InvalidDataException("Checksum mismatch; retry");}File.Move(Part(id),Blob(id),true);}

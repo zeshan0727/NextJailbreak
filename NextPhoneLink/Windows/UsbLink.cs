@@ -8,10 +8,10 @@ using System.Xml.Linq;
 namespace NextPhoneLink;
 public sealed class UsbLink {
     private const int Port=47833,MaxFrame=3*1024*1024;
-    private readonly FileHub files;private readonly LinkStore notes;private readonly byte[] key;private readonly Action contact;private readonly Action<string>? authenticated;
+    private readonly FileHub files;private readonly LinkStore notes;private readonly byte[] key;private readonly Action contact;private readonly Action<string>? authenticated;private readonly Func<string?>? preferredDevice;
     private CancellationTokenSource? stop;private Task? worker;
     public string Status {get;private set;}="USB disabled";
-    public UsbLink(FileHub files,LinkStore notes,string token,Action contact,Action<string>? authenticated=null){this.files=files;this.notes=notes;key=Convert.FromHexString(token);this.contact=contact;this.authenticated=authenticated;}
+    public UsbLink(FileHub files,LinkStore notes,string token,Action contact,Action<string>? authenticated=null,Func<string?>? preferredDevice=null){this.files=files;this.notes=notes;key=Convert.FromHexString(token);this.contact=contact;this.authenticated=authenticated;this.preferredDevice=preferredDevice;}
     public void Start(){if(worker!=null&&!worker.IsCompleted)return;stop=new();worker=Task.Run(()=>Run(stop.Token));}
     public async Task Stop(){stop?.Cancel();if(worker!=null)try{await worker;}catch(OperationCanceledException){}stop?.Dispose();worker=null;Status="USB disabled";}
     private static async Task<TcpClient> Connect(CancellationToken ct){
@@ -86,10 +86,10 @@ public sealed class UsbLink {
                     devices=(Value(reply,"DeviceList")?.Elements("dict")??Enumerable.Empty<XElement>()).Where(d=>Value(Value(d,"Properties"),"ConnectionType")?.Value=="USB").Select(d=>(Id:int.TryParse(Value(d,"DeviceID")?.Value,out var id)?id:0,Serial:Value(Value(d,"Properties"),"SerialNumber")?.Value??"")).Where(d=>d.Id>0).Distinct().ToArray();
                 }
                 if(devices.Length==0){Status="USB: connect trusted iPhone";}
-                foreach(var device in devices){
+                foreach(var device in devices.OrderByDescending(d=>string.Equals(d.Serial,preferredDevice?.Invoke(),StringComparison.OrdinalIgnoreCase))){
                     if(ct.IsCancellationRequested)break;
                     try{
-                        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(5));using var cable=await Connect(timeout.Token);
+                        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(3));using var cable=await Connect(timeout.Token);
                         using var stream=cable.GetStream();var reply=await Command(stream,"Connect",timeout.Token,device.Id);
                         if(Value(reply,"Number")?.Value!="0")throw new IOException("USB cable attached; app sync service unavailable");
                         var challenge=RandomNumberGenerator.GetBytes(32);await WriteFrame(stream,Seal(challenge,"NPLUSB-hello"),timeout.Token);
@@ -101,12 +101,13 @@ public sealed class UsbLink {
                             var packet=await ReadFrame(stream,requestTimeout.Token);
                             var data=Unseal(packet,"NPLUSB-request");
                             var result=files.Exchange(data,notes,FileHub.FastChunk);
-                            await WriteFrame(stream,Seal(packet.AsSpan(0,12).ToArray().Concat(result).ToArray(),"NPLUSB-response"),requestTimeout.Token);contact();
+                            using var responseTimeout=CancellationTokenSource.CreateLinkedTokenSource(ct);responseTimeout.CancelAfter(TimeSpan.FromSeconds(30));
+                            await WriteFrame(stream,Seal(packet.AsSpan(0,12).ToArray().Concat(result).ToArray(),"NPLUSB-response"),responseTimeout.Token);contact();
                         }
                     }catch(Exception ex) when(!ct.IsCancellationRequested){Status="USB: "+ex.Message;}
                 }
             }catch(Exception ex) when(!ct.IsCancellationRequested){Status=ex is SocketException?"USB: Apple Mobile Device Service unavailable":"USB: "+ex.Message;}
-            if(!ct.IsCancellationRequested)await Task.Delay(750,ct);
+            if(!ct.IsCancellationRequested)await Task.Delay(350,ct);
         }
     }
 }

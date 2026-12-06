@@ -14,7 +14,6 @@ struct DocumentScanner: UIViewControllerRepresentable {
         // Retain the detail in VisionKit's corrected image. PDF geometry is in points;
         // source resolution is measured in pixels, not UIImage logical points.
         private static let maxScanPixels: CGFloat = 4000
-        private static let transferLimit: Int64 = 25 * 1024 * 1024
         private static func exportImage(_ image: UIImage) -> UIImage {
             let width = image.size.width * image.scale
             let height = image.size.height * image.scale
@@ -55,9 +54,9 @@ struct DocumentScanner: UIViewControllerRepresentable {
                     }
                 }
                 let bytes = Int64(try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0)
-                guard bytes > 0, bytes <= Self.transferLimit else {
+                guard bytes > 0 else {
                     throw NSError(domain:"NextPhoneLink.Scanner", code:1,
-                        userInfo:[NSLocalizedDescriptionKey:"High-quality scan exceeds the 25 MB transfer limit. Scan fewer pages at a time to preserve document quality."])
+                        userInfo:[NSLocalizedDescriptionKey:"The scan produced an empty file."])
                 }
                 completion(.success(url))
             } catch {

@@ -36,25 +36,47 @@ struct TransferRow: Identifiable {
     private func payload(_ e:LocalTransfer)->URL { dir(e).appendingPathComponent("data").appendingPathComponent(e.renamedName ?? e.offer.name) }
     private func part(_ e:LocalTransfer)->URL { dir(e).appendingPathComponent("partial") }
     private func length(_ url:URL)->Int64 { ((try? fm.attributesOfItem(atPath:url.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
-    private func digest(_ data:Data)->String { SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined() }
+    nonisolated private static func digestFile(_ url:URL)throws->String {
+        let handle=try FileHandle(forReadingFrom:url);defer{try? handle.close()}
+        var hash=SHA256()
+        while let data=try handle.read(upToCount:1024*1024),!data.isEmpty {hash.update(data:data)}
+        return hash.finalize().map{String(format:"%02x",$0)}.joined()
+    }
+    private func digest(_ url:URL)throws->String {try Self.digestFile(url)}
+    private func asyncDigest(_ url:URL)async throws->String {
+        try await Task.detached(priority:.utility){try Self.digestFile(url)}.value
+    }
     private func save(_ e:LocalTransfer) throws {
         try fm.createDirectory(at:dir(e),withIntermediateDirectories:true)
         try JSONEncoder().encode(e).write(to:dir(e).appendingPathComponent("meta.json"),options:.atomic)
         if let i=entries.firstIndex(where:{$0.id==e.id}) {entries[i]=e} else {entries.append(e)}
     }
     private func error(_ message:String)->NSError { NSError(domain:"NextPhoneLink.Files",code:1,userInfo:[NSLocalizedDescriptionKey:message]) }
-    func add(_ url:URL,fromSync:Bool=false) throws {
-        let accessed=url.startAccessingSecurityScopedResource();defer{if accessed{url.stopAccessingSecurityScopedResource()}}
-        let info=try url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey])
-        guard info.isRegularFile==true,let size=info.fileSize,size>0,size<=25*1024*1024 else{throw error("Choose a non-empty file up to 25 MB.")}
-        guard entries.filter({$0.deleted != true && $0.outgoing && !$0.confirmed}).count<50 else{throw error("Outgoing queue full")}
-        let data=try Data(contentsOf:url)
-        let offer=FileOffer(id:UUID().uuidString.lowercased(),name:url.lastPathComponent,size:Int64(data.count),hash:digest(data))
-        guard offer.valid else{throw error("Invalid file name or size")}
-        if fromSync && entries.contains(where:{$0.offer.hash==offer.hash && $0.offer.size==offer.size}) {return}
-        let e=LocalTransfer(offer:offer,outgoing:true,folderName:fromSync ? url.lastPathComponent : nil)
-        do{try fm.createDirectory(at:payload(e).deletingLastPathComponent(),withIntermediateDirectories:true);try data.write(to:payload(e),options:.atomic);try save(e)}
-        catch{try? fm.removeItem(at:dir(e));throw error}
+    private var imports=0
+    func add(_ url:URL,fromSync:Bool=false) async throws {
+        guard entries.filter({$0.deleted != true && $0.outgoing && !$0.confirmed}).count+imports<50 else{throw error("Outgoing queue full")}
+        imports+=1;defer{imports-=1}
+        let id=UUID().uuidString.lowercased()
+        let staging=root.appendingPathComponent(id)
+        let name=url.lastPathComponent
+        guard FileOffer(id:id,name:name,size:1,hash:String(repeating:"a",count:64)).valid else{throw error("Invalid filename")}
+        let target=staging.appendingPathComponent("data").appendingPathComponent(name)
+        do{
+            let offer=try await Task.detached(priority:.utility){ () throws -> FileOffer in
+                let fm=FileManager.default
+                let accessed=url.startAccessingSecurityScopedResource();defer{if accessed{url.stopAccessingSecurityScopedResource()}}
+                let info=try url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey])
+                guard info.isRegularFile==true,let size=info.fileSize,size>0 else{throw NSError(domain:"NextPhoneLink.Files",code:1,userInfo:[NSLocalizedDescriptionKey:"Choose a non-empty file."])}
+                try fm.createDirectory(at:target.deletingLastPathComponent(),withIntermediateDirectories:true)
+                try fm.copyItem(at:url,to:target)
+                let actual=try fm.attributesOfItem(atPath:target.path)[.size] as? NSNumber
+                guard let actual,actual.int64Value>0 else{throw NSError(domain:"NextPhoneLink.Files",code:1,userInfo:[NSLocalizedDescriptionKey:"File copy failed."])}
+                return FileOffer(id:id,name:name,size:actual.int64Value,hash:try Self.digestFile(target))
+            }.value
+            guard offer.valid else{throw error("Invalid file metadata")}
+            if fromSync && entries.contains(where:{$0.offer.hash==offer.hash && $0.offer.size==offer.size}) {try? fm.removeItem(at:staging);return}
+            try save(LocalTransfer(offer:offer,outgoing:true,folderName:fromSync ? name : nil))
+        }catch{try? fm.removeItem(at:staging);throw error}
     }
     private func freeName(_ name:String)->URL {
         let ns=name as NSString
@@ -67,22 +89,26 @@ struct TransferRow: Identifiable {
         }
         return syncFolder.appendingPathComponent(UUID().uuidString+"-"+name)
     }
-    private func exportToFolder(_ e:LocalTransfer)throws {
+    private func exportToFolder(_ e:LocalTransfer) async throws {
         guard e.folderName==nil,fm.fileExists(atPath:payload(e).path) else{return}
         let target=freeName(e.renamedName ?? e.offer.name)
         let temp=syncFolder.appendingPathComponent(".npl-"+UUID().uuidString+".tmp")
         defer{try? fm.removeItem(at:temp)}
-        try fm.copyItem(at:payload(e),to:temp)
-        guard digest(try Data(contentsOf:temp))==e.offer.hash else{throw error("Folder export checksum mismatch")}
+        let source=payload(e), expected=e.offer.hash
+        let verified=try await Task.detached(priority:.utility){
+            try FileManager.default.copyItem(at:source,to:temp)
+            return try Self.digestFile(temp)==expected
+        }.value
+        guard verified else{throw error("Folder export checksum mismatch")}
         try fm.moveItem(at:temp,to:target)
         var next=e;next.folderName=target.lastPathComponent
         try save(next)
     }
-    func scanFolder() throws {
+    func scanFolder() async throws {
         try fm.createDirectory(at:syncFolder,withIntermediateDirectories:true)
         var issue:Error?
         for e in entries where e.deleted != true && e.folderName==nil {
-            do{try exportToFolder(e)}catch{issue=error}
+            do{try await exportToFolder(e)}catch{issue=error}
         }
         let keys:Set<URLResourceKey>=[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
         var candidates:[URL]=[]
@@ -93,18 +119,17 @@ struct TransferRow: Identifiable {
         for url in candidates.prefix(5000) {
             let name=url.lastPathComponent
             if name.hasPrefix("~$") || name.lowercased().hasSuffix(".tmp") || name.lowercased().hasSuffix(".part"){continue}
-            guard let info=try? url.resourceValues(forKeys:keys),info.isRegularFile==true,info.isSymbolicLink != true,let size=info.fileSize,size>0,size<=25*1024*1024,let date=info.contentModificationDate else{continue}
+            guard let info=try? url.resourceValues(forKeys:keys),info.isRegularFile==true,info.isSymbolicLink != true,let size=info.fileSize,size>0,let date=info.contentModificationDate else{continue}
             let identity=url.path
             live.insert(identity);let stamp=FolderStamp(size:size,date:date)
             guard observed[identity]==stamp else{observed[identity]=stamp;continue}
             guard Date().timeIntervalSince(date)>2,added<8,processed[identity] != stamp else{continue}
             do {
-                let bytes=try Data(contentsOf:url)
-                guard bytes.count==size else{continue}
-                let hash=digest(bytes)
+                let hash=try await asyncDigest(url)
+                guard length(url)==Int64(size),(try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate)==date else{continue}
                 if entries.contains(where:{$0.offer.hash==hash&&$0.offer.size==Int64(size)}){processed[identity]=stamp;continue}
                 // Root-level documents are imported in place, not removed from Files.
-                try add(url,fromSync:url.deletingLastPathComponent().standardizedFileURL==syncFolder.standardizedFileURL)
+                try await add(url,fromSync:url.deletingLastPathComponent().standardizedFileURL==syncFolder.standardizedFileURL)
                 processed[identity]=stamp;added+=1
             } catch {issue=error;continue}
         }
@@ -117,7 +142,7 @@ struct TransferRow: Identifiable {
         let source=syncFolder.appendingPathComponent(old)
         if old==name{return old}
         guard fm.fileExists(atPath:source.path) else{return old}
-        guard digest(try Data(contentsOf:source))==e.offer.hash else{return old}
+        guard try digest(source)==e.offer.hash else{return old}
         let target=freeName(name)
         try fm.moveItem(at:source,to:target)
         return target.lastPathComponent
@@ -138,7 +163,7 @@ struct TransferRow: Identifiable {
         guard offer.valid, (name as NSString).pathExtension.lowercased()==(old as NSString).pathExtension.lowercased() else{throw error("Use a valid filename and keep the original extension.")}
         if old==name{return}
         let src=syncFolder.appendingPathComponent(old), dst=syncFolder.appendingPathComponent(name)
-        guard !fm.fileExists(atPath:dst.path), digest(try Data(contentsOf:src))==e.offer.hash else{throw error("File changed or name already exists.")}
+        guard !fm.fileExists(atPath:dst.path), try digest(src)==e.offer.hash else{throw error("File changed or name already exists.")}
         var next=e; next.folderName=name
         try fm.moveItem(at:src,to:dst)
         do{try save(next)}catch{try? fm.moveItem(at:dst,to:src);throw error}
@@ -146,7 +171,7 @@ struct TransferRow: Identifiable {
     func removeLocal(_ id:String)throws {
         guard let e=entries.first(where:{$0.id==id && $0.confirmed}),let name=e.folderName else{throw error("Wait until the file is delivered and saved.")}
         let target=syncFolder.appendingPathComponent(name)
-        guard digest(try Data(contentsOf:target))==e.offer.hash else{throw error("File changed. Delete it directly in Files instead.")}
+        guard try digest(target)==e.offer.hash else{throw error("File changed. Delete it directly in Files instead.")}
         // Preserve the completed transfer metadata and internal payload; hiding the deleted
         // exported copy prevents auto-import and avoids changing the remote file.
         try fm.removeItem(at:target)
@@ -164,7 +189,7 @@ struct TransferRow: Identifiable {
                 try fm.moveItem(at:source,to:target)
                 do{updated.folderName=try renameFolderCopy(old,to:offer.name);try save(updated)}catch{try? fm.moveItem(at:target,to:source);throw error}
             } else if fm.fileExists(atPath:target.path) {
-                guard digest(try Data(contentsOf:target))==offer.hash else{throw error("Renamed file checksum mismatch")}
+                guard digest(target)==offer.hash else{throw error("Renamed file checksum mismatch")}
                 updated.folderName=try renameFolderCopy(old,to:offer.name);try save(updated)
             } else {throw error("Original file unavailable for rename")}
         }
@@ -181,7 +206,7 @@ struct TransferRow: Identifiable {
             if fm.fileExists(atPath:url.path){
                 let values=try url.resourceValues(forKeys:[.isSymbolicLinkKey,.isRegularFileKey])
                 guard values.isSymbolicLink != true,values.isRegularFile==true,
-                      digest(try Data(contentsOf:url))==offer.hash else{throw error("Changed local copy preserved: "+name)}
+                      try digest(url)==offer.hash else{throw error("Changed local copy preserved: "+name)}
                 try fm.removeItem(at:url)
             }
         }
@@ -205,7 +230,7 @@ struct TransferRow: Identifiable {
         }
         return FileRequest(op:"list")
     }
-    func apply(_ response:FileReply,to request:FileRequest) throws {
+    func apply(_ response:FileReply,to request:FileRequest) async throws {
         if let message=response.error {
             if request.op=="put",message.contains("Checksum mismatch"),let i=entries.firstIndex(where:{$0.id==request.id}) {var e=entries[i];e.progress=0;try save(e)}
             throw error(message)
@@ -230,11 +255,11 @@ struct TransferRow: Identifiable {
             try handle.seek(toOffset:UInt64(request.offset));try handle.write(contentsOf:data);try handle.synchronize()
             if response.offset==e.offer.size {
                 try handle.close()
-                guard digest(try Data(contentsOf:part(e)))==e.offer.hash else{try fm.removeItem(at:part(e));throw error("File checksum mismatch; retrying")}
+                guard try await asyncDigest(part(e))==e.offer.hash else{try fm.removeItem(at:part(e));throw error("File checksum mismatch; retrying")}
                 try fm.createDirectory(at:payload(e).deletingLastPathComponent(),withIntermediateDirectories:true)
                 try fm.moveItem(at:part(e),to:payload(e))
                 ReceiveNotifications.shared.received(id:e.id,name:e.renamedName ?? e.offer.name)
-                try exportToFolder(e)
+                try await exportToFolder(e)
             }
         default:throw error("Unknown transfer operation")
         }

@@ -150,6 +150,19 @@ final class PinDelegate: NSObject, URLSessionDelegate {
             if !Task.isCancelled{self?.endBackgroundWindow()}
         }
     }
+    private func usbChanged(){
+        guard pairing != nil,mode=="USB"||mode=="Auto" else{return}
+        if usb?.isConnected==true {
+            bluetooth?.yieldDiscoveryForUSB()
+            if active{syncAgain=true;requestSync()}
+        }
+    }
+    private func cable(for pairing:Pairing)->UsbLink {
+        if let usb{return usb}
+        let link=UsbLink(token:pairing.token,onChange:{[weak self] in self?.usbChanged()})
+        usb=link
+        return link
+    }
     private func bluetoothChanged(){
         guard pairing != nil,mode=="Bluetooth" || mode=="Auto" else{return}
         if !foreground {beginBackgroundWindow()}
@@ -199,9 +212,9 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         guard let http = response as? HTTPURLResponse,http.statusCode == 200 else { throw BluetoothLink.Failure(message:"Wi-Fi sync rejected; check pairing") }
         return data
     }
-    func queueFile(_ url:URL) {
+    func queueFile(_ url:URL) async {
         guard let transfers else{fileMessage="Pair Windows first";return}
-        do {try transfers.add(url);fileRows=transfers.rows;fileMessage="Queued for Windows";requestSync()}
+        do {fileMessage="Preparing file…";try await transfers.add(url);guard self.transfers === transfers else{return};fileRows=transfers.rows;fileMessage="Queued for Windows";requestSync()}
         catch{fileMessage=error.localizedDescription}
     }
     func renameLocalFile(_ id:String,to name:String) {
@@ -220,22 +233,21 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         let chosen: String
         if let preferred {chosen = preferred}
         else if mode == "Auto" {
-            if usb == nil {usb = UsbLink(token:pairing.token)}
-            if let cable = usb {
+            let cable = cable(for:pairing)
+            do {
                 do {try cable.start()} catch {diagnostic = error.localizedDescription}
-                for _ in 0..<6 {
+                for _ in 0..<12 {
                     if cable.isConnected {break}
                     try await Task.sleep(nanoseconds:100_000_000)
                     guard active,generation==run,mode=="Auto" else{throw CancellationError()}
                 }
                 chosen = cable.isConnected ? "USB" : "Bluetooth"
-            } else {chosen = "Bluetooth"}
+            }
         } else {chosen = mode}
         guard (mode=="Auto" ? (chosen=="USB" || chosen=="Bluetooth") : chosen==mode) else{throw CancellationError()}
         guard active,generation==run else{throw CancellationError()}
         if chosen=="USB" {
-            if usb==nil{usb=UsbLink(token:pairing.token)}
-            return (try await usb!.exchange(payload),"USB")
+            return (try await cable(for:pairing).exchange(payload),"USB")
         }
         if chosen=="Wi-Fi" {return (try await wifiExchange(payload,pairing:pairing,session:session),"Wi-Fi")}
         if bluetooth==nil{bluetooth=BluetoothLink(token:pairing.token,onChange:{[weak self] in self?.bluetoothChanged()})}
@@ -243,11 +255,6 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     }
     func requestSync() {
         guard active, let pairing, let session, storageError == nil else { return }
-        if Date() >= nextFolderScan,let transfers {
-            nextFolderScan=Date().addingTimeInterval(3)
-            do {try transfers.scanFolder()}catch{fileMessage="Folder sync: "+error.localizedDescription}
-            fileRows=transfers.rows
-        }
         guard !inFlight else { syncAgain = true; return }
         inFlight = true; let run = generation
         Task {
@@ -255,6 +262,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                 if generation == run { inFlight = false; if syncAgain { syncAgain = false; requestSync() } else if !foreground && transfers?.hasPending != true {endBackgroundWindow()} }
             }
             do {
+                if mode=="Auto"||mode=="USB" {try? cable(for:pairing).start()}
                 let payload = try JSONEncoder().encode(Envelope(items: items))
                 let (data,transport) = try await exchange(payload,pairing:pairing,session:session,run:run)
                 guard generation == run else { return }
@@ -263,6 +271,12 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                 if next != items && !persist(next) { status = "Storage error"; return }
                 lastSync = Date(); status = "Connected · \(transport)"; diagnostic = ""
                 if let transfers,active,generation==run {
+                    if Date()>=nextFolderScan {
+                        nextFolderScan=Date().addingTimeInterval(3)
+                        do{try await transfers.scanFolder()}catch{fileMessage="Folder sync: "+error.localizedDescription}
+                        guard active,generation==run else{return}
+                        fileRows=transfers.rows
+                    }
                     do {
                         if Date() >= nextDeletionCheck {
                             nextDeletionCheck=Date().addingTimeInterval(3)
@@ -298,13 +312,13 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                             nextRenameCheck=Date().addingTimeInterval(renameOffset==0 ? 8 : 1)
                         }
                         let batchStarted=Date()
-                        for _ in 0..<12 {
+                        for _ in 0..<48 {
                         guard active,generation==run else{return}
                         if mode=="Auto" && transport=="Bluetooth" && usb?.isConnected==true {syncAgain=true;break}
                         let request=try transfers.nextRequest(fast:transport != "Bluetooth")
                         let (reply,_)=try await exchange(JSONEncoder().encode(request),pairing:pairing,session:session,run:run,preferred:transport)
                         guard generation==run else{return}
-                        try transfers.apply(JSONDecoder().decode(FileReply.self,from:reply),to:request)
+                        try await transfers.apply(JSONDecoder().decode(FileReply.self,from:reply),to:request)
                         fileRows=transfers.rows
                         if request.op != "list" {fileMessage=""}
                         if !transfers.hasPending || Date().timeIntervalSince(batchStarted)>8 {break}

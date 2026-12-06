@@ -104,14 +104,14 @@ struct LinkHome: View {
             switch item {
             case .files:
                 NativeFilePicker(onPick: { urls in
-                    for url in urls { store.queueFile(url) }
                     modal = nil
+                    Task {for url in urls {await store.queueFile(url)}}
                 }, onCancel: { modal = nil })
             case .scan:
                 DocumentScanner { result in
                     modal = nil
                     switch result {
-                    case .success(let url)?: store.queueFile(url); try? FileManager.default.removeItem(at: url)
+                    case .success(let url)?: Task {await store.queueFile(url);try? FileManager.default.removeItem(at:url)}
                     case .failure(let error)?: store.fileMessage = error.localizedDescription
                     case nil: break
                     }
@@ -509,8 +509,8 @@ struct LinkHome: View {
         var errors: [String] = []
         for item in items {
             do {
-                guard let data = try await item.loadTransferable(type: Data.self), !data.isEmpty, data.count <= 25 * 1024 * 1024 else {
-                    errors.append("A photo was unavailable or larger than 25 MB."); continue
+                guard let data = try await item.loadTransferable(type: Data.self), !data.isEmpty else {
+                    errors.append("A photo was unavailable."); continue
                 }
                 guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                       let type = CGImageSourceGetType(source),
@@ -520,7 +520,7 @@ struct LinkHome: View {
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("Photo-\(UUID().uuidString.prefix(8)).\(ext)")
                 defer { try? FileManager.default.removeItem(at: url) }
                 try data.write(to: url, options: .atomic)
-                store.queueFile(url)
+                await store.queueFile(url)
                 if store.fileMessage != "Queued for Windows" { errors.append(store.fileMessage) }
             } catch { errors.append(error.localizedDescription) }
         }

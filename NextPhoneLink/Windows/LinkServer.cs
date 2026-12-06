@@ -31,7 +31,7 @@ public sealed class LinkServer
     }
     public bool HasPairedUsb=>File.Exists(usbPairMarker);
     public string UsbStatus=>usb?.Status??"USB disabled";
-    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);try{if(!File.Exists(usbPairMarker))File.WriteAllText(usbPairMarker,"Authenticated USB");}catch(IOException){}catch(UnauthorizedAccessException){} },RememberUsbDevice);usb.Start();}
+    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);try{if(!File.Exists(usbPairMarker))File.WriteAllText(usbPairMarker,"Authenticated USB");}catch(IOException){}catch(UnauthorizedAccessException){} },RememberUsbDevice,()=>PairedUsbId);usb.Start();}
     public async Task StopUsb(){if(usb!=null)await usb.Stop();}
     public Task SignalBluetoothChange()=>ble?.SignalChange()??Task.CompletedTask;
     public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";

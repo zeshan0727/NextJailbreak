@@ -117,7 +117,7 @@ public partial class MainWindow : Window
     private async void ProbeConnections(){
         if(closing||server==null)return;
         if(!usbProbeRunning&&DateTime.UtcNow>=nextUsbProbe){
-            usbProbeRunning=true;nextUsbProbe=DateTime.UtcNow.AddSeconds(2);
+            usbProbeRunning=true;nextUsbProbe=DateTime.UtcNow.AddMilliseconds(500);
             try{attachedUsbIds=await UsbLink.AttachedDeviceIds(automationStop.Token);usbProbeAvailable=true;}
             catch{attachedUsbIds=Array.Empty<string>();usbProbeAvailable=false;}
             finally{usbProbeRunning=false;if(!closing)UpdateStatus();}
@@ -133,14 +133,14 @@ public partial class MainWindow : Window
         var contact = server.LastContact;
         bool recent=contact.HasValue&&(DateTime.UtcNow-contact.Value).TotalSeconds<12;
         bool cableKnown=usbProbeAvailable&&server.PairedUsbId is string paired&&attachedUsbIds.Contains(paired,StringComparer.OrdinalIgnoreCase);
-        bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&recent&&server.Transport=="USB"&&(!usbProbeAvailable||cableKnown);
+        bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&(!usbProbeAvailable||cableKnown);
         bool btLive=recent&&server.Transport=="Bluetooth";
         bool wifiLive=recent&&server.Transport=="Wi-Fi"&&server.WiFiStatus.StartsWith("Wi-Fi listening");
         Status.Text=usbLive?"Connected · USB · Live sync":btLive?"Connected · Bluetooth · Live sync":wifiLive?"Connected · Wi-Fi · Live sync":cableKnown?"USB connected · app sync paused":usbProbeAvailable&&attachedUsbIds.Length>0?"USB device attached · waiting for authenticated app":server.HasPairedUsb||contact!=null?"Paired · reconnecting automatically":"Ready · waiting for iPhone";
         ConnectionDot.Fill=new System.Windows.Media.SolidColorBrush((usbLive||btLive||wifiLive||cableKnown)?System.Windows.Media.Color.FromRgb(22,134,90):System.Windows.Media.Color.FromRgb(211,155,64));
         AutomationStatus.Text=(ai?.Config.AutoReview==true?"Automatic AI review enabled":"Automatic AI review off")+"  ·  "+(string.IsNullOrEmpty(ai?.ApiKey)?"API not configured":"API key saved")+(folderSyncEnabled?"  ·  Live folder sync enabled":"");
         LastSync.Text = contact is null ? "No sync yet" : "Last sync · " + contact.Value.ToLocalTime().ToString("g");
-        UsbSummary.Text=!usbEnabled?"Off":usbLive?"Connected · syncing":cableKnown?"Connected · sync paused":usbProbeAvailable&&attachedUsbIds.Length>0?"Attached · verify pairing":!usbProbeAvailable&&server.UsbStatus.Contains("Service unavailable")?"Driver unavailable":server.HasPairedUsb?"Paired · cable not detected":"Waiting for iPhone";
+        UsbSummary.Text=!usbEnabled?"Off":usbLive?"Connected · syncing":cableKnown?"Cable detected · waiting for app":usbProbeAvailable&&attachedUsbIds.Length>0?"Attached · verify pairing":!usbProbeAvailable&&server.UsbStatus.Contains("Service unavailable")?"Driver unavailable":server.HasPairedUsb?"Paired · cable not detected":"Waiting for iPhone";
         UsbSummary.ToolTip=server.UsbStatus;
         WifiSummary.Text=server.WiFiStatus.StartsWith("Wi-Fi listening")?(server.Transport=="Wi-Fi"&&recent?"Connected":"Enabled"):"Off";
         WifiSummary.ToolTip=server.WiFiStatus;
@@ -451,7 +451,7 @@ public partial class MainWindow : Window
                 if(MessageBox.Show(this,"Send eligible files directly inside the dropped folders? Subfolders are excluded. Only send files you are authorized to share.","Confirm folder transfer",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
                 foreach(var folder in folders)try{
                     if((File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)continue;
-                    expanded.AddRange(Directory.EnumerateFiles(folder).Where(path=>{var i=new FileInfo(path);return i.Length>0&&i.Length<=FileHub.MaxSize&&(i.Attributes&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))==0&&!i.Name.StartsWith("~$")&&!i.Name.StartsWith(".")&&!i.Name.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase)&&!i.Name.EndsWith(".part",StringComparison.OrdinalIgnoreCase);}).Take(50));
+                    expanded.AddRange(Directory.EnumerateFiles(folder).Where(path=>{var i=new FileInfo(path);return i.Length>0&&(i.Attributes&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))==0&&!i.Name.StartsWith("~$")&&!i.Name.StartsWith(".")&&!i.Name.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase)&&!i.Name.EndsWith(".part",StringComparison.OrdinalIgnoreCase);}).Take(50));
                 }catch(Exception ex){Footer.Text=ex.Message;}
             }
             await QueueFiles(expanded.Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToArray());

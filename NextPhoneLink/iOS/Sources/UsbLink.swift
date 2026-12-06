@@ -4,6 +4,7 @@ import CryptoKit
 
 @MainActor final class UsbLink {
     private let key:SymmetricKey
+    private let onChange:()->Void
     private var listener:NWListener?
     private var candidate:NWConnection?
     private var connection:NWConnection?
@@ -12,7 +13,8 @@ import CryptoKit
     private let maxFrame=3*1024*1024
     private(set) var status="Waiting for USB"
     var isConnected:Bool {connection != nil}
-    init(token:String) {
+    init(token:String,onChange:@escaping()->Void = {}) {
+        self.onChange=onChange
         let bytes=Array(token.utf8)
         var raw=Data()
         for i in stride(from:0,to:bytes.count,by:2) {
@@ -67,7 +69,7 @@ import CryptoKit
                 guard challenge.count==32,epoch==run,candidate===c else{throw failure("USB handshake invalid")}
                 try await writeFrame(try seal(challenge,"NPLUSB-proof"),c)
                 guard epoch==run,candidate===c else{throw CancellationError()}
-                candidate=nil;connection=c;status="USB authenticated"
+                candidate=nil;connection=c;status="USB authenticated";onChange()
             }catch{drop(c);c.cancel()}
         }
     }
@@ -126,7 +128,7 @@ import CryptoKit
         guard let c=connection else{throw failure(status)}
         busy=true
         let timeout=Task{ [weak c] in
-            try? await Task.sleep(nanoseconds:30_000_000_000)
+            try? await Task.sleep(nanoseconds:600_000_000_000)
             if !Task.isCancelled{c?.cancel()}
         }
         defer{timeout.cancel();if run==epoch{busy=false}}

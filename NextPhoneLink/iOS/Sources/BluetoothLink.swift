@@ -17,6 +17,7 @@ import CryptoKit
     private var phase = 0
     private var burstEnabled = true
     private var bursting = false
+    private var startedExchange = false
     private var burstId = Data()
     private var original = Data()
     private var timer: Task<Void,Never>?
@@ -39,7 +40,7 @@ import CryptoKit
         guard continuation == nil else { throw Failure(message:"Bluetooth busy") }
         let box = try AES.GCM.seal(plain,using:key,authenticating:Data("NPL1-request".utf8))
         guard let data = box.combined, data.count <= 65536 else { throw Failure(message:"Bluetooth snapshot too large") }
-        original = plain; bursting = false; outgoing = data; requestNonce = Data(data.prefix(12)); incoming = Data(); offset = 0; phase = 0
+        original = plain; startedExchange = false; bursting = false; outgoing = data; requestNonce = Data(data.prefix(12)); incoming = Data(); offset = 0; phase = 0
         do { return try await performExchange() } catch {
             guard bursting else { throw error }
             burstEnabled = false; bursting = false
@@ -84,6 +85,7 @@ import CryptoKit
         peer = nil; characteristic = nil
     }
     func stop() { fail("Bluetooth disconnected") }
+    func yieldDiscoveryForUSB(){if continuation != nil && !startedExchange {fail("USB is ready; switching transport")}}
     func centralManagerDidUpdateState(_ central: CBCentralManager) { begin() }
     func centralManager(_ central: CBCentralManager,didDiscover peripheral: CBPeripheral,advertisementData: [String:Any],rssi RSSI:NSNumber) {
         guard continuation != nil else { return }
@@ -110,6 +112,7 @@ import CryptoKit
         startTransfer(peripheral,c)
     }
     private func startTransfer(_ p:CBPeripheral,_ c:CBCharacteristic) {
+        startedExchange=true
         armTimeout(90)
         bursting = burstEnabled && outgoing.count > 1024 && c.properties.contains(.writeWithoutResponse)
         if bursting {
