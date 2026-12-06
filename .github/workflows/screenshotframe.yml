@@ -5,24 +5,70 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: screenshotframe-test
+  cancel-in-progress: false
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Install build tools
+      - name: Runner diagnostics
         run: |
-          brew install make ldid dpkg
-          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
-          git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          sw_vers
+          uname -m
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+      - name: Install packaging tools
+        run: brew install dpkg ldid xz zstd
+      - name: Bootstrap pinned RootHide Theos
+        shell: bash
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/theos-roothide"
+          git init "$T"
+          git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" checkout --detach 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" submodule update --init --recursive --depth 1
+          echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Validate source plists
+        run: |
+          plutil -lint prefs/Resources/Root.plist
+          plutil -lint prefs/Resources/Info.plist
+          plutil -lint layout/Library/PreferenceLoader/Preferences/ScreenshotFrame.plist
+          plutil -lint ScreenshotFrame.plist
       - name: Build package
+        shell: bash
         run: |
-          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
-          ls -lh packages
-          for p in packages/*.deb; do dpkg-deb -I "$p"; dpkg-deb -c "$p"; done
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sf-logs"
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide 2>&1 | tee "$RUNNER_TEMP/sf-logs/build.log"
+      - name: Validate RootHide package
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$(find packages -type f -name '*_iphoneos-arm64e.deb' -print -quit)"
+          test -n "$D"
+          test "$(dpkg-deb -f "$D" Package)" = com.nextjailbreak.screenshotframe
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
+          X="$(mktemp -d)"
+          dpkg-deb -x "$D" "$X"
+          find "$X" -type f
+          test -n "$(find "$X" -name ScreenshotFrame.dylib -print -quit)"
+          test -n "$(find "$X" -path '*ScreenshotFramePrefs.bundle/Root.plist' -print -quit)"
+          test -n "$(find "$X" -path '*PreferenceLoader/Preferences/ScreenshotFrame.plist' -print -quit)"
+          mkdir -p output
+          cp "$D" output/ScreenshotFrame_1.0.0_RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
           name: ScreenshotFrame-1.0.0-RootHide
-          path: packages/*.deb
+          path: output/*.deb
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ScreenshotFrame-build-logs
+          path: ${{ runner.temp }}/sf-logs
+          if-no-files-found: ignore
