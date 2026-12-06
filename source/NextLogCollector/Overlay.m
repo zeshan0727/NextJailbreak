@@ -2,6 +2,9 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <QuartzCore/QuartzCore.h>
+#if __has_feature(ptrauth_calls)
+#import <ptrauth.h>
+#endif
 #import <dlfcn.h>
 #import <sys/time.h>
 #import <math.h>
@@ -260,7 +263,7 @@ static BOOL NLCLocked(void) {
     if(NLCLocked()){[self finish:@"Stopped on device lock"];return;}
     [self pollWorker];
     [self drain];
-    if([self.target[@"captureMode"] isEqual:@"runtime"] && now-self.lastRuntime>=0.75)[self sampleRuntime:@"Periodic" force:NO];
+    if([self.target[@"captureMode"] isEqual:@"runtime"] && now-self.lastRuntime>=0.75 && self.bytes<32*1024*1024)[self sampleRuntime:@"Periodic" force:NO];
     if(self.workerError){if(now-self.started>900)[self finish:@"Session limit reached"];return;}
     if(!self.workerReady && now-self.started>20){[self failWorker:@"Timed out waiting for log service"];return;}
     self.heading.text=[NSString stringWithFormat:@"● %@ · %lu",self.target[@"name"],(unsigned long)self.lines];
@@ -305,7 +308,11 @@ static BOOL NLCLocked(void) {
     if(!owned)for(NSString *name in @[@"layoutSubviews",@"didMoveToSuperview",@"didMoveToWindow",@"setHidden:",@"setAlpha:",@"setFrame:"]){
         Method method=class_getInstanceMethod(cls,NSSelectorFromString(name));if(!method)continue;
         IMP imp=method_getImplementation(method);Dl_info info={0};
-        if(imp && dladdr((const void *)imp,&info) && info.dli_fname){
+        const void *address=(const void *)imp;
+#if __has_feature(ptrauth_calls)
+        address=ptrauth_strip(address,ptrauth_key_function_pointer);
+#endif
+        if(address && dladdr(address,&info) && info.dli_fname){
             NSString *leaf=[NSString stringWithUTF8String:info.dli_fname].lastPathComponent;
             if(leaf && [images containsObject:leaf]){owned=YES;break;}
         }
