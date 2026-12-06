@@ -5,7 +5,7 @@ INSTALL_TARGET_PROCESSES = SpringBoard
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = ScreenshotFrame
 ScreenshotFrame_FILES = Tweak.m Frames.m Video.m
-ScreenshotFrame_CFLAGS = -fobjc-arc -Wall -Wextra
+ScreenshotFrame_CFLAGS = -fobjc-arc -Wall -Wextra -Wno-deprecated-declarations
 ScreenshotFrame_FRAMEWORKS = UIKit Photos CoreGraphics AVFoundation QuartzCore
 include $(THEOS_MAKE_PATH)/tweak.mk
 SUBPROJECTS += prefs

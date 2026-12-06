@@ -53,7 +53,7 @@ void SFExportVideo(AVAsset *asset, NSDictionary *settings, void (^completion)(NS
  exporter.outputURL=url;exporter.outputFileType=AVFileTypeMPEG4;exporter.videoComposition=vc;exporter.shouldOptimizeForNetworkUse=YES;
  [exporter exportAsynchronouslyWithCompletionHandler:^{
  if(exporter.status==AVAssetExportSessionStatusCompleted && [[NSFileManager defaultManager] fileExistsAtPath:url.path]) completion(url,nil);
- else {[[NSFileManager defaultManager] removeItemAtURL:url error:nil];completion(nil,exporter.error?:SFError(@"Video export failed"));}
+ else {[[NSFileManager defaultManager] removeItemAtURL:url error:NULL];completion(nil,exporter.error?:SFError(@"Video export failed"));}
  }];
  } @catch(NSException *e){completion(nil,SFError(e.reason?:@"Video export exception"));}
  }

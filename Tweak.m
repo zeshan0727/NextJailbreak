@@ -2,6 +2,8 @@
 #import <Photos/Photos.h>
 #import "Frames.h"
 #import "Video.h"
+// Screen Recordings is smart-album subtype 220 (available at runtime on iOS 14+; SDK symbol exposed in Xcode 26).
+static const PHAssetCollectionSubtype SFScreenRecordingsAlbum = (PHAssetCollectionSubtype)220;
 static NSString *const SFSettings=@"/var/mobile/Library/Preferences/com.nextjailbreak.screenshotframe.plist";
 static NSDictionary *Settings(void){return [NSDictionary dictionaryWithContentsOfFile:SFSettings]?:@{};}
 static BOOL Enabled(NSDictionary *d, NSString *key){return !d[key]||[d[key] boolValue];}
@@ -42,7 +44,7 @@ static BOOL Enabled(NSDictionary *d, NSString *key){return !d[key]||[d[key] bool
  }
 }
 - (void)scan {
- @autoreleasepool{@try{NSDictionary *d=Settings();[self scanAlbum:PHAssetCollectionSubtypeSmartAlbumScreenshots video:NO settings:d];[self scanAlbum:PHAssetCollectionSubtypeSmartAlbumScreenRecordings video:YES settings:d];}@catch(NSException *e){NSLog(@"[ScreenshotFrame] Scan failed: %@",e.name);}}
+ @autoreleasepool{@try{NSDictionary *d=Settings();[self scanAlbum:PHAssetCollectionSubtypeSmartAlbumScreenshots video:NO settings:d];[self scanAlbum:SFScreenRecordingsAlbum video:YES settings:d];}@catch(NSException *e){NSLog(@"[ScreenshotFrame] Scan failed: %@",e.name);}}
 }
 - (void)retry:(NSString *)identifier video:(BOOL)video {
  [self.pending removeObject:identifier];if(video)self.exportingVideo=NO;
@@ -69,7 +71,7 @@ static BOOL Enabled(NSDictionary *d, NSString *key){return !d[key]||[d[key] bool
  else [request addResourceWithType:PHAssetResourceTypePhoto data:png options:resource];
  } completionHandler:^(BOOL success,NSError *error){
  dispatch_async(self.queue,^{
- if(movie)[[NSFileManager defaultManager] removeItemAtURL:movie error:nil];
+ if(movie)[[NSFileManager defaultManager] removeItemAtURL:movie error:NULL];
  if(success)[self finish:asset settings:settings video:video];
  else {NSLog(@"[ScreenshotFrame] Photos write failed: %@",error.localizedDescription);[self retry:identifier video:video];}
  });
