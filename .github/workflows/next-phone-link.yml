@@ -74,10 +74,10 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.3.zip .)
-          if ! gh release view next-phone-link-windows-v0.7.3 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.7.3 NextPhoneLink-Windows-0.7.3.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.3 (Automatic USB and Bluetooth reconnect)' --notes 'Independent USB attachment status and authenticated live sync, automatic Bluetooth recovery and retained pairing. Includes Quick Scan and PDF compression. Requires iOS 0.7.3 for automatic transport policy. Hardware validation pending.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.4.zip .)
+          if ! gh release view next-phone-link-windows-v0.7.4 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.7.4 NextPhoneLink-Windows-0.7.4.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.4 (One-click USB mirror)' --notes 'One-click trusted USB screen preview with automatic capture selection and same-device reconnection. Existing iOS 0.7.3 and explicit notification and touch permissions retained. Hardware validation pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.7.3 NextPhoneLink-Windows-0.7.3.zip --clobber
+            gh release upload next-phone-link-windows-v0.7.4 NextPhoneLink-Windows-0.7.4.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.7.3 --json url,assets
+          gh release view next-phone-link-windows-v0.7.4 --json url,assets
