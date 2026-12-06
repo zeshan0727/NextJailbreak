@@ -45,6 +45,8 @@ static BOOL NLCLocked(void) {
 @property(nonatomic) NSUInteger dropped;
 @property(nonatomic) NSUInteger lines;
 @property(nonatomic) NSUInteger attributed;
+@property(nonatomic) NSUInteger extensionEntries;
+@property(nonatomic) NSTimeInterval lastPreview;
 @property(nonatomic) NSUInteger references;
 @property(nonatomic) NSUInteger context;
 @property(nonatomic) NSUInteger errors;
@@ -94,7 +96,7 @@ static BOOL NLCLocked(void) {
 }
 - (void)begin:(NSDictionary *)t {
     if(self.active) [self finish:@"Replaced by new session"];
-    self.target=[t copy]; self.lines=0; self.bytes=0; self.dropped=0; self.attributed=0; self.references=0; self.context=0; self.errors=0; self.workerStats=nil; self.markers=0; self.lastSnapshot=0; self.minimized=NO; self.expandedHeight=260;
+    self.target=[t copy]; self.lines=0; self.bytes=0; self.dropped=0; self.attributed=0; self.extensionEntries=0; self.lastPreview=0; self.references=0; self.context=0; self.errors=0; self.workerStats=nil; self.markers=0; self.lastSnapshot=0; self.minimized=NO; self.expandedHeight=260;
     self.started=NSDate.date.timeIntervalSince1970;
     self.session=NSUUID.UUID.UUIDString;
     self.pending=[NSMutableArray array]; [self.tail removeAllObjects];
@@ -107,16 +109,20 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.6\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.7\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
     [self write:[NSString stringWithFormat:@"Host context: %@; mode: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off",t[@"captureMode"]?:@"direct"]];
     if([t[@"kind"] isEqual:@"tweak"]){
         NSArray *parts=[t[@"components"] isKindOfClass:NSArray.class]?t[@"components"]:@[];
         NSMutableArray *names=[NSMutableArray array]; for(NSDictionary *p in parts)if([p[@"image"] isKindOfClass:NSString.class])[names addObject:p[@"image"]];
         [self write:[NSString stringWithFormat:@"Package: %@ %@\nComponents: %@\n\n",t[@"id"]?:@"",t[@"version"]?:@"",names.count?[names componentsJoinedByString:@", "]:t[@"image"]]];
     }
-    [self write:[NSString stringWithFormat:@"Executable: %@\nDevice OS: %@\n\n",t[@"image"],UIDevice.currentDevice.systemVersion]];
+    [self write:[NSString stringWithFormat:@"Executable: %@\nTarget identifier: %@\nDevice OS: %@\n",t[@"image"],t[@"id"]?:@"unknown",UIDevice.currentDevice.systemVersion]];
+    if([t[@"extensions"] isKindOfClass:NSArray.class]){
+        for(NSDictionary *ext in t[@"extensions"])if([ext[@"image"] isKindOfClass:NSString.class])[self write:[NSString stringWithFormat:@"Extension executable: %@\n",ext[@"image"]]];
+    }
+    [self write:@"\n"];
     [self showWindow]; [self publish];
-    if([t[@"captureMode"] isEqual:@"advanced"])[self snapshot:@"Session start"];
+    if([@[@"advanced",@"automatic"] containsObject:t[@"captureMode"]?:@""])[self snapshot:@"Session start"];
     self.workerReady=NO; self.workerError=nil; self.pipeBuffer=[NSMutableData data];
     int fds[2];
     if(pipe(fds)!=0){[self failWorker:@"Could not create worker pipe"];return;}
@@ -192,6 +198,7 @@ static BOOL NLCLocked(void) {
         NSString *source=fields.count>1?fields[1]:@"";
         if([source isEqual:@"TWEAK_REFERENCE"])self.references++;
         else if([source isEqual:@"HOST_CONTEXT"])self.context++;
+        else if([source isEqual:@"APP_EXTENSION"]){self.attributed++;self.extensionEntries++;}
         else if([@[@"TWEAK_IMAGE",@"TWEAK_UUID",@"TWEAK_TAG",@"APP"] containsObject:source])self.attributed++;
         NSString *severity=fields.count>2?fields[2]:@"";
         if([severity hasPrefix:@"ERROR]"]||[severity hasPrefix:@"FAULT]"])self.errors++;
@@ -199,7 +206,16 @@ static BOOL NLCLocked(void) {
     [self.tail addObjectsFromArray:batch];
     if(self.tail.count>120)[self.tail removeObjectsInRange:NSMakeRange(0,self.tail.count-120)];
     if(!self.workerError)self.status=[NSString stringWithFormat:@"Recording • %lu logs",(unsigned long)self.lines];
-    if(!self.minimized && !self.workerError) {self.console.text=[self.tail componentsJoinedByString:@"\n\n"]; if(self.console.text.length)[self.console scrollRangeToVisible:NSMakeRange(self.console.text.length-1,1)];}
+    if(!self.minimized && !self.workerError) {
+        NSTimeInterval now=NSDate.date.timeIntervalSince1970;
+        if(now-self.lastPreview>=0.8){
+            self.lastPreview=now;
+            NSString *preview=[self.tail componentsJoinedByString:@"\n\n"];
+            if(preview.length>24000)preview=[preview substringFromIndex:preview.length-24000];
+            self.console.text=preview;
+            if(preview.length)[self.console scrollRangeToVisible:NSMakeRange(preview.length-1,1)];
+        }
+    }
 }
 - (void)finish:(NSString *)reason {
     if(!self.active)return;
@@ -208,8 +224,8 @@ static BOOL NLCLocked(void) {
     if(self.worker>0){pid_t p=self.worker; self.worker=0; kill(p,SIGTERM); dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{while(waitpid(p,NULL,0)<0 && errno==EINTR){} });}
     if(self.readFD>=0){close(self.readFD);self.readFD=-1;}
     [self drain];
-    if([self.target[@"captureMode"] isEqual:@"advanced"])[self snapshot:@"Session end"];
-    [self write:[NSString stringWithFormat:@"\nUser markers: %lu\n",(unsigned long)self.markers]];
+    if([@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""])[self snapshot:@"Session end"];
+    [self write:[NSString stringWithFormat:@"\nUser markers: %lu\nApp extension entries (included in attributed count): %lu\n",(unsigned long)self.markers,(unsigned long)self.extensionEntries]];
     if(!self.attributed && [self.target[@"kind"] isEqual:@"tweak"])[self write:@"[collector note] No directly attributed emitted logs. The tweak may be silent or messages may lack source metadata. Context alone is not proof of internal behavior; instrument the source for deeper diagnostics.\n"];
     if(self.dropped)[self write:[NSString stringWithFormat:@"[collector note] %lu entries dropped at buffer limit.\n",(unsigned long)self.dropped]];
     [self write:[NSString stringWithFormat:@"\n--- Session summary ---\nAttributed (image/UUID/tag or app): %lu\nPackage references: %lu\nHost context entries: %lu\nError/fault entries: %lu\nBuffer drops: %lu\n%@\nWorker statistics are the latest periodic snapshot; counts above reflect saved entries.\n", (unsigned long)self.attributed,(unsigned long)self.references,(unsigned long)self.context,(unsigned long)self.errors,(unsigned long)self.dropped,self.workerStats?:@"Worker statistics unavailable"]];
@@ -228,15 +244,16 @@ static BOOL NLCLocked(void) {
     if(self.workerError){if(now-self.started>900)[self finish:@"Session limit reached"];return;}
     if(!self.workerReady && now-self.started>20){[self failWorker:@"Timed out waiting for log service"];return;}
     self.heading.text=[NSString stringWithFormat:@"● %@ · %lu",self.target[@"name"],(unsigned long)self.lines];
-    if([self.target[@"captureMode"] isEqual:@"advanced"] && now-self.lastSnapshot>=10)[self snapshot:@"Periodic"];
-    NSUInteger limit=[self.target[@"captureMode"] isEqual:@"advanced"]?32*1024*1024:10*1024*1024;
+    if([@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""] && now-self.lastSnapshot>=10)[self snapshot:@"Periodic"];
+    NSUInteger limit=[@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""]?32*1024*1024:10*1024*1024;
     if(now-self.started>900 || self.bytes>=limit) [self finish:@"Session limit reached"];
 }
 - (void)snapshot:(NSString *)reason {
     // Inspect only this process (SpringBoard), never task ports of other processes.
     self.lastSnapshot=NSDate.date.timeIntervalSince1970;
     NSString *host=self.target[@"host"];
-    if(![host isEqual:@"SpringBoard"])return;
+    NSArray *hosts=[self.target[@"captureHosts"] isKindOfClass:NSArray.class]?self.target[@"captureHosts"]:@[];
+    if(![host isEqual:@"SpringBoard"] && ![hosts containsObject:@"SpringBoard"])return;
     NSMutableSet *wanted=[NSMutableSet set];
     for(NSDictionary *part in self.target[@"components"])if([part[@"image"] isKindOfClass:NSString.class])[wanted addObject:part[@"image"]];
     NSMutableSet *loaded=[NSMutableSet set];
@@ -258,7 +275,7 @@ static BOOL NLCLocked(void) {
     [self write:[line stringByAppendingString:@"\n"]];
     [self.tail addObject:line];if(self.tail.count>120)[self.tail removeObjectAtIndex:0];
     if(!self.minimized)self.console.text=[self.tail componentsJoinedByString:@"\n\n"];
-    if([self.target[@"captureMode"] isEqual:@"advanced"])[self snapshot:@"User marker"];
+    if([@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""])[self snapshot:@"User marker"];
 }
 - (UIButton *)button:(NSString *)title action:(SEL)action {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];
