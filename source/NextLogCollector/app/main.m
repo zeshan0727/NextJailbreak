@@ -49,8 +49,9 @@ static NSArray *NLCTweaks(void) {
     }
     return NLCSorted(out);
 }
-@interface NLCDetail : UIViewController
+@interface NLCDetail : UIViewController <UIDocumentPickerDelegate>
 @property(nonatomic,copy) NSString *file;
+@property(nonatomic,strong) NSURL *stagedFile;
 @end
 @implementation NLCDetail
 - (void)viewDidLoad {
@@ -63,11 +64,59 @@ static NSArray *NLCTweaks(void) {
     [NSLayoutConstraint activateConstraints:@[[v.topAnchor constraintEqualToAnchor:g.topAnchor],[v.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],[v.leadingAnchor constraintEqualToAnchor:g.leadingAnchor],[v.trailingAnchor constraintEqualToAnchor:g.trailingAnchor]]];
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
     v.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
-    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction target:self action:@selector(share:)];
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:@"Export" style:UIBarButtonItemStylePlain target:self action:@selector(share:)];
+}
+- (void)notice:(NSString *)title message:(NSString *)message {
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:a animated:YES completion:nil];
 }
 - (void)share:(id)sender {
-    UIActivityViewController *a=[[UIActivityViewController alloc] initWithActivityItems:@[[NSURL fileURLWithPath:self.file]] applicationActivities:nil]; a.popoverPresentationController.barButtonItem=self.navigationItem.rightBarButtonItem; [self presentViewController:a animated:YES completion:nil];
+    // Avoid UIActivityViewController entirely: iOS 16 ShareSheet icon rendering
+    // crashed in CoreImage via UIAirDropActivity/SnowBoardBase on the test device.
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Export log" message:@"Save the original .log to Files or copy its complete text." preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"Save to Files" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self exportFile];}]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Copy full log" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self copyLog];}]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:a animated:YES completion:nil];
 }
+- (void)copyLog {
+    NSError *error=nil;
+    NSString *text=[NSString stringWithContentsOfFile:self.file encoding:NSUTF8StringEncoding error:&error];
+    if(!text){[self notice:@"Copy failed" message:error.localizedDescription?:@"Unable to read log."];return;}
+    // Explicit user action; keep clipboard local to this device and time-limited.
+    [UIPasteboard.generalPasteboard setItems:@[@{@"public.utf8-plain-text":text}] options:@{UIPasteboardOptionLocalOnly:@YES,UIPasteboardOptionExpirationDate:[NSDate dateWithTimeIntervalSinceNow:1800]}];
+    [self notice:@"Log copied" message:@"Paste the complete log into ChatGPT or a text editor. The clipboard expires after 30 minutes."];
+}
+- (void)clearStage {
+    if(self.stagedFile){
+        [NSFileManager.defaultManager removeItemAtURL:[self.stagedFile URLByDeletingLastPathComponent] error:nil];
+        self.stagedFile=nil;
+    }
+}
+- (void)exportFile {
+    [self clearStage];
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSError *error=nil;
+    NSURL *dir=[[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES] URLByAppendingPathComponent:[NSString stringWithFormat:@"NextLogExport-%@",NSUUID.UUID.UUIDString] isDirectory:YES];
+    if(![fm createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:&error]){
+        [self notice:@"Export failed" message:error.localizedDescription?:@"Temporary storage is unavailable. Use Copy full log instead."];return;
+    }
+    NSURL *dest=[dir URLByAppendingPathComponent:self.file.lastPathComponent];
+    if(![fm copyItemAtURL:[NSURL fileURLWithPath:self.file] toURL:dest error:&error]){
+        [fm removeItemAtURL:dir error:nil];
+        [self notice:@"Export failed" message:error.localizedDescription?:@"Unable to prepare the log."];return;
+    }
+    self.stagedFile=dest;
+    UIDocumentPickerViewController *picker=[[UIDocumentPickerViewController alloc] initForExportingURLs:@[dest] asCopy:YES];
+    picker.delegate=self; picker.modalPresentationStyle=UIModalPresentationFormSheet;
+    [self presentViewController:picker animated:YES completion:nil];
+}
+- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    [self clearStage];
+}
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller { [self clearStage]; }
+
 @end
 @interface NLCList : UITableViewController <UISearchResultsUpdating>
 @property(nonatomic) NSInteger mode;
