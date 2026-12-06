@@ -4,7 +4,7 @@ s=Path(__file__).with_name("Tweak.m").read_text()
 p=Path(__file__).with_name("generate_preferences.py").read_text()
 assert "MGBrightnessDetachAll" not in s
 assert "MGBrightnessDetachOverlays" not in s
-assert "MGSharedStates=[NSHashTable strongObjectsHashTable]" in s
+assert "MGSharedStates=[NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory]" in s
 assert "MGPruneSharedStates()" in s
 assert "MGRenderSharedSlider(controller,root,mapped,source)" in s
 assert "if ([view isKindOfClass:MGSharedSliderImage.class]) continue;" in s

@@ -1972,7 +1972,7 @@ static void MGPrefsChanged(CFNotificationCenterRef center, void *observer, CFStr
 __attribute__((constructor)) static void MGInit(void) {
     @autoreleasepool {
         MGControllers = [NSHashTable weakObjectsHashTable];
-        MGSharedStates=[NSHashTable strongObjectsHashTable];
+        MGSharedStates=[NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory];
         MGChangedBlurViews=[NSHashTable weakObjectsHashTable];
         MGChangedTintViews=[NSHashTable weakObjectsHashTable];
         MGImageCache=[NSCache new]; MGImageCache.countLimit=24; MGImageCache.totalCostLimit=32*1024*1024;
