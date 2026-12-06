@@ -1381,3 +1381,23 @@ SHA1: 1b708bebd1246aa4e91db81d95326038147c26b6
 SHA256: 79a5fe243f1362cc8f54ea104b006991d1319d8775a895bff8256589826b359e
 Depiction: https://nextjailbreak.com/depictions/screenshotframe.html
 Icon: https://nextjailbreak.com/CydiaIcon.png
+
+Package: com.nextjailbreak.nextlogcollector
+Name: Next Log Collector
+Description: On-device, selected-target diagnostic log collector and floating console.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Utilities
+Depends: firmware (>= 16.0), mobilesubstrate
+Homepage: https://nextjailbreak.com/
+Depiction: https://nextjailbreak.com/depictions/nextlogcollector.html
+Icon: https://nextjailbreak.com/depictions/nextlogcollector.png
+Architecture: iphoneos-arm64e
+Version: 0.2.0
+Installed-Size: 852
+Filename: ./debfiles/NextLogCollector_0.2.0_RootHide.deb
+Size: 168524
+MD5sum: 78a304e117ac012ac587ef531cdacf92
+SHA1: 0c65851bf47a5e3bf02ce99aab3d5a8e95863813
+SHA256: dc2ebe526f769005e6742a7c44317fbdc3118b9f0df036833478c43d5f7d8f13
+
