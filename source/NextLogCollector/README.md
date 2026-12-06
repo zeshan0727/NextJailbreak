@@ -9,3 +9,5 @@ Build: RootHide Theos, iOS SDK, make package FINALPACKAGE=1. The isolated branch
 0.1.1: dedicated signed child process owns the unified-log stream; SpringBoard only hosts the panel and consumes selected-target records. Errors remain visible until Stop. The helper has a parent-lifetime watchdog. The application list excludes known hidden apps and extensions. No private-data unredaction.
 
 0.1.2: export uses UIDocumentPicker and explicit local-only clipboard instead of UIActivityViewController after an AirDrop icon rendering crash. Capture engine unchanged.
+
+0.1.3: tweak-only matching uses normalized sender image names, installed Mach-O UUIDs, and exact namespace/category tokens. Tweak sessions request info/debug and fall back to standard flags if rejected. Optional explicit host context uses injection-filter executable/bundle hints (or SpringBoard/Preferences choices when unknown), and labels those entries HOST_CONTEXT, not proof of tweak attribution. No global logging settings are changed; silent code still needs developer instrumentation. App stream flags and export flow remain unchanged.
