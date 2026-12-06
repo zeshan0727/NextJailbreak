@@ -24,12 +24,16 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
       - name: Install packaging tools
         run: brew install xcodegen ldid
+      - name: Verify Swift protocol model
+        run: |
+          swiftc iOS/Sources/SyncModel.swift iOS/Sources/FileProtocol.swift Tests/main.swift -o "$RUNNER_TEMP/npl-swift-tests"
+          "$RUNNER_TEMP/npl-swift-tests"
       - name: Compile and validate app and ReplayKit extension
         run: bash iOS/build-unsigned.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: NextPhoneLink-iOS-0.7.3
-          path: NextPhoneLink/dist/ios/NextPhoneLink-0.7.3-unsigned.ipa
+          name: NextPhoneLink-iOS-0.7.4
+          path: NextPhoneLink/dist/ios/NextPhoneLink-0.7.4-unsigned.ipa
           if-no-files-found: error
   publish-ios:
     needs: ios
@@ -39,7 +43,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: next-phone-link-ios-0.7.3-publication
+      group: next-phone-link-ios-0.7.4-publication
       cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
@@ -48,17 +52,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: NextPhoneLink-iOS-0.7.3
+          name: NextPhoneLink-iOS-0.7.4
           path: ios
       - name: Publish verified IPA
         shell: bash
         run: |
           set -euo pipefail
-          tag=next-phone-link-ios-v0.7.3
-          ipa=ios/NextPhoneLink-0.7.3-unsigned.ipa
+          tag=next-phone-link-ios-v0.7.4
+          ipa=ios/NextPhoneLink-0.7.4-unsigned.ipa
           unzip -tq "$ipa"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.7.3 (Test)' --notes 'USB-first automatic connection, Bluetooth fallback, retained pairing and safe request-boundary transport changes. HD scanner retained. iOS background limits apply; hardware verification pending.' --prerelease --latest=false
+            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.7.4 (Test)' --notes 'No fixed file-size cap. File-backed Photos and Videos imports, incremental hashing, resumable chunks and earlier USB handshake. Update Windows to 0.7.8. Existing pairing retained; iOS background and storage limits apply. Hardware testing pending.' --prerelease --latest=false
           fi
           for attempt in 1 2 3; do
             if gh release upload "$tag" "$ipa" --clobber; then

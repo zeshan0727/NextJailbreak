@@ -71,6 +71,33 @@ try {
     }
     Check(rounds==5);var largeOutput=Path.Combine(folder,"large-output.bin");hub.Export(largeOffer.Id,largeOutput);Check(File.ReadAllBytes(largeOutput).SequenceEqual(large));
     Console.WriteLine("7 high-speed transfer assertions passed");
+    // Exercise a file larger than the previous cap without building one huge byte array.
+    var bigRoot=Path.Combine(folder,"big-transfers");var bigHub=new FileHub(bigRoot);
+    var bigSource=Path.Combine(folder,"large-test.ipa");
+    var chunkData=new byte[FileHub.FastChunk];new Random(31).NextBytes(chunkData);
+    const int chunkCount=40;
+    using(var f=File.Create(bigSource))for(int n=0;n<chunkCount;n++)f.Write(chunkData);
+    bigHub.Add(bigSource);
+    var bigOffer=bigHub.Handle(new("list")).Files!.Single();
+    Check(bigOffer.Size==40L*1024*1024);
+    Check(bigHub.Handle(new("get",bigOffer.Id,Offset:39L*FileHub.FastChunk,Limit:FileHub.FastChunk),FileHub.FastChunk).Data!.SequenceEqual(chunkData));
+    var bigUpload=bigOffer with{Id=Guid.NewGuid().ToString(),Name="large-test.mov"};
+    long bigOffset=0;
+    for(int n=0;n<chunkCount;n++){
+        if(n==17){
+            bigHub=new FileHub(bigRoot);
+            var replay=bigHub.Handle(new("put",bigUpload.Id,bigUpload,bigOffset-FileHub.FastChunk,chunkData),FileHub.FastChunk);
+            Check(replay.Error==null&&replay.Offset==bigOffset);
+        }
+        var result=bigHub.Handle(new("put",bigUpload.Id,bigUpload,bigOffset,chunkData),FileHub.FastChunk);
+        Check(result.Error==null&&result.Offset==bigOffset+chunkData.Length);bigOffset=result.Offset;
+    }
+    var bigExport=Path.Combine(folder,"large-test-export.mov");bigHub.Export(bigUpload.Id,bigExport);
+    using(var f=File.OpenRead(bigExport))Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(f)).Equals(bigOffer.Hash,StringComparison.OrdinalIgnoreCase));
+    Check(new FileInfo(bigExport).Length==bigOffer.Size);
+    var huge=bigOffer with{Id=Guid.NewGuid().ToString(),Size=5L*1024*1024*1024,Name="five-gb.ipa"};
+    Check(bigHub.Handle(new("put",huge.Id,huge,0,chunkData),FileHub.FastChunk).Offset==chunkData.Length);
+    Console.WriteLine("40 MiB streaming, resume and 5 GiB metadata assertions passed");
     var syncDir=Path.Combine(folder,"live");Directory.CreateDirectory(syncDir);
     var newFile=Path.Combine(syncDir,"Drop.txt");File.WriteAllText(newFile,"Unique folder sync content");
     File.SetLastWriteTimeUtc(newFile,DateTime.UtcNow.AddSeconds(-10));

@@ -545,7 +545,7 @@ private struct LibraryMedia: Transferable {
                 ext=UTType(type as String)?.preferredFilenameExtension ?? ""
             }
             if ext.isEmpty{ext=actualType?.preferredFilenameExtension ?? fallback}
-            let name=kind+"-"+UUID().uuidString.prefix(12)+"."+ext
+            let name=kind+"-"+String(UUID().uuidString.prefix(12))+"."+ext
             let url=directory.appendingPathComponent(String(name))
             try fm.copyItem(at:source,to:url)
             return LibraryMedia(url:url)
