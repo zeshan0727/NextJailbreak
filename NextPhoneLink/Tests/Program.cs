@@ -27,6 +27,8 @@ try {
     Console.WriteLine("8 file protocol assertions passed");
     var dragCache=Path.Combine(folder,"drag-exports");
     var outgoingRow=hub.Rows().Single(r=>r.Id==offer.Id);
+    Check(outgoingRow.TimestampUtc==Directory.GetCreationTimeUtc(Path.Combine(folder,"transfers",offer.Id)));
+    Check(outgoingRow.DateLabel!="—"&&outgoingRow.DateTooltip.Contains("Added to Next Phone Link"));
     var staged=hub.ResolveDragPath(outgoingRow,dragCache);
     Check(Path.GetFileName(staged)==outgoingRow.Name&&File.ReadAllBytes(staged).SequenceEqual(payload));
     Check(File.Exists(source));
@@ -44,6 +46,7 @@ try {
     File.WriteAllText(Path.Combine(chosen,upload.Name),"original");
     var automatic=hub.AutoSaveCompleted(settings.Folder);Check(automatic.Saved==1 && automatic.Error==null);
     var saved=hub.Rows().Single(r=>r.Id==upload.Id);Check(saved.Progress=="Saved automatically"&&saved.SavedPath!=null);
+    Check(saved.TimestampUtc.HasValue&&saved.TimestampUtc.Value.Kind==DateTimeKind.Utc);
     Check(hub.ResolveDragPath(saved,dragCache)==saved.SavedPath);
     Check(File.ReadAllBytes(saved.SavedPath!).SequenceEqual(payload));Check(File.ReadAllText(Path.Combine(chosen,upload.Name))=="original");
     Check(hub.AutoSaveCompleted(settings.Folder).Saved==0);
@@ -58,6 +61,7 @@ try {
     Check(hub.Handle(new("put",upload.Id,upload,0,payload)).Offset==payload.Length);
     try{hub.RenameReceived(upload.Id,"../invalid.pdf");throw new Exception("Unsafe rename accepted");}catch(InvalidDataException){}
     Check(new FileHub(Path.Combine(folder,"transfers")).Rows().Single(x=>x.Id==upload.Id).Name==renamed);
+    Check(new FileHub(Path.Combine(folder,"transfers")).Rows().Single(x=>x.Id==upload.Id).TimestampUtc==saved.TimestampUtc);
     Console.WriteLine("7 synchronized rename assertions passed");
     var large=new byte[5*1024*1024];new Random(42).NextBytes(large);
     var largeOffer=new FileOffer(Guid.NewGuid().ToString(),"test-5mb.bin",large.Length,Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(large)).ToLowerInvariant());
@@ -144,7 +148,12 @@ try {
     Check(hub.AutoSaveCompleted(syncDir,true).Error==null);
     Check(!File.Exists(actual));
     var localPath=Path.Combine(syncDir,"fresh.txt");File.WriteAllText(localPath,"not yet queued");
-    Check(hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"&&x.Direction=="Local folder"));
+    var localRow=hub.LiveRows(syncDir).Single(x=>x.Name=="fresh.txt"&&x.Direction=="Local folder");
+    Check(localRow.TimestampUtc==File.GetLastWriteTimeUtc(localPath));
+    var dated=new[]{localRow with{TimestampUtc=new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc)},saved with{TimestampUtc=new DateTime(2026,2,1,0,0,0,DateTimeKind.Utc)},outgoingRow with{TimestampUtc=null}};
+    Check(FileHub.SortRows(dated,0).Select(x=>x.Id).SequenceEqual(new[]{saved.Id,localRow.Id,outgoingRow.Id}));
+    Check(FileHub.SortRows(dated,3).Select(x=>x.Id).SequenceEqual(new[]{localRow.Id,saved.Id,outgoingRow.Id}));
+    Console.WriteLine("File timestamp and date sorting assertions passed");
     File.Delete(localPath);Check(!hub.LiveRows(syncDir).Any(x=>x.Name=="fresh.txt"));
     Console.WriteLine("7 live folder preview assertions passed");
     hub.DeleteLinked(upload.Id);

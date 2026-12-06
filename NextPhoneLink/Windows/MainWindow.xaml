@@ -10,7 +10,7 @@
     <Style TargetType="GridViewColumnHeader"><Setter Property="Background" Value="#F4F6FA"/><Setter Property="Foreground" Value="#65728A"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderThickness" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
     <ItemsPanelTemplate x:Key="FileIconPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
     <DataTemplate x:Key="FileIconTemplate">
-      <StackPanel Width="142" Height="118" Margin="3" ToolTip="{Binding Name}">
+      <StackPanel Width="158" Height="134" Margin="3" ToolTip="{Binding Name}">
         <Grid Width="48" Height="55" HorizontalAlignment="Center" Margin="0,4,0,5">
           <Path Data="M 3,1 L 30,1 L 45,16 L 45,53 L 3,53 Z" Fill="#EDF2FA" Stroke="#9DB1D1" StrokeThickness="1.2"/>
           <Path Data="M 30,1 L 30,16 L 45,16" Fill="#D9E4F7" Stroke="#9DB1D1" StrokeThickness="1.2"/>
@@ -20,6 +20,7 @@
         </Grid>
         <TextBlock Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="34" FontSize="11" FontWeight="SemiBold"/>
         <TextBlock Text="{Binding SizeLabel}" TextAlignment="Center" FontSize="10" Foreground="#65728A"/>
+        <TextBlock Text="{Binding DateLabel}" ToolTip="{Binding DateTooltip}" TextAlignment="Center" FontSize="10" Foreground="#65728A" Margin="0,3,0,0"/>
       </StackPanel>
     </DataTemplate>
   </Window.Resources>
@@ -50,7 +51,7 @@
         </DockPanel>
         <Border DockPanel.Dock="Top" Background="#F1F5FC" CornerRadius="6" Padding="9,6" Margin="0,0,0,8"><TextBlock x:Name="ReceivePath" Text="Choose sync folder in Settings" TextTrimming="CharacterEllipsis" Foreground="#526079" FontSize="12"/></Border>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-          <WrapPanel DockPanel.Dock="Right"><ComboBox x:Name="FileViewMode" Width="91" SelectedIndex="0" SelectionChanged="ChangeFileView" Margin="0,0,8,0" ToolTip="File display mode"><ComboBoxItem Content="List"/><ComboBoxItem Content="Icons"/></ComboBox><ComboBox x:Name="FileDirection" Width="125" SelectedIndex="0" SelectionChanged="FilterFileRows" Margin="0,0,8,0"><ComboBoxItem Content="All files"/><ComboBoxItem Content="Received"/><ComboBoxItem Content="Sent"/><ComboBoxItem Content="Local folder"/></ComboBox><ComboBox x:Name="FileSort" Width="126" SelectedIndex="0" SelectionChanged="FilterFileRows"><ComboBoxItem Content="Recent first"/><ComboBoxItem Content="Name A–Z"/><ComboBoxItem Content="Largest first"/></ComboBox></WrapPanel>
+          <WrapPanel DockPanel.Dock="Right"><ComboBox x:Name="FileViewMode" Width="91" SelectedIndex="0" SelectionChanged="ChangeFileView" Margin="0,0,8,0" ToolTip="File display mode"><ComboBoxItem Content="List"/><ComboBoxItem Content="Icons"/></ComboBox><ComboBox x:Name="FileDirection" Width="125" SelectedIndex="0" SelectionChanged="FilterFileRows" Margin="0,0,8,0"><ComboBoxItem Content="All files"/><ComboBoxItem Content="Received"/><ComboBoxItem Content="Sent"/><ComboBoxItem Content="Local folder"/></ComboBox><ComboBox x:Name="FileSort" Width="126" SelectedIndex="0" SelectionChanged="FilterFileRows"><ComboBoxItem Content="Recent first"/><ComboBoxItem Content="Name A–Z"/><ComboBoxItem Content="Largest first"/><ComboBoxItem Content="Oldest first"/></ComboBox></WrapPanel>
           <TextBox x:Name="FileSearch" Padding="8,5" Margin="0,0,12,0" ToolTip="Search file names" TextChanged="FilterFileSearch"/>
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" x:Name="AutomationStatus" Text="AI review · not configured" Foreground="#65728A" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
@@ -59,6 +60,7 @@
             <GridViewColumn Header="Document" Width="370"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding TypeLabel}" FontSize="11" FontWeight="Bold" Width="36" Foreground="#305DCA" VerticalAlignment="Center" Margin="0,0,10,0"/><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
             <GridViewColumn Header="Direction" DisplayMemberBinding="{Binding Direction}" Width="110"/>
             <GridViewColumn Header="Size" DisplayMemberBinding="{Binding SizeLabel}" Width="85"/>
+            <GridViewColumn Header="Date &amp; Time" Width="176"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding DateLabel}" ToolTip="{Binding DateTooltip}" Foreground="#40536E" TextTrimming="CharacterEllipsis"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
             <GridViewColumn Header="Status" Width="200"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Progress}" Foreground="#40536E" TextTrimming="CharacterEllipsis"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
           </GridView></ListView.View>
         </ListView>

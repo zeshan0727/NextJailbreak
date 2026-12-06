@@ -58,7 +58,7 @@ jobs:
     if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     concurrency:
-      group: next-phone-link-windows-0.7.8-publication
+      group: next-phone-link-windows-0.7.9-publication
       cancel-in-progress: false
     permissions:
       contents: write
@@ -77,11 +77,11 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.8.zip .)
-          tag=next-phone-link-windows-v0.7.8
-          asset=NextPhoneLink-Windows-0.7.8.zip
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.9.zip .)
+          tag=next-phone-link-windows-v0.7.9
+          asset=NextPhoneLink-Windows-0.7.9.zip
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.8 (Large file and USB priority)' --notes 'Removed 25 MB transfer cap; bounded disk-backed transfers, checksum validation and resume. Faster trusted USB reconnect and USB priority. Update iOS to 0.7.4 for large files and Photos videos. Existing file workspace, scanner and view-only mirror retained. Device testing pending.' --prerelease --latest=false
+            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.9 (File date and time)' --notes 'Date and time in list and icon views, recent/oldest sorting by timestamp, including local folder entries. Existing large-file transfer and USB priority retained. iOS 0.7.4 unchanged. Desktop testing pending.' --prerelease --latest=false
           fi
           target=$(gh release view "$tag" --json targetCommitish --jq '.targetCommitish')
           test "$target" = "$RELEASE_TARGET"

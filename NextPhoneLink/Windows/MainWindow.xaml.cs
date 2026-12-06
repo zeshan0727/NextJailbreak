@@ -404,7 +404,7 @@ public partial class MainWindow : Window
         var selected=(FileRows.SelectedItem as FileRow)?.Id;
         IEnumerable<FileRow> rows=previousRows.Where(r=>r.Name.Contains(FileSearch.Text.Trim(),StringComparison.OrdinalIgnoreCase));
         rows=FileDirection.SelectedIndex switch{1=>rows.Where(r=>r.Direction=="From iPhone"),2=>rows.Where(r=>r.Direction=="To iPhone"),3=>rows.Where(r=>r.Direction=="Local folder"),_=>rows};
-        rows=FileSort.SelectedIndex switch{1=>rows.OrderBy(r=>r.Name,StringComparer.OrdinalIgnoreCase),2=>rows.OrderByDescending(r=>r.Size),_=>rows};
+        rows=FileHub.SortRows(rows,FileSort.SelectedIndex);
         var visible=rows.ToArray();FileRows.ItemsSource=visible;FileRows.SelectedItem=visible.FirstOrDefault(r=>r.Id==selected);
         FileCount.Text=$"{visible.Length} of {previousRows.Length} files · Drag files in or out";
     }
