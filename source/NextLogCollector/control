@@ -1,9 +1,12 @@
 Package: com.nextjailbreak.nextlogcollector
 Name: Next Log Collector
-Version: 0.1.9
+Version: 0.2.0
 Architecture: iphoneos-arm64e
 Description: On-device, selected-target diagnostic log collector and floating console.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Utilities
 Depends: firmware (>= 16.0), mobilesubstrate
+Homepage: https://nextjailbreak.com/
+Depiction: https://nextjailbreak.com/depictions/nextlogcollector.html
+Icon: https://nextjailbreak.com/depictions/nextlogcollector.png
