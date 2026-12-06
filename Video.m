@@ -7,7 +7,7 @@ static NSError *SFError(NSString *message) {
  return [NSError errorWithDomain:@"com.nextjailbreak.screenshotframe.video" code:1 userInfo:@{NSLocalizedDescriptionKey:message}];
 }
 
-@interface SFVideoInstruction : NSObject <AVVideoCompositionInstructionProtocol>
+@interface SFVideoInstruction : NSObject <AVVideoCompositionInstruction>
 @property(nonatomic,assign) CMTimeRange timeRange;
 @property(nonatomic,assign) BOOL enablePostProcessing;
 @property(nonatomic,assign) BOOL containsTweening;
