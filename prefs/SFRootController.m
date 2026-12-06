@@ -49,7 +49,7 @@ static UITableView *SFTable(UIView *v){
      for(NSArray *item in choices){
        PSSpecifier *s=[PSSpecifier preferenceSpecifierNamed:item[0] target:self set:@selector(setPreferenceValue:specifier:) get:@selector(readPreferenceValue:) detail:detail cell:PSLinkListCell edit:Nil];
        [s setProperty:item[1] forKey:@"key"];[s setProperty:item[2] forKey:@"default"];
-       [s setValues:item[4] titles:item[3]];[fallback addObject:s];
+       [s setProperty:item[4] forKey:@"validValues"];[s setProperty:item[3] forKey:@"validTitles"];[fallback addObject:s];
      }
      _specifiers=[fallback copy];
    }
