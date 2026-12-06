@@ -1,0 +1,70 @@
+name: Next Phone Link iOS build and release
+on:
+  push:
+    branches: [agent/next-phone-link-0.1.0]
+    paths: ['NextPhoneLink/iOS/**', 'NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link-ios.yml']
+  pull_request:
+    branches: [main]
+    paths: ['NextPhoneLink/iOS/**', 'NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: NextPhoneLink
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Install packaging tools
+        run: brew install xcodegen ldid
+      - name: Compile and validate app and ReplayKit extension
+        run: bash iOS/build-unsigned.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextPhoneLink-iOS-0.7.0
+          path: NextPhoneLink/dist/ios/NextPhoneLink-0.7.0-unsigned.ipa
+          if-no-files-found: error
+  publish-ios:
+    needs: ios
+    if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'workflow_dispatch' && github.ref_name == 'agent/next-phone-link-0.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: next-phone-link-ios-0.7.0-publication
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NextPhoneLink-iOS-0.7.0
+          path: ios
+      - name: Publish verified IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=next-phone-link-ios-v0.7.0
+          ipa=ios/NextPhoneLink-0.7.0-unsigned.ipa
+          unzip -tq "$ipa"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.7.0 (Test)' --notes 'Companion rebuild for Windows 0.7.0. Existing USB cable pairing, ReplayKit video and iOS 16 deployment target retained. Native Bluetooth input is handled by Windows and iOS AssistiveTouch; device validation pending. TrollStore-compatible unsigned distribution.' --prerelease --latest=false
+          fi
+          for attempt in 1 2 3; do
+            if gh release upload "$tag" "$ipa" --clobber; then
+              gh release view "$tag" --json url,assets
+              exit 0
+            fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1

@@ -1,11 +1,11 @@
-name: Next Phone Link test builds
+name: Next Phone Link Windows builds
 on:
   push:
     branches: [agent/next-phone-link-0.1.0]
-    paths: ['NextPhoneLink/**', '.github/workflows/next-phone-link.yml']
+    paths: ['NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link.yml']
   pull_request:
     branches: [main]
-    paths: ['NextPhoneLink/**', '.github/workflows/next-phone-link.yml']
+    paths: ['NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,51 +76,8 @@ jobs:
           test -f windows/Capture/NextPhoneCapture.exe
           (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.0.zip .)
           if ! gh release view next-phone-link-windows-v0.7.0 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.7.0 NextPhoneLink-Windows-0.7.0.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.0 (Native HID Test)' --notes 'Native BLE HID mouse and keyboard test mode using Windows GATT server and explicit bonded peer selection. USB video engine unchanged. No new DEB or IPA required for native mode. Bluetooth hardware and iOS AssistiveTouch pairing/delivery require physical testing.' --prerelease --latest=false
+            gh release create next-phone-link-windows-v0.7.0 NextPhoneLink-Windows-0.7.0.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.0 (Native HID Test)' --notes 'Native BLE HID mouse and keyboard test mode using Windows GATT server and explicit bonded peer selection. USB video engine unchanged. No new DEB required for native mode; paired iOS 0.7.0 has an independent build workflow. Bluetooth hardware and iOS AssistiveTouch pairing/delivery require physical testing.' --prerelease --latest=false
           else
             gh release upload next-phone-link-windows-v0.7.0 NextPhoneLink-Windows-0.7.0.zip --clobber
           fi
           gh release view next-phone-link-windows-v0.7.0 --json url,assets
-
-
-  ios:
-    runs-on: macos-26
-    defaults:
-      run:
-        working-directory: NextPhoneLink
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install packaging tools
-        run: brew install xcodegen ldid
-      - name: Build ReplayKit test IPA
-        run: bash iOS/build-unsigned.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NextPhoneLink-iOS-unsigned
-          path: NextPhoneLink/dist/ios/NextPhoneLink-0.6.7-unsigned.ipa
-          if-no-files-found: error
-  publish-ios:
-    needs: ios
-    if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      RELEASE_TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: NextPhoneLink-iOS-unsigned
-          path: ios
-      - name: Publish experimental broadcast build
-        run: |
-          set -euo pipefail
-          unzip -tq ios/NextPhoneLink-0.6.7-unsigned.ipa
-          if ! gh release view next-phone-link-ios-v0.6.7 >/dev/null 2>&1; then
-            gh release create next-phone-link-ios-v0.6.7 ios/NextPhoneLink-0.6.7-unsigned.ipa --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.6.7 (Broadcast Test)' --notes 'Trusted USB cable pairing with ephemeral P-256 key exchange, visual code confirmation and encrypted credential delivery. No QR required. Existing 60 FPS stream unchanged. Windows v0.6.6 required for cable pairing.' --prerelease --latest=false
-          else
-            gh release upload next-phone-link-ios-v0.6.7 ios/NextPhoneLink-0.6.7-unsigned.ipa --clobber
-          fi
-          gh release view next-phone-link-ios-v0.6.7 --json url,assets
