@@ -73,7 +73,7 @@ import CryptoKit
                 let clear = try AES.GCM.open(AES.GCM.SealedBox(combined: encrypted), using: key, authenticating: Data("NPL-pair-credential-v1".utf8))
                 guard run == id, let code = String(data: clear, encoding: .utf8), Pairing(code: code) != nil else { throw problem("Invalid pairing credentials.") }
                 guard store.connect(code) else { throw problem("Could not save pairing: " + store.diagnostic) }
-                store.mode = "USB"
+                store.mode = "Auto"
                 let ack = try AES.GCM.seal(Data("OK".utf8), using: key, authenticating: Data("NPL-pair-ack-v1".utf8))
                 guard let data = ack.combined else { throw problem("Unable to acknowledge pairing.") }
                 try await write(data, c)

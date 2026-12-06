@@ -46,13 +46,17 @@ import CryptoKit
             return try await exchange(plain)
         }
     }
+    private func armTimeout(_ seconds:UInt64){
+        timer?.cancel()
+        timer=Task{[weak self] in
+            try? await Task.sleep(nanoseconds:seconds*1_000_000_000)
+            if !Task.isCancelled {self?.fail("Bluetooth timed out; reconnecting automatically")}
+        }
+    }
     private func performExchange() async throws -> Data {
         return try await withCheckedThrowingContinuation { cont in
             continuation = cont
-            timer = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: 90_000_000_000)
-                if !Task.isCancelled { self?.fail("Bluetooth timed out; check PC Bluetooth status") }
-            }
+            armTimeout(peer?.state == .connected && characteristic != nil ? 90 : 8)
             begin()
         }
     }
@@ -106,6 +110,7 @@ import CryptoKit
         startTransfer(peripheral,c)
     }
     private func startTransfer(_ p:CBPeripheral,_ c:CBCharacteristic) {
+        armTimeout(90)
         bursting = burstEnabled && outgoing.count > 1024 && c.properties.contains(.writeWithoutResponse)
         if bursting {
             burstId=Data(requestNonce.prefix(4))

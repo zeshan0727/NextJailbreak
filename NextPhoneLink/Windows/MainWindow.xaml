@@ -22,7 +22,7 @@
         <UniformGrid Columns="3" Margin="0,9,0,0">
           <Border Background="#F3F6FC" CornerRadius="8" Padding="9,7" Margin="0,0,6,0"><StackPanel><TextBlock Text="USB · PREFERRED" FontSize="10" Foreground="#65728A"/><TextBlock x:Name="UsbSummary" Text="Starting" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
           <Border Background="#F3F6FC" CornerRadius="8" Padding="9,7" Margin="3,0"><StackPanel><TextBlock Text="WI-FI" FontSize="10" Foreground="#65728A"/><TextBlock x:Name="WifiSummary" Text="Off" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel></Border>
-          <Border Background="#F3F6FC" CornerRadius="8" Padding="9,7" Margin="6,0,0,0"><StackPanel><TextBlock Text="BLUETOOTH NOTIFICATIONS" FontSize="10" Foreground="#65728A"/><TextBlock x:Name="NotificationSummary" Text="Not connected" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+          <Border Background="#F3F6FC" CornerRadius="8" Padding="9,7" Margin="6,0,0,0"><StackPanel><TextBlock Text="BLUETOOTH · FALLBACK" FontSize="10" Foreground="#65728A"/><TextBlock x:Name="NotificationSummary" Text="Not connected" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
         </UniformGrid><TextBlock x:Name="LastSync" Text="No sync yet" Foreground="#65728A" FontSize="11" Margin="0,7,0,0"/>
       </StackPanel>
     </Border>

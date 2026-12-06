@@ -263,8 +263,8 @@ struct LinkHome: View {
                     .foregroundStyle(.white.opacity(0.82))
             }.font(.caption.weight(.medium))
             if store.pairing == nil {
-                Button { modal = store.mode == "USB" ? .usbPair : .qr } label: {
-                    Label(store.mode == "USB" ? "Pair via USB" : "Pair Windows PC", systemImage: store.mode == "USB" ? "cable.connector" : "qrcode.viewfinder").frame(maxWidth: .infinity)
+                Button { modal = (store.mode == "USB" || store.mode == "Auto") ? .usbPair : .qr } label: {
+                    Label((store.mode == "USB" || store.mode == "Auto") ? "Pair via USB" : "Pair Windows PC", systemImage: (store.mode == "USB" || store.mode == "Auto") ? "cable.connector" : "qrcode.viewfinder").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).tint(linkBlue)
             }
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
@@ -405,14 +405,14 @@ struct LinkHome: View {
             LinkCard {
                 VStack(alignment: .leading, spacing: 12) {
                     Picker("File connection", selection: $store.mode) {
-                        ForEach(["USB","Wi-Fi","Bluetooth","Auto"], id: \.self) { Text($0).tag($0) }
+                        ForEach(["Auto","USB","Bluetooth","Wi-Fi"], id: \.self) { Text($0 == "Auto" ? "Automatic · USB then Bluetooth" : $0).tag($0) }
                     }.pickerStyle(.menu)
                     Divider()
                     connectionLine("USB", icon: "cable.connector", detail: store.status == "Connected · USB" ? "Connected" : "Data cable", live: store.status == "Connected · USB")
                     Divider()
                     connectionLine("Wi-Fi", icon: "wifi", detail: store.status == "Connected · Wi-Fi" ? "Connected" : "Local network", live: store.status == "Connected · Wi-Fi")
                     Divider()
-                    connectionLine("Bluetooth", icon: "bolt.horizontal.circle", detail: store.status == "Connected · Bluetooth" ? "File link active" : "Notifications", live: store.status == "Connected · Bluetooth")
+                    connectionLine("Bluetooth", icon: "bolt.horizontal.circle", detail: store.status == "Connected · Bluetooth" ? "File link active" : (store.mode == "Auto" ? "Automatic fallback" : "Available"), live: store.status == "Connected · Bluetooth")
                 }
             }
             sectionTitle("SYNC & NOTIFICATIONS")

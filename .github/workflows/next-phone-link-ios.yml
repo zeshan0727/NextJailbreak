@@ -28,8 +28,8 @@ jobs:
         run: bash iOS/build-unsigned.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: NextPhoneLink-iOS-0.7.1
-          path: NextPhoneLink/dist/ios/NextPhoneLink-0.7.1-unsigned.ipa
+          name: NextPhoneLink-iOS-0.7.3
+          path: NextPhoneLink/dist/ios/NextPhoneLink-0.7.3-unsigned.ipa
           if-no-files-found: error
   publish-ios:
     needs: ios
@@ -39,7 +39,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: next-phone-link-ios-0.7.1-publication
+      group: next-phone-link-ios-0.7.3-publication
       cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
@@ -48,17 +48,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: NextPhoneLink-iOS-0.7.1
+          name: NextPhoneLink-iOS-0.7.3
           path: ios
       - name: Publish verified IPA
         shell: bash
         run: |
           set -euo pipefail
-          tag=next-phone-link-ios-v0.7.1
-          ipa=ios/NextPhoneLink-0.7.1-unsigned.ipa
+          tag=next-phone-link-ios-v0.7.3
+          ipa=ios/NextPhoneLink-0.7.3-unsigned.ipa
           unzip -tq "$ipa"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.7.1 (Test)' --notes 'High-quality document scanner: retain VisionKit page images up to 4000 pixels, remove extra JPEG recompression, preserve color and A4 layout. Existing USB pairing, ReplayKit video and iOS 16 deployment target retained. Compatible with Windows 0.7.0. Physical scanner validation pending. TrollStore-compatible unsigned distribution.' --prerelease --latest=false
+            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link iOS 0.7.3 (Test)' --notes 'USB-first automatic connection, Bluetooth fallback, retained pairing and safe request-boundary transport changes. HD scanner retained. iOS background limits apply; hardware verification pending.' --prerelease --latest=false
           fi
           for attempt in 1 2 3; do
             if gh release upload "$tag" "$ipa" --clobber; then

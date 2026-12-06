@@ -22,21 +22,29 @@ public sealed class LinkServer
     private BleLink? ble;
     private UsbLink? usb;
     private readonly string usbPairMarker;
+    private string? pairedUsbId;
+    public string? PairedUsbId=>Volatile.Read(ref pairedUsbId);
+    public void RememberUsbDevice(string id){
+        if(id.Length<20||id.Length>64||!id.All(c=>Uri.IsHexDigit(c)||c=='-'))return;
+        if(string.Equals(PairedUsbId,id,StringComparison.OrdinalIgnoreCase))return;
+        try{File.WriteAllText(usbPairMarker,id);Volatile.Write(ref pairedUsbId,id);}catch(IOException){}catch(UnauthorizedAccessException){}
+    }
     public bool HasPairedUsb=>File.Exists(usbPairMarker);
     public string UsbStatus=>usb?.Status??"USB disabled";
-    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);try{if(!File.Exists(usbPairMarker))File.WriteAllText(usbPairMarker,"Authenticated USB");}catch(IOException){}catch(UnauthorizedAccessException){} });usb.Start();}
+    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);try{if(!File.Exists(usbPairMarker))File.WriteAllText(usbPairMarker,"Authenticated USB");}catch(IOException){}catch(UnauthorizedAccessException){} },RememberUsbDevice);usb.Start();}
     public async Task StopUsb(){if(usb!=null)await usb.Stop();}
     public Task SignalBluetoothChange()=>ble?.SignalChange()??Task.CompletedTask;
     public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";
     public string WiFiStatus {get;private set;} = "Wi-Fi disabled";
     public string Transport {get;private set;} = "Wi-Fi";
-    public async Task StartBluetooth() { ble = new BleLink(store, Files, token, () => { Transport = "Bluetooth"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks); }); await ble.Start(); }
+    public async Task StartBluetooth() { if(ble?.Status.StartsWith("Bluetooth: Started")==true)return;ble?.Stop();ble = new BleLink(store, Files, token, () => { Transport = "Bluetooth"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks); }); await ble.Start(); }
     public DateTime? LastContact { get { long t = Interlocked.Read(ref lastContact); return t == 0 ? null : new DateTime(t, DateTimeKind.Utc); } }
     public string Device { get; }
     internal byte[] MirrorSecret()=>SHA256.HashData(Encoding.UTF8.GetBytes("NPL-MIRROR-1:"+token));
     public LinkServer(string folder, LinkStore store)
     {
         this.store = store; usbPairMarker=Path.Combine(folder,"usb-authenticated"); Files = new FileHub(Path.Combine(folder,"transfers"));
+        try{if(File.Exists(usbPairMarker)){var id=File.ReadAllText(usbPairMarker).Trim();if(id.Length>=20&&id.Length<=64&&id.All(c=>Uri.IsHexDigit(c)||c=='-'))pairedUsbId=id;}}catch(IOException){}catch(UnauthorizedAccessException){}
         token = ReadOrCreate(Path.Combine(folder, "pairing-token"), () => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant());
         Device = ReadOrCreate(Path.Combine(folder, "device-id"), () => Guid.NewGuid().ToString());
         string pfx = Path.Combine(folder, "identity.pfx");

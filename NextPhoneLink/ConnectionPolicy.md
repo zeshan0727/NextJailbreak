@@ -1,0 +1,5 @@
+# Connection policy — 0.7.3
+
+Auto prefers authenticated USB and otherwise uses the existing encrypted BLE file channel. Existing USB mode migrates once to Auto; manual modes remain. Existing pairing token and Keychain credentials are unchanged. USB pairing selects Auto. Windows independently polls Apple USB attachment and records a serial only after successful explicit pairing or authenticated proof. Previously paired cable can show connected with sync paused. Unknown devices are not represented as paired. Wi-Fi remains opt-in.
+
+Each sync cycle pins its transport for consistent chunk sizing. USB return is checked between completed file requests. Ambiguous failures are not replayed immediately over the alternate channel. Existing offset/checksum protocol resumes pending transfers. BLE discovery times out after eight seconds; Windows retries advertising if stopped. iOS can suspend or terminate the app; reopening resumes. First unlock and Apple USB restrictions remain. No new DEB or private wake mechanism. Hardware testing required.

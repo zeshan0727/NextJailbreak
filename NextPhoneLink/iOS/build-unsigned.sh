@@ -10,7 +10,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/Payload"
 cp -R build/Build/Products/Release-iphoneos/NextPhoneLink.app "$stage/Payload/"
-output="$(cd ../dist/ios && pwd)/NextPhoneLink-0.7.1-unsigned.ipa"
+output="$(cd ../dist/ios && pwd)/NextPhoneLink-0.7.3-unsigned.ipa"
 app="$stage/Payload/NextPhoneLink.app"
 extension="$app/PlugIns/NextPhoneBroadcast.appex/NextPhoneBroadcast"
 test -f "$extension"
@@ -23,8 +23,8 @@ with open(sys.argv[2],"rb") as f:
     app=plistlib.load(f)
 assert app["CFBundleIdentifier"]=="uk.zeshanbarvi.nextphonelink",app
 for info in (app,p):
-    assert info["CFBundleShortVersionString"]=="0.7.1",info
-    assert str(info["CFBundleVersion"])=="20",info
+    assert info["CFBundleShortVersionString"]=="0.7.3",info
+    assert str(info["CFBundleVersion"])=="21",info
     assert tuple(map(int,info["MinimumOSVersion"].split("."))) <= (16,0),info
 e=p["NSExtension"]
 assert p["CFBundleIdentifier"]=="uk.zeshanbarvi.nextphonelink.broadcast",p

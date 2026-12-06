@@ -92,26 +92,46 @@ public partial class MainWindow : Window
             ancs.Changed+=()=>Dispatcher.BeginInvoke(new Action(UpdateNotificationViews));
             ancs.Received+=notice=>Dispatcher.BeginInvoke(new Action(()=>ShowPhoneNotice(notice)));
             ready = true; CopyPair.IsEnabled = true; Status.Text = "Ready · waiting for iPhone";
-            timer.Tick += (_, _) => { UpdateStatus(); RefreshFiles(); TryAutoSave(); TryFolderSync(); TryAutoAI(); TryReconnectNotifications(); }; RefreshFiles(); TryAutoSave(); UpdateStatus(); UpdateNotificationViews(); timer.Start(); TryReconnectNotifications();
+            timer.Tick += (_, _) => { ProbeConnections(); UpdateStatus(); RefreshFiles(); TryAutoSave(); TryFolderSync(); TryAutoAI(); TryReconnectNotifications(); }; RefreshFiles(); TryAutoSave(); UpdateStatus(); UpdateNotificationViews(); timer.Start(); ProbeConnections(); TryReconnectNotifications();
         } catch (Exception ex) { Status.Text = "Unable to start"; Footer.Text = ex.Message; }
+    }
+    private string[] attachedUsbIds=Array.Empty<string>();
+    private bool usbProbeRunning,usbProbeAvailable,bleRetryRunning;
+    private DateTime nextUsbProbe=DateTime.MinValue,nextBleRetry=DateTime.MinValue;
+    private async void ProbeConnections(){
+        if(closing||server==null)return;
+        if(!usbProbeRunning&&DateTime.UtcNow>=nextUsbProbe){
+            usbProbeRunning=true;nextUsbProbe=DateTime.UtcNow.AddSeconds(2);
+            try{attachedUsbIds=await UsbLink.AttachedDeviceIds(automationStop.Token);usbProbeAvailable=true;}
+            catch{attachedUsbIds=Array.Empty<string>();usbProbeAvailable=false;}
+            finally{usbProbeRunning=false;if(!closing)UpdateStatus();}
+        }
+        if(!closing&&!bleRetryRunning&&DateTime.UtcNow>=nextBleRetry&&!server.BluetoothStatus.StartsWith("Bluetooth: Started")){
+            bleRetryRunning=true;nextBleRetry=DateTime.UtcNow.AddSeconds(15);
+            try{await server.StartBluetooth();}catch(Exception ex){if(!closing)Footer.Text="Bluetooth: "+ex.Message;}
+            finally{bleRetryRunning=false;}
+        }
     }
     private void UpdateStatus() {
         if (!ready || server == null) return;
         var contact = server.LastContact;
-        Status.Text = contact is null ? (server.HasPairedUsb?"Paired · waiting for iPhone":"Ready · waiting for iPhone") : (DateTime.UtcNow - contact.Value).TotalSeconds < 6 ? "Connected · " + server.Transport : "Paired · sync paused / reconnecting";
-        ConnectionDot.Fill=new System.Windows.Media.SolidColorBrush(Status.Text.StartsWith("Connected")?System.Windows.Media.Color.FromRgb(22,134,90):System.Windows.Media.Color.FromRgb(211,155,64));
+        bool recent=contact.HasValue&&(DateTime.UtcNow-contact.Value).TotalSeconds<12;
+        bool cableKnown=usbProbeAvailable&&server.PairedUsbId is string paired&&attachedUsbIds.Contains(paired,StringComparer.OrdinalIgnoreCase);
+        bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&recent&&server.Transport=="USB"&&(!usbProbeAvailable||cableKnown);
+        bool btLive=recent&&server.Transport=="Bluetooth";
+        bool wifiLive=recent&&server.Transport=="Wi-Fi"&&server.WiFiStatus.StartsWith("Wi-Fi listening");
+        Status.Text=usbLive?"Connected · USB · Live sync":btLive?"Connected · Bluetooth · Live sync":wifiLive?"Connected · Wi-Fi · Live sync":cableKnown?"USB connected · app sync paused":usbProbeAvailable&&attachedUsbIds.Length>0?"USB device attached · waiting for authenticated app":server.HasPairedUsb||contact!=null?"Paired · reconnecting automatically":"Ready · waiting for iPhone";
+        ConnectionDot.Fill=new System.Windows.Media.SolidColorBrush((usbLive||btLive||wifiLive||cableKnown)?System.Windows.Media.Color.FromRgb(22,134,90):System.Windows.Media.Color.FromRgb(211,155,64));
         AutomationStatus.Text=(ai?.Config.AutoReview==true?"Automatic AI review enabled":"Automatic AI review off")+"  ·  "+(string.IsNullOrEmpty(ai?.ApiKey)?"API not configured":"API key saved")+(folderSyncEnabled?"  ·  Live folder sync enabled":"");
         LastSync.Text = contact is null ? "No sync yet" : "Last sync · " + contact.Value.ToLocalTime().ToString("g");
-        bool recent=contact.HasValue&&(DateTime.UtcNow-contact.Value).TotalSeconds<6;
-        bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&recent&&server.Transport=="USB";
-        UsbSummary.Text=usbLive?"Connected":!usbEnabled?"Off":server.UsbStatus.Contains("Service unavailable")?"Driver unavailable":server.HasPairedUsb?"Paired · auto reconnect":"Waiting for iPhone";
+        UsbSummary.Text=!usbEnabled?"Off":usbLive?"Connected · syncing":cableKnown?"Connected · sync paused":usbProbeAvailable&&attachedUsbIds.Length>0?"Attached · verify pairing":!usbProbeAvailable&&server.UsbStatus.Contains("Service unavailable")?"Driver unavailable":server.HasPairedUsb?"Paired · cable not detected":"Waiting for iPhone";
         UsbSummary.ToolTip=server.UsbStatus;
         WifiSummary.Text=server.WiFiStatus.StartsWith("Wi-Fi listening")?(server.Transport=="Wi-Fi"&&recent?"Connected":"Enabled"):"Off";
         WifiSummary.ToolTip=server.WiFiStatus;
-        NotificationSummary.Text=ancs.Connected?"Connected":notificationDevice!=null?"Reconnecting":"Not connected";
-        NotificationSummary.ToolTip=ancs.Status;
-        UsbSummary.Foreground=usbLive?System.Windows.Media.Brushes.SeaGreen:System.Windows.Media.Brushes.DimGray;
-        NotificationSummary.Foreground=ancs.Connected?System.Windows.Media.Brushes.SeaGreen:System.Windows.Media.Brushes.DimGray;
+        NotificationSummary.Text=(btLive?"File sync active":server.BluetoothStatus.StartsWith("Bluetooth: Started")?"File link ready":"File link reconnecting")+(ancs.Connected?" · Alerts on":"");
+        NotificationSummary.ToolTip=server.BluetoothStatus+" · Notifications: "+ancs.Status;
+        UsbSummary.Foreground=(usbLive||cableKnown)?System.Windows.Media.Brushes.SeaGreen:System.Windows.Media.Brushes.DimGray;
+        NotificationSummary.Foreground=(btLive||ancs.Connected)?System.Windows.Media.Brushes.SeaGreen:System.Windows.Media.Brushes.DimGray;
     }
     private void LoadAddresses(){var ips=LinkServer.Addresses();if(selectedAddress==null||!ips.Contains(selectedAddress))selectedAddress=ips.FirstOrDefault();}
     private void RefreshDashboard(object sender,RoutedEventArgs e){UpdateStatus();RefreshFiles();UpdateNotificationViews();TryAutoSave();TryFolderSync();nextNotificationReconnect=DateTime.MinValue;TryReconnectNotifications();Footer.Text="Dashboard refreshed · iPhone sync runs automatically while active.";}
@@ -132,6 +152,7 @@ public partial class MainWindow : Window
             Footer.Text="Open Settings → Pair via USB on the iPhone.";
             await UsbPairing.Pair(ids[0],server.PairingCode(selectedAddress??"127.0.0.1"),code=>
                 MessageBox.Show(this,"Confirm the same code on the unlocked iPhone:\n\n"+code+"\n\nApprove on iPhone, then select Yes here.","Verify USB pairing",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes,automationStop.Token);
+            server.RememberUsbDevice(ids[0]);nextUsbProbe=DateTime.MinValue;ProbeConnections();
             Footer.Text="USB pairing saved on iPhone. No QR needed.";
         }catch(OperationCanceledException){Footer.Text="USB pairing cancelled or expired.";}
         catch(Exception ex){Footer.Text="USB pairing: "+ex.Message;}

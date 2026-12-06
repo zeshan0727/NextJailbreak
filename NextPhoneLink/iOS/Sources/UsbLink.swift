@@ -11,6 +11,7 @@ import CryptoKit
     private var busy=false
     private let maxFrame=3*1024*1024
     private(set) var status="Waiting for USB"
+    var isConnected:Bool {connection != nil}
     init(token:String) {
         let bytes=Array(token.utf8)
         var raw=Data()

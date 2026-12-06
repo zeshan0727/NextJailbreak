@@ -29,7 +29,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private let defaults = UserDefaults.standard
     private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("items.json")
     private var device = ""
-    @Published var mode = "USB" { didSet { defaults.set(mode,forKey:"transport"); if mode != "USB" {usb?.stop();usb=nil}; requestSync() } }
+    @Published var mode = "Auto" { didSet { defaults.set(mode,forKey:"transport"); if mode != "USB" && mode != "Auto" {usb?.stop();usb=nil}; if mode != "Bluetooth" && mode != "Auto" {bluetooth?.stop();bluetooth=nil}; requestSync() } }
     @Published private(set) var diagnostic = ""
     @Published private(set) var fileRows:[TransferRow] = []
     @Published var fileMessage = ""
@@ -55,7 +55,12 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     private var legacyPairingQuery: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account] }
 
     init() {
-        mode = defaults.string(forKey:"transport") ?? "USB"
+        let stored = defaults.string(forKey:"transport") ?? "Auto"
+        if !defaults.bool(forKey:"npl.usbFirstMigration.v1") {
+            mode = stored == "USB" ? "Auto" : stored
+            defaults.set(mode,forKey:"transport")
+            defaults.set(true,forKey:"npl.usbFirstMigration.v1")
+        } else {mode = ["Auto","USB","Bluetooth","Wi-Fi"].contains(stored) ? stored : "Auto"}
         device = defaults.string(forKey: "device") ?? UUID().uuidString.lowercased()
         defaults.set(device, forKey: "device")
         if FileManager.default.fileExists(atPath: file.path) {
@@ -211,17 +216,28 @@ final class PinDelegate: NSObject, URLSessionDelegate {
     }
     private func exchange(_ payload:Data,pairing:Pairing,session:URLSession,run:UUID,preferred:String?=nil) async throws -> (Data,String) {
         guard active,generation==run else{throw CancellationError()}
-        if mode == "USB" || preferred == "USB" {
-            guard mode=="USB" else{throw CancellationError()}
+        // Choose once per cycle. Never replay an ambiguous failed request on another transport.
+        let chosen: String
+        if let preferred {chosen = preferred}
+        else if mode == "Auto" {
+            if usb == nil {usb = UsbLink(token:pairing.token)}
+            if let cable = usb {
+                do {try cable.start()} catch {diagnostic = error.localizedDescription}
+                for _ in 0..<6 {
+                    if cable.isConnected {break}
+                    try await Task.sleep(nanoseconds:100_000_000)
+                    guard active,generation==run,mode=="Auto" else{throw CancellationError()}
+                }
+                chosen = cable.isConnected ? "USB" : "Bluetooth"
+            } else {chosen = "Bluetooth"}
+        } else {chosen = mode}
+        guard (mode=="Auto" ? (chosen=="USB" || chosen=="Bluetooth") : chosen==mode) else{throw CancellationError()}
+        guard active,generation==run else{throw CancellationError()}
+        if chosen=="USB" {
             if usb==nil{usb=UsbLink(token:pairing.token)}
             return (try await usb!.exchange(payload),"USB")
         }
-        if preferred=="Wi-Fi" {return (try await wifiExchange(payload,pairing:pairing,session:session),"Wi-Fi")}
-        if mode == "Wi-Fi" || mode == "Auto" {
-            do { return (try await wifiExchange(payload,pairing:pairing,session:session),"Wi-Fi") }
-            catch { guard mode == "Auto",generation==run else{throw error} }
-        }
-        guard active,generation==run else{throw CancellationError()}
+        if chosen=="Wi-Fi" {return (try await wifiExchange(payload,pairing:pairing,session:session),"Wi-Fi")}
         if bluetooth==nil{bluetooth=BluetoothLink(token:pairing.token,onChange:{[weak self] in self?.bluetoothChanged()})}
         return (try await bluetooth!.exchange(payload),"Bluetooth")
     }
@@ -251,7 +267,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                         if Date() >= nextDeletionCheck {
                             nextDeletionCheck=Date().addingTimeInterval(3)
                             do {
-                                let (bytes,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"deletions")),pairing:pairing,session:session,run:run)
+                                let (bytes,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"deletions")),pairing:pairing,session:session,run:run,preferred:transport)
                                 guard generation==run else{return}
                                 let deletions=try JSONDecoder().decode(FileReply.self,from:bytes)
                                 if deletions.error==nil {
@@ -260,7 +276,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                                         do {
                                             try transfers.applyDeletion(offer)
                                             fileRows=transfers.rows
-                                            let (ack,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"deleteAck",id:offer.id,offer:offer)),pairing:pairing,session:session,run:run)
+                                            let (ack,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"deleteAck",id:offer.id,offer:offer)),pairing:pairing,session:session,run:run,preferred:transport)
                                             guard generation==run else{return}
                                             let result=try JSONDecoder().decode(FileReply.self,from:ack)
                                             if let error=result.error {fileMessage=error}
@@ -271,7 +287,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                         }
                         if Date() >= nextRenameCheck {
                             do {
-                                let (renameData,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"renames",offset:renameOffset)),pairing:pairing,session:session,run:run)
+                                let (renameData,_)=try await exchange(JSONEncoder().encode(FileRequest(op:"renames",offset:renameOffset)),pairing:pairing,session:session,run:run,preferred:transport)
                                 guard generation==run else{return}
                                 let names=try JSONDecoder().decode(FileReply.self,from:renameData)
                                 if names.error==nil {
@@ -284,8 +300,9 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                         let batchStarted=Date()
                         for _ in 0..<12 {
                         guard active,generation==run else{return}
+                        if mode=="Auto" && transport=="Bluetooth" && usb?.isConnected==true {syncAgain=true;break}
                         let request=try transfers.nextRequest(fast:transport != "Bluetooth")
-                        let (reply,_)=try await exchange(JSONEncoder().encode(request),pairing:pairing,session:session,run:run,preferred:transport == "Bluetooth" ? nil : transport)
+                        let (reply,_)=try await exchange(JSONEncoder().encode(request),pairing:pairing,session:session,run:run,preferred:transport)
                         guard generation==run else{return}
                         try transfers.apply(JSONDecoder().decode(FileReply.self,from:reply),to:request)
                         fileRows=transfers.rows
@@ -293,7 +310,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
                         if !transfers.hasPending || Date().timeIntervalSince(batchStarted)>8 {break}
                         }
                         if transfers.hasPending && active {syncAgain=true}
-                    } catch {if generation==run {fileMessage=error.localizedDescription;fileRows=transfers.rows}}
+                    } catch {if generation==run {fileMessage=error.localizedDescription;fileRows=transfers.rows;status="Paired · reconnecting";diagnostic=error.localizedDescription}}
                 }
             } catch {
                 if generation == run { status = "Paired · reconnecting"; diagnostic = error.localizedDescription }
