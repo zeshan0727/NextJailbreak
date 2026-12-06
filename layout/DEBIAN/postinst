@@ -1,0 +1,6 @@
+#!/bin/sh
+# Refresh PreferenceLoader's cached Settings list after upgrade.
+if [ "$1" = configure ]; then
+  killall -TERM Preferences >/dev/null 2>&1 || true
+fi
+exit 0

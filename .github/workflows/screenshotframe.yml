@@ -60,11 +60,28 @@ jobs:
           test -n "$(find "$X" -name ScreenshotFrame.dylib -print -quit)"
           test -n "$(find "$X" -path '*ScreenshotFramePrefs.bundle/Root.plist' -print -quit)"
           test -n "$(find "$X" -path '*PreferenceLoader/Preferences/ScreenshotFrame.plist' -print -quit)"
+          python3 - "$X" <<'PY'
+          import pathlib, plistlib, sys
+          root = pathlib.Path(sys.argv[1])
+          entry = next(root.rglob("PreferenceLoader/Preferences/ScreenshotFrame.plist"))
+          info = next(root.rglob("ScreenshotFramePrefs.bundle/Info.plist"))
+          settings = next(root.rglob("ScreenshotFramePrefs.bundle/Root.plist"))
+          e = plistlib.loads(entry.read_bytes())["entry"]
+          i = plistlib.loads(info.read_bytes())
+          p = plistlib.loads(settings.read_bytes())
+          assert e["isController"] is True and e["bundle"] == "ScreenshotFramePrefs"
+          assert e["detail"] == i["NSPrincipalClass"] == "SFRootController"
+          assert (info.parent / i["CFBundleExecutable"]).is_file()
+          assert {"enabled","screenshots","recordings","outputMode","model","tone","background","shadow"} <= {x.get("key") for x in p["items"]}
+          PY
+          C="$(mktemp -d)"
+          dpkg-deb -e "$D" "$C"
+          test -x "$C/postinst"
           mkdir -p output
-          cp "$D" output/ScreenshotFrame_1.1.0_RootHide.deb
+          cp "$D" output/ScreenshotFrame_1.1.1_RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: ScreenshotFrame-1.1.0-RootHide
+          name: ScreenshotFrame-1.1.1-RootHide
           path: output/*.deb
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

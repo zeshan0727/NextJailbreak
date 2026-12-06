@@ -22,12 +22,38 @@ static UITableView *SFTable(UIView *v){
  UIImageView *icon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"iphone"]];icon.frame=CGRectMake(20,30,48,56);icon.contentMode=UIViewContentModeScaleAspectFit;icon.tintColor=UIColor.whiteColor;[card addSubview:icon];
  UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(82,26,card.bounds.size.width-94,32)];title.autoresizingMask=UIViewAutoresizingFlexibleWidth;title.text=@"ScreenshotFrame";title.font=[UIFont systemFontOfSize:23 weight:UIFontWeightBold];title.adjustsFontSizeToFitWidth=YES;title.textColor=UIColor.whiteColor;[card addSubview:title];
  UILabel *subtitle=[[UILabel alloc] initWithFrame:CGRectMake(83,59,card.bounds.size.width-94,24)];subtitle.autoresizingMask=UIViewAutoresizingFlexibleWidth;subtitle.text=@"Photos & screen recordings";subtitle.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];subtitle.textColor=[UIColor colorWithWhite:1 alpha:.8];[card addSubview:subtitle];
- UILabel *brand=[[UILabel alloc] initWithFrame:CGRectMake(83,85,card.bounds.size.width-94,20)];brand.text=@"NEXT JAILBREAK  •  1.1.0";brand.font=[UIFont systemFontOfSize:10 weight:UIFontWeightSemibold];brand.textColor=[UIColor colorWithWhite:1 alpha:.65];[card addSubview:brand];
+ UILabel *brand=[[UILabel alloc] initWithFrame:CGRectMake(83,85,card.bounds.size.width-94,20)];brand.text=@"NEXT JAILBREAK  •  1.1.1";brand.font=[UIFont systemFontOfSize:10 weight:UIFontWeightSemibold];brand.textColor=[UIColor colorWithWhite:1 alpha:.65];[card addSubview:brand];
  [header addSubview:card];table.tableHeaderView=header;
 }
 
 - (NSArray *)specifiers {
- if(!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Root" target:self];
+ if(!_specifiers){
+   @try { _specifiers=[self loadSpecifiersFromPlistName:@"Root" target:self]; }
+   @catch(NSException *e){ NSLog(@"[ScreenshotFrame] Settings resource error: %@",e.reason); }
+   if(!_specifiers.count){
+     NSMutableArray *fallback=[NSMutableArray array];
+     PSSpecifier *group=[PSSpecifier preferenceSpecifierNamed:@"Next Jailbreak • ScreenshotFrame" target:self set:NULL get:NULL detail:Nil cell:PSGroupCell edit:Nil];
+     [fallback addObject:group];
+     NSArray *switches=@[@[@"Enabled",@"enabled"],@[@"Frame Screenshots",@"screenshots"],@[@"Frame Screen Recordings",@"recordings"],@[@"Soft Shadow",@"shadow"]];
+     for(NSArray *item in switches){
+       PSSpecifier *s=[PSSpecifier preferenceSpecifierNamed:item[0] target:self set:@selector(setPreferenceValue:specifier:) get:@selector(readPreferenceValue:) detail:Nil cell:PSSwitchCell edit:Nil];
+       [s setProperty:item[1] forKey:@"key"];[s setProperty:@YES forKey:@"default"];[fallback addObject:s];
+     }
+     NSArray *choices=@[
+       @[@"Device Frame",@"model",@"14pm",@[@"iPhone 14 Pro Max",@"iPhone 14 Pro",@"iPhone 14",@"iPhone 14 Plus",@"iPhone 13",@"iPhone 13 mini",@"iPhone 13 Pro Max",@"iPhone 12",@"iPhone 12 Pro Max",@"iPhone 15 Pro Max",@"iPhone 15 Pro",@"iPhone 15",@"iPhone 15 Plus",@"iPhone 16 Pro Max",@"iPhone 16 Pro",@"iPhone 16",@"iPhone 16 Plus",@"iPhone SE (3rd generation)"],@[@"14pm",@"14p",@"14",@"14plus",@"13",@"13mini",@"13pm",@"12",@"12pm",@"15pm",@"15p",@"15",@"15plus",@"16pm",@"16p",@"16",@"16plus",@"se"]],
+       @[@"Frame Colour",@"tone",@"purple",@[@"Deep Purple",@"Space Black",@"Silver",@"Gold",@"Blue",@"Natural Metal"],@[@"purple",@"black",@"silver",@"gold",@"blue",@"natural"]],
+       @[@"Background",@"background",@"transparent",@[@"Transparent",@"White",@"Black",@"Dark Gradient"],@[@"transparent",@"white",@"black",@"gradient"]],
+       @[@"Save Mode",@"outputMode",@"both",@[@"Keep Both",@"Framed Only"],@[@"both",@"framedOnly"]]
+     ];
+     Class detail=NSClassFromString(@"PSListItemsController");
+     for(NSArray *item in choices){
+       PSSpecifier *s=[PSSpecifier preferenceSpecifierNamed:item[0] target:self set:@selector(setPreferenceValue:specifier:) get:@selector(readPreferenceValue:) detail:detail cell:PSLinkListCell edit:Nil];
+       [s setProperty:item[1] forKey:@"key"];[s setProperty:item[2] forKey:@"default"];
+       [s setValues:item[4] titles:item[3]];[fallback addObject:s];
+     }
+     _specifiers=[fallback copy];
+   }
+ }
  return _specifiers;
 }
 - (id)readPreferenceValue:(PSSpecifier *)s {
