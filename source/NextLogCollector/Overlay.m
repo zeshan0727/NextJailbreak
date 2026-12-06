@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
+#import <objc/runtime.h>
+#import <QuartzCore/QuartzCore.h>
 #import <dlfcn.h>
 #import <sys/time.h>
 #import <math.h>
@@ -51,6 +53,14 @@ static BOOL NLCLocked(void) {
 @property(nonatomic) NSUInteger context;
 @property(nonatomic) NSUInteger errors;
 @property(nonatomic) NSUInteger markers;
+@property(nonatomic) NSUInteger runtimeSamples;
+@property(nonatomic) NSUInteger runtimeChanges;
+@property(nonatomic) NSUInteger runtimeLimited;
+@property(nonatomic) NSUInteger runtimeNextID;
+@property(nonatomic) NSTimeInterval lastRuntime;
+@property(nonatomic,strong) NSMapTable<UIView *,NSNumber *> *runtimeIDs;
+@property(nonatomic,strong) NSMutableDictionary<NSNumber *,NSString *> *runtimePrevious;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NSNumber *> *runtimeClassMatches;
 @property(nonatomic) NSTimeInterval lastSnapshot;
 @property(nonatomic,copy) NSString *workerStats;
 @property(nonatomic) NSUInteger bytes;
@@ -100,6 +110,8 @@ static BOOL NLCLocked(void) {
     self.started=NSDate.date.timeIntervalSince1970;
     self.session=NSUUID.UUID.UUIDString;
     self.pending=[NSMutableArray array]; [self.tail removeAllObjects];
+    self.runtimeSamples=0;self.runtimeChanges=0;self.runtimeLimited=0;self.runtimeNextID=0;self.lastRuntime=0;
+    self.runtimeIDs=[NSMapTable weakToStrongObjectsMapTable];self.runtimePrevious=[NSMutableDictionary dictionary];self.runtimeClassMatches=[NSMutableDictionary dictionary];
     NSString *name=[[t[@"name"] componentsSeparatedByCharactersInSet:[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"] invertedSet]] componentsJoinedByString:@"_"];
     if(name.length>65) name=[name substringToIndex:65];
     NSDateFormatter *date=[NSDateFormatter new]; date.locale=[NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]; date.dateFormat=@"yyyyMMdd-HHmmss";
@@ -109,7 +121,7 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.7\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.8\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
     [self write:[NSString stringWithFormat:@"Host context: %@; mode: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off",t[@"captureMode"]?:@"direct"]];
     if([t[@"kind"] isEqual:@"tweak"]){
         NSArray *parts=[t[@"components"] isKindOfClass:NSArray.class]?t[@"components"]:@[];
@@ -122,7 +134,11 @@ static BOOL NLCLocked(void) {
     }
     [self write:@"\n"];
     [self showWindow]; [self publish];
-    if([@[@"advanced",@"automatic"] containsObject:t[@"captureMode"]?:@""])[self snapshot:@"Session start"];
+    if([@[@"advanced",@"automatic",@"runtime"] containsObject:t[@"captureMode"]?:@""])[self snapshot:@"Session start"];
+    if([t[@"captureMode"] isEqual:@"runtime"]){
+        [self write:[NSString stringWithFormat:@"[runtime] Read-only SpringBoard UI sampling; scope=%@. No view text, accessibility labels, screenshots, inputs or remote-process memory. Observations are not proof of cause.\n",t[@"runtimeScope"]?:@"owned"]];
+        [self sampleRuntime:@"Session start" force:YES];
+    }
     self.workerReady=NO; self.workerError=nil; self.pipeBuffer=[NSMutableData data];
     int fds[2];
     if(pipe(fds)!=0){[self failWorker:@"Could not create worker pipe"];return;}
@@ -219,18 +235,21 @@ static BOOL NLCLocked(void) {
 }
 - (void)finish:(NSString *)reason {
     if(!self.active)return;
+    if([self.target[@"captureMode"] isEqual:@"runtime"] && !NLCLocked())[self sampleRuntime:@"Session end" force:YES];
     self.active=NO;
     [self pollWorker];
     if(self.worker>0){pid_t p=self.worker; self.worker=0; kill(p,SIGTERM); dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{while(waitpid(p,NULL,0)<0 && errno==EINTR){} });}
     if(self.readFD>=0){close(self.readFD);self.readFD=-1;}
     [self drain];
-    if([@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""])[self snapshot:@"Session end"];
+    if([@[@"advanced",@"automatic",@"runtime"] containsObject:self.target[@"captureMode"]?:@""])[self snapshot:@"Session end"];
     [self write:[NSString stringWithFormat:@"\nUser markers: %lu\nApp extension entries (included in attributed count): %lu\n",(unsigned long)self.markers,(unsigned long)self.extensionEntries]];
+    if([self.target[@"captureMode"] isEqual:@"runtime"])[self write:[NSString stringWithFormat:@"Runtime samples: %lu; change records: %lu; incomplete samples: %lu\n",(unsigned long)self.runtimeSamples,(unsigned long)self.runtimeChanges,(unsigned long)self.runtimeLimited]];
     if(!self.attributed && [self.target[@"kind"] isEqual:@"tweak"])[self write:@"[collector note] No directly attributed emitted logs. The tweak may be silent or messages may lack source metadata. Context alone is not proof of internal behavior; instrument the source for deeper diagnostics.\n"];
     if(self.dropped)[self write:[NSString stringWithFormat:@"[collector note] %lu entries dropped at buffer limit.\n",(unsigned long)self.dropped]];
     [self write:[NSString stringWithFormat:@"\n--- Session summary ---\nAttributed (image/UUID/tag or app): %lu\nPackage references: %lu\nHost context entries: %lu\nError/fault entries: %lu\nBuffer drops: %lu\n%@\nWorker statistics are the latest periodic snapshot; counts above reflect saved entries.\n", (unsigned long)self.attributed,(unsigned long)self.references,(unsigned long)self.context,(unsigned long)self.errors,(unsigned long)self.dropped,self.workerStats?:@"Worker statistics unavailable"]];
     [self write:[NSString stringWithFormat:@"\nStopped: %@\nReason: %@\nCaptured: %lu entries\n",NSDate.date,reason,(unsigned long)self.lines]];
     @try {[self.file synchronizeFile]; [self.file closeFile];} @catch(__unused NSException *e){}
+    self.runtimeIDs=nil;self.runtimePrevious=nil;self.runtimeClassMatches=nil;
     self.file=nil; self.window.hidden=YES; self.window=nil; self.console=nil; self.heading=nil; self.collapse=nil; self.handle=nil;
     self.status=[NSString stringWithFormat:@"%@ • %lu saved",reason,(unsigned long)self.lines]; [self publish];
 }
@@ -241,11 +260,12 @@ static BOOL NLCLocked(void) {
     if(NLCLocked()){[self finish:@"Stopped on device lock"];return;}
     [self pollWorker];
     [self drain];
+    if([self.target[@"captureMode"] isEqual:@"runtime"] && now-self.lastRuntime>=0.75)[self sampleRuntime:@"Periodic" force:NO];
     if(self.workerError){if(now-self.started>900)[self finish:@"Session limit reached"];return;}
     if(!self.workerReady && now-self.started>20){[self failWorker:@"Timed out waiting for log service"];return;}
     self.heading.text=[NSString stringWithFormat:@"● %@ · %lu",self.target[@"name"],(unsigned long)self.lines];
-    if([@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""] && now-self.lastSnapshot>=10)[self snapshot:@"Periodic"];
-    NSUInteger limit=[@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""]?32*1024*1024:10*1024*1024;
+    if([@[@"advanced",@"automatic",@"runtime"] containsObject:self.target[@"captureMode"]?:@""] && now-self.lastSnapshot>=10)[self snapshot:@"Periodic"];
+    NSUInteger limit=[@[@"advanced",@"automatic",@"runtime"] containsObject:self.target[@"captureMode"]?:@""]?32*1024*1024:10*1024*1024;
     if(now-self.started>900 || self.bytes>=limit) [self finish:@"Session limit reached"];
 }
 - (void)snapshot:(NSString *)reason {
@@ -268,14 +288,109 @@ static BOOL NLCLocked(void) {
     NSString *rss=rc==KERN_SUCCESS?[NSString stringWithFormat:@"%.1f MiB",(double)info.resident_size/1048576.0]:@"unavailable";
     [self write:[NSString stringWithFormat:@"[%@] [SNAPSHOT] %@; SpringBoard PID=%d; resident memory=%@; loaded target images=%@; not observed=%@ (may belong to other hosts)\n",NSDate.date,reason,getpid(),rss,[[loaded allObjects] componentsJoinedByString:@", "],[[missing allObjects] componentsJoinedByString:@", "]]];
 }
+- (NSNumber *)runtimeID:(UIView *)view {
+    if(!view)return @0;
+    NSNumber *n=[self.runtimeIDs objectForKey:view];
+    if(!n){n=@(++self.runtimeNextID);[self.runtimeIDs setObject:n forKey:view];}
+    return n;
+}
+- (BOOL)runtimeOwnsClass:(Class)cls images:(NSSet *)images {
+    if(!cls || !images.count)return NO;
+    NSString *key=NSStringFromClass(cls);
+    NSNumber *cached=self.runtimeClassMatches[key];if(cached)return cached.boolValue;
+    BOOL owned=NO;
+    const char *image=class_getImageName(cls);
+    if(image){NSString *leaf=[NSString stringWithUTF8String:image].lastPathComponent;owned=leaf && [images containsObject:leaf];}
+    // Only resolve known UIKit lifecycle selectors, not arbitrary method invocations or hooks.
+    if(!owned)for(NSString *name in @[@"layoutSubviews",@"didMoveToSuperview",@"didMoveToWindow",@"setHidden:",@"setAlpha:",@"setFrame:"]){
+        Method method=class_getInstanceMethod(cls,NSSelectorFromString(name));if(!method)continue;
+        IMP imp=method_getImplementation(method);Dl_info info={0};
+        if(imp && dladdr((const void *)imp,&info) && info.dli_fname){
+            NSString *leaf=[NSString stringWithUTF8String:info.dli_fname].lastPathComponent;
+            if(leaf && [images containsObject:leaf]){owned=YES;break;}
+        }
+    }
+    if(self.runtimeClassMatches.count<2048)self.runtimeClassMatches[key]=@(owned);
+    return owned;
+}
+- (void)sampleRuntime:(NSString *)reason force:(BOOL)force {
+    self.lastRuntime=NSDate.date.timeIntervalSince1970;
+    if(NLCLocked() || !NSThread.isMainThread)return;
+    if(![self.target[@"host"] isEqual:@"SpringBoard"])return;
+    @try {
+        self.runtimeSamples++;
+        BOOL controlCenter=[self.target[@"runtimeScope"] isEqual:@"controlcenter"];
+        NSMutableSet *images=[NSMutableSet set];
+        for(NSDictionary *part in self.target[@"components"])if([part[@"image"] isKindOfClass:NSString.class])[images addObject:part[@"image"]];
+        if([self.target[@"image"] isKindOfClass:NSString.class])[images addObject:self.target[@"image"]];
+        NSMutableOrderedSet<UIWindow *> *windows=[NSMutableOrderedSet orderedSet];
+        for(UIScene *scene in UIApplication.sharedApplication.connectedScenes){
+            if([scene isKindOfClass:UIWindowScene.class] && scene.activationState==UISceneActivationStateForegroundActive)
+                [windows addObjectsFromArray:((UIWindowScene *)scene).windows];
+        }
+        if(!windows.count)[windows addObjectsFromArray:UIApplication.sharedApplication.windows];
+        NSMutableArray *queue=[NSMutableArray array];
+        for(UIWindow *w in windows){if(w==self.window || [w isKindOfClass:NLCWindow.class] || w.hidden || w.alpha<=0.01)continue;[queue addObject:@[w,@NO,@0]];}
+        NSMutableDictionary<NSNumber *,NSString *> *current=[NSMutableDictionary dictionary];
+        NSUInteger visited=0,index=0;
+        CFTimeInterval deadline=CACurrentMediaTime()+0.035;
+        BOOL limited=NO;
+        while(index<queue.count){
+            if(visited>=2200 || current.count>=240 || CACurrentMediaTime()>deadline){limited=YES;break;}
+            NSArray *node=queue[index++]; UIView *v=node[0];BOOL inherited=[node[1] boolValue];NSUInteger depth=[node[2] unsignedIntegerValue];visited++;
+            NSString *cls=NSStringFromClass(object_getClass(v));
+            // Do not inspect keyboard, lock, authentication or secure-input views.
+            NSString *lower=cls.lowercaseString;
+            if([v isKindOfClass:UITextField.class] || [v isKindOfClass:UITextView.class] || [lower containsString:@"keyboard"] || [lower containsString:@"passcode"] || [lower containsString:@"biometric"] || [lower containsString:@"authentication"] || [lower containsString:@"lockscreen"])continue;
+            BOOL owned=[self runtimeOwnsClass:object_getClass(v) images:images];
+            BOOL ccRoot=controlCenter && ([cls hasPrefix:@"CCUI"] || [cls hasPrefix:@"CCUIModule"] || [cls hasPrefix:@"CCS"] || [cls hasPrefix:@"SBControlCenter"]);
+            BOOL relevant=inherited || owned || ccRoot;
+            if(relevant){
+                NSNumber *identity=[self runtimeID:v],*parent=[self runtimeID:v.superview];
+                CGRect f=v.frame,b=v.bounds;
+                CALayer *layer=v.layer;
+                NSString *kind=owned?@"TARGET_CLASS_OR_IMP":@"UI_CONTEXT";
+                // Geometry and scalar rendering properties only. No descriptions or user-visible text.
+                NSString *state=[NSString stringWithFormat:@"%@ %@ parent=%@ frame=(%.1f,%.1f,%.1f,%.1f) bounds=(%.1f,%.1f,%.1f,%.1f) hidden=%d alpha=%.2f layerHidden=%d opacity=%.2f masks=%d corner=%.1f subviews=%lu attached=%d",kind,cls,parent,f.origin.x,f.origin.y,f.size.width,f.size.height,b.origin.x,b.origin.y,b.size.width,b.size.height,v.hidden,v.alpha,layer.hidden,layer.opacity,layer.masksToBounds,layer.cornerRadius,(unsigned long)v.subviews.count,v.window!=nil];
+                current[identity]=state;
+            }
+            if(depth>=35){if(v.subviews.count)limited=YES;continue;}
+            for(UIView *child in v.subviews){if(queue.count>=2200){limited=YES;break;}[queue addObject:@[child,@(relevant),@(depth+1)]];}
+        }
+        if(limited)self.runtimeLimited++;
+        NSMutableString *out=[NSMutableString string];
+        NSUInteger changes=0;
+        for(NSNumber *identity in [[current allKeys] sortedArrayUsingSelector:@selector(compare:)]){
+            NSString *state=current[identity],*previous=self.runtimePrevious[identity];
+            if(force || ![previous isEqual:state]){
+                NSString *type=force?@"STATE":(previous?@"CHANGE":@"OBSERVED");
+                [out appendFormat:@"[%@] [RUNTIME_%@] id=%@ %@\n",NSDate.date,type,identity,state];changes++;
+                if(previous && ![previous isEqual:state])[out appendFormat:@"    previous=%@\n",previous];
+            }
+        }
+        // A bounded/partial traversal cannot prove an object disappeared.
+        if(!limited)for(NSNumber *identity in self.runtimePrevious){
+            if(!current[identity]){[out appendFormat:@"[%@] [RUNTIME_NOT_OBSERVED] id=%@ %@ (may be detached, outside scope, or window closed)\n",NSDate.date,identity,self.runtimePrevious[identity]];changes++;}
+        }
+        if(!limited)self.runtimePrevious=[current mutableCopy];
+        else {for(NSNumber *identity in current)if(self.runtimePrevious.count<480 || self.runtimePrevious[identity])self.runtimePrevious[identity]=current[identity];}
+        self.runtimeChanges+=changes;
+        if(force || changes || limited){
+            [self write:[NSString stringWithFormat:@"[%@] [RUNTIME_SAMPLE] %@; inspected=%lu; relevant=%lu; changes=%lu; complete=%@\n",NSDate.date,reason,(unsigned long)visited,(unsigned long)current.count,(unsigned long)changes,limited?@"NO":@"YES"]];
+            [self write:out];
+        }
+    } @catch(__unused NSException *e){self.runtimeLimited++;[self write:@"[runtime] Snapshot failed; continuing normal log collection.\n"];}
+}
 - (void)markEvent {
     if(!self.active)return;
+    [self pollWorker];[self drain];
     self.markers++;
     NSString *line=[NSString stringWithFormat:@"[%@] [USER_MARKER] Reproduced issue #%lu",NSDate.date,(unsigned long)self.markers];
     [self write:[line stringByAppendingString:@"\n"]];
     [self.tail addObject:line];if(self.tail.count>120)[self.tail removeObjectAtIndex:0];
     if(!self.minimized)self.console.text=[self.tail componentsJoinedByString:@"\n\n"];
-    if([@[@"advanced",@"automatic"] containsObject:self.target[@"captureMode"]?:@""])[self snapshot:@"User marker"];
+    if([@[@"advanced",@"automatic",@"runtime"] containsObject:self.target[@"captureMode"]?:@""])[self snapshot:@"User marker"];
+    if([self.target[@"captureMode"] isEqual:@"runtime"])[self sampleRuntime:@"User marker" force:YES];
 }
 - (UIButton *)button:(NSString *)title action:(SEL)action {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];
