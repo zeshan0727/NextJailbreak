@@ -31,15 +31,18 @@ jobs:
           git -C "$T" submodule update --init --recursive --depth 1
           export THEOS="$T" THEOS_PACKAGE_SCHEME=roothide
           plutil -lint "$P/app/Resources/Info.plist" "$P/app/entitlements.plist" "$P/worker/entitlements.plist"
+          python3 "$P/generate_icon.py" "$P/app/Resources/AppIcon1024.png"
+          sips -z 120 120 "$P/app/Resources/AppIcon1024.png" --out "$P/app/Resources/AppIcon60x60@2x.png"
+          sips -z 180 180 "$P/app/Resources/AppIcon1024.png" --out "$P/app/Resources/AppIcon60x60@3x.png"
           make -C "$P" clean package FINALPACKAGE=1
           mkdir -p "$RUNNER_TEMP/out"
           D="$(find "$P/packages" -name '*.deb' -print -quit)"
           test -n "$D"
-          cp "$D" "$RUNNER_TEMP/out/NextLogCollector_0.1.9_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/out/NextLogCollector_0.2.0_RootHide.deb"
       - name: Validate app and tweak payload
         run: |
           set -euo pipefail
-          D="$RUNNER_TEMP/out/NextLogCollector_0.1.9_RootHide.deb"
+          D="$RUNNER_TEMP/out/NextLogCollector_0.2.0_RootHide.deb"
           test "$(dpkg-deb -f "$D" Package)" = com.nextjailbreak.nextlogcollector
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
           X="$(mktemp -d)"
@@ -47,11 +50,14 @@ jobs:
           A="$(find "$X" -path '*/NextLogCollector.app/NextLogCollector' -print -quit)"
           T="$(find "$X" -name 'NextLogOverlay.dylib' -print -quit)"
           test -f "$A"; test -f "$T"
+          test -f "$(dirname "$A")/AppIcon60x60@2x.png"
+          test -f "$(dirname "$A")/AppIcon60x60@3x.png"
+          test -f "$(dirname "$A")/AppIcon1024.png"
           W="$(find "$X" -name NextLogWorker -type f -print -quit)"
           test -f "$W"
           ldid -e "$W" | grep -q com.apple.private.logging.stream
           ldid -e "$W" | grep -q com.apple.private.logging.diagnostic
-          test "$(dpkg-deb -f "$D" Version)" = 0.1.9
+          test "$(dpkg-deb -f "$D" Version)" = 0.2.0
           find "$X" -name 'NextLogOverlay.plist' | grep -q .
           lipo -archs "$A" | grep -q arm64
           lipo -archs "$T" | grep -q arm64e
@@ -59,7 +65,7 @@ jobs:
           shasum -a 256 "$D" > "$RUNNER_TEMP/out/SHA256SUMS.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: NextLogCollector-0.1.9-RootHide
+          name: NextLogCollector-0.2.0-RootHide
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
       - name: Publish isolated test release
@@ -67,8 +73,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="next-log-collector-0.1.9-test"
+          TAG="next-log-collector-0.2.0-test"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Next Log Collector 0.1.9 — device test" --notes "RootHide test build; install via Sileo and respring. Device compatibility not yet verified."
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Next Log Collector 0.2.0 — device test" --notes "RootHide test build; install via Sileo and respring. Device compatibility not yet verified."
           fi
           gh release upload "$TAG" "$RUNNER_TEMP/out/"* --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish branded package to Sileo repository
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/source/NextLogCollector"
+          D="$RUNNER_TEMP/out/NextLogCollector_0.2.0_RootHide.deb"
+          I="$P/app/Resources/AppIcon1024.png"
+          R="$RUNNER_TEMP/sileo-main"
+          git config user.name "Next Jailbreak Build"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git worktree add --detach "$R" FETCH_HEAD
+            python3 "$P/publish_sileo.py" "$R" "$D" "$I"
+            git -C "$R" add Packages Packages.gz Packages.bz2 Packages.xz Release debfiles/NextLogCollector_0.2.0_RootHide.deb depictions/nextlogcollector.png depictions/nextlogcollector.html
+            if git -C "$R" diff --cached --quiet; then
+              git worktree remove "$R"
+              exit 0
+            fi
+            git -C "$R" commit -m "Publish Next Log Collector 0.2.0 to Sileo"
+            if git -C "$R" push origin HEAD:main; then
+              git worktree remove "$R"
+              exit 0
+            fi
+            git worktree remove --force "$R"
+            sleep 2
+          done
+          echo "Repository publication failed; no force push attempted."
+          exit 1
