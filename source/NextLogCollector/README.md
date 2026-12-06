@@ -1,7 +1,9 @@
-# Next Log Collector 0.1.0 — RootHide test build
+# Next Log Collector 0.1.1 — RootHide test build
 
 One DEB installs a native Apps/Tweaks/Saved application and a SpringBoard overlay. Select only applications and tweaks you are authorized to debug. Capture is opt-in and local. The app discovers app executable paths via LaunchServices and injected dylibs via RootHide directories. The overlay reads unified-log messages matching the selected executable or dylib name and never persists unrelated entries. No private-data decoding, remote service, or global application injection.
 
 Install in Sileo, respring, launch Next Logs, select a target, confirm, then leave the app and reproduce the issue. Drag the panel header; drag the lower-right handle to resize. Stop saves a timestamped log. Open Saved, refresh, tap a file, and use Share. Swipe to delete. Stop from the app is also available. Sessions stop after 15 minutes or 10 MiB. A respring may interrupt a capture; partial logs remain on disk. The private logging SPI and overlay visibility require validation on the target iOS 16.0 RootHide device. A silent target cannot produce diagnostics; tweak logs emitted through a shared framework may not be attributed to its dylib. No stdout/stderr interception or crash-report symbolication in this first build.
 
 Build: RootHide Theos, iOS SDK, make package FINALPACKAGE=1. The isolated branch's Actions workflow produces a test DEB; no live Sileo repository changes.
+
+0.1.1: dedicated signed child process owns the unified-log stream; SpringBoard only hosts the panel and consumes selected-target records. Errors remain visible until Stop. The helper has a parent-lifetime watchdog. The application list excludes known hidden apps and extensions. No private-data unredaction.
