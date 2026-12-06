@@ -117,8 +117,6 @@ static char MGVolumeFillMaskKey;
 static char MGVolumeFillImageKey;
 static char MGConnectivityOriginalBackgroundColorKey;
 static char MGConnectivityOriginalLayerBackgroundColorKey;
-static char MGCompactSizeKey;
-static char MGCompactScreenSizeKey;
 static char MGApplyInProgressKey;
 static char MGLayoutPendingKey;
 static BOOL MGDeferredImageReload = NO;
@@ -351,9 +349,7 @@ static BOOL MGSizeLooksExpanded(CGSize size) {
     return (rw>=sw*0.72 && rh>=sh*0.38) || rw>=sw*0.90 || rh>=sh*0.68;
 }
 
-static BOOL MGIsExpanded(UIView *root) {
-    return !root || MGSizeLooksExpanded(root.bounds.size);
-}
+
 
 static BOOL MGClassNameContains(UIView *view, NSArray<NSString *> *needles) {
     NSString *name = NSStringFromClass(view.class).lowercaseString;
@@ -1423,32 +1419,9 @@ static UIView *MGVisibleRoot(id controller) {
     return root;
 }
 
-static BOOL MGGeometryExpanded(id controller, UIView *root) {
-    if (!root) return NO;
-    if (MGIsExpanded(root)) return YES;
-    NSString *slot=MGSlotForController(controller,NULL);
-    if (![slot isEqualToString:@"volume"] && ![slot isEqualToString:@"brightness"]) return NO;
-    NSValue *baseline=objc_getAssociatedObject(controller,&MGCompactSizeKey);
-    if (!baseline) return NO;
-    NSValue *screenBaseline=objc_getAssociatedObject(controller,&MGCompactScreenSizeKey);
-    if (!screenBaseline || !CGSizeEqualToSize(screenBaseline.CGSizeValue,UIScreen.mainScreen.bounds.size)) return NO;
-    CGSize old=baseline.CGSizeValue, now=root.bounds.size;
-    CGFloat oldLong=MAX(old.width,old.height), newLong=MAX(now.width,now.height);
-    CGFloat oldShort=MIN(old.width,old.height), newShort=MIN(now.width,now.height);
-    return (newLong>oldLong*1.45 && newLong>oldLong+44) ||
-           (newShort>oldShort*1.45 && newShort>oldShort+44);
-}
 
-static BOOL MGNativeExpanded(id controller) {
-    // Optional native state, queried only when it has the expected BOOL ABI.
-    SEL sel=NSSelectorFromString(@"isExpanded");
-    if (![controller respondsToSelector:sel]) return NO;
-    NSMethodSignature *sig=[controller methodSignatureForSelector:sel];
-    if (!sig || sig.numberOfArguments!=2 || sig.methodReturnLength!=sizeof(BOOL)) return NO;
-    const char *t=sig.methodReturnType;
-    if (!t || (t[0]!='B' && t[0]!='c')) return NO;
-    return ((BOOL (*)(id,SEL))[controller methodForSelector:sel])(controller,sel);
-}
+
+
 
 static BOOL MGIsSliderSlot(NSString *slot) {
     return [slot isEqualToString:@"brightness"] || [slot isEqualToString:@"volume"];
@@ -1555,22 +1528,7 @@ static UIView *MGFindActualSlider(UIView *root,NSUInteger depth) {
     return best && (second<0 || bestScore-second>0.10) ? best : nil;
 }
 
-static BOOL MGSharedGeometryValid(UIView *root, UIView *slider, UIView *host, CGRect frame) {
-    if (!MGNativeRectFits(root,slider) || !host.window || host.window!=root.window || MGNativeEffectiveAlpha(host)<0.05) return NO;
-    if (host!=root && ![host isDescendantOfView:root]) return NO;
-    if (!isfinite(frame.origin.x)||!isfinite(frame.origin.y)||!isfinite(frame.size.width)||!isfinite(frame.size.height)||
-        frame.size.width<=1||frame.size.height<=1) return NO;
-    CGRect tile=[root convertRect:root.bounds toView:host];
-    CGRect intersection=CGRectIntersection(tile,frame);
-    if (CGRectIsNull(intersection)||intersection.size.width<frame.size.width*0.90||intersection.size.height<frame.size.height*0.90) return NO;
-    // Reject a compact background host for an expanded slider even when
-    // the outer controller's bounds happen to cover the full screen.
-    CGRect local=CGRectIntersection(host.bounds,frame);
-    if (CGRectIsNull(local)||local.size.width<frame.size.width*0.90||local.size.height<frame.size.height*0.90) return NO;
-    CGRect windowRect=[slider convertRect:slider.bounds toView:root.window];
-    CGRect visible=CGRectIntersection(windowRect,root.window.bounds);
-    return !CGRectIsNull(visible) && visible.size.width>=windowRect.size.width*0.85 && visible.size.height>=windowRect.size.height*0.85;
-}
+
 static void MGSetSharedVisible(MGSharedSliderState *st, BOOL visible, NSString *reason) {
     if (!st.image || st.image.hidden==!visible) return;
     [UIView performWithoutAnimation:^{ st.image.hidden=!visible; }];
@@ -1824,8 +1782,6 @@ static void MGApplyControllerNow(id controller, NSString *source) {
     root=tile;
     if (MGIsSliderSlot(mapped)) { MGRenderSharedSlider(controller,root,mapped,source); return; }
     if ([mapped isEqualToString:@"other"] && MGFindActualSlider(root,0)) return;
-    objc_setAssociatedObject(controller,&MGCompactSizeKey,[NSValue valueWithCGSize:root.bounds.size],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(controller,&MGCompactScreenSizeKey,[NSValue valueWithCGSize:UIScreen.mainScreen.bounds.size],OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     NSArray<NSString *> *candidates = nil;
     NSString *slot = MGSlotForController(controller, &candidates);
