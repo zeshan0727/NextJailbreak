@@ -324,7 +324,7 @@ static NSArray *NLCTweaks(void) {
     else [self updateStatus];
 }
 - (void)chooseRuntimeScope:(NSDictionary *)v {
-    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Runtime UI diagnostics" message:@"Read-only snapshots of SpringBoard views, sampled during this session. Choose a scope. Target-owned classes or implementations can be identified when their image metadata is available; Control Center context includes native views and is not proof of tweak ownership. No text or screenshots are collected." preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Runtime UI diagnostics" message:@"Read-only snapshots of SpringBoard views, sampled during this session. Choose a scope. Target-owned classes or implementations can be identified when their image metadata is available; Control Center scope prioritizes modules, sliders and rendering backgrounds. Native views are context, not proof of tweak ownership. No text or screenshots are collected." preferredStyle:UIAlertControllerStyleAlert];
     for(NSArray *choice in @[@[@"Target-owned views",@"owned"],@[@"Control Center layout",@"controlcenter"]]){
         [a addAction:[UIAlertAction actionWithTitle:choice[0] style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
             NSMutableDictionary *target=[v mutableCopy];target[@"runtimeScope"]=choice[1];
