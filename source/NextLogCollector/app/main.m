@@ -265,24 +265,35 @@ static NSArray *NLCTweaks(void) {
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
     [t deselectRowAtIndexPath:p animated:YES]; NSDictionary *v=self.shown[p.row];
     if(self.mode==2) { NLCDetail *d=[NLCDetail new]; d.file=v[@"path"]; d.title=@"Session log"; [self.navigationController pushViewController:d animated:YES]; return; }
-    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:(self.mode==1?@"This package includes all discovered dylibs. Tweak only matches images, UUIDs and tags. Focused context adds package references and limited UI errors from the chosen host; context is not proof of attribution.":@"Start a diagnostic session? Leave Next Logs and reproduce the issue. Stop saves emitted logs locally.") preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:v[@"name"] message:(self.mode==1?@"Choose the capture mode. Compatibility captures more events from the selected host; Focused limits noise. Host logs may include unrelated activity. Review before sharing.":@"Start a diagnostic session? Leave Next Logs and reproduce the issue. Stop saves emitted logs locally.") preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [a addAction:[UIAlertAction actionWithTitle:(self.mode==1?@"Tweak only":@"Start capture") style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
         if(!NLCCommand(@{@"action":@"start",@"target":v})) [self alert:@"Cannot write the capture request. Check RootHide storage access."];
         else [self updateStatus];
     }]];
     if(self.mode==1){
-        NSArray *hosts=v[@"hosts"];
-        if(!hosts.count)hosts=@[@"SpringBoard",@"Preferences"];
-        for(NSString *host in [hosts subarrayWithRange:NSMakeRange(0,MIN(hosts.count,5))]){
-            [a addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"Focused %@ context",host] style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
-                NSMutableDictionary *target=[v mutableCopy]; target[@"host"]=host;
-                if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot write capture request."];
-                else [self updateStatus];
-            }]];
-        }
+        [a addAction:[UIAlertAction actionWithTitle:@"Compatibility capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+            dispatch_async(dispatch_get_main_queue(),^{[self chooseHost:v mode:@"compatibility"];});
+        }]];
+        [a addAction:[UIAlertAction actionWithTitle:@"Focused capture" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+            dispatch_async(dispatch_get_main_queue(),^{[self chooseHost:v mode:@"focused"];});
+        }]];
     }
     [self presentViewController:a animated:YES completion:nil];
+}
+- (void)chooseHost:(NSDictionary *)v mode:(NSString *)mode {
+    NSMutableOrderedSet *hosts=[NSMutableOrderedSet orderedSetWithArray:@[@"SpringBoard",@"Preferences"]];
+    if([v[@"hosts"] isKindOfClass:NSArray.class])[hosts addObjectsFromArray:v[@"hosts"]];
+    UIAlertController *picker=[UIAlertController alertControllerWithTitle:[mode isEqual:@"compatibility"]?@"Compatibility capture":@"Focused capture" message:@"Choose SpringBoard for Control Center, Home Screen and notifications; choose Preferences for Settings. Detected hosts are also listed." preferredStyle:UIAlertControllerStyleAlert];
+    for(NSString *host in hosts){
+        [picker addAction:[UIAlertAction actionWithTitle:host style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+            NSMutableDictionary *target=[v mutableCopy]; target[@"host"]=host; target[@"captureMode"]=mode;
+            if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot write capture request."];
+            else [self updateStatus];
+        }]];
+    }
+    [picker addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:picker animated:YES completion:nil];
 }
 - (void)stop { if(!NLCCommand(@{@"action":@"stop"})) [self alert:@"Could not send stop request."]; else [self updateStatus]; }
 - (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return self.mode==2; }
