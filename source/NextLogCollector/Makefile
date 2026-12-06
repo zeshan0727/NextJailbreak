@@ -8,5 +8,5 @@ NextLogOverlay_FILES = Overlay.m
 NextLogOverlay_CFLAGS = -fobjc-arc
 NextLogOverlay_FRAMEWORKS = UIKit Foundation
 include $(THEOS_MAKE_PATH)/tweak.mk
-SUBPROJECTS += app
+SUBPROJECTS += app worker
 include $(THEOS_MAKE_PATH)/aggregate.mk
