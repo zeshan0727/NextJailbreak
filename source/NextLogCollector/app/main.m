@@ -147,6 +147,50 @@ static NSArray *NLCTweaks(void) {
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
     v.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:@"Export" style:UIBarButtonItemStylePlain target:self action:@selector(share:)];
+    if([self.file.pathExtension isEqual:@"log"])self.navigationItem.rightBarButtonItems=@[self.navigationItem.rightBarButtonItem,[[UIBarButtonItem alloc]initWithTitle:@"Crashes" style:UIBarButtonItemStylePlain target:self action:@selector(relatedCrashes)]];
+}
+- (void)relatedCrashes {
+    // Read only report metadata for the explicitly selected session target or host.
+    NSFileHandle *h=[NSFileHandle fileHandleForReadingAtPath:self.file];
+    NSData *head=[h readDataOfLength:8192];[h closeFile];
+    NSString *header=[[NSString alloc]initWithData:head encoding:NSUTF8StringEncoding];
+    NSMutableOrderedSet *processes=[NSMutableOrderedSet orderedSet];
+    NSDate *started=nil;
+    NSDateFormatter *fmt=[NSDateFormatter new];fmt.locale=[NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];fmt.dateFormat=@"yyyy-MM-dd HH:mm:ss Z";
+    for(NSString *line in [header componentsSeparatedByString:@"\n"]){
+        if([line hasPrefix:@"Started: "])started=[fmt dateFromString:[line substringFromIndex:9]];
+        if([line hasPrefix:@"Executable: "])[processes addObject:[[line substringFromIndex:12] lastPathComponent]];
+        if([line hasPrefix:@"Host context: "]){
+            NSString *host=[[[line substringFromIndex:14] componentsSeparatedByString:@";"] firstObject];
+            if(host.length && ![host isEqual:@"off"])[processes addObject:host];
+        }
+        if([line hasPrefix:@"Target: "] && [line hasSuffix:@" (app)"])[processes addObject:[[line substringFromIndex:8] stringByReplacingOccurrencesOfString:@" (app)" withString:@""]];
+        if([line hasPrefix:@"[collector"])break;
+    }
+    if(!processes.count || !started){[self notice:@"No report scope" message:@"Use a new 0.1.6 session with an app or selected tweak host."];return;}
+    // Search a small session-time window, using file metadata before opening any report.
+    NSDate *end=[NSDate dateWithTimeInterval:20*60 sinceDate:started];
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSMutableArray *hits=[NSMutableArray array];NSMutableSet *seen=[NSMutableSet set];
+    for(NSString *dir in @[@"/var/mobile/Library/Logs/CrashReporter",@"/var/mobile/Library/Logs/CrashReporter/Retired",jbroot(@"/var/mobile/Library/Logs/CrashReporter"),jbroot(@"/var/mobile/Library/Logs/CrashReporter/Retired")]){
+        for(NSString *leaf in [fm contentsOfDirectoryAtPath:dir error:nil]){
+            if(![@[@"ips",@"crash"] containsObject:leaf.pathExtension.lowercaseString]||[seen containsObject:leaf])continue;
+            BOOL match=NO;for(NSString *p in processes)if([leaf hasPrefix:[p stringByAppendingString:@"-"]]){match=YES;break;}
+            if(!match)continue;
+            NSString *path=[dir stringByAppendingPathComponent:leaf];NSDictionary *attrs=[fm attributesOfItemAtPath:path error:nil];
+            NSDate *date=attrs[NSFileModificationDate];if(!date || [date timeIntervalSinceDate:started]<-60 || [date compare:end]==NSOrderedDescending || ![attrs[NSFileType] isEqual:NSFileTypeRegular])continue;
+            if([attrs[NSFileSize] unsignedLongLongValue]>12*1024*1024)continue;
+            [hits addObject:@{@"path":path,@"date":date}];[seen addObject:leaf];
+        }
+    }
+    [hits sortUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"date" ascending:NO]]];
+    if(!hits.count){[self notice:@"No matching reports" message:@"No accessible crash report for this target and session window. A crash may not generate a report immediately."];return;}
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Related crash reports" message:@"Matched by process filename and session time, not confirmed cause. Review before export." preferredStyle:UIAlertControllerStyleAlert];
+    for(NSDictionary *hit in [hits subarrayWithRange:NSMakeRange(0,MIN(hits.count,10))]){
+        NSString *path=hit[@"path"];
+        [a addAction:[UIAlertAction actionWithTitle:path.lastPathComponent style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *act){NLCDetail *detail=[NLCDetail new];detail.file=path;detail.title=@"Crash report";[self.navigationController pushViewController:detail animated:YES];}]];
+    }
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];
 }
 - (void)notice:(NSString *)title message:(NSString *)message {
     UIAlertController *a=[UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
@@ -156,7 +200,7 @@ static NSArray *NLCTweaks(void) {
 - (void)share:(id)sender {
     // Avoid UIActivityViewController entirely: iOS 16 ShareSheet icon rendering
     // crashed in CoreImage via UIAirDropActivity/SnowBoardBase on the test device.
-    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Export log" message:@"Save the original .log to Files or copy its complete text." preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Export log" message:@"Save the original diagnostic file to Files or copy its text. Review for sensitive information before sharing." preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"Save to Files" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self exportFile];}]];
     [a addAction:[UIAlertAction actionWithTitle:@"Copy full log" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){[self copyLog];}]];
     [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
@@ -279,12 +323,16 @@ static NSArray *NLCTweaks(void) {
             dispatch_async(dispatch_get_main_queue(),^{[self chooseHost:v mode:@"focused"];});
         }]];
     }
+    [a addAction:[UIAlertAction actionWithTitle:@"Advanced diagnostics" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
+        if(self.mode==1){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{[self chooseHost:v mode:@"advanced"];});}
+        else {NSMutableDictionary *target=[v mutableCopy];target[@"captureMode"]=@"advanced";if(!NLCCommand(@{@"action":@"start",@"target":target}))[self alert:@"Cannot start advanced capture."];else [self updateStatus];}
+    }]];
     [self presentViewController:a animated:YES completion:nil];
 }
 - (void)chooseHost:(NSDictionary *)v mode:(NSString *)mode {
     NSMutableOrderedSet *hosts=[NSMutableOrderedSet orderedSetWithArray:@[@"SpringBoard",@"Preferences"]];
     if([v[@"hosts"] isKindOfClass:NSArray.class])[hosts addObjectsFromArray:v[@"hosts"]];
-    UIAlertController *picker=[UIAlertController alertControllerWithTitle:[mode isEqual:@"compatibility"]?@"Compatibility capture":@"Focused capture" message:@"Choose SpringBoard for Control Center, Home Screen and notifications; choose Preferences for Settings. Detected hosts are also listed." preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *picker=[UIAlertController alertControllerWithTitle:([mode isEqual:@"advanced"]?@"Advanced diagnostics":([mode isEqual:@"compatibility"]?@"Compatibility capture":@"Focused capture")) message:@"Choose SpringBoard for Control Center, Home Screen and notifications; choose Preferences for Settings. Detected hosts are also listed." preferredStyle:UIAlertControllerStyleAlert];
     for(NSString *host in hosts){
         [picker addAction:[UIAlertAction actionWithTitle:host style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action){
             NSMutableDictionary *target=[v mutableCopy]; target[@"host"]=host; target[@"captureMode"]=mode;
