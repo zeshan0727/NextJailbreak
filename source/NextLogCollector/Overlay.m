@@ -98,7 +98,8 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.1\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.3\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Host context: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off"]];
     [self showWindow]; [self publish];
     self.workerReady=NO; self.workerError=nil; self.pipeBuffer=[NSMutableData data];
     int fds[2];
@@ -111,7 +112,8 @@ static BOOL NLCLocked(void) {
     posix_spawn_file_actions_addclose(&actions,fds[0]);
     posix_spawn_file_actions_addclose(&actions,fds[1]);
     NSString *exe=jbroot(@"/usr/bin/NextLogWorker");
-    char *args[]={(char *)exe.fileSystemRepresentation,(char *)[t[@"kind"] UTF8String],(char *)[t[@"path"] UTF8String],(char *)[t[@"image"] UTF8String],NULL};
+    NSString *host=[t[@"host"] isKindOfClass:NSString.class]?t[@"host"]:@"";
+    char *args[]={(char *)exe.fileSystemRepresentation,(char *)[t[@"kind"] UTF8String],(char *)[t[@"path"] UTF8String],(char *)[t[@"image"] UTF8String],(char *)host.UTF8String,NULL};
     pid_t child=0;
     int rc=posix_spawn(&child,exe.fileSystemRepresentation,&actions,NULL,args,environ);
     posix_spawn_file_actions_destroy(&actions);
@@ -140,9 +142,9 @@ static BOOL NLCLocked(void) {
         id obj=[NSJSONSerialization JSONObjectWithData:line options:0 error:nil];
         if(![obj isKindOfClass:NSDictionary.class] || ![obj[@"message"] isKindOfClass:NSString.class])continue;
         NSString *kind=obj[@"kind"],*msg=obj[@"message"];
-        if([kind isEqual:@"log"] && self.pending.count<400)[self.pending addObject:msg];
+        if([kind isEqual:@"log"]){if(self.pending.count<400)[self.pending addObject:msg];else self.dropped++;}
         else if([kind isEqual:@"ready"]){self.workerReady=YES; self.status=msg; self.console.text=msg; [self publish];}
-        else if([kind isEqual:@"status"]){self.status=msg; self.console.text=msg;}
+        else if([kind isEqual:@"status"]){self.status=msg; self.console.text=msg; [self write:[NSString stringWithFormat:@"[collector status] %@\n",msg]];}
         else if([kind isEqual:@"error"]){[self failWorker:msg];}
     }
     if(start)[self.pipeBuffer replaceBytesInRange:NSMakeRange(0,start) withBytes:NULL length:0];
@@ -177,6 +179,8 @@ static BOOL NLCLocked(void) {
     if(self.worker>0){pid_t p=self.worker; self.worker=0; kill(p,SIGTERM); dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{while(waitpid(p,NULL,0)<0 && errno==EINTR){} });}
     if(self.readFD>=0){close(self.readFD);self.readFD=-1;}
     [self drain];
+    if(!self.lines && [self.target[@"kind"] isEqual:@"tweak"])[self write:@"[collector note] No matching emitted logs. This tweak may be silent or its messages may be attributed to its host. Try the explicit host-context mode.\n"];
+    if(self.dropped)[self write:[NSString stringWithFormat:@"[collector note] %lu entries dropped at buffer limit.\n",(unsigned long)self.dropped]];
     [self write:[NSString stringWithFormat:@"\nStopped: %@\nReason: %@\nCaptured: %lu entries\n",NSDate.date,reason,(unsigned long)self.lines]];
     @try {[self.file synchronizeFile]; [self.file closeFile];} @catch(__unused NSException *e){}
     self.file=nil; self.window.hidden=YES; self.window=nil; self.console=nil; self.heading=nil; self.collapse=nil; self.handle=nil;
