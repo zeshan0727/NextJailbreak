@@ -57,6 +57,9 @@ jobs:
     needs: windows
     if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    concurrency:
+      group: next-phone-link-windows-0.7.5-publication
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
@@ -74,10 +77,25 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.4.zip .)
-          if ! gh release view next-phone-link-windows-v0.7.4 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.7.4 NextPhoneLink-Windows-0.7.4.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.4 (One-click USB mirror)' --notes 'One-click trusted USB screen preview with automatic capture selection and same-device reconnection. Existing iOS 0.7.3 and explicit notification and touch permissions retained. Hardware validation pending.' --prerelease --latest=false
-          else
-            gh release upload next-phone-link-windows-v0.7.4 NextPhoneLink-Windows-0.7.4.zip --clobber
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.5.zip .)
+          tag=next-phone-link-windows-v0.7.5
+          asset=NextPhoneLink-Windows-0.7.5.zip
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.5 (Automatic live upgrade)' --notes 'Live-first authenticated USB mirror, periodic live-stream detection during screenshot fallback, automatic switch without reopening, and visible fallback status. iOS 0.7.3 retained; new ReplayKit sessions still require owner authorization on iPhone. Hardware testing pending.' --prerelease --latest=false
           fi
-          gh release view next-phone-link-windows-v0.7.4 --json url,assets
+          target=$(gh release view "$tag" --json targetCommitish --jq '.targetCommitish')
+          test "$target" = "$RELEASE_TARGET"
+          for attempt in 1 2 3; do
+            expected=$(stat -c %s "$asset")
+            actual=$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"$asset\" and .state == \"uploaded\") | .size" 2>/dev/null || true)
+            if [ "$actual" = "$expected" ]; then
+              gh release view "$tag" --json url,assets
+              exit 0
+            fi
+            if gh release upload "$tag" "$asset" --clobber; then
+              gh release view "$tag" --json url,assets
+              exit 0
+            fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1

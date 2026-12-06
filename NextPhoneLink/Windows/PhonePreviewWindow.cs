@@ -41,7 +41,7 @@ internal sealed class PhonePreviewWindow : Window
     private long touchBegan,frameAt;
     private bool TouchReady=>control?.Paired==true&&!stopping&&image.ImageSource is BitmapSource b&&b.PixelHeight>b.PixelWidth&&Math.Abs((double)b.PixelWidth/b.PixelHeight-control.Width/control.Height)<0.06&&Stopwatch.GetElapsedTime(frameAt).TotalSeconds<2;
 
-    public PhonePreviewWindow(Action copy)
+    public PhonePreviewWindow(Action copy,Action? retryLive=null)
     {
         this.copy=copy;
         Title="Next Phone Link · iPhone";
@@ -74,6 +74,7 @@ internal sealed class PhonePreviewWindow : Window
         statusItem=new MenuItem{Header=status,IsEnabled=false};menu.Items.Add(statusItem);menu.Items.Add(new Separator());
         copyItem=new MenuItem{Header="Copy screenshot    Ctrl+C",IsEnabled=false};copyItem.Click+=(_,_)=>copy();menu.Items.Add(copyItem);
         MenuItem Add(string label,Action action){var item=new MenuItem{Header=label};item.Click+=(_,_)=>action();menu.Items.Add(item);return item;}
+        if(retryLive!=null)Add("Check for live USB broadcast now",retryLive);
         Add("Native Bluetooth mouse / keyboard",()=>_ = OpenNative());
         controlItem=Add("Enable legacy touch control",()=>_ = ToggleControl());
         controlStatus=new MenuItem{Header="Touch off",IsEnabled=false};menu.Items.Add(controlStatus);

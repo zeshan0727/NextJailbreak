@@ -40,7 +40,9 @@ public partial class MainWindow : Window
     private CancellationTokenSource? mirrorCancel;
     private Task? mirrorTask;
     private PhonePreviewWindow? phonePreview;
-    private bool liveMirror;
+    private volatile bool liveMirror;
+    private volatile bool waitingForLive;
+    private int mirrorProbeRequested;
     private bool mirrorRendering;
     private long presentedSince;
     private int presentedFrames;
@@ -568,7 +570,8 @@ public partial class MainWindow : Window
         if(shownFrame!=null&&System.Diagnostics.Stopwatch.GetElapsedTime(lastMirrorStatus,now).TotalMilliseconds>=500){
             lastMirrorStatus=now;var f=shownFrame;
             var age=System.Diagnostics.Stopwatch.GetElapsedTime(f.Timestamp,now).TotalSeconds;
-            string status=age>2?$"Waiting for new frame · {age:0.0}s ago":$"{(liveMirror?"Live USB":"Screenshot USB")} · {presentedFps:0.0} display fps · {f.Fps:0.0} decoded fps · {f.Bitmap.PixelWidth} × {f.Bitmap.PixelHeight} · capture {f.CaptureMs:0} ms · decode {f.DecodeMs:0} ms";
+            string status=age>2?$"Waiting for new frame · {age:0.0}s ago":$"{(liveMirror?"Live USB":"Screenshot USB · slow fallback")} · {presentedFps:0.0} display fps · {f.Fps:0.0} decoded fps · {f.Bitmap.PixelWidth} × {f.Bitmap.PixelHeight} · capture {f.CaptureMs:0} ms · decode {f.DecodeMs:0} ms";
+            if(!liveMirror&&waitingForLive)status+=" · Start Next Phone Link USB broadcast on iPhone; live detection automatic";
             if(DateTime.UtcNow<clipboardNoticeUntil&&clipboardNotice!=null)status=clipboardNotice+" · "+status;
             SetMirrorStatus(status);
         }
@@ -579,15 +582,15 @@ public partial class MainWindow : Window
         if(phonePreview!=null){if(phonePreview.WindowState==WindowState.Minimized)phonePreview.WindowState=WindowState.Normal;phonePreview.Activate();return;}
         if(mirrorTask!=null&&!mirrorTask.IsCompleted){Footer.Text="Previous preview is stopping.";return;}
         // One click: use an already authorized live stream, or the trusted USB screenshot service.
-        liveMirror=false;
-        var preview=new PhonePreviewWindow(CopyMirror);
+        liveMirror=false;waitingForLive=true;Interlocked.Exchange(ref mirrorProbeRequested,0);
+        var preview=new PhonePreviewWindow(CopyMirror,()=>{Interlocked.Exchange(ref mirrorProbeRequested,1);SetMirrorStatus("Checking for authorized live broadcast…");});
         preview.Closed+=(_,_)=>{
             if(ReferenceEquals(phonePreview,preview)){phonePreview=null;mirrorCancel?.Cancel();shownFrame=null;Interlocked.Exchange(ref pendingFrame,null);}
         };
         phonePreview=preview;
         shownFrame=null;Interlocked.Exchange(ref pendingFrame,null);
         mirrorCancel=new CancellationTokenSource();var ct=mirrorCancel.Token;
-        preview.SetStatus("Connecting to your trusted USB iPhone…");
+        preview.SetStatus("Checking for live USB broadcast on your paired iPhone…");
         preview.Show();
         StartMirrorRendering();mirrorTask=Task.Run(()=>RunMirror(ct),ct);
         try{await mirrorTask;}
@@ -598,6 +601,18 @@ public partial class MainWindow : Window
             mirrorCancel.Dispose();mirrorCancel=null;
             if(ReferenceEquals(phonePreview,preview))preview.SetStopped();
         }
+    }
+    private async Task<LiveUsbCapture?> ProbeLiveMirror(string selectedId,CancellationToken ct)
+    {
+        if(server==null||!string.Equals(server.PairedUsbId,selectedId,StringComparison.OrdinalIgnoreCase))return null;
+        var secret=server.MirrorSecret();
+        try{
+            using var probe=CancellationTokenSource.CreateLinkedTokenSource(ct);
+            probe.CancelAfter(TimeSpan.FromSeconds(5));
+            try{return await LiveUsbCapture.Connect(selectedId,secret,probe.Token).ConfigureAwait(false);}
+            catch(System.Security.Cryptography.CryptographicException){throw;}
+            catch(Exception)when(!ct.IsCancellationRequested){return null;}
+        }finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);}
     }
     private async Task RunMirror(CancellationToken ct)
     {
@@ -622,41 +637,49 @@ public partial class MainWindow : Window
                         await Task.Delay(2000,ct).ConfigureAwait(false);
                         continue;
                     }
-                    LiveUsbCapture? liveCapture=null;
-                    // ReplayKit must already have been explicitly started on the phone.
-                    // Probe only the saved authenticated device; do not initiate a hidden broadcast.
-                    if(server!=null&&string.Equals(server.PairedUsbId,selectedId,StringComparison.OrdinalIgnoreCase)){
-                        var secret=server.MirrorSecret();
-                        try{
-                            using var probe=CancellationTokenSource.CreateLinkedTokenSource(ct);
-                            probe.CancelAfter(TimeSpan.FromMilliseconds(1400));
-                            try{liveCapture=await LiveUsbCapture.Connect(selectedId,secret,probe.Token).ConfigureAwait(false);}
-                            catch(System.Security.Cryptography.CryptographicException){throw;}
-                            catch(Exception) when(!ct.IsCancellationRequested){/* No running broadcast: use trusted screenshot service. */}
-                        }finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);}
+                    // First prefer an existing owner-authorized broadcast. If unavailable,
+                    // use the trusted USB screenshot fallback and periodically retry live.
+                    LiveUsbCapture? liveCapture=await ProbeLiveMirror(selectedId,ct).ConfigureAwait(false);
+                    if(liveCapture==null){
+                        liveMirror=false;waitingForLive=true;
+                        await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Waiting for live broadcast · screenshot fallback. Start Next Phone Link USB on iPhone; no need to reopen this window."));
+                        using var capture=new GoIosCapture(selectedId);
+                        await capture.Prepare(ct).ConfigureAwait(false);
+                        double fps=0;
+                        long last=System.Diagnostics.Stopwatch.GetTimestamp();
+                        var nextProbe=DateTime.UtcNow; // also check immediately after preparing fallback
+                        while(!ct.IsCancellationRequested){
+                            if(DateTime.UtcNow>=nextProbe||Interlocked.Exchange(ref mirrorProbeRequested,0)==1){
+                                nextProbe=DateTime.UtcNow.AddSeconds(3);
+                                liveCapture=await ProbeLiveMirror(selectedId,ct).ConfigureAwait(false);
+                                if(liveCapture!=null)break;
+                                // Delay is measured after an unsuccessful probe so slow hardware cannot starve screenshots.
+                                nextProbe=DateTime.UtcNow.AddSeconds(3);
+                            }
+                            long started=System.Diagnostics.Stopwatch.GetTimestamp();
+                            var bytes=await capture.Capture(ct).ConfigureAwait(false);
+                            ct.ThrowIfCancellationRequested();
+                            long captured=System.Diagnostics.Stopwatch.GetTimestamp();
+                            PublishDecoded(bytes,started,captured,ref last,ref fps,ct);
+                            failures=0;
+                            int remaining=40-(int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                            if(remaining>0)await Task.Delay(remaining,ct).ConfigureAwait(false);
+                        }
                     }
                     using var liveSession=liveCapture;
-                    liveMirror=liveSession!=null;
+                    ct.ThrowIfCancellationRequested();
                     if(liveSession!=null){
-                        await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Authenticated live USB · waiting for video…"));
+                        // Discard the old screenshot and reset counters before the first live frame.
+                        Interlocked.Exchange(ref pendingFrame,null);
+                        await Dispatcher.InvokeAsync(()=>{
+                            shownFrame=null;phonePreview?.ShowFrame(null);presentedFrames=0;presentedFps=0;
+                            presentedSince=System.Diagnostics.Stopwatch.GetTimestamp();lastMirrorStatus=0;
+                            liveMirror=true;waitingForLive=false;
+                            SetMirrorStatus("Live USB authenticated · switching to video stream…");
+                        });
                         await RunLiveFrames(liveSession,ct).ConfigureAwait(false);
                         ct.ThrowIfCancellationRequested();
-                        throw new IOException("Live stream ended.");
-                    }
-                    using var capture=new GoIosCapture(selectedId);
-                    await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Preparing trusted USB screen capture…"));
-                    await capture.Prepare(ct).ConfigureAwait(false);
-                    double fps=0;
-                    long last=System.Diagnostics.Stopwatch.GetTimestamp();
-                    while(!ct.IsCancellationRequested){
-                        long started=System.Diagnostics.Stopwatch.GetTimestamp();
-                        var bytes=await capture.Capture(ct).ConfigureAwait(false);
-                        ct.ThrowIfCancellationRequested();
-                        long captured=System.Diagnostics.Stopwatch.GetTimestamp();
-                        PublishDecoded(bytes,started,captured,ref last,ref fps,ct);
-                        failures=0;
-                        int remaining=40-(int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-                        if(remaining>0)await Task.Delay(remaining,ct).ConfigureAwait(false);
+                        throw new IOException("Live stream ended; waiting for a new authorized broadcast.");
                     }
                 }catch(OperationCanceledException)when(ct.IsCancellationRequested){break;}
                 catch(System.Security.Cryptography.CryptographicException ex){
@@ -665,6 +688,7 @@ public partial class MainWindow : Window
                     break;
                 }
                 catch(Exception ex)when(!ct.IsCancellationRequested){
+                    liveMirror=false;waitingForLive=true;
                     Interlocked.Exchange(ref pendingFrame,null);
                     await Dispatcher.InvokeAsync(()=>{
                         shownFrame=null;
