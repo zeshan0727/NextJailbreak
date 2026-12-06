@@ -47,6 +47,9 @@ jobs:
           git -C "$RUNNER_TEMP/theos-roothide" submodule update --init --recursive --depth 1
           test -f "$RUNNER_TEMP/theos-roothide/makefiles/common.mk"
 
+      - name: Verify shared lifecycle source invariants
+        run: python3 source/ModuleGlass118/validate_lifecycle.py
+
       - name: Verify preserved runtime inputs
         shell: bash
         run: |
