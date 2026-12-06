@@ -180,6 +180,12 @@ public partial class MainWindow : Window
         if(notificationConnecting||closing)return;
         notificationConnecting=true;
         try{
+            // An already authorized ANCS device is reused without showing a second pairing dialog.
+            if(notificationDevice!=null){
+                nextNotificationReconnect=DateTime.UtcNow.AddSeconds(30);
+                await ancs.Connect(notificationDevice);
+                if(ancs.Connected)return;
+            }
             var devices=await AncsLink.PairedDevices();
             var dialog=new Window{Title="Select your paired iPhone",Owner=this,Width=500,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
             var panel=new StackPanel{Margin=new Thickness(20)};
@@ -572,16 +578,8 @@ public partial class MainWindow : Window
         if(closing)return;
         if(phonePreview!=null){if(phonePreview.WindowState==WindowState.Minimized)phonePreview.WindowState=WindowState.Normal;phonePreview.Activate();return;}
         if(mirrorTask!=null&&!mirrorTask.IsCompleted){Footer.Text="Previous preview is stopping.";return;}
-        var selection=new Window{Title="iPhone mirror",Owner=this,Width=420,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-        var choices=new StackPanel{Margin=new Thickness(18)};
-        choices.Children.Add(new TextBlock{Text="Choose screen capture method",FontSize=19,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,10)});
-        choices.Children.Add(new TextBlock{Text="Live USB uses the new iOS broadcast extension. Start it manually on the iPhone. Screenshot mode works with the existing developer image.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)});
-        var live=new Button{Content="Live USB · experimental",Margin=new Thickness(0,0,0,8),Padding=new Thickness(8)};
-        var legacy=new Button{Content="Screenshot mode · native resolution",Padding=new Thickness(8)};
-        live.Click+=(_,_)=>{liveMirror=true;selection.DialogResult=true;};
-        legacy.Click+=(_,_)=>{liveMirror=false;selection.DialogResult=true;};
-        choices.Children.Add(live);choices.Children.Add(legacy);selection.Content=choices;
-        if(selection.ShowDialog()!=true)return;
+        // One click: use an already authorized live stream, or the trusted USB screenshot service.
+        liveMirror=false;
         var preview=new PhonePreviewWindow(CopyMirror);
         preview.Closed+=(_,_)=>{
             if(ReferenceEquals(phonePreview,preview)){phonePreview=null;mirrorCancel?.Cancel();shownFrame=null;Interlocked.Exchange(ref pendingFrame,null);}
@@ -601,51 +599,84 @@ public partial class MainWindow : Window
             if(ReferenceEquals(phonePreview,preview))preview.SetStopped();
         }
     }
-    private async Task RunMirror(CancellationToken ct){
+    private async Task RunMirror(CancellationToken ct)
+    {
+        string? selectedId=server?.PairedUsbId;
         string result="Preview stopped.";
+        int failures=0;
         try{
-            var ids=await UsbLink.AttachedDeviceIds(ct).ConfigureAwait(false);
-            if(ids.Length!=1)throw new IOException(ids.Length==0?"Connect and trust an iPhone first.":"Connect only the iPhone you want to view.");
-            using var legacyCapture=liveMirror?null:new GoIosCapture(ids[0]);
-            LiveUsbCapture? liveCapture=null;
-            if(liveMirror){
-                if(server==null)throw new IOException("Pair your iPhone first.");
-                await Dispatcher.InvokeAsync(()=>SetMirrorStatus("On iPhone: Settings → Live USB mirror → Prepare broadcast → Start Broadcast."));
-                var secret=server.MirrorSecret();
+            while(!ct.IsCancellationRequested){
                 try{
-                    var until=DateTime.UtcNow.AddSeconds(120);
-                    while(liveCapture==null){
-                        ct.ThrowIfCancellationRequested();
-                        try{liveCapture=await LiveUsbCapture.Connect(ids[0],secret,ct).ConfigureAwait(false);}
-                        catch(Exception ex) when(!ct.IsCancellationRequested&&DateTime.UtcNow<until){
-                            string detail=ex is OperationCanceledException?"USB handshake timed out":ex.Message;
-                            await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Waiting for iPhone broadcast ("+Math.Max(0,(int)(until-DateTime.UtcNow).TotalSeconds)+"s remaining)\n"+detail+"\nPrepare and start broadcast on iPhone."));
-                            await Task.Delay(1000,ct).ConfigureAwait(false);
+                    var ids=await UsbLink.AttachedDeviceIds(ct).ConfigureAwait(false);
+                    if(string.IsNullOrWhiteSpace(selectedId)){
+                        if(ids.Length!=1){
+                            await Dispatcher.InvokeAsync(()=>SetMirrorStatus(ids.Length==0?"Connect and trust your iPhone by USB…":"Connect only the iPhone you want to view."));
+                            await Task.Delay(2000,ct).ConfigureAwait(false);
+                            continue;
                         }
+                        selectedId=ids[0];
                     }
-                }finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);}
-            }else{
-                await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Checking developer image…"));
-                await legacyCapture!.Prepare(ct).ConfigureAwait(false);
-            }
-            using var liveSession=liveCapture;
-            if(liveSession!=null)await Dispatcher.InvokeAsync(()=>SetMirrorStatus("USB authenticated · waiting for first video frame…"));
-            if(liveSession!=null){
-                await RunLiveFrames(liveSession,ct).ConfigureAwait(false);
-            }else{
-                double fps=0;
-                long last=System.Diagnostics.Stopwatch.GetTimestamp();
-                while(!ct.IsCancellationRequested){
-                    var started=System.Diagnostics.Stopwatch.GetTimestamp();
-                    var bytes=await legacyCapture!.Capture(ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();
-                    var captured=System.Diagnostics.Stopwatch.GetTimestamp();
-                    PublishDecoded(bytes,started,captured,ref last,ref fps,ct);
-                    int remaining=40-(int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-                    if(remaining>0)await Task.Delay(remaining,ct).ConfigureAwait(false);
+                    // Pin the session to the original device; never switch to a different attached phone.
+                    if(!ids.Contains(selectedId,StringComparer.OrdinalIgnoreCase)){
+                        await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Waiting for the selected iPhone to reconnect…"));
+                        await Task.Delay(2000,ct).ConfigureAwait(false);
+                        continue;
+                    }
+                    LiveUsbCapture? liveCapture=null;
+                    // ReplayKit must already have been explicitly started on the phone.
+                    // Probe only the saved authenticated device; do not initiate a hidden broadcast.
+                    if(server!=null&&string.Equals(server.PairedUsbId,selectedId,StringComparison.OrdinalIgnoreCase)){
+                        var secret=server.MirrorSecret();
+                        try{
+                            using var probe=CancellationTokenSource.CreateLinkedTokenSource(ct);
+                            probe.CancelAfter(TimeSpan.FromMilliseconds(1400));
+                            try{liveCapture=await LiveUsbCapture.Connect(selectedId,secret,probe.Token).ConfigureAwait(false);}
+                            catch(System.Security.Cryptography.CryptographicException){throw;}
+                            catch(Exception) when(!ct.IsCancellationRequested){/* No running broadcast: use trusted screenshot service. */}
+                        }finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);}
+                    }
+                    using var liveSession=liveCapture;
+                    liveMirror=liveSession!=null;
+                    if(liveSession!=null){
+                        await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Authenticated live USB · waiting for video…"));
+                        await RunLiveFrames(liveSession,ct).ConfigureAwait(false);
+                        ct.ThrowIfCancellationRequested();
+                        throw new IOException("Live stream ended.");
+                    }
+                    using var capture=new GoIosCapture(selectedId);
+                    await Dispatcher.InvokeAsync(()=>SetMirrorStatus("Preparing trusted USB screen capture…"));
+                    await capture.Prepare(ct).ConfigureAwait(false);
+                    double fps=0;
+                    long last=System.Diagnostics.Stopwatch.GetTimestamp();
+                    while(!ct.IsCancellationRequested){
+                        long started=System.Diagnostics.Stopwatch.GetTimestamp();
+                        var bytes=await capture.Capture(ct).ConfigureAwait(false);
+                        ct.ThrowIfCancellationRequested();
+                        long captured=System.Diagnostics.Stopwatch.GetTimestamp();
+                        PublishDecoded(bytes,started,captured,ref last,ref fps,ct);
+                        failures=0;
+                        int remaining=40-(int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                        if(remaining>0)await Task.Delay(remaining,ct).ConfigureAwait(false);
+                    }
+                }catch(OperationCanceledException)when(ct.IsCancellationRequested){break;}
+                catch(System.Security.Cryptography.CryptographicException ex){
+                    // Do not silently bypass an explicitly failed live-stream authentication.
+                    result=ex.Message+" Close the preview and verify device pairing.";
+                    break;
+                }
+                catch(Exception ex)when(!ct.IsCancellationRequested){
+                    Interlocked.Exchange(ref pendingFrame,null);
+                    await Dispatcher.InvokeAsync(()=>{
+                        shownFrame=null;
+                        phonePreview?.ShowFrame(null);
+                        SetMirrorStatus("USB reconnecting · "+ex.Message);
+                    });
+                    failures=Math.Min(failures+1,4);
+                    await Task.Delay(TimeSpan.FromSeconds(Math.Min(8,failures*2)),ct).ConfigureAwait(false);
                 }
             }
-        }catch(OperationCanceledException)when(ct.IsCancellationRequested){}catch(Exception ex){result=ex.Message;}
-        await Dispatcher.InvokeAsync(()=>SetMirrorStatus(result));
+        }catch(OperationCanceledException)when(ct.IsCancellationRequested){}
+        finally{await Dispatcher.InvokeAsync(()=>SetMirrorStatus(result));}
     }
     private sealed record EncodedMirrorFrame(byte[] Bytes,long Started,long Received);
     private async Task RunLiveFrames(LiveUsbCapture capture,CancellationToken ct)
