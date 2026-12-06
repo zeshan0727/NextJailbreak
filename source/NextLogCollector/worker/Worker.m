@@ -183,7 +183,8 @@ int main(int argc,char **argv) { @autoreleasepool {
     }
     BOOL verbose=tweak && argc==6;
     BOOL automatic=[cfg[@"captureMode"] isEqual:@"automatic"];
-    BOOL deep=[cfg[@"captureMode"] isEqual:@"advanced"]||automatic;
+    BOOL runtime=[cfg[@"captureMode"] isEqual:@"runtime"];
+    BOOL deep=[cfg[@"captureMode"] isEqual:@"advanced"]||automatic||runtime;
     NSMutableSet *selectedHosts=[NSMutableSet set];
     if(tweak){
         id list=cfg[@"captureHosts"];
@@ -201,7 +202,7 @@ int main(int argc,char **argv) { @autoreleasepool {
     __block BOOL announced=NO;
     __block NSTimeInterval contextWindow=0;
     __block NSUInteger contextCount=0;
-    if(tweak)emit(@"status",[NSString stringWithFormat:@"Package match: %lu images, %lu UUIDs; context: %@ (%@)",(unsigned long)names.count,(unsigned long)uuids.count,host.length?host:@"off",automatic?@"automatic":(deep?@"advanced":(broad?@"compatibility":@"focused"))]);
+    if(tweak)emit(@"status",[NSString stringWithFormat:@"Package match: %lu images, %lu UUIDs; context: %@ (%@)",(unsigned long)names.count,(unsigned long)uuids.count,host.length?host:@"off",runtime?@"runtime":(automatic?@"automatic":(deep?@"advanced":(broad?@"compatibility":@"focused")))]);
     pid_t parent=getppid();
     if(parent<=1)return 64;
     void *lib=dlopen("/System/Library/PrivateFrameworks/LoggingSupport.framework/LoggingSupport",RTLD_NOW|RTLD_LOCAL);
@@ -231,6 +232,13 @@ int main(int argc,char **argv) { @autoreleasepool {
                 if(!source){
                     if(sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
                     if(containsReference(body,tags))source=@"TWEAK_REFERENCE";
+                    else if(runtime){
+                        NSString *sender=normalizedImage(str(event,@"sender"));
+                        BOOL important=[@[@"ERROR",@"FAULT"] containsObject:level];
+                        BOOL ui=[@[@"uikitcore",@"uikit",@"quartzcore",@"coreanimation",@"controlcenterui",@"controlcenterservices",@"springboard",@"springboardhome",@"preferences",@"frontboard",@"frontboardservices"] containsObject:sender];
+                        if(important || (ui && ![level isEqual:@"DEBUG"]))source=@"HOST_CONTEXT";
+                        else {@synchronized(filterLock){omitted++;}return true;}
+                    }
                     else if(broad || uiErrorContext(event,level))source=@"HOST_CONTEXT";
                     else {@synchronized(filterLock){omitted++;}return true;}
                     NSTimeInterval now=NSDate.date.timeIntervalSince1970;
@@ -238,10 +246,10 @@ int main(int argc,char **argv) { @autoreleasepool {
                         NSString *fingerprint=[NSString stringWithFormat:@"%@|%@|%@",str(event,@"sender"),str(event,@"category"),body];
                         if(fingerprint.length>1000)fingerprint=[fingerprint substringToIndex:1000];
                         NSNumber *previous=recent[fingerprint];
-                        if(!broad && previous && now-previous.doubleValue<3){repeats++;return true;}
+                        if((!broad || runtime) && [source isEqual:@"HOST_CONTEXT"] && previous && now-previous.doubleValue<3){repeats++;return true;}
                         if(recent.count>=256)[recent removeAllObjects]; recent[fingerprint]=@(now);
                         if(now-contextWindow>=1){contextWindow=now;contextCount=0;}
-                        if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>(deep?400:(broad?120:8))){omitted++;return true;}
+                        if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>(runtime?40:(deep?400:(broad?120:8)))){omitted++;return true;}
                     }
                 }
                 if((tweak || deep) && (sensitiveBody(body) || sensitiveContext(event))){@synchronized(filterLock){omitted++;}return true;}
