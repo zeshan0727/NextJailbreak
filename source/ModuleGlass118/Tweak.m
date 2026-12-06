@@ -28,7 +28,7 @@ static NSCache<NSString *,UIImage *> *MGImageCache;
 static NSUInteger MGImageRevision=1, MGNextInstance=0;
 static NSHashTable<UIView *> *MGChangedBlurViews;
 static NSHashTable<UIView *> *MGChangedTintViews;
-static char MGSharedSliderStateKey, MGMaskSignatureKey, MGSharedRetryGenerationKey, MGGenericSlotKey;
+static char MGSharedSliderStateKey, MGMaskSignatureKey, MGSharedRetryGenerationKey, MGGenericSlotKey, MGNativeRecoveryPendingKey;
 static NSDictionary *MGPreferenceSnapshot;
 static void MGPostLayoutRecovery(id controller, NSString *source);
 static void MGEvent(NSString *slot, NSUInteger instance, NSString *event, NSString *detail);
@@ -102,6 +102,7 @@ static char MGLayoutPendingKey;
 static BOOL MGDeferredImageReload = NO;
 static void (*MGOrigSliderLayout)(id,SEL);
 static void (*MGOrigSliderMoved)(id,SEL);
+static void (*MGOrigSliderSuperview)(id,SEL);
 static void (*MGOrigModuleAppeared)(id,SEL,BOOL);
 static void (*MGOrigContentAppeared)(id,SEL,BOOL);
 static void MGStartQuarantine(NSString *source);
@@ -1406,33 +1407,82 @@ static BOOL MGNativeExpanded(id controller) {
 static BOOL MGIsSliderSlot(NSString *slot) {
     return [slot isEqualToString:@"brightness"] || [slot isEqualToString:@"volume"];
 }
-static UIView *MGFindActualSliderPass(UIView *root, NSUInteger depth, BOOL exact) {
-    if (!root || depth>24 || root.hidden || root.tag==MGImageTag) return nil;
-    Class cls=NSClassFromString(@"CCUIContinuousSliderView");
-    // Prefer the concrete Apple class. For customized wrappers, require
-    // a real slider class name and a readable finite value, not root fallback.
-    if ((cls && [root isKindOfClass:cls]) ||
-        (!exact && MGClassNameContains(root,@[@"continuousslider",@"slider"]) &&
-         isfinite(MGSliderNormalizedValue(root)))) {
-        if (root.window && root.bounds.size.width>1 && root.bounds.size.height>1) return root;
+// The live recording showed two expanded CCUIContinuousSliderView instances
+// retained with effective alpha zero after collapse, before the real compact
+// slider in traversal order. Filter by the whole ancestor chain and containment
+// BEFORE choosing a candidate; do not select the first class match.
+static CGFloat MGNativeEffectiveAlpha(UIView *view) {
+    if (!view.window) return 0;
+    CGFloat alpha=1.0;
+    for (UIView *v=view;v;v=v.superview) {
+        if (v.hidden || v.layer.hidden) return 0;
+        alpha*=MIN(v.alpha,v.layer.opacity);
+        if (alpha<0.05) return 0;
     }
-    for (UIView *v in root.subviews) {
-        UIView *slider=MGFindActualSliderPass(v,depth+1,exact);
-        if (slider) return slider;
+    return alpha;
+}
+static BOOL MGNativeRectFits(UIView *root, UIView *slider) {
+    if (!root || !slider || !root.window || slider.window!=root.window ||
+        (slider!=root && ![slider isDescendantOfView:root]) ||
+        MGNativeEffectiveAlpha(slider)<0.05) return NO;
+    CGRect r=[slider convertRect:slider.bounds toView:root];
+    if (!isfinite(r.origin.x)||!isfinite(r.origin.y)||!isfinite(r.size.width)||!isfinite(r.size.height)||
+        r.size.width<=1||r.size.height<=1) return NO;
+    CGRect overlap=CGRectIntersection(root.bounds,r);
+    return !CGRectIsNull(overlap) && overlap.size.width>=r.size.width*0.90 &&
+        overlap.size.height>=r.size.height*0.90;
+}
+static UIView *MGNativeCompactTile(UIView *slider) {
+    // Confirmed on iOS 16: the real slider sits in a
+    // CCUIContentModuleContentContainerView inside CCUIContentModuleContainerView.
+    // The expanded 99x264-point clones do not fit that compact tile.
+    for (UIView *v=slider.superview;v;v=v.superview) {
+        if (![NSStringFromClass(v.class) isEqualToString:@"CCUIContentModuleContainerView"]) continue;
+        if (!MGSizeLooksExpanded(v.bounds.size) && MGNativeRectFits(v,slider)) return v;
+        return nil;
     }
     return nil;
 }
-static UIView *MGFindActualSlider(UIView *root,NSUInteger depth) {
-    return MGFindActualSliderPass(root,depth,YES) ?: MGFindActualSliderPass(root,depth,NO);
+static void MGCollectActualSliders(UIView *node,UIView *scope,NSUInteger depth,BOOL exact,NSMutableArray<UIView *> *out) {
+    if (!node || depth>24 || node.tag==MGImageTag || MGNativeEffectiveAlpha(node)<0.05) return;
+    Class cls=NSClassFromString(@"CCUIContinuousSliderView");
+    BOOL match=(cls && [node isKindOfClass:cls]) ||
+        (!exact && MGClassNameContains(node,@[@"continuousslider",@"slider"]) && isfinite(MGSliderNormalizedValue(node)));
+    if (match && MGNativeRectFits(scope,node)) { [out addObject:node]; return; }
+    for (UIView *child in node.subviews) MGCollectActualSliders(child,scope,depth+1,exact,out);
 }
+static UIView *MGFindActualSlider(UIView *root,NSUInteger depth) {
+    NSMutableArray<UIView *> *matches=[NSMutableArray array];
+    MGCollectActualSliders(root,root,depth,YES,matches);
+    if (!matches.count) MGCollectActualSliders(root,root,depth,NO,matches);
+    if (matches.count==1) return matches.firstObject;
+    // Full-screen expanded UI may contain two independent native sliders.
+    // No safe identity mapping is established for both clones. Never guess
+    // which of two visible sliders should receive the brightness preset.
+    if (MGSizeLooksExpanded(root.bounds.size)) return nil;
+    UIView *best=nil; CGFloat bestScore=-1, second=-1;
+    CGFloat rootArea=root.bounds.size.width*root.bounds.size.height;
+    for (UIView *v in matches) {
+        CGRect r=[v convertRect:v.bounds toView:root];
+        CGFloat score=MIN(1.0,r.size.width*r.size.height/MAX(1.0,rootArea)) * MGNativeEffectiveAlpha(v);
+        if (score>bestScore) { second=bestScore;bestScore=score;best=v; }
+        else second=MAX(second,score);
+    }
+    return best && (second<0 || bestScore-second>0.10) ? best : nil;
+}
+
 static BOOL MGSharedGeometryValid(UIView *root, UIView *slider, UIView *host, CGRect frame) {
-    if (!root.window || slider.window!=root.window || host.window!=root.window) return NO;
+    if (!MGNativeRectFits(root,slider) || !host.window || host.window!=root.window || MGNativeEffectiveAlpha(host)<0.05) return NO;
     if (host!=root && ![host isDescendantOfView:root]) return NO;
     if (!isfinite(frame.origin.x)||!isfinite(frame.origin.y)||!isfinite(frame.size.width)||!isfinite(frame.size.height)||
         frame.size.width<=1||frame.size.height<=1) return NO;
     CGRect tile=[root convertRect:root.bounds toView:host];
     CGRect intersection=CGRectIntersection(tile,frame);
     if (CGRectIsNull(intersection)||intersection.size.width<frame.size.width*0.90||intersection.size.height<frame.size.height*0.90) return NO;
+    // Reject a compact background host for an expanded slider even when
+    // the outer controller's bounds happen to cover the full screen.
+    CGRect local=CGRectIntersection(host.bounds,frame);
+    if (CGRectIsNull(local)||local.size.width<frame.size.width*0.90||local.size.height<frame.size.height*0.90) return NO;
     CGRect windowRect=[slider convertRect:slider.bounds toView:root.window];
     CGRect visible=CGRectIntersection(windowRect,root.window.bounds);
     return !CGRectIsNull(visible) && visible.size.width>=windowRect.size.width*0.85 && visible.size.height>=windowRect.size.height*0.85;
@@ -1460,8 +1510,11 @@ static void MGPruneSharedStates(void) {
         if (!st.slider) {
             MGRemoveShared(st,@"native-slider-destroyed");
             [MGSharedStates removeObject:st];
-        } else if (!st.slider.window && st.image.superview && st.image.window) {
-            MGRemoveShared(st,@"native-slider-detached");
+        } else if (st.image.superview && (!st.slider.window || MGNativeEffectiveAlpha(st.slider)<0.05)) {
+            // Dormant compact and expanded sliders may coexist indefinitely.
+            // Hide, but retain the original image and state for the next layout.
+            MGSetSharedVisible(st,NO,@"native-slider-inactive");
+            st.applied=NO;
         }
     }
 }
@@ -1494,11 +1547,17 @@ static BOOL MGSharedCorrectOrder(MGSharedSliderState *st, UIView *host, UIView *
     if (index==NSNotFound) return NO;
     return anchor && anchor.superview==host ? index==[host.subviews indexOfObjectIdenticalTo:anchor]+1 : index==0;
 }
-static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NSString *source) {
+static void MGRenderSharedSliderCandidate(id controller, UIView *root, NSString *slot, NSString *source, UIView *preferred) {
     MGPruneSharedStates();
-    UIView *slider=MGFindActualSlider(root,0);
+    UIView *slider=preferred && MGNativeRectFits(root,preferred) ? preferred : MGFindActualSlider(root,0);
     if (!slider) {
-        MGEvent(slot,0,@"restoration_failed",@"reason=no-validated-slider");
+        MGEvent(slot,0,@"restoration_failed",@"reason=no-unique-visible-slider");
+        // Never let an ambiguous expanded controller steal a compact preset.
+        // Keep compact state and allow native expanded UI to render normally.
+        for (MGSharedSliderState *old in MGSharedStates.allObjects)
+            if ([old.slot isEqualToString:slot] && MGNativeEffectiveAlpha(old.slider)<0.05) {
+                MGSetSharedVisible(old,NO,@"inactive-native-slider"); old.applied=NO;
+            }
         MGRequestSharedRetry(controller);
         return;
     }
@@ -1509,12 +1568,13 @@ static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NS
         objc_setAssociatedObject(slider,&MGSharedSliderStateKey,st,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [MGSharedStates addObject:st];
     }
-    // The outer live controller owns the same slider when parent and child
-    // both receive layout callbacks. A nested callback reuses that owner.
-    if (st.root && st.root.window==root.window && [slider isDescendantOfView:st.root] &&
-        root!=st.root && [root isDescendantOfView:st.root] && st.controller) {
-        root=st.root; controller=st.controller;
-    }
+    // Anchor a compact slider to its actual native module tile rather than
+    // promoting it into a full-screen expanded ancestor. A previous expanded
+    // controller is not proof that this instance is currently expanded.
+    UIView *compactTile=MGNativeCompactTile(slider);
+    if (compactTile) root=compactTile;
+    else if (st.root && st.root!=root && !MGSizeLooksExpanded(st.root.bounds.size) &&
+             MGNativeRectFits(st.root,slider)) root=st.root;
     if (![st.slot isEqualToString:slot]) {
         MGRemoveShared(st,@"slot-reassigned"); st.slot=slot; st.revision=0;
     }
@@ -1522,8 +1582,9 @@ static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NS
         MGEvent(slot,st.instance,@"container_replaced",[NSString stringWithFormat:@"old=%@ new=%@",NSStringFromClass(st.root.class),NSStringFromClass(root.class)]);
         st.root=root; st.controller=controller; st.applied=NO;
     }
-    BOOL expanded=MGGeometryExpanded(controller,root)||MGNativeExpanded(controller)||
-        MGSizeLooksExpanded(slider.bounds.size)||slider.bounds.size.height>UIScreen.mainScreen.bounds.size.height*0.43;
+    BOOL expanded=!compactTile && (MGGeometryExpanded(controller,root)||MGNativeExpanded(controller)||
+        MGSizeLooksExpanded(slider.bounds.size)||slider.bounds.size.height>UIScreen.mainScreen.bounds.size.height*0.43);
+    if (MGDebugLogging) MGEvent(slot,st.instance,@"active_slider_selected",[NSString stringWithFormat:@"mode=%@ slider=%@ scope=%@ effectiveAlpha=%.2f",expanded?@"expanded":@"compact",NSStringFromCGRect(slider.bounds),NSStringFromCGRect(root.bounds),MGNativeEffectiveAlpha(slider)]);
     if (st.expanded!=expanded || !st.applied)
         MGEvent(slot,st.instance,expanded?@"module_expanded":@"module_collapsed",[NSString stringWithFormat:@"slider=%@ root=%@",NSStringFromCGRect(slider.bounds),NSStringFromCGRect(root.bounds)]);
     BOOL enabled=MGBoolPreference(@"CCModuleBackgroundsEnabled",YES);
@@ -1555,7 +1616,9 @@ static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NS
     MGPrepareInsertion(root,slot,&host,&anchor,&frame,&corner,&strategy);
     if (host) frame=[slider convertRect:slider.bounds toView:host];
     if (!MGSharedGeometryValid(root,slider,host,frame)) {
-        host=root; anchor=nil; frame=[slider convertRect:slider.bounds toView:root]; corner=slider;
+        // An expanded clone must never reuse the compact tile's old host.
+        host=expanded ? slider.superview : root; anchor=nil;
+        frame=[slider convertRect:slider.bounds toView:host]; corner=slider;
     }
     if (!MGSharedGeometryValid(root,slider,host,frame)) {
         MGSetSharedVisible(st,NO,@"geometry-invalid"); st.applied=NO;
@@ -1565,7 +1628,7 @@ static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NS
     }
     BOOL correctOrder=MGSharedCorrectOrder(st,host,anchor);
     BOOL same=st.applied && !st.suspended && st.host==host && st.anchor==anchor &&
-        CGRectEqualToRect(st.lastFrame,frame) && st.expanded==expanded && st.opacity==opacity &&
+        CGRectEqualToRect(st.image.frame,frame) && CGRectEqualToRect(st.lastFrame,frame) && st.expanded==expanded && st.opacity==opacity &&
         st.removeBlur==removeBlur && st.tintEnabled==tintEnabled && [st.tintHex isEqualToString:tintHex] &&
         ((enabled&&st.image.image) ? (correctOrder && !st.image.hidden && st.image.alpha==opacity) : !st.image.superview);
     if (same) {
@@ -1573,8 +1636,9 @@ static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NS
         return;
     }
     // Undo previously changed native visual state before any new styling.
-    MGRestoreVolumeColorPresentation(root); MGRestoreVolumeVisuals(root);
-    MGRestoreBrightnessLayers(root.layer); MGRestoreModuleBlurVisuals(root);
+    UIView *nativeScope=expanded?slider:root;
+    MGRestoreVolumeColorPresentation(nativeScope); MGRestoreVolumeVisuals(nativeScope);
+    MGRestoreBrightnessLayers(nativeScope.layer); MGRestoreModuleBlurVisuals(nativeScope);
     if (tintEnabled) {
         UIColor *color=MGVolumeColorFromHex(tintHex);
         if (color) { MGApplyVolumeIconTint(slider,color,NULL,NULL); MGApplyVolumePercentageTint(slider,color,NULL,NULL,NULL); }
@@ -1594,17 +1658,24 @@ static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NS
     }
     for (MGSharedSliderState *other in MGSharedStates.allObjects) {
         if (other==st || ![other.slot isEqualToString:slot] || !other.image.superview) continue;
-        BOOL stale=!other.slider.window || !other.root.window;
-        BOOL sameTile=other.root==root || (other.slider.window==slider.window &&
-            CGRectEqualToRect([other.slider convertRect:other.slider.bounds toView:slider.window],
-                              [slider convertRect:slider.bounds toView:slider.window]));
-        if (stale||sameTile) {
-            MGEvent(slot,st.instance,@"duplicate_detected",[NSString stringWithFormat:@"other=%lu",(unsigned long)other.instance]);
-            MGRemoveShared(other,@"duplicate-or-stale");
+        if (!other.slider) { MGRemoveShared(other,@"native-slider-destroyed"); continue; }
+        // Same slot/root does not mean duplicate. Brightness retains an
+        // independent compact slider plus expanded clones in one module.
+        BOOL inactive=MGNativeEffectiveAlpha(other.slider)<0.05;
+        CGRect a=[other.slider convertRect:other.slider.bounds toView:slider.window];
+        CGRect b=[slider convertRect:slider.bounds toView:slider.window];
+        CGRect overlap=CGRectIntersection(a,b);
+        BOOL sameTile=other.slider.window==slider.window && other.expanded==expanded &&
+            !CGRectIsNull(overlap) && overlap.size.width>=MAX(a.size.width,b.size.width)*0.95 &&
+            overlap.size.height>=MAX(a.size.height,b.size.height)*0.95;
+        if (inactive || sameTile) {
+            if (sameTile) MGEvent(slot,st.instance,@"duplicate_detected",[NSString stringWithFormat:@"other=%lu mode=%@",(unsigned long)other.instance,expanded?@"expanded":@"compact"]);
+            MGSetSharedVisible(other,NO,inactive?@"inactive-native-slider":@"overlapping-same-mode");
+            other.applied=NO;
         }
     }
-    // Remove old generic tagged backgrounds only within this module root.
-    MGRemoveTaggedImages(root,nil);
+    // Do not clean a full-screen expanded tree: it can contain other modules.
+    if (!expanded) MGRemoveTaggedImages(root,nil);
     BOOL reattach=st.image.superview!=host;
     st.host=host; st.anchor=anchor;
     [UIView performWithoutAnimation:^{
@@ -1642,6 +1713,20 @@ static void MGRenderSharedSlider(id controller, UIView *root, NSString *slot, NS
     }
 }
 
+static void MGRenderSharedSlider(id controller,UIView *root,NSString *slot,NSString *source) {
+    MGRenderSharedSliderCandidate(controller,root,slot,source,nil);
+}
+static void MGRecoverNativeCompactState(MGSharedSliderState *st,NSString *source) {
+    if (MGGlobalTransitionQuarantine || !st.controller || st.expanded) return;
+    UIView *slider=st.slider;
+    UIView *tile=MGNativeCompactTile(slider);
+    if (!tile || !MGNativeRectFits(tile,slider)) return;
+    id controller=st.controller;
+    if ([objc_getAssociatedObject(controller,&MGApplyInProgressKey) boolValue]) return;
+    objc_setAssociatedObject(controller,&MGApplyInProgressKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    @try { MGRenderSharedSliderCandidate(controller,tile,st.slot,source,slider); }
+    @finally { objc_setAssociatedObject(controller,&MGApplyInProgressKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+}
 static void MGApplyControllerNow(id controller, NSString *source) {
     if (MGGlobalTransitionQuarantine) return;
     UIView *root=MGVisibleRoot(controller);
@@ -1815,6 +1900,10 @@ static void MGRefreshAll(NSString *source, BOOL forceReloadImages) {
             objc_setAssociatedObject(controller, &MGLastDiagnosticKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
             MGApplyController(controller, source);
         }
+        // Explicitly restore the retained compact slider even if its controller
+        // still points to the expanded wrapper after the animation.
+        for (MGSharedSliderState *st in MGSharedStates.allObjects)
+            MGRecoverNativeCompactState(st,@"compact-native-reconciliation");
         MGLog(@"refresh source=%@ controllers=%lu enabled=%d directoryExists=%d directory=%@", source, (unsigned long)controllers.count, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), [NSFileManager.defaultManager fileExistsAtPath:MGBackgroundDirectory], MGBackgroundDirectory);
     });
 }
@@ -1906,7 +1995,22 @@ static void MGPostLayoutRecovery(id controller, NSString *source) {
 
 static void MGSliderRequestRecovery(UIView *slider,NSString *source) {
     MGSharedSliderState *st=objc_getAssociatedObject(slider,&MGSharedSliderStateKey);
-    if (st.controller) { MGPostLayoutRecovery(st.controller,source); return; }
+    if (st.controller) {
+        if (!st.expanded && MGNativeCompactTile(slider) && ![objc_getAssociatedObject(slider,&MGNativeRecoveryPendingKey) boolValue]) {
+            objc_setAssociatedObject(slider,&MGNativeRecoveryPendingKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            __weak UIView *weakSlider=slider;
+            NSUInteger generation=MGGlobalTransitionGeneration;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(0.06*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+                UIView *live=weakSlider;
+                if (!live) return;
+                objc_setAssociatedObject(live,&MGNativeRecoveryPendingKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                if (generation!=MGGlobalTransitionGeneration || MGGlobalTransitionQuarantine) return;
+                MGRecoverNativeCompactState(objc_getAssociatedObject(live,&MGSharedSliderStateKey),@"native-slider-layout-recovery");
+            });
+        }
+        MGPostLayoutRecovery(st.controller,source);
+        return;
+    }
     // New slider after a native container replacement: find only a loaded
     // known module controller, never walk arbitrary app hierarchies.
     for (UIResponder *r=slider.nextResponder; r; r=r.nextResponder) {
@@ -1923,6 +2027,10 @@ static void MGSliderLayout(id self,SEL sel) {
 static void MGSliderMoved(id self,SEL sel) {
     if (MGOrigSliderMoved) MGOrigSliderMoved(self,sel);
     if (!MGGlobalTransitionQuarantine && [self isKindOfClass:UIView.class]) MGSliderRequestRecovery(self,@"slider-window");
+}
+static void MGSliderSuperview(id self,SEL sel) {
+    if (MGOrigSliderSuperview) MGOrigSliderSuperview(self,sel);
+    if (!MGGlobalTransitionQuarantine && [self isKindOfClass:UIView.class]) MGSliderRequestRecovery(self,@"slider-superview");
 }
 static void MGModuleAppeared(id self,SEL sel,BOOL animated) {
     if (MGOrigModuleAppeared) MGOrigModuleAppeared(self,sel,animated);
@@ -1997,6 +2105,7 @@ __attribute__((constructor)) static void MGInit(void) {
         if (!contentInheritsModule) MGOrigContentAppeared=(void (*)(id,SEL,BOOL))MGInstallLocalHook(contentClass,@selector(viewDidAppear:),(IMP)MGContentAppeared);
         MGOrigSliderLayout=(void (*)(id,SEL))MGInstallLocalHook(sliderClass,@selector(layoutSubviews),(IMP)MGSliderLayout);
         MGOrigSliderMoved=(void (*)(id,SEL))MGInstallLocalHook(sliderClass,@selector(didMoveToWindow),(IMP)MGSliderMoved);
+        MGOrigSliderSuperview=(void (*)(id,SEL))MGInstallLocalHook(sliderClass,@selector(didMoveToSuperview),(IMP)MGSliderSuperview);
         if (sliderClass && class_getInstanceMethod(sliderClass, @selector(setValue:))) {
             MSHookMessageEx(sliderClass, @selector(setValue:), (IMP)MGSliderSetValue, (IMP *)&MGOrigSliderSetValue);
         }
@@ -2013,7 +2122,7 @@ __attribute__((constructor)) static void MGInit(void) {
         CFNotificationCenterAddObserver(darwin, NULL, MGPrefsChanged, CFSTR("com.nextsolution.nextlog/control.changed"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 
         [NSFileManager.defaultManager createDirectoryAtPath:MGBackgroundDirectory withIntermediateDirectories:YES attributes:nil error:nil];
-        MGLog(@"ModuleGlassRuntime 1.1.26 Shared Overlay Lifecycle loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
+        MGLog(@"ModuleGlassRuntime 1.1.27 Active Slider Recovery loaded SpringBoard=%@ prefsEnabled=%d licenseActive=%d", NSBundle.mainBundle.bundleIdentifier, MGBoolPreference(@"CCModuleBackgroundsEnabled", YES), MGLicenseActiveCached);
         MGLog(@"Glyph-safe stretch runtime with shared Brightness/Volume slider pattern process=%@ pid=%d dlopen=%p moduleClass=%@ contentClass=%@ sliderClass=%@", NSProcessInfo.processInfo.processName, getpid(), handle, moduleClass, contentClass, sliderClass);
         MGLog(@"diagnostic-control active=%d prefsDomain=%@ backgroundDirectory=%@ log=%@", MGVerboseDiagnosticsEnabled(), (__bridge NSString *)MGPrefsDomain, MGBackgroundDirectory, MGLogPath);
     }

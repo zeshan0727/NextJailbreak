@@ -7,6 +7,11 @@ assert "MGBrightnessDetachOverlays" not in s
 assert "MGSharedStates=[NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory]" in s
 assert "MGPruneSharedStates()" in s
 assert "MGRenderSharedSlider(controller,root,mapped,source)" in s
+assert "MGNativeEffectiveAlpha(slider)<0.05" in s
+assert "MGNativeRectFits(scope,node)" in s
+assert "MGRecoverNativeCompactState(st" in s
+assert "other.root==root ||" not in s
+assert "if (MGSizeLooksExpanded(root.bounds.size)) return nil;" in s
 assert "if ([view isKindOfClass:MGSharedSliderImage.class]) continue;" in s
 assert "MGGlobalTransitionQuarantine=NO;" in s
 assert "os_log_create(\"com.nextsolution.nextaura.cc-module-backgrounds\",\"lifecycle\")" in s
