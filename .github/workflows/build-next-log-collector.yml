@@ -30,16 +30,16 @@ jobs:
           git -C "$T" checkout --detach 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
           git -C "$T" submodule update --init --recursive --depth 1
           export THEOS="$T" THEOS_PACKAGE_SCHEME=roothide
-          plutil -lint "$P/app/Resources/Info.plist" "$P/app/entitlements.plist"
+          plutil -lint "$P/app/Resources/Info.plist" "$P/app/entitlements.plist" "$P/worker/entitlements.plist"
           make -C "$P" clean package FINALPACKAGE=1
           mkdir -p "$RUNNER_TEMP/out"
           D="$(find "$P/packages" -name '*.deb' -print -quit)"
           test -n "$D"
-          cp "$D" "$RUNNER_TEMP/out/NextLogCollector_0.1.0_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/out/NextLogCollector_0.1.1_RootHide.deb"
       - name: Validate app and tweak payload
         run: |
           set -euo pipefail
-          D="$RUNNER_TEMP/out/NextLogCollector_0.1.0_RootHide.deb"
+          D="$RUNNER_TEMP/out/NextLogCollector_0.1.1_RootHide.deb"
           test "$(dpkg-deb -f "$D" Package)" = com.nextjailbreak.nextlogcollector
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
           X="$(mktemp -d)"
@@ -47,6 +47,11 @@ jobs:
           A="$(find "$X" -path '*/NextLogCollector.app/NextLogCollector' -print -quit)"
           T="$(find "$X" -name 'NextLogOverlay.dylib' -print -quit)"
           test -f "$A"; test -f "$T"
+          W="$(find "$X" -name NextLogWorker -type f -print -quit)"
+          test -f "$W"
+          ldid -e "$W" | grep -q com.apple.private.logging.stream
+          ldid -e "$W" | grep -q com.apple.private.logging.diagnostic
+          test "$(dpkg-deb -f "$D" Version)" = 0.1.1
           find "$X" -name 'NextLogOverlay.plist' | grep -q .
           lipo -archs "$A" | grep -q arm64
           lipo -archs "$T" | grep -q arm64e
@@ -54,7 +59,7 @@ jobs:
           shasum -a 256 "$D" > "$RUNNER_TEMP/out/SHA256SUMS.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: NextLogCollector-0.1.0-RootHide
+          name: NextLogCollector-0.1.1-RootHide
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
       - name: Publish isolated test release
@@ -62,8 +67,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="next-log-collector-0.1.0-test"
+          TAG="next-log-collector-0.1.1-test"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Next Log Collector 0.1.0 — device test" --notes "RootHide test build; install via Sileo and respring. Device compatibility not yet verified."
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Next Log Collector 0.1.1 — device test" --notes "RootHide test build; install via Sileo and respring. Device compatibility not yet verified."
           fi
           gh release upload "$TAG" "$RUNNER_TEMP/out/"* --clobber --repo "$GITHUB_REPOSITORY"
