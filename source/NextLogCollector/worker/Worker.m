@@ -23,7 +23,7 @@ static NSString *str(id o,NSString *key) {
 }
 static NSObject *outputLock;
 static void emit(NSString *kind,NSString *message) {
-    if(message.length>2500)message=[message substringToIndex:2500];
+    if(message.length>12000)message=[[message substringToIndex:12000] stringByAppendingString:@" [collector: message truncated]"];
     NSData *d=[NSJSONSerialization dataWithJSONObject:@{@"kind":kind,@"message":message?:@""} options:0 error:nil];
     if(!d)return;
     @synchronized(outputLock) {
@@ -101,17 +101,22 @@ static NSString *attribution(NSString *kind,NSString *path,NSString *image,NSSet
     }
     return nil;
 }
+static NSString *compactTag(NSString *s) { return [[s.lowercaseString componentsSeparatedByCharactersInSet:[[NSCharacterSet alphanumericCharacterSet] invertedSet]] componentsJoinedByString:@""]; }
 static BOOL containsReference(NSString *body,NSSet *tags) {
     NSString *lower=body.lowercaseString;
+    NSArray *tokens=[lower componentsSeparatedByCharactersInSet:[[NSCharacterSet alphanumericCharacterSet] invertedSet]];
+    NSSet *tokenSet=[NSSet setWithArray:tokens];
     for(NSString *tag in tags){
         if(tag.length<5)continue;
-        if(namedToken(lower,tag))return YES;
+        if([tokenSet containsObject:tag])return YES;
         if([tag containsString:@"."] && [lower containsString:tag])return YES;
     }
     return NO;
 }
 static NSString *severity(id event){
-    id raw=value(event,@"logType"); if(![raw respondsToSelector:@selector(integerValue)])return @"UNKNOWN";
+    id raw=value(event,@"logType");
+    if(![raw isKindOfClass:NSNumber.class])raw=value(event,@"messageType");
+    if(![raw isKindOfClass:NSNumber.class])return @"UNKNOWN";
     switch([raw integerValue]){
         case 0:return @"DEFAULT"; case 1:return @"INFO";case 2:return @"DEBUG";
         case 16:return @"ERROR";case 17:return @"FAULT";default:return @"UNKNOWN";
@@ -157,12 +162,16 @@ int main(int argc,char **argv) { @autoreleasepool {
         for(NSString *k in @[@"id",@"name"]){
             id v=cfg[k]; if([v isKindOfClass:NSString.class]&&[v length]>=4 && ![v hasPrefix:@"unowned:"]){
                 NSString *lower=[v lowercaseString];[tags addObject:lower];
+                if([k isEqual:@"name"]){NSString *compact=compactTag(lower);if(compact.length>=6)[tags addObject:compact];}
                 NSString *leaf=[[lower componentsSeparatedByString:@"."] lastObject];if(leaf.length>=5)[tags addObject:leaf];
             }
         }
     }
     BOOL verbose=tweak && argc==6;
-    BOOL broad=tweak && host.length && [cfg[@"captureMode"] isEqual:@"compatibility"];
+    BOOL deep=[cfg[@"captureMode"] isEqual:@"advanced"];
+    BOOL broad=tweak && host.length && ([cfg[@"captureMode"] isEqual:@"compatibility"] || deep);
+    // Preserve the proven app and compatibility stream flags. Advanced mode requests the same verbose stream for apps too.
+    verbose=(tweak || deep) && argc==6;
     NSObject *filterLock=[NSObject new];
     NSMutableDictionary<NSString *,NSNumber *> *recent=[NSMutableDictionary dictionary];
     __block NSUInteger omitted=0, repeats=0, direct=0, references=0, context=0;
@@ -210,16 +219,17 @@ int main(int argc,char **argv) { @autoreleasepool {
                         if(!broad && previous && now-previous.doubleValue<3){repeats++;return true;}
                         if(recent.count>=256)[recent removeAllObjects]; recent[fingerprint]=@(now);
                         if(now-contextWindow>=1){contextWindow=now;contextCount=0;}
-                        if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>(broad?120:8)){omitted++;return true;}
+                        if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>(deep?400:(broad?120:8))){omitted++;return true;}
                     }
                 }
-                if(tweak && sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
+                if((tweak || deep) && sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
                 @synchronized(filterLock){
                     if([source isEqual:@"TWEAK_REFERENCE"])references++;
                     else if([source isEqual:@"HOST_CONTEXT"])context++;
                     else direct++;
                 }
                 NSString *line=[NSString stringWithFormat:@"[%@] [%@] [%@] %@(%@) / %@ [%@:%@] %@",value(event,@"timestamp")?:NSDate.date,source,level,str(event,@"process"),value(event,@"processID")?:@0,str(event,@"sender"),str(event,@"subsystem"),str(event,@"category"),body];
+                if(deep){NSString *uuid=uuidString(value(event,@"senderImageUUID"));if(!uuid.length)uuid=uuidString(value(event,@"imageUUID")); NSString *senderPath=str(event,@"senderImagePath"); if(uuid.length || senderPath.length)line=[line stringByAppendingFormat:@"\n  [image=%@ uuid=%@]",senderPath.lastPathComponent,uuid];}
                 emit(@"log",line);
             } @catch(__unused NSException *ex) { @synchronized(filterLock){decodeErrors++;} }
         }
@@ -240,7 +250,7 @@ int main(int argc,char **argv) { @autoreleasepool {
         NSString *summary;NSUInteger n=0;
         @synchronized(filterLock){n=valid;summary=[NSString stringWithFormat:@"Worker: callbacks=%lu; valid=%lu; host matches=%lu; direct=%lu; references=%lu; context=%lu; omitted=%lu; duplicates=%lu; decode errors=%lu",(unsigned long)callbacks,(unsigned long)valid,(unsigned long)hostSeen,(unsigned long)direct,(unsigned long)references,(unsigned long)context,(unsigned long)omitted,(unsigned long)repeats,(unsigned long)decodeErrors];}
         emit(@"stats",summary);
-        if(tweak && ticks==4 && n==0 && verbose){
+        if((tweak || deep) && ticks==4 && n==0 && verbose){
             emit(@"status",@"No log events in verbose mode; restarting with standard stream flags");
             char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],argv[5],"standard",NULL};execv(argv[0],args);
             emit(@"error",@"Standard stream restart failed");exit(5);
