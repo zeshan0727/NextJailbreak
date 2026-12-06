@@ -18,6 +18,8 @@ targets:
     info:
       path: Info.plist
       properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDisplayName: Next Phone Link
         NSLocalNetworkUsageDescription: Connect to your Windows PC to synchronize shared items on your local network.
         NSCameraUsageDescription: Scan pairing QR codes and documents for sharing with your paired PC.
@@ -41,6 +43,8 @@ targets:
     info:
       path: BroadcastInfo.plist
       properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDisplayName: Next Phone Link USB
         NSExtension:
           NSExtensionPointIdentifier: com.apple.broadcast-services-upload
