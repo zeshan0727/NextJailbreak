@@ -101,17 +101,9 @@ static UIImage *SFRender(UIImage *source, CGSize sourceSize, NSDictionary *setti
  [[UIBezierPath bezierPathWithRoundedRect:screen cornerRadius:rad] addClip];
  if(overlay) CGContextClearRect(ctx,screen);
  else { Fill(screen,rad,UIColor.blackColor); [shot drawInRect:destination]; }
- if(t.cutout==1){
- CGFloat islandW=w*.316, islandH=w*.095;
- CGRect island=CGRectMake(CGRectGetMidX(screen)-islandW/2,screen.origin.y+w*.031,islandW,islandH);
- Fill(island,islandH/2,C(0x050507));
- CGFloat lens=w*.031;
- Fill(CGRectMake(CGRectGetMaxX(island)-lens*1.65,CGRectGetMidY(island)-lens/2,lens,lens),lens/2,C(0x101722));
- Fill(CGRectMake(CGRectGetMaxX(island)-lens*1.46,CGRectGetMidY(island)-lens*.30,lens*.45,lens*.45),lens*.22,C(0x283449));
- } else if(t.cutout==2||t.cutout==3){
- CGFloat nw=w*(t.cutout==2?.40:.53), nh=w*.082;
- Fill(CGRectMake(CGRectGetMidX(screen)-nw/2,screen.origin.y-nh*.4,nw,nh*1.4),w*.045,C(0x050507));
- }
+ // Do not draw artificial display cutouts over native status-bar content.
+ // The original screenshot or recording supplies its own Dynamic Island.
+ // The external body, bezels, rounded corners and SE home button remain.
  CGContextRestoreGState(ctx);
  if(t.cutout==4){
  CGFloat d=w*.10;
