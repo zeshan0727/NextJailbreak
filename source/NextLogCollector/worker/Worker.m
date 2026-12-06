@@ -81,35 +81,93 @@ static BOOL namedToken(NSString *field,NSString *name) {
     NSArray *parts=[field.lowercaseString componentsSeparatedByCharactersInSet:[[NSCharacterSet alphanumericCharacterSet] invertedSet]];
     return [parts containsObject:name];
 }
-static NSString *attribution(NSString *kind,NSString *path,NSString *image,NSSet *uuids,NSString *host,id event) {
+static NSString *attribution(NSString *kind,NSString *path,NSString *image,NSSet *names,NSSet *uuids,NSSet *tags,id event) {
     NSString *actual=str(event,@"processImagePath");
     if([kind isEqual:@"app"]){
         NSString *suffix=[NSString stringWithFormat:@"/%@/%@",path.stringByDeletingLastPathComponent.lastPathComponent,image];
         return ([actual isEqual:path]||[actual hasSuffix:suffix])?@"APP":nil;
     }
-    NSString *name=normalizedImage(image);
     for(NSString *key in @[@"senderImagePath",@"sender",@"imagePath",@"imageName"]){
-        if([normalizedImage(str(event,key)) isEqual:name])return @"TWEAK_IMAGE";
+        NSString *name=normalizedImage(str(event,key));
+        if(name.length && [names containsObject:name])return @"TWEAK_IMAGE";
     }
     for(NSString *key in @[@"senderImageUUID",@"imageUUID"]){
         NSString *uuid=uuidString(value(event,key));
         if(uuid.length && [uuids containsObject:uuid])return @"TWEAK_UUID";
     }
-    if(namedToken(str(event,@"subsystem"),name)||namedToken(str(event,@"category"),name))return @"TWEAK_TAG";
-    if(host.length && [actual.lastPathComponent isEqual:host])return @"HOST_CONTEXT";
+    NSString *sub=str(event,@"subsystem").lowercaseString, *cat=str(event,@"category").lowercaseString;
+    for(NSString *tag in tags){
+        if([sub isEqual:tag] || [sub hasPrefix:[tag stringByAppendingString:@"."]] || namedToken(sub,tag) || namedToken(cat,tag))return @"TWEAK_TAG";
+    }
     return nil;
 }
+static BOOL containsReference(NSString *body,NSSet *tags) {
+    NSString *lower=body.lowercaseString;
+    for(NSString *tag in tags){
+        if(tag.length<5)continue;
+        if(namedToken(lower,tag))return YES;
+        if([tag containsString:@"."] && [lower containsString:tag])return YES;
+    }
+    return NO;
+}
+static NSString *severity(id event){
+    id raw=value(event,@"logType"); if(![raw respondsToSelector:@selector(integerValue)])return @"UNKNOWN";
+    switch([raw integerValue]){
+        case 0:return @"DEFAULT"; case 1:return @"INFO";case 2:return @"DEBUG";
+        case 16:return @"ERROR";case 17:return @"FAULT";default:return @"UNKNOWN";
+    }
+}
+static BOOL uiErrorContext(id event,NSString *level){
+    if(![@[@"ERROR",@"FAULT"] containsObject:level])return NO;
+    NSString *sender=normalizedImage(str(event,@"sender"));
+    return [@[@"uikitcore",@"uikit",@"quartzcore",@"coreanimation",@"springboard",@"springboardhome",@"controlcenterui",@"preferences",@"frontboard",@"frontboardservices"] containsObject:sender];
+}
+static BOOL sensitiveContext(id event){
+    NSString *meta=[NSString stringWithFormat:@"%@ %@ %@",str(event,@"sender"),str(event,@"subsystem"),str(event,@"category")].lowercaseString;
+    for(NSString *word in @[@"biometric",@"bioprotect",@"passcode",@"keychain",@"authkit",@"localauthentication",@"securityd",@"accounts",@"credential"])if([meta containsString:word])return YES;
+    return NO;
+}
+static BOOL sensitiveBody(NSString *body){
+    NSString *s=body.lowercaseString;
+    for(NSString *word in @[@"password",@"passcode",@"credential",@"authorization:",@"bearer ",@"access_token",@"refresh_token",@"biometrickitidentity",@"private key",@"session token"])if([s containsString:word])return YES;
+    return NO;
+}
 int main(int argc,char **argv) { @autoreleasepool {
-    if(argc!=5 && argc!=6)return 64;
+    if(argc!=6 && argc!=7)return 64;
     outputLock=[NSObject new];
     NSString *kind=[NSString stringWithUTF8String:argv[1]],*path=[NSString stringWithUTF8String:argv[2]],*image=[NSString stringWithUTF8String:argv[3]];
     if(!kind || !path.length || !image.length || ![@[@"app",@"tweak"] containsObject:kind])return 64;
     NSString *host=[NSString stringWithUTF8String:argv[4]] ?: @"";
     BOOL tweak=[kind isEqual:@"tweak"];
     if(!tweak)host=@"";
-    NSSet *uuids=tweak?imageUUIDs(path):[NSSet set];
-    BOOL verbose=tweak && argc==5;
-    if(tweak)emit(@"status",[NSString stringWithFormat:@"Tweak matching: name, %lu image UUID(s), log tags; host context: %@",(unsigned long)uuids.count,host.length?host:@"off"]);
+    NSMutableSet *names=[NSMutableSet set],*uuids=[NSMutableSet set],*tags=[NSMutableSet set];
+    NSString *config=[NSString stringWithUTF8String:argv[5]]?:@"";
+    id parsed=[NSJSONSerialization JSONObjectWithData:[config dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+    NSDictionary *cfg=[parsed isKindOfClass:NSDictionary.class]?parsed:@{};
+    if(tweak){
+        [names addObject:normalizedImage(image)]; [uuids unionSet:imageUUIDs(path)];
+        for(id part in cfg[@"components"]){
+            if(![part isKindOfClass:NSDictionary.class])continue;
+            NSString *p=part[@"path"],*n=part[@"image"];
+            if(![p isKindOfClass:NSString.class]||![n isKindOfClass:NSString.class]||![p.lastPathComponent isEqual:n])continue;
+            [names addObject:normalizedImage(n)]; [uuids unionSet:imageUUIDs(p)];
+        }
+        [tags unionSet:names];
+        for(id alias in cfg[@"aliases"])if([alias isKindOfClass:NSString.class] && [alias length]>=4)[tags addObject:[alias lowercaseString]];
+        for(NSString *k in @[@"id",@"name"]){
+            id v=cfg[k]; if([v isKindOfClass:NSString.class]&&[v length]>=4 && ![v hasPrefix:@"unowned:"]){
+                NSString *lower=[v lowercaseString];[tags addObject:lower];
+                NSString *leaf=[[lower componentsSeparatedByString:@"."] lastObject];if(leaf.length>=5)[tags addObject:leaf];
+            }
+        }
+    }
+    BOOL verbose=tweak && argc==6;
+    NSObject *filterLock=[NSObject new];
+    NSMutableDictionary<NSString *,NSNumber *> *recent=[NSMutableDictionary dictionary];
+    __block NSUInteger omitted=0, repeats=0, direct=0, references=0, context=0;
+    __block NSTimeInterval contextWindow=0;
+    __block NSUInteger contextCount=0;
+    if(tweak)emit(@"status",[NSString stringWithFormat:@"Package match: %lu images, %lu UUIDs; focused context: %@",(unsigned long)names.count,(unsigned long)uuids.count,host.length?host:@"off"]);
     pid_t parent=getppid();
     if(parent<=1)return 64;
     void *lib=dlopen("/System/Library/PrivateFrameworks/LoggingSupport.framework/LoggingSupport",RTLD_NOW|RTLD_LOCAL);
@@ -125,27 +183,53 @@ int main(int argc,char **argv) { @autoreleasepool {
             @try {
                 id event=[[cls alloc] initWithEntry:e];
                 if(!event)return true;
-                NSString *source=attribution(kind,path,image,uuids,host,event);
-                if(!source)return true;
+                NSString *source=attribution(kind,path,image,names,uuids,tags,event);
+                NSString *actual=str(event,@"processImagePath");
+                BOOL selectedHost=tweak && host.length && [actual.lastPathComponent isEqual:host];
+                if(!source && !selectedHost)return true;
+                NSString *level=severity(event);
+                if(!source && sensitiveContext(event)){@synchronized(filterLock){omitted++;}return true;}
                 NSString *body=str(event,@"eventMessage");
                 if(!body.length)return true;
-                NSString *line=[NSString stringWithFormat:@"[%@] [%@] %@(%@) / %@ [%@:%@] %@",value(event,@"timestamp")?:NSDate.date,source,str(event,@"process"),value(event,@"processID")?:@0,str(event,@"sender"),str(event,@"subsystem"),str(event,@"category"),body];
+                if(!source){
+                    if(sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
+                    if(containsReference(body,tags))source=@"TWEAK_REFERENCE";
+                    else if(uiErrorContext(event,level))source=@"HOST_CONTEXT";
+                    else {@synchronized(filterLock){omitted++;}return true;}
+                    NSTimeInterval now=NSDate.date.timeIntervalSince1970;
+                    @synchronized(filterLock){
+                        NSString *fingerprint=[NSString stringWithFormat:@"%@|%@|%@",str(event,@"sender"),str(event,@"category"),body];
+                        if(fingerprint.length>1000)fingerprint=[fingerprint substringToIndex:1000];
+                        NSNumber *previous=recent[fingerprint];
+                        if(previous && now-previous.doubleValue<3){repeats++;return true;}
+                        if(recent.count>=256)[recent removeAllObjects]; recent[fingerprint]=@(now);
+                        if(now-contextWindow>=1){contextWindow=now;contextCount=0;}
+                        if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>8){omitted++;return true;}
+                    }
+                }
+                if(tweak && sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
+                @synchronized(filterLock){
+                    if([source isEqual:@"TWEAK_REFERENCE"])references++;
+                    else if([source isEqual:@"HOST_CONTEXT"])context++;
+                    else direct++;
+                }
+                NSString *line=[NSString stringWithFormat:@"[%@] [%@] [%@] %@(%@) / %@ [%@:%@] %@",value(event,@"timestamp")?:NSDate.date,source,level,str(event,@"process"),value(event,@"processID")?:@0,str(event,@"sender"),str(event,@"subsystem"),str(event,@"category"),body];
                 emit(@"log",line);
             } @catch(__unused NSException *ex) {}
         }
         return true;
     });
-    if(!stream){if(verbose){emit(@"status",@"Verbose stream unavailable; retrying standard mode");char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],"standard",NULL};execv(argv[0],args);}emit(@"error",@"Could not create log stream");return 3;}
+    if(!stream){if(verbose){emit(@"status",@"Verbose stream unavailable; retrying standard mode");char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],argv[5],"standard",NULL};execv(argv[0],args);}emit(@"error",@"Could not create log stream");return 3;}
     events(stream,^(__unused NLCStream s,uint32_t event){
         if(event==1)emit(@"ready",@"Live stream connected; waiting for matching entries");
-        else if(event==2 || event==3){if(verbose){emit(@"status",@"Verbose stream rejected; retrying standard mode");char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],"standard",NULL};execv(argv[0],args);}emit(@"error",event==3?@"Logging service rejected the helper stream":@"Logging service stopped the stream");exit(4);}
+        else if(event==2 || event==3){if(verbose){emit(@"status",@"Verbose stream rejected; retrying standard mode");char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],argv[5],"standard",NULL};execv(argv[0],args);}emit(@"error",event==3?@"Logging service rejected the helper stream":@"Logging service stopped the stream");exit(4);}
     });
     emit(@"status",@"Signed log worker started");
     resume(stream);
     dispatch_source_t watchdog=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
     dispatch_source_set_timer(watchdog,dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),NSEC_PER_SEC,NSEC_PER_SEC/4);
     __block unsigned ticks=0;
-    dispatch_source_set_event_handler(watchdog,^{if(getppid()!=parent || ++ticks>910)exit(0);});
+    dispatch_source_set_event_handler(watchdog,^{if(getppid()!=parent || ++ticks>910)exit(0); if(tweak && ticks%2==0){NSString *summary;@synchronized(filterLock){summary=[NSString stringWithFormat:@"Worker: direct=%lu; references=%lu; context=%lu; omitted=%lu; duplicates=%lu",(unsigned long)direct,(unsigned long)references,(unsigned long)context,(unsigned long)omitted,(unsigned long)repeats];}emit(@"stats",summary);}});
     dispatch_resume(watchdog);
     dispatch_main();
 }}
