@@ -2073,7 +2073,6 @@ static void MGPostLayoutRecovery(id controller, NSString *source) {
     if (MGGlobalTransitionQuarantine) return;
     UIView *root=MGVisibleRoot(controller);
     if (!root) return;
-    NSString *slot=MGSlotForController(controller,NULL);
     if (!MGCompactTileForView(root)) { MGHideInvalidPhotos(); return; }
     // Never mutate a module synchronously inside Apple's layout call stack.
     if ([objc_getAssociatedObject(controller,&MGApplyInProgressKey) boolValue] ||
