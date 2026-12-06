@@ -127,7 +127,7 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.9\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.2.0\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n",t[@"name"],t[@"kind"],NSDate.date]];
     [self write:[NSString stringWithFormat:@"Host context: %@; mode: %@ (context is not proof of tweak attribution)\n\n",t[@"host"]?:@"off",t[@"captureMode"]?:@"direct"]];
     if([t[@"kind"] isEqual:@"tweak"]){
         NSArray *parts=[t[@"components"] isKindOfClass:NSArray.class]?t[@"components"]:@[];
@@ -465,7 +465,7 @@ static BOOL NLCLocked(void) {
     UIViewController *vc=[UIViewController new]; w.rootViewController=vc;
     UIView *v=vc.view; v.backgroundColor=[UIColor colorWithWhite:0.08 alpha:0.94]; v.layer.cornerRadius=16; v.layer.masksToBounds=YES; v.layer.borderColor=[UIColor colorWithWhite:0.4 alpha:0.65].CGColor; v.layer.borderWidth=1;
     self.window=w;
-    self.heading=[UILabel new]; self.heading.text=@"● Next Logs"; self.heading.textColor=UIColor.systemGreenColor; self.heading.font=[UIFont boldSystemFontOfSize:13]; self.heading.lineBreakMode=NSLineBreakByTruncatingTail; self.heading.userInteractionEnabled=YES;
+    self.heading=[UILabel new]; self.heading.text=@"● Next Jailbreak"; self.heading.textColor=UIColor.systemGreenColor; self.heading.font=[UIFont boldSystemFontOfSize:13]; self.heading.lineBreakMode=NSLineBreakByTruncatingTail; self.heading.userInteractionEnabled=YES;
     [self.heading addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(move:)]];
     self.collapse=[self button:@"−" action:@selector(minimize)]; [self.collapse setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
     UIButton *mark=[self button:@"Mark" action:@selector(markEvent)]; [mark setTitleColor:UIColor.systemYellowColor forState:UIControlStateNormal];
