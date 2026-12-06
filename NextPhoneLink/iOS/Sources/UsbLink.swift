@@ -127,8 +127,10 @@ import CryptoKit
         }
         guard let c=connection else{throw failure(status)}
         busy=true
+        let request=try? JSONDecoder().decode(FileRequest.self,from:payload)
+        let finalUpload=request.map{r in r.op=="put" && r.offer.map{r.offset >= 0 && r.offset <= $0.size && Int64(r.data?.count ?? 0) == $0.size-r.offset}==true} ?? false
         let timeout=Task{ [weak c] in
-            try? await Task.sleep(nanoseconds:600_000_000_000)
+            try? await Task.sleep(nanoseconds:finalUpload ? 600_000_000_000 : 30_000_000_000)
             if !Task.isCancelled{c?.cancel()}
         }
         defer{timeout.cancel();if run==epoch{busy=false}}

@@ -18,7 +18,7 @@ public sealed class LinkServer
     private readonly LinkStore store;
     public FileHub Files {get;}
     private WebApplication? app;
-    private long lastContact;
+    private long lastContact,lastUsbContact;
     private BleLink? ble;
     private UsbLink? usb;
     private readonly string usbPairMarker;
@@ -31,13 +31,14 @@ public sealed class LinkServer
     }
     public bool HasPairedUsb=>File.Exists(usbPairMarker);
     public string UsbStatus=>usb?.Status??"USB disabled";
-    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";Interlocked.Exchange(ref lastContact,DateTime.UtcNow.Ticks);try{if(!File.Exists(usbPairMarker))File.WriteAllText(usbPairMarker,"Authenticated USB");}catch(IOException){}catch(UnauthorizedAccessException){} },RememberUsbDevice,()=>PairedUsbId);usb.Start();}
+    public void StartUsb(){usb??=new UsbLink(Files,store,token,()=>{Transport="USB";var now=DateTime.UtcNow.Ticks;Interlocked.Exchange(ref lastUsbContact,now);Interlocked.Exchange(ref lastContact,now);try{if(!File.Exists(usbPairMarker))File.WriteAllText(usbPairMarker,"Authenticated USB");}catch(IOException){}catch(UnauthorizedAccessException){} },RememberUsbDevice,()=>PairedUsbId);usb.Start();}
     public async Task StopUsb(){if(usb!=null)await usb.Stop();}
     public Task SignalBluetoothChange()=>ble?.SignalChange()??Task.CompletedTask;
     public string BluetoothStatus => ble?.Status ?? "Bluetooth starting";
     public string WiFiStatus {get;private set;} = "Wi-Fi disabled";
     public string Transport {get;private set;} = "Wi-Fi";
     public async Task StartBluetooth() { if(ble?.Status.StartsWith("Bluetooth: Started")==true)return;ble?.Stop();ble = new BleLink(store, Files, token, () => { Transport = "Bluetooth"; Interlocked.Exchange(ref lastContact, DateTime.UtcNow.Ticks); }); await ble.Start(); }
+    public DateTime? LastUsbContact { get { long t=Interlocked.Read(ref lastUsbContact);return t==0?null:new DateTime(t,DateTimeKind.Utc); } }
     public DateTime? LastContact { get { long t = Interlocked.Read(ref lastContact); return t == 0 ? null : new DateTime(t, DateTimeKind.Utc); } }
     public string Device { get; }
     internal byte[] MirrorSecret()=>SHA256.HashData(Encoding.UTF8.GetBytes("NPL-MIRROR-1:"+token));

@@ -25,16 +25,24 @@ public sealed class FileHub {
     private FileEntry[] Entries()=>Directory.EnumerateDirectories(root).Select(Path.GetFileName).Where(ValidId).Select(x=>Entry(x!)).OfType<FileEntry>().ToArray();
     private static string Hash(string path){using var s=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(s)).ToLowerInvariant();}
     private static long Length(string p)=>File.Exists(p)?new FileInfo(p).Length:0;
+    private int imports;
     public void Add(string path,bool fromSyncFolder=false){
         var info=new FileInfo(path);if(info.Length<=0)throw new InvalidDataException("Choose a non-empty file.");
         var id=Guid.NewGuid().ToString();var name=info.Name;
-        lock(gate){if(Entries().Count(x=>!x.Deleted&&x.Outgoing&&!x.Confirmed)>=50)throw new InvalidDataException("Outgoing queue full.");
-            Directory.CreateDirectory(Dir(id));try{using(var input=File.OpenRead(path))using(var output=File.Create(Blob(id))){input.CopyTo(output,1024*1024);}
-                var offer=new FileOffer(id,name,Length(Blob(id)),Hash(Blob(id)));if(!Valid(offer))throw new InvalidDataException("Unsupported file name or size");if(fromSyncFolder&&Entries().Any(e=>e.Offer.Hash==offer.Hash&&e.Offer.Size==offer.Size)){Directory.Delete(Dir(id),true);return;}
-                Save(new FileEntry(offer,true));
+        if(!Valid(new FileOffer(id,name,info.Length,new string('a',64))))throw new InvalidDataException("Unsupported file name.");
+        lock(gate){if(Entries().Count(e=>!e.Deleted&&e.Outgoing&&!e.Confirmed)+imports>=50)throw new InvalidDataException("Outgoing queue full.");imports++;}
+        try{
+            Directory.CreateDirectory(Dir(id));
+            using(var input=File.OpenRead(path))using(var output=File.Create(Blob(id))){input.CopyTo(output,1024*1024);}
+            var offer=new FileOffer(id,name,Length(Blob(id)),Hash(Blob(id)));
+            if(!Valid(offer))throw new InvalidDataException("Invalid file metadata");
+            lock(gate){
+                if(fromSyncFolder&&Entries().Any(e=>e.Offer.Hash==offer.Hash&&e.Offer.Size==offer.Size)){Directory.Delete(Dir(id),true);return;}
                 if(fromSyncFolder)WriteReceipt(id,Path.GetFullPath(path));
-            }catch{Directory.Delete(Dir(id),true);throw;}
-        }
+                Save(new FileEntry(offer,true));
+            }
+        }catch{try{Directory.Delete(Dir(id),true);}catch{}throw;}
+        finally{lock(gate)imports--;}
     }
     private string Receipt(string id)=>Path.Combine(Dir(id),"saved-path.json");
     private string? SavedPath(string id){

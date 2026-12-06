@@ -189,7 +189,7 @@ struct TransferRow: Identifiable {
                 try fm.moveItem(at:source,to:target)
                 do{updated.folderName=try renameFolderCopy(old,to:offer.name);try save(updated)}catch{try? fm.moveItem(at:target,to:source);throw error}
             } else if fm.fileExists(atPath:target.path) {
-                guard digest(target)==offer.hash else{throw error("Renamed file checksum mismatch")}
+                guard try digest(target)==offer.hash else{throw error("Renamed file checksum mismatch")}
                 updated.folderName=try renameFolderCopy(old,to:offer.name);try save(updated)
             } else {throw error("Original file unavailable for rename")}
         }
@@ -249,7 +249,7 @@ struct TransferRow: Identifiable {
         case "put": e.progress=response.offset;e.confirmed=response.offset==e.offer.size;try save(e)
         case "ack": e.confirmed=true;try save(e)
         case "get":
-            guard let data=response.data,data.count<=request.limit,response.offset==request.offset+Int64(data.count),request.offset==length(part(e)),!data.isEmpty else{throw error("Invalid file chunk")}
+            guard let data=response.data,data.count<=request.limit,request.offset<=e.offer.size,Int64(data.count)<=e.offer.size-request.offset,response.offset==request.offset+Int64(data.count),request.offset==length(part(e)),!data.isEmpty else{throw error("Invalid file chunk")}
             if !fm.fileExists(atPath:part(e).path) {try Data().write(to:part(e))}
             let handle=try FileHandle(forWritingTo:part(e));defer{try? handle.close()}
             try handle.seek(toOffset:UInt64(request.offset));try handle.write(contentsOf:data);try handle.synchronize()

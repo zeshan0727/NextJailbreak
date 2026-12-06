@@ -97,7 +97,7 @@ public sealed class UsbLink {
                         if(!CryptographicOperations.FixedTimeEquals(challenge,proof))throw new CryptographicException("USB pairing mismatch");
                         Status="USB connected";authenticated?.Invoke(device.Serial);contact();
                         while(!ct.IsCancellationRequested){
-                            using var requestTimeout=CancellationTokenSource.CreateLinkedTokenSource(ct);requestTimeout.CancelAfter(TimeSpan.FromSeconds(35));
+                            using var requestTimeout=CancellationTokenSource.CreateLinkedTokenSource(ct);requestTimeout.CancelAfter(TimeSpan.FromMinutes(10));
                             var packet=await ReadFrame(stream,requestTimeout.Token);
                             var data=Unseal(packet,"NPLUSB-request");
                             var result=files.Exchange(data,notes,FileHub.FastChunk);

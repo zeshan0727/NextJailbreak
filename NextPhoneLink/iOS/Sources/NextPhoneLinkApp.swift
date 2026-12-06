@@ -5,6 +5,7 @@ import VisionKit
 import PhotosUI
 import QuickLook
 import ImageIO
+import CoreTransferable
 
 @main struct NextPhoneLinkApp: App {
     @StateObject private var store = LinkStore()
@@ -145,7 +146,7 @@ struct LinkHome: View {
                 }
             }
         }
-        .photosPicker(isPresented: $showPhotos, selection: $photos, maxSelectionCount: 10, matching: .images)
+        .photosPicker(isPresented: $showPhotos, selection: $photos, maxSelectionCount: 10, matching: .any(of:[.images,.videos]), preferredItemEncoding: .current)
     }
     private var disconnectConfirmation: some View {
         AnyView(filePresentation)
@@ -204,7 +205,7 @@ struct LinkHome: View {
                 Button { modal = .files } label: { quickTile("Send files", detail: "Documents & media", icon: "arrow.up.doc", color: linkBlue) }
                     .buttonStyle(.plain).disabled(store.pairing == nil)
                 Button { showPhotos = true } label: {
-                    quickTile("Send photos", detail: photoBusy ? "Importing…" : "Photo library", icon: "photo", color: .teal)
+                    quickTile("Photos / videos", detail: photoBusy ? "Importing…" : "Photo library", icon: "photo.on.rectangle", color: .teal)
                 }.buttonStyle(.plain).disabled(store.pairing == nil || photoBusy)
             }
             HStack(spacing: 12) {
@@ -292,7 +293,7 @@ struct LinkHome: View {
                 Spacer()
                 Menu {
                     Button { modal = .files } label: { Label("Send files", systemImage: "doc") }
-                    PhotosPicker(selection: $photos, maxSelectionCount: 10, matching: .images) { Label("Send photos", systemImage: "photo") }
+                    PhotosPicker(selection: $photos, maxSelectionCount: 10, matching: .any(of:[.images,.videos]), preferredItemEncoding: .current) { Label("Send photos / videos", systemImage: "photo.on.rectangle") }
                     Button { modal = .scan } label: { Label("Scan document", systemImage: "doc.viewfinder") }.disabled(!VNDocumentCameraViewController.isSupported)
                 } label: {
                     Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(.white)
@@ -506,25 +507,49 @@ struct LinkHome: View {
         }
     }
     @MainActor private func importPhotos(_ items: [PhotosPickerItem]) async {
-        var errors: [String] = []
+        var errors:[String]=[]
         for item in items {
             do {
-                guard let data = try await item.loadTransferable(type: Data.self), !data.isEmpty else {
-                    errors.append("A photo was unavailable."); continue
+                guard let media=try await item.loadTransferable(type:LibraryMedia.self) else{
+                    errors.append("A photo or video was unavailable.");continue
                 }
-                guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-                      let type = CGImageSourceGetType(source),
-                      let ext = UTType(type as String)?.preferredFilenameExtension else {
-                    errors.append("Could not identify the photo format."); continue
-                }
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent("Photo-\(UUID().uuidString.prefix(8)).\(ext)")
-                defer { try? FileManager.default.removeItem(at: url) }
-                try data.write(to: url, options: .atomic)
-                await store.queueFile(url)
-                if store.fileMessage != "Queued for Windows" { errors.append(store.fileMessage) }
-            } catch { errors.append(error.localizedDescription) }
+                defer{try? FileManager.default.removeItem(at:media.url.deletingLastPathComponent())}
+                await store.queueFile(media.url)
+                if store.fileMessage != "Queued for Windows"{errors.append(store.fileMessage)}
+            }catch{errors.append(error.localizedDescription)}
         }
-        if !errors.isEmpty { store.fileMessage = errors.joined(separator: " ") }
+        if !errors.isEmpty{store.fileMessage=errors.joined(separator:" ")}
+    }
+}
+
+// The Photos provider owns its temporary URL. Copy it before returning from
+// the import closure, with no Data(contentsOf:) or image/video transcoding.
+private struct LibraryMedia: Transferable {
+    let url:URL
+    static var transferRepresentation:some TransferRepresentation {
+        FileRepresentation(importedContentType:.movie){received in
+            try copy(received.file,kind:"Video",fallback:"mov")
+        }
+        FileRepresentation(importedContentType:.image){received in
+            try copy(received.file,kind:"Photo",fallback:"jpg")
+        }
+    }
+    private static func copy(_ source:URL,kind:String,fallback:String)throws->LibraryMedia {
+        let fm=FileManager.default
+        let directory=fm.temporaryDirectory.appendingPathComponent("NPLMedia-"+UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:directory,withIntermediateDirectories:true)
+        do{
+            let actualType=try? source.resourceValues(forKeys:[.contentTypeKey]).contentType
+            var ext=source.pathExtension
+            if ext.isEmpty,kind=="Photo",let image=CGImageSourceCreateWithURL(source as CFURL,nil),let type=CGImageSourceGetType(image){
+                ext=UTType(type as String)?.preferredFilenameExtension ?? ""
+            }
+            if ext.isEmpty{ext=actualType?.preferredFilenameExtension ?? fallback}
+            let name=kind+"-"+UUID().uuidString.prefix(12)+"."+ext
+            let url=directory.appendingPathComponent(String(name))
+            try fm.copyItem(at:source,to:url)
+            return LibraryMedia(url:url)
+        }catch{try? fm.removeItem(at:directory);throw error}
     }
 }
 

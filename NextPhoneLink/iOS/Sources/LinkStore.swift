@@ -178,6 +178,7 @@ final class PinDelegate: NSObject, URLSessionDelegate {
         }
         if pairing == nil { restorePairing() }
         endBackgroundWindow();active=true;nextFolderScan = .distantPast;ReceiveNotifications.shared.prepare()
+        if let pair=pairing,mode=="USB"||mode=="Auto" {try? cable(for:pair).start()}
         requestSync()
         poll = Task { [weak self] in
             while !Task.isCancelled {

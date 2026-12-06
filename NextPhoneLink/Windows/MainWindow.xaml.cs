@@ -133,7 +133,7 @@ public partial class MainWindow : Window
         var contact = server.LastContact;
         bool recent=contact.HasValue&&(DateTime.UtcNow-contact.Value).TotalSeconds<12;
         bool cableKnown=usbProbeAvailable&&server.PairedUsbId is string paired&&attachedUsbIds.Contains(paired,StringComparer.OrdinalIgnoreCase);
-        bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&(!usbProbeAvailable||cableKnown);
+        bool usbLive=usbEnabled&&server.UsbStatus=="USB connected"&&server.LastUsbContact is DateTime usbContact&&(DateTime.UtcNow-usbContact).TotalSeconds<12&&(!usbProbeAvailable||cableKnown);
         bool btLive=recent&&server.Transport=="Bluetooth";
         bool wifiLive=recent&&server.Transport=="Wi-Fi"&&server.WiFiStatus.StartsWith("Wi-Fi listening");
         Status.Text=usbLive?"Connected · USB · Live sync":btLive?"Connected · Bluetooth · Live sync":wifiLive?"Connected · Wi-Fi · Live sync":cableKnown?"USB connected · app sync paused":usbProbeAvailable&&attachedUsbIds.Length>0?"USB device attached · waiting for authenticated app":server.HasPairedUsb||contact!=null?"Paired · reconnecting automatically":"Ready · waiting for iPhone";
