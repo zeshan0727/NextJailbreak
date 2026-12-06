@@ -6,65 +6,13 @@
 #import <os/log.h>
 #import "Shared.h"
 
-// Minimal private LoggingSupport ABI declarations; resolved at runtime.
-// Layout based on the publicly documented reverse-engineered ActivityStream SPI.
-// Do not request historical, private, or promiscuous log content.
-typedef struct {
-    uint64_t traceID, timestamp, thread;
-    const uint8_t *imageUUID;
-    const char *imagePath;
-    struct timeval time;
-    struct timezone timezone;
-    uint32_t offset;
-    const char *format;
-    const uint8_t *buffer;
-    size_t bufferSize;
-    const uint8_t *privateData;
-    size_t privateSize;
-    const char *subsystem, *category;
-} NLCMessage;
-typedef struct {
-    uint32_t type;
-    pid_t pid;
-    uint64_t procID;
-    const uint8_t *procUUID;
-    const char *procPath;
-    uint64_t activityID, parentID;
-    NLCMessage message;
-} NLCEntry;
-typedef void *NLCStream;
-typedef bool (^NLCStreamBlock)(NLCEntry *,int);
-typedef void (^NLCEventBlock)(NLCStream,uint32_t);
-static NLCStream (*streamCreate)(pid_t,uint32_t,NLCStreamBlock);
-static void (*streamResume)(NLCStream);
-static void (*streamCancel)(NLCStream);
-static void (*streamEvents)(NLCStream,NLCEventBlock);
-static char *(*formatLog)(NLCMessage *);
-static BOOL NLCLoadSPI(void) {
-    if(streamCreate && streamResume && streamCancel && streamEvents && formatLog) return YES;
-    void *lib=dlopen("/System/Library/PrivateFrameworks/LoggingSupport.framework/LoggingSupport",RTLD_LAZY | RTLD_LOCAL);
-    if(!lib) return NO;
-    streamCreate=dlsym(lib,"os_activity_stream_for_pid");
-    streamResume=dlsym(lib,"os_activity_stream_resume");
-    streamCancel=dlsym(lib,"os_activity_stream_cancel");
-    streamEvents=dlsym(lib,"os_activity_stream_set_event_handler");
-    formatLog=dlsym(lib,"os_log_copy_formatted_message");
-    return streamCreate && streamResume && streamCancel && streamEvents && formatLog;
-}
-static NSString *NLCString(const char *s) { if(!s)return @""; return [NSString stringWithUTF8String:s] ?: @""; }
-static BOOL NLCMatch(NSDictionary *target,NLCEntry *e) {
-    if(e->type!=0x0400 && e->type!=0x0480) return NO;
-    NSString *kind=target[@"kind"], *image=target[@"image"];
-    if([kind isEqual:@"tweak"]) {
-        return [NLCString(e->message.imagePath).lastPathComponent isEqualToString:image];
-    }
-    NSString *path=NLCString(e->procPath);
-    NSString *wanted=target[@"path"];
-    if([path isEqualToString:wanted]) return YES;
-    // /private/var and /var aliases may differ. Require the same app-bundle suffix.
-    NSString *suffix=[NSString stringWithFormat:@"/%@/%@",wanted.stringByDeletingLastPathComponent.lastPathComponent,image];
-    return [path hasSuffix:suffix];
-}
+#import <spawn.h>
+#import <sys/wait.h>
+#import <fcntl.h>
+#import <unistd.h>
+#import <signal.h>
+#import <errno.h>
+extern char **environ;
 static BOOL NLCLocked(void) {
     Class c=NSClassFromString(@"SBLockScreenManager");
     SEL shared=NSSelectorFromString(@"sharedInstance"), locked=NSSelectorFromString(@"isUILocked");
@@ -97,7 +45,11 @@ static BOOL NLCLocked(void) {
 @property(nonatomic) NSUInteger bytes;
 @property(nonatomic) NSTimeInterval started;
 @property(nonatomic) NSTimeInterval lastHeartbeat;
-@property(nonatomic) NLCStream stream;
+@property(nonatomic) pid_t worker;
+@property(nonatomic) int readFD;
+@property(nonatomic,strong) NSMutableData *pipeBuffer;
+@property(nonatomic) BOOL workerReady;
+@property(nonatomic,copy) NSString *workerError;
 @property(nonatomic) BOOL active;
 @property(nonatomic) BOOL minimized;
 @property(nonatomic) CGFloat expandedHeight;
@@ -108,7 +60,7 @@ static BOOL NLCLocked(void) {
     if(!NLCPrepare()) return;
     self.lastCommand=NLCRead(@"command.plist")[@"id"];
     self.status=@"Ready • select a target";
-    self.tail=[NSMutableArray array]; self.token=-1;
+    self.tail=[NSMutableArray array]; self.token=-1; self.readFD=-1;
     __weak typeof(self) weak=self; int token=0;
     if(notify_register_dispatch(NLCNotify,&token,dispatch_get_main_queue(),^(__unused int t){ [weak command]; })==NOTIFY_STATUS_OK) self.token=token;
     [self publish];
@@ -146,37 +98,62 @@ static BOOL NLCLocked(void) {
     self.file=[NSFileHandle fileHandleForWritingAtPath:path];
     if(!self.file){ self.status=@"Cannot open log file"; [self publish]; return; }
     self.active=YES; self.status=@"Starting log stream…";
-    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.0\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n\n",t[@"name"],t[@"kind"],NSDate.date]];
+    [self write:[NSString stringWithFormat:@"Next Log Collector 0.1.1\nTarget: %@ (%@)\nStarted: %@\nSelected-target unified logs; private data not requested.\n\n",t[@"name"],t[@"kind"],NSDate.date]];
     [self showWindow]; [self publish];
-    if(!NLCLoadSPI()){[self finish:@"LoggingSupport SPI unavailable"];return;}
-    NSMutableArray *queue=self.pending;
-    __weak typeof(self) weak=self; NSString *session=self.session;
-    self.stream=streamCreate(-1,0x80|0x100|0x20,^bool(NLCEntry *e,int err){
-        @autoreleasepool {
-            if(!e || err || !NLCMatch(t,e))return true;
-            // Filter before decoding; do not request or access privdata.
-            @synchronized(queue) { if(queue.count>=400) return true; }
-            char *msg=formatLog(&e->message);
-            NSString *body=NLCString(msg); if(msg)free(msg);
-            if(!body.length) body=NLCString(e->message.format);
-            if(body.length>3500)body=[body substringToIndex:3500];
-            NSString *line=[NSString stringWithFormat:@"[%@] %@(%d) / %@ [%@:%@] %@",
-                NSDate.date,NLCString(e->procPath).lastPathComponent,e->pid,
-                NLCString(e->message.imagePath).lastPathComponent,NLCString(e->message.subsystem),NLCString(e->message.category),body];
-            @synchronized(queue) { if(queue.count<400) [queue addObject:line]; }
+    self.workerReady=NO; self.workerError=nil; self.pipeBuffer=[NSMutableData data];
+    int fds[2];
+    if(pipe(fds)!=0){[self failWorker:@"Could not create worker pipe"];return;}
+    fcntl(fds[0],F_SETFL,O_NONBLOCK);
+    fcntl(fds[0],F_SETFD,FD_CLOEXEC);
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions,fds[1],STDOUT_FILENO);
+    posix_spawn_file_actions_addclose(&actions,fds[0]);
+    posix_spawn_file_actions_addclose(&actions,fds[1]);
+    NSString *exe=jbroot(@"/usr/bin/NextLogWorker");
+    char *args[]={(char *)exe.fileSystemRepresentation,(char *)[t[@"kind"] UTF8String],(char *)[t[@"path"] UTF8String],(char *)[t[@"image"] UTF8String],NULL};
+    pid_t child=0;
+    int rc=posix_spawn(&child,exe.fileSystemRepresentation,&actions,NULL,args,environ);
+    posix_spawn_file_actions_destroy(&actions);
+    close(fds[1]);
+    if(rc){close(fds[0]);[self failWorker:[NSString stringWithFormat:@"Worker launch failed: %s (%d)",strerror(rc),rc]];return;}
+    self.worker=child; self.readFD=fds[0];
+    self.status=@"Connecting signed log worker…"; [self publish];
+}
+- (void)failWorker:(NSString *)error {
+    self.workerError=error; self.status=error;
+    [self write:[NSString stringWithFormat:@"[collector error] %@\n",error]];
+    self.console.text=error; self.heading.text=@"● Capture error"; self.heading.textColor=UIColor.systemRedColor;
+    [self publish];
+}
+- (void)pollWorker {
+    if(self.readFD<0)return;
+    unsigned char bytes[8192]; ssize_t n; NSUInteger total=0;
+    while(total<128*1024 && (n=read(self.readFD,bytes,sizeof(bytes)))>0){
+        [self.pipeBuffer appendBytes:bytes length:(NSUInteger)n]; total+=(NSUInteger)n;
+    }
+    const unsigned char *p=self.pipeBuffer.bytes;
+    NSUInteger length=self.pipeBuffer.length,start=0;
+    for(NSUInteger i=0;i<length;i++){
+        if(p[i]!='\n')continue;
+        NSData *line=[NSData dataWithBytes:p+start length:i-start]; start=i+1;
+        id obj=[NSJSONSerialization JSONObjectWithData:line options:0 error:nil];
+        if(![obj isKindOfClass:NSDictionary.class] || ![obj[@"message"] isKindOfClass:NSString.class])continue;
+        NSString *kind=obj[@"kind"],*msg=obj[@"message"];
+        if([kind isEqual:@"log"] && self.pending.count<400)[self.pending addObject:msg];
+        else if([kind isEqual:@"ready"]){self.workerReady=YES; self.status=msg; self.console.text=msg; [self publish];}
+        else if([kind isEqual:@"status"]){self.status=msg; self.console.text=msg;}
+        else if([kind isEqual:@"error"]){[self failWorker:msg];}
+    }
+    if(start)[self.pipeBuffer replaceBytesInRange:NSMakeRange(0,start) withBytes:NULL length:0];
+    if(self.pipeBuffer.length>65536)[self.pipeBuffer setLength:0];
+    if(self.worker>0){
+        int status=0; pid_t done=waitpid(self.worker,&status,WNOHANG);
+        if(done==self.worker || (done<0 && errno==ECHILD)){
+            self.worker=0; close(self.readFD); self.readFD=-1;
+            if(!self.workerError)[self failWorker:[NSString stringWithFormat:@"Worker exited (status %d)",status]];
         }
-        return true;
-    });
-    if(!self.stream){[self finish:@"Could not open unified log stream"];return;}
-    streamEvents(self.stream,^(NLCStream s,uint32_t event){
-        dispatch_async(dispatch_get_main_queue(),^{
-            NLCOverlay *o=weak;
-            if(!o.active || ![o.session isEqual:session] || s!=o.stream)return;
-            if(event==1){o.status=@"Recording • waiting for target logs"; [o publish];}
-            if(event==2 || event==3)[o finish:event==3?@"Log stream failed (permissions or SPI)":@"Log stream ended"];
-        });
-    });
-    streamResume(self.stream);
+    }
 }
 - (void)write:(NSString *)s {
     NSData *d=[s dataUsingEncoding:NSUTF8StringEncoding];
@@ -190,13 +167,15 @@ static BOOL NLCLocked(void) {
     [self write:text]; self.lines+=batch.count;
     [self.tail addObjectsFromArray:batch];
     if(self.tail.count>120)[self.tail removeObjectsInRange:NSMakeRange(0,self.tail.count-120)];
-    self.status=[NSString stringWithFormat:@"Recording • %lu logs",(unsigned long)self.lines];
-    if(!self.minimized) {self.console.text=[self.tail componentsJoinedByString:@"\n\n"]; if(self.console.text.length)[self.console scrollRangeToVisible:NSMakeRange(self.console.text.length-1,1)];}
+    if(!self.workerError)self.status=[NSString stringWithFormat:@"Recording • %lu logs",(unsigned long)self.lines];
+    if(!self.minimized && !self.workerError) {self.console.text=[self.tail componentsJoinedByString:@"\n\n"]; if(self.console.text.length)[self.console scrollRangeToVisible:NSMakeRange(self.console.text.length-1,1)];}
 }
 - (void)finish:(NSString *)reason {
     if(!self.active)return;
     self.active=NO;
-    if(self.stream){NLCStream s=self.stream; self.stream=NULL; streamCancel(s);}
+    [self pollWorker];
+    if(self.worker>0){pid_t p=self.worker; self.worker=0; kill(p,SIGTERM); dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{while(waitpid(p,NULL,0)<0 && errno==EINTR){} });}
+    if(self.readFD>=0){close(self.readFD);self.readFD=-1;}
     [self drain];
     [self write:[NSString stringWithFormat:@"\nStopped: %@\nReason: %@\nCaptured: %lu entries\n",NSDate.date,reason,(unsigned long)self.lines]];
     @try {[self.file synchronizeFile]; [self.file closeFile];} @catch(__unused NSException *e){}
@@ -208,7 +187,10 @@ static BOOL NLCLocked(void) {
     if(now-self.lastHeartbeat>1.5){[self command]; [self publish];}
     if(!self.active)return;
     if(NLCLocked()){[self finish:@"Stopped on device lock"];return;}
+    [self pollWorker];
     [self drain];
+    if(self.workerError){if(now-self.started>900)[self finish:@"Session limit reached"];return;}
+    if(!self.workerReady && now-self.started>12){[self failWorker:@"Timed out waiting for log service"];return;}
     self.heading.text=[NSString stringWithFormat:@"● %@ · %lu",self.target[@"name"],(unsigned long)self.lines];
     if(now-self.started>900 || self.bytes>=10*1024*1024) [self finish:@"Session limit reached"];
 }
