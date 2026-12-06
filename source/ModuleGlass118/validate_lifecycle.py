@@ -7,6 +7,11 @@ assert "MGBrightnessDetachOverlays" not in s
 assert "MGSharedStates=[NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory]" in s
 assert "MGPruneSharedStates()" in s
 assert "MGRenderSharedSlider(controller,root,mapped,source)" in s
+assert "MGFindNativeFillHost(slider,&host,&anchor)" in s
+assert "MGCompactTileForView(root)" in s
+assert "BOOL expanded=NO;" in s
+assert "st.image.layer.mask=nil;" in s
+assert "host=expanded ? slider.superview : root" not in s
 assert "MGNativeEffectiveAlpha(slider)<0.05" in s
 assert "MGNativeRectFits(scope,node)" in s
 assert "MGRecoverNativeCompactState(st" in s
