@@ -20,6 +20,8 @@ internal sealed class ScannerWindow : Window
     private readonly ComboBox color=Choices("Driver default","Color","Grayscale","Black and white");
     private readonly ComboBox paper=Choices("Driver default","A4","Letter","Legal","Full scan area");
     private readonly ComboBox format=Choices("PDF","PNG","JPEG","TIFF");
+    private readonly ComboBox pdfQuality=Choices("Balanced · recommended","Compact · smaller file","High detail","Original · may be very large");
+    private readonly bool quick;
     private readonly ComboBox pages=Choices("1","5","10","20","50","All pages");
     private readonly CheckBox duplex=new(){Content="Double-sided (duplex)"},crop=new(){Content="Automatic crop"};
     private readonly CheckBox open=new(){Content="Open completed scan",IsChecked=true};
@@ -35,15 +37,15 @@ internal sealed class ScannerWindow : Window
     private readonly Button cancel=new(){Content="Cancel",IsEnabled=false,Padding=new Thickness(12,8,12,8)};
     private IAsyncOperationWithProgress<ImageScannerScanResult,uint>? operation;
     private bool busy,refreshing,cancelRequested;
-    private sealed record Preferences(string DeviceId="",int Source=0,int Dpi=3,int Color=1,int Paper=1,int Format=0,int Pages=5,bool Duplex=false,bool Crop=false,double Brightness=0,double Contrast=0,bool Open=true);
+    private sealed record Preferences(string DeviceId="",int Source=0,int Dpi=3,int Color=1,int Paper=1,int Format=0,int Pages=5,bool Duplex=false,bool Crop=false,double Brightness=0,double Contrast=0,bool Open=true,int PdfQuality=0);
     private Preferences preferences=new();
     private static ComboBox Choices(params string[] values)=>new(){ItemsSource=values,SelectedIndex=0,MinHeight=28};
     private static string Choice(ComboBox c)=>c.SelectedItem as string??"";
     private static void Select(ComboBox c,int i)=>c.SelectedIndex=Math.Clamp(i,0,c.Items.Count-1);
     private static string NewName()=>"Scan-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss");
-    public ScannerWindow(string destination,string settings,Action<string[]> saved)
+    public ScannerWindow(string destination,string settings,Action<string[]> saved,bool quick=false)
     {
-        folder=destination;settingsPath=settings;this.saved=saved;
+        folder=destination;settingsPath=settings;this.saved=saved;this.quick=quick;
         Title="Next Phone Link · Document scanner";Width=560;Height=790;MinWidth=450;MinHeight=480;
         WindowStartupLocation=WindowStartupLocation.CenterOwner;Background=System.Windows.Media.Brushes.White;
         try{if(File.Exists(settingsPath))preferences=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(settingsPath))??new();}catch{}
@@ -62,9 +64,10 @@ internal sealed class ScannerWindow : Window
         Field("Scanner device",devices);
         var refresh=new Button{Content="Refresh connected scanners",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,5,0,0)};
         refresh.Click+=async(_,_)=>await Refresh();options.Children.Add(refresh);options.Children.Add(capabilities);
-        Select(source,preferences.Source);Select(dpi,preferences.Dpi);Select(color,preferences.Color);Select(paper,preferences.Paper);Select(format,preferences.Format);Select(pages,preferences.Pages);
+        Select(source,preferences.Source);Select(dpi,preferences.Dpi);Select(color,preferences.Color);Select(paper,preferences.Paper);Select(format,preferences.Format);Select(pages,preferences.Pages);Select(pdfQuality,preferences.PdfQuality);
         duplex.IsChecked=preferences.Duplex;crop.IsChecked=preferences.Crop;brightness.Value=preferences.Brightness;contrast.Value=preferences.Contrast;open.IsChecked=preferences.Open;
-        Field("Paper source",source);Field("Resolution (DPI)",dpi);Field("Color mode",color);Field("Paper size",paper);Field("Output format",format);
+        Field("Paper source",source);Field("Resolution (DPI)",dpi);Field("Color mode",color);Field("Paper size",paper);Field("Output format",format);Field("PDF compression",pdfQuality);
+        options.Children.Add(new TextBlock{Text="Balanced: up to 300 DPI / about 3,500 pixels on the long edge, adaptive JPEG. Compact: up to 2,400 pixels. High detail: up to 5,000 pixels. Original keeps native output and may be very large.",TextWrapping=TextWrapping.Wrap,FontSize=11,Margin=new Thickness(0,4,0,5)});
         Field("Feeder page limit",pages);options.Children.Add(duplex);options.Children.Add(crop);
         void Tone(string label,Slider slider){var t=new TextBlock{Text=label+" · "+slider.Value.ToString("0"),Margin=new Thickness(0,8,0,3)};slider.ValueChanged+=(_,_)=>t.Text=label+" · "+slider.Value.ToString("0");options.Children.Add(t);options.Children.Add(slider);}
         Tone("Brightness (relative to driver default)",brightness);Tone("Contrast (relative to driver default)",contrast);
@@ -76,13 +79,18 @@ internal sealed class ScannerWindow : Window
         cancel.Click+=(_,_)=>{cancelRequested=true;cancel.IsEnabled=false;status.Text="Cancelling… the scanner driver may take a moment.";try{operation?.Cancel();}catch{}};
         devices.SelectionChanged+=async(_,_)=>{if(!refreshing&&!busy)await Describe();};
         source.SelectionChanged+=(_,_)=>UpdateControls();
-        Loaded+=async(_,_)=>await Refresh();
+        format.SelectionChanged+=(_,_)=>UpdateControls();
+        Loaded+=async(_,_)=>{await Refresh();if(this.quick){
+            if(devices.SelectedItem is DeviceInformation d && ((preferences.DeviceId.Length>0&&d.Id==preferences.DeviceId)||(preferences.DeviceId.Length==0&&devices.Items.Count==1)))await Scan();
+            else status.Text="Quick Scan needs your saved scanner or an unambiguous single scanner. Select a device and click Scan and save once.";
+        }};
         Closing+=(_,e)=>{if(busy){e.Cancel=true;status.Text="Cancel or finish the current scan before closing.";}};Content=root;UpdateControls();
     }
     private void UpdateControls(){
         bool auto=source.SelectedIndex==2,feeder=source.SelectedIndex==1;
         dpi.IsEnabled=color.IsEnabled=paper.IsEnabled=brightness.IsEnabled=contrast.IsEnabled=crop.IsEnabled=!auto;
         pages.IsEnabled=duplex.IsEnabled=feeder;
+        pdfQuality.IsEnabled=format.SelectedIndex==0;
         scan.IsEnabled=!busy&&!refreshing&&devices.SelectedItem is DeviceInformation;
     }
     private async Task Refresh(){
@@ -114,7 +122,7 @@ internal sealed class ScannerWindow : Window
         }catch(Exception ex){capabilities.Text="Device details: "+ex.Message;}
     }
     private void SavePreferences(DeviceInformation d){
-        preferences=new(d.Id,source.SelectedIndex,dpi.SelectedIndex,color.SelectedIndex,paper.SelectedIndex,format.SelectedIndex,pages.SelectedIndex,duplex.IsChecked==true,crop.IsChecked==true,brightness.Value,contrast.Value,open.IsChecked==true);
+        preferences=new(d.Id,source.SelectedIndex,dpi.SelectedIndex,color.SelectedIndex,paper.SelectedIndex,format.SelectedIndex,pages.SelectedIndex,duplex.IsChecked==true,crop.IsChecked==true,brightness.Value,contrast.Value,open.IsChecked==true,pdfQuality.SelectedIndex);
         try{File.WriteAllText(settingsPath+".tmp",JsonSerializer.Serialize(preferences));File.Move(settingsPath+".tmp",settingsPath,true);}catch{}
     }
     private static int ToneValue(int normal,int min,int max,int step,double percent){
@@ -174,8 +182,13 @@ internal sealed class ScannerWindow : Window
                 feeder.MaxNumberOfPages=pages.SelectedIndex==5?0u:uint.Parse(Choice(pages));
             }else fmt=s.AutoConfiguration;
             var requested=format.SelectedIndex==0?ImageScannerFormat.Pdf:format.SelectedIndex==1?ImageScannerFormat.Png:format.SelectedIndex==2?ImageScannerFormat.Jpeg:ImageScannerFormat.Tiff;
-            var actual=fmt.IsFormatSupported(requested)?requested:fmt.IsFormatSupported(ImageScannerFormat.Png)?ImageScannerFormat.Png:ImageScannerFormat.DeviceIndependentBitmap;
-            if(!fmt.IsFormatSupported(actual))throw new IOException("No supported image transfer format.");
+            int quality=pdfQuality.SelectedIndex;
+            bool optimize=requested==ImageScannerFormat.Pdf&&quality!=3;
+            // Always acquire page images for optimized PDFs; do not pass through opaque, oversized driver PDFs.
+            var candidates=optimize?new[]{ImageScannerFormat.Png,ImageScannerFormat.Tiff,ImageScannerFormat.DeviceIndependentBitmap,ImageScannerFormat.Jpeg}:new[]{requested,ImageScannerFormat.Png,ImageScannerFormat.Tiff,ImageScannerFormat.DeviceIndependentBitmap,ImageScannerFormat.Jpeg};
+            var supported=candidates.Where(fmt.IsFormatSupported).ToArray();
+            if(supported.Length==0)throw new IOException(optimize?"Scanner cannot return page images for compressed PDF. Select Original PDF or a different source.":"No supported image transfer format.");
+            var actual=supported[0];
             fmt.Format=actual;
             var dpiValue=cfg?.ActualResolution;
             string detail=dpiValue is ImageScannerResolution r?$" · actual {r.DpiX:0} × {r.DpiY:0} DPI":" · driver-selected resolution";
@@ -190,11 +203,13 @@ internal sealed class ScannerWindow : Window
             if(files.Length==0)throw new IOException("Scanner returned no pages.");
             status.Text="Saving "+Choice(format)+" to preset folder…";
             string name=filename.Text;bool openAfter=open.IsChecked==true;
-            string[] completed=await Task.Run(()=>ScannerExport.Save(files,actual,requested,folder,name,dpiValue));
+            string[] completed=await Task.Run(()=>ScannerExport.Save(files,actual,requested,folder,name,dpiValue,quality));
             foreach(var file in completed)outputs.Items.Add(file);
-            status.Text=$"Saved {completed.Length} file(s)"+detail+".";
+            long total=completed.Sum(p=>new FileInfo(p).Length);
+            status.Text=$"Saved {completed.Length} file(s) · {total/1048576d:0.00} MB"+detail+".";
             filename.Text=NewName();saved(completed);
-            if(openAfter)OpenFile(completed[0]);
+            if(openAfter&&!quick)OpenFile(completed[0]);
+            if(quick){busy=false;Close();}
         }catch(OperationCanceledException){status.Text="Scan cancelled. No completed scan was saved.";}
         catch(Exception ex){status.Text=cancelRequested?"Scan cancelled. No completed scan was saved.":$"Scan failed: {ex.Message} (0x{ex.HResult:X8})";}
         finally{operation=null;busy=false;cancel.IsEnabled=false;progress.Visibility=Visibility.Collapsed;options.IsEnabled=true;UpdateControls();try{Directory.Delete(temp,true);}catch{}}

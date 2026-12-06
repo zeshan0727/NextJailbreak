@@ -468,16 +468,18 @@ public partial class MainWindow : Window
         approve.Click+=(_,_)=>{try{var actual=server.Files.RenameReceived(id,name.Text);Footer.Text="Renamed to "+actual+" · iPhone sync on next connection.";RefreshFiles();dialog.DialogResult=true;}catch(Exception ex){info.Text=ex.Message;}};
         panel.Children.Add(approve);dialog.Content=panel;dialog.ShowDialog();
     }
-    private void OpenScanner(object sender,RoutedEventArgs e){
+    private void OpenScanner(object sender,RoutedEventArgs e)=>ShowScanner(sender,e,false);
+    private void QuickScan(object sender,RoutedEventArgs e)=>ShowScanner(sender,e,true);
+    private void ShowScanner(object sender,RoutedEventArgs e,bool quick){
         if(receiveFolder?.Folder is not string path||!Directory.Exists(path)){
             Footer.Text="Choose an existing receive/sync folder in Settings before scanning.";
             OpenSettings(sender,e);
             if(receiveFolder?.Folder is not string selected||!Directory.Exists(selected))return;
             path=selected;
         }
-        if(folderSyncEnabled&&MessageBox.Show(this,"Scans will be saved to your live sync folder and eligible files will also sync to the paired iPhone. Continue?","Scan to sync folder",MessageBoxButton.YesNo,MessageBoxImage.Information)!=MessageBoxResult.Yes)return;
+        if(!quick&&folderSyncEnabled&&MessageBox.Show(this,"Scans will be saved to your live sync folder and eligible files will also sync to the paired iPhone. Continue?","Scan to sync folder",MessageBoxButton.YesNo,MessageBoxImage.Information)!=MessageBoxResult.Yes)return;
         var prefs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NextPhoneLink","scanner-settings.json");
-        var scanner=new ScannerWindow(path,prefs,files=>{Footer.Text="Scanned · "+Path.GetFileName(files[0]);nextFolderScan=DateTime.MinValue;RefreshFiles();}){Owner=this};
+        var scanner=new ScannerWindow(path,prefs,files=>{Footer.Text=$"Scanned · {Path.GetFileName(files[0])} · {files.Sum(p=>new FileInfo(p).Length)/1048576d:0.00} MB";nextFolderScan=DateTime.MinValue;RefreshFiles();},quick){Owner=this};
         scanner.ShowDialog();
     }
     private void OpenReceiveFolder(object sender,RoutedEventArgs e){

@@ -74,10 +74,10 @@ jobs:
           test -f windows/NextPhoneLink.exe
           test -f windows/Inventory/NextPhoneInventory.exe
           test -f windows/Capture/NextPhoneCapture.exe
-          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.1.zip .)
-          if ! gh release view next-phone-link-windows-v0.7.1 >/dev/null 2>&1; then
-            gh release create next-phone-link-windows-v0.7.1 NextPhoneLink-Windows-0.7.1.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.1 (Document Scanner)' --notes 'Native Windows scanner discovery and acquisition, DPI/color/paper/source/duplex preferences, PDF/PNG/JPEG/TIFF export to existing receive folder, duplicate-safe file naming and saved scanner preferences. Existing mirroring and native HID retained. Hardware scan test pending.' --prerelease --latest=false
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.7.2.zip .)
+          if ! gh release view next-phone-link-windows-v0.7.2 >/dev/null 2>&1; then
+            gh release create next-phone-link-windows-v0.7.2 NextPhoneLink-Windows-0.7.2.zip --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.7.2 (Optimized scanner and Quick Scan)' --notes 'Balanced document PDF compression by default, Compact, High detail and Original modes, Quick Scan using saved device and preferences, automatic destination and duplicate protection. Hardware verification pending.' --prerelease --latest=false
           else
-            gh release upload next-phone-link-windows-v0.7.1 NextPhoneLink-Windows-0.7.1.zip --clobber
+            gh release upload next-phone-link-windows-v0.7.2 NextPhoneLink-Windows-0.7.2.zip --clobber
           fi
-          gh release view next-phone-link-windows-v0.7.1 --json url,assets
+          gh release view next-phone-link-windows-v0.7.2 --json url,assets

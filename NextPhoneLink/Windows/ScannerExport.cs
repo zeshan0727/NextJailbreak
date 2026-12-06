@@ -22,7 +22,7 @@ internal static class ScannerExport
         var decoder=BitmapDecoder.Create(input,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
         foreach(var frame in decoder.Frames){if((long)frame.PixelWidth*frame.PixelHeight>150_000_000)throw new IOException("Page is too large. Select a smaller area or lower DPI.");yield return frame;}
     }
-    public static string[] Save(string[] files,ImageScannerFormat actual,ImageScannerFormat requested,string folder,string filename,ImageScannerResolution? dpi){
+    public static string[] Save(string[] files,ImageScannerFormat actual,ImageScannerFormat requested,string folder,string filename,ImageScannerResolution? dpi,int pdfQuality=0){
         if(!Directory.Exists(folder))throw new DirectoryNotFoundException("Preset scan folder unavailable.");
         if(files.Length==0||files.Any(p=>!File.Exists(p)||new FileInfo(p).Length==0))throw new IOException("Scanner output missing or empty.");
         string stem=Stem(filename),extension=Extension(requested);
@@ -30,7 +30,7 @@ internal static class ScannerExport
         string Temp(){string p=Path.Combine(folder,".nextphonelink-scan-"+Guid.NewGuid().ToString("N")+".tmp");staged.Add(p);return p;}
         try{
             if(actual==requested){foreach(var file in files)File.Copy(file,Temp(),false);}
-            else if(requested==ImageScannerFormat.Pdf){WritePdf(Temp(),files.SelectMany(Frames),dpi);}
+            else if(requested==ImageScannerFormat.Pdf){WritePdf(Temp(),files.SelectMany(Frames),dpi,pdfQuality);}
             else{
                 foreach(var frame in files.SelectMany(Frames)){
                     BitmapEncoder encoder=requested switch{ImageScannerFormat.Png=>new PngBitmapEncoder(),ImageScannerFormat.Jpeg=>new JpegBitmapEncoder{QualityLevel=95},ImageScannerFormat.Tiff=>new TiffBitmapEncoder{Compression=TiffCompressOption.Lzw},_=>throw new IOException("Unsupported conversion.")};
@@ -54,8 +54,26 @@ internal static class ScannerExport
             throw;
         }finally{foreach(var p in staged)try{File.Delete(p);}catch{}}
     }
-    // Full-resolution lossless raster PDF; compress RGB rows without resampling.
-    private static void WritePdf(string path,IEnumerable<BitmapSource> images,ImageScannerResolution? dpi){
+    // Document-optimized JPEG PDF. Preserve physical page geometry, cap raster dimensions,
+    // and adapt encoder quality to a per-page size goal rather than recompressing the entire PDF.
+    internal static byte[] EncodeDocumentPage(BitmapSource image,int quality){
+        int maxEdge=quality==1?2400:quality==2?5000:3508;
+        int initial=quality==1?76:quality==2?93:88;
+        int min=quality==1?60:quality==2?85:76;
+        int budget=quality==1?300*1024:quality==2?1600*1024:650*1024;
+        double factor=Math.Min(1d,(double)maxEdge/Math.Max(image.PixelWidth,image.PixelHeight));
+        BitmapSource raster=factor<1?new TransformedBitmap(image,new ScaleTransform(factor,factor)):image;
+        var rgb=new FormatConvertedBitmap(raster,PixelFormats.Bgr24,null,0);
+        byte[] Encode(int q){
+            var encoder=new JpegBitmapEncoder{QualityLevel=q};
+            encoder.Frames.Add(BitmapFrame.Create(rgb));
+            using var ms=new MemoryStream();encoder.Save(ms);return ms.ToArray();
+        }
+        byte[] bytes=Encode(initial);
+        for(int q=initial-4;bytes.Length>budget&&q>=min;q-=4)bytes=Encode(q);
+        return bytes; // Never sacrifice legibility merely to hit an arbitrary byte limit.
+    }
+    private static void WritePdf(string path,IEnumerable<BitmapSource> images,ImageScannerResolution? dpi,int quality){
         using var output=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None);
         var offsets=new Dictionary<int,long>();var pages=new List<int>();
         int next=3;
@@ -73,10 +91,20 @@ internal static class ScannerExport
             double pw=w*72/Math.Max(1,dx),ph=h*72/Math.Max(1,dy);
             if(!double.IsFinite(pw)||!double.IsFinite(ph)||pw<=0||ph<=0||pw>14400||ph>14400)throw new IOException("Invalid page dimensions.");
             Begin(page);Text($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {F(pw)} {F(ph)}] /Resources << /XObject << /Im0 {obj} 0 R >> >> /Contents {content} 0 R >>");End();
-            Begin(obj);Text($"<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {length} 0 R >>\nstream\n");
-            long begin=output.Position;byte[] row=new byte[stride];
-            using(var zip=new ZLibStream(output,CompressionLevel.Fastest,true)){
-                for(int y=0;y<h;y++){rgb.CopyPixels(new Int32Rect(0,y,w,1),row,stride,0);for(int x=0;x<stride;x+=3)(row[x],row[x+2])=(row[x+2],row[x]);zip.Write(row,0,stride);}
+            long begin;
+            if(quality!=3){
+                byte[] jpeg=EncodeDocumentPage(image,quality);
+                // Read the encoded dimensions, not the original scan dimensions.
+                using var stream=new MemoryStream(jpeg);
+                var decoded=BitmapDecoder.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad).Frames[0];
+                Begin(obj);Text($"<< /Type /XObject /Subtype /Image /Width {decoded.PixelWidth} /Height {decoded.PixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {length} 0 R >>\nstream\n");
+                begin=output.Position;output.Write(jpeg,0,jpeg.Length);
+            }else{
+                Begin(obj);Text($"<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {length} 0 R >>\nstream\n");
+                begin=output.Position;byte[] row=new byte[stride];
+                using(var zip=new ZLibStream(output,CompressionLevel.Optimal,true)){
+                    for(int y=0;y<h;y++){rgb.CopyPixels(new Int32Rect(0,y,w,1),row,stride,0);for(int x=0;x<stride;x+=3)(row[x],row[x+2])=(row[x+2],row[x]);zip.Write(row,0,stride);}
+                }
             }
             long len=output.Position-begin;Text("\nendstream");End();
             Begin(length);Text(len.ToString(CultureInfo.InvariantCulture));End();
