@@ -143,6 +143,42 @@ public sealed class FileHub {
             return name;
         }
     }
+    // Standard shell FileDrop requires an actual named file, not the internal payload path.
+    // Resolve linked metadata under both locks, so a concurrent rename/delete cannot select stale data.
+    public string ResolveDragPath(FileRow row,string cacheRoot){
+        if(row.Direction=="Local folder"){
+            if(string.IsNullOrEmpty(row.SavedPath)||!File.Exists(row.SavedPath))throw new IOException("Local file is no longer available.");
+            return Path.GetFullPath(row.SavedPath);
+        }
+        lock(saveGate)lock(gate){
+            var e=Entry(row.Id);
+            if(e==null||e.Deleted||!File.Exists(Blob(row.Id)))throw new InvalidDataException("Wait for the file to finish transferring.");
+            var saved=SavedPath(row.Id);
+            if(saved!=null){
+                if(!File.Exists(saved))throw new IOException("The saved file is no longer available.");
+                return Path.GetFullPath(saved);
+            }
+            var directory=Path.Combine(cacheRoot,Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try{return ReceiveFolder.SaveVerified(Blob(row.Id),directory,e.Offer with{Name=e.DisplayName??e.Offer.Name});}
+            catch{try{Directory.Delete(directory,false);}catch{}throw;}
+        }
+    }
+    // Shell consumers may read after the drag ends. Retain staged copies for seven days.
+    public static void CleanDragExports(string cacheRoot){
+        if(!Directory.Exists(cacheRoot)||(File.GetAttributes(cacheRoot)&FileAttributes.ReparsePoint)!=0)return;
+        foreach(var directory in Directory.EnumerateDirectories(cacheRoot)){
+            try{
+                var info=new DirectoryInfo(directory);
+                if(!Guid.TryParseExact(info.Name,"N",out _)||(info.Attributes&FileAttributes.ReparsePoint)!=0||info.LastWriteTimeUtc>=DateTime.UtcNow.AddDays(-7))continue;
+                if(info.EnumerateDirectories().Any())continue;
+                var files=info.EnumerateFiles().ToArray();
+                if(files.Any(f=>(f.Attributes&FileAttributes.ReparsePoint)!=0||f.LastWriteTimeUtc>=DateTime.UtcNow.AddDays(-7)))continue;
+                foreach(var file in files)file.Delete();
+                info.Delete(false);
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+    }
     public void Export(string id,string target){lock(gate){if(Entry(id) is not {Deleted:false}||!File.Exists(Blob(id)))throw new InvalidDataException("Transfer not complete");File.Copy(Blob(id),target,true);}}
     // Only a completed linked file may be deleted. A durable tombstone prevents
     // re-download and is retained after acknowledgement. Internal payload remains

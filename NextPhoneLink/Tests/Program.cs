@@ -25,12 +25,26 @@ try {
     var output=Path.Combine(folder,"received.pdf");hub.Export(upload.Id,output);Check(File.ReadAllBytes(output).SequenceEqual(payload));
     Check(hub.Handle(new("get","../bad")).Error!=null);
     Console.WriteLine("8 file protocol assertions passed");
+    var dragCache=Path.Combine(folder,"drag-exports");
+    var outgoingRow=hub.Rows().Single(r=>r.Id==offer.Id);
+    var staged=hub.ResolveDragPath(outgoingRow,dragCache);
+    Check(Path.GetFileName(staged)==outgoingRow.Name&&File.ReadAllBytes(staged).SequenceEqual(payload));
+    Check(File.Exists(source));
+    var stagedAgain=hub.ResolveDragPath(outgoingRow,dragCache);
+    Check(stagedAgain!=staged&&File.Exists(staged)&&File.Exists(stagedAgain));
+    var pendingOffer=offer with{Id=Guid.NewGuid().ToString(),Name="incomplete.pdf"};
+    Check(hub.Handle(new("put",pendingOffer.Id,pendingOffer,0,payload[..3])).Offset==3);
+    try{hub.ResolveDragPath(hub.Rows().Single(r=>r.Id==pendingOffer.Id),dragCache);throw new Exception("Partial file was exported");}catch(InvalidDataException){}
+    Check(hub.ResolveDragPath(new FileRow("local:"+source,"sample.pdf","Local folder","Local file",true,source,payload.Length),dragCache)==Path.GetFullPath(source));
+    FileHub.CleanDragExports(dragCache);Check(File.Exists(staged));
+    Console.WriteLine("7 drag export assertions passed");
     var chosen=Path.Combine(folder,"chosen");Directory.CreateDirectory(chosen);
     var settings=new ReceiveFolder(Path.Combine(folder,"settings.json"));settings.Set(chosen);
     Check(new ReceiveFolder(Path.Combine(folder,"settings.json")).Folder==chosen);
     File.WriteAllText(Path.Combine(chosen,upload.Name),"original");
     var automatic=hub.AutoSaveCompleted(settings.Folder);Check(automatic.Saved==1 && automatic.Error==null);
     var saved=hub.Rows().Single(r=>r.Id==upload.Id);Check(saved.Progress=="Saved automatically"&&saved.SavedPath!=null);
+    Check(hub.ResolveDragPath(saved,dragCache)==saved.SavedPath);
     Check(File.ReadAllBytes(saved.SavedPath!).SequenceEqual(payload));Check(File.ReadAllText(Path.Combine(chosen,upload.Name))=="original");
     Check(hub.AutoSaveCompleted(settings.Folder).Saved==0);
     Check(new FileHub(Path.Combine(folder,"transfers")).AutoSaveCompleted(settings.Folder).Saved==0);

@@ -64,6 +64,12 @@ public partial class MainWindow : Window
     private string? lastSignalStamp;
     private DateTime nextSignal=DateTime.MinValue;
     private FileRow[] previousRows=Array.Empty<FileRow>();
+    private GridView? fileDetailsView;
+    private ItemsPanelTemplate? fileListPanel;
+    private string? fileViewPath,dragCachePath,dragFileId;
+    private Point fileDragOrigin;
+    private bool outgoingFileDrag;
+    private const string OwnDragFormat="NextPhoneLink.InternalFileDrag";
     private DateTime nextAutoSave=DateTime.MinValue;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string? editing;
@@ -74,6 +80,14 @@ public partial class MainWindow : Window
         try {
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NextPhoneLink");
             Directory.CreateDirectory(folder); store = new LinkStore(Path.Combine(folder, "items.json"));
+            fileDetailsView=FileRows.View as GridView;
+            fileListPanel=FileRows.ItemsPanel;
+            fileViewPath=Path.Combine(folder,"file-view.txt");
+            dragCachePath=Path.Combine(folder,"drag-exports");
+            try{
+                FileViewMode.SelectedIndex=File.Exists(fileViewPath)&&File.ReadAllText(fileViewPath).Trim()=="icons"?1:0;
+                FileHub.CleanDragExports(dragCachePath);
+            }catch(Exception ex){Footer.Text="File view settings: "+ex.Message;}
             server = new LinkServer(folder, store);
             receiveFolder=new ReceiveFolder(Path.Combine(folder,"receive-folder.json"));
             ai=new AiReview(Path.Combine(folder,"ai-settings.json"));
@@ -331,6 +345,58 @@ public partial class MainWindow : Window
             previousRows=rows;ApplyFileFilter();
         }catch(Exception ex){Footer.Text=ex.Message;}
     }
+    private void ChangeFileView(object sender,SelectionChangedEventArgs e){
+        if(FileRows==null||FileViewMode==null||fileDetailsView==null||fileViewPath==null)return;
+        var selected=FileRows.SelectedItem;
+        bool icons=FileViewMode.SelectedIndex==1;
+        if(icons){
+            FileRows.View=null;
+            FileRows.ItemTemplate=(DataTemplate)FindResource("FileIconTemplate");
+            FileRows.ItemsPanel=(ItemsPanelTemplate)FindResource("FileIconPanel");
+            ScrollViewer.SetHorizontalScrollBarVisibility(FileRows,ScrollBarVisibility.Disabled);
+            ScrollViewer.SetCanContentScroll(FileRows,false);
+        }else{
+            FileRows.ClearValue(ItemsControl.ItemTemplateProperty);
+            if(fileListPanel!=null)FileRows.ItemsPanel=fileListPanel;
+            else FileRows.ClearValue(ItemsControl.ItemsPanelProperty);
+            ScrollViewer.SetHorizontalScrollBarVisibility(FileRows,ScrollBarVisibility.Auto);
+            ScrollViewer.SetCanContentScroll(FileRows,true);
+            FileRows.View=fileDetailsView;
+        }
+        FileRows.SelectedItem=selected;
+        if(selected!=null)FileRows.ScrollIntoView(selected);
+        try{File.WriteAllText(fileViewPath+".tmp",icons?"icons":"list");File.Move(fileViewPath+".tmp",fileViewPath,true);}
+        catch(Exception ex){Footer.Text="Could not save file view: "+ex.Message;}
+    }
+    private void FileDragStart(object sender,System.Windows.Input.MouseButtonEventArgs e){
+        dragFileId=null;
+        if(e.ClickCount!=1||outgoingFileDrag||e.OriginalSource is not DependencyObject source)return;
+        if(ItemsControl.ContainerFromElement(FileRows,source) is ListViewItem { Content: FileRow row }){
+            dragFileId=row.Id;
+            fileDragOrigin=e.GetPosition(FileRows);
+        }
+    }
+    private void FileDragEnd(object sender,System.Windows.Input.MouseButtonEventArgs e)=>dragFileId=null;
+    private void FileDragMove(object sender,System.Windows.Input.MouseEventArgs e){
+        if(e.LeftButton!=System.Windows.Input.MouseButtonState.Pressed){dragFileId=null;return;}
+        if(outgoingFileDrag||dragFileId==null||server==null||dragCachePath==null)return;
+        var point=e.GetPosition(FileRows);
+        if(Math.Abs(point.X-fileDragOrigin.X)<SystemParameters.MinimumHorizontalDragDistance&&Math.Abs(point.Y-fileDragOrigin.Y)<SystemParameters.MinimumVerticalDragDistance)return;
+        var id=dragFileId;dragFileId=null;
+        if(FileRows.SelectedItem is not FileRow row||row.Id!=id)return;
+        try{
+            string path=server.Files.ResolveDragPath(row,dragCachePath);
+            var data=new System.Windows.DataObject();
+            data.SetData(System.Windows.DataFormats.FileDrop,new[]{path});
+            data.SetData(OwnDragFormat,true);
+            outgoingFileDrag=true;
+            e.Handled=true;
+            // Advertise copy only: moving a sync-folder original could create a deletion tombstone.
+            var effect=System.Windows.DragDrop.DoDragDrop(FileRows,data,System.Windows.DragDropEffects.Copy);
+            if(effect==System.Windows.DragDropEffects.Copy)Footer.Text="Copied / attached · "+row.Name;
+        }catch(Exception ex){Footer.Text="Drag file: "+ex.Message;}
+        finally{outgoingFileDrag=false;DropArea.BorderBrush=System.Windows.Media.Brushes.Transparent;}
+    }
     private void FilterFileRows(object sender,SelectionChangedEventArgs e)=>ApplyFileFilter();
     private void FilterFileSearch(object sender,TextChangedEventArgs e)=>ApplyFileFilter();
     private void ApplyFileFilter(){
@@ -340,7 +406,7 @@ public partial class MainWindow : Window
         rows=FileDirection.SelectedIndex switch{1=>rows.Where(r=>r.Direction=="From iPhone"),2=>rows.Where(r=>r.Direction=="To iPhone"),3=>rows.Where(r=>r.Direction=="Local folder"),_=>rows};
         rows=FileSort.SelectedIndex switch{1=>rows.OrderBy(r=>r.Name,StringComparer.OrdinalIgnoreCase),2=>rows.OrderByDescending(r=>r.Size),_=>rows};
         var visible=rows.ToArray();FileRows.ItemsSource=visible;FileRows.SelectedItem=visible.FirstOrDefault(r=>r.Id==selected);
-        FileCount.Text=$"{visible.Length} of {previousRows.Length} files · Drop files here";
+        FileCount.Text=$"{visible.Length} of {previousRows.Length} files · Drag files in or out";
     }
     private async void DeleteLinkedFile(object sender,RoutedEventArgs e){
         if(server==null||FileRows.SelectedItem is not FileRow row)return;
@@ -372,12 +438,13 @@ public partial class MainWindow : Window
         catch(Exception ex){Footer.Text=ex.Message;}
     }
     private void FilesDragOver(object sender,System.Windows.DragEventArgs e){
-        e.Effects=e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)?System.Windows.DragDropEffects.Copy:System.Windows.DragDropEffects.None;
+        e.Effects=!outgoingFileDrag&&!e.Data.GetDataPresent(OwnDragFormat)&&e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)?System.Windows.DragDropEffects.Copy:System.Windows.DragDropEffects.None;
         DropArea.BorderBrush=e.Effects==System.Windows.DragDropEffects.Copy?System.Windows.Media.Brushes.RoyalBlue:System.Windows.Media.Brushes.Transparent;e.Handled=true;
     }
     private void FilesDragLeave(object sender,System.Windows.DragEventArgs e){DropArea.BorderBrush=System.Windows.Media.Brushes.Transparent;}
     private async void FilesDrop(object sender,System.Windows.DragEventArgs e){
         DropArea.BorderBrush=System.Windows.Media.Brushes.Transparent;e.Handled=true;
+        if(outgoingFileDrag||e.Data.GetDataPresent(OwnDragFormat)){e.Effects=System.Windows.DragDropEffects.None;return;}
         if(e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] paths){
             var expanded=new List<string>(paths.Where(File.Exists));var folders=paths.Where(Directory.Exists).ToArray();
             if(folders.Length>0){
