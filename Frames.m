@@ -44,10 +44,11 @@ static UIImage *Rotate(UIImage *image, BOOL clockwise) {
  [image drawInRect:CGRectMake(-image.size.width/2,-image.size.height/2,image.size.width,image.size.height)];
  }];
 }
-UIImage *SFRenderFrame(UIImage *source, NSDictionary *settings) {
- if(!source || source.size.width<1 || source.size.height<1) return nil;
- BOOL landscape=source.size.width>source.size.height;
- UIImage *shot=landscape?Rotate(source,NO):source;
+static UIImage *SFRender(UIImage *source, CGSize sourceSize, NSDictionary *settings, BOOL overlay, CGRect *placement) {
+ if(sourceSize.width<1 || sourceSize.height<1) return nil;
+ BOOL landscape=sourceSize.width>sourceSize.height;
+ UIImage *shot=source&&landscape?Rotate(source,NO):source;
+ CGSize shotSize=landscape?CGSizeMake(sourceSize.height,sourceSize.width):sourceSize;
  NSString *model=[settings[@"model"] isKindOfClass:NSString.class]?settings[@"model"]:@"14pm";
  SFTemplate t=models[0];
  for(NSUInteger i=0;i<sizeof(models)/sizeof(models[0]);i++) if([model isEqualToString:@(models[i].key)]) {t=models[i];break;}
@@ -59,7 +60,7 @@ UIImage *SFRenderFrame(UIImage *source, NSDictionary *settings) {
  @"blue":@[@0x233d5a,@0xadc9df,@0x2c4c6a,@0x7296b4],
  @"natural":@[@0x77706a,@0xe4dcd1,@0x998f86,@0xc9c2b7]};
  NSArray *p=palette[tone]?:palette[@"purple"];
- CGFloat w=MIN(shot.size.width*shot.scale,1500.0);
+ CGFloat w=MIN(shotSize.width*(source?source.scale:1),overlay?900.0:1500.0);
  CGFloat h=round(w*t.aspect);
  CGFloat b=round(w*t.bezel), rad=w*t.radius;
  CGFloat top=t.cutout==4?w*.19:b, bottom=t.cutout==4?w*.19:b;
@@ -67,10 +68,16 @@ UIImage *SFRenderFrame(UIImage *source, NSDictionary *settings) {
  CGFloat padding=[settings[@"padding"] respondsToSelector:@selector(doubleValue)]?[settings[@"padding"] doubleValue]:0.065;
  padding=isfinite(padding)?MIN(.25,MAX(.018,padding)):.065;
  CGFloat margin=ceil(bw*padding);
- CGSize out=CGSizeMake(ceil(bw+2*margin),ceil(bh+2*margin));
+ CGSize out=CGSizeMake(ceil((bw+2*margin)/2)*2,ceil((bh+2*margin)/2)*2);
+ CGRect screen=CGRectMake(margin+b,margin+top,w,h);
+ CGFloat s=MIN(w/shotSize.width,h/shotSize.height);
+ CGSize fitted=CGSizeMake(shotSize.width*s,shotSize.height*s);
+ CGRect destination=CGRectMake(CGRectGetMidX(screen)-fitted.width/2,CGRectGetMidY(screen)-fitted.height/2,fitted.width,fitted.height);
+ if(placement) *placement=landscape?CGRectMake(out.height-CGRectGetMaxY(destination),destination.origin.x,destination.size.height,destination.size.width):destination;
  UIImage *result=[Renderer(out) imageWithActions:^(UIGraphicsImageRendererContext *r){
  CGContextRef ctx=r.CGContext; CGRect all=(CGRect){CGPointZero,out};
  NSString *bg=settings[@"background"]?:@"transparent";
+ if(overlay&&[bg isEqualToString:@"transparent"]) bg=@"black";
  if([bg isEqualToString:@"white"]) Fill(all,0,UIColor.whiteColor);
  else if([bg isEqualToString:@"black"]) Fill(all,0,C(0x101114));
  else if([bg isEqualToString:@"gradient"]) Gradient(ctx,all,0,@[C(0x34314d),C(0x141821)],YES);
@@ -90,14 +97,10 @@ UIImage *SFRenderFrame(UIImage *source, NSDictionary *settings) {
  Gradient(ctx,body,br,@[C([p[0] unsignedIntValue]),C([p[1] unsignedIntValue]),C([p[2] unsignedIntValue]),C([p[3] unsignedIntValue]),C([p[0] unsignedIntValue])],NO);
  CGFloat rim=MAX(2,w*.006);
  Fill(CGRectInset(body,rim,rim),br-rim,C(0x08090b));
- CGRect screen=CGRectMake(margin+b,margin+top,w,h);
  CGContextSaveGState(ctx);
  [[UIBezierPath bezierPathWithRoundedRect:screen cornerRadius:rad] addClip];
- Fill(screen,rad,UIColor.blackColor);
- // Preserve the entire screenshot, including when its aspect ratio differs from the selected template.
- CGFloat s=MIN(w/shot.size.width,h/shot.size.height);
- CGSize fitted=CGSizeMake(shot.size.width*s,shot.size.height*s);
- [shot drawInRect:CGRectMake(CGRectGetMidX(screen)-fitted.width/2,CGRectGetMidY(screen)-fitted.height/2,fitted.width,fitted.height)];
+ if(overlay) CGContextClearRect(ctx,screen);
+ else { Fill(screen,rad,UIColor.blackColor); [shot drawInRect:destination]; }
  if(t.cutout==1){
  CGFloat islandW=w*.316, islandH=w*.095;
  CGRect island=CGRectMake(CGRectGetMidX(screen)-islandW/2,screen.origin.y+w*.031,islandW,islandH);
@@ -118,4 +121,12 @@ UIImage *SFRenderFrame(UIImage *source, NSDictionary *settings) {
  }
  }];
  return landscape?Rotate(result,YES):result;
+}
+
+UIImage *SFRenderFrame(UIImage *source, NSDictionary *settings) {
+ if(!source) return nil;
+ return SFRender(source,source.size,settings,NO,NULL);
+}
+UIImage *SFVideoOverlay(CGSize size, NSDictionary *settings, CGRect *placement) {
+ return SFRender(nil,size,settings,YES,placement);
 }

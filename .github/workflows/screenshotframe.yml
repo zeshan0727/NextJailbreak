@@ -36,7 +36,7 @@ jobs:
       - name: Validate source plists
         run: |
           plutil -lint prefs/Resources/Root.plist
-          python3 -c 'import plistlib; p=plistlib.load(open("prefs/Resources/Root.plist","rb")); assert isinstance(p,dict) and len(p["items"]) >= 7'
+          python3 -c 'import plistlib; p=plistlib.load(open("prefs/Resources/Root.plist","rb")); assert isinstance(p,dict) and {"enabled","screenshots","recordings","outputMode","model","tone","background","shadow"} <= {x.get("key") for x in p["items"]}'
           plutil -lint prefs/Resources/Info.plist
           plutil -lint layout/Library/PreferenceLoader/Preferences/ScreenshotFrame.plist
           plutil -lint ScreenshotFrame.plist
@@ -61,10 +61,10 @@ jobs:
           test -n "$(find "$X" -path '*ScreenshotFramePrefs.bundle/Root.plist' -print -quit)"
           test -n "$(find "$X" -path '*PreferenceLoader/Preferences/ScreenshotFrame.plist' -print -quit)"
           mkdir -p output
-          cp "$D" output/ScreenshotFrame_1.0.1_RootHide.deb
+          cp "$D" output/ScreenshotFrame_1.1.0_RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: ScreenshotFrame-1.0.1-RootHide
+          name: ScreenshotFrame-1.1.0-RootHide
           path: output/*.deb
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

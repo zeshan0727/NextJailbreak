@@ -1,10 +1,31 @@
 #import <Preferences/PSListController.h>
 #import <Preferences/PSSpecifier.h>
 #import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 static NSString *const path=@"/var/mobile/Library/Preferences/com.nextjailbreak.screenshotframe.plist";
 @interface SFRootController : PSListController
 @end
+static UITableView *SFTable(UIView *v){
+ if([v isKindOfClass:UITableView.class])return (UITableView *)v;
+ for(UIView *child in v.subviews){UITableView *table=SFTable(child);if(table)return table;}return nil;
+}
 @implementation SFRootController
+- (void)viewDidAppear:(BOOL)animated {
+ [super viewDidAppear:animated];
+ self.title=@"ScreenshotFrame";
+ UITableView *table=SFTable(self.view);
+ if(!table||table.tableHeaderView.tag==2716)return;
+ CGFloat width=MAX(320,table.bounds.size.width);
+ UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,width,152)];header.tag=2716;
+ UIView *card=[[UIView alloc] initWithFrame:CGRectMake(16,12,width-32,128)];card.autoresizingMask=UIViewAutoresizingFlexibleWidth;card.layer.cornerRadius=24;card.clipsToBounds=YES;
+ CAGradientLayer *gradient=[CAGradientLayer layer];gradient.frame=card.bounds;gradient.colors=@[(id)[UIColor colorWithRed:.16 green:.12 blue:.29 alpha:1].CGColor,(id)[UIColor colorWithRed:.35 green:.20 blue:.63 alpha:1].CGColor];gradient.startPoint=CGPointZero;gradient.endPoint=CGPointMake(1,1);[card.layer insertSublayer:gradient atIndex:0];
+ UIImageView *icon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"iphone"]];icon.frame=CGRectMake(20,30,48,56);icon.contentMode=UIViewContentModeScaleAspectFit;icon.tintColor=UIColor.whiteColor;[card addSubview:icon];
+ UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(82,26,card.bounds.size.width-94,32)];title.autoresizingMask=UIViewAutoresizingFlexibleWidth;title.text=@"ScreenshotFrame";title.font=[UIFont systemFontOfSize:23 weight:UIFontWeightBold];title.adjustsFontSizeToFitWidth=YES;title.textColor=UIColor.whiteColor;[card addSubview:title];
+ UILabel *subtitle=[[UILabel alloc] initWithFrame:CGRectMake(83,59,card.bounds.size.width-94,24)];subtitle.autoresizingMask=UIViewAutoresizingFlexibleWidth;subtitle.text=@"Photos & screen recordings";subtitle.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];subtitle.textColor=[UIColor colorWithWhite:1 alpha:.8];[card addSubview:subtitle];
+ UILabel *brand=[[UILabel alloc] initWithFrame:CGRectMake(83,85,card.bounds.size.width-94,20)];brand.text=@"NEXT JAILBREAK  •  1.1.0";brand.font=[UIFont systemFontOfSize:10 weight:UIFontWeightSemibold];brand.textColor=[UIColor colorWithWhite:1 alpha:.65];[card addSubview:brand];
+ [header addSubview:card];table.tableHeaderView=header;
+}
+
 - (NSArray *)specifiers {
  if(!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Root" target:self];
  return _specifiers;
