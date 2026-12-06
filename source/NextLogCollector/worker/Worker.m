@@ -162,12 +162,15 @@ int main(int argc,char **argv) { @autoreleasepool {
         }
     }
     BOOL verbose=tweak && argc==6;
+    BOOL broad=tweak && host.length && [cfg[@"captureMode"] isEqual:@"compatibility"];
     NSObject *filterLock=[NSObject new];
     NSMutableDictionary<NSString *,NSNumber *> *recent=[NSMutableDictionary dictionary];
     __block NSUInteger omitted=0, repeats=0, direct=0, references=0, context=0;
+    __block NSUInteger callbacks=0, valid=0, hostSeen=0, decodeErrors=0;
+    __block BOOL announced=NO;
     __block NSTimeInterval contextWindow=0;
     __block NSUInteger contextCount=0;
-    if(tweak)emit(@"status",[NSString stringWithFormat:@"Package match: %lu images, %lu UUIDs; focused context: %@",(unsigned long)names.count,(unsigned long)uuids.count,host.length?host:@"off"]);
+    if(tweak)emit(@"status",[NSString stringWithFormat:@"Package match: %lu images, %lu UUIDs; context: %@ (%@)",(unsigned long)names.count,(unsigned long)uuids.count,host.length?host:@"off",broad?@"compatibility":@"focused"]);
     pid_t parent=getppid();
     if(parent<=1)return 64;
     void *lib=dlopen("/System/Library/PrivateFrameworks/LoggingSupport.framework/LoggingSupport",RTLD_NOW|RTLD_LOCAL);
@@ -179,13 +182,16 @@ int main(int argc,char **argv) { @autoreleasepool {
     if(!create || !resume || !events || !cls || ![cls instancesRespondToSelector:@selector(initWithEntry:)]) {emit(@"error",@"LoggingSupport required API unavailable");return 2;}
     NLCStream stream=create(-1,verbose?0x120:0,^bool(NLCEntry *e,int error){
         @autoreleasepool {
+            @synchronized(filterLock){callbacks++;}
             if(error || !e || (e->type!=0x0400 && e->type!=0x0480))return true;
+            @synchronized(filterLock){valid++; if(!announced){announced=YES;emit(@"ready",@"Live log events received");}}
             @try {
                 id event=[[cls alloc] initWithEntry:e];
                 if(!event)return true;
                 NSString *source=attribution(kind,path,image,names,uuids,tags,event);
                 NSString *actual=str(event,@"processImagePath");
-                BOOL selectedHost=tweak && host.length && [actual.lastPathComponent isEqual:host];
+                BOOL selectedHost=tweak && host.length && ([actual.lastPathComponent isEqual:host] || [str(event,@"process") isEqual:host]);
+                if(selectedHost){@synchronized(filterLock){hostSeen++;}}
                 if(!source && !selectedHost)return true;
                 NSString *level=severity(event);
                 if(!source && sensitiveContext(event)){@synchronized(filterLock){omitted++;}return true;}
@@ -194,17 +200,17 @@ int main(int argc,char **argv) { @autoreleasepool {
                 if(!source){
                     if(sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
                     if(containsReference(body,tags))source=@"TWEAK_REFERENCE";
-                    else if(uiErrorContext(event,level))source=@"HOST_CONTEXT";
+                    else if(broad || uiErrorContext(event,level))source=@"HOST_CONTEXT";
                     else {@synchronized(filterLock){omitted++;}return true;}
                     NSTimeInterval now=NSDate.date.timeIntervalSince1970;
                     @synchronized(filterLock){
                         NSString *fingerprint=[NSString stringWithFormat:@"%@|%@|%@",str(event,@"sender"),str(event,@"category"),body];
                         if(fingerprint.length>1000)fingerprint=[fingerprint substringToIndex:1000];
                         NSNumber *previous=recent[fingerprint];
-                        if(previous && now-previous.doubleValue<3){repeats++;return true;}
+                        if(!broad && previous && now-previous.doubleValue<3){repeats++;return true;}
                         if(recent.count>=256)[recent removeAllObjects]; recent[fingerprint]=@(now);
                         if(now-contextWindow>=1){contextWindow=now;contextCount=0;}
-                        if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>8){omitted++;return true;}
+                        if([source isEqual:@"HOST_CONTEXT"] && ++contextCount>(broad?120:8)){omitted++;return true;}
                     }
                 }
                 if(tweak && sensitiveBody(body)){@synchronized(filterLock){omitted++;}return true;}
@@ -215,12 +221,13 @@ int main(int argc,char **argv) { @autoreleasepool {
                 }
                 NSString *line=[NSString stringWithFormat:@"[%@] [%@] [%@] %@(%@) / %@ [%@:%@] %@",value(event,@"timestamp")?:NSDate.date,source,level,str(event,@"process"),value(event,@"processID")?:@0,str(event,@"sender"),str(event,@"subsystem"),str(event,@"category"),body];
                 emit(@"log",line);
-            } @catch(__unused NSException *ex) {}
+            } @catch(__unused NSException *ex) { @synchronized(filterLock){decodeErrors++;} }
         }
         return true;
     });
     if(!stream){if(verbose){emit(@"status",@"Verbose stream unavailable; retrying standard mode");char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],argv[5],"standard",NULL};execv(argv[0],args);}emit(@"error",@"Could not create log stream");return 3;}
     events(stream,^(__unused NLCStream s,uint32_t event){
+        emit(@"status",[NSString stringWithFormat:@"Log service event: %u",event]);
         if(event==1)emit(@"ready",@"Live stream connected; waiting for matching entries");
         else if(event==2 || event==3){if(verbose){emit(@"status",@"Verbose stream rejected; retrying standard mode");char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],argv[5],"standard",NULL};execv(argv[0],args);}emit(@"error",event==3?@"Logging service rejected the helper stream":@"Logging service stopped the stream");exit(4);}
     });
@@ -229,7 +236,16 @@ int main(int argc,char **argv) { @autoreleasepool {
     dispatch_source_t watchdog=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
     dispatch_source_set_timer(watchdog,dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),NSEC_PER_SEC,NSEC_PER_SEC/4);
     __block unsigned ticks=0;
-    dispatch_source_set_event_handler(watchdog,^{if(getppid()!=parent || ++ticks>910)exit(0); if(tweak && ticks%2==0){NSString *summary;@synchronized(filterLock){summary=[NSString stringWithFormat:@"Worker: direct=%lu; references=%lu; context=%lu; omitted=%lu; duplicates=%lu",(unsigned long)direct,(unsigned long)references,(unsigned long)context,(unsigned long)omitted,(unsigned long)repeats];}emit(@"stats",summary);}});
+    dispatch_source_set_event_handler(watchdog,^{if(getppid()!=parent || ++ticks>910)exit(0); if(ticks%2==0){
+        NSString *summary;NSUInteger n=0;
+        @synchronized(filterLock){n=valid;summary=[NSString stringWithFormat:@"Worker: callbacks=%lu; valid=%lu; host matches=%lu; direct=%lu; references=%lu; context=%lu; omitted=%lu; duplicates=%lu; decode errors=%lu",(unsigned long)callbacks,(unsigned long)valid,(unsigned long)hostSeen,(unsigned long)direct,(unsigned long)references,(unsigned long)context,(unsigned long)omitted,(unsigned long)repeats,(unsigned long)decodeErrors];}
+        emit(@"stats",summary);
+        if(tweak && ticks==4 && n==0 && verbose){
+            emit(@"status",@"No log events in verbose mode; restarting with standard stream flags");
+            char *args[]={argv[0],argv[1],argv[2],argv[3],argv[4],argv[5],"standard",NULL};execv(argv[0],args);
+            emit(@"error",@"Standard stream restart failed");exit(5);
+        }
+    }});
     dispatch_resume(watchdog);
     dispatch_main();
 }}
