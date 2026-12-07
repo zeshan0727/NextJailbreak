@@ -189,4 +189,16 @@ try {
     Check(icons.Single().ApplicationType=="User");
     Check(icons.Single().IconBase64=="YWJj");
     Console.WriteLine("2 app icon inventory assertions passed");
+    const string png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJ2kAAAAASUVORK5CYII=";
+    Check(AppIconCache.IconBytes(png)!=null&&AppIconCache.IconBytes("YWJj")==null);
+    var real=icons.Single() with{IconBase64=png};
+    var cache=new AppIconCache(Path.Combine(folder,"icon-cache","test.json"));
+    cache.Save(new[]{real});Check(cache.Load().Single()==real);
+    var missed=real with{IconBase64=null};
+    Check(AppIconCache.Merge(cache.Load(),new[]{missed},true).Single().IconBase64==png);
+    Check(AppIconCache.Merge(cache.Load(),new[]{missed with{Version="2"}},true).Single().IconBase64==null);
+    Check(AppIconCache.Merge(cache.Load(),new[]{new PhoneApp("com.example.other","Other","","Notification discovered",IconBase64:png)},false).Length==2);
+    Check(AppIconCache.ScopeKey("phone1","bt1")!=AppIconCache.ScopeKey("phone2","bt1"));
+    Check(!AppIconCache.ValidId("../icon.png")&&AppIconCache.ValidId("com.example.mail"));
+    Console.WriteLine("Persistent app icon cache, scope and merge assertions passed");
 } finally { Directory.Delete(folder, true); }

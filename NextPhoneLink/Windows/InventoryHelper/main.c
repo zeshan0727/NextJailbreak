@@ -22,7 +22,20 @@ static int capture(const char *udid){
 done:
     free(data);if(client)screenshotr_client_free(client);if(device)idevice_free(device);return result;
 }
+static int single_icon(const char *udid,const char *id){
+    if(strlen(udid)<20||strlen(udid)>64||!strlen(id)||strlen(id)>255)return 2;
+    for(const char *p=udid;*p;p++)if(!isxdigit((unsigned char)*p)&&*p!='-')return 2;
+    for(const char *p=id;*p;p++)if(!isalnum((unsigned char)*p)&&*p!='.'&&*p!='-'&&*p!='_')return 2;
+    idevice_t device=NULL;sbservices_client_t sb=NULL;char *png=NULL;uint64_t size=0;int result=1;
+    if(idevice_new_with_options(&device,udid,IDEVICE_LOOKUP_USBMUX)!=IDEVICE_E_SUCCESS)goto done;
+    if(sbservices_client_start_service(device,&sb,"NextPhoneLinkIcons")!=SBSERVICES_E_SUCCESS)goto done;
+    if(sbservices_get_icon_pngdata(sb,id,&png,&size)!=SBSERVICES_E_SUCCESS||!png||size==0||size>524288)goto done;
+    _setmode(_fileno(stdout),_O_BINARY);result=fwrite(png,1,(size_t)size,stdout)==size?0:1;
+done:
+    free(png);if(sb)sbservices_client_free(sb);if(device)idevice_free(device);return result;
+}
 int main(int argc,char **argv){
+    if(argc==4&&!strcmp(argv[1],"--icon"))return single_icon(argv[2],argv[3]);
     if(argc==3&&!strcmp(argv[1],"--screen"))return capture(argv[2]);
     if(argc==2 && !strcmp(argv[1],"--version")){puts("Next Phone Link inventory helper 1");return 0;}
     if(argc!=2 || strlen(argv[1])<20 || strlen(argv[1])>64){fputs("Expected USB UDID\n",stderr);return 2;}
@@ -41,7 +54,7 @@ int main(int argc,char **argv){
     /* Icons come from the same explicitly selected, trusted USB device. */
     if(sbservices_client_start_service(device,&sb,"NextPhoneLinkIcons")==SBSERVICES_E_SUCCESS){
         uint32_t count=plist_array_get_size(apps);
-        for(uint32_t i=0;i<count && i<600;i++){
+        for(uint32_t i=0;i<count && i<1500;i++){
             plist_t app=plist_array_get_item(apps,i);
             plist_t node=plist_dict_get_item(app,"CFBundleIdentifier");
             char *id=NULL,*png=NULL;uint64_t size=0;

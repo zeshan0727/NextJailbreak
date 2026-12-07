@@ -80,7 +80,7 @@
               <ListBox.ItemTemplate><DataTemplate>
                 <Border BorderBrush="#E9EDF4" BorderThickness="0,0,0,1" Padding="8,10">
                   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Grid Width="36" Height="36" VerticalAlignment="Top"><Border Background="#EAF0FF" CornerRadius="9"><TextBlock Text="{Binding Initial}" FontSize="16" Foreground="#305DCA" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image Source="{Binding Icon}" Stretch="Uniform"/></Grid>
+                    <Grid Width="36" Height="36" VerticalAlignment="Top"><Border Background="#EAF0FF" CornerRadius="9"><TextBlock Text="{Binding Initial}" FontSize="16" Foreground="#305DCA" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image Source="{Binding Icon}" Stretch="Uniform"><Image.Clip><RectangleGeometry Rect="0,0,36,36" RadiusX="8" RadiusY="8"/></Image.Clip></Image></Grid>
                     <StackPanel Grid.Column="1"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Received,StringFormat='{}{0:HH:mm}'}" FontSize="11" Foreground="#65728A"/><TextBlock Text="{Binding App}" Foreground="#305DCA" FontSize="12"/></DockPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
                   </Grid>
                 </Border>
@@ -93,12 +93,12 @@
         <Border Background="White" CornerRadius="10" Padding="14">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Load USB apps" Style="{StaticResource Primary}" Click="LoadUsbApps"/><Button Content="Mute / unmute" Click="ToggleAppMute"/></WrapPanel><TextBlock Text="Notification app filters" FontSize="19" FontWeight="SemiBold"/></DockPanel>
-              <TextBlock x:Name="InventoryStatus" Text="Apps discovered through notifications. Connect USB to load installed apps automatically." Foreground="#65728A" TextWrapping="Wrap" Margin="0,6"/>
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Refresh app icons" Style="{StaticResource Primary}" Click="LoadUsbApps"/><Button Content="Mute / unmute" Click="ToggleAppMute"/></WrapPanel><TextBlock Text="Notification app filters" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <TextBlock x:Name="InventoryStatus" Text="Original icons are automatically cached from your paired USB iPhone. Bluetooth alerts use cached icons." Foreground="#65728A" TextWrapping="Wrap" Margin="0,6"/>
               <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="AppSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/><CheckBox x:Name="ShowSystemApps" Content="Include system components" Margin="15,0,0,0" VerticalAlignment="Center" Checked="FilterApps" Unchecked="FilterApps"/></WrapPanel>
             </StackPanel>
             <ListView x:Name="AppRows"  BorderThickness="0"><ListView.View><GridView>
-              <GridViewColumn Header="App" Width="260"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Grid Width="36" Height="36" Margin="0,2,10,2"><Border CornerRadius="8" Background="#EAF0FF"><TextBlock Text="{Binding Initial}" FontSize="15" Foreground="#305DCA" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image Source="{Binding Icon}" Width="36" Height="36" Stretch="Uniform"/></Grid><TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="App" Width="260"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Grid Width="36" Height="36" Margin="0,2,10,2"><Border CornerRadius="8" Background="#EAF0FF"><TextBlock Text="{Binding Initial}" FontSize="15" Foreground="#305DCA" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image Source="{Binding Icon}" Width="36" Height="36" Stretch="Uniform"><Image.Clip><RectangleGeometry Rect="0,0,36,36" RadiusX="8" RadiusY="8"/></Image.Clip></Image></Grid><TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
               <GridViewColumn Header="Bundle identifier" DisplayMemberBinding="{Binding AppId}" Width="290"/>
               <GridViewColumn Header="Version" DisplayMemberBinding="{Binding Version}" Width="95"/>
               <GridViewColumn Header="Source" DisplayMemberBinding="{Binding Source}" Width="170"/>
@@ -124,6 +124,6 @@
         </Grid>
       </Expander>
     </Border>
-    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.6.5" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
+    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.8.0" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
   </Grid>
 </Window>
