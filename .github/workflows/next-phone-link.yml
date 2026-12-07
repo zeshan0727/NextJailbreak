@@ -1,0 +1,101 @@
+name: Next Phone Link Windows builds
+on:
+  push:
+    branches: [agent/next-phone-link-0.1.0]
+    paths: ['NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link.yml']
+  pull_request:
+    branches: [main]
+    paths: ['NextPhoneLink/Windows/**', 'NextPhoneLink/Tests/**', '.github/workflows/next-phone-link.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: NextPhoneLink
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project Tests/WindowsTests.csproj
+      - run: ./Windows/Build.ps1
+        shell: pwsh
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-libimobiledevice mingw-w64-ucrt-x86_64-libplist
+      - name: Build bundled read-only USB inventory helper
+        shell: msys2 {0}
+        run: bash Windows/InventoryHelper/build.sh
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.5'
+          cache: false
+      - name: Build persistent Instruments capture helper
+        shell: pwsh
+        run: |
+          Push-Location Windows/CaptureHelper
+          go mod tidy
+          if ($LASTEXITCODE -ne 0) { throw 'go mod tidy failed' }
+          New-Item -ItemType Directory -Force ../../dist/windows/Capture | Out-Null
+          go build -trimpath -o ../../dist/windows/Capture/NextPhoneCapture.exe .
+          if ($LASTEXITCODE -ne 0) { throw 'capture helper build failed' }
+          Copy-Item main.go,go.mod,go.sum ../../dist/windows/Capture/
+          & ../../dist/windows/Capture/NextPhoneCapture.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'capture helper smoke test failed' }
+          Pop-Location
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextPhoneLink-Windows-x64
+          path: NextPhoneLink/dist/windows/
+          if-no-files-found: error
+  publish-windows:
+    needs: windows
+    if: github.event_name == 'push' && github.ref_name == 'agent/next-phone-link-0.1.0' || github.event_name == 'pull_request' && github.head_ref == 'agent/next-phone-link-0.1.0' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: next-phone-link-windows-0.8.0-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NextPhoneLink-Windows-x64
+          path: windows
+      - name: Publish Windows dashboard update
+        run: |
+          set -euo pipefail
+          test -f windows/NextPhoneLink.exe
+          test -f windows/Inventory/NextPhoneInventory.exe
+          test -f windows/Capture/NextPhoneCapture.exe
+          (cd windows && zip -qr ../NextPhoneLink-Windows-0.8.0.zip .)
+          tag=next-phone-link-windows-v0.8.0
+          asset=NextPhoneLink-Windows-0.8.0.zip
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$RELEASE_TARGET" --title 'Next Phone Link Windows 0.8.0 (Original notification icons)' --notes 'Automatic original app icon inventory over trusted USB, targeted missing-icon lookup, persistent device-scoped cache, notification list and private desktop banners. Existing sync and mirror unchanged. iOS 0.7.4 retained. Physical testing pending.' --prerelease --latest=false
+          fi
+          target=$(gh release view "$tag" --json targetCommitish --jq '.targetCommitish')
+          test "$target" = "$RELEASE_TARGET"
+          for attempt in 1 2 3; do
+            expected=$(stat -c %s "$asset")
+            actual=$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"$asset\" and .state == \"uploaded\") | .size" 2>/dev/null || true)
+            if [ "$actual" = "$expected" ]; then
+              gh release view "$tag" --json url,assets
+              exit 0
+            fi
+            if gh release upload "$tag" "$asset" --clobber; then
+              gh release view "$tag" --json url,assets
+              exit 0
+            fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1

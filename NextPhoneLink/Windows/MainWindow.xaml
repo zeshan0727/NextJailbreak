@@ -1,0 +1,129 @@
+<Window x:Class="NextPhoneLink.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Next Phone Link" Width="1160" Height="820" MinWidth="760" MinHeight="540" Background="#F2F5FA" FontFamily="Segoe UI" Loaded="OnLoaded" Closing="OnClosing">
+  <Window.Resources>
+    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#192337"/></Style>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,0,6,0"/><Setter Property="Background" Value="#EDF2FA"/><Setter Property="Foreground" Value="#40536E"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.8"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.42"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#305DCA"/><Setter Property="Foreground" Value="White"/></Style>
+    <Style TargetType="ListViewItem"><Setter Property="Padding" Value="6,7"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+    <Style TargetType="GridViewColumnHeader"><Setter Property="Background" Value="#F4F6FA"/><Setter Property="Foreground" Value="#65728A"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderThickness" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+    <ItemsPanelTemplate x:Key="FileIconPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+    <DataTemplate x:Key="FileIconTemplate">
+      <StackPanel Width="158" Height="134" Margin="3" ToolTip="{Binding Name}">
+        <Grid Width="48" Height="55" HorizontalAlignment="Center" Margin="0,4,0,5">
+          <Path Data="M 3,1 L 30,1 L 45,16 L 45,53 L 3,53 Z" Fill="#EDF2FA" Stroke="#9DB1D1" StrokeThickness="1.2"/>
+          <Path Data="M 30,1 L 30,16 L 45,16" Fill="#D9E4F7" Stroke="#9DB1D1" StrokeThickness="1.2"/>
+          <Border Background="#305DCA" CornerRadius="3" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,9" Padding="5,3">
+            <TextBlock Text="{Binding TypeLabel}" Foreground="White" FontSize="11" FontWeight="Bold"/>
+          </Border>
+        </Grid>
+        <TextBlock Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="34" FontSize="11" FontWeight="SemiBold"/>
+        <TextBlock Text="{Binding SizeLabel}" TextAlignment="Center" FontSize="10" Foreground="#65728A"/>
+        <TextBlock Text="{Binding DateLabel}" ToolTip="{Binding DateTooltip}" TextAlignment="Center" FontSize="10" Foreground="#65728A" Margin="0,3,0,0"/>
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
+  <Grid Margin="18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,12">
+      <Button DockPanel.Dock="Right" Content="⚙  Settings" Click="OpenSettings" VerticalAlignment="Center"/><Button DockPanel.Dock="Right" x:Name="MirrorStart" Content="Open iPhone mirror" Click="StartMirror" Style="{StaticResource Primary}" VerticalAlignment="Center"/>
+      <Border DockPanel.Dock="Left" Background="#305DCA" Width="34" Height="34" CornerRadius="10" Margin="0,0,12,0"><TextBlock Text="↔" Foreground="White" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      <TextBlock Text="Next Phone Link" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    </DockPanel>
+    <Border x:Name="ConnectionPanel" Grid.Row="1" Background="White" CornerRadius="12" Padding="14,10" Margin="0,0,0,10">
+      <StackPanel>
+        <DockPanel LastChildFill="True"><WrapPanel DockPanel.Dock="Right"><Button Content="Refresh" Click="RefreshDashboard"/><Button Content="Pair via USB" Style="{StaticResource Primary}" Click="PairCable"/><Button x:Name="CopyPair" Content="Pair via QR" Click="ShowPairQr" IsEnabled="False"/></WrapPanel><StackPanel Orientation="Horizontal"><Ellipse x:Name="ConnectionDot" Width="10" Height="10" Fill="#D39B40" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock x:Name="Status" FontSize="16" FontWeight="SemiBold" Text="Starting local link…" VerticalAlignment="Center"/></StackPanel></DockPanel>
+        <UniformGrid Columns="3" Margin="0,9,0,0">
+          <Border Background="#F3F6FC" CornerRadius="8" Padding="9,7" Margin="0,0,6,0"><StackPanel><TextBlock Text="USB · PREFERRED" FontSize="10" Foreground="#65728A"/><TextBlock x:Name="UsbSummary" Text="Starting" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+          <Border Background="#F3F6FC" CornerRadius="8" Padding="9,7" Margin="3,0"><StackPanel><TextBlock Text="WI-FI" FontSize="10" Foreground="#65728A"/><TextBlock x:Name="WifiSummary" Text="Off" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel></Border>
+          <Border Background="#F3F6FC" CornerRadius="8" Padding="9,7" Margin="6,0,0,0"><StackPanel><TextBlock Text="BLUETOOTH · FALLBACK" FontSize="10" Foreground="#65728A"/><TextBlock x:Name="NotificationSummary" Text="Not connected" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+        </UniformGrid><TextBlock x:Name="LastSync" Text="No sync yet" Foreground="#65728A" FontSize="11" Margin="0,7,0,0"/>
+      </StackPanel>
+    </Border>
+    <TabControl Grid.Row="2" x:Name="Workspace" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,6">
+      <TabItem Header="Files">
+    <Border x:Name="DropArea" Background="White" CornerRadius="12" Padding="10" Margin="0,0,0,8" BorderThickness="2" BorderBrush="Transparent" AllowDrop="True" PreviewDragOver="FilesDragOver" DragLeave="FilesDragLeave" PreviewDrop="FilesDrop">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+          <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right"><Button Content="Quick Scan" Style="{StaticResource Primary}" Click="QuickScan"/><Button Content="Scan settings" Click="OpenScanner"/><Button Content="Open folder" Click="OpenReceiveFolder"/><Button Content="Preview" Click="PreviewSelectedFile"/><Button Content="Delete" Click="DeleteLinkedFile"/><Button Content="AI review" Click="ReviewFile"/><Button Content="Rename" Click="RenameFile"/><Button Content="+ Send files" Style="{StaticResource Primary}" Click="SendFiles"/></WrapPanel>
+          <StackPanel><TextBlock Text="File transfers" FontSize="19" FontWeight="SemiBold"/><TextBlock x:Name="FileCount" Text="0 files · Drop files here" Foreground="#65728A" FontSize="11"/></StackPanel>
+        </DockPanel>
+        <Border DockPanel.Dock="Top" Background="#F1F5FC" CornerRadius="6" Padding="9,6" Margin="0,0,0,8"><TextBlock x:Name="ReceivePath" Text="Choose sync folder in Settings" TextTrimming="CharacterEllipsis" Foreground="#526079" FontSize="12"/></Border>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+          <WrapPanel DockPanel.Dock="Right"><ComboBox x:Name="FileViewMode" Width="91" SelectedIndex="0" SelectionChanged="ChangeFileView" Margin="0,0,8,0" ToolTip="File display mode"><ComboBoxItem Content="List"/><ComboBoxItem Content="Icons"/></ComboBox><ComboBox x:Name="FileDirection" Width="125" SelectedIndex="0" SelectionChanged="FilterFileRows" Margin="0,0,8,0"><ComboBoxItem Content="All files"/><ComboBoxItem Content="Received"/><ComboBoxItem Content="Sent"/><ComboBoxItem Content="Local folder"/></ComboBox><ComboBox x:Name="FileSort" Width="126" SelectedIndex="0" SelectionChanged="FilterFileRows"><ComboBoxItem Content="Recent first"/><ComboBoxItem Content="Name A–Z"/><ComboBoxItem Content="Largest first"/><ComboBoxItem Content="Oldest first"/></ComboBox></WrapPanel>
+          <TextBox x:Name="FileSearch" Padding="8,5" Margin="0,0,12,0" ToolTip="Search file names" TextChanged="FilterFileSearch"/>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" x:Name="AutomationStatus" Text="AI review · not configured" Foreground="#65728A" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        <ListView x:Name="FileRows" BorderThickness="0" Background="White" ScrollViewer.HorizontalScrollBarVisibility="Auto" MouseDoubleClick="OpenSelectedFile" PreviewMouseLeftButtonDown="FileDragStart" PreviewMouseMove="FileDragMove" PreviewMouseLeftButtonUp="FileDragEnd"><ListView.ContextMenu><ContextMenu><MenuItem Header="Preview / open" Click="PreviewSelectedFile"/><MenuItem Header="Open containing folder" Click="OpenContainingFolder"/><MenuItem Header="Rename" Click="RenameFile"/><MenuItem Header="Delete on both devices" Click="DeleteLinkedFile"/></ContextMenu></ListView.ContextMenu>
+          <ListView.View><GridView>
+            <GridViewColumn Header="Document" Width="370"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding TypeLabel}" FontSize="11" FontWeight="Bold" Width="36" Foreground="#305DCA" VerticalAlignment="Center" Margin="0,0,10,0"/><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            <GridViewColumn Header="Direction" DisplayMemberBinding="{Binding Direction}" Width="110"/>
+            <GridViewColumn Header="Size" DisplayMemberBinding="{Binding SizeLabel}" Width="85"/>
+            <GridViewColumn Header="Date &amp; Time" Width="176"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding DateLabel}" ToolTip="{Binding DateTooltip}" Foreground="#40536E" TextTrimming="CharacterEllipsis"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            <GridViewColumn Header="Status" Width="200"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Progress}" Foreground="#40536E" TextTrimming="CharacterEllipsis"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+          </GridView></ListView.View>
+        </ListView>
+      </DockPanel>
+    </Border>
+      </TabItem>
+      <TabItem Header="Notifications">
+        <Border Background="White" CornerRadius="10" Padding="14">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Connect Bluetooth" Click="ConnectNotifications" Style="{StaticResource Primary}"/><Button Content="Disconnect" Click="DisconnectNotifications"/><Button Content="Open notification" Click="OpenNotificationButton"/><Button Content="Clear list" Click="ClearNotifications"/></WrapPanel><TextBlock Text="iPhone notifications" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <TextBlock x:Name="AncsStatus" Text="Notification sharing off" FontSize="12" Foreground="#65728A" TextWrapping="Wrap" Margin="0,6,0,6"/>
+              <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="NoticeSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/><ComboBox x:Name="NoticeAppFilter" Width="170" Margin="10,0,0,0" DisplayMemberPath="Name" SelectionChanged="FilterNoticeApp"/><CheckBox x:Name="NoticeBanners" Content="Windows banners" IsChecked="True" Margin="14,0,0,0" VerticalAlignment="Center"/></WrapPanel>
+            </StackPanel>
+            <ListBox x:Name="NoticeRows" MouseDoubleClick="OpenNotification" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/></Style></ListBox.ItemContainerStyle>
+              <ListBox.ItemTemplate><DataTemplate>
+                <Border BorderBrush="#E9EDF4" BorderThickness="0,0,0,1" Padding="8,10">
+                  <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid Width="36" Height="36" VerticalAlignment="Top"><Border Background="#EAF0FF" CornerRadius="9"><TextBlock Text="{Binding Initial}" FontSize="16" Foreground="#305DCA" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image Source="{Binding Icon}" Stretch="Uniform"><Image.Clip><RectangleGeometry Rect="0,0,36,36" RadiusX="8" RadiusY="8"/></Image.Clip></Image></Grid>
+                    <StackPanel Grid.Column="1"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Received,StringFormat='{}{0:HH:mm}'}" FontSize="11" Foreground="#65728A"/><TextBlock Text="{Binding App}" Foreground="#305DCA" FontSize="12"/></DockPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+      </TabItem>
+      <TabItem Header="Notification apps">
+        <Border Background="White" CornerRadius="10" Padding="14">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+              <DockPanel><WrapPanel DockPanel.Dock="Right"><Button Content="Refresh app icons" Style="{StaticResource Primary}" Click="LoadUsbApps"/><Button Content="Mute / unmute" Click="ToggleAppMute"/></WrapPanel><TextBlock Text="Notification app filters" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+              <TextBlock x:Name="InventoryStatus" Text="Original icons are automatically cached from your paired USB iPhone. Bluetooth alerts use cached icons." Foreground="#65728A" TextWrapping="Wrap" Margin="0,6"/>
+              <WrapPanel><TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="AppSearch" Width="260" Padding="6" TextChanged="FilterNotifications"/><CheckBox x:Name="ShowSystemApps" Content="Include system components" Margin="15,0,0,0" VerticalAlignment="Center" Checked="FilterApps" Unchecked="FilterApps"/></WrapPanel>
+            </StackPanel>
+            <ListView x:Name="AppRows"  BorderThickness="0"><ListView.View><GridView>
+              <GridViewColumn Header="App" Width="260"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Grid Width="36" Height="36" Margin="0,2,10,2"><Border CornerRadius="8" Background="#EAF0FF"><TextBlock Text="{Binding Initial}" FontSize="15" Foreground="#305DCA" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image Source="{Binding Icon}" Width="36" Height="36" Stretch="Uniform"><Image.Clip><RectangleGeometry Rect="0,0,36,36" RadiusX="8" RadiusY="8"/></Image.Clip></Image></Grid><TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Bundle identifier" DisplayMemberBinding="{Binding AppId}" Width="290"/>
+              <GridViewColumn Header="Version" DisplayMemberBinding="{Binding Version}" Width="95"/>
+              <GridViewColumn Header="Source" DisplayMemberBinding="{Binding Source}" Width="170"/>
+              <GridViewColumn Header="Notifications" DisplayMemberBinding="{Binding Mirror}" Width="105"/>
+            </GridView></ListView.View></ListView>
+          </DockPanel>
+        </Border>
+      </TabItem>
+    </TabControl>
+    <Border x:Name="SharedPanel" Grid.Row="3" Background="White" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+      <Expander IsExpanded="False" Foreground="#192337">
+        <Expander.Header><TextBlock x:Name="ItemCount" Text="Shared items" FontWeight="SemiBold" FontSize="13"/></Expander.Header>
+        <Grid Height="112" Margin="0,8,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <ListBox x:Name="Items" BorderThickness="0" Background="#F4F6FA" SelectionChanged="SelectItem" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="4"><TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" MaxHeight="34" TextWrapping="Wrap" FontSize="12"/><TextBlock Text="{Binding Revision, StringFormat='Revision {0}'}" Foreground="#65728A" FontSize="10"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          <Grid Grid.Column="2"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel><TextBlock DockPanel.Dock="Right" x:Name="Count" Text="0 / 4096 bytes" Foreground="#65728A" FontSize="10"/><TextBlock x:Name="EditorTitle" Text="New shared item" FontWeight="SemiBold" FontSize="12"/></DockPanel>
+            <TextBox Grid.Row="1" x:Name="Draft" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="5" Margin="0,4,0,4" FontSize="12" BorderBrush="#D9E0EB" TextChanged="DraftChanged"/>
+            <WrapPanel Grid.Row="2"><Button x:Name="SaveButton" Content="Add item" Click="SaveItem" Style="{StaticResource Primary}"/><Button Content="New" Click="NewItem"/><Button x:Name="DeleteButton" Content="Delete" Click="DeleteItem" IsEnabled="False"/></WrapPanel>
+          </Grid>
+        </Grid>
+      </Expander>
+    </Border>
+    <DockPanel Grid.Row="4"><TextBlock DockPanel.Dock="Right" Text="v0.8.0" FontSize="11" Foreground="#65728A" Margin="10,0,0,0"/><TextBlock x:Name="Footer" Text="Encrypted connection · Ready" Foreground="#65728A" FontSize="11" TextWrapping="Wrap" MaxHeight="36"/></DockPanel>
+  </Grid>
+</Window>
