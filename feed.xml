@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Collect Jailbreak Tweak Logs on RootHide with Next Log Collector 0.2.0</title>
+      <link>https://nextjailbreak.com/collect-jailbreak-tweak-logs-roothide-next-log-collector-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/collect-jailbreak-tweak-logs-roothide-next-log-collector-guide/</guid>
+      <pubDate>Mon, 07 Dec 2026 03:00:00 GMT</pubDate>
+      <description>Install Next Log Collector 0.2.0 on RootHide, capture selected app or tweak diagnostics, save and export logs, and understand its verified iOS 16 limits.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+
+    <item>
       <title>Erosion 1.0 Source Improves iPad UI; 0.3.1 Is Still Latest IPA</title>
       <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
