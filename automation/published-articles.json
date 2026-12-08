@@ -5,6 +5,31 @@
         "id": "system-utilities",
         "label": "System & Utilities"
       },
+      "description": "Watusi for WhatsApp 1.2 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "watusi-for-whatsapp-1-2-update/",
+      "image": "assets/articles/source-media/watusi-for-whatsapp-1-2-update-6cae79e7d6.png",
+      "media_credit": "Source visual from github.com",
+      "media_source_url": "https://github.com/FouadRaheb/Watusi-for-WhatsApp/commit/4b0b13e3a79cd5ce5f2fbac3ed451f7a183564c4",
+      "modified_at": "2026-12-08T17:21:23+00:00",
+      "name": "Watusi for WhatsApp",
+      "package": "com.fouadraheb.watusi",
+      "published_at": "2026-12-08T17:21:23+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "apt.fouadraheb.com",
+      "source_page_url": "https://apt.fouadraheb.com/Packages",
+      "source_url": "https://apt.fouadraheb.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://opengraph.githubassets.com/45a107e2fdda2170296bdaf011830ec17f118d203f69eb4176f85e3587b400af/FouadRaheb/Watusi-for-WhatsApp/commit/4b0b13e3a79cd5ce5f2fbac3ed451f7a183564c4",
+      "title": "Watusi 1.2 for WhatsApp Adds Notification Controls, Message History Rules and 26.47 Compatibility",
+      "version": "1.2"
+    },
+    {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
       "description": "YouTubePatcher 0.5 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
       "entry_type": "source-news",
       "href": "youtubepatcher-0-5-update/",
@@ -13271,8 +13296,17 @@
       "published_at": "2026-12-08T06:01:07+00:00",
       "run_id": "47998565493",
       "version": "0.5"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "watusi-for-whatsapp-1-2-update/",
+      "package": "com.fouadraheb.watusi",
+      "published_at": "2026-12-08T17:21:23+00:00",
+      "run_id": "48116961369",
+      "version": "1.2"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-08T06:01:07+00:00"
+  "updated_at": "2026-12-08T17:21:23+00:00"
 }
