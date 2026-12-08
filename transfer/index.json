@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T20:53:38Z",
+  "updatedAt": "2026-12-08T21:09:52Z",
   "files": [
+    {
+      "id": "medtrack-floating-1.1.1-roothide-test",
+      "name": "MedTrack Floating Pills 1.1.1 — In-Pill Names",
+      "fileName": "MedTrackFloating-1.1.1-roothide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+ · SpringBoard",
+      "version": "1.1.1",
+      "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.4/MedTrackFloating-1.1.1-roothide.deb",
+      "sha256": "ce6a9d739732c7fcd9530403eb8f34778a095937a9c04ca929a97181b153246e",
+      "sizeBytes": 28892,
+      "notes": "Tweak-only update for MedTrack 1.3.4 (13). The name is centered within the chosen medicine artwork with font fitting, optional two lines and adaptive contrast; no separate label background. Very long names may abbreviate visually while the full name remains in the dose panel. Existing per-medicine styles, custom colours, photos where supported, full-screen motion and dose handling retained. On-device testing required."
+    },
     {
       "id": "medtrack-1.3.4-b13-test",
       "name": "MedTrack 1.3.4 — Appearance Studio & Full-Screen Floating Pills",
