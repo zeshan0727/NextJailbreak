@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-dopamine",
+      "name": "Dopamine",
+      "version": "3.0",
+      "build": "1",
+      "platform": "iPhone",
+      "minimumOS": "iOS 15.0+",
+      "bundleId": "com.nextsolution.Dopamine",
+      "icon": "/apple-touch-icon.png",
+      "manifest": "/install/com-nextsolution-dopamine.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-dopamine/3.0/com-nextsolution-dopamine-3.0-1.ipa",
+      "sha256": "de011c042415149e3bbe81229657d3f474fe77e3972d250f905b1bd93517c0a3",
+      "sizeBytes": 56650773,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": false
+    },
+    {
       "id": "com-nextsolution-sealora",
       "name": "Sealora",
       "version": "1.0.12",
