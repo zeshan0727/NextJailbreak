@@ -1,6 +1,32 @@
 {
   "entries": [
     {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "YouTubePatcher 0.5 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "youtubepatcher-0-5-update/",
+      "image": "assets/articles/source-media/youtubepatcher-0-5-update-bc010d357c.jpg",
+      "media_credit": "Source visual from cydia.ichitaso.com",
+      "media_source_url": "https://cydia.ichitaso.com/depiction/youtubepatcher.html",
+      "modified_at": "2026-12-08T06:01:07+00:00",
+      "name": "YouTubePatcher",
+      "package": "com.ichitaso.youtubepatcher",
+      "published_at": "2026-12-08T06:01:07+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "cydia.ichitaso.com",
+      "source_page_url": "https://cydia.ichitaso.com/Packages.gz",
+      "source_url": "https://cydia.ichitaso.com/Packages.gz",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://raw.githubusercontent.com/ichitaso/file/main/images/YoutubePatcher-top.jpg",
+      "title": "YouTubePatcher 0.5 Targets Inline Ads and Background Playback on iOS 11–18",
+      "version": "0.5"
+    },
+    {
+      "action": "update",
       "additional_media": [
         {
           "image": "assets/articles/source-media/lasso-1-0-0-official-snap-workflow.png",
@@ -42,10 +68,13 @@
           "media_source_url": "https://media.havoc.app/6af2036ef82ee9a0270850b0"
         }
       ],
+      "article_sha256": "8afc75ed4a9ce389523309b501586a5311e25da6a126deced9dd8881ae9f6aeb",
+      "candidate_fingerprint": "comparison.lasso-snapper3-bezelify-screenshotframe-unseen-2026-12-07",
       "category": {
         "id": "tweak-roundup-comparison",
         "label": "Tweak Roundup & Comparison"
       },
+      "channel": "scheduled-tweak-roundup-comparison",
       "compat": "Lasso 1.0.0: iOS 15.0–26.0.1 rootless; Snapper 3 1.2.1: iOS 14.0–17.2 rootless with alternative-environment notes; Bezelify Lite/Pro 1.2.3: iOS 15.0–18.5 rootless with RootHide support in the 1.2.3 changelog; ScreenshotFrame 1.1.4: iOS 16+ package floor, RootHide iphoneos-arm64e only; Unseen 0.0.5: iOS 15.0–18.7.9 rootless. Package ranges do not establish jailbreak availability for every device and firmware.",
       "description": "Compare Lasso 1.0.0, Snapper 3 1.2.1, Bezelify 1.2.3, ScreenshotFrame 1.1.4 and Unseen 0.0.5 by workflow, firmware and jailbreak environment.",
       "developer": "AADiOS / jontelang / Ahzi / Next Jailbreak / 82flex",
@@ -62,26 +91,22 @@
       "modified_at": "2026-12-07T12:00:00+03:00",
       "name": "Screenshot jailbreak tweak comparison",
       "package": "comparison.lasso-snapper3-unseen",
+      "previous_version": "Lasso 1.0.0 / Snapper 3 1.2.1 / Unseen 0.0.5",
       "published": "2026-10-21T08:58:29Z",
+      "published_at": "2026-10-21T08:58:29Z",
       "quality_target": 9,
       "release": "Lasso 1.0.0 / Snapper 3 1.2.1 / Bezelify Lite and Pro 1.2.3 / ScreenshotFrame 1.1.4 / Unseen 0.0.5",
+      "run_id": "scheduled-2026-12-07T12:00:00+03:00-screenshot-workflows",
       "selection_pool": "scheduled-tweak-roundup-comparison",
       "slug": "snapper-3-vs-screenshotactions-vs-unseen-comparison",
       "source_name": "Official Lasso, Snapper 3, Bezelify and Unseen Havoc listings; pinned ScreenshotFrame Packages index, publication commit and depiction; Unseen developer repository",
       "source_page_url": "https://havoc.app/package/lasso",
+      "source_secondary_url": "https://havoc.app/package/bezelifypro",
       "source_url": "https://havoc.app/package/snapper3",
       "source_visual_origin": "Official Havoc package banner and interface screenshots",
       "source_visual_url": "https://media.havoc.app/6add4d07ef706587524ec8b9",
       "title": "Lasso vs Snapper 3 vs Bezelify vs ScreenshotFrame vs Unseen: Which Fits Your Workflow?",
-      "version": "1.0.0 / 1.2.1 / 1.2.3 / 1.1.4 / 0.0.5",
-      "action": "update",
-      "candidate_fingerprint": "comparison.lasso-snapper3-bezelify-screenshotframe-unseen-2026-12-07",
-      "channel": "scheduled-tweak-roundup-comparison",
-      "published_at": "2026-10-21T08:58:29Z",
-      "run_id": "scheduled-2026-12-07T12:00:00+03:00-screenshot-workflows",
-      "source_secondary_url": "https://havoc.app/package/bezelifypro",
-      "previous_version": "Lasso 1.0.0 / Snapper 3 1.2.1 / Unseen 0.0.5",
-      "article_sha256": "8afc75ed4a9ce389523309b501586a5311e25da6a126deced9dd8881ae9f6aeb"
+      "version": "1.0.0 / 1.2.1 / 1.2.3 / 1.1.4 / 0.0.5"
     },
     {
       "action": "publish",
@@ -166,25 +191,29 @@
       "version": "0.3.1 official release / 1.0 unreleased source through 4ee84e9"
     },
     {
-      "title": "ScreenshotFrame 1.1.4 for RootHide: Features, Limits and Safe Setup",
-      "description": "ScreenshotFrame 1.1.4 is a RootHide arm64e tweak for iOS 16+ that frames screenshots and recordings. Check confirmed requirements, limits and fixes.",
-      "slug": "screenshotframe-1-1-4-release",
-      "href": "screenshotframe-1-1-4-release/",
-      "name": "ScreenshotFrame",
-      "package": "com.nextjailbreak.screenshotframe",
-      "version": "1.1.4",
-      "developer": "Next Jailbreak",
+      "action": "update",
+      "candidate_fingerprint": "individual-update.screenshotframe-1.1.4-roothide-package-verification-2026-12-06",
       "category": {
         "id": "individual-tweak-update",
         "label": "Individual Tweak Update"
       },
-      "entry_type": "individual-update",
-      "media_retrieval_status": "No source visual embedded. The public package stanza, publication commit and official depiction provide package metadata and text but no genuine app interface screenshot or release artwork. The two generated product illustrations from the earlier workflow were removed rather than presented as source media.",
-      "source_name": "Next Jailbreak public Packages stanza, package depiction and publication commit",
-      "source_url": "https://github.com/zeshan0727/NextJailbreak/blob/f29952fe564315092056ea3f1ae4be4ab5951fa1/Packages",
-      "source_page_url": "https://github.com/zeshan0727/NextJailbreak/commit/e8afaa93ffb14883aad47b3fbd79911879316de2",
+      "channel": "scheduled-individual-tweak-update",
       "compat": "Published package is iphoneos-arm64e for RootHide and depends on firmware 16.0 or later, MobileSubstrate and PreferenceLoader. The developer depiction reports iPhone 14 Pro Max / iOS 16.0 RootHide testing; this editorial update did not independently reproduce it. Package firmware compatibility does not prove RootHide or jailbreak availability for every device and later build.",
+      "description": "ScreenshotFrame 1.1.4 is a RootHide arm64e tweak for iOS 16+ that frames screenshots and recordings. Check confirmed requirements, limits and fixes.",
+      "developer": "Next Jailbreak",
+      "entry_type": "individual-update",
+      "href": "screenshotframe-1-1-4-release/",
+      "media_retrieval_status": "No source visual embedded. The public package stanza, publication commit and official depiction provide package metadata and text but no genuine app interface screenshot or release artwork. The two generated product illustrations from the earlier workflow were removed rather than presented as source media.",
+      "modified_at": "2026-12-06T18:00:00+03:00",
+      "name": "ScreenshotFrame",
+      "package": "com.nextjailbreak.screenshotframe",
+      "published_at": "2026-12-06T11:14:33+00:00",
       "release": "ScreenshotFrame 1.1.4 package published 2026-12-06T11:14:34Z; public package stanza verified on current main",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "screenshotframe-1-1-4-release",
+      "source_name": "Next Jailbreak public Packages stanza, package depiction and publication commit",
+      "source_page_url": "https://github.com/zeshan0727/NextJailbreak/commit/e8afaa93ffb14883aad47b3fbd79911879316de2",
+      "source_url": "https://github.com/zeshan0727/NextJailbreak/blob/f29952fe564315092056ea3f1ae4be4ab5951fa1/Packages",
       "tags": [
         "ScreenshotFrame",
         "RootHide",
@@ -195,15 +224,12 @@
         "Sileo",
         "Next Jailbreak"
       ],
-      "candidate_fingerprint": "individual-update.screenshotframe-1.1.4-roothide-package-verification-2026-12-06",
-      "selection_pool": "scheduled-individual-tweak-update",
-      "published_at": "2026-12-06T11:14:33+00:00",
-      "modified_at": "2026-12-06T18:00:00+03:00",
-      "action": "update",
-      "channel": "scheduled-individual-tweak-update",
+      "title": "ScreenshotFrame 1.1.4 for RootHide: Features, Limits and Safe Setup",
+      "version": "1.1.4",
       "visual_status": "Published without a visual: no genuine developer screenshot, release artwork or app interface is available in the public source. Generated product illustrations were removed."
     },
     {
+      "action": "update",
       "additional_media": [
         {
           "credit": "Official AltStore Classic app icon",
@@ -226,60 +252,36 @@
         "id": "tweak-roundup-comparison",
         "label": "Tweak Roundup & Comparison"
       },
+      "channel": "scheduled-tweak-roundup-comparison",
       "compat": "TrollStore 2.1.1: iOS/iPadOS 14.0 beta 2–16.6.1, 16.7 RC build 20H18 and 17.0. SideStore 0.7.0-alpha: iOS 14+. AltStore Classic 2.3.1: iOS 17.4+. AltDaemon Modern 1.2.4 targets iOS 15+ but supports only standard Dopamine rootless and Dopamine RootHide; current AltStore 2.3.1 still requires iOS 17.4+, standard rootless needs ElleKit 1.2+, and legacy RootHide Bootstrap is untested.",
       "description": "Compare TrollStore 2.1.1, SideStore 0.7.0-alpha, AltStore Classic 2.3.1 and the jailbreak-only AltDaemon Modern 1.2.4 workflow.",
       "developer": "opa334, SideStore, AltStore LLC",
       "entry_type": "roundup-comparison",
       "href": "trollstore-vs-sidestore-vs-altstore/",
       "image": "assets/articles/source-media/sidestore-official-icon.webp",
+      "media_alt": "Official SideStore app icon on a blue and purple background",
       "media_credit": "Official TrollStore, SideStore, AltStore Classic and AltDaemon Modern project icons from tagged or current official repositories",
+      "media_retrieval_status": "Reused four exact official project icons already stored in the source-media registry and visually re-inspected on main; all four are embedded in the article, and the SideStore icon is used for social metadata.",
       "media_source_url": "https://github.com/SideStore/SideStore/blob/develop/AltStore/Resources/Assets.xcassets/SideStore.imageset/1024.png",
       "modified_at": "2026-12-06T12:00:00+03:00",
       "name": "TrollStore vs SideStore vs AltStore with AltDaemon",
       "published_at": "2026-10-03T09:00:33Z",
       "release": "TrollStore 2.1.1 / SideStore 0.7.0-alpha / AltStore Classic 2.3.1 / AltDaemon Modern 1.2.4; official sources checked 2026-12-06",
+      "run_id": "scheduled-2026-12-06T09:00:00Z",
       "selection_pool": "scheduled-tweak-roundup-comparison",
       "slug": "trollstore-vs-sidestore-vs-altstore",
       "source": "https://github.com/altstoreio/FAQ/blob/main/release-notes/altstore.md",
       "source_name": "Official TrollStore, SideStore, AltStore Classic and AltDaemon Modern repositories, releases and documentation",
       "source_page_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
+      "source_secondary_url": "https://github.com/altstoreio/FAQ/blob/main/release-notes/altstore.md",
+      "source_url": "https://github.com/SideStore/SideStore/releases/tag/0.7.0-alpha",
       "source_visual_origin": "official-project-repository-assets",
       "source_visual_url": "https://raw.githubusercontent.com/SideStore/SideStore/develop/AltStore/Resources/Assets.xcassets/SideStore.imageset/1024.png",
       "title": "TrollStore vs SideStore vs AltStore: Which IPA Method Fits in 2026?",
       "version": "TrollStore 2.1.1 / SideStore 0.7.0-alpha / AltStore Classic 2.3.1 / AltDaemon Modern 1.2.4",
-      "action": "update",
-      "channel": "scheduled-tweak-roundup-comparison",
-      "media_alt": "Official SideStore app icon on a blue and purple background",
-      "media_retrieval_status": "Reused four exact official project icons already stored in the source-media registry and visually re-inspected on main; all four are embedded in the article, and the SideStore icon is used for social metadata.",
-      "run_id": "scheduled-2026-12-06T09:00:00Z",
-      "source_secondary_url": "https://github.com/altstoreio/FAQ/blob/main/release-notes/altstore.md",
-      "source_url": "https://github.com/SideStore/SideStore/releases/tag/0.7.0-alpha",
       "visual_status": "Embedded the exact official TrollStore, SideStore, AltStore Classic and AltDaemon Modern icons already registered under assets/articles/source-media/; each asset was decoded and visually inspected before this update."
     },
     {
-      "category": {
-        "id": "evergreen-jailbreak-guide",
-        "label": "Evergreen Jailbreak Guide"
-      },
-      "description": "Install AltDaemon Modern 1.2.4 on Dopamine rootless or RootHide, refresh AltStore apps without a computer, automate Refresh All and fix -22410 or HTTP 503.",
-      "entry_type": "evergreen-guide",
-      "href": "altdaemon-modern-1-1-9-update/",
-      "image": "assets/articles/source-media/altdaemon-modern-1-2-4-official-icon.png",
-      "media_credit": "ichitaso/AltDaemonModern — official 1.2.4 repository icon",
-      "media_source_url": "https://raw.githubusercontent.com/ichitaso/AltDaemonModern/v1.2.4/Repo/Icon-60%403x.png",
-      "modified_at": "2026-12-06T06:00:00+03:00",
-      "name": "AltDaemon Modern",
-      "package": "com.rileytestut.altdaemon",
-      "published_at": "2026-12-05T23:54:42+00:00",
-      "quality_target": 9,
-      "selection_pool": "scheduled-evergreen-jailbreak-guide",
-      "source_name": "ichitaso/AltDaemonModern v1.2.4 release and official setup depiction",
-      "source_page_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
-      "source_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
-      "source_visual_origin": "official-repository-asset",
-      "source_visual_url": "https://raw.githubusercontent.com/ichitaso/AltDaemonModern/v1.2.4/Repo/Icon-60%403x.png",
-      "title": "How to Refresh AltStore Apps on Dopamine with AltDaemon Modern 1.2.4",
-      "version": "1.2.4 / standard Dopamine rootless + Dopamine RootHide",
       "action": "update",
       "additional_source_urls": [
         "https://github.com/ichitaso/AltDaemonModern/blob/v1.2.4/RELEASE_NOTES_1.2.4.md",
@@ -288,11 +290,34 @@
         "https://cydia.ichitaso.com/depiction/altdaemon.html"
       ],
       "candidate_fingerprint": "evergreen-guide.altdaemon-modern-1.2.4-altstore-refresh-dopamine-2026-12-06",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
       "channel": "scheduled-evergreen-jailbreak-guide",
       "compat": "AltDaemon Modern 1.2.4 supports standard Dopamine rootless (iphoneos-arm64) and Dopamine RootHide (iphoneos-arm64e); legacy RootHide Bootstrap was not tested upstream. The rootless package requires ellekit 1.2 or later. Project minimum deployment target is iOS 15.0, while the official packaged setup page focuses on iOS 16 or later and reports tests on iOS 26.0.1.",
+      "description": "Install AltDaemon Modern 1.2.4 on Dopamine rootless or RootHide, refresh AltStore apps without a computer, automate Refresh All and fix -22410 or HTTP 503.",
+      "entry_type": "evergreen-guide",
+      "href": "altdaemon-modern-1-1-9-update/",
+      "image": "assets/articles/source-media/altdaemon-modern-1-2-4-official-icon.png",
       "media_alt": "Official blue AltDaemon Modern app icon from the tagged 1.2.4 source repository",
+      "media_credit": "ichitaso/AltDaemonModern — official 1.2.4 repository icon",
+      "media_source_url": "https://raw.githubusercontent.com/ichitaso/AltDaemonModern/v1.2.4/Repo/Icon-60%403x.png",
+      "modified_at": "2026-12-06T06:00:00+03:00",
+      "name": "AltDaemon Modern",
+      "package": "com.rileytestut.altdaemon",
+      "published_at": "2026-12-05T23:54:42+00:00",
+      "quality_target": 9,
       "release": "AltDaemon Modern 1.2.4 stable, released 2026-11-22",
       "run_id": "scheduled-2026-12-06T03:00:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "source_name": "ichitaso/AltDaemonModern v1.2.4 release and official setup depiction",
+      "source_page_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
+      "source_url": "https://github.com/ichitaso/AltDaemonModern/releases/tag/v1.2.4",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/ichitaso/AltDaemonModern/v1.2.4/Repo/Icon-60%403x.png",
+      "title": "How to Refresh AltStore Apps on Dopamine with AltDaemon Modern 1.2.4",
+      "version": "1.2.4 / standard Dopamine rootless + Dopamine RootHide",
       "visual_status": "Embedded the official 180×180 AltDaemon Modern icon from ichitaso/AltDaemonModern tag v1.2.4, visually inspected before publication."
     },
     {
@@ -13237,8 +13262,17 @@
       "published_at": "2026-12-06T06:00:00+03:00",
       "run_id": "scheduled-2026-12-06T03:00:00Z",
       "version": "1.2.4 / standard Dopamine rootless + Dopamine RootHide"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "youtubepatcher-0-5-update/",
+      "package": "com.ichitaso.youtubepatcher",
+      "published_at": "2026-12-08T06:01:07+00:00",
+      "run_id": "47998565493",
+      "version": "0.5"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-07T12:00:00+03:00"
+  "updated_at": "2026-12-08T06:01:07+00:00"
 }

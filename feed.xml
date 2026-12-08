@@ -6,14 +6,21 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
-      <title>Lasso vs Snapper 3 vs Bezelify vs ScreenshotFrame vs Unseen: Which Fits?</title>
+      <title>YouTubePatcher 0.5 Targets Inline Ads and Background Playback on iOS 11–18</title>
+      <link>https://nextjailbreak.com/youtubepatcher-0-5-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/youtubepatcher-0-5-update/</guid>
+      <pubDate>Tue, 08 Dec 2026 06:01:07 GMT</pubDate>
+      <description>YouTubePatcher 0.5 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
+    </item>
+    <item>
+      <title>Lasso vs Snapper 3 vs Bezelify vs ScreenshotFrame vs Unseen: Which Fits Your Workflow?</title>
       <link>https://nextjailbreak.com/snapper-3-vs-screenshotactions-vs-unseen-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/snapper-3-vs-screenshotactions-vs-unseen-comparison/</guid>
       <pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate>
       <description>Compare Lasso 1.0.0, Snapper 3 1.2.1, Bezelify 1.2.3, ScreenshotFrame 1.1.4 and Unseen 0.0.5 by workflow, firmware and jailbreak environment.</description>
       <category>Tweak Roundup &amp; Comparison</category>
     </item>
-
     <item>
       <title>How to Collect Jailbreak Tweak Logs on RootHide with Next Log Collector 0.2.0</title>
       <link>https://nextjailbreak.com/collect-jailbreak-tweak-logs-roothide-next-log-collector-guide/</link>
@@ -22,7 +29,6 @@
       <description>Install Next Log Collector 0.2.0 on RootHide, capture selected app or tweak diagnostics, save and export logs, and understand its verified iOS 16 limits.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-
     <item>
       <title>Erosion 1.0 Source Improves iPad UI; 0.3.1 Is Still Latest IPA</title>
       <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
@@ -31,7 +37,6 @@
       <description>December 6 source improves iPad split-view navigation and reorganizes code, but 0.3.1 remains the latest official IPA and firmware support is unchanged.</description>
       <category>Current Jailbreak Development</category>
     </item>
-
     <item>
       <title>ScreenshotFrame 1.1.4 for RootHide: Features, Limits and Safe Setup</title>
       <link>https://nextjailbreak.com/screenshotframe-1-1-4-release/</link>
@@ -56,7 +61,6 @@
       <description>Install AltDaemon Modern 1.2.4 on Dopamine rootless or RootHide, refresh AltStore apps without a computer, automate Refresh All and fix -22410 or HTTP 503.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-
     <item>
       <title>Tims‑Cooked Narrows iOS 27 Kernel R/W Claims</title>
       <link>https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</link>
@@ -65,7 +69,6 @@
       <description>Tims‑Cooked’s December 5 review finds no verified controlled kernel R/W release for its iPhone 13 Pro or 17 Pro targets. See the exact device and build limits.</description>
       <category>Current Jailbreak Development</category>
     </item>
-    
     <item>
       <title>FakeClockUp 1.0.0 Returns for Rootless and RootHide on iOS 15–26</title>
       <link>https://nextjailbreak.com/fakeclockup-1-0-0-update/</link>
@@ -241,46 +244,6 @@
       <pubDate>Sat, 28 Nov 2026 09:00:00 GMT</pubDate>
       <description>Compare SideDock 1.0.1, FloatingDockXVI 2.3 and Drift 1.1.0 by dock style, iOS range, jailbreak environment, price, conflicts and recovery.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Diagnose Jailbreak Battery Drain on Dopamine</title>
-      <link>https://nextjailbreak.com/diagnose-jailbreak-battery-drain-dopamine-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/diagnose-jailbreak-battery-drain-dopamine-guide/</guid>
-      <pubDate>Sat, 28 Nov 2026 03:00:00 GMT</pubDate>
-      <description>Diagnose battery drain on Dopamine 3.0.13 by separating app activity, battery health, the jailbreak environment and tweak injection without deleting everything.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>WorkTweaks 7.0 Adds Save Vault, Diagnostics and Wi-Fi File Sharing</title>
-      <link>https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</guid>
-      <pubDate>Fri, 27 Nov 2026 15:00:00 GMT</pubDate>
-      <description>WorkTweaks 7.0 adds Save Vault, diagnostics, Wi-Fi sharing and editors. Check exact iOS 18–27 support, signing methods, removed tools and recovery steps.</description>
-      <category>Individual App Update</category>
-    </item>
-    <item>
-      <title>SnowBoard vs LumenBoard 1.2.1 vs MarkTheme 0.3.3: Which iOS Theme Engine Fits?</title>
-      <link>https://nextjailbreak.com/snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/</guid>
-      <pubDate>Fri, 27 Nov 2026 09:00:00 GMT</pubDate>
-      <description>Compare SnowBoard, LumenBoard 1.2.1 and MarkTheme 0.3.3 by iOS support, rootless and RootHide packages, theme formats, features and safe recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Reset Nugget MobileGestalt Tweaks Before Using Erosion</title>
-      <link>https://nextjailbreak.com/reset-nugget-mobilegestalt-before-erosion-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/reset-nugget-mobilegestalt-before-erosion-guide/</guid>
-      <pubDate>Fri, 27 Nov 2026 03:00:00 GMT</pubDate>
-      <description>Reset Nugget MobileGestalt tweaks safely before moving to Erosion, with the correct iOS 17–27 order, backup steps, unsupported cases and recovery checks.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>NowLyrics 1.3.1 Adds Word-by-Word Control Center Lyrics</title>
-      <link>https://nextjailbreak.com/nowlyrics-1-0-synced-lyrics-lock-screen/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/nowlyrics-1-0-synced-lyrics-lock-screen/</guid>
-      <pubDate>Thu, 26 Nov 2026 15:00:00 GMT</pubDate>
-      <description>NowLyrics 1.3.1 adds configurable word-by-word Control Center lyrics and dedicated modules. Check the iOS 16/26 feature scope, rootless limits and practical upgrade fixes.</description>
-      <category>Individual Tweak Update</category>
     </item>
   </channel>
 </rss>

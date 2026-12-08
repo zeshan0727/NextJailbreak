@@ -344,6 +344,13 @@
       "target_path": "screenrecordingmusic-1-0-1-update/",
       "version": "1.0.1"
     },
+    "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.youtubepatcher/": {
+      "checked_at": "2026-12-08T06:01:07+00:00",
+      "package": "com.ichitaso.youtubepatcher",
+      "status": "published",
+      "target_path": "youtubepatcher-0-5-update/",
+      "version": "0.5"
+    },
     "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.rileytestut.altdaemon/": {
       "checked_at": "2026-12-07T00:00:03.892500+00:00",
       "package": "com.rileytestut.altdaemon",
@@ -3871,6 +3878,55 @@
       "at": "2026-12-07T00:00:03.892500+00:00",
       "failures": [],
       "reason": "no-high-quality-original-source-candidate"
+    },
+    {
+      "action": "published",
+      "api": {
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_01f0c753f2b72ce3016b179d3fd92087d29f36cb1c9a65c161",
+          "usage": {
+            "input_tokens": 4851,
+            "input_tokens_details": {
+              "cache_write_tokens": 4848,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 4848
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 347,
+            "output_tokens_details": {
+              "reasoning_tokens": 250
+            },
+            "total_tokens": 5198
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0f8318dc8091c074016b179d25aa0487d2a96f235b9622f968",
+          "usage": {
+            "input_tokens": 2793,
+            "input_tokens_details": {
+              "cache_write_tokens": 2790,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 2790
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2388,
+            "output_tokens_details": {
+              "reasoning_tokens": 121
+            },
+            "total_tokens": 5181
+          }
+        }
+      },
+      "at": "2026-12-08T06:01:07+00:00",
+      "package": "com.ichitaso.youtubepatcher",
+      "target_path": "youtubepatcher-0-5-update/",
+      "version": "0.5"
     }
   ],
   "schema_version": 1
