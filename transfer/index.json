@@ -1,7 +1,31 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-28T16:29:39Z",
+  "updatedAt": "2026-12-08T20:32:36Z",
   "files": [
+    {
+      "id": "medtrack-1.3.3-b12-test",
+      "name": "MedTrack 1.3.3 — Floating Medication Reminders",
+      "fileName": "MedTrack-1.3.3-b12.ipa",
+      "type": "ipa",
+      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "version": "1.3.3 (12)",
+      "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.3/MedTrack-1.3.3-b12.ipa",
+      "sha256": "242cfcb54a6d432e1cc36ec42572aafc58bcbc1fc2f2c89fd22b53e424769bb7",
+      "sizeBytes": 1061532,
+      "notes": "Opt-in floating pill settings under More, configurable tilt or continuous motion, size and individual medication colours, five-second test. Requires separately installed MedTrack Floating Pills RootHide companion DEB for SpringBoard overlay. Native reminders, custom tones, backups and working widget retained. On-device verification required."
+    },
+    {
+      "id": "medtrack-floating-1.0.0-roothide-test",
+      "name": "MedTrack Floating Pills 1.0.0 — RootHide companion",
+      "fileName": "MedTrackFloating-1.0.0-roothide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+ · SpringBoard",
+      "version": "1.0.0",
+      "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.3/MedTrackFloating-1.0.0-roothide.deb",
+      "sha256": "bc12ce10f2fec3a1ed3cd99058f8cb7d2d03689e5523967665dc8f36d25e6693",
+      "sizeBytes": 23362,
+      "notes": "Install with MedTrack 1.3.3 (12). Floating pill shapes and sensor motion, native Taken/Skip actions when supported; fallback opens the app or retains native notification. Hides while locked and screen off. Preview cannot mark a real dose. Remove the companion if any SpringBoard issue occurs."
+    },
     {
       "id": "next-chat-1.0.0-build19",
       "name": "Next Chat Advanced 1.0.0 - Build 19",
