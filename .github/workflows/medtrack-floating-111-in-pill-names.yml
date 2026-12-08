@@ -1,0 +1,138 @@
+name: MedTrack Floating Pills 1.1.1 - In-Pill Names
+on:
+  push:
+    branches: [medtrack-test-v1]
+    paths:
+      - '.github/workflows/medtrack-floating-111-in-pill-names.yml'
+      - 'source/MedTrackFloating/TweakInPillName.xm'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: medtrack-floating-111
+  cancel-in-progress: false
+jobs:
+  build-publish:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    env:
+      DEB_NAME: MedTrackFloating-1.1.1-roothide.deb
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate renderer
+        run: |
+          set -euo pipefail
+          F=source/MedTrackFloating/TweakInPillName.xm
+          grep -q 'MTAddPillName(inside,p.name,safe' "$F"
+          grep -q 'label.backgroundColor=UIColor.clearColor' "$F"
+          grep -q 'inside.layer.mask=mask' "$F"
+          grep -q 'p.button.center=p.pos' "$F"
+          if grep -q 'p\.label' "$F"; then exit 1; fi
+      - name: Build independent RootHide floating pill tweak
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install dpkg ldid xz
+          git init "$RUNNER_TEMP/theos"
+          git -C "$RUNNER_TEMP/theos" remote add origin https://github.com/roothide/theos.git
+          git -C "$RUNNER_TEMP/theos" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/theos" submodule update --init --recursive --depth 1
+          SRC="$RUNNER_TEMP/MedTrackFloating"
+          mkdir -p "$SRC"
+          cp source/MedTrackFloating/TweakInPillName.xm "$SRC/Tweak.xm"
+          cat > "$SRC/Makefile" <<'EOF'
+          TARGET := iphone:clang:latest:16.0
+          ARCHS = arm64e
+          THEOS_PACKAGE_SCHEME = roothide
+          INSTALL_TARGET_PROCESSES = SpringBoard
+          include $(THEOS)/makefiles/common.mk
+          TWEAK_NAME = MedTrackFloating
+          MedTrackFloating_FILES = Tweak.xm
+          MedTrackFloating_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
+          MedTrackFloating_FRAMEWORKS = UIKit Foundation CoreMotion QuartzCore
+          include $(THEOS_MAKE_PATH)/tweak.mk
+          EOF
+          cat > "$SRC/control" <<'EOF'
+          Package: com.nextsolution.medtrack.floating
+          Name: MedTrack Floating Pills
+          Version: 1.1.1
+          Architecture: iphoneos-arm64e
+          Description: Opt-in MedTrack notification pills with sensor-based floating and native dose actions.
+          Maintainer: Next Jailbreak
+          Author: Next Jailbreak
+          Section: Tweaks
+          Depends: firmware (>= 16.0), mobilesubstrate
+          EOF
+          cat > "$SRC/MedTrackFloating.plist" <<'EOF'
+          { Filter = { Bundles = ( "com.apple.springboard" ); }; }
+          EOF
+          export THEOS="$RUNNER_TEMP/theos"
+          (cd "$SRC" && make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide)
+          DEB="$(find "$SRC/packages" -name '*.deb' -type f | head -n1)"
+          test -s "$DEB"
+          dpkg-deb -f "$DEB" Package | grep -qx com.nextsolution.medtrack.floating
+          dpkg-deb -f "$DEB" Version | grep -qx 1.1.1
+          dpkg-deb -c "$DEB" > "$RUNNER_TEMP/medtrack-floating-contents.txt"
+          grep -q MedTrackFloating.dylib "$RUNNER_TEMP/medtrack-floating-contents.txt"
+          grep -q MedTrackFloating.plist "$RUNNER_TEMP/medtrack-floating-contents.txt"
+          cp "$DEB" "$RUNNER_TEMP/$DEB_NAME"
+          shasum -a 256 "$RUNNER_TEMP/$DEB_NAME" | awk '{print $1}' > "$RUNNER_TEMP/$DEB_NAME.sha256"
+          echo "RootHide SpringBoard-only companion packaged." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain verified DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: MedTrackFloating-1.1.1-RootHide
+          path: |
+            ${{ runner.temp }}/MedTrackFloating-1.1.1-roothide.deb
+            ${{ runner.temp }}/MedTrackFloating-1.1.1-roothide.deb.sha256
+          if-no-files-found: error
+      - name: Publish verified DEB to NS Transfer
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEST="transfer/files/MedTrack/1.3.4"
+          for ATTEMPT in 1 2 3; do
+            git fetch origin main
+            SITE="$RUNNER_TEMP/medtrack-names-site"
+            if [ -e "$SITE" ]; then git worktree remove --force "$SITE" || true; fi
+            git worktree add --detach "$SITE" origin/main
+            mkdir -p "$SITE/$DEST"
+            cp "$RUNNER_TEMP/$DEB_NAME" "$SITE/$DEST/$DEB_NAME"
+            cd "$SITE"
+            python3 - <<'PY'
+          import json,os,hashlib
+          from datetime import datetime,timezone
+          from pathlib import Path
+          p=Path('transfer/index.json')
+          d=json.loads(p.read_text())
+          f=Path(os.environ['DEST'])/os.environ['DEB_NAME']
+          entry={
+              'id':'medtrack-floating-1.1.1-roothide-test',
+              'name':'MedTrack Floating Pills 1.1.1 — In-Pill Names',
+              'fileName':f.name,
+              'type':'deb',
+              'platform':'RootHide · iOS 16+ · SpringBoard',
+              'version':'1.1.1',
+              'url':'https://nextjailbreak.com/'+str(f),
+              'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),
+              'sizeBytes':f.stat().st_size,
+              'notes':'Tweak-only update for MedTrack 1.3.4 (13). The name is centered within the chosen medicine artwork with font fitting, optional two lines and adaptive contrast; no separate label background. Very long names may abbreviate visually while the full name remains in the dose panel. Existing per-medicine styles, custom colours, photos where supported, full-screen motion and dose handling retained. On-device testing required.'
+          }
+          d['files']=[entry]+[x for x in d.get('files',[]) if x.get('id')!=entry['id']]
+          d['updatedAt']=datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00','Z')
+          p.write_text(json.dumps(d,indent=2,ensure_ascii=False)+'\n')
+          PY
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -f "$DEST/$DEB_NAME" transfer/index.json
+            git commit -m "Publish MedTrack Floating Pills 1.1.1 in-pill names"
+            if git push origin HEAD:main; then
+              echo "Published MedTrack Floating Pills 1.1.1" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            cd "$GITHUB_WORKSPACE"
+            git worktree remove --force "$SITE" || true
+          done
+          exit 1
