@@ -17,6 +17,7 @@ edit("MedTrack/EditMedicationView.swift",[('            Picker("Form", selection
                 .font(.caption).foregroundStyle(.secondary)
             Picker("Form", selection: $medicine.form) {''')])
 edit("MedTrack/MoreView.swift",[
+ ('import UIKit', 'import UIKit\nimport CoreFoundation'),
  ('    @State private var shareURL: URL?','''    @AppStorage("medtrack.floatingEnabled") private var floatingEnabled = false
     @AppStorage("medtrack.floatingMotion") private var floatingMotion = "Sensor"
     @AppStorage("medtrack.floatingSize") private var floatingSize = 58.0
@@ -42,7 +43,7 @@ edit("MedTrack/MoreView.swift",[
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .onChange(of: floatingEnabled) { enabled in
-                    if !enabled { CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("com.nextsolution.medtrack.float.disable" as CFString), nil, nil, true) }
+                    if !enabled { CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(rawValue: "com.nextsolution.medtrack.float.disable" as CFString), nil, nil, true) }
                     store.rebuildReminders()
                 }
                 .onChange(of: floatingMotion) { _ in store.rebuildReminders() }
