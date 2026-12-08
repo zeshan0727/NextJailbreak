@@ -169,7 +169,7 @@ static UIColor *MTColor(NSString *name){
         UIView *inside=[[UIView alloc]initWithFrame:shape.bounds];inside.layer.cornerRadius=ph/2;inside.clipsToBounds=YES;
         if(capsule){UIView *half=[[UIView alloc]initWithFrame:CGRectMake(pw/2,0,pw/2,ph)];half.backgroundColor=UIColor.whiteColor;[inside addSubview:half];}
         else{UIView *score=[[UIView alloc]initWithFrame:CGRectMake(pw*.18,ph/2-.75,pw*.64,1.5)];score.backgroundColor=[UIColor.blackColor colorWithAlphaComponent:.22];[inside addSubview:score];}
-        CAGradientLayer *shine=[CAGradientLayer layer];shine.frame=inside.bounds;shine.colors=@[(id)[UIColor.whiteColor colorWithAlphaComponent:.55].CGColor,(id)UIColor.clearColor.CGColor,(id)[UIColor.blackColor colorWithAlphaComponent:.15].CGColor];[inside.layer addSublayer:shine];
+        CAGradientLayer *shine=[CAGradientLayer layer];shine.frame=inside.bounds;shine.colors=@[(__bridge id)[UIColor.whiteColor colorWithAlphaComponent:.55].CGColor,(__bridge id)UIColor.clearColor.CGColor,(__bridge id)[UIColor.blackColor colorWithAlphaComponent:.15].CGColor];[inside.layer addSublayer:shine];
         [shape addSubview:inside];[rotor addSubview:shape];
         rotor.transform=CGAffineTransformMakeRotation(capsule?-.55:0);
     }else{
@@ -285,7 +285,7 @@ static UIColor *MTColor(NSString *name){
     CGFloat dt=self.last?MTClamp(link.timestamp-self.last,1.0/240,1.0/30):1.0/60;self.last=link.timestamp;
     CGSize sz=self.window.bounds.size;if(sz.width<100||sz.height<100)return;
     CMDeviceMotion *m=self.motion.deviceMotion;CMAccelerometerData *a=self.motion.accelerometerData;
-    CMAcceleration g=m?m.gravity:a.acceleration;
+    CMAcceleration g=m?m.gravity:(a?a.acceleration:(CMAcceleration){0,0,0});
     CGFloat gx=g.x,gy=-g.y;
     switch(self.window.windowScene.interfaceOrientation){
         case UIInterfaceOrientationLandscapeLeft:{CGFloat t=gx;gx=gy;gy=-t;break;}
