@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-township",
+      "name": "Township",
+      "version": "40.1.0",
+      "build": "40.1.0",
+      "platform": "iPhone",
+      "minimumOS": "iOS 10.0+",
+      "bundleId": "com.nextsolution.township",
+      "icon": "/install/icons/com-nextsolution-township-724ba67b6929.png",
+      "manifest": "/install/com-nextsolution-township.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-township/40.1.0/com-nextsolution-township-40.1.0-40.1.0.ipa",
+      "sha256": "724ba67b6929d123a44728112c7a9c0cf91a88ba3fc8113fb2eff368bd047f07",
+      "sizeBytes": 207026936,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": false
+    },
+    {
       "id": "com-nextsolution-dopamine",
       "name": "Dopamine",
       "version": "3.0",
@@ -168,27 +189,6 @@
       "signedByNextSigner": false,
       "signingProfile": "Next Ledger iCloud profile",
       "cloudDocumentsVerified": true
-    },
-    {
-      "id": "com-nextsolution-township",
-      "name": "Township",
-      "version": "40.0.0",
-      "build": "40.0.0",
-      "platform": "iPhone",
-      "minimumOS": "iOS 10.0+",
-      "bundleId": "com.nextsolution.township",
-      "icon": "/install/icons/com-nextsolution-township-393ad7aa133a.png",
-      "manifest": "/install/com-nextsolution-township.plist",
-      "available": true,
-      "status": "Ready to install",
-      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-township/40.0.0/com-nextsolution-township-40.0.0-40.0.0.ipa",
-      "sha256": "393ad7aa133a47880f5c70f1b564f5f7b732932508b1711e5c719d92476f494b",
-      "sizeBytes": 204173034,
-      "storage": "Cloudflare R2",
-      "duplicateSigned": false,
-      "tweakCount": 0,
-      "customIcon": false,
-      "signedByNextSigner": false
     },
     {
       "id": "com-nextsolution-mobilehousearrest",
