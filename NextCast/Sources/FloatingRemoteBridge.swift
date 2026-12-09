@@ -78,9 +78,12 @@ final class FloatingRemoteBridge: ObservableObject {
         do {
             diagnostic("Starting local bridge…")
             let parameters = NWParameters.tcp
-            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+            // Explicitly select the same nonzero port for the endpoint and
+            // listener, avoiding ambiguous wildcard binding on older iOS.
+            let port = NWEndpoint.Port(rawValue: UInt16.random(in: 49152...65535))!
+            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
             parameters.includePeerToPeer = false
-            let service = try NWListener(using: parameters, on: .any)
+            let service = try NWListener(using: parameters, on: port)
             listener = service
             token = UUID().uuidString + UUID().uuidString
             service.stateUpdateHandler = { [weak self, weak service] state in
