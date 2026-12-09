@@ -1,0 +1,123 @@
+name: Build NexaPlay Floating Remote 1.0.0
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [agent/next-cast-1.5.22-floating-remote]
+    paths:
+      - 'source/NexaFloatingRemote/**'
+      - '.github/workflows/build-nexa-floating-remote.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexa-floating-remote-100-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: RootHide
+            scheme: roothide
+            architecture: iphoneos-arm64e
+            archs: arm64e
+          - variant: Rootless
+            scheme: rootless
+            architecture: iphoneos-arm64
+            archs: arm64 arm64e
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install package tools
+        run: brew install dpkg ldid
+      - name: Install Theos
+        shell: bash
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/theos"
+          if [ "${{ matrix.scheme }}" = roothide ]; then
+            git init "$T"
+            git -C "$T" remote add origin https://github.com/roothide/theos.git
+            git -C "$T" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+            git -C "$T" checkout --detach 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+            git -C "$T" submodule update --init --recursive --depth 1
+          else
+            git clone --recursive --depth 1 https://github.com/theos/theos.git "$T"
+          fi
+          test -f "$T/makefiles/common.mk"
+      - name: Build and validate package
+        shell: bash
+        run: |
+          set -euo pipefail
+          P="$RUNNER_TEMP/NexaFloatingRemote"
+          cp -R source/NexaFloatingRemote "$P"
+          sed -i '' 's/^Architecture:.*/Architecture: ${{ matrix.architecture }}/' "$P/control"
+          export THEOS="$RUNNER_TEMP/theos"
+          export THEOS_PACKAGE_SCHEME="${{ matrix.scheme }}"
+          mkdir -p output
+          make -C "$P" clean package FINALPACKAGE=1 ARCHS="${{ matrix.archs }}" 2>&1 | tee output/build.log
+          D=$(find "$P/packages" -name '*.deb' -print -quit)
+          test -s "$D"
+          test "$(dpkg-deb -f "$D" Package)" = uk.zeshanbarvi.nexafloatingremote
+          test "$(dpkg-deb -f "$D" Version)" = 1.0.0
+          test "$(dpkg-deb -f "$D" Architecture)" = "${{ matrix.architecture }}"
+          X=$(mktemp -d)
+          dpkg-deb -x "$D" "$X"
+          F=$(find "$X" -name NexaFloatingRemote.dylib -print -quit)
+          test -s "$F"
+          lipo -info "$F" | grep arm64e
+          plutil -lint "$(find "$X" -name NexaFloatingRemote.plist -print -quit)"
+          cp "$D" "output/NexaFloatingRemote_1.0.0_${{ matrix.variant }}.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexaFloatingRemote-1.0.0-${{ matrix.variant }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-test-packages:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: NexaFloatingRemote-1.0.0-*
+          path: incoming
+      - name: Publish test DEBs to NS Transfer only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p transfer/files/NexaFloatingRemote/1.0.0
+          find incoming -name '*.deb' -exec cp {} transfer/files/NexaFloatingRemote/1.0.0/ \;
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, hashlib, datetime
+          p = Path("transfer/index.json")
+          catalog = json.loads(p.read_text())
+          entries = []
+          for variant in ("RootHide", "Rootless"):
+              f = Path(f"transfer/files/NexaFloatingRemote/1.0.0/NexaFloatingRemote_1.0.0_{variant}.deb")
+              data = f.read_bytes()
+              assert data.startswith(b"!<arch>\n")
+              entries.append(dict(id=f"nexa-floating-remote-100-{variant.lower()}", name=f"NexaPlay Floating Remote 1.0.0 — {variant}", fileName=f.name, type="deb", platform=f"{variant} · iOS 16+", version="1.0.0", url=f"https://nextjailbreak.com/{f.as_posix()}", sha256=hashlib.sha256(data).hexdigest(), sizeBytes=len(data), notes="Test companion tweak for NexaPlay 1.5.22 (46) or later. Enable in app Settings. On-device validation pending."))
+          ids = {e["id"] for e in entries}
+          catalog["files"] = entries + [e for e in catalog["files"] if e.get("id") not in ids]
+          catalog["updatedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+          p.write_text(json.dumps(catalog, ensure_ascii=False, indent=2)+"\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add transfer/files/NexaFloatingRemote/1.0.0 transfer/index.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish NexaPlay Floating Remote 1.0.0 test DEBs to NS Transfer"
+          git push origin HEAD:main
