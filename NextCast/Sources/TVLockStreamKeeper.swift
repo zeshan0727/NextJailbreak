@@ -12,6 +12,7 @@ final class TVLockStreamKeeper {
     private var player: AVAudioPlayer?
     private var graceTask: UIBackgroundTaskIdentifier = .invalid
     private var casting = false
+    private var remoteActive = false
     private var leavingForeground = false
     private var observer: NSObjectProtocol?
 
@@ -21,13 +22,26 @@ final class TVLockStreamKeeper {
 
     func setCasting(_ active: Bool) {
         casting = active
-        if !active { stopSession() }
-        else if leavingForeground { startSession() }
+        reconcileSession()
+    }
+
+    func setRemoteActive(_ active: Bool) {
+        remoteActive = active
+        reconcileSession()
+    }
+
+    private var needsBackgroundSession: Bool {
+        (casting && enabled) || remoteActive
+    }
+
+    private func reconcileSession() {
+        if leavingForeground && needsBackgroundSession { startSession() }
+        else { stopSession() }
     }
 
     func willLeaveForeground() {
         leavingForeground = true
-        if casting { startSession() }
+        reconcileSession()
     }
 
     func becameActive() {
@@ -37,11 +51,11 @@ final class TVLockStreamKeeper {
 
     func stop() {
         casting = false
-        stopSession()
+        reconcileSession()
     }
 
     private func startSession() {
-        guard enabled, casting, player?.isPlaying != true else { return }
+        guard needsBackgroundSession, player?.isPlaying != true else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
@@ -62,7 +76,7 @@ final class TVLockStreamKeeper {
                           let type = AVAudioSession.InterruptionType(rawValue: typeRaw),
                           type == .ended else { return }
                     Task { @MainActor [weak self] in
-                        guard let self, self.casting, self.leavingForeground else { return }
+                        guard let self, self.needsBackgroundSession, self.leavingForeground else { return }
                         try? AVAudioSession.sharedInstance().setActive(true)
                         _ = self.player?.play()
                     }
