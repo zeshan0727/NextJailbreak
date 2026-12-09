@@ -97,7 +97,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     url = [url URLByAppendingPathComponent:@"Library/Application Support/NexaFloatingRemote/endpoint.json"];
     NSData *data = [NSData dataWithContentsOfURL:url];
     if (!data || data.length > 2048) return nil;
-    id value = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+    id value = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
     if (![value isKindOfClass:NSDictionary.class]) return nil;
     NSDictionary *d = value;
     if (![d[@"port"] isKindOfClass:NSNumber.class] ||
@@ -118,7 +118,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     [[self.network dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSDictionary *result = nil;
         if (!error && [(NSHTTPURLResponse *)response statusCode] == 200 && data.length <= 16384) {
-            id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+            id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
             if ([json isKindOfClass:NSDictionary.class]) result = json;
         }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(result); });
@@ -298,10 +298,11 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     self.expanded = YES;
     self.panelSignature = nil;
     [self show];
-    self.panel.transform = CGAffineTransformMakeScale(.94,.94);
+    CGAffineTransform finalTransform = self.panel.transform;
+    self.panel.transform = CGAffineTransformScale(finalTransform,.94,.94);
     self.panel.alpha = 0;
     [UIView animateWithDuration:.22 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-        self.panel.transform = CGAffineTransformIdentity; self.panel.alpha = 1;
+        self.panel.transform = finalTransform; self.panel.alpha = 1;
     } completion:nil];
 }
 
@@ -337,8 +338,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     [self.panel removeFromSuperview];
     CGRect bounds = self.window.rootViewController.view.bounds;
     CGFloat w = MIN(390,bounds.size.width-20);
-    CGFloat h = MIN(510,bounds.size.height-110);
-    if (h < 350) h = MAX(250,bounds.size.height-36);
+    CGFloat h = MIN(510,MAX(440,bounds.size.height-110));
     self.panel = [[UIView alloc] initWithFrame:CGRectMake((bounds.size.width-w)/2,
         (bounds.size.height-h)/2,w,h)];
     self.panel.backgroundColor = [self light] ? [UIColor colorWithWhite:.97 alpha:.98] :
@@ -350,6 +350,8 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     self.panel.layer.shadowOpacity = .6;
     self.panel.layer.shadowRadius = 22;
     [self.window.rootViewController.view addSubview:self.panel];
+    CGFloat scale = MIN(1,(bounds.size.height-32)/h);
+    self.panel.transform = CGAffineTransformMakeScale(scale,scale);
 
     self.handle = [[UIView alloc] initWithFrame:CGRectMake(0,0,w,44)];
     self.handle.accessibilityLabel = @"Swipe down to minimize";
@@ -448,11 +450,13 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 - (void)minimizePan:(UIPanGestureRecognizer *)pan {
     CGFloat dy = [pan translationInView:self.window].y;
     if (pan.state == UIGestureRecognizerStateBegan) self.minimizing = YES;
-    if (pan.state == UIGestureRecognizerStateChanged) self.panel.transform = CGAffineTransformMakeTranslation(0,MAX(0,dy));
+    CGFloat scale = MIN(1,(self.window.bounds.size.height-32)/self.panel.bounds.size.height);
+    CGAffineTransform base = CGAffineTransformMakeScale(scale,scale);
+    if (pan.state == UIGestureRecognizerStateChanged) self.panel.transform = CGAffineTransformTranslate(base,0,MAX(0,dy)/scale);
     if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
         self.minimizing = NO;
         if (pan.state == UIGestureRecognizerStateEnded && (dy > 55 || [pan velocityInView:self.window].y > 550)) [self minimizeTapped];
-        else [UIView animateWithDuration:.18 animations:^{ self.panel.transform = CGAffineTransformIdentity; }];
+        else [UIView animateWithDuration:.18 animations:^{ self.panel.transform = base; }];
     }
 }
 - (void)padTap:(UITapGestureRecognizer *)tap { if (tap.state == UIGestureRecognizerStateEnded) [self send:@"ok"]; }
