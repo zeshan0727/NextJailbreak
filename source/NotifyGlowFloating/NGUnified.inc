@@ -1,0 +1,940 @@
+// Notify Glow - Next Jailbreak | Unified Floating Icon & Medication Engine 1.0.11
+#import <CoreMotion/CoreMotion.h>
+#import <objc/runtime.h>
+#import <notify.h>
+
+static BOOL UVNGFloatingPreview;
+static __weak id NGFNativeDispatcher;
+static BOOL NGFVoidMethod(Class c,SEL s,unsigned int arguments);
+static CFStringRef const UVNGTestFloating=CFSTR("com.nextsolution.notifyglow/test-floating");
+static CFStringRef const UVNGStopFloating=CFSTR("com.nextsolution.notifyglow/stop-floating");
+
+static id NGFGet(id o, NSString *name) {
+    if(!o)return nil;
+    @try {return [o valueForKey:name];} @catch(__unused NSException *e){return nil;}
+}
+static NSString *NGFString(id o, NSString *name) {
+    id v=NGFGet(o,name);return [v isKindOfClass:NSString.class] ? v : nil;
+}
+static id NGFShared(NSString *name) {
+    Class c=NSClassFromString(name);
+    for(NSString *s in @[@"sharedInstanceIfExists",@"sharedInstance"]){
+        SEL sel=NSSelectorFromString(s);
+        if([c respondsToSelector:sel]){
+            @try {id v=((id(*)(id,SEL))objc_msgSend)(c,sel); if(v)return v;} @catch(__unused NSException *e){}
+        }
+    }
+    return nil;
+}
+static BOOL NGFReadBool(id o, NSString *name, BOOL fallback) {
+    SEL s=NSSelectorFromString(name);
+    @try {if([o respondsToSelector:s])return ((BOOL(*)(id,SEL))objc_msgSend)(o,s);}
+    @catch(__unused NSException *e){}
+    return fallback;
+}
+static BOOL NGFUnlocked(void) {
+    return !NGFReadBool(NGFShared(@"SBLockScreenManager"),@"isUILocked",YES);
+}
+static BOOL NGFScreenOn(void) {
+    return NGFReadBool(NGFShared(@"SBBacklightController"),@"screenIsOn",NO);
+}
+static BOOL NGFCoverVisible(void) {
+    return NGFReadBool(NGFShared(@"SBCoverSheetPresentationManager"),@"isVisible",NO);
+}
+static NSString *NGFRequestKey(id req) {
+    NSString *section=NGFString(req,@"sectionIdentifier"),*identifier=NGFString(req,@"notificationIdentifier");
+    if(!identifier.length)identifier=NGFString(req,@"identifier");
+    if(!section.length||!identifier.length)return nil;
+    return [NSString stringWithFormat:@"%@|%@",section,identifier];
+}
+static id NGFControllerRequest(id controller) {
+    for(NSString *key in @[@"notificationRequest",@"request",@"_notificationRequest"]){
+        id r=NGFGet(controller,key);if(NGFRequestKey(r))return r;
+    }
+    return nil;
+}
+static BOOL NGFModeAllowed(void) {
+    if(!UVNGEnabled||!UVNGShowAppIcon||!UVNGFloatingEnabled)return NO;
+    UIDevice *d=UIDevice.currentDevice;
+    d.batteryMonitoringEnabled=YES;
+    if(d.batteryLevel>=0&&d.batteryLevel*100<UVNGLowBatteryCutoff)return NO;
+    if(UVNGChargingOnly&&d.batteryState==UIDeviceBatteryStateUnplugged)return NO;
+    return YES;
+}
+
+static NSString *const NGFMedBundle=@"com.nextsolution.medtrack";
+static NSDictionary *NGFMedInfo(id req,id content){
+    for(id item in @[content?:NSNull.null,req?:NSNull.null,NGFGet(req,@"bulletin")?:NSNull.null]){
+        id info=NGFGet(item,@"userInfo");
+        if([info isKindOfClass:NSDictionary.class]&&[info[@"floatingEnabled"] respondsToSelector:@selector(boolValue)]&&[info[@"floatingEnabled"] boolValue])return info;
+    }
+    return nil;
+}
+static NSString *NGFMedText(id value,NSString *fallback){return [value isKindOfClass:NSString.class]?value:fallback;}
+static UIColor *NGFMedColor(NSString *name){
+    NSDictionary *map=@{@"White":UIColor.whiteColor,@"Blue":UIColor.systemBlueColor,
+        @"Pink":UIColor.systemPinkColor,@"Yellow":UIColor.systemYellowColor,@"Green":UIColor.systemGreenColor,@"Purple":UIColor.systemPurpleColor};
+    if([name hasPrefix:@"#"]&&name.length==7){
+        unsigned int rgb=0;NSScanner *scan=[NSScanner scannerWithString:[name substringFromIndex:1]];
+        if([scan scanHexInt:&rgb]&&scan.isAtEnd)return [UIColor colorWithRed:((rgb>>16)&255)/255.0 green:((rgb>>8)&255)/255.0 blue:(rgb&255)/255.0 alpha:1];
+    }
+    return map[name?:@"Blue"]?:UIColor.systemBlueColor;
+}
+// A transparent name is drawn within the selected pill artwork.
+static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo, UIColor *primary, UIColor *secondary){
+    if(!surface||safe.size.width<2||safe.size.height<2||!name.length)return;
+    NSString *clean=[[name componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] componentsJoinedByString:@" "];
+    clean=[clean stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if(!clean.length)return;
+    if(clean.length>160)clean=[clean substringToIndex:[clean rangeOfComposedCharacterSequenceAtIndex:159].location];
+    CGFloat r=0,g=0,b=0,a=0;
+    [primary getRed:&r green:&g blue:&b alpha:&a];
+    CGFloat light=.2126*r+.7152*g+.0722*b;
+    if(secondary){[secondary getRed:&r green:&g blue:&b alpha:&a];light=(light+.2126*r+.7152*g+.0722*b)/2;}
+    BOOL white=photo||light<.48;
+    UIColor *ink=white?UIColor.whiteColor:[UIColor colorWithWhite:.08 alpha:1];
+    UIColor *edge=white?[UIColor colorWithWhite:0 alpha:.72]:[UIColor colorWithWhite:1 alpha:.66];
+    CGFloat top=MIN(13.0,safe.size.height*.76),minimum=MIN(top,4.5);
+    UIFont *best=nil;NSString *display=clean;NSUInteger lines=1;
+    NSMutableParagraphStyle *para=[NSMutableParagraphStyle new];para.alignment=NSTextAlignmentCenter;
+    para.lineBreakMode=NSLineBreakByCharWrapping;
+    for(CGFloat f=top;f>=minimum-.001;f-=.25){
+        UIFont *font=[UIFont systemFontOfSize:f weight:UIFontWeightSemibold];
+        CGSize single=[clean sizeWithAttributes:@{NSFontAttributeName:font}];
+        if(ceil(single.width)+1<=safe.size.width&&ceil(font.lineHeight)+1<=safe.size.height){best=font;break;}
+        if([clean containsString:@" "]&&font.lineHeight*2+1<=safe.size.height){
+            CGRect measured=[clean boundingRectWithSize:CGSizeMake(safe.size.width-1,CGFLOAT_MAX)
+                options:NSStringDrawingUsesLineFragmentOrigin|NSStringDrawingUsesFontLeading
+                attributes:@{NSFontAttributeName:font,NSParagraphStyleAttributeName:para} context:nil];
+            if(ceil(measured.size.height)+1<=safe.size.height&&ceil(measured.size.height)<=ceil(font.lineHeight*2)){best=font;lines=2;break;}
+        }
+    }
+    if(!best){
+        best=[UIFont systemFontOfSize:MAX(1,minimum) weight:UIFontWeightSemibold];
+        NSUInteger end=clean.length;display=@"…";
+        while(end>0){
+            NSString *candidate=[[clean substringToIndex:end] stringByAppendingString:@"…"];
+            if(ceil([candidate sizeWithAttributes:@{NSFontAttributeName:best}].width)+1<=safe.size.width){display=candidate;break;}
+            end=[clean rangeOfComposedCharacterSequenceAtIndex:end-1].location;
+        }
+    }
+    UILabel *label=[[UILabel alloc]initWithFrame:safe];
+    label.backgroundColor=UIColor.clearColor;
+    label.opaque=NO;label.userInteractionEnabled=NO;label.clipsToBounds=YES;
+    label.isAccessibilityElement=NO;label.textAlignment=NSTextAlignmentCenter;
+    label.numberOfLines=lines;label.lineBreakMode=lines==2?NSLineBreakByCharWrapping:NSLineBreakByClipping;
+    label.font=best;label.textColor=ink;
+    NSMutableParagraphStyle *style=[para mutableCopy];style.lineBreakMode=label.lineBreakMode;
+    label.attributedText=[[NSAttributedString alloc]initWithString:display attributes:@{
+        NSFontAttributeName:best,NSForegroundColorAttributeName:ink,
+        NSStrokeColorAttributeName:edge,NSStrokeWidthAttributeName:@(-2.5),
+        NSParagraphStyleAttributeName:style}];
+    [surface addSubview:label];
+}
+
+@interface NGFFloatWindow : UIWindow
+@end
+@implementation NGFFloatWindow
+- (BOOL)canBecomeKeyWindow {return NO;}
+- (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e {
+    UIView *v=[super hitTest:p withEvent:e];
+    return (v==self||v==self.rootViewController.view)?nil:v;
+}
+@end
+
+@interface NGFFloatBall : NSObject
+@property(nonatomic,copy) NSString *section;
+@property(nonatomic,copy) NSString *group;
+@property(nonatomic,strong) NSMutableOrderedSet<NSString *> *keys;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NSDate *> *dates;
+@property(nonatomic,strong) UIButton *button;
+@property(nonatomic,strong) UIView *rotor;
+@property(nonatomic,strong) UIImageView *image;
+@property(nonatomic,strong) UILabel *badge;
+@property(nonatomic) CGPoint pos;
+@property(nonatomic) CGPoint vel;
+@property(nonatomic) CGFloat heading;
+@property(nonatomic) CGFloat phase;
+@property(nonatomic) CGFloat turnBias;
+@property(nonatomic) CGFloat angle;
+@property(nonatomic) CGFloat spin;
+@property(nonatomic) BOOL held;
+@property(nonatomic) BOOL preview;
+@property(nonatomic) BOOL medicine;
+@property(nonatomic,copy) NSString *medName,*medBody,*medForm,*medColor,*medSecondary;
+@property(nonatomic,strong) NSData *medPhoto;
+@property(nonatomic,strong) id medRequest;
+@property(nonatomic,strong) NSDate *medCreated;
+@property(nonatomic) BOOL medScore;
+@property(nonatomic) CGFloat artWidth,artHeight;
+@property(nonatomic) CFTimeInterval medBlockedUntil;
+@end
+@implementation NGFFloatBall
+@end
+
+@interface NGFFloatEngine : NSObject
+@property(nonatomic,strong) NGFFloatWindow *window;
+@property(nonatomic,strong) CMMotionManager *motion;
+@property(nonatomic,strong) CADisplayLink *link;
+@property(nonatomic,strong) NSTimer *stateTimer;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NGFFloatBall *> *groups;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NSString *> *keyGroups;
+@property(nonatomic,strong) NSMutableOrderedSet<NSString *> *attended;
+@property(nonatomic,strong) NSArray<NGFFloatBall *> *balls;
+@property(nonatomic,strong) NSCache<NSString *,UIImage *> *images;
+@property(nonatomic,strong) NSMapTable<NSString *,id> *nativeRequests;
+@property(nonatomic,strong) UIView *panel;
+@property(nonatomic,strong) NGFFloatBall *selected;
+@property(nonatomic) CGSize priorSize;
+@property(nonatomic) CFTimeInterval priorTime;
+@property(nonatomic) CGPoint filteredGravity;
+@property(nonatomic) CGPoint sensorBaseline;
+@property(nonatomic) BOOL sensorReady;
+@property(nonatomic) CGFloat sensorSpin;
+@property(nonatomic) NSInteger lastMotionMode;
+@property(nonatomic) BOOL suspendedForCenter;
+@property(nonatomic) CFTimeInterval centerStart;
+@property(nonatomic) BOOL sawCenter;
+@property(nonatomic) NSInteger frameCap;
+@property(nonatomic) CGFloat diameter;
+@property(nonatomic) int lockToken;
+@property(nonatomic) int blankToken;
++ (instancetype)shared;
+- (void)record:(id)request;
+- (void)removeRequest:(id)request;
+- (void)removeKeys:(id)requests;
+- (void)refresh;
+- (void)reload;
+- (void)preview;
+- (void)stopPreview;
+- (void)clear;
+- (void)recordMedicine:(id)request;
+- (void)showMedicinePanel:(NGFFloatBall *)b;
+- (void)medicineTapped:(UIButton *)sender;
+@end
+
+@implementation NGFFloatEngine
++ (instancetype)shared {
+    static NGFFloatEngine *e;static dispatch_once_t once;
+    dispatch_once(&once,^{e=[NGFFloatEngine new];});
+    return e;
+}
+- (instancetype)init {
+    if((self=[super init])){
+        _groups=[NSMutableDictionary new];_keyGroups=[NSMutableDictionary new];
+        _attended=[NSMutableOrderedSet new];_balls=@[];_images=[NSCache new];_images.countLimit=96;
+        _nativeRequests=[NSMapTable strongToWeakObjectsMapTable];
+        _lastMotionMode=-1;
+        _motion=[CMMotionManager new];_motion.deviceMotionUpdateInterval=1.0/60.0;
+        _motion.accelerometerUpdateInterval=1.0/60.0;
+        _lockToken=-1;_blankToken=-1;
+        __weak typeof(self) weak=self;
+        int t=-1;
+        if(notify_register_dispatch("com.apple.springboard.lockstate",&t,dispatch_get_main_queue(),^(__unused int token){[weak refresh];})==NOTIFY_STATUS_OK)_lockToken=t;
+        t=-1;
+        if(notify_register_dispatch("com.apple.springboard.hasBlankedScreen",&t,dispatch_get_main_queue(),^(__unused int token){[weak refresh];})==NOTIFY_STATUS_OK)_blankToken=t;
+        [[NSNotificationCenter defaultCenter] addObserverForName:UIDeviceOrientationDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *n){[weak refresh];}];
+        [[NSNotificationCenter defaultCenter] addObserverForName:NSProcessInfoPowerStateDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *n){[weak refresh];}];
+    }
+    return self;
+}
+- (BOOL)blanked {
+    if(self.blankToken<0)return NO;
+    uint64_t state=0;
+    return notify_get_state(self.blankToken,&state)==NOTIFY_STATUS_OK&&state!=0;
+}
+- (BOOL)locked {
+    if(!NGFUnlocked())return YES;
+    uint64_t state=0;
+    return self.lockToken>=0&&notify_get_state(self.lockToken,&state)==NOTIFY_STATUS_OK&&state!=0;
+}
+- (void)pause {
+    [self.link invalidate];self.link=nil;self.priorTime=0;self.frameCap=0;self.sensorReady=NO;self.filteredGravity=CGPointZero;self.sensorSpin=0;
+    if(self.motion.deviceMotionActive)[self.motion stopDeviceMotionUpdates];
+    if(self.motion.accelerometerActive)[self.motion stopAccelerometerUpdates];
+    self.window.hidden=YES;
+    for(NGFFloatBall *b in self.balls){b.held=NO;}
+}
+- (BOOL)ensureWindow {
+    UIWindowScene *scene=nil;
+    for(UIScene *s in UIApplication.sharedApplication.connectedScenes){
+        if(![s isKindOfClass:UIWindowScene.class])continue;
+        UIWindowScene *candidate=(UIWindowScene *)s;
+        if(candidate.screen!=UIScreen.mainScreen)continue;
+        if(!scene||s.activationState==UISceneActivationStateForegroundActive)scene=candidate;
+        if(s.activationState==UISceneActivationStateForegroundActive)break;
+    }
+    if(!scene)return NO;
+    if(self.window&&self.window.windowScene==scene)return YES;
+    self.window.hidden=YES;
+    [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;
+    NGFFloatWindow *w=[[NGFFloatWindow alloc]initWithWindowScene:scene];
+    w.frame=scene.coordinateSpace.bounds;w.windowLevel=UIWindowLevelAlert+119;
+    w.backgroundColor=UIColor.clearColor;w.hidden=YES;w.opaque=NO;
+    UIViewController *vc=[UIViewController new];vc.view.backgroundColor=UIColor.clearColor;
+    vc.view.opaque=NO;vc.view.frame=w.bounds;vc.view.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    w.rootViewController=vc;self.window=w;self.priorSize=CGSizeZero;
+    for(NGFFloatBall *b in self.balls)[vc.view addSubview:b.button];
+    return YES;
+}
+- (void)updateRate:(NSInteger)cap {
+    if(!self.link||self.frameCap==cap)return;
+    self.frameCap=cap;
+    self.link.preferredFrameRateRange=CAFrameRateRangeMake(MIN(30,cap),cap,cap);
+}
+- (void)refresh {
+    // Expire previews and stale overlay state without altering any medication record.
+    NSMutableArray *expired=[NSMutableArray new];
+    for(NGFFloatBall *b in self.balls)if(b.medicine&&b.medCreated&&[NSDate.date timeIntervalSinceDate:b.medCreated]>(b.preview?120:43200))[expired addObjectsFromArray:b.keys.array];
+    if(expired.count){for(NSString *k in expired)[self attend:k];return;}
+    if(self.groups.count==0){
+        [self pause];self.suspendedForCenter=NO;self.sawCenter=NO;[self.stateTimer invalidate];self.stateTimer=nil;
+        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;self.window=nil;
+        return;
+    }
+    if(!self.stateTimer){
+        __weak typeof(self) weak=self;
+        self.stateTimer=[NSTimer timerWithTimeInterval:.5 repeats:YES block:^(__unused NSTimer *t){[weak refresh];}];
+        [[NSRunLoop mainRunLoop]addTimer:self.stateTimer forMode:NSRunLoopCommonModes];
+    }
+    BOOL cover=NGFCoverVisible();
+    if(self.suspendedForCenter){
+        if(cover)self.sawCenter=YES;
+        if(!cover&&(self.sawCenter||CACurrentMediaTime()-self.centerStart>2.5))self.suspendedForCenter=NO;
+    }
+    if([self locked]||[self blanked]||!NGFScreenOn()||cover||self.suspendedForCenter||
+       (!NGFModeAllowed()&&!UVNGFloatingPreview)){
+        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;
+        [self pause];return;
+    }
+    if(![self ensureWindow]){[self pause];return;}
+    self.window.frame=self.window.windowScene.coordinateSpace.bounds;
+    self.window.rootViewController.view.frame=self.window.bounds;
+    self.window.hidden=NO;
+    if(!self.link){
+        self.priorTime=0;
+        if(self.motion.deviceMotionAvailable)[self.motion startDeviceMotionUpdates];
+        else if(self.motion.accelerometerAvailable)[self.motion startAccelerometerUpdates];
+        self.link=[CADisplayLink displayLinkWithTarget:self selector:@selector(step:)];
+        [self.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    }
+    NSInteger maxFPS=MAX(30,MIN(120,UIScreen.mainScreen.maximumFramesPerSecond));
+    if(NSProcessInfo.processInfo.lowPowerModeEnabled)maxFPS=MIN(maxFPS,60);
+    if(NSProcessInfo.processInfo.thermalState>=NSProcessInfoThermalStateSerious)maxFPS=MIN(maxFPS,30);
+    [self updateRate:maxFPS];
+}
+- (void)rebuild {
+    self.balls=self.groups.allValues;
+    if(!self.groups.count){[self refresh];return;}
+    [self refresh];self.priorSize=CGSizeZero;
+}
+- (void)styleMedicine:(NGFFloatBall *)b diameter:(CGFloat)d {
+    b.button.bounds=CGRectMake(0,0,d,d);b.button.center=b.pos;
+    b.button.backgroundColor=UIColor.clearColor;
+    b.rotor.bounds=b.button.bounds;b.rotor.center=CGPointMake(d/2,d/2);
+    for(UIView *v in b.rotor.subviews)[v removeFromSuperview];
+    b.badge.hidden=YES;b.image.hidden=YES;
+    [b.image.layer removeAllAnimations];[b.button.layer removeAllAnimations];
+    UIColor *color=NGFMedColor(b.medColor);
+    NSString *kind=[b.medForm isEqualToString:@"Tablet"]?@"Round":b.medForm;
+    BOOL capsule=[kind isEqualToString:@"Capsule"],round=[kind isEqualToString:@"Round"];
+    BOOL diamond=[kind isEqualToString:@"Diamond"],oval=[kind isEqualToString:@"Oval"]||[kind isEqualToString:@"Softgel"];
+    BOOL oblong=[kind isEqualToString:@"Oblong"];
+    if(!(capsule||round||diamond||oval||oblong))capsule=YES;
+    UIImage *photo=b.medPhoto.length&&b.medPhoto.length<=2400?[UIImage imageWithData:b.medPhoto]:nil;
+    UIView *art=nil;
+    if(photo&&photo.size.width>0&&photo.size.height>0){
+        CGFloat ratio=MIN(d/photo.size.width,d/photo.size.height);
+        CGFloat pw=photo.size.width*ratio,ph=photo.size.height*ratio;
+        b.artWidth=pw;b.artHeight=ph;
+        UIImageView *iv=[[UIImageView alloc]initWithImage:photo];
+        iv.frame=CGRectMake((d-pw)/2,(d-ph)/2,pw,ph);iv.contentMode=UIViewContentModeScaleAspectFit;
+        iv.layer.cornerRadius=5;iv.clipsToBounds=YES;art=iv;
+        NGFMedName(iv,b.medName,CGRectInset(iv.bounds,pw*.08,ph*.20),YES,color,nil);
+    }else{
+        CGFloat pw=d*(round?.86:diamond?.88:.96),ph=d*(round?.86:diamond?.88:oval?.64:.49);
+        b.artWidth=pw;b.artHeight=ph;
+        CGRect r=CGRectMake(0,0,pw,ph);UIBezierPath *path;
+        if(diamond){path=[UIBezierPath bezierPath];[path moveToPoint:CGPointMake(pw/2,0)];[path addLineToPoint:CGPointMake(pw,ph/2)];[path addLineToPoint:CGPointMake(pw/2,ph)];[path addLineToPoint:CGPointMake(0,ph/2)];[path closePath];}
+        else if(round||oval)path=[UIBezierPath bezierPathWithOvalInRect:r];
+        else path=[UIBezierPath bezierPathWithRoundedRect:r cornerRadius:capsule?ph/2:ph*.32];
+        UIView *inside=[[UIView alloc]initWithFrame:CGRectMake((d-pw)/2,(d-ph)/2,pw,ph)];
+        inside.backgroundColor=color;CAShapeLayer *mask=[CAShapeLayer layer];mask.frame=r;mask.path=path.CGPath;inside.layer.mask=mask;
+        if(capsule){UIView *half=[[UIView alloc]initWithFrame:CGRectMake(pw/2,0,pw/2,ph)];half.backgroundColor=NGFMedColor(b.medSecondary?:@"White");[inside addSubview:half];}
+        CAGradientLayer *shine=[CAGradientLayer layer];shine.frame=r;shine.colors=@[(__bridge id)[UIColor.whiteColor colorWithAlphaComponent:.62].CGColor,(__bridge id)UIColor.clearColor.CGColor,(__bridge id)[UIColor.blackColor colorWithAlphaComponent:.20].CGColor];[inside.layer addSublayer:shine];
+        if(b.medScore){UIView *score=[[UIView alloc]initWithFrame:CGRectMake(pw/2-.5,ph*.125,1,ph*.75)];score.backgroundColor=[UIColor.blackColor colorWithAlphaComponent:.16];[inside addSubview:score];}
+        CGFloat sx=diamond?.48:round?.80:oval?.84:.85,sy=diamond?.44:round?.58:oval?.55:.70;
+        NGFMedName(inside,b.medName,CGRectMake(pw*(1-sx)/2,ph*(1-sy)/2,pw*sx,ph*sy),NO,color,capsule?NGFMedColor(b.medSecondary?:@"White"):nil);
+        CAShapeLayer *border=[CAShapeLayer layer];border.frame=r;border.path=path.CGPath;border.fillColor=UIColor.clearColor.CGColor;border.strokeColor=[UIColor.blackColor colorWithAlphaComponent:.10].CGColor;border.lineWidth=.6;[inside.layer addSublayer:border];art=inside;
+    }
+    art.userInteractionEnabled=NO;[b.rotor addSubview:art];b.rotor.alpha=UVNGIconOpacity;
+    b.button.layer.shadowColor=color.CGColor;b.button.layer.shadowOpacity=UVNGFloatingGlow;
+    b.button.layer.shadowRadius=6+UVNGFloatingGlow*6;b.button.layer.shadowOffset=CGSizeZero;
+    b.button.layer.shadowPath=[UIBezierPath bezierPathWithRoundedRect:art.frame cornerRadius:MIN(b.artWidth,b.artHeight)/2].CGPath;
+    if(UVNGFloatingRotation<=.001)b.angle=0;
+    b.rotor.transform=CGAffineTransformMakeRotation(b.angle);
+    b.button.accessibilityLabel=[NSString stringWithFormat:@"%@ medication reminder",b.medName];b.button.accessibilityHint=@"Opens Taken and Skip";
+}
+- (void)style:(NGFFloatBall *)b {
+    CGFloat d=self.diameter>0?self.diameter:UVNGFloatingSize;
+    if(b.medicine){[self styleMedicine:b diameter:d];return;}
+    b.button.bounds=CGRectMake(0,0,d,d);b.button.center=b.pos;
+    b.button.backgroundColor=UIColor.clearColor;
+    b.rotor.bounds=b.button.bounds;b.rotor.center=CGPointMake(d/2,d/2);
+    b.image.frame=b.rotor.bounds;b.image.alpha=UVNGIconOpacity;
+    if(UVNGFloatingRotation<=.001){b.angle=0;b.rotor.transform=CGAffineTransformIdentity;}
+    b.image.layer.cornerRadius=UVNGIconShape==2?d/2:d*.23;
+    b.image.clipsToBounds=YES;
+    UIColor *c=UVNGColorForIdentifier(b.section);
+    b.button.layer.shadowColor=c.CGColor;b.button.layer.shadowOffset=CGSizeZero;
+    b.button.layer.shadowOpacity=UVNGFloatingGlow;b.button.layer.shadowRadius=6+UVNGFloatingGlow*6;
+    b.button.layer.shadowPath=[UIBezierPath bezierPathWithRoundedRect:b.button.bounds cornerRadius:b.image.layer.cornerRadius].CGPath;
+    CGFloat bh=MIN(15,MAX(10,d*.25));
+    b.badge.font=[UIFont monospacedDigitSystemFontOfSize:bh*.68 weight:UIFontWeightSemibold];
+    b.badge.text=b.keys.count>99?@"99+":[NSString stringWithFormat:@"%lu",(unsigned long)b.keys.count];
+    CGFloat bw=MAX(bh,ceil([b.badge.text sizeWithAttributes:@{NSFontAttributeName:b.badge.font}].width)+5);
+    b.badge.bounds=CGRectMake(0,0,bw,bh);
+    b.badge.center=CGPointMake(d-1,1);
+    b.badge.layer.cornerRadius=bh/2;
+    b.badge.layer.borderWidth=.65;
+    b.button.accessibilityLabel=[NSString stringWithFormat:@"%@, %lu notifications",b.section,(unsigned long)b.keys.count];
+    [b.image.layer removeAllAnimations];[b.button.layer removeAnimationForKey:@"ng.shadowOpacity"];
+    if(UVNGIconAnimation==1)UVNGAnimate(b.image.layer,@"opacity",@1,@.55,.7,YES);
+    else if(UVNGIconAnimation==2)UVNGAnimate(b.image.layer,@"transform.scale",@.92,@1.08,.6,YES);
+    else if(UVNGIconAnimation==3)UVNGAnimate(b.image.layer,@"transform.rotation.z",@0,@(2*M_PI),2,NO);
+    else if(UVNGIconAnimation==4)UVNGAnimate(b.button.layer,@"shadowOpacity",@.1,@(UVNGFloatingGlow),.5,YES);
+    else [b.button.layer removeAnimationForKey:@"ng.shadowOpacity"];
+}
+- (NGFFloatBall *)newBall:(NSString *)section group:(NSString *)group preview:(BOOL)preview {
+    NGFFloatBall *b=[NGFFloatBall new];b.section=section;b.group=group;b.preview=preview;
+    b.keys=[NSMutableOrderedSet new];b.dates=[NSMutableDictionary new];
+    b.button=[UIButton buttonWithType:UIButtonTypeCustom];b.button.clipsToBounds=NO;
+    UIImage *im=[self.images objectForKey:section];
+    if(!im){im=UVNGAppIcon(section);if(im)[self.images setObject:im forKey:section];}
+    b.image=[[UIImageView alloc]initWithImage:im?:[UIImage systemImageNamed:UVNGSymbolForIdentifier(section)]];
+    b.image.userInteractionEnabled=NO;b.image.contentMode=UIViewContentModeScaleAspectFit;
+    b.image.tintColor=UVNGColorForIdentifier(section);
+    b.rotor=[UIView new];b.rotor.userInteractionEnabled=NO;b.rotor.clipsToBounds=NO;
+    [b.rotor addSubview:b.image];[b.button addSubview:b.rotor];
+    b.badge=[UILabel new];b.badge.userInteractionEnabled=NO;b.badge.textAlignment=NSTextAlignmentCenter;
+    b.badge.font=[UIFont systemFontOfSize:11 weight:UIFontWeightBold];b.badge.textColor=UIColor.whiteColor;
+    b.badge.backgroundColor=[UIColor colorWithRed:.90 green:.16 blue:.23 alpha:1];b.badge.clipsToBounds=YES;
+    b.badge.layer.borderWidth=1;b.badge.layer.borderColor=UIColor.whiteColor.CGColor;
+    [b.button addSubview:b.badge];
+    [b.button addTarget:self action:@selector(hold:) forControlEvents:UIControlEventTouchDown];
+    [b.button addTarget:self action:@selector(releaseBall:) forControlEvents:UIControlEventTouchCancel|UIControlEventTouchUpOutside];
+    [b.button addTarget:self action:@selector(tap:) forControlEvents:UIControlEventTouchUpInside];
+    CGSize size=self.window?self.window.bounds.size:UIScreen.mainScreen.bounds.size;
+    // Spawn at distributed positions and independently seeded directions.
+    CGFloat unit=(CGFloat)arc4random_uniform(10000)/10000.0;
+    CGFloat unit2=(CGFloat)arc4random_uniform(10000)/10000.0;
+    b.heading=unit*2*M_PI;
+    b.phase=unit2*2*M_PI;
+    b.turnBias=(arc4random_uniform(2)?1:-1)*(.13+.26*unit2);
+    b.spin=(arc4random_uniform(2)?1:-1)*(.55+unit*.85);
+    CGFloat margin=UVNGFloatingSize*.74+4;
+    b.pos=CGPointMake(margin+unit*MAX(1,size.width-2*margin),
+                      margin+unit2*MAX(1,size.height-2*margin));
+    // Best-of-eight candidate positions keeps new icons away from occupied space.
+    CGFloat best=-1;
+    for(NSUInteger i=0;i<8;i++){
+        CGPoint q=CGPointMake(margin+arc4random_uniform(10000)/10000.0*MAX(1,size.width-2*margin),
+                              margin+arc4random_uniform(10000)/10000.0*MAX(1,size.height-2*margin));
+        CGFloat nearest=CGFLOAT_MAX;
+        for(NGFFloatBall *other in self.balls){CGFloat dx=q.x-other.pos.x,dy=q.y-other.pos.y;nearest=MIN(nearest,dx*dx+dy*dy);}
+        if(nearest>best){best=nearest;b.pos=q;}
+        if(nearest>pow(UVNGFloatingSize*2.5,2))break;
+    }
+    CGFloat initial=155*UVNGFloatingSpeed;
+    b.vel=UVNGFloatingMotionMode==1?CGPointMake(cos(b.heading)*initial,sin(b.heading)*initial):CGPointZero;
+    self.groups[group]=b;
+    [self.window.rootViewController.view addSubview:b.button];
+    return b;
+}
+- (void)addKey:(NSString *)key section:(NSString *)section date:(NSDate *)date preview:(BOOL)preview {
+    if(!key.length||!section.length||self.keyGroups[key]||[self.attended containsObject:key])return;
+    NSString *group=preview?[@"preview|" stringByAppendingString:section]:section;
+    NGFFloatBall *b=self.groups[group];BOOL fresh=!b;
+    if(!b)b=[self newBall:section group:group preview:preview];
+    [b.keys addObject:key];b.dates[key]=date?:NSDate.date;self.keyGroups[key]=group;
+    if(fresh)[self rebuild];
+    [self style:b];
+}
+- (void)recordMedicine:(id)request {
+    NSString *key=NGFRequestKey(request);if(!key.length)return;
+    id content=NGFGet(request,@"content");NSDictionary *info=NGFMedInfo(request,content);
+    NSString *subtitle=NGFString(content,@"subtitle")?:NGFString(request,@"subtitle");
+    NSArray *parts=[subtitle componentsSeparatedByString:@" • "];
+    BOOL v2=parts.count==13&&[parts[0] isEqualToString:@"Floating2"];
+    BOOL marked=v2||(parts.count==5&&[parts[0] isEqualToString:@"Floating"]);
+    if(!marked&&!info)return;
+    NSString *title=NGFString(content,@"title")?:NGFString(request,@"title");if(!title.length)return;
+    BOOL preview=[title isEqualToString:@"MedTrack test pill"];
+    NSString *name=NGFMedText(info[@"floatingName"],title);
+    for(NSString *prefix in @[@"Time for ",@"Still waiting: "])if([name hasPrefix:prefix]){name=[name substringFromIndex:prefix.length];break;}
+    if(preview)name=@"Test pill";
+    NSString *thread=NGFString(content,@"threadIdentifier")?:NGFString(request,@"threadIdentifier");
+    NSString *identity=[thread hasPrefix:@"medtrack.float."]?thread:nil;
+    id mid=info[@"medicineID"]?:info[@"medicationID"],day=info[@"scheduledDay"];
+    if(!identity&&[mid isKindOfClass:NSString.class]&&[day isKindOfClass:NSNumber.class])identity=[NSString stringWithFormat:@"%@.%lld",mid,[day longLongValue]];
+    NSString *group=preview?@"medicine|preview":[@"medicine|" stringByAppendingString:identity?:key];
+    NGFFloatBall *b=self.groups[group];
+    if([self.attended containsObject:key]&&!preview)return;
+    if(b&&[b.keys containsObject:key]&&!preview){b.medRequest=request;return;}
+    BOOL fresh=!b;
+    if(fresh){
+        NSUInteger count=0;for(NGFFloatBall *other in self.balls)if(other.medicine)count++;
+        if(count>=12||self.groups.count>=64)return;
+        b=[self newBall:NGFMedBundle group:group preview:preview];b.medicine=YES;
+    }else{
+        // A repeat replaces the exact request within the same scheduled dose group.
+        // A late removal for the old request cannot remove the newer pill.
+        for(NSString *old in b.keys.array){[self.keyGroups removeObjectForKey:old];[self.nativeRequests removeObjectForKey:old];}
+        [b.keys removeAllObjects];[b.dates removeAllObjects];
+    }
+    b.medRequest=request;b.medCreated=NSDate.date;b.medBlockedUntil=0;b.medName=name;
+    b.medBody=NGFString(content,@"message")?:NGFString(content,@"body")?:@"Review the scheduled dose.";
+    b.medForm=marked?parts[1]:NGFMedText(info[@"floatingForm"],@"Round");
+    b.medColor=marked?parts[2]:NGFMedText(info[@"floatingColor"],@"Blue");
+    b.medSecondary=v2?parts[5]:NGFMedText(info[@"floatingSecondary"],@"White");
+    b.medScore=v2?[parts[6] isEqualToString:@"1"]:([info[@"floatingScore"] isKindOfClass:NSNumber.class]?[info[@"floatingScore"] boolValue]:[b.medForm isEqualToString:@"Round"]);
+    b.medPhoto=[info[@"floatingPhoto"] isKindOfClass:NSData.class]&&[info[@"floatingPhoto"] length]<=2400?info[@"floatingPhoto"]:nil;
+    [b.keys addObject:key];b.dates[key]=NSDate.date;self.keyGroups[key]=group;
+    [self.nativeRequests setObject:request forKey:key];
+    if(fresh)[self rebuild];[self style:b];
+    if(self.selected==b)[self showMedicinePanel:b];
+}
+- (void)record:(id)request {
+    if(!NGFModeAllowed())return;
+    if(UVNGFloatingMedicinePills&&[NGFString(request,@"sectionIdentifier") isEqualToString:NGFMedBundle]){
+        [self recordMedicine:request];return;
+    }
+    NSString *key=NGFRequestKey(request),*section=NGFString(request,@"sectionIdentifier");
+    if(!key||!UVNGAppAllowed(section)||!UVNGFloatingAppSelected(section))return;
+    id stamp=NGFGet(request,@"timestamp");
+    [self.nativeRequests setObject:request forKey:key];
+    [self addKey:key section:section date:[stamp isKindOfClass:NSDate.class]?stamp:nil preview:NO];
+}
+- (void)attend:(NSString *)key {
+    if(!key)return;
+    NSString *group=self.keyGroups[key];NGFFloatBall *b=group?self.groups[group]:nil;
+    if(!b)return;
+    [self.attended addObject:key];
+    if(self.attended.count>2048)[self.attended removeObjectAtIndex:0];
+    [b.keys removeObject:key];[b.dates removeObjectForKey:key];[self.keyGroups removeObjectForKey:key];[self.nativeRequests removeObjectForKey:key];
+    if(!b.keys.count){
+        [b.button removeFromSuperview];[self.groups removeObjectForKey:group];
+        if(self.selected==b)[self closePanel];
+        [self rebuild];
+    }else{
+        [self style:b];
+        if(self.selected==b)[self showPanel:b];
+    }
+    UVNGFloatingPreview=NO;
+    for(NGFFloatBall *other in self.balls)if(other.preview&&!other.medicine){UVNGFloatingPreview=YES;break;}
+    [self refresh];
+}
+- (void)removeRequest:(id)request {[self attend:NGFRequestKey(request)];}
+- (void)removeKeys:(id)requests {
+    if([requests conformsToProtocol:@protocol(NSFastEnumeration)]){
+        for(id req in requests)[self removeRequest:req];
+    }else [self removeRequest:requests];
+}
+- (void)closePanel {
+    [self.panel removeFromSuperview];self.panel=nil;self.selected.held=NO;self.selected=nil;
+}
+- (NGFFloatBall *)ballForButton:(UIButton *)button {
+    for(NGFFloatBall *b in self.balls)if(b.button==button)return b;
+    return nil;
+}
+- (void)hold:(UIButton *)sender {NGFFloatBall *b=[self ballForButton:sender];b.held=YES;b.vel=CGPointZero;}
+- (void)releaseBall:(UIButton *)sender {[self ballForButton:sender].held=NO;}
+- (void)tap:(UIButton *)sender {
+    NGFFloatBall *b=[self ballForButton:sender];if(!b)return;b.held=NO;
+    if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}
+    [self showPanel:b];
+}
+- (UIButton *)panelButton:(NSString *)title action:(SEL)action tag:(NSInteger)tag {
+    UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];
+    [b setTitle:title forState:UIControlStateNormal];
+    b.titleLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    [b setTitleColor:UIColor.labelColor forState:UIControlStateNormal];
+    b.backgroundColor=UIColor.tertiarySystemBackgroundColor;b.layer.cornerRadius=10;b.tag=tag;
+    [b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];return b;
+}
+- (void)showPanel:(NGFFloatBall *)b {
+    if(b.medicine){[self showMedicinePanel:b];return;}
+    [self closePanel];if(!b||[self locked])return;
+    self.selected=b;b.held=YES;b.vel=CGPointZero;
+    UIView *root=self.window.rootViewController.view;
+    CGFloat w=MIN(330,root.bounds.size.width-24),h=MIN(360,root.bounds.size.height-44);
+    UIView *panel=[[UIView alloc]initWithFrame:CGRectMake((root.bounds.size.width-w)/2,(root.bounds.size.height-h)/2,w,h)];
+    panel.backgroundColor=UIColor.secondarySystemBackgroundColor;panel.layer.cornerRadius=20;
+    panel.layer.shadowColor=UIColor.blackColor.CGColor;panel.layer.shadowOpacity=.25;panel.layer.shadowRadius=16;
+    UILabel *title=[[UILabel alloc]initWithFrame:CGRectMake(16,12,w-64,32)];
+    title.font=[UIFont systemFontOfSize:19 weight:UIFontWeightBold];title.text=b.preview?@"Preview notifications":@"Notifications";
+    [panel addSubview:title];
+    UIButton *close=[self panelButton:@"×" action:@selector(closeTapped:) tag:0];close.frame=CGRectMake(w-47,12,35,32);[panel addSubview:close];
+    UILabel *subtitle=[[UILabel alloc]initWithFrame:CGRectMake(16,47,w-32,23)];
+    subtitle.font=[UIFont systemFontOfSize:12];subtitle.textColor=UIColor.secondaryLabelColor;
+    subtitle.text=[NSString stringWithFormat:@"%lu pending · Next Jailbreak",(unsigned long)b.keys.count];[panel addSubview:subtitle];
+    UIScrollView *scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(12,76,w-24,h-136)];
+    NSDateFormatter *fmt=[NSDateFormatter new];fmt.dateStyle=NSDateFormatterShortStyle;fmt.timeStyle=NSDateFormatterShortStyle;
+    NSUInteger i=0;
+    for(NSString *key in b.keys){
+        CGFloat y=i*58;
+        UILabel *label=[[UILabel alloc]initWithFrame:CGRectMake(4,y,w-145,52)];
+        label.frame=CGRectMake(4,y,MAX(75,w-190),52);
+        label.numberOfLines=2;label.font=[UIFont systemFontOfSize:13];label.textColor=UIColor.labelColor;
+        label.text=[NSString stringWithFormat:@"Notification %lu\n%@",(unsigned long)i+1,[fmt stringFromDate:b.dates[key]?:NSDate.date]];
+        [scroll addSubview:label];
+        UIButton *done=[self panelButton:@"Attended" action:@selector(attendTapped:) tag:(NSInteger)i];
+        done.frame=CGRectMake(w-108,y+5,78,43);[scroll addSubview:done];
+        if(!b.preview){
+            UIButton *open=[self panelButton:@"Open" action:@selector(openTapped:) tag:(NSInteger)i];
+            open.frame=CGRectMake(w-172,y+5,58,43);[scroll addSubview:open];
+        }
+        i++;
+    }
+    scroll.contentSize=CGSizeMake(w-24,i*58);[panel addSubview:scroll];
+    UIButton *native=[self panelButton:b.preview?@"Close preview":@"Open Notification Centre" action:@selector(nativeTapped:) tag:0];
+    native.frame=CGRectMake(12,h-52,w-24,40);[panel addSubview:native];
+    self.panel=panel;[root addSubview:panel];
+}
+- (void)showMedicinePanel:(NGFFloatBall *)b {
+    [self closePanel];if(!b||[self locked]||!NGFScreenOn()||NGFCoverVisible())return;
+    self.selected=b;b.held=YES;b.vel=CGPointZero;
+    UIView *root=self.window.rootViewController.view;CGFloat w=MIN(340,root.bounds.size.width-24),h=246;
+    if(w<150||root.bounds.size.height<h+10){[self closePanel];return;}
+    UIView *panel=[[UIView alloc]initWithFrame:CGRectMake((root.bounds.size.width-w)/2,(root.bounds.size.height-h)/2,w,h)];
+    panel.backgroundColor=UIColor.secondarySystemBackgroundColor;panel.layer.cornerRadius=23;panel.layer.shadowColor=UIColor.blackColor.CGColor;panel.layer.shadowOpacity=.25;panel.layer.shadowRadius=16;
+    UILabel *title=[[UILabel alloc]initWithFrame:CGRectMake(18,13,w-36,48)];title.text=b.medName;title.numberOfLines=2;title.font=[UIFont systemFontOfSize:19 weight:UIFontWeightBold];[panel addSubview:title];
+    UILabel *body=[[UILabel alloc]initWithFrame:CGRectMake(18,62,w-36,60)];body.numberOfLines=3;body.font=[UIFont systemFontOfSize:13];body.textColor=UIColor.secondaryLabelColor;body.text=b.preview?@"Preview only. No medication record will change.":b.medBody;[panel addSubview:body];
+    UIButton *taken=[self panelButton:b.preview?@"Dismiss test":@"Taken" action:@selector(medicineTapped:) tag:1];taken.frame=CGRectMake(16,130,b.preview?w-32:(w-40)/2,45);taken.backgroundColor=UIColor.systemGreenColor;[taken setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];[panel addSubview:taken];
+    if(!b.preview){UIButton *skip=[self panelButton:@"Skip" action:@selector(medicineTapped:) tag:2];skip.frame=CGRectMake(w/2+4,130,(w-40)/2,45);skip.backgroundColor=UIColor.systemOrangeColor;[skip setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];[panel addSubview:skip];}
+    UIButton *close=[self panelButton:@"Cancel" action:@selector(medicineTapped:) tag:0];close.frame=CGRectMake(16,185,w-32,42);[panel addSubview:close];
+    self.panel=panel;[root addSubview:panel];
+}
+-(id)medFindAction:(id)value identifier:(NSString *)identifier depth:(NSUInteger)depth{
+    if(!value||depth>4)return nil;
+    if([value isKindOfClass:NSDictionary.class]){for(id v in [value allValues]){id a=[self medFindAction:v identifier:identifier depth:depth+1];if(a)return a;}return nil;}
+    if([value isKindOfClass:NSArray.class]||[value isKindOfClass:NSSet.class]){for(id v in value){id a=[self medFindAction:v identifier:identifier depth:depth+1];if(a)return a;}return nil;}
+    NSString *ident=NGFString(value,@"identifier")?:NGFString(value,@"actionIdentifier");
+    NSString *title=NGFString(value,@"title");
+    if([ident isEqualToString:identifier]||[title isEqualToString:[identifier isEqualToString:@"TAKEN"]?@"Taken":@"Skip dose"])return value;
+    return nil;
+}
+-(BOOL)medExecute:(id)action request:(id)req{
+    if(!action||!req||!(![self locked]&&NGFScreenOn()&&!NGFCoverVisible()))return NO;
+    id wrapper=NGFGet(UIApplication.sharedApplication,@"notificationDispatcher");
+    id dispatcher=NGFGet(wrapper,@"dispatcher")?:NGFNativeDispatcher;
+    SEL run=NSSelectorFromString(@"destination:executeAction:forNotificationRequest:requestAuthentication:withParameters:completion:");
+    SEL registered=NSSelectorFromString(@"_isRegisteredDestination:");
+    if(!dispatcher||!NGFVoidMethod([dispatcher class],run,8)||![dispatcher respondsToSelector:registered])return NO;
+    @try{
+        NSMethodSignature *sig=[dispatcher methodSignatureForSelector:run];const char *auth=[sig getArgumentTypeAtIndex:5];if(!auth||(auth[0]!='B'&&auth[0]!='c'))return NO;
+        id destinations=NGFGet(req,@"requestDestinations");id dest=nil;
+        for(NSString *name in @[@"notificationCenterDestination",@"lockScreenDestination",@"bannerDestination"]){
+            id candidate=NGFGet(wrapper,name);NSString *identifier=NGFString(candidate,@"identifier")?:NGFString(candidate,@"destinationIdentifier");
+            if(candidate&&identifier&&[destinations respondsToSelector:@selector(containsObject:)]&&[destinations containsObject:identifier]&&((BOOL(*)(id,SEL,id))objc_msgSend)(dispatcher,registered,candidate)){dest=candidate;break;}
+        }
+        if(!dest||!(![self locked]&&NGFScreenOn()&&!NGFCoverVisible()))return NO;
+        ((void(*)(id,SEL,id,id,id,BOOL,id,id))objc_msgSend)(dispatcher,run,dest,action,req,YES,nil,^{});
+        return YES;
+    }@catch(__unused NSException *e){return NO;}
+}
+
+- (void)medicineTapped:(UIButton *)sender{
+    NGFFloatBall *b=self.selected;
+    if(!b.medicine||self.groups[b.group]!=b||[self locked]||!NGFScreenOn()||NGFCoverVisible()){[self closePanel];return;}
+    if(!sender.tag){[self closePanel];return;}
+    if(b.preview){for(NSString *k in b.keys.array)[self attend:k];return;}
+    if(CACurrentMediaTime()<b.medBlockedUntil)return;
+    NSString *identifier=sender.tag==1?@"TAKEN":@"SKIP";
+    id request=b.medRequest;
+    id action=[self medFindAction:NGFGet(request,@"supplementaryActions") identifier:identifier depth:0];
+    if(!action)action=[self medFindAction:NGFGet(request,@"actions") identifier:identifier depth:0];
+    b.medBlockedUntil=CACurrentMediaTime()+3;
+    if([self medExecute:action request:request]){[self closePanel];return;}
+    if([self medExecute:NGFGet(request,@"defaultAction") request:request]){[self closePanel];return;}
+    [sender setTitle:@"Use notification" forState:UIControlStateNormal];
+}
+- (void)closeTapped:(__unused UIButton *)sender {[self closePanel];}
+- (void)attendTapped:(UIButton *)sender {
+    if([self locked]||!NGFScreenOn()){[self refresh];return;}
+    NGFFloatBall *b=self.selected;
+    if(b&&sender.tag>=0&&(NSUInteger)sender.tag<b.keys.count)[self attend:b.keys[(NSUInteger)sender.tag]];
+}
+- (void)openTapped:(UIButton *)sender {
+    if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}
+    NGFFloatBall *b=self.selected;
+    if(!b||sender.tag<0||(NSUInteger)sender.tag>=b.keys.count)return;
+    NSString *key=b.keys[(NSUInteger)sender.tag];
+    id request=[self.nativeRequests objectForKey:key];
+    id wrapper=NGFGet(UIApplication.sharedApplication,@"notificationDispatcher");
+    id dispatcher=NGFGet(wrapper,@"dispatcher")?:NGFNativeDispatcher;
+    id action=NGFGet(request,@"defaultAction");
+    SEL execute=NSSelectorFromString(@"destination:executeAction:forNotificationRequest:requestAuthentication:withParameters:completion:");
+    SEL registered=NSSelectorFromString(@"_isRegisteredDestination:");
+    id destination=nil;
+    @try {
+        if(request&&action&&dispatcher&&NGFVoidMethod([dispatcher class],execute,8)&&[dispatcher respondsToSelector:registered]){
+            NSMethodSignature *sig=[dispatcher methodSignatureForSelector:execute];
+            const char *auth=[sig getArgumentTypeAtIndex:5];
+            if(auth&&(auth[0]=='B'||auth[0]=='c')){
+                id destinations=NGFGet(request,@"requestDestinations");
+                for(NSString *name in @[@"notificationCenterDestination",@"lockScreenDestination",@"bannerDestination"]){
+                    id candidate=NGFGet(wrapper,name);
+                    NSString *identifier=NGFString(candidate,@"identifier");
+                    if(!identifier.length)identifier=NGFString(candidate,@"destinationIdentifier");
+                    if(!candidate||!identifier.length||![destinations respondsToSelector:@selector(containsObject:)]||![destinations containsObject:identifier])continue;
+                    if(((BOOL(*)(id,SEL,id))objc_msgSend)(dispatcher,registered,candidate)){destination=candidate;break;}
+                }
+            }
+        }
+    }@catch(__unused NSException *e){destination=nil;}
+    if(!destination){[self nativeTapped:sender];return;}
+    if([self locked]){[self refresh];return;}
+    @try {
+        ((void(*)(id,SEL,id,id,id,BOOL,id,id))objc_msgSend)(dispatcher,execute,destination,action,request,YES,nil,^{});
+        [self closePanel];
+    }@catch(__unused NSException *e){[self nativeTapped:sender];}
+}
+- (void)nativeTapped:(__unused UIButton *)sender {
+    if([self locked]||!NGFScreenOn()){[self refresh];return;}
+    if(self.selected.preview){[self stopPreview];return;}
+    id manager=NGFShared(@"SBCoverSheetPresentationManager");
+    SEL modern=NSSelectorFromString(@"setCoverSheetPresented:animated:options:withCompletion:");
+    SEL legacy=NSSelectorFromString(@"setCoverSheetPresented:animated:withCompletion:");
+    BOOL supported=[manager respondsToSelector:modern]||[manager respondsToSelector:legacy];
+    if(!supported){
+        UILabel *hint=[[UILabel alloc]initWithFrame:CGRectMake(12,self.panel.bounds.size.height-84,self.panel.bounds.size.width-24,28)];
+        hint.text=@"Swipe down to open Notification Centre";hint.font=[UIFont systemFontOfSize:11];hint.textAlignment=NSTextAlignmentCenter;hint.textColor=UIColor.secondaryLabelColor;[self.panel addSubview:hint];return;
+    }
+    [self closePanel];self.suspendedForCenter=YES;self.sawCenter=NO;self.centerStart=CACurrentMediaTime();[self pause];
+    @try {
+        if([manager respondsToSelector:modern])((void(*)(id,SEL,BOOL,BOOL,NSUInteger,id))objc_msgSend)(manager,modern,YES,YES,0,nil);
+        else ((void(*)(id,SEL,BOOL,BOOL,id))objc_msgSend)(manager,legacy,YES,YES,nil);
+    }@catch(__unused NSException *e){self.suspendedForCenter=NO;[self refresh];}
+}
+- (void)clear {
+    [self closePanel];[self pause];
+    for(NGFFloatBall *b in self.balls)[b.button removeFromSuperview];
+    [self.groups removeAllObjects];[self.keyGroups removeAllObjects];[self.nativeRequests removeAllObjects];[self.attended removeAllObjects];
+    self.balls=@[];UVNGFloatingPreview=NO;[self refresh];
+}
+- (void)stopPreview {
+    NSMutableArray *keys=[NSMutableArray new];
+    for(NGFFloatBall *b in self.balls)if(b.preview)[keys addObjectsFromArray:b.keys.array];
+    for(NSString *k in keys)[self attend:k];UVNGFloatingPreview=NO;[self refresh];
+}
+- (void)preview {
+    [self stopPreview];if([self locked]||!NGFScreenOn())return;
+    UVNGFloatingPreview=YES;
+    for(NSString *app in @[@"com.apple.MobileSMS",@"com.apple.mobilemail",@"net.whatsapp.WhatsApp"]){
+        NSUInteger count=[app isEqualToString:@"com.apple.MobileSMS"]?3:1;
+        for(NSUInteger i=0;i<count;i++)[self addKey:[@"preview|" stringByAppendingString:NSUUID.UUID.UUIDString] section:app date:NSDate.date preview:YES];
+    }
+    [self refresh];
+}
+- (void)reload {
+    if(!UVNGEnabled||!UVNGShowAppIcon||!UVNGFloatingEnabled){[self clear];return;}
+    // Remove only the overlays for deselected apps; leave native notifications alone.
+    NSMutableArray *remove=[NSMutableArray new];
+    for(NGFFloatBall *b in self.balls)if(b.medicine?!UVNGFloatingMedicinePills:(!b.preview&&!UVNGFloatingAppSelected(b.section)))[remove addObjectsFromArray:b.keys.array];
+    for(NSString *key in remove){[self attend:key];[self.attended removeObject:key];}
+    if(self.lastMotionMode!=UVNGFloatingMotionMode){
+        self.lastMotionMode=UVNGFloatingMotionMode;
+        self.sensorReady=NO;self.filteredGravity=CGPointZero;self.sensorSpin=0;
+        for(NGFFloatBall *b in self.balls)b.vel=CGPointZero;
+    }
+    self.priorSize=CGSizeZero;
+    for(NGFFloatBall *b in self.balls)[self style:b];[self refresh];
+}
+static CGFloat NGFClamp(CGFloat x,CGFloat lo,CGFloat hi){return MIN(MAX(x,lo),MAX(lo,hi));}
+- (void)step:(CADisplayLink *)link {
+    if(!self.window||!self.balls.count)return;
+    CFTimeInterval now=link.timestamp;
+    CGFloat dt=self.priorTime?NGFClamp(now-self.priorTime,1.0/240,1.0/30):1.0/120;
+    self.priorTime=now;
+    CGSize size=self.window.bounds.size;
+    if(size.width<10||size.height<10)return;
+    if(!CGSizeEqualToSize(size,self.priorSize)){
+        if(self.priorSize.width>0){
+            for(NGFFloatBall *b in self.balls)b.pos=CGPointMake(b.pos.x*size.width/self.priorSize.width,b.pos.y*size.height/self.priorSize.height);
+        }
+        self.priorSize=size;
+        self.diameter=NGFClamp(MIN(UVNGFloatingSize,sqrt(size.width*size.height*.47/MAX(1,self.balls.count))),24,84);
+        for(NGFFloatBall *b in self.balls)[self style:b];
+        if(self.panel&&self.selected)[self showPanel:self.selected];
+    }
+    CMDeviceMotion *m=self.motion.deviceMotion;
+    CMAccelerometerData *accel=self.motion.accelerometerData;
+    CMAcceleration g=m?m.gravity:(accel?accel.acceleration:(CMAcceleration){0,0,0});
+    CMAcceleration a=m?m.userAcceleration:(CMAcceleration){0,0,0};
+    CMRotationRate r=m?m.rotationRate:(CMRotationRate){0,0,0};
+    CGFloat gx=g.x+a.x*.25+r.y*.035,gy=-g.y-a.y*.25+r.x*.035;
+    switch(self.window.windowScene.interfaceOrientation){
+        case UIInterfaceOrientationLandscapeLeft:{CGFloat v=gx;gx=gy;gy=-v;break;}
+        case UIInterfaceOrientationLandscapeRight:{CGFloat v=gx;gx=-gy;gy=v;break;}
+        case UIInterfaceOrientationPortraitUpsideDown:gx=-gx;gy=-gy;break;
+        default:break;
+    }
+    if(!m&&!self.motion.accelerometerData){gx=0;gy=0;}
+    if(!isfinite(gx)||!isfinite(gy)){gx=0;gy=0;}
+    BOOL sensorOnly=UVNGFloatingMotionMode==0;
+    if(self.lastMotionMode!=UVNGFloatingMotionMode){
+        self.lastMotionMode=UVNGFloatingMotionMode;
+        self.sensorReady=NO;self.filteredGravity=CGPointZero;self.sensorSpin=0;
+        for(NGFFloatBall *b in self.balls)b.vel=CGPointZero;
+    }
+    if(sensorOnly){
+        // Absolute screen-plane gravity. Upright remains downward, even when
+        // stationary. Flat face-up/down has approximately zero in-plane gravity.
+        if(hypot(gx,gy)<.035){gx=0;gy=0;}
+        CGFloat rz=m&&isfinite(r.z)&&fabs(r.z)>.045?r.z:0;
+        self.sensorSpin+=(NGFClamp(rz,-3,3)-self.sensorSpin)*(1-exp(-dt*12));
+        if(fabs(self.sensorSpin)<.015)self.sensorSpin=0;
+        if(!m&&!self.motion.accelerometerData){gx=0;gy=0;self.sensorSpin=0;}
+    }
+    CGFloat smooth=1-exp(-dt*(24-20*UVNGFloatingSmoothness));
+    self.filteredGravity=CGPointMake(self.filteredGravity.x+(NGFClamp(gx,-2,2)-self.filteredGravity.x)*smooth,self.filteredGravity.y+(NGFClamp(gy,-2,2)-self.filteredGravity.y)*smooth);
+    // Zero-gravity drift + bounded tilt bias: no common downward force that
+    // traps every icon on the same edge. Each icon has its own heading and spin.
+    CGFloat rad=sensorOnly?self.diameter*.5:self.diameter*(UVNGFloatingRotation>.001?.70:.50)+3;
+    CGFloat restitution=UVNGFloatingBounce;
+    CGFloat cruise=155*UVNGFloatingSpeed;
+    CGFloat gLength=hypot(self.filteredGravity.x,self.filteredGravity.y);
+    CGFloat gScale=gLength>1?1/gLength:1;
+    CGFloat tiltX=self.filteredGravity.x*gScale,tiltY=self.filteredGravity.y*gScale;
+    CGFloat tiltStrength=MIN(.78,.38*UVNGFloatingSensitivity);
+    NSInteger sub=MAX(1,(NSInteger)ceil(dt*120));CGFloat h=dt/sub;
+    NSArray<NGFFloatBall *> *balls=self.balls;NSUInteger count=balls.count;
+    CGFloat inset=MIN(68,MIN(size.width,size.height)*.15);
+    for(NSInteger z=0;z<sub;z++){
+        CGFloat blend=1-exp(-h*(10-7.2*UVNGFloatingSmoothness));
+        for(NGFFloatBall *b in balls){
+            if(b.held)continue;
+            CGPoint v=b.vel,p=b.pos;
+            if(sensorOnly){
+                // Only real gravity, inertia and collisions. No autonomous drift.
+                CGFloat drag=exp(-h*(2.6+1.6*(1-UVNGFloatingSmoothness)));
+                CGFloat ax=self.filteredGravity.x*1050*UVNGFloatingSensitivity*UVNGFloatingSpeed;
+                CGFloat ay=self.filteredGravity.y*1050*UVNGFloatingSensitivity*UVNGFloatingSpeed;
+                b.angle=remainder(b.angle+h*self.sensorSpin*UVNGFloatingRotation,2*M_PI);
+                CGFloat extent=rad*(fabs(cos(b.angle))+fabs(sin(b.angle)));
+                CGFloat ex=MIN(extent,size.width/2),ey=MIN(extent,size.height/2);
+                if(b.medicine){
+                    ex=MIN(size.width/2,(fabs(cos(b.angle))*b.artWidth+fabs(sin(b.angle))*b.artHeight)/2);
+                    ey=MIN(size.height/2,(fabs(sin(b.angle))*b.artWidth+fabs(cos(b.angle))*b.artHeight)/2);
+                }
+                // Static contact cancels acceleration into a supporting wall.
+                if((p.x<=ex+.5&&ax<0&&fabs(v.x)<24)||(p.x>=size.width-ex-.5&&ax>0&&fabs(v.x)<24)){ax=0;v.x=0;}
+                if((p.y<=ey+.5&&ay<0&&fabs(v.y)<24)||(p.y>=size.height-ey-.5&&ay>0&&fabs(v.y)<24)){ay=0;v.y=0;}
+                v.x=(v.x+ax*h)*drag;v.y=(v.y+ay*h)*drag;
+                CGFloat maxSpeed=760*UVNGFloatingSpeed,mag=hypot(v.x,v.y);
+                if(mag>maxSpeed){v.x*=maxSpeed/mag;v.y*=maxSpeed/mag;}
+                if(fabs(ax)<16&&fabs(v.x)<3)v.x=0;
+                if(fabs(ay)<16&&fabs(v.y)<3)v.y=0;
+                p.x+=v.x*h;p.y+=v.y*h;
+                if(p.x<ex){p.x=ex;if(v.x<0)v.x=fabs(v.x)<28?0:-v.x*restitution;}
+                if(p.x>size.width-ex){p.x=size.width-ex;if(v.x>0)v.x=fabs(v.x)<28?0:-v.x*restitution;}
+                if(p.y<ey){p.y=ey;if(v.y<0)v.y=fabs(v.y)<28?0:-v.y*restitution;}
+                if(p.y>size.height-ey){p.y=size.height-ey;if(v.y>0)v.y=fabs(v.y)<28?0:-v.y*restitution;}
+                b.pos=p;b.vel=v;
+                continue;
+            }
+            b.phase=remainder(b.phase+h*(.35+fabs(b.turnBias)),2*M_PI);
+            b.heading=remainder(b.heading+h*(b.turnBias+.27*sin(b.phase)),2*M_PI);
+            CGFloat tx=cos(b.heading)+tiltStrength*tiltX;
+            CGFloat ty=sin(b.heading)+tiltStrength*tiltY;
+            CGFloat wallX=0,wallY=0;
+            if(p.x<rad+inset)wallX=NGFClamp((rad+inset-p.x)/inset,0,1);
+            else if(p.x>size.width-rad-inset)wallX=-NGFClamp((p.x-(size.width-rad-inset))/inset,0,1);
+            if(p.y<rad+inset)wallY=NGFClamp((rad+inset-p.y)/inset,0,1);
+            else if(p.y>size.height-rad-inset)wallY=-NGFClamp((p.y-(size.height-rad-inset))/inset,0,1);
+            tx+=wallX*2.7;ty+=wallY*2.7;
+            // If pointing into a wall, reflect the personal heading too,
+            // so the icon doesn't get stuck re-seeking the same edge.
+            if(fabs(wallX)>.55&&cos(b.heading)*wallX<0)b.heading=atan2(sin(b.heading),-cos(b.heading));
+            if(fabs(wallY)>.55&&sin(b.heading)*wallY<0)b.heading=atan2(-sin(b.heading),cos(b.heading));
+            if(count>1&&count<=48){
+                for(NGFFloatBall *other in balls){
+                    if(other==b)continue;
+                    CGFloat dx=p.x-other.pos.x,dy=p.y-other.pos.y;
+                    CGFloat dist2=dx*dx+dy*dy,range=rad*3.5;
+                    if(dist2>=range*range||dist2<.001)continue;
+                    CGFloat d=sqrt(dist2),force=(1-d/range)*1.25;
+                    tx+=dx/d*force;ty+=dy/d*force;
+                }
+            }
+            CGFloat norm=hypot(tx,ty);
+            if(norm<.08){tx=cos(b.heading);ty=sin(b.heading);norm=1;}
+            CGFloat desired=cruise*(.88+.12*sin(b.phase));
+            v.x+=(tx/norm*desired-v.x)*blend;
+            v.y+=(ty/norm*desired-v.y)*blend;
+            p.x+=v.x*h;p.y+=v.y*h;
+            CGFloat ex=rad,ey=rad;
+            if(b.medicine){
+                ex=MIN(size.width/2,(fabs(cos(b.angle))*b.artWidth+fabs(sin(b.angle))*b.artHeight)/2);
+                ey=MIN(size.height/2,(fabs(sin(b.angle))*b.artWidth+fabs(cos(b.angle))*b.artHeight)/2);
+            }
+            if(p.x<ex){p.x=ex;if(v.x<0)v.x=-v.x*restitution;b.heading=atan2(v.y,MAX(1,v.x));}
+            if(p.x>size.width-ex){p.x=size.width-ex;if(v.x>0)v.x=-v.x*restitution;b.heading=atan2(v.y,MIN(-1,v.x));}
+            if(p.y<ey){p.y=ey;if(v.y<0)v.y=-v.y*restitution;b.heading=atan2(MAX(1,v.y),v.x);}
+            if(p.y>size.height-ey){p.y=size.height-ey;if(v.y>0)v.y=-v.y*restitution;b.heading=atan2(MIN(-1,v.y),v.x);}
+            b.pos=p;b.vel=v;
+            CGFloat gyro=isfinite(r.z)?NGFClamp(r.z,-3,3):0;
+            b.angle=remainder(b.angle+h*(b.spin+gyro*.25)*UVNGFloatingRotation,2*M_PI);
+        }
+        // Separate touching icons and exchange momentum. Personal drift remains
+        // independent after the impact, rather than aligning all velocities.
+        for(NSUInteger i=0;i<count;i++)for(NSUInteger j=i+1;j<count;j++){
+            NGFFloatBall *a=balls[i],*b=balls[j];if(a.held&&b.held)continue;
+            CGPoint ap=a.pos,bp=b.pos,av=a.vel,bv=b.vel;
+            CGFloat dx=bp.x-ap.x,dy=bp.y-ap.y,d2=dx*dx+dy*dy,minDist=rad*2+2;
+            // A single shared collision solver; protect the whole icon and its badge.
+            if(a.medicine||b.medicine){CGFloat ra=a.medicine?MAX(self.diameter/2,hypot(a.artWidth,a.artHeight)/2):hypot(self.diameter/2+5,self.diameter/2+5);CGFloat rb=b.medicine?MAX(self.diameter/2,hypot(b.artWidth,b.artHeight)/2):hypot(self.diameter/2+5,self.diameter/2+5);minDist=ra+rb+3;}
+            if(d2>=minDist*minDist)continue;
+            CGFloat d=sqrt(MAX(.0001,d2)),nx=d2<.0001?1:dx/d,ny=d2<.0001?0:dy/d;
+            CGFloat overlap=minDist-d,wa=a.held?0:(b.held?1:.5),wb=b.held?0:(a.held?1:.5);
+            ap.x-=nx*overlap*wa;ap.y-=ny*overlap*wa;bp.x+=nx*overlap*wb;bp.y+=ny*overlap*wb;
+            CGFloat rel=(bv.x-av.x)*nx+(bv.y-av.y)*ny;
+            if(rel<0){
+                CGFloat impulse=-(1+restitution)*rel;
+                av.x-=impulse*wa*nx;av.y-=impulse*wa*ny;bv.x+=impulse*wb*nx;bv.y+=impulse*wb*ny;
+                if(!a.held&&hypot(av.x,av.y)>10)a.heading=atan2(av.y,av.x);
+                if(!b.held&&hypot(bv.x,bv.y)>10)b.heading=atan2(bv.y,bv.x);
+            }
+            a.pos=ap;a.vel=av;b.pos=bp;b.vel=bv;
+        }
+    }
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    for(NGFFloatBall *b in balls){
+        CGFloat extent=sensorOnly?rad*(fabs(cos(b.angle))+fabs(sin(b.angle))):rad;
+        CGFloat ex=MIN(extent,size.width/2),ey=MIN(extent,size.height/2);
+        if(b.medicine){ex=MIN(size.width/2,(fabs(cos(b.angle))*b.artWidth+fabs(sin(b.angle))*b.artHeight)/2);ey=MIN(size.height/2,(fabs(sin(b.angle))*b.artWidth+fabs(cos(b.angle))*b.artHeight)/2);}
+        b.pos=CGPointMake(NGFClamp(b.pos.x,ex,size.width-ex),NGFClamp(b.pos.y,ey,size.height-ey));
+        b.button.center=b.pos;
+        if(UVNGFloatingRotation>.001)b.rotor.transform=CGAffineTransformMakeRotation(b.angle);
+        if(b.medicine)continue;
+        // Counter remains upright, normally outside the top right of the icon.
+        // Flip to the opposite side at a display edge to avoid clipping.
+        CGFloat d=self.diameter,bw=b.badge.bounds.size.width,bh=b.badge.bounds.size.height;
+        CGFloat bx=d-1,by=1;
+        if(b.pos.x-d/2+bx+bw/2>size.width-1)bx=1;
+        if(b.pos.y-d/2+by-bh/2<1)by=d-1;
+        CGFloat left=b.pos.x-d/2,top=b.pos.y-d/2;
+        bx=NGFClamp(bx,bw/2+1-left,size.width-bw/2-1-left);
+        by=NGFClamp(by,bh/2+1-top,size.height-bh/2-1-top);
+        b.badge.center=CGPointMake(bx,by);
+    }
+    [CATransaction commit];
+}
+@end
+
+static void NGFOnMain(dispatch_block_t work){if(NSThread.isMainThread)work();else dispatch_async(dispatch_get_main_queue(),work);}
+static BOOL NGFVoidMethod(Class c,SEL s,unsigned int arguments){
+    Method m=class_getInstanceMethod(c,s);if(!m||method_getNumberOfArguments(m)!=arguments)return NO;
+    char type[16]={0};method_getReturnType(m,type,sizeof(type));return type[0]=='v';
+}
