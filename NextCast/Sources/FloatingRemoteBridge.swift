@@ -38,7 +38,7 @@ final class FloatingRemoteBridge: ObservableObject {
     private var tvConnected: Bool {
         remote?.connected == true && remote?.brand != .cast
     }
-    private var castConnected: Bool { cast?.isConnected == true }
+    private var castConnected: Bool { cast?.floatingRemoteConnected == true }
     private var enabled: Bool { defaults.bool(forKey: Self.enabledKey) }
 
     func refresh() {
