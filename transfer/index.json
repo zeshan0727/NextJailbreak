@@ -1,7 +1,31 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T06:38:45Z",
+  "updatedAt": "2026-12-09T15:09:25.069830+00:00",
   "files": [
+    {
+      "id": "nexa-floating-remote-100-roothide",
+      "name": "NexaPlay Floating Remote 1.0.0 — RootHide",
+      "fileName": "NexaFloatingRemote_1.0.0_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.0",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.0/NexaFloatingRemote_1.0.0_RootHide.deb",
+      "sha256": "b0fc36d578786527f63c7166310e24b5392b403b121edea8fbc0d765e2f971b1",
+      "sizeBytes": 16620,
+      "notes": "Test companion tweak for NexaPlay 1.5.22 (46) or later. Enable in app Settings. On-device validation pending."
+    },
+    {
+      "id": "nexa-floating-remote-100-rootless",
+      "name": "NexaPlay Floating Remote 1.0.0 — Rootless",
+      "fileName": "NexaFloatingRemote_1.0.0_Rootless.deb",
+      "type": "deb",
+      "platform": "Rootless · iOS 16+",
+      "version": "1.0.0",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.0/NexaFloatingRemote_1.0.0_Rootless.deb",
+      "sha256": "3e2b3900c0882c007fcdbf24bbd50cb777a2ff4f736e79d8f2fbade76212b6d8",
+      "sizeBytes": 23430,
+      "notes": "Test companion tweak for NexaPlay 1.5.22 (46) or later. Enable in app Settings. On-device validation pending."
+    },
     {
       "id": "glowruntime-tight-contact-108",
       "name": "Notify Glow Runtime 1.0.8 — Tight Pill and Icon Contacts",
