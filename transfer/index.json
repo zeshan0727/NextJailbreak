@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T06:11:20Z",
+  "updatedAt": "2026-12-09T06:38:45Z",
   "files": [
+    {
+      "id": "glowruntime-tight-contact-108",
+      "name": "Notify Glow Runtime 1.0.8 — Tight Pill and Icon Contacts",
+      "fileName": "GlowRuntime_1.0.8_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.8",
+      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.12/GlowRuntime_1.0.8_RootHide.deb",
+      "sha256": "9e2411ef6fac617aca85f59530fc71547716cd419159ac7811939573b2135fcf",
+      "sizeBytes": 84364,
+      "notes": "Runtime-only update compatible with Notify Glow 1.0.11 and MedTrack 1.3.5. Shared shape-aware contacts target a 1.5-point gap; notification badges are separate local colliders. Accurate medicine edge bounds and silhouette hit-testing. Existing settings, motion, and dose actions retained. On-device verification required."
+    },
     {
       "id": "notifyglow-unified-1011",
       "name": "Notify Glow 1.0.11 — Unified Medication Pills",
