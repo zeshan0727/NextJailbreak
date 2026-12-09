@@ -1,8 +1,8 @@
 Package: uk.zeshanbarvi.nexafloatingremote
 Name: NexaPlay Floating Remote
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm64
-Description: Floating Chromecast and TV remote companion for NexaPlay 1.5.22 or later.
+Description: Floating Chromecast and TV remote companion for NexaPlay 1.5.23 or later.
 Maintainer: NEXT
 Author: NEXT
 Section: Tweaks
