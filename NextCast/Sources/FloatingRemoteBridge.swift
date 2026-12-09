@@ -2,6 +2,7 @@ import SwiftUI
 import Network
 import Combine
 import UIKit
+import os
 
 /// Local, authenticated bridge. No LAN listener, no credentials or media data
 /// leave the app. SpringBoard reads the per-launch endpoint from our container.
@@ -17,12 +18,15 @@ final class FloatingRemoteBridge: ObservableObject {
     private var session = UUID().uuidString
     private var previousConnected = false
     private var previousEnabled = false
+    private let log = Logger(subsystem: "uk.zeshanbarvi.nextcast", category: "FloatingRemote")
+    private var lastStatusSignature = ""
     private var retryScheduled = false
     static let healthName = "uk.zeshanbarvi.nexafloatingremote.health.v2"
     static let refreshName = "uk.zeshanbarvi.nexafloatingremote.refresh.v2"
     private func diagnostic(_ value: String) {
         if defaults.string(forKey: "nextcast.floating.bridgeHealth") != value {
             defaults.set(value, forKey: "nextcast.floating.bridgeHealth")
+            log.info("Bridge: \(value, privacy: .public)")
         }
     }
     private func signalTweak() { _ = notify_post(Self.refreshName) }
@@ -165,10 +169,16 @@ final class FloatingRemoteBridge: ObservableObject {
             .dropFirst("authorization:".count).trimmingCharacters(in: .whitespaces)
         let request = (lines.first ?? "").split(separator: " ")
         guard enabled, authorization == "Bearer " + token, request.count == 3 else {
+            log.error("Floating remote request rejected")
             reply(connection, id: id, code: 403, object: ["ok": false]); return
         }
         if request[0] == "GET", request[1] == "/status" {
             refresh()
+            let signature = "enabled=\(enabled) tvConnected=\(tvConnected) castConnected=\(castConnected)"
+            if signature != lastStatusSignature {
+                lastStatusSignature = signature
+                log.info("Authenticated status request: \(signature, privacy: .public)")
+            }
             let prefs: [String: Any] = [
                 "buttonStyle": defaults.string(forKey: "nextcast.floating.buttonStyle") ?? "glow",
                 "size": defaults.object(forKey: "nextcast.floating.size") as? Double ?? 56,
