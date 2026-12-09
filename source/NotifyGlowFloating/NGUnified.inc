@@ -324,7 +324,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     [self updateRate:maxFPS];
 }
 - (void)rebuild {
-    self.balls=self.groups.allValues;
+    self.balls=[self.groups.allValues sortedArrayUsingComparator:^NSComparisonResult(NGFFloatBall *a,NGFFloatBall *b){return [a.group compare:b.group];}];
     if(!self.groups.count){[self refresh];return;}
     [self refresh];self.priorSize=CGSizeZero;
 }
@@ -489,7 +489,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     }else{
         // A repeat replaces the exact request within the same scheduled dose group.
         // A late removal for the old request cannot remove the newer pill.
-        for(NSString *old in b.keys.array){[self.keyGroups removeObjectForKey:old];[self.nativeRequests removeObjectForKey:old];}
+        for(NSString *old in b.keys.array){[self.keyGroups removeObjectForKey:old];[self.nativeRequests removeObjectForKey:old];if(![old isEqualToString:key]){[self.attended addObject:old];if(self.attended.count>2048)[self.attended removeObjectAtIndex:0];}}
         [b.keys removeAllObjects];[b.dates removeAllObjects];
     }
     b.medRequest=request;b.medCreated=NSDate.date;b.medBlockedUntil=0;b.medName=name;
@@ -741,7 +741,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if(!UVNGEnabled||!UVNGShowAppIcon||!UVNGFloatingEnabled){[self clear];return;}
     // Remove only the overlays for deselected apps; leave native notifications alone.
     NSMutableArray *remove=[NSMutableArray new];
-    for(NGFFloatBall *b in self.balls)if(b.medicine?!UVNGFloatingMedicinePills:(!b.preview&&!UVNGFloatingAppSelected(b.section)))[remove addObjectsFromArray:b.keys.array];
+    for(NGFFloatBall *b in self.balls)if(b.medicine?!UVNGFloatingMedicinePills:(!b.preview&&(!UVNGFloatingAppSelected(b.section)||(UVNGFloatingMedicinePills&&[b.section isEqualToString:NGFMedBundle]))))[remove addObjectsFromArray:b.keys.array];
     for(NSString *key in remove){[self attend:key];[self.attended removeObject:key];}
     if(self.lastMotionMode!=UVNGFloatingMotionMode){
         self.lastMotionMode=UVNGFloatingMotionMode;
@@ -810,6 +810,7 @@ static CGFloat NGFClamp(CGFloat x,CGFloat lo,CGFloat hi){return MIN(MAX(x,lo),MA
     CGFloat tiltStrength=MIN(.78,.38*UVNGFloatingSensitivity);
     NSInteger sub=MAX(1,(NSInteger)ceil(dt*120));CGFloat h=dt/sub;
     NSArray<NGFFloatBall *> *balls=self.balls;NSUInteger count=balls.count;
+    BOOL mixed=NO;for(NGFFloatBall *ball in balls)if(ball.medicine){mixed=YES;break;}
     CGFloat inset=MIN(68,MIN(size.width,size.height)*.15);
     for(NSInteger z=0;z<sub;z++){
         CGFloat blend=1-exp(-h*(10-7.2*UVNGFloatingSmoothness));
@@ -889,24 +890,32 @@ static CGFloat NGFClamp(CGFloat x,CGFloat lo,CGFloat hi){return MIN(MAX(x,lo),MA
         }
         // Separate touching icons and exchange momentum. Personal drift remains
         // independent after the impact, rather than aligning all velocities.
+        for(NSUInteger pass=0;pass<(mixed?4:1);pass++){
         for(NSUInteger i=0;i<count;i++)for(NSUInteger j=i+1;j<count;j++){
             NGFFloatBall *a=balls[i],*b=balls[j];if(a.held&&b.held)continue;
             CGPoint ap=a.pos,bp=b.pos,av=a.vel,bv=b.vel;
             CGFloat dx=bp.x-ap.x,dy=bp.y-ap.y,d2=dx*dx+dy*dy,minDist=rad*2+2;
             // A single shared collision solver; protect the whole icon and its badge.
-            if(a.medicine||b.medicine){CGFloat ra=a.medicine?MAX(self.diameter/2,hypot(a.artWidth,a.artHeight)/2):hypot(self.diameter/2+5,self.diameter/2+5);CGFloat rb=b.medicine?MAX(self.diameter/2,hypot(b.artWidth,b.artHeight)/2):hypot(self.diameter/2+5,self.diameter/2+5);minDist=ra+rb+3;}
+            if(a.medicine||b.medicine){CGFloat da=self.diameter/2;CGFloat ra=a.medicine?MAX(da,hypot(a.artWidth,a.artHeight)/2):hypot(da+MAX(3,a.badge.bounds.size.width/2),da+MAX(3,a.badge.bounds.size.height/2));CGFloat rb=b.medicine?MAX(da,hypot(b.artWidth,b.artHeight)/2):hypot(da+MAX(3,b.badge.bounds.size.width/2),da+MAX(3,b.badge.bounds.size.height/2));minDist=ra+rb+2;}
             if(d2>=minDist*minDist)continue;
             CGFloat d=sqrt(MAX(.0001,d2)),nx=d2<.0001?1:dx/d,ny=d2<.0001?0:dy/d;
             CGFloat overlap=minDist-d,wa=a.held?0:(b.held?1:.5),wb=b.held?0:(a.held?1:.5);
             ap.x-=nx*overlap*wa;ap.y-=ny*overlap*wa;bp.x+=nx*overlap*wb;bp.y+=ny*overlap*wb;
             CGFloat rel=(bv.x-av.x)*nx+(bv.y-av.y)*ny;
-            if(rel<0){
+            if(rel<0&&pass==0){
                 CGFloat impulse=-(1+restitution)*rel;
                 av.x-=impulse*wa*nx;av.y-=impulse*wa*ny;bv.x+=impulse*wb*nx;bv.y+=impulse*wb*ny;
                 if(!a.held&&hypot(av.x,av.y)>10)a.heading=atan2(av.y,av.x);
                 if(!b.held&&hypot(bv.x,bv.y)>10)b.heading=atan2(bv.y,bv.x);
             }
             a.pos=ap;a.vel=av;b.pos=bp;b.vel=bv;
+        }
+        if(mixed)for(NGFFloatBall *ball in balls){
+            CGFloat ex=sensorOnly?rad*(fabs(cos(ball.angle))+fabs(sin(ball.angle))):rad,ey=ex;
+            if(ball.medicine){ex=(fabs(cos(ball.angle))*ball.artWidth+fabs(sin(ball.angle))*ball.artHeight)/2;ey=(fabs(sin(ball.angle))*ball.artWidth+fabs(cos(ball.angle))*ball.artHeight)/2;}
+            ex=MIN(ex,size.width/2);ey=MIN(ey,size.height/2);
+            ball.pos=CGPointMake(NGFClamp(ball.pos.x,ex,size.width-ex),NGFClamp(ball.pos.y,ey,size.height-ey));
+        }
         }
     }
     [CATransaction begin];[CATransaction setDisableActions:YES];
