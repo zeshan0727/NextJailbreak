@@ -6,6 +6,9 @@ struct NextCastTabs: View {
     @StateObject private var library = MovieLibrary()
     @StateObject private var cast = CastController()
     @StateObject private var remote = RemoteControlModel()
+    @StateObject private var floatingRemote = FloatingRemoteBridge()
+    @AppStorage(FloatingRemoteBridge.enabledKey) private var floatingEnabled = false
+    @AppStorage(FloatingRemoteBridge.keepAliveKey) private var floatingKeepAlive = true
     @StateObject private var downloads = VideoDownloads()
     @StateObject private var browserDownloads = BrowserDownloadStore()
     @StateObject private var transfers = TransferStore.shared
@@ -197,9 +200,18 @@ struct NextCastTabs: View {
                 tab = 1
             }
         }
-        .onAppear { transfers.attach(library) }
+        .onAppear {
+            transfers.attach(library)
+            floatingRemote.attach(cast: cast, remote: remote)
+        }
+        .onChange(of: cast.isConnected) { _ in floatingRemote.refresh() }
+        .onChange(of: remote.connected) { _ in floatingRemote.refresh() }
+        .onChange(of: remote.brand) { _ in floatingRemote.refresh() }
+        .onChange(of: floatingEnabled) { _ in floatingRemote.refresh() }
+        .onChange(of: floatingKeepAlive) { _ in floatingRemote.refresh() }
         .onChange(of: scenePhase) { phase in
             cast.sceneDidChange(phase)
+            floatingRemote.refresh()
         }
         .onOpenURL { url in
             tab = 1
@@ -753,6 +765,9 @@ struct SettingsTab: View {
                         }
                         Text("Experimental · iOS may pause streaming")
                             .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    section("FLOATING REMOTE TWEAK") {
+                        FloatingRemoteSettings()
                     }
                     section("FILES") {
                         Button {
