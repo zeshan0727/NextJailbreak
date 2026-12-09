@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - agent/next-cast-1.5.22-floating-remote
+      - agent/next-cast-1.5.23-floating-visibility
     paths:
       - "NextCast/**"
       - ".github/workflows/nextcast-build.yml"
@@ -14,7 +14,7 @@ permissions:
 
 # Never waste multiple macOS runners compiling superseded edits.
 concurrency:
-  group: nextcast-v1522-${{ github.head_ref || github.ref_name }}
+  group: nextcast-v1523-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -101,7 +101,9 @@ jobs:
           assert 'authorization == "Bearer " + token' in f
           assert 'FloatingRemoteSettings()' in t and 'floatingRemote.attach(cast: cast, remote: remote)' in t
           assert 'setFloatingRemoteActive' in c
-          print("Verified companion bridge and previous zoom, touchpad, MKV and deletion safeguards")
+          assert "Connection diagnostics" in f and "notify_get_state" in f
+          assert "self.retry()" in f and "self.signalTweak()" in f
+          print("Verified companion diagnostics and previous regression safeguards")
           PY
           xcodegen generate
           pod install --no-repo-update
@@ -172,8 +174,8 @@ jobs:
           info = plistlib.loads((app / "Info.plist").read_bytes())
           assert info["CFBundleIdentifier"] == "uk.zeshanbarvi.nextcast"
           assert info["CFBundleDisplayName"] == "NexaPlay"
-          assert info["CFBundleShortVersionString"] == "1.5.22"
-          assert info["CFBundleVersion"] == "46"
+          assert info["CFBundleShortVersionString"] == "1.5.23"
+          assert info["CFBundleVersion"] == "47"
           assert (app / "Assets.car").is_file(), "Missing compiled assets"
           assert (app / "NextCast").is_file(), "Missing executable"
           print("Verified NexaPlay identity, version, bundle ID and icon assets")
@@ -187,17 +189,17 @@ jobs:
           mkdir -p dist/Payload
           ditto "$APP" dist/Payload/NextCast.app
           codesign --force --deep --sign - --timestamp=none dist/Payload/NextCast.app
-          (cd dist && zip -qry "../NextCast-1.5.22.tipa" Payload)
-          cp NextCast-1.5.22.tipa NextCast-1.5.22.ipa
-          ls -lh NextCast-1.5.22.tipa NextCast-1.5.22.ipa
+          (cd dist && zip -qry "../NextCast-1.5.23.tipa" Payload)
+          cp NextCast-1.5.23.tipa NextCast-1.5.23.ipa
+          ls -lh NextCast-1.5.23.tipa NextCast-1.5.23.ipa
 
       - name: Upload TIPA and build log
         uses: actions/upload-artifact@v4
         with:
-          name: NextCast-iOS16-V1-5-22-IPA-TIPA
+          name: NextCast-iOS16-V1-5-23-IPA-TIPA
           path: |
-            NextCast-1.5.22.tipa
-            NextCast-1.5.22.ipa
+            NextCast-1.5.23.tipa
+            NextCast-1.5.23.ipa
             NextCast/nextcast-build.log
           if-no-files-found: error
           retention-days: 30
