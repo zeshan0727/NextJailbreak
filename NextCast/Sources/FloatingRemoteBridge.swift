@@ -1,5 +1,6 @@
 import SwiftUI
 import Network
+import Combine
 import UIKit
 
 /// Local, authenticated bridge. No LAN listener, no credentials or media data
@@ -11,6 +12,7 @@ final class FloatingRemoteBridge: ObservableObject {
     private weak var cast: CastController?
     private weak var remote: RemoteControlModel?
     private var listener: NWListener?
+    private var observers = Set<AnyCancellable>()
     private var token = UUID().uuidString + UUID().uuidString
     private var session = UUID().uuidString
     private var previousConnected = false
@@ -25,6 +27,11 @@ final class FloatingRemoteBridge: ObservableObject {
     func attach(cast: CastController, remote: RemoteControlModel) {
         self.cast = cast
         self.remote = remote
+        observers.removeAll()
+        cast.$isConnected.combineLatest(remote.$connected, remote.$brand)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &observers)
         refresh()
     }
 
@@ -123,6 +130,7 @@ final class FloatingRemoteBridge: ObservableObject {
             reply(connection, id: id, code: 403, object: ["ok": false]); return
         }
         if request[0] == "GET", request[1] == "/status" {
+            refresh()
             let prefs: [String: Any] = [
                 "buttonStyle": defaults.string(forKey: "nextcast.floating.buttonStyle") ?? "glow",
                 "size": defaults.object(forKey: "nextcast.floating.size") as? Double ?? 56,
