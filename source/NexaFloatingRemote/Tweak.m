@@ -11,6 +11,8 @@
 #import <unistd.h>
 #import <errno.h>
 #import <time.h>
+#import <stdlib.h>
+#import <string.h>
 
 static const char *NFRHealthName = "uk.zeshanbarvi.nexafloatingremote.health.v2";
 static const char *NFRRefreshName = "uk.zeshanbarvi.nexafloatingremote.refresh.v2";
@@ -150,7 +152,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     if ([mcm respondsToSelector:get]) {
         BOOL existed = NO;
         NSError *error = nil;
-        id item = ((id(*)(id,SEL,id,BOOL,BOOL*,NSError**))objc_msgSend)(mcm,get,BundleID,NO,&existed,&error);
+        id item = ((id(*)(id,SEL,id,BOOL,BOOL*,NSError *__autoreleasing *))objc_msgSend)(mcm,get,BundleID,NO,&existed,&error);
         SEL url = NSSelectorFromString(@"url");
         if ([item respondsToSelector:url]) {
             found = [self readEndpoint:((id(*)(id,SEL))objc_msgSend)(item,url)];
@@ -608,8 +610,11 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 
 static NFRController *controller;
 __attribute__((constructor)) static void NexaFloatingRemoteStart(void) {
-    if (![NSBundle.mainBundle.bundleIdentifier isEqual:@"com.apple.springboard"]) return;
+    // The bundle can be uninitialized at dylib constructor time on RootHide.
+    // The package filter already limits injection to SpringBoard.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
-        controller = [NFRController new];
+        if (![NSBundle.mainBundle.bundleIdentifier isEqual:@"com.apple.springboard"] &&
+            strcmp(getprogname(), "SpringBoard") != 0) return;
+        if (!controller) controller = [NFRController new];
     });
 }
