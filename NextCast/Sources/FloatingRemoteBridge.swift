@@ -30,6 +30,17 @@ final class FloatingRemoteBridge: ObservableObject {
         }
     }
     private func signalTweak() { _ = notify_post(Self.refreshName) }
+    private func describe(_ error: Error) -> String {
+        if let network = error as? NWError {
+            switch network {
+            case .posix(let code): return "POSIX \(code.rawValue) (\(code))"
+            case .dns(let code): return "DNS \(code)"
+            case .tls(let code): return "TLS \(code)"
+            @unknown default: return String(reflecting: network)
+            }
+        }
+        return String(reflecting: error)
+    }
     private func retry() {
         guard enabled, !retryScheduled else { return }
         retryScheduled = true
@@ -81,13 +92,9 @@ final class FloatingRemoteBridge: ObservableObject {
         guard listener == nil else { return }
         do {
             diagnostic("Starting local bridge…")
-            let parameters = NWParameters.tcp
-            // Explicitly select the same nonzero port for the endpoint and
-            // listener, avoiding ambiguous wildcard binding on older iOS.
-            let port = NWEndpoint.Port(rawValue: UInt16.random(in: 49152...65535))!
-            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
-            parameters.includePeerToPeer = false
-            let service = try NWListener(using: parameters, on: port)
+            // The explicit 'on:' port and requiredLocalEndpoint must not
+            // both specify a nonzero port. Restore the working 1.5.22 bind.
+            let service = try FloatingRemoteLoopback.makeListener()
             listener = service
             token = UUID().uuidString + UUID().uuidString
             service.stateUpdateHandler = { [weak self, weak service] state in
@@ -110,9 +117,9 @@ final class FloatingRemoteBridge: ObservableObject {
                             self.stop(); self.diagnostic("Endpoint write failed: \(error.localizedDescription)"); self.retry()
                         }
                     case .failed(let error):
-                        self.stop(); self.diagnostic("Listener failed: \(error.localizedDescription)"); self.retry()
+                        self.stop(); self.diagnostic("Listener failed: \(self.describe(error))"); self.retry()
                     case .waiting(let error):
-                        self.diagnostic("Listener waiting: \(error.localizedDescription)")
+                        self.diagnostic("Listener waiting: \(self.describe(error))")
                     case .cancelled:
                         self.stop(); self.diagnostic("Listener cancelled"); self.retry()
                     default: break
@@ -132,7 +139,16 @@ final class FloatingRemoteBridge: ObservableObject {
                 }
             }
             service.start(queue: .main)
-        } catch { stop(); diagnostic("Bridge start failed: \(error.localizedDescription)"); retry() }
+            // Recover if Network.framework remains in waiting/setup instead
+            // of publishing a usable endpoint.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak service] in
+                guard let self, let service, self.listener === service else { return }
+                if case .ready = service.state { return }
+                self.stop()
+                self.diagnostic("Local listener startup timed out")
+                self.retry()
+            }
+        } catch { stop(); diagnostic("Bridge start failed: \(describe(error))"); retry() }
     }
 
     private func stop() {
