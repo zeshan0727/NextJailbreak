@@ -1,7 +1,31 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T15:48:57.703781+00:00",
+  "updatedAt": "2026-12-09T16:07:00Z",
   "files": [
+    {
+      "id": "nextcast-1.5.24",
+      "name": "NexaPlay 1.5.24 — iOS Media Hub, Chromecast and Downloads",
+      "fileName": "NextCast-1.5.24.tipa",
+      "type": "tipa",
+      "platform": "TrollStore / iOS 16+",
+      "version": "1.5.24",
+      "url": "https://nextjailbreak.com/transfer/files/NextCast/1.5.24/NextCast-1.5.24.tipa",
+      "sha256": "5038e8f6642ef78481bbf7c86bbffbf1015a3a3d6968527fa6e500024e5a96db",
+      "sizeBytes": 28362178,
+      "notes": "NexaPlay with VLC, browser, converter, Chromecast and downloads. iOS 16 build verified; on-device testing required."
+    },
+    {
+      "id": "nextcast-1.5.24-ipa",
+      "name": "NexaPlay 1.5.24 — IPA (TrollStore)",
+      "fileName": "NextCast-1.5.24.ipa",
+      "type": "ipa",
+      "platform": "TrollStore / iOS 16+",
+      "version": "1.5.24",
+      "url": "https://nextjailbreak.com/transfer/files/NextCast/1.5.24/NextCast-1.5.24.ipa",
+      "sha256": "5038e8f6642ef78481bbf7c86bbffbf1015a3a3d6968527fa6e500024e5a96db",
+      "sizeBytes": 28362178,
+      "notes": "Ad-hoc signed IPA for TrollStore. Not signed for standard iOS installation."
+    },
     {
       "id": "nexa-floating-remote-101-roothide",
       "name": "NexaPlay Floating Remote 1.0.1 — RootHide",
