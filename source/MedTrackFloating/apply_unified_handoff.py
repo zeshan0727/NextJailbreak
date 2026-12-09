@@ -37,7 +37,7 @@ def reminder(s):
  b=s.index('        // Versioned, bounded fallback',a)
  s=s[:a]+'''        let speed = 1.0, sensitivity = 1.0, smoothness = 0.65, bounce = 0.72, rotation = 0.75
 '''+s[b:]
- s=one(s,'        content.userInfo["floatingEnabled"] = true','        content.userInfo["floatingEnabled"] = true\\n        content.userInfo["floatingName"] = medicine.brand'.replace('\\\\n','\\n'))
+ s=one(s,'        content.userInfo["floatingEnabled"] = true','        content.userInfo["floatingEnabled"] = true\n        content.userInfo["floatingName"] = medicine.brand')
  a=s.index('        let d = UserDefaults.standard',s.index('    func previewFloatingPill('))
  b=s.index('        c.threadIdentifier = "medtrack.float.preview"',a)
  s=s[:a]+'''        let preview = medicine ?? Medication(brand: "Test pill", generic: "", instruction: "", form: .capsule)
