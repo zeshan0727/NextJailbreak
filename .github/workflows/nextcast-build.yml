@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - agent/next-cast-1.5.23-floating-visibility
+      - agent/next-cast-1.5.24-loopback-fix
     paths:
       - "NextCast/**"
       - ".github/workflows/nextcast-build.yml"
@@ -14,7 +14,7 @@ permissions:
 
 # Never waste multiple macOS runners compiling superseded edits.
 concurrency:
-  group: nextcast-v1523-${{ github.head_ref || github.ref_name }}
+  group: nextcast-v1524-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +29,11 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
+
+      - name: Test real local bridge listener before iOS build
+        run: |
+          swiftc -swift-version 5 NextCast/Sources/FloatingRemoteLoopback.swift NextCast/tools/test_floating_loopback.swift -o "$RUNNER_TEMP/test-floating-loopback"
+          "$RUNNER_TEMP/test-floating-loopback"
 
       - name: Install XcodeGen and icon generation dependency
         run: |
@@ -97,7 +102,10 @@ jobs:
           assert "padTap.require(toFail: padPan)" in r
           assert "DragGesture(minimumDistance: 30)" not in r
           f = Path("Sources/FloatingRemoteBridge.swift").read_text()
-          assert 'requiredLocalEndpoint = .hostPort(host: "127.0.0.1"' in f
+          l = Path("Sources/FloatingRemoteLoopback.swift").read_text()
+          assert 'requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)' in l
+          assert 'NWListener(using: parameters)' in l and 'on: port' not in l
+          assert 'FloatingRemoteLoopback.makeListener()' in f
           assert 'authorization == "Bearer " + token' in f
           assert 'FloatingRemoteSettings()' in t and 'floatingRemote.attach(cast: cast, remote: remote)' in t
           assert 'setFloatingRemoteActive' in c
@@ -174,8 +182,8 @@ jobs:
           info = plistlib.loads((app / "Info.plist").read_bytes())
           assert info["CFBundleIdentifier"] == "uk.zeshanbarvi.nextcast"
           assert info["CFBundleDisplayName"] == "NexaPlay"
-          assert info["CFBundleShortVersionString"] == "1.5.23"
-          assert info["CFBundleVersion"] == "47"
+          assert info["CFBundleShortVersionString"] == "1.5.24"
+          assert info["CFBundleVersion"] == "48"
           assert (app / "Assets.car").is_file(), "Missing compiled assets"
           assert (app / "NextCast").is_file(), "Missing executable"
           print("Verified NexaPlay identity, version, bundle ID and icon assets")
@@ -189,17 +197,17 @@ jobs:
           mkdir -p dist/Payload
           ditto "$APP" dist/Payload/NextCast.app
           codesign --force --deep --sign - --timestamp=none dist/Payload/NextCast.app
-          (cd dist && zip -qry "../NextCast-1.5.23.tipa" Payload)
-          cp NextCast-1.5.23.tipa NextCast-1.5.23.ipa
-          ls -lh NextCast-1.5.23.tipa NextCast-1.5.23.ipa
+          (cd dist && zip -qry "../NextCast-1.5.24.tipa" Payload)
+          cp NextCast-1.5.24.tipa NextCast-1.5.24.ipa
+          ls -lh NextCast-1.5.24.tipa NextCast-1.5.24.ipa
 
       - name: Upload TIPA and build log
         uses: actions/upload-artifact@v4
         with:
-          name: NextCast-iOS16-V1-5-23-IPA-TIPA
+          name: NextCast-iOS16-V1-5-24-IPA-TIPA
           path: |
-            NextCast-1.5.23.tipa
-            NextCast-1.5.23.ipa
+            NextCast-1.5.24.tipa
+            NextCast-1.5.24.ipa
             NextCast/nextcast-build.log
           if-no-files-found: error
           retention-days: 30
