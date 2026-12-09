@@ -3,6 +3,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 #import <notify.h>
+#import <os/log.h>
 #import <dlfcn.h>
 #import <sys/socket.h>
 #import <arpa/inet.h>
@@ -17,6 +18,11 @@
 static const char *NFRHealthName = "uk.zeshanbarvi.nexafloatingremote.health.v2";
 static const char *NFRRefreshName = "uk.zeshanbarvi.nexafloatingremote.refresh.v2";
 static void NFRHealth(uint8_t code) {
+    static uint8_t lastCode = 255;
+    if (lastCode != code) {
+        os_log(OS_LOG_DEFAULT, "NexaFloatingRemote health=%{public}u", (unsigned)code);
+        lastCode = code;
+    }
     static int token = -1;
     if (token < 0 && notify_register_check(NFRHealthName, &token) != NOTIFY_STATUS_OK) return;
     notify_set_state(token, ((uint64_t)time(NULL) << 8) | code);
@@ -34,6 +40,8 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     return hit == self || hit == self.rootViewController.view ? nil : hit;
 }
 - (BOOL)canBecomeKeyWindow { return NO; }
+// SpringBoard owns this non-key overlay, not the foreground application.
+- (BOOL)_isSystemWindow { return YES; }
 @end
 
 @interface NFRController : NSObject
@@ -58,6 +66,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 @property(nonatomic) BOOL moving;
 @property(nonatomic) BOOL minimizing;
 @property(nonatomic) BOOL expanded;
+@property(nonatomic,copy) NSString *lastWindowDiagnostic;
 @property(nonatomic) NSInteger lastReset;
 @property(nonatomic) CGPoint normalized;
 @property(nonatomic) CFTimeInterval lastAction;
@@ -382,7 +391,18 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     if (!self.moving && !self.expanded) {
         self.bubble.alpha = delay > 0 && CACurrentMediaTime()-self.lastAction > delay ? .28 : 1;
     }
-    NFRHealth(!self.window.hidden && self.bubble.window && !CGRectIsEmpty(self.bubble.bounds) ? 6 : 8);
+    BOOL attached = !self.window.hidden && self.bubble.window == self.window &&
+        !CGRectIsEmpty(self.window.bounds) && !CGRectIsEmpty(self.bubble.bounds) &&
+        CGRectIntersectsRect(self.window.rootViewController.view.bounds, self.bubble.frame);
+    NFRHealth(attached ? 6 : 8);
+    NSString *diagnostic = [NSString stringWithFormat:@"attached=%d scene=%ld window=%@ root=%@ bubble=%@ hidden=%d alpha=%.2f",
+        attached, (long)(self.window.windowScene ? self.window.windowScene.activationState : -99),
+        NSStringFromCGRect(self.window.bounds), NSStringFromCGRect(self.window.rootViewController.view.bounds),
+        NSStringFromCGRect(self.bubble.frame), self.bubble.hidden, self.bubble.alpha];
+    if (![diagnostic isEqualToString:self.lastWindowDiagnostic]) {
+        self.lastWindowDiagnostic = diagnostic;
+        os_log(OS_LOG_DEFAULT, "NexaFloatingRemote overlay %{public}@", diagnostic);
+    }
     if (self.expanded && !self.minimizing) {
         NSString *sig = [NSString stringWithFormat:@"%@/%@/%@/%@/%@/%@/%@/%@",
             self.target,self.layout,self.prefs[@"remoteStyle"],self.status[@"tvName"],
@@ -397,6 +417,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     [self.panel removeFromSuperview]; self.panel = nil;
     self.panelSignature = nil;
     self.window.hidden = YES;
+    self.lastWindowDiagnostic = nil;
 }
 - (void)screenChanged {
     if (!self.window) return;
