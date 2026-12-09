@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T15:39:04Z",
+  "updatedAt": "2026-12-09T15:48:57.703781+00:00",
   "files": [
+    {
+      "id": "nexa-floating-remote-101-roothide",
+      "name": "NexaPlay Floating Remote 1.0.1 — RootHide",
+      "fileName": "NexaFloatingRemote_1.0.1_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.1",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_RootHide.deb",
+      "sha256": "b23d35d17f3ee9c119af59faaa6706f1f5708e2f29b45b5e6a823ba7cbb9dcda",
+      "sizeBytes": 20036,
+      "notes": "Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Visibility repair: scene-aware overlay, direct local TCP and live diagnostics. On-device validation pending. Source: ad1eeb0e8a471aab9c1efdac81b73192b69e7dd6"
+    },
     {
       "id": "nextcast-1.5.23",
       "name": "NexaPlay 1.5.23 — iOS Media Hub, Chromecast and Downloads",
@@ -25,18 +37,6 @@
       "sha256": "cb0366702b56a42ceeea28434b0b52c1737a0c762c0515a22abaa91004da2bb5",
       "sizeBytes": 28361118,
       "notes": "Ad-hoc signed IPA for TrollStore. Not signed for standard iOS installation."
-    },
-    {
-      "id": "nexa-floating-remote-101-roothide",
-      "name": "NexaPlay Floating Remote 1.0.1 — RootHide",
-      "fileName": "NexaFloatingRemote_1.0.1_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide · iOS 16+",
-      "version": "1.0.1",
-      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_RootHide.deb",
-      "sha256": "b9eb00f9f90ccc0110de6b899017f948a47cdfab11b0da4f890d9a809b5712d8",
-      "sizeBytes": 19338,
-      "notes": "Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Visibility repair: scene-aware overlay, direct local TCP and live diagnostics. On-device validation pending."
     },
     {
       "id": "nexa-floating-remote-101-rootless",
