@@ -27,10 +27,6 @@ jobs:
             scheme: roothide
             architecture: iphoneos-arm64e
             archs: arm64e
-          - variant: Rootless
-            scheme: rootless
-            architecture: iphoneos-arm64
-            archs: arm64 arm64e
     steps:
       - uses: actions/checkout@v4
       - name: Install package tools
@@ -91,9 +87,9 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          pattern: NexaFloatingRemote-1.0.1-*
+          pattern: NexaFloatingRemote-1.0.1-RootHide
           path: incoming
-      - name: Publish test DEBs to NS Transfer only
+      - name: Publish RootHide test DEB to NS Transfer only
         shell: bash
         run: |
           set -euo pipefail
@@ -101,15 +97,15 @@ jobs:
           find incoming -name '*.deb' -exec cp {} transfer/files/NexaFloatingRemote/1.0.1/ \;
           python3 - <<'PY'
           from pathlib import Path
-          import json, hashlib, datetime
+          import json, hashlib, datetime, os
           p = Path("transfer/index.json")
           catalog = json.loads(p.read_text())
           entries = []
-          for variant in ("RootHide", "Rootless"):
+          for variant in ("RootHide",):
               f = Path(f"transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_{variant}.deb")
               data = f.read_bytes()
               assert data.startswith(b"!<arch>\n")
-              entries.append(dict(id=f"nexa-floating-remote-101-{variant.lower()}", name=f"NexaPlay Floating Remote 1.0.1 — {variant}", fileName=f.name, type="deb", platform=f"{variant} · iOS 16+", version="1.0.1", url=f"https://nextjailbreak.com/{f.as_posix()}", sha256=hashlib.sha256(data).hexdigest(), sizeBytes=len(data), notes="Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Visibility repair: scene-aware overlay, direct local TCP and live diagnostics. On-device validation pending."))
+              entries.append(dict(id=f"nexa-floating-remote-101-{variant.lower()}", name=f"NexaPlay Floating Remote 1.0.1 — {variant}", fileName=f.name, type="deb", platform=f"{variant} · iOS 16+", version="1.0.1", url=f"https://nextjailbreak.com/{f.as_posix()}", sha256=hashlib.sha256(data).hexdigest(), sizeBytes=len(data), notes="Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Visibility repair: scene-aware overlay, direct local TCP and live diagnostics. On-device validation pending. Source: " + os.environ["GITHUB_SHA"]))
           ids = {e["id"] for e in entries}
           catalog["files"] = entries + [e for e in catalog["files"] if e.get("id") not in ids]
           catalog["updatedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -119,7 +115,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add transfer/files/NexaFloatingRemote/1.0.1 transfer/index.json
           git diff --cached --quiet && exit 0
-          git commit -m "Publish NexaPlay Floating Remote 1.0.1 test DEBs to NS Transfer"
+          git commit -m "Publish latest NexaPlay Floating Remote 1.0.1 RootHide DEB"
           for attempt in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
             git pull --rebase origin main
