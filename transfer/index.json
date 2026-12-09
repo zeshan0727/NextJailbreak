@@ -1,7 +1,31 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T15:16:44Z",
+  "updatedAt": "2026-12-09T15:27:40.367566+00:00",
   "files": [
+    {
+      "id": "nexa-floating-remote-101-roothide",
+      "name": "NexaPlay Floating Remote 1.0.1 — RootHide",
+      "fileName": "NexaFloatingRemote_1.0.1_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.1",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_RootHide.deb",
+      "sha256": "b9eb00f9f90ccc0110de6b899017f948a47cdfab11b0da4f890d9a809b5712d8",
+      "sizeBytes": 19338,
+      "notes": "Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Visibility repair: scene-aware overlay, direct local TCP and live diagnostics. On-device validation pending."
+    },
+    {
+      "id": "nexa-floating-remote-101-rootless",
+      "name": "NexaPlay Floating Remote 1.0.1 — Rootless",
+      "fileName": "NexaFloatingRemote_1.0.1_Rootless.deb",
+      "type": "deb",
+      "platform": "Rootless · iOS 16+",
+      "version": "1.0.1",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_Rootless.deb",
+      "sha256": "47912881cf6695a1210653b224652b7590bafb7181cf0f992c3e22f920824ea1",
+      "sizeBytes": 26976,
+      "notes": "Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Visibility repair: scene-aware overlay, direct local TCP and live diagnostics. On-device validation pending."
+    },
     {
       "id": "nextcast-1.5.22",
       "name": "NexaPlay 1.5.22 — iOS Media Hub, Chromecast and Downloads",
