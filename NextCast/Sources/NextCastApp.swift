@@ -415,6 +415,7 @@ final class CastController: NSObject, ObservableObject, GCKSessionManagerListene
     private var lastLoadedMovieID: UUID?
 
     private var manager: GCKSessionManager { GCKCastContext.sharedInstance().sessionManager }
+    var floatingRemoteConnected: Bool { isConnected && manager.hasConnectedCastSession() }
     private var client: GCKRemoteMediaClient? { manager.currentCastSession?.remoteMediaClient }
 
     override init() {
