@@ -16,6 +16,25 @@ final class FloatingRemoteBridge: ObservableObject {
     private var token = UUID().uuidString + UUID().uuidString
     private var session = UUID().uuidString
     private var previousConnected = false
+    private var previousEnabled = false
+    private var retryScheduled = false
+    static let healthName = "uk.zeshanbarvi.nexafloatingremote.health.v2"
+    static let refreshName = "uk.zeshanbarvi.nexafloatingremote.refresh.v2"
+    private func diagnostic(_ value: String) {
+        if defaults.string(forKey: "nextcast.floating.bridgeHealth") != value {
+            defaults.set(value, forKey: "nextcast.floating.bridgeHealth")
+        }
+    }
+    private func signalTweak() { _ = notify_post(Self.refreshName) }
+    private func retry() {
+        guard enabled, !retryScheduled else { return }
+        retryScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self else { return }
+            self.retryScheduled = false
+            if self.enabled { self.startIfNeeded() }
+        }
+    }
     private var connections: [UUID: NWConnection] = [:]
     private let defaults = UserDefaults.standard
     private var endpoint: URL {
@@ -43,19 +62,25 @@ final class FloatingRemoteBridge: ObservableObject {
 
     func refresh() {
         let connected = enabled && (tvConnected || castConnected)
+        let changed = connected != previousConnected || enabled != previousEnabled
         if connected && !previousConnected { session = UUID().uuidString }
         previousConnected = connected
+        previousEnabled = enabled
         let keep = defaults.object(forKey: Self.keepAliveKey) as? Bool ?? true
         cast?.setFloatingRemoteActive(connected && keep)
-        if enabled { startIfNeeded() } else { stop() }
+        if enabled { startIfNeeded() }
+        else { stop(); diagnostic("Disabled") }
+        if changed { signalTweak() }
     }
 
     private func startIfNeeded() {
         guard listener == nil else { return }
         do {
+            diagnostic("Starting local bridge…")
             let parameters = NWParameters.tcp
             parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-            let service = try NWListener(using: parameters)
+            parameters.includePeerToPeer = false
+            let service = try NWListener(using: parameters, on: .any)
             listener = service
             token = UUID().uuidString + UUID().uuidString
             service.stateUpdateHandler = { [weak self, weak service] state in
@@ -63,16 +88,26 @@ final class FloatingRemoteBridge: ObservableObject {
                     guard let self, let service, self.listener === service else { return }
                     switch state {
                     case .ready:
-                        guard let port = service.port?.rawValue else { return }
+                        guard let port = service.port?.rawValue, port > 0 else {
+                            self.stop(); self.diagnostic("No local port assigned"); self.retry(); return
+                        }
                         do {
                             try FileManager.default.createDirectory(at: self.endpoint.deletingLastPathComponent(),
                                                                     withIntermediateDirectories: true)
                             let data = try JSONSerialization.data(withJSONObject: ["port": Int(port), "token": self.token])
                             try data.write(to: self.endpoint, options: .atomic)
                             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.endpoint.path)
-                        } catch { self.stop() }
-                    case .failed, .cancelled:
-                        self.stop()
+                            self.diagnostic("Listening · port \(port)")
+                            self.signalTweak()
+                        } catch {
+                            self.stop(); self.diagnostic("Endpoint write failed: \(error.localizedDescription)"); self.retry()
+                        }
+                    case .failed(let error):
+                        self.stop(); self.diagnostic("Listener failed: \(error.localizedDescription)"); self.retry()
+                    case .waiting(let error):
+                        self.diagnostic("Listener waiting: \(error.localizedDescription)")
+                    case .cancelled:
+                        self.stop(); self.diagnostic("Listener cancelled"); self.retry()
                     default: break
                     }
                 }
@@ -90,7 +125,7 @@ final class FloatingRemoteBridge: ObservableObject {
                 }
             }
             service.start(queue: .main)
-        } catch { stop() }
+        } catch { stop(); diagnostic("Bridge start failed: \(error.localizedDescription)"); retry() }
     }
 
     private func stop() {
@@ -192,11 +227,54 @@ struct FloatingRemoteSettings: View {
     @AppStorage("nextcast.floating.haptics") private var haptics = true
     @AppStorage("nextcast.floating.autoHide") private var autoHide = 0
     @AppStorage("nextcast.floating.reset") private var reset = 0
+    @AppStorage("nextcast.floating.bridgeHealth") private var bridgeHealth = "Not started"
+    @State private var tweakHealth = "Checking…"
+    private let healthTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    private func readHealth() {
+        var token: Int32 = 0
+        guard notify_register_check(FloatingRemoteBridge.healthName, &token) == 0 else {
+            tweakHealth = "Health channel unavailable"; return
+        }
+        defer { _ = notify_cancel(token) }
+        var state: UInt64 = 0
+        guard notify_get_state(token, &state) == 0, state > 0 else {
+            tweakHealth = "No response — install tweak 1.0.1 and respring"; return
+        }
+        let age = Date().timeIntervalSince1970 - Double(state >> 8)
+        guard age >= -2, age < 8 else {
+            tweakHealth = "No recent response — check SpringBoard injection"; return
+        }
+        switch state & 255 {
+        case 1: tweakHealth = "Injected · starting"
+        case 2: tweakHealth = "Hidden · device locked"
+        case 3: tweakHealth = "Injected · app endpoint not found"
+        case 4: tweakHealth = "Injected · local connection failed"
+        case 5: tweakHealth = "Connected to app · waiting for TV"
+        case 6: tweakHealth = "Overlay initialized · TV connected"
+        case 7: tweakHealth = "Hidden by long press"
+        case 8: tweakHealth = "Overlay window not attached"
+        case 9: tweakHealth = "Bridge rejected request / invalid response"
+        default: tweakHealth = "Unknown status"
+        }
+    }
 
     var body: some View {
         Toggle("Enable Floating Remote", isOn: $enabled)
         Text("Requires the NexaPlay Floating Remote jailbreak tweak. The button appears only while a TV or Chromecast is connected.")
             .font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Connection diagnostics").font(.subheadline.weight(.semibold))
+            Text("App: \(bridgeHealth)").font(.caption)
+            Text("Tweak: \(tweakHealth)").font(.caption)
+            Button("Refresh diagnostic status") {
+                _ = notify_post(FloatingRemoteBridge.refreshName)
+                readHealth()
+            }.font(.caption.weight(.semibold))
+        }
+        .foregroundStyle(.secondary)
+        .onAppear { readHealth() }
+        .onReceive(healthTimer) { _ in readHealth() }
         Divider()
         Toggle("Keep connection in background", isOn: $keepAlive)
         Text("Uses the existing experimental background audio session while connected. May increase battery use; iOS can still suspend the app. Reopen NexaPlay after enabling.")
@@ -225,7 +303,10 @@ struct FloatingRemoteSettings: View {
             Text("30 seconds").tag(30)
             Text("60 seconds").tag(60)
         }
-        Button("Reset position / show button again") { reset += 1 }
+        Button("Reset position / show button again") {
+            reset += 1
+            _ = notify_post(FloatingRemoteBridge.refreshName)
+        }
         Text("Drag anywhere. Tap to open. Swipe down on the remote handle to minimize. Hold the floating button to close until the next connection.")
             .font(.caption).foregroundStyle(.secondary)
     }
