@@ -3,6 +3,23 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 #import <notify.h>
+#import <dlfcn.h>
+#import <sys/socket.h>
+#import <arpa/inet.h>
+#import <poll.h>
+#import <fcntl.h>
+#import <unistd.h>
+#import <errno.h>
+#import <time.h>
+
+static const char *NFRHealthName = "uk.zeshanbarvi.nexafloatingremote.health.v2";
+static const char *NFRRefreshName = "uk.zeshanbarvi.nexafloatingremote.refresh.v2";
+static void NFRHealth(uint8_t code) {
+    static int token = -1;
+    if (token < 0 && notify_register_check(NFRHealthName, &token) != NOTIFY_STATUS_OK) return;
+    notify_set_state(token, ((uint64_t)time(NULL) << 8) | code);
+    notify_post(NFRHealthName);
+}
 
 static NSString * const BundleID = @"uk.zeshanbarvi.nextcast";
 static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.position";
@@ -22,7 +39,10 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 @property(nonatomic,strong) UIButton *bubble;
 @property(nonatomic,strong) UIView *panel;
 @property(nonatomic,strong) UIView *handle;
-@property(nonatomic,strong) NSURLSession *network;
+@property(nonatomic,strong) dispatch_queue_t ioQueue;
+@property(nonatomic,strong) NSURL *cachedContainer;
+@property(nonatomic) uint8_t requestFailure;
+@property(nonatomic) int lockToken;
 @property(nonatomic,strong) NSTimer *timer;
 @property(nonatomic,copy) NSDictionary *status;
 @property(nonatomic,copy) NSDictionary *prefs;
@@ -54,92 +74,186 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
             _normalized = CGPointMake(MIN(1, MAX(0, [saved[@"x"] doubleValue])),
                                       MIN(1, MAX(0, [saved[@"y"] doubleValue])));
         }
-        NSURLSessionConfiguration *cfg = [NSURLSessionConfiguration ephemeralSessionConfiguration];
-        cfg.timeoutIntervalForRequest = 1.5;
-        cfg.timeoutIntervalForResource = 2;
-        cfg.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
-        cfg.HTTPShouldSetCookies = NO;
-        _network = [NSURLSession sessionWithConfiguration:cfg];
-        int lockToken = 0;
+        _ioQueue = dispatch_queue_create("uk.zeshanbarvi.nexafloatingremote.io", DISPATCH_QUEUE_SERIAL);
+        NFRHealth(1);
+        _lockToken = -1;
+        int lockToken = -1;
         __weak typeof(self) weakSelf = self;
         if (notify_register_dispatch("com.apple.springboard.lockstate", &lockToken,
                                      dispatch_get_main_queue(), ^(int token) {
-            uint64_t state = 0;
-            notify_get_state(token, &state);
             NFRController *self = weakSelf;
-            self.locked = state != 0;
-            if (self.locked) [self hide];
-            else [self poll];
-        }) == NOTIFY_STATUS_OK) {
-            uint64_t state = 0;
-            notify_get_state(lockToken, &state);
-            _locked = state != 0;
-        }
+            [self poll];
+        }) == NOTIFY_STATUS_OK) _lockToken = lockToken;
+        int refreshToken = -1;
+        notify_register_dispatch(NFRRefreshName, &refreshToken, dispatch_get_main_queue(), ^(int token) {
+            [weakSelf poll];
+        });
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged)
             name:UIDeviceOrientationDidChangeNotification object:nil];
-        _timer = [NSTimer scheduledTimerWithTimeInterval:1.2 target:self
+        _timer = [NSTimer timerWithTimeInterval:1.2 target:self
             selector:@selector(poll) userInfo:nil repeats:YES];
+        [[NSRunLoop mainRunLoop] addTimer:_timer forMode:NSRunLoopCommonModes];
         [self poll];
     }
     return self;
 }
 
-- (NSDictionary *)endpoint {
-    // Resolve only our own app container, never enumerate other app data.
-    Class cls = NSClassFromString(@"LSApplicationProxy");
-    SEL lookup = NSSelectorFromString(@"applicationProxyForIdentifier:");
-    SEL container = NSSelectorFromString(@"dataContainerURL");
-    if (!cls || ![cls respondsToSelector:lookup]) return nil;
-    id proxy = ((id(*)(id,SEL,id))objc_msgSend)(cls,lookup,BundleID);
-    if (![proxy respondsToSelector:container]) return nil;
-    NSURL *url = ((id(*)(id,SEL))objc_msgSend)(proxy,container);
-    if (![url isKindOfClass:NSURL.class] || !url.isFileURL) return nil;
-    url = [url URLByAppendingPathComponent:@"Library/Application Support/NexaFloatingRemote/endpoint.json"];
+- (BOOL)deviceLocked {
+    // Prefer the actual SpringBoard lock manager. Darwin lock state is only a fallback.
+    Class cls = NSClassFromString(@"SBLockScreenManager");
+    SEL shared = NSSelectorFromString(@"sharedInstance");
+    SEL locked = NSSelectorFromString(@"isUILocked");
+    if ([cls respondsToSelector:shared]) {
+        id manager = ((id(*)(id,SEL))objc_msgSend)(cls,shared);
+        if ([manager respondsToSelector:locked]) return ((BOOL(*)(id,SEL))objc_msgSend)(manager,locked);
+    }
+    uint64_t state = 0;
+    if (self.lockToken >= 0 && notify_get_state(self.lockToken,&state) == NOTIFY_STATUS_OK) return state != 0;
+    return NO;
+}
+- (NSDictionary *)readEndpoint:(NSURL *)container {
+    if (![container isKindOfClass:NSURL.class] || !container.isFileURL) return nil;
+    NSURL *url = [container URLByAppendingPathComponent:@"Library/Application Support/NexaFloatingRemote/endpoint.json"];
     NSData *data = [NSData dataWithContentsOfURL:url];
     if (!data || data.length > 2048) return nil;
     id value = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
     if (![value isKindOfClass:NSDictionary.class]) return nil;
     NSDictionary *d = value;
-    if (![d[@"port"] isKindOfClass:NSNumber.class] ||
-        ![d[@"token"] isKindOfClass:NSString.class]) return nil;
+    if (![d[@"port"] isKindOfClass:NSNumber.class] || ![d[@"token"] isKindOfClass:NSString.class]) return nil;
     NSInteger port = [d[@"port"] integerValue];
     if (port < 1 || port > 65535 || [d[@"token"] length] != 72) return nil;
+    self.cachedContainer = container;
     return d;
 }
-
-- (void)request:(NSString *)path method:(NSString *)method completion:(void (^)(NSDictionary *))completion {
-    NSDictionary *endpoint = [self endpoint];
-    if (!endpoint) { completion(nil); return; }
-    NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%@%@",endpoint[@"port"],path]];
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
-    request.HTTPMethod = method;
-    [request setValue:[@"Bearer " stringByAppendingString:endpoint[@"token"]] forHTTPHeaderField:@"Authorization"];
-    if ([method isEqualToString:@"POST"]) request.HTTPBody = [NSData data];
-    [[self.network dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        NSDictionary *result = nil;
-        if (!error && [(NSHTTPURLResponse *)response statusCode] == 200 && data.length <= 16384) {
-            id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
-            if ([json isKindOfClass:NSDictionary.class]) result = json;
+- (NSDictionary *)endpoint {
+    NSDictionary *found = [self readEndpoint:self.cachedContainer];
+    if (found) return found;
+    self.cachedContainer = nil;
+    // Load the framework explicitly; class availability varies across SpringBoard builds.
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_LAZY);
+        dlopen("/System/Library/PrivateFrameworks/MobileContainerManager.framework/MobileContainerManager", RTLD_LAZY);
+    });
+    Class cls = NSClassFromString(@"LSApplicationProxy");
+    SEL lookup = NSSelectorFromString(@"applicationProxyForIdentifier:");
+    SEL container = NSSelectorFromString(@"dataContainerURL");
+    if ([cls respondsToSelector:lookup]) {
+        id proxy = ((id(*)(id,SEL,id))objc_msgSend)(cls,lookup,BundleID);
+        if ([proxy respondsToSelector:container]) {
+            found = [self readEndpoint:((id(*)(id,SEL))objc_msgSend)(proxy,container)];
+            if (found) return found;
         }
-        dispatch_async(dispatch_get_main_queue(), ^{ completion(result); });
-    }] resume];
+    }
+    Class mcm = NSClassFromString(@"MCMAppDataContainer");
+    SEL get = NSSelectorFromString(@"containerWithIdentifier:createIfNecessary:existed:error:");
+    if ([mcm respondsToSelector:get]) {
+        BOOL existed = NO;
+        NSError *error = nil;
+        id item = ((id(*)(id,SEL,id,BOOL,BOOL*,NSError**))objc_msgSend)(mcm,get,BundleID,NO,&existed,&error);
+        SEL url = NSSelectorFromString(@"url");
+        if ([item respondsToSelector:url]) {
+            found = [self readEndpoint:((id(*)(id,SEL))objc_msgSend)(item,url)];
+            if (found) return found;
+        }
+    }
+    return nil;
+}
+
+// Direct IPv4 loopback TCP avoids SpringBoard URLSession proxy/ATS behavior.
+// All blocking I/O is on a dedicated serial queue, never the SpringBoard main thread.
+- (NSDictionary *)socketRequest:(NSDictionary *)endpoint path:(NSString *)path method:(NSString *)method failure:(uint8_t *)failure {
+    *failure = 4;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return nil;
+    int yes = 1;
+    setsockopt(fd,SOL_SOCKET,SO_NOSIGPIPE,&yes,sizeof(yes));
+    struct timeval timeout = {1, 200000};
+    setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
+    setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
+    int flags = fcntl(fd,F_GETFL,0);
+    if (flags < 0 || fcntl(fd,F_SETFL,flags|O_NONBLOCK) < 0) { close(fd); return nil; }
+    struct sockaddr_in addr = {0};
+    addr.sin_len = sizeof(addr); addr.sin_family = AF_INET;
+    addr.sin_port = htons([endpoint[@"port"] unsignedShortValue]);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int connected = connect(fd,(struct sockaddr *)&addr,sizeof(addr));
+    if (connected < 0) {
+        if (errno != EINPROGRESS) { close(fd); return nil; }
+        struct pollfd p = {fd,POLLOUT,0};
+        int err = 0; socklen_t len = sizeof(err);
+        if (poll(&p,1,1200) <= 0 || getsockopt(fd,SOL_SOCKET,SO_ERROR,&err,&len) < 0 || err != 0) { close(fd); return nil; }
+    }
+    if (fcntl(fd,F_SETFL,flags) < 0) { close(fd); return nil; }
+    NSString *header = [NSString stringWithFormat:@"%@ %@ HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer %@\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",method,path,endpoint[@"token"]];
+    NSData *bytes = [header dataUsingEncoding:NSUTF8StringEncoding];
+    NSUInteger sent = 0;
+    while (sent < bytes.length) {
+        ssize_t n = send(fd,(const uint8_t *)bytes.bytes+sent,bytes.length-sent,0);
+        if (n <= 0) { close(fd); return nil; }
+        sent += n;
+    }
+    NSMutableData *reply = [NSMutableData data];
+    NSData *delimiter = [@"\r\n\r\n" dataUsingEncoding:NSUTF8StringEncoding];
+    char buffer[2048];
+    NSUInteger bodyStart = NSNotFound, bodyLength = 0;
+    CFTimeInterval deadline = CACurrentMediaTime()+2;
+    while (reply.length < 16384 && CACurrentMediaTime()<deadline) {
+        ssize_t n = recv(fd,buffer,sizeof(buffer),0);
+        if (n <= 0) break;
+        [reply appendBytes:buffer length:n];
+        if (bodyStart == NSNotFound) {
+            NSRange range = [reply rangeOfData:delimiter options:0 range:NSMakeRange(0,reply.length)];
+            if (range.location != NSNotFound) {
+                NSString *head = [[NSString alloc] initWithData:[reply subdataWithRange:NSMakeRange(0,range.location)] encoding:NSUTF8StringEncoding];
+                if (![head hasPrefix:@"HTTP/1.1 200 "]) { *failure = 9; close(fd); return nil; }
+                for (NSString *line in [head componentsSeparatedByString:@"\r\n"]) {
+                    if ([line.lowercaseString hasPrefix:@"content-length:"]) bodyLength = [[line substringFromIndex:15] integerValue];
+                }
+                bodyStart = NSMaxRange(range);
+                if (!bodyLength || bodyLength > 12000) { close(fd); return nil; }
+            }
+        }
+        if (bodyStart != NSNotFound && reply.length >= bodyStart+bodyLength) break;
+    }
+    close(fd);
+    if (bodyStart == NSNotFound || reply.length < bodyStart+bodyLength) return nil;
+    id json = [NSJSONSerialization JSONObjectWithData:[reply subdataWithRange:NSMakeRange(bodyStart,bodyLength)] options:0 error:NULL];
+    return [json isKindOfClass:NSDictionary.class] ? json : nil;
+}
+- (void)request:(NSString *)path method:(NSString *)method completion:(void (^)(NSDictionary *))completion {
+    dispatch_async(self.ioQueue, ^{
+        @autoreleasepool {
+            NSDictionary *endpoint = [self endpoint];
+            uint8_t failure = 3;
+            NSDictionary *result = endpoint ? [self socketRequest:endpoint path:path method:method failure:&failure] : nil;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.requestFailure = result ? 0 : failure;
+                completion(result);
+            });
+        }
+    });
 }
 
 - (void)poll {
-    if (self.locked || self.polling) return;
+    self.locked = [self deviceLocked];
+    if (self.locked) { NFRHealth(2); [self hide]; return; }
+    if (self.polling) return;
     self.polling = YES;
     __weak typeof(self) weakSelf = self;
     [self request:@"/status" method:@"GET" completion:^(NSDictionary *result) {
         NFRController *self = weakSelf;
         if (!self) return;
         self.polling = NO;
+        self.locked = [self deviceLocked];
         if (self.locked || ![result[@"connected"] boolValue]) {
+            NFRHealth(self.locked ? 2 : result ? 5 : self.requestFailure ?: 4);
             self.status = nil;
             [self hide];
             return;
         }
         NSString *session = result[@"session"];
-        if (![session isKindOfClass:NSString.class]) { [self hide]; return; }
+        if (![session isKindOfClass:NSString.class]) { NFRHealth(9); [self hide]; return; }
         NSDictionary *prefs = [result[@"prefs"] isKindOfClass:NSDictionary.class] ? result[@"prefs"] : @{};
         NSInteger reset = [prefs[@"reset"] integerValue];
         if (self.lastReset >= 0 && reset != self.lastReset) {
@@ -158,7 +272,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
         self.prefs = prefs;
         if ([self.target isEqualToString:@"tv"] && ![result[@"tvConnected"] boolValue]) self.target = @"cast";
         if ([self.target isEqualToString:@"cast"] && ![result[@"castConnected"] boolValue]) self.target = @"tv";
-        if ([session isEqualToString:self.dismissedSession]) { [self hide]; return; }
+        if ([session isEqualToString:self.dismissedSession]) { NFRHealth(7); [self hide]; return; }
         [self show];
     }];
 }
@@ -185,12 +299,23 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 }
 - (void)ensureWindow {
     if (self.window) return;
-    self.window = [[NFRWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    self.window.windowLevel = UIWindowLevelAlert + 20;
+    UIWindowScene *scene = nil;
+    for (UIScene *candidate in UIApplication.sharedApplication.connectedScenes) {
+        if (![candidate isKindOfClass:UIWindowScene.class]) continue;
+        UIWindowScene *ws = (UIWindowScene *)candidate;
+        if (ws.screen != UIScreen.mainScreen) continue;
+        if (ws.activationState == UISceneActivationStateForegroundActive) { scene = ws; break; }
+        if (!scene && ws.activationState == UISceneActivationStateForegroundInactive) scene = ws;
+    }
+    self.window = scene ? [[NFRWindow alloc] initWithWindowScene:scene] : [[NFRWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    self.window.frame = scene ? scene.coordinateSpace.bounds : UIScreen.mainScreen.bounds;
+    self.window.windowLevel = UIWindowLevelAlert + 1000;
     self.window.backgroundColor = UIColor.clearColor;
     UIViewController *root = [UIViewController new];
     root.view.backgroundColor = UIColor.clearColor;
     self.window.rootViewController = root;
+    root.view.frame = self.window.bounds;
+    root.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.bubble = [UIButton buttonWithType:UIButtonTypeCustom];
     self.bubble.accessibilityLabel = @"NexaPlay floating remote";
     self.bubble.accessibilityHint = @"Tap to open, drag to move, hold to close.";
@@ -247,12 +372,15 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 - (void)show {
     [self ensureWindow];
     self.window.hidden = NO;
+    self.window.alpha = 1;
+    [self.window layoutIfNeeded];
     if (!self.moving) { [self placeBubble]; [self styleBubble]; }
     self.bubble.hidden = self.expanded;
     NSInteger delay = [self.prefs[@"autoHide"] integerValue];
     if (!self.moving && !self.expanded) {
         self.bubble.alpha = delay > 0 && CACurrentMediaTime()-self.lastAction > delay ? .28 : 1;
     }
+    NFRHealth(!self.window.hidden && self.bubble.window && !CGRectIsEmpty(self.bubble.bounds) ? 6 : 8);
     if (self.expanded && !self.minimizing) {
         NSString *sig = [NSString stringWithFormat:@"%@/%@/%@/%@/%@/%@/%@/%@",
             self.target,self.layout,self.prefs[@"remoteStyle"],self.status[@"tvName"],
@@ -290,6 +418,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     if (hold.state != UIGestureRecognizerStateBegan || self.moving) return;
     [self feedback:UIImpactFeedbackStyleMedium];
     self.dismissedSession = self.sessionID;
+    NFRHealth(7);
     [self hide];
 }
 - (void)openBubble:(UITapGestureRecognizer *)tap {
