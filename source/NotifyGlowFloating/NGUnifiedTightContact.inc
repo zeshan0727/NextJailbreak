@@ -179,7 +179,8 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 @property(nonatomic,strong) id medRequest;
 @property(nonatomic,strong) NSDate *medCreated;
 @property(nonatomic) BOOL medScore;
-@property(nonatomic) CGFloat artWidth,artHeight;
+@property(nonatomic) CGFloat artWidth,artHeight,artCorner;
+@property(nonatomic) int artKind;
 @property(nonatomic) CFTimeInterval medBlockedUntil;
 @end
 @implementation NGFFloatBall
@@ -359,14 +360,14 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if(photo&&photo.size.width>0&&photo.size.height>0){
         CGFloat ratio=MIN(d/photo.size.width,d/photo.size.height);
         CGFloat pw=photo.size.width*ratio,ph=photo.size.height*ratio;
-        b.artWidth=pw;b.artHeight=ph;
+        b.artWidth=pw;b.artHeight=ph;b.artKind=0;b.artCorner=MIN(5,MIN(pw,ph)/2);
         UIImageView *iv=[[UIImageView alloc]initWithImage:photo];
         iv.frame=CGRectMake((d-pw)/2,(d-ph)/2,pw,ph);iv.contentMode=UIViewContentModeScaleAspectFit;
         iv.layer.cornerRadius=5;iv.clipsToBounds=YES;art=iv;hitPath=[UIBezierPath bezierPathWithRoundedRect:iv.bounds cornerRadius:5];
         NGFMedName(iv,b.medName,CGRectInset(iv.bounds,pw*.08,ph*.20),YES,color,nil);
     }else{
         CGFloat pw=d*(round?.86:diamond?.88:.96),ph=d*(round?.86:diamond?.88:oval?.64:.49);
-        b.artWidth=pw;b.artHeight=ph;
+        b.artWidth=pw;b.artHeight=ph;b.artKind=(round||oval)?1:diamond?2:0;b.artCorner=capsule?ph/2:ph*.32;
         CGRect r=CGRectMake(0,0,pw,ph);UIBezierPath *path;
         if(diamond){path=[UIBezierPath bezierPath];[path moveToPoint:CGPointMake(pw/2,0)];[path addLineToPoint:CGPointMake(pw,ph/2)];[path addLineToPoint:CGPointMake(pw/2,ph)];[path addLineToPoint:CGPointMake(0,ph/2)];[path closePath];}
         else if(round||oval)path=[UIBezierPath bezierPathWithOvalInRect:r];
@@ -422,7 +423,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 - (NGFFloatBall *)newBall:(NSString *)section group:(NSString *)group preview:(BOOL)preview {
     NGFFloatBall *b=[NGFFloatBall new];b.section=section;b.group=group;b.preview=preview;
     b.keys=[NSMutableOrderedSet new];b.dates=[NSMutableDictionary new];
-    b.button=[NGFFloatArtworkButton buttonWithType:UIButtonTypeCustom];b.button.clipsToBounds=NO;
+    b.button=[[NGFFloatArtworkButton alloc]initWithFrame:CGRectZero];b.button.clipsToBounds=NO;
     UIImage *im=[self.images objectForKey:section];
     if(!im){im=UVNGAppIcon(section);if(im)[self.images setObject:im forKey:section];}
     b.image=[[UIImageView alloc]initWithImage:im?:[UIImage systemImageNamed:UVNGSymbolForIdentifier(section)]];
@@ -776,11 +777,7 @@ static NGFContactShape NGFBodyShape(NGFFloatBall *b,CGFloat d){
     int kind=0;
     if(b.medicine){
         hx=MAX(1,b.artWidth/2);hy=MAX(1,b.artHeight/2);
-        NSString *form=b.medForm;
-        if(b.medPhoto.length)corner=MIN(5,MIN(hx,hy));
-        else if([@[@"Round",@"Tablet",@"Oval",@"Softgel"] containsObject:form?:@""])kind=1;
-        else if([form isEqualToString:@"Diamond"])kind=2;
-        else corner=[form isEqualToString:@"Oblong"]?hy*.64:MIN(hx,hy);
+        kind=b.artKind;corner=b.artCorner;
     }
     return (NGFContactShape){b.pos,hx,hy,cos(b.angle),sin(b.angle),MIN(corner,MIN(hx,hy)),kind};
 }
