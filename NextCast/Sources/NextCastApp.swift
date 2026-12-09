@@ -12,6 +12,12 @@ struct NextCastApp: App {
     init() {
         let criteria = GCKDiscoveryCriteria(applicationID: kGCKDefaultMediaReceiverApplicationID)
         let options = GCKCastOptions(discoveryCriteria: criteria)
+        // Respect the opt-in companion preference on launch. Older Cast SDKs
+        // may not expose this setter; avoid an unrecognized selector.
+        if UserDefaults.standard.bool(forKey: FloatingRemoteBridge.enabledKey),
+           options.responds(to: NSSelectorFromString("setSuspendSessionsWhenBackgrounded:")) {
+            options.setValue(false, forKey: "suspendSessionsWhenBackgrounded")
+        }
         GCKCastContext.setSharedInstanceWith(options)
     }
     var body: some Scene {
@@ -399,7 +405,11 @@ final class CastController: NSObject, ObservableObject, GCKSessionManagerListene
 
     func sceneDidChange(_ phase: ScenePhase) {
         if phase == .active { lockStreamKeeper.becameActive() }
-        else if localStreamLoaded { lockStreamKeeper.willLeaveForeground() }
+        else { lockStreamKeeper.willLeaveForeground() }
+    }
+
+    func setFloatingRemoteActive(_ active: Bool) {
+        lockStreamKeeper.setRemoteActive(active)
     }
     private var activeClient: GCKRemoteMediaClient?
     private var lastLoadedMovieID: UUID?
