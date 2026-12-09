@@ -1,7 +1,43 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T06:10:40Z",
+  "updatedAt": "2026-12-09T06:11:20Z",
   "files": [
+    {
+      "id": "notifyglow-unified-1011",
+      "name": "Notify Glow 1.0.11 — Unified Medication Pills",
+      "fileName": "NotifyGlow_1.0.11_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.11",
+      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/NotifyGlow_1.0.11_RootHide.deb",
+      "sha256": "be85899a4a60353571f6d41ea4df5afacdef39ffae7d0e842daf458508a95009",
+      "sizeBytes": 55394,
+      "notes": "One Notify Glow floating engine for medicine pills and app icons. Remove standalone MedTrack Floating Pills first. Install the matching runtime and settings packages. Enable MedTrack medicine pills under Notify Glow Floating Icons. Shared settings and native dose actions. On-device validation required."
+    },
+    {
+      "id": "glowruntime-unified-107",
+      "name": "Notify Glow Runtime 1.0.7 — Shared Physics",
+      "fileName": "GlowRuntime_1.0.7_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.7",
+      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/GlowRuntime_1.0.7_RootHide.deb",
+      "sha256": "ecc9f1a780dcc7b64563211f83f683cce95175e2e4162c05f109474cfcd6d338",
+      "sizeBytes": 81226,
+      "notes": "One Notify Glow floating engine for medicine pills and app icons. Remove standalone MedTrack Floating Pills first. Install the matching runtime and settings packages. Enable MedTrack medicine pills under Notify Glow Floating Icons. Shared settings and native dose actions. On-device validation required."
+    },
+    {
+      "id": "notifyglow-unified-1011-zip",
+      "name": "Notify Glow 1.0.11 — Complete RootHide Bundle",
+      "fileName": "NotifyGlow_1.0.11_Unified_RootHide.zip",
+      "type": "zip",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.11",
+      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/NotifyGlow_1.0.11_Unified_RootHide.zip",
+      "sha256": "d984b899b2e436ebc2899b1da2b2c45b52bebd86c6826405ac54b53afa3fb056",
+      "sizeBytes": 136949,
+      "notes": "One Notify Glow floating engine for medicine pills and app icons. Remove standalone MedTrack Floating Pills first. Install the matching runtime and settings packages. Enable MedTrack medicine pills under Notify Glow Floating Icons. Shared settings and native dose actions. On-device validation required."
+    },
     {
       "id": "medtrack-1.3.5-b14-test",
       "name": "MedTrack 1.3.5 — Unified Notify Glow Handoff",

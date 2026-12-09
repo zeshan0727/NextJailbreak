@@ -1,0 +1,2 @@
+ecc9f1a780dcc7b64563211f83f683cce95175e2e4162c05f109474cfcd6d338  GlowRuntime_1.0.7_RootHide.deb
+be85899a4a60353571f6d41ea4df5afacdef39ffae7d0e842daf458508a95009  NotifyGlow_1.0.11_RootHide.deb
