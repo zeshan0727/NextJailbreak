@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T16:07:00Z",
+  "updatedAt": "2026-12-10T21:05:51.236517+00:00",
   "files": [
+    {
+      "id": "nexa-floating-remote-102-roothide",
+      "name": "NexaPlay Floating Remote 1.0.2 — RootHide",
+      "fileName": "NexaFloatingRemote_1.0.2_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.2",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.2/NexaFloatingRemote_1.0.2_RootHide.deb",
+      "sha256": "152afc1b40ae76d7e9b0a20f7105c0253784b31e6baf8716b60a0da88d0d72c0",
+      "sizeBytes": 20244,
+      "notes": "Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Unlock overlay recreation, bottom alignment and larger navigation controls. On-device validation pending. Source: 048ec50244d2fa9a303983ae32db50789316694a"
+    },
     {
       "id": "nextcast-1.5.24",
       "name": "NexaPlay 1.5.24 — iOS Media Hub, Chromecast and Downloads",
