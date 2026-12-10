@@ -44,6 +44,15 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 - (BOOL)_isSystemWindow { return YES; }
 @end
 
+@interface NFRSectorButton : UIButton
+@property(nonatomic,strong) UIBezierPath *hitPath;
+@end
+@implementation NFRSectorButton
+- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
+    return [self.hitPath containsPoint:point];
+}
+@end
+
 @interface NFRController : NSObject
 @property(nonatomic,strong) NFRWindow *window;
 @property(nonatomic,strong) UIButton *bubble;
@@ -569,21 +578,48 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
         pad.accessibilityLabel = @"TV touchpad";
     } else {
         CGFloat pw = pad.bounds.size.width, ph = pad.bounds.size.height;
-        CGFloat k = MIN(70,MAX(25,ph/3-5));
-        NSArray *cmds = @[@"up",@"left",@"ok",@"right",@"down"];
-        NSArray *icons = @[@"chevron.up",@"chevron.left",@"",@"chevron.right",@"chevron.down"];
-        NSArray *centers = @[[NSValue valueWithCGPoint:CGPointMake(pw/2,k/2+3)],
-            [NSValue valueWithCGPoint:CGPointMake(pw*.23,ph/2)],
-            [NSValue valueWithCGPoint:CGPointMake(pw/2,ph/2)],
-            [NSValue valueWithCGPoint:CGPointMake(pw*.77,ph/2)],
-            [NSValue valueWithCGPoint:CGPointMake(pw/2,ph-k/2-3)]];
-        for (NSUInteger i=0;i<cmds.count;i++) {
-            UIButton *b = [self command:cmds[i] symbol:icons[i]];
-            if (i==2) { [b setTitle:@"OK" forState:UIControlStateNormal]; b.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold]; }
-            else [b setPreferredSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:24 weight:UIImageSymbolWeightSemibold] forImageInState:UIControlStateNormal];
-            b.bounds = CGRectMake(0,0,k+10,k); b.center = [centers[i] CGPointValue];
-            b.layer.cornerRadius = k/2; [pad addSubview:b];
+        CGFloat cx = pw/2, cy = ph/2, gap = 5;
+        CGFloat radius = MIN(pw,ph)*.205;
+        CGFloat edge = 5;
+        // Four large directional sectors surrounding the central OK control.
+        NSArray *cmds = @[@"up",@"left",@"right",@"down"];
+        NSArray *icons = @[@"chevron.up",@"chevron.left",@"chevron.right",@"chevron.down"];
+        NSArray *polys = @[
+            @[@(edge),@(edge),@(pw-edge),@(edge),@(cx+radius*.8),@(cy-radius*.8),@(cx-radius*.8),@(cy-radius*.8)],
+            @[@(edge),@(edge+gap),@(cx-radius*.8-gap),@(cy-radius*.8),@(cx-radius*.8-gap),@(cy+radius*.8),@(edge),@(ph-edge-gap)],
+            @[@(pw-edge),@(edge+gap),@(pw-edge),@(ph-edge-gap),@(cx+radius*.8+gap),@(cy+radius*.8),@(cx+radius*.8+gap),@(cy-radius*.8)],
+            @[@(edge),@(ph-edge),@(cx-radius*.8),@(cy+radius*.8),@(cx+radius*.8),@(cy+radius*.8),@(pw-edge),@(ph-edge)]
+        ];
+        NSArray *positions = @[[NSValue valueWithCGPoint:CGPointMake(cx,cy*.38)],
+            [NSValue valueWithCGPoint:CGPointMake(cx*.38,cy)],
+            [NSValue valueWithCGPoint:CGPointMake(pw-cx*.38,cy)],
+            [NSValue valueWithCGPoint:CGPointMake(cx,ph-cy*.38)]];
+        pad.backgroundColor = UIColor.clearColor;
+        pad.layer.borderWidth = 0;
+        for (NSUInteger i=0;i<4;i++) {
+            NSArray *p = polys[i];
+            UIBezierPath *path = [UIBezierPath bezierPath];
+            [path moveToPoint:CGPointMake([p[0] doubleValue],[p[1] doubleValue])];
+            for (NSUInteger j=2;j<p.count;j+=2) [path addLineToPoint:CGPointMake([p[j] doubleValue],[p[j+1] doubleValue])];
+            [path closePath];
+            NFRSectorButton *b = [NFRSectorButton buttonWithType:UIButtonTypeCustom];
+            b.frame = pad.bounds; b.hitPath = path;
+            b.accessibilityLabel = cmds[i]; b.accessibilityIdentifier = cmds[i];
+            CAShapeLayer *shape = [CAShapeLayer layer]; shape.path = path.CGPath;
+            shape.fillColor = [self keyColor].CGColor; shape.strokeColor = [self accent].CGColor; shape.lineWidth = 1.5; shape.lineJoin = kCALineJoinRound;
+            [b.layer addSublayer:shape];
+            UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:icons[i] withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:32 weight:UIImageSymbolWeightBold]]];
+            arrow.tintColor = [self ink]; arrow.contentMode = UIViewContentModeScaleAspectFit;
+            arrow.bounds = CGRectMake(0,0,44,44); arrow.center = [positions[i] CGPointValue]; [b addSubview:arrow];
+            [b addTarget:self action:@selector(commandTapped:) forControlEvents:UIControlEventTouchUpInside];
+            [pad addSubview:b];
         }
+        UIButton *ok = [self command:@"ok" symbol:nil];
+        [ok setTitle:@"OK" forState:UIControlStateNormal];
+        ok.titleLabel.font = [UIFont systemFontOfSize:26 weight:UIFontWeightBold];
+        ok.bounds = CGRectMake(0,0,2*radius,2*radius); ok.center = CGPointMake(cx,cy);
+        ok.layer.cornerRadius = radius; ok.layer.borderWidth = 2.5;
+        [pad addSubview:ok];
     }
     y += padH+7;
     [self row:@[[self command:@"back" symbol:@"arrow.uturn.backward"],[self command:@"home" symbol:@"house.fill"],[self command:@"info" symbol:@"line.3.horizontal"]] y:y width:w height:rh]; y += rh+7;
