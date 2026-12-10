@@ -1,9 +1,9 @@
-name: Build NexaPlay Floating Remote 1.0.1
+name: Build NexaPlay Floating Remote 1.0.2
 
 on:
   workflow_dispatch:
   push:
-    branches: [agent/next-cast-1.5.23-floating-visibility]
+    branches: [agent/nexa-floating-remote-1.0.2]
     paths:
       - 'source/NexaFloatingRemote/**'
       - '.github/workflows/build-nexa-floating-remote.yml'
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: nexa-floating-remote-101-${{ github.ref }}
+  group: nexa-floating-remote-102-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -60,7 +60,7 @@ jobs:
           D=$(find "$P/packages" -name '*.deb' -print -quit)
           test -s "$D"
           test "$(dpkg-deb -f "$D" Package)" = uk.zeshanbarvi.nexafloatingremote
-          test "$(dpkg-deb -f "$D" Version)" = 1.0.1
+          test "$(dpkg-deb -f "$D" Version)" = 1.0.2
           test "$(dpkg-deb -f "$D" Architecture)" = "${{ matrix.architecture }}"
           X=$(mktemp -d)
           dpkg-deb -x "$D" "$X"
@@ -68,10 +68,10 @@ jobs:
           test -s "$F"
           lipo -info "$F" | grep arm64e
           plutil -lint "$(find "$X" -name NexaFloatingRemote.plist -print -quit)"
-          cp "$D" "output/NexaFloatingRemote_1.0.1_${{ matrix.variant }}.deb"
+          cp "$D" "output/NexaFloatingRemote_1.0.2_${{ matrix.variant }}.deb"
       - uses: actions/upload-artifact@v4
         with:
-          name: NexaFloatingRemote-1.0.1-${{ matrix.variant }}
+          name: NexaFloatingRemote-1.0.2-${{ matrix.variant }}
           path: output/
           if-no-files-found: error
           retention-days: 30
@@ -87,14 +87,14 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          pattern: NexaFloatingRemote-1.0.1-RootHide
+          pattern: NexaFloatingRemote-1.0.2-RootHide
           path: incoming
       - name: Publish RootHide test DEB to NS Transfer only
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p transfer/files/NexaFloatingRemote/1.0.1
-          find incoming -name '*.deb' -exec cp {} transfer/files/NexaFloatingRemote/1.0.1/ \;
+          mkdir -p transfer/files/NexaFloatingRemote/1.0.2
+          find incoming -name '*.deb' -exec cp {} transfer/files/NexaFloatingRemote/1.0.2/ \;
           python3 - <<'PY'
           from pathlib import Path
           import json, hashlib, datetime, os
@@ -102,10 +102,10 @@ jobs:
           catalog = json.loads(p.read_text())
           entries = []
           for variant in ("RootHide",):
-              f = Path(f"transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_{variant}.deb")
+              f = Path(f"transfer/files/NexaFloatingRemote/1.0.2/NexaFloatingRemote_1.0.2_{variant}.deb")
               data = f.read_bytes()
               assert data.startswith(b"!<arch>\n")
-              entries.append(dict(id=f"nexa-floating-remote-101-{variant.lower()}", name=f"NexaPlay Floating Remote 1.0.1 — {variant}", fileName=f.name, type="deb", platform=f"{variant} · iOS 16+", version="1.0.1", url=f"https://nextjailbreak.com/{f.as_posix()}", sha256=hashlib.sha256(data).hexdigest(), sizeBytes=len(data), notes="Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Visibility repair: scene-aware overlay, direct local TCP and live diagnostics. On-device validation pending. Source: " + os.environ["GITHUB_SHA"]))
+              entries.append(dict(id=f"nexa-floating-remote-102-{variant.lower()}", name=f"NexaPlay Floating Remote 1.0.2 — {variant}", fileName=f.name, type="deb", platform=f"{variant} · iOS 16+", version="1.0.2", url=f"https://nextjailbreak.com/{f.as_posix()}", sha256=hashlib.sha256(data).hexdigest(), sizeBytes=len(data), notes="Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Unlock overlay recreation, bottom alignment and larger navigation controls. On-device validation pending. Source: " + os.environ["GITHUB_SHA"]))
           ids = {e["id"] for e in entries}
           catalog["files"] = entries + [e for e in catalog["files"] if e.get("id") not in ids]
           catalog["updatedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -113,9 +113,9 @@ jobs:
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add transfer/files/NexaFloatingRemote/1.0.1 transfer/index.json
+          git add transfer/files/NexaFloatingRemote/1.0.2 transfer/index.json
           git diff --cached --quiet && exit 0
-          git commit -m "Publish latest NexaPlay Floating Remote 1.0.1 RootHide DEB"
+          git commit -m "Publish latest NexaPlay Floating Remote 1.0.2 RootHide DEB"
           for attempt in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
             git pull --rebase origin main
