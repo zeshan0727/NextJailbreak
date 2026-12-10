@@ -247,8 +247,10 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 }
 
 - (void)poll {
+    BOOL wasLocked = self.locked;
     self.locked = [self deviceLocked];
-    if (self.locked) { NFRHealth(2); [self hide]; return; }
+    if (self.locked) { NFRHealth(2); [self hide]; self.window = nil; self.bubble = nil; self.handle = nil; return; }
+    if (wasLocked) { self.lastAction = CACurrentMediaTime(); self.window = nil; self.bubble = nil; }
     if (self.polling) return;
     self.polling = YES;
     __weak typeof(self) weakSelf = self;
@@ -261,6 +263,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
             NFRHealth(self.locked ? 2 : result ? 5 : self.requestFailure ?: 4);
             self.status = nil;
             [self hide];
+            if (self.locked) { self.window = nil; self.bubble = nil; self.handle = nil; }
             return;
         }
         NSString *session = result[@"session"];
@@ -490,9 +493,11 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     [self.panel removeFromSuperview];
     CGRect bounds = self.window.rootViewController.view.bounds;
     CGFloat w = MIN(390,bounds.size.width-20);
-    CGFloat h = MIN(510,MAX(440,bounds.size.height-110));
+    CGFloat h = 650;
+    CGFloat bottom = MAX(12, self.window.safeAreaInsets.bottom + 8);
+    CGFloat top = MAX(12, self.window.safeAreaInsets.top + 8);
     self.panel = [[UIView alloc] initWithFrame:CGRectMake((bounds.size.width-w)/2,
-        (bounds.size.height-h)/2,w,h)];
+        0,w,h)];
     self.panel.backgroundColor = [self light] ? [UIColor colorWithWhite:.97 alpha:.98] :
         [UIColor colorWithRed:.045 green:.065 blue:.115 alpha:.98];
     self.panel.layer.cornerRadius = 26;
@@ -502,7 +507,8 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
     self.panel.layer.shadowOpacity = .6;
     self.panel.layer.shadowRadius = 22;
     [self.window.rootViewController.view addSubview:self.panel];
-    CGFloat scale = MIN(1,(bounds.size.height-32)/h);
+    CGFloat scale = MIN(1,MAX(1,bounds.size.height-top-bottom)/h);
+    self.panel.center = CGPointMake(CGRectGetMidX(bounds), CGRectGetMaxY(bounds)-bottom-h*scale/2);
     self.panel.transform = CGAffineTransformMakeScale(scale,scale);
 
     self.handle = [[UIView alloc] initWithFrame:CGRectMake(0,0,w,44)];
@@ -563,7 +569,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
         pad.accessibilityLabel = @"TV touchpad";
     } else {
         CGFloat pw = pad.bounds.size.width, ph = pad.bounds.size.height;
-        CGFloat k = MIN(54,MAX(25,ph/3-3));
+        CGFloat k = MIN(70,MAX(25,ph/3-5));
         NSArray *cmds = @[@"up",@"left",@"ok",@"right",@"down"];
         NSArray *icons = @[@"chevron.up",@"chevron.left",@"",@"chevron.right",@"chevron.down"];
         NSArray *centers = @[[NSValue valueWithCGPoint:CGPointMake(pw/2,k/2+3)],
@@ -573,7 +579,8 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
             [NSValue valueWithCGPoint:CGPointMake(pw/2,ph-k/2-3)]];
         for (NSUInteger i=0;i<cmds.count;i++) {
             UIButton *b = [self command:cmds[i] symbol:icons[i]];
-            if (i==2) [b setTitle:@"OK" forState:UIControlStateNormal];
+            if (i==2) { [b setTitle:@"OK" forState:UIControlStateNormal]; b.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold]; }
+            else [b setPreferredSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:24 weight:UIImageSymbolWeightSemibold] forImageInState:UIControlStateNormal];
             b.bounds = CGRectMake(0,0,k+10,k); b.center = [centers[i] CGPointValue];
             b.layer.cornerRadius = k/2; [pad addSubview:b];
         }
@@ -602,7 +609,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 - (void)minimizePan:(UIPanGestureRecognizer *)pan {
     CGFloat dy = [pan translationInView:self.window].y;
     if (pan.state == UIGestureRecognizerStateBegan) self.minimizing = YES;
-    CGFloat scale = MIN(1,(self.window.bounds.size.height-32)/self.panel.bounds.size.height);
+    CGFloat scale = hypot(self.panel.transform.a,self.panel.transform.b);
     CGAffineTransform base = CGAffineTransformMakeScale(scale,scale);
     if (pan.state == UIGestureRecognizerStateChanged) self.panel.transform = CGAffineTransformTranslate(base,0,MAX(0,dy)/scale);
     if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
