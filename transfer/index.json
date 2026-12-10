@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-10T21:05:51.236517+00:00",
+  "updatedAt": "2026-12-10T21:21:28.778516+00:00",
   "files": [
+    {
+      "id": "nexa-floating-remote-103-roothide",
+      "name": "NexaPlay Floating Remote 1.0.3 — RootHide",
+      "fileName": "NexaFloatingRemote_1.0.3_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.3",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.3/NexaFloatingRemote_1.0.3_RootHide.deb",
+      "sha256": "978c8a69d0eb59ee4354d69accf351f1161b4f0ceb1b88709242ff5c48ba5efd",
+      "sizeBytes": 21440,
+      "notes": "Test companion tweak for NexaPlay 1.5.23 (47) or later. Enable in app Settings. Full-area directional sectors and enlarged central OK control. On-device validation pending. Source: 0326dedaa402946b186cf03be060c80b7413ed8e"
+    },
     {
       "id": "nexa-floating-remote-102-roothide",
       "name": "NexaPlay Floating Remote 1.0.2 — RootHide",
