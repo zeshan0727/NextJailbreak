@@ -52,28 +52,36 @@
     },
     {
       "category": {
-        "id": "system-utilities",
-        "label": "System & Utilities"
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
       },
-      "description": "YouTubePatcher 0.5 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
-      "entry_type": "source-news",
+      "description": "YouTubePatcher 0.9 removes the empty Shorts header left by 0.8. Check YouTube 21.47.6, iOS 11–18, package variants and safe fixes.",
+      "entry_type": "individual-update",
       "href": "youtubepatcher-0-5-update/",
       "image": "assets/articles/source-media/youtubepatcher-0-5-update-bc010d357c.jpg",
-      "media_credit": "Source visual from cydia.ichitaso.com",
+      "media_credit": "ichitaso repository — official YouTubePatcher Sileo depiction header; icon credited by the developer to OuniDesigns",
       "media_source_url": "https://cydia.ichitaso.com/depiction/youtubepatcher.html",
-      "modified_at": "2026-12-08T06:01:07+00:00",
+      "modified_at": "2026-12-10T18:00:00+03:00",
       "name": "YouTubePatcher",
       "package": "com.ichitaso.youtubepatcher",
       "published_at": "2026-12-08T06:01:07+00:00",
       "quality_target": 9,
-      "selection_pool": "ios-repo-discovery-original-source",
-      "source_name": "cydia.ichitaso.com",
-      "source_page_url": "https://cydia.ichitaso.com/Packages.gz",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "source_name": "ichitaso repository package index, changelog and Sileo depiction",
+      "source_page_url": "https://cydia.ichitaso.com/depiction/youtubepatcher.html",
       "source_url": "https://cydia.ichitaso.com/Packages.gz",
-      "source_visual_origin": "og:image",
+      "source_visual_origin": "official-sileo-depiction-headerImage",
       "source_visual_url": "https://raw.githubusercontent.com/ichitaso/file/main/images/YoutubePatcher-top.jpg",
-      "title": "YouTubePatcher 0.5 Targets Inline Ads and Background Playback on iOS 11–18",
-      "version": "0.5"
+      "title": "YouTubePatcher 0.9 Fixes the Empty Shorts Header After Hiding Home Shelves",
+      "version": "0.9",
+      "action": "update",
+      "candidate_fingerprint": "individual-update.youtubepatcher-0.9-shorts-header-fix-2026-12-10",
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Developer depiction lists iOS 11–18 and rootful, rootless and RootHide support; live repository publishes iphoneos-arm, iphoneos-arm64 and iphoneos-arm64e variants that depend on mobilesubstrate. Version 0.9 names YouTube 21.47.6. Firmware compatibility does not prove jailbreak availability for every device or build.",
+      "media_alt": "Official YouTubePatcher banner with a red play-button icon over a night-sky background",
+      "media_retrieval_status": "Reused the exact official YouTubePatcher headerImage already stored from ichitaso’s Sileo depiction and visually re-inspected for this update.",
+      "release": "YouTubePatcher 0.9, released 2026-12-08; fixes the empty Shorts header left after 0.8 hid Home-feed Shorts shelves",
+      "run_id": "scheduled-2026-12-10T15:00:00Z"
     },
     {
       "action": "update",
@@ -13339,8 +13347,19 @@
       "published_at": "2026-12-10T07:26:22+00:00",
       "run_id": "48495422028",
       "version": "1.3.34"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "individual-update.youtubepatcher-0.9-shorts-header-fix-2026-12-10",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "youtubepatcher-0-5-update/",
+      "package": "com.ichitaso.youtubepatcher",
+      "previous_version": "0.5",
+      "published_at": "2026-12-10T18:00:00+03:00",
+      "run_id": "scheduled-2026-12-10T15:00:00Z",
+      "version": "0.9"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-10T07:26:22+00:00"
+  "updated_at": "2026-12-10T18:00:00+03:00"
 }
