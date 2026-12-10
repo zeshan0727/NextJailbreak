@@ -677,38 +677,40 @@
     {
       "action": "update",
       "article_sha256": "e35ae13490ab5c1936341379661fce891dbd7325e0973d1b0de1595382e8d322",
-      "candidate_fingerprint": "jailbreak-development.liter8-0.4.0-passcode-trust-restore-safety-2026-12-04",
+      "candidate_fingerprint": "jailbreak-development.ios-27.3-rc-24c65-liter8-unsupported-2026-12-11",
       "category": {
         "id": "current-jailbreak-development",
         "label": "Current Jailbreak Development"
       },
-      "compat": "Liter8 v0.4.0 remains a tethered, erase-restore environment for the standard iPhone 11 (iPhone12,1 / n104ap) on the exact builds listed by the project. iPhone 11 Pro and Pro Max remain experimental only where separately listed. The software passcode flow is not normal SEP-backed lock-screen security: the current-passcode verdict is not bound to the stored credential, the lock screen does not prompt, and Turn Off Passcode is blocked. iOS 27.3 beta 3 build 24C5058a remains unlisted; beta 1 build 24C5037i is the reviewed 27.3 run. Boot still requires a Mac and pwnDFU, cellular data is unavailable, and restore erases the device.",
-      "description": "Liter8 v0.4.0 packages limited software passcode and certificate-trust support, plus safer restore handling and honest failure reporting, without expanding its tethered iPhone 11 support boundary.",
+      "compat": "Apple iOS 27.3 RC is build 24C65. Liter8 0.4.0 does not list that build; its only reviewed iOS 27.3 combination remains beta 1 build 24C5037i on standard iPhone 11 (iPhone12,1 / n104ap). iPhone 11 Pro and Pro Max are experimental only on separately listed builds. Dopamine 3.0.13 does not support iOS 27. Package firmware compatibility does not prove jailbreak availability.",
+      "description": "Apple’s iOS 27.3 RC is build 24C65, but Liter8 0.4.0 still lists beta 1 only on iPhone 11. Check exact device/build limits and safe next steps.",
       "developer": "Vinay Kumar Rasala (Xplo8E)",
       "entry_type": "editorial-news-update",
       "href": "ios-27-jailbreak-status-security-fixes-usbliter8/",
       "image": "assets/articles/source-media/liter8-ios-27-3-beta1-official-iphone11-sileo.jpg",
-      "media_alt": "Official Liter8 project photo showing an iPhone 11 with Sileo beside a root SSH session on a Mac; representative project imagery, not a v0.4.0 feature test.",
-      "media_credit": "Xplo8E — official Liter8 iPhone 11 Sileo and root SSH project photo; representative earlier iOS 27.0 test",
+      "media_alt": "Official Liter8 project photo showing Sileo on an iPhone 11 beside a root SSH session on a Mac",
+      "media_credit": "Xplo8E — official Liter8 iPhone 11 Sileo and root SSH project photo; representative earlier iOS 27 test, not proof of 24C65 support",
       "media_git_blob_sha": "03bf969e90df7e4101912f0d01b48254d0798107",
       "media_sha256": "5d0cad626ec7f2889e7ad9d9c4eddcc0c772f2a746358f035b40bcce019d9f6f",
       "media_source_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
-      "modified_at": "2026-12-04T00:00:00+03:00",
+      "modified_at": "2026-12-11T00:00:00+03:00",
       "name": "Liter8 iOS 27 custom firmware and tethered jailbreak environment",
       "package": "editorial.ios27-jailbreak-status",
       "published_at": "2026-09-15T07:47:49Z",
       "quality_target": 9,
-      "release": "Liter8 v0.4.0 was published December 3, 2026 at 09:54:52 UTC from verified commit b10c5df. It packages the software passcode and certificate-trust work plus restore safeguards from PRs 44, 48 and 49. The release provides source archives rather than prebuilt binary assets.",
+      "release": "Apple published iOS 27.3 RC build 24C65 on 2026-12-07. Liter8 0.4.0, current at commit b10c5df, still lists iOS 27.3 beta 1 build 24C5037i as its reviewed 27.3 iPhone 11 run; 24C65 is unlisted.",
       "route": "ios-27-jailbreak-status-security-fixes-usbliter8/",
-      "run_id": "scheduled-2026-12-03T21:00:00Z",
+      "run_id": "scheduled-2026-12-10T21:00:00Z",
       "selection_pool": "scheduled-current-jailbreak-development",
-      "source_name": "Xplo8E/Liter8 official v0.4.0 release, verified tag commit and merged restore-safety pull requests",
-      "source_page_url": "https://github.com/Xplo8E/Liter8/commit/b10c5df17082305bcbfcae047b5ba321f0164dba",
-      "source_url": "https://github.com/Xplo8E/Liter8/releases/tag/v0.4.0",
+      "source_name": "Apple iOS 27.3 RC release/build notes; Xplo8E/Liter8 current support table and 0.4.0 commit; Dopamine official matrix",
+      "source_page_url": "https://developer.apple.com/news/releases/release-20261207g/",
+      "source_url": "https://developer.apple.com/news/releases/release-20261207g/",
       "source_visual_origin": "official-project-readme-photo",
       "source_visual_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
-      "title": "Liter8 v0.4.0 Adds Passcode, Certificate Trust and Restore Safety",
-      "version": "Liter8 v0.4.0 / verified commit b10c5df / source archives only"
+      "title": "iOS 27.3 RC Jailbreak Status: Liter8 0.4.0 Does Not Support Build 24C65",
+      "version": "iOS 27.3 RC 24C65 / Liter8 0.4.0 / RC unsupported; beta 1 24C5037i remains reviewed on iPhone 11",
+      "channel": "scheduled-current-jailbreak-development",
+      "media_retrieval_status": "Reused the exact official Liter8 repository photo already stored and visually verified; the caption explicitly states that it is representative earlier project media, not iOS 27.3 RC evidence."
     },
     {
       "action": "update",
@@ -13358,8 +13360,19 @@
       "published_at": "2026-12-10T18:00:00+03:00",
       "run_id": "scheduled-2026-12-10T15:00:00Z",
       "version": "0.9"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "jailbreak-development.ios-27.3-rc-24c65-liter8-unsupported-2026-12-11",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "ios-27-jailbreak-status-security-fixes-usbliter8/",
+      "package": "editorial.ios27-jailbreak-status",
+      "previous_version": "Liter8 v0.4.0 / iOS 27.3 beta 1 status",
+      "published_at": "2026-12-11T00:00:00+03:00",
+      "run_id": "scheduled-2026-12-10T21:00:00Z",
+      "version": "iOS 27.3 RC 24C65 status / Liter8 0.4.0"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-10T18:00:00+03:00"
+  "updated_at": "2026-12-11T00:00:00+03:00"
 }

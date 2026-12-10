@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>iOS 27.3 RC Jailbreak Status: Liter8 0.4.0 Does Not Support Build 24C65</title>
+      <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
+      <pubDate>Thu, 10 Dec 2026 21:00:00 GMT</pubDate>
+      <description>Apple’s iOS 27.3 RC is build 24C65, but Liter8 0.4.0 still lists beta 1 only on iPhone 11. Check exact device/build limits and safe next steps.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>YouTubePatcher 0.9 Fixes the Empty Shorts Header After Hiding Home Shelves</title>
       <link>https://nextjailbreak.com/youtubepatcher-0-5-update/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/youtubepatcher-0-5-update/</guid>
@@ -132,14 +140,6 @@
       <pubDate>Fri, 04 Dec 2026 03:00:00 GMT</pubDate>
       <description>Fix a failed Dopamine 3.0.13 attempt safely by identifying the exact failure stage, checking device and build support, saving verbose logs and choosing the right recovery path.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Liter8 v0.4.0 Adds Passcode, Certificate Trust and Restore Safety</title>
-      <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
-      <pubDate>Thu, 03 Dec 2026 21:00:00 GMT</pubDate>
-      <description>Liter8 v0.4.0 packages limited software passcode and certificate-trust support, plus safer restore handling and honest failure reporting, without expanding its tethered iPhone 11 support boundary.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>Regram 7.3 vs Rocket 4.27.4: Which Instagram Tweak Fits?</title>
