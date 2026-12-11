@@ -31,17 +31,19 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     posix_spawnattr_t attr; posix_spawnattr_init(&attr);
     int rc=0;
     if(root && geteuid()!=0){
+        output([NSString stringWithFormat:@"Root launch requested (uid=%u, euid=%u)\n",getuid(),geteuid()]);
         rc=posix_spawnattr_set_persona_np(&attr,99,1);
+        if(rc)output([NSString stringWithFormat:@"Persona configuration failed: %d\n",rc]);
         if(!rc)rc=posix_spawnattr_set_persona_uid_np(&attr,0);
         if(!rc)rc=posix_spawnattr_set_persona_gid_np(&attr,0);
     }
-    NSArray *all=[@[tool] arrayByAddingObjectsFromArray:args];
+    NSArray *all=[@[tool.lastPathComponent] arrayByAddingObjectsFromArray:args];
     char **argv=calloc(all.count+1,sizeof(char*));
     for(NSUInteger i=0;i<all.count;i++)argv[i]=strdup([all[i] UTF8String]);
-    NSString *path=[NSString stringWithFormat:@"PATH=%@:%@:/usr/bin:/bin:/usr/sbin:/sbin",JB(@"/usr/bin"),JB(@"/usr/sbin")];
-    char *envp[]={(char *)path.UTF8String,"DEBIAN_FRONTEND=noninteractive","LC_ALL=C","HOME=/var/root",NULL};
+    NSString *path=@"PATH=/usr/bin:/rootfs/usr/bin:/usr/local/bin:/rootfs/usr/local/bin:/bin:/rootfs/bin:/usr/sbin:/rootfs/usr/sbin";
+    char *envp[]={(char *)path.UTF8String,"DEBIAN_FRONTEND=noninteractive","LC_ALL=C","LANG=C",NULL};
     pid_t pid=0;
-    if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,&attr,argv,envp);
+    if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,root&&geteuid()!=0?&attr:NULL,argv,envp);
     for(NSUInteger i=0;i<all.count;i++)free(argv[i]); free(argv);
     posix_spawnattr_destroy(&attr);posix_spawn_file_actions_destroy(&actions);close(p[1]);
     if(rc){close(p[0]);output([NSString stringWithFormat:@"Unable to launch %@: %s (%d)\n",tool,strerror(rc),rc]);return 126;}
@@ -140,15 +142,15 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 1\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 2\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         __block NSMutableString *arch=[NSMutableString string];
-        int rc=Run(JB(@"/usr/bin/dpkg-deb"),@[@"--field",file.path,@"Architecture"],NO,^(NSString *line){[arch appendString:line];log(line);});
+        int rc=Run(JB(@"/usr/bin/dpkg-deb"),@[@"--field",rootfs(file.path),@"Architecture"],NO,^(NSString *line){[arch appendString:line];log(line);});
         NSString *architecture=[arch stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if(rc==0&& ![@[@"iphoneos-arm64e",@"all"] containsObject:architecture]){log(@"Unsupported package architecture for RootHide. No changes made.\n");rc=65;}
         if(rc==0 && ![[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")]){log(@"RootHide package database was not found. No changes made.\n");rc=66;}
         if(rc==0){
             dispatch_async(dispatch_get_main_queue(),^{self.state.text=@"Installing…";self.percent.text=@"Waiting for APT status";});
-            rc=Run(JB(@"/usr/bin/apt-get"),@[@"-y",@"--no-remove",@"-o",@"Dpkg::Use-Pty=0",@"-o",@"APT::Status-Fd=1",@"install",file.path],YES,log);
+            rc=Run(JB(@"/usr/bin/apt-get"),@[@"-y",@"--no-remove",@"-o",@"Dpkg::Use-Pty=0",@"-o",@"APT::Status-Fd=1",@"install",rootfs(file.path)],YES,log);
         }
         log([NSString stringWithFormat:@"\nExit status: %d\n",rc]);
         dispatch_async(dispatch_get_main_queue(),^{[self finish:rc];});
@@ -185,7 +187,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nFirst device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nSecond device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
