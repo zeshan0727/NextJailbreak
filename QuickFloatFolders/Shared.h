@@ -28,8 +28,8 @@ static inline NSString *QFName(NSString *bid) {
 }
 static inline UIImage *QFIcon(NSString *bid) {
  SEL s=NSSelectorFromString(@"_applicationIconImageForBundleIdentifier:format:scale:");
- if([UIImage respondsToSelector:s]) { UIImage *i=((id(*)(id,SEL,id,NSInteger,CGFloat))objc_msgSend)(UIImage.class,s,bid,2,UIScreen.mainScreen.scale); if(i) return i; }
- return [UIImage systemImageNamed:@"app.fill"];
+ if([UIImage respondsToSelector:s]) { UIImage *i=((id(*)(id,SEL,id,NSInteger,CGFloat))objc_msgSend)(UIImage.class,s,bid,2,UIScreen.mainScreen.scale); if(i) return [i imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]; }
+ return [[UIImage systemImageNamed:@"app.fill"] imageWithTintColor:UIColor.systemGrayColor renderingMode:UIImageRenderingModeAlwaysOriginal];
 }
 static inline BOOL QFOpen(NSString *bid) {
  id w=QFWorkspace(); SEL s=NSSelectorFromString(@"openApplicationWithBundleID:");
