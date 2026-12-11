@@ -2559,38 +2559,42 @@
           "media_source_url": "https://media.havoc.app/6ad7632654725d769c04aed4"
         }
       ],
-      "article_sha256": "93fa800bd640d7ebc5966f9277d4870281cc4f673e4dcc44d0f94e89e8dc33eb",
-      "candidate_fingerprint": "individual-update.dynamicseth-1.0.2-2026-11-15",
+      "article_sha256": "8b3cf028bd752f580da6521788f7b7a87bb93f68146c9fa103066031560671ba",
+      "candidate_fingerprint": "individual-update.dynamicseth-1.0.3-roothide-ios27-2026-12-11",
       "category": {
         "id": "tweak-update",
         "label": "Individual Tweak Update"
       },
-      "compat": "Havoc lists iOS 15.0–26.0.1, a jailbreak requirement and Rootless support. The developer announcement claims iPhone 7–14 on iOS 15–26; the live product description explicitly reports testing on iPhones 7–13 with iOS 15–18. Native RootHide support is not claimed.",
-      "description": "DynamicSeth 1.0.2 adds iOS 26 support and Test Mode. Check iPhone 7–14 claims, Rootless limits, official test evidence and safe update steps.",
+      "compat": "DynamicSeth 1.0.3's official changelog claims built-in RootHide and iOS 27 support. Havoc's separate structured compatibility field still lists iOS 15.0–26.0.1 and Rootless, while the product description explicitly reports testing on iPhones 7–13 with iOS 15–18. A compatible jailbreak and tweak-injection environment are still required; package compatibility does not establish jailbreak availability for every iOS 27 device.",
+      "description": "DynamicSeth 1.0.3 adds built-in RootHide and iOS 27 support plus optimization and crash fixes. Check the current Havoc range, device limits and safe update steps.",
       "developer": "Whoops",
       "entry_type": "individual-update",
       "href": "dynamicseth-1-0-dynamic-notch-live-activities/",
       "image": "assets/articles/source-media/dynamicseth-1-0-2-official-banner.png",
       "media_alt": "Official DynamicSeth banner showing a Dynamic Island-style Now Playing panel on a purple background",
       "media_credit": "Whoops — current official DynamicSeth banner and interface screenshot from Havoc",
-      "media_retrieval_status": "Parsed Havoc's live __NEXT_DATA__ for version 1.0.2, exact release time, compatibility, banner and screenshot URLs; downloaded and visually inspected the exact 1920×1080 banner and 1125×2436 notice screenshot before commit.",
+      "media_retrieval_status": "Reused and re-verified the exact official DynamicSeth Havoc banner, icon and interface screenshots already stored in source-media. No release-specific replacement artwork was identified; raw current Havoc page payload retrieval was blocked in this run, so no new media claim was made.",
       "media_sha256": "b552a694997da7b2a6ad05ff1d59658fb29dfc84ff506827041f64ee70068518",
       "media_source_url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
-      "modified_at": "2026-11-15T18:00:00+03:00",
+      "modified_at": "2026-12-11T18:00:00+03:00",
       "name": "DynamicSeth",
       "package": "com.whoops.dynamicseth",
       "published_at": "2026-10-27T13:01:43Z",
       "quality_target": 9,
-      "release": "1.0.2 (2026-11-15T09:26:16.439Z)",
+      "release": "1.0.3 — December 7, 2026",
       "selection_pool": "scheduled-individual-tweak-update",
       "slug": "dynamicseth-1-0-dynamic-notch-live-activities",
-      "source_name": "Official DynamicSeth Havoc page, live __NEXT_DATA__, version history, package index and developer release announcement",
+      "source_name": "Official DynamicSeth Havoc package page and version history",
       "source_page_url": "https://havoc.app/package/dynamicseth",
       "source_url": "https://havoc.app/package/dynamicseth",
       "source_visual_origin": "official-havoc-developer-assets",
       "source_visual_url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
-      "title": "DynamicSeth 1.0.2 Adds iOS 26 Support and Test Mode",
-      "version": "1.0.2"
+      "title": "DynamicSeth 1.0.3 Adds RootHide and iOS 27 Support",
+      "version": "1.0.3",
+      "sources": [
+        "https://havoc.app/package/dynamicseth",
+        "https://havoc.app/package/dynamicseth/changes"
+      ]
     },
     {
       "action": "create",
@@ -13439,8 +13443,19 @@
       "published_at": "2026-12-11T12:01:27+03:00",
       "run_id": "scheduled-2026-12-11T09:01:27Z",
       "version": "Cydia 1.1.30 / Sileo 2.5.1 / Zebra 1.1.37 / Zebra 2.0~alpha4 source"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "individual-update.dynamicseth-1.0.3-roothide-ios27-2026-12-11",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "dynamicseth-1-0-dynamic-notch-live-activities/",
+      "package": "com.whoops.dynamicseth",
+      "previous_version": "1.0.2",
+      "published_at": "2026-12-11T18:00:00+03:00",
+      "run_id": "scheduled-2026-12-11T15:00:00Z",
+      "version": "1.0.3"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-11T12:01:27+03:00"
+  "updated_at": "2026-12-11T18:00:00+03:00"
 }
