@@ -105,6 +105,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @property (nonatomic, strong) UIButton *logCopyButton;
 @property (nonatomic, strong) UIButton *respringButton;
 @property (nonatomic, strong) NSMutableString *transcript;
+@property (nonatomic, strong) NSExtensionContext *shareContext;
 @property BOOL running;
 @property BOOL success;
 @end
@@ -170,7 +171,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     }
 }
 -(void)copyDiagnosticLog{UIPasteboard.generalPasteboard.string=self.transcript;}
--(void)close{if(!self.running){[[NSFileManager defaultManager] removeItemAtURL:[self.file URLByDeletingLastPathComponent] error:nil];[self dismissViewControllerAnimated:YES completion:nil];}}
+-(void)close{if(!self.running){[[NSFileManager defaultManager] removeItemAtURL:[self.file URLByDeletingLastPathComponent] error:nil];if(self.shareContext){[self.shareContext completeRequestReturningItems:@[] completionHandler:nil];}else{[self dismissViewControllerAnimated:YES completion:nil];}}}
 -(void)respring{
     if(!self.success||self.running)return;self.respringButton.enabled=NO;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
@@ -259,4 +260,54 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.tabs.selectedIndex=0;dispatch_async(dispatch_get_main_queue(),^{[self.home importURL:url];});return YES;
 }
 @end
+#if NX_SHARE_EXTENSION
+@interface NXShareController : UIViewController
+@property (nonatomic, strong) UILabel *status;
+@property BOOL started;
+@end
+@implementation NXShareController
+-(void)viewDidLoad{
+    [super viewDidLoad];self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
+    self.status=Label(@"Preparing DEB…",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);
+    Stack(self,@[self.status,Button(@"Cancel",self,@selector(cancel),NO)]);
+}
+-(void)viewDidAppear:(BOOL)animated{
+    [super viewDidAppear:animated];if(self.started)return;self.started=YES;
+    for(NSExtensionItem *item in self.extensionContext.inputItems){
+        for(NSItemProvider *provider in item.attachments){
+            NSString *type=nil;
+            for(NSString *t in provider.registeredTypeIdentifiers){
+                if([t isEqual:@"org.debian.deb"]||[t isEqual:@"com.saurik.debian-package"]){type=t;break;}
+                if(!type&&([t isEqual:@"public.file-url"]||[t isEqual:@"public.data"]||[t hasPrefix:@"dyn."]))type=t;
+            }
+            if(!type)continue;
+            [provider loadFileRepresentationForTypeIdentifier:type completionHandler:^(NSURL *url,NSError *err){
+                if(!url){dispatch_async(dispatch_get_main_queue(),^{[self fail:err.localizedDescription?:@"No file provided."];});return;}
+                NSString *name=provider.suggestedName?:url.lastPathComponent;
+                if(![name.lowercaseString hasSuffix:@".deb"]&&[url.pathExtension.lowercaseString isEqual:@"deb"])name=url.lastPathComponent;
+                if(![name.lowercaseString hasSuffix:@".deb"]&&![type isEqual:@"org.debian.deb"]&&![type isEqual:@"com.saurik.debian-package"]){dispatch_async(dispatch_get_main_queue(),^{[self fail:@"Select a Debian .deb file."];});return;}
+                NSString *dir=[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+                NSError *e=nil;NSFileManager *fm=NSFileManager.defaultManager;
+                BOOL ok=[fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:&e];
+                NSURL *dest=[NSURL fileURLWithPath:[dir stringByAppendingPathComponent:@"package.deb"]];
+                if(ok)ok=[fm copyItemAtURL:url toURL:dest error:&e];
+                dispatch_async(dispatch_get_main_queue(),^{
+                    if(!ok){[self fail:e.localizedDescription?:@"Unable to copy file."];return;}
+                    NXInstall *vc=[NXInstall new];vc.file=dest;vc.originalName=name;vc.shareContext=self.extensionContext;
+                    [self addChildViewController:vc];vc.view.frame=self.view.bounds;vc.view.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+                    [self.view addSubview:vc.view];[vc didMoveToParentViewController:self];
+                });
+            }];
+            return;
+        }
+    }
+    [self fail:@"No supported DEB attachment was supplied."];
+}
+-(void)fail:(NSString *)error{self.status.text=error;UIPasteboard.generalPasteboard.string=error;}
+-(void)cancel{[self.extensionContext completeRequestReturningItems:@[] completionHandler:nil];}
+@end
+extern int NSExtensionMain(int, char **);
+int main(int argc,char **argv){@autoreleasepool{return NSExtensionMain(argc,argv);}}
+#else
 int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass(NXDelegate.class));}}
+#endif
