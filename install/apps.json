@@ -12,14 +12,14 @@
       "manifest": "/install/com-nextsolution-nextcast.plist",
       "available": true,
       "status": "Ready to install",
-      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48.ipa",
-      "sha256": "22707ce0ba620b0a93a478fb4b235246ddda1db52985afdd776d7e7346aff1ef",
-      "sizeBytes": 29310436,
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48-ns12-e6911f142bae9e37aac662b23a8819571eef9de4420d1960bba1f9d20f0ade8d.ipa",
+      "sha256": "e6911f142bae9e37aac662b23a8819571eef9de4420d1960bba1f9d20f0ade8d",
+      "sizeBytes": 71213097,
       "storage": "Cloudflare R2",
       "duplicateSigned": false,
       "tweakCount": 0,
       "customIcon": false,
-      "signedByNextSigner": false
+      "signedByNextSigner": true
     },
     {
       "id": "com-nextsolution-dopamine",
