@@ -1,14 +1,215 @@
 {
   "entries": [
     {
+      "action": "update",
+      "additional_media": [],
+      "article_sha256": "cc65711a40a7ff605778262d177dcc446366364c483c46e90b0d6756dc1df2e0",
+      "candidate_fingerprint": "jailbreak-development.erosion-1.0-official-release-2026-12-12",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "The Erosion 1.0 README lists iOS/iPadOS 26.0–26.7.3 with limited functionality and no MobileGestalt writes, iOS/iPadOS 27.0–27.2.1, and 27.3 beta 1 build 24C5037i. worse_query is patched in 27.3 beta 2 build 24C5049d. This is a jailed customization toolbox, not a jailbreak, and the firmware list is not a device-model guarantee.",
+      "description": "Erosion 1.0 now has an official IPA with a rewritten file browser, iPad UI, caching and navigation fixes. Check exact iOS 26–27 support and signing limits.",
+      "developer": "jailbreakdotparty / lunginspector / Skadz",
+      "entry_type": "jailbreak-development",
+      "href": "erosion-0-3-ios-27-sandbox-escape-toolbox/",
+      "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
+      "latest_checked_commit": "418f45bc5d0439a4b15f8976941062745a964c03",
+      "media_alt": "Official Erosion app icon showing a white shovel on a brown rounded-square background",
+      "media_credit": "jailbreakdotparty/Erosion — official application icon from the 1.0 release tag",
+      "media_git_blob_sha": "289a8e3b85149f02e57ceb4637e0d74d732f3a76",
+      "media_retrieval_status": "Verified that PreviewIcon.png at the official 1.0 release tag remains Git blob 289a8e3b85149f02e57ceb4637e0d74d732f3a76, matching the committed, visually inspected 1024×1024 PNG embedded in the article and social metadata. The release-tag repository contains no release-specific interface screenshots.",
+      "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
+      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "modified_at": "2026-12-12T00:02:53+03:00",
+      "name": "Erosion",
+      "package": "project.erosion",
+      "published_at": "2026-11-09T21:00:36Z",
+      "quality_target": 9,
+      "release": "Erosion 1.0 — December 8, 2026 at 06:45:34 UTC; official Erosion_v1.0.ipa asset",
+      "route": "/erosion-0-3-ios-27-sandbox-escape-toolbox/",
+      "run_id": "scheduled-2026-12-06T21:00:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "erosion-0-3-ios-27-sandbox-escape-toolbox",
+      "source_name": "Official Erosion 1.0 release, release-tag README and release commit",
+      "source_page_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
+      "source_secondary_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md",
+      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
+      "source_visual_origin": "official-current-project-app-icon",
+      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "sources": [
+        "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/commit/418f45bc5d0439a4b15f8976941062745a964c03"
+      ],
+      "title": "Erosion 1.0 Released: Official IPA, iPad UI and Exact iOS 27 Limits",
+      "version": "1.0 official release"
+    },
+    {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "Regram for Instagram 7.4.1 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "regram-for-instagram-7-4-1-update/",
+      "image": "assets/articles/source-media/regram-for-instagram-7-4-1-update-dfdc866132.png",
+      "media_credit": "Source visual from github.com",
+      "media_source_url": "https://github.com/FouadRaheb/Regram-for-Instagram/commit/38b7a39a7939d6221549284e805f8af9084d6cea",
+      "modified_at": "2026-12-11T22:35:19+00:00",
+      "name": "Regram for Instagram",
+      "package": "com.fouadraheb.regram",
+      "published_at": "2026-12-11T22:35:19+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "apt.fouadraheb.com",
+      "source_page_url": "https://apt.fouadraheb.com/Packages",
+      "source_url": "https://apt.fouadraheb.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://opengraph.githubassets.com/0fb682b5923cf38a7ed7d771de20a189c8dad8d0def4e0beaba981c84e2c5252/FouadRaheb/Regram-for-Instagram/commit/38b7a39a7939d6221549284e805f8af9084d6cea",
+      "title": "Regram 7.4.1 Updates Instagram 458 Support and Fixes Chat Controls",
+      "version": "7.4.1"
+    },
+    {
+      "action": "update",
+      "additional_media": [
+        {
+          "image": "assets/articles/source-media/dynamicseth-1-0-2-official-notice.png",
+          "media_alt": "Official DynamicSeth screenshot showing a Happy Halloween notice expanded around the notch above the Home Screen",
+          "media_credit": "Whoops — current official DynamicSeth interface screenshot from Havoc",
+          "media_sha256": "8dfa1d4402604fed1d538d7f0f01f2f386dfd16ad82a72fd73e0b95ae2c4a449",
+          "media_source_url": "https://media.havoc.app/6ae51f0a383ab01da9212583"
+        },
+        {
+          "image": "assets/articles/source-media/dynamicseth-1-0-official-icon.png",
+          "media_alt": "Official DynamicSeth gradient app icon with a miniature Dynamic Island",
+          "media_credit": "Whoops — official DynamicSeth package icon from Havoc",
+          "media_sha256": "f6c3e16965a650d4929a3ef483e0f0f96d58f17c2fe95bbe928ea52e9e8e585d",
+          "media_source_url": "https://media.havoc.app/6ac3d3b4339342a21827d29c"
+        },
+        {
+          "image": "assets/articles/source-media/dynamicseth-1-0-official-now-playing.png",
+          "media_alt": "Official DynamicSeth screenshot showing expanded Now Playing controls above the iOS Lock Screen media player",
+          "media_credit": "Whoops — official DynamicSeth interface screenshot from Havoc",
+          "media_sha256": "c3be5f239953945204ea8410ef403c059da5c50d4cd13a2a9a51afecdd1cbf5e",
+          "media_source_url": "https://media.havoc.app/6ad7617354725d769c04a1ca"
+        },
+        {
+          "image": "assets/articles/source-media/dynamicseth-1-0-official-flashlight.png",
+          "media_alt": "Official DynamicSeth screenshot showing an expanded flashlight status panel and power button around the notch",
+          "media_credit": "Whoops — official DynamicSeth interface screenshot from Havoc",
+          "media_sha256": "9f3348878b9d3016a809e9a59b04b87aa9de9d366df415b25afe334ac2929856",
+          "media_source_url": "https://media.havoc.app/6ad7632654725d769c04aed4"
+        }
+      ],
+      "article_sha256": "8b3cf028bd752f580da6521788f7b7a87bb93f68146c9fa103066031560671ba",
+      "candidate_fingerprint": "individual-update.dynamicseth-1.0.3-roothide-ios27-2026-12-11",
+      "category": {
+        "id": "tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "compat": "DynamicSeth 1.0.3's official changelog claims built-in RootHide and iOS 27 support. Havoc's separate structured compatibility field still lists iOS 15.0–26.0.1 and Rootless, while the product description explicitly reports testing on iPhones 7–13 with iOS 15–18. A compatible jailbreak and tweak-injection environment are still required; package compatibility does not establish jailbreak availability for every iOS 27 device.",
+      "description": "DynamicSeth 1.0.3 adds built-in RootHide and iOS 27 support plus optimization and crash fixes. Check the current Havoc range, device limits and safe update steps.",
+      "developer": "Whoops",
+      "entry_type": "individual-update",
+      "href": "dynamicseth-1-0-dynamic-notch-live-activities/",
+      "image": "assets/articles/source-media/dynamicseth-1-0-2-official-banner.png",
+      "media_alt": "Official DynamicSeth banner showing a Dynamic Island-style Now Playing panel on a purple background",
+      "media_credit": "Whoops — current official DynamicSeth banner and interface screenshot from Havoc",
+      "media_retrieval_status": "Reused and re-verified the exact official DynamicSeth Havoc banner, icon and interface screenshots already stored in source-media. No release-specific replacement artwork was identified; raw current Havoc page payload retrieval was blocked in this run, so no new media claim was made.",
+      "media_sha256": "b552a694997da7b2a6ad05ff1d59658fb29dfc84ff506827041f64ee70068518",
+      "media_source_url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
+      "modified_at": "2026-12-11T18:00:00+03:00",
+      "name": "DynamicSeth",
+      "package": "com.whoops.dynamicseth",
+      "published_at": "2026-10-27T13:01:43Z",
+      "quality_target": 9,
+      "release": "1.0.3 — December 7, 2026",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "dynamicseth-1-0-dynamic-notch-live-activities",
+      "source_name": "Official DynamicSeth Havoc package page and version history",
+      "source_page_url": "https://havoc.app/package/dynamicseth",
+      "source_url": "https://havoc.app/package/dynamicseth",
+      "source_visual_origin": "official-havoc-developer-assets",
+      "source_visual_url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
+      "sources": [
+        "https://havoc.app/package/dynamicseth",
+        "https://havoc.app/package/dynamicseth/changes"
+      ],
+      "title": "DynamicSeth 1.0.3 Adds RootHide and iOS 27 Support",
+      "version": "1.0.3"
+    },
+    {
+      "additional_media": [
+        {
+          "image": "assets/articles/source-media/sileo-official-app-icon.png",
+          "media_alt": "Official Sileo application icon from the Sileo project repository",
+          "media_credit": "Sileo Team — official application icon",
+          "media_sha256": "82734b5320752965397e0f8d9241917f0e664f3472793700ea8f0f136a8acb9a",
+          "media_source_url": "https://github.com/Sileo/Sileo/blob/main/Sileo/Assets.xcassets/AppIcon.appiconset/AppIcon83.5x83.5%402x.png"
+        },
+        {
+          "image": "assets/articles/source-media/zebra-official-app-icon.png",
+          "media_alt": "Official Zebra application icon from the Zebra Team repository",
+          "media_credit": "Zebra Team — official application icon",
+          "media_sha256": "9c1302292780f0f428639aa8fc9c3d63723c6e63122adec960546ee8ea37c4bb",
+          "media_source_url": "https://github.com/zbrateam/Zebra/blob/main/Zebra/Assets.xcassets/App%20Icons/AppIcon.appiconset/Icon-App-83.5x83.5%402x.png"
+        }
+      ],
+      "article_sha256": "074ffebf28a735465f5c5119a1eee8697ac72b4ced4a657a05e72c884509f98c",
+      "candidate_fingerprint": "comparison.cydia-sileo-zebra-stable-zebra2-alpha4-2026-12-11",
+      "category": {
+        "id": "tweak-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "compat": "Cydia 1.1.30 is the legacy iphoneos-arm/rootful lane. Sileo 2.5.1 ships arm and arm64 packages; actual availability still depends on the jailbreak bootstrap. Zebra 1.1.37 is the current tagged arm64 release and was introduced with Dopamine 3. Zebra 2.0~alpha4 is a separate development package whose own control file warns against using it as the only package manager; its README says iOS 14+, while control metadata separately declares firmware >=13, so neither source is treated as proof of jailbreak availability.",
+      "description": "Compare Cydia 1.1.30, Sileo 2.5.1, Zebra 1.1.37 and Zebra 2 alpha4 by stability, rootless support, firmware limits and safe migration.",
+      "developer": "Saurik; Sileo Team; Zebra Team",
+      "entry_type": "comparison",
+      "href": "sileo-vs-zebra-package-manager/",
+      "image": "assets/articles/source-media/cydia-official-icon.png",
+      "media_alt": "Official Cydia application icon from Saurik's website",
+      "media_credit": "Saurik — official Cydia application icon",
+      "media_git_blob_sha": "423d971e9001cf7c3c704481fb421b71d23607dc",
+      "media_retrieval_status": "Reused and re-verified the exact official Cydia, Sileo and Zebra application icons already stored in source-media; all three are embedded in the updated article, and the Cydia icon is used in social metadata.",
+      "media_sha256": "485df5d3321c535838175071f5177220f582a5922ee1f9665902657db6453e68",
+      "media_source_url": "https://cydia.saurik.com/icon@2x/cydia7.png",
+      "modified_at": "2026-12-11T12:01:27+03:00",
+      "name": "Cydia vs Sileo vs Zebra",
+      "package": "comparison.cydia-sileo-zebra",
+      "published_at": "2026-10-02T08:56:15Z",
+      "quality_target": 9,
+      "release": "Cydia 1.1.30; Sileo 2.5.1 — October 8, 2024; Zebra 1.1.37 — August 7, 2026; Zebra 2.0~alpha4 source snapshot — December 11, 2026",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "sileo-vs-zebra-package-manager",
+      "source": "https://cydia.saurik.com/package/cydia/",
+      "sourceImage": "https://cydia.saurik.com/icon@2x/cydia7.png",
+      "source_name": "Official Cydia package page; Sileo releases; Zebra stable releases, Zebra 2 README and package control; Theos rootless documentation",
+      "source_page_url": "https://cydia.saurik.com/package/cydia/",
+      "source_visual_origin": "official-cydia-website-icon",
+      "source_visual_url": "https://cydia.saurik.com/icon@2x/cydia7.png",
+      "sources": [
+        "https://cydia.saurik.com/package/cydia/",
+        "https://github.com/Sileo/Sileo/releases/tag/2.5.1",
+        "https://github.com/zbrateam/Zebra/releases/tag/v1.1.37",
+        "https://github.com/zbrateam/Zebra/blob/main/README.md",
+        "https://github.com/zbrateam/Zebra/blob/main/control",
+        "https://theos.dev/docs/rootless"
+      ],
+      "title": "Cydia vs Sileo vs Zebra in 2026: Stable Releases vs Zebra 2 Alpha",
+      "version": "Cydia 1.1.30 / Sileo 2.5.1 / Zebra 1.1.37 / Zebra 2.0~alpha4 source"
+    },
+    {
       "action": "publish",
       "additional_media": [
         {
-          "path": "assets/articles/source-media/apple-ios-automatic-updates-official.png",
+          "alt": "Apple official Automatic Updates screen showing separate iOS update and System Files controls",
           "media_credit": "Apple Support",
-          "source_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-17-pro-settings-general-software-update-automatic-updates.png",
+          "path": "assets/articles/source-media/apple-ios-automatic-updates-official.png",
           "sha256": "3bf85966a434fb467d240ad99fbac7cdedbab82043cdc730b218024be6182983",
-          "alt": "Apple official Automatic Updates screen showing separate iOS update and System Files controls"
+          "source_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-17-pro-settings-general-software-update-automatic-updates.png"
         }
       ],
       "article_sha256": "1f6e99e59dd0b00ccec75ec797ce5a10ba516ce0edd65818110f72db449c01cf",
@@ -45,6 +246,77 @@
       "source_visual_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-17-pro-settings-general-software-update-automatic-updates.png",
       "title": "How to Stop Automatic iOS Updates Without Breaking Your Jailbreak",
       "version": "Guide revision 2026-12-11 / Dopamine 3.0.13"
+    },
+    {
+      "action": "update",
+      "article_sha256": "e35ae13490ab5c1936341379661fce891dbd7325e0973d1b0de1595382e8d322",
+      "candidate_fingerprint": "jailbreak-development.ios-27.3-rc-24c65-liter8-unsupported-2026-12-11",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Apple iOS 27.3 RC is build 24C65. Liter8 0.4.0 does not list that build; its only reviewed iOS 27.3 combination remains beta 1 build 24C5037i on standard iPhone 11 (iPhone12,1 / n104ap). iPhone 11 Pro and Pro Max are experimental only on separately listed builds. Dopamine 3.0.13 does not support iOS 27. Package firmware compatibility does not prove jailbreak availability.",
+      "description": "Apple’s iOS 27.3 RC is build 24C65, but Liter8 0.4.0 still lists beta 1 only on iPhone 11. Check exact device/build limits and safe next steps.",
+      "developer": "Vinay Kumar Rasala (Xplo8E)",
+      "entry_type": "editorial-news-update",
+      "href": "ios-27-jailbreak-status-security-fixes-usbliter8/",
+      "image": "assets/articles/source-media/liter8-ios-27-3-beta1-official-iphone11-sileo.jpg",
+      "media_alt": "Official Liter8 project photo showing Sileo on an iPhone 11 beside a root SSH session on a Mac",
+      "media_credit": "Xplo8E — official Liter8 iPhone 11 Sileo and root SSH project photo; representative earlier iOS 27 test, not proof of 24C65 support",
+      "media_git_blob_sha": "03bf969e90df7e4101912f0d01b48254d0798107",
+      "media_retrieval_status": "Reused the exact official Liter8 repository photo already stored and visually verified; the caption explicitly states that it is representative earlier project media, not iOS 27.3 RC evidence.",
+      "media_sha256": "5d0cad626ec7f2889e7ad9d9c4eddcc0c772f2a746358f035b40bcce019d9f6f",
+      "media_source_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
+      "modified_at": "2026-12-11T00:00:00+03:00",
+      "name": "Liter8 iOS 27 custom firmware and tethered jailbreak environment",
+      "package": "editorial.ios27-jailbreak-status",
+      "published_at": "2026-09-15T07:47:49Z",
+      "quality_target": 9,
+      "release": "Apple published iOS 27.3 RC build 24C65 on 2026-12-07. Liter8 0.4.0, current at commit b10c5df, still lists iOS 27.3 beta 1 build 24C5037i as its reviewed 27.3 iPhone 11 run; 24C65 is unlisted.",
+      "route": "ios-27-jailbreak-status-security-fixes-usbliter8/",
+      "run_id": "scheduled-2026-12-10T21:00:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "source_name": "Apple iOS 27.3 RC release/build notes; Xplo8E/Liter8 current support table and 0.4.0 commit; Dopamine official matrix",
+      "source_page_url": "https://developer.apple.com/news/releases/release-20261207g/",
+      "source_url": "https://developer.apple.com/news/releases/release-20261207g/",
+      "source_visual_origin": "official-project-readme-photo",
+      "source_visual_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
+      "title": "iOS 27.3 RC Jailbreak Status: Liter8 0.4.0 Does Not Support Build 24C65",
+      "version": "iOS 27.3 RC 24C65 / Liter8 0.4.0 / RC unsupported; beta 1 24C5037i remains reviewed on iPhone 11"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "individual-update.youtubepatcher-0.9-shorts-header-fix-2026-12-10",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Developer depiction lists iOS 11–18 and rootful, rootless and RootHide support; live repository publishes iphoneos-arm, iphoneos-arm64 and iphoneos-arm64e variants that depend on mobilesubstrate. Version 0.9 names YouTube 21.47.6. Firmware compatibility does not prove jailbreak availability for every device or build.",
+      "description": "YouTubePatcher 0.9 removes the empty Shorts header left by 0.8. Check YouTube 21.47.6, iOS 11–18, package variants and safe fixes.",
+      "entry_type": "individual-update",
+      "href": "youtubepatcher-0-5-update/",
+      "image": "assets/articles/source-media/youtubepatcher-0-5-update-bc010d357c.jpg",
+      "media_alt": "Official YouTubePatcher banner with a red play-button icon over a night-sky background",
+      "media_credit": "ichitaso repository — official YouTubePatcher Sileo depiction header; icon credited by the developer to OuniDesigns",
+      "media_retrieval_status": "Reused the exact official YouTubePatcher headerImage already stored from ichitaso’s Sileo depiction and visually re-inspected for this update.",
+      "media_source_url": "https://cydia.ichitaso.com/depiction/youtubepatcher.html",
+      "modified_at": "2026-12-10T18:00:00+03:00",
+      "name": "YouTubePatcher",
+      "package": "com.ichitaso.youtubepatcher",
+      "published_at": "2026-12-08T06:01:07+00:00",
+      "quality_target": 9,
+      "release": "YouTubePatcher 0.9, released 2026-12-08; fixes the empty Shorts header left after 0.8 hid Home-feed Shorts shelves",
+      "run_id": "scheduled-2026-12-10T15:00:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "source_name": "ichitaso repository package index, changelog and Sileo depiction",
+      "source_page_url": "https://cydia.ichitaso.com/depiction/youtubepatcher.html",
+      "source_url": "https://cydia.ichitaso.com/Packages.gz",
+      "source_visual_origin": "official-sileo-depiction-headerImage",
+      "source_visual_url": "https://raw.githubusercontent.com/ichitaso/file/main/images/YoutubePatcher-top.jpg",
+      "title": "YouTubePatcher 0.9 Fixes the Empty Shorts Header After Hiding Home Shelves",
+      "version": "0.9"
     },
     {
       "category": {
@@ -95,39 +367,6 @@
       "source_visual_url": "https://opengraph.githubassets.com/45a107e2fdda2170296bdaf011830ec17f118d203f69eb4176f85e3587b400af/FouadRaheb/Watusi-for-WhatsApp/commit/4b0b13e3a79cd5ce5f2fbac3ed451f7a183564c4",
       "title": "Watusi 1.2 for WhatsApp Adds Notification Controls, Message History Rules and 26.47 Compatibility",
       "version": "1.2"
-    },
-    {
-      "category": {
-        "id": "individual-tweak-update",
-        "label": "Individual Tweak Update"
-      },
-      "description": "YouTubePatcher 0.9 removes the empty Shorts header left by 0.8. Check YouTube 21.47.6, iOS 11–18, package variants and safe fixes.",
-      "entry_type": "individual-update",
-      "href": "youtubepatcher-0-5-update/",
-      "image": "assets/articles/source-media/youtubepatcher-0-5-update-bc010d357c.jpg",
-      "media_credit": "ichitaso repository — official YouTubePatcher Sileo depiction header; icon credited by the developer to OuniDesigns",
-      "media_source_url": "https://cydia.ichitaso.com/depiction/youtubepatcher.html",
-      "modified_at": "2026-12-10T18:00:00+03:00",
-      "name": "YouTubePatcher",
-      "package": "com.ichitaso.youtubepatcher",
-      "published_at": "2026-12-08T06:01:07+00:00",
-      "quality_target": 9,
-      "selection_pool": "scheduled-individual-tweak-update",
-      "source_name": "ichitaso repository package index, changelog and Sileo depiction",
-      "source_page_url": "https://cydia.ichitaso.com/depiction/youtubepatcher.html",
-      "source_url": "https://cydia.ichitaso.com/Packages.gz",
-      "source_visual_origin": "official-sileo-depiction-headerImage",
-      "source_visual_url": "https://raw.githubusercontent.com/ichitaso/file/main/images/YoutubePatcher-top.jpg",
-      "title": "YouTubePatcher 0.9 Fixes the Empty Shorts Header After Hiding Home Shelves",
-      "version": "0.9",
-      "action": "update",
-      "candidate_fingerprint": "individual-update.youtubepatcher-0.9-shorts-header-fix-2026-12-10",
-      "channel": "scheduled-individual-tweak-update",
-      "compat": "Developer depiction lists iOS 11–18 and rootful, rootless and RootHide support; live repository publishes iphoneos-arm, iphoneos-arm64 and iphoneos-arm64e variants that depend on mobilesubstrate. Version 0.9 names YouTube 21.47.6. Firmware compatibility does not prove jailbreak availability for every device or build.",
-      "media_alt": "Official YouTubePatcher banner with a red play-button icon over a night-sky background",
-      "media_retrieval_status": "Reused the exact official YouTubePatcher headerImage already stored from ichitaso’s Sileo depiction and visually re-inspected for this update.",
-      "release": "YouTubePatcher 0.9, released 2026-12-08; fixes the empty Shorts header left after 0.8 hid Home-feed Shorts shelves",
-      "run_id": "scheduled-2026-12-10T15:00:00Z"
     },
     {
       "action": "update",
@@ -251,53 +490,6 @@
       "source_visual_url": "https://github.com/zeshan0727/NextJailbreak/blob/ed66e7bd51e0512f6d1e938193b9cb2e37c42a5a/depictions/nextlogcollector.png",
       "title": "How to Collect Jailbreak Tweak Logs on RootHide with Next Log Collector 0.2.0",
       "version": "0.2.0 / RootHide iphoneos-arm64e / iOS 16.0+ package floor / iPhone 14 Pro Max iOS 16.0 tested"
-    },
-    {
-      "action": "update",
-      "additional_media": [],
-      "article_sha256": "cc65711a40a7ff605778262d177dcc446366364c483c46e90b0d6756dc1df2e0",
-      "candidate_fingerprint": "jailbreak-development.erosion-1.0-official-release-2026-12-12",
-      "category": {
-        "id": "current-jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "channel": "scheduled-current-jailbreak-development",
-      "compat": "The Erosion 1.0 README lists iOS/iPadOS 26.0–26.7.3 with limited functionality and no MobileGestalt writes, iOS/iPadOS 27.0–27.2.1, and 27.3 beta 1 build 24C5037i. worse_query is patched in 27.3 beta 2 build 24C5049d. This is a jailed customization toolbox, not a jailbreak, and the firmware list is not a device-model guarantee.",
-      "description": "Erosion 1.0 now has an official IPA with a rewritten file browser, iPad UI, caching and navigation fixes. Check exact iOS 26–27 support and signing limits.",
-      "developer": "jailbreakdotparty / lunginspector / Skadz",
-      "entry_type": "jailbreak-development",
-      "href": "erosion-0-3-ios-27-sandbox-escape-toolbox/",
-      "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
-      "latest_checked_commit": "418f45bc5d0439a4b15f8976941062745a964c03",
-      "media_alt": "Official Erosion app icon showing a white shovel on a brown rounded-square background",
-      "media_credit": "jailbreakdotparty/Erosion — official application icon from the 1.0 release tag",
-      "media_git_blob_sha": "289a8e3b85149f02e57ceb4637e0d74d732f3a76",
-      "media_retrieval_status": "Verified that PreviewIcon.png at the official 1.0 release tag remains Git blob 289a8e3b85149f02e57ceb4637e0d74d732f3a76, matching the committed, visually inspected 1024×1024 PNG embedded in the article and social metadata. The release-tag repository contains no release-specific interface screenshots.",
-      "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
-      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
-      "modified_at": "2026-12-12T00:02:53+03:00",
-      "name": "Erosion",
-      "package": "project.erosion",
-      "published_at": "2026-11-09T21:00:36Z",
-      "quality_target": 9,
-      "release": "Erosion 1.0 — December 8, 2026 at 06:45:34 UTC; official Erosion_v1.0.ipa asset",
-      "route": "/erosion-0-3-ios-27-sandbox-escape-toolbox/",
-      "run_id": "scheduled-2026-12-06T21:00:00Z",
-      "selection_pool": "scheduled-current-jailbreak-development",
-      "slug": "erosion-0-3-ios-27-sandbox-escape-toolbox",
-      "source_name": "Official Erosion 1.0 release, release-tag README and release commit",
-      "source_page_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
-      "source_secondary_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md",
-      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
-      "source_visual_origin": "official-current-project-app-icon",
-      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
-      "title": "Erosion 1.0 Released: Official IPA, iPad UI and Exact iOS 27 Limits",
-      "version": "1.0 official release",
-      "sources": [
-        "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
-        "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md",
-        "https://github.com/jailbreakdotparty/Erosion/commit/418f45bc5d0439a4b15f8976941062745a964c03"
-      ]
     },
     {
       "action": "update",
@@ -724,44 +916,6 @@
       "source_visual_url": "https://raw.githubusercontent.com/opa334/Dopamine/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
       "title": "Dopamine Jailbreak Failed? Safe Troubleshooting for 3.0.13",
       "version": "3.0.13"
-    },
-    {
-      "action": "update",
-      "article_sha256": "e35ae13490ab5c1936341379661fce891dbd7325e0973d1b0de1595382e8d322",
-      "candidate_fingerprint": "jailbreak-development.ios-27.3-rc-24c65-liter8-unsupported-2026-12-11",
-      "category": {
-        "id": "current-jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "compat": "Apple iOS 27.3 RC is build 24C65. Liter8 0.4.0 does not list that build; its only reviewed iOS 27.3 combination remains beta 1 build 24C5037i on standard iPhone 11 (iPhone12,1 / n104ap). iPhone 11 Pro and Pro Max are experimental only on separately listed builds. Dopamine 3.0.13 does not support iOS 27. Package firmware compatibility does not prove jailbreak availability.",
-      "description": "Apple’s iOS 27.3 RC is build 24C65, but Liter8 0.4.0 still lists beta 1 only on iPhone 11. Check exact device/build limits and safe next steps.",
-      "developer": "Vinay Kumar Rasala (Xplo8E)",
-      "entry_type": "editorial-news-update",
-      "href": "ios-27-jailbreak-status-security-fixes-usbliter8/",
-      "image": "assets/articles/source-media/liter8-ios-27-3-beta1-official-iphone11-sileo.jpg",
-      "media_alt": "Official Liter8 project photo showing Sileo on an iPhone 11 beside a root SSH session on a Mac",
-      "media_credit": "Xplo8E — official Liter8 iPhone 11 Sileo and root SSH project photo; representative earlier iOS 27 test, not proof of 24C65 support",
-      "media_git_blob_sha": "03bf969e90df7e4101912f0d01b48254d0798107",
-      "media_sha256": "5d0cad626ec7f2889e7ad9d9c4eddcc0c772f2a746358f035b40bcce019d9f6f",
-      "media_source_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
-      "modified_at": "2026-12-11T00:00:00+03:00",
-      "name": "Liter8 iOS 27 custom firmware and tethered jailbreak environment",
-      "package": "editorial.ios27-jailbreak-status",
-      "published_at": "2026-09-15T07:47:49Z",
-      "quality_target": 9,
-      "release": "Apple published iOS 27.3 RC build 24C65 on 2026-12-07. Liter8 0.4.0, current at commit b10c5df, still lists iOS 27.3 beta 1 build 24C5037i as its reviewed 27.3 iPhone 11 run; 24C65 is unlisted.",
-      "route": "ios-27-jailbreak-status-security-fixes-usbliter8/",
-      "run_id": "scheduled-2026-12-10T21:00:00Z",
-      "selection_pool": "scheduled-current-jailbreak-development",
-      "source_name": "Apple iOS 27.3 RC release/build notes; Xplo8E/Liter8 current support table and 0.4.0 commit; Dopamine official matrix",
-      "source_page_url": "https://developer.apple.com/news/releases/release-20261207g/",
-      "source_url": "https://developer.apple.com/news/releases/release-20261207g/",
-      "source_visual_origin": "official-project-readme-photo",
-      "source_visual_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
-      "title": "iOS 27.3 RC Jailbreak Status: Liter8 0.4.0 Does Not Support Build 24C65",
-      "version": "iOS 27.3 RC 24C65 / Liter8 0.4.0 / RC unsupported; beta 1 24C5037i remains reviewed on iPhone 11",
-      "channel": "scheduled-current-jailbreak-development",
-      "media_retrieval_status": "Reused the exact official Liter8 repository photo already stored and visually verified; the caption explicitly states that it is representative earlier project media, not iOS 27.3 RC evidence."
     },
     {
       "action": "update",
@@ -2533,75 +2687,6 @@
       "version": "1.8.7.5"
     },
     {
-      "action": "update",
-      "additional_media": [
-        {
-          "image": "assets/articles/source-media/dynamicseth-1-0-2-official-notice.png",
-          "media_alt": "Official DynamicSeth screenshot showing a Happy Halloween notice expanded around the notch above the Home Screen",
-          "media_credit": "Whoops — current official DynamicSeth interface screenshot from Havoc",
-          "media_sha256": "8dfa1d4402604fed1d538d7f0f01f2f386dfd16ad82a72fd73e0b95ae2c4a449",
-          "media_source_url": "https://media.havoc.app/6ae51f0a383ab01da9212583"
-        },
-        {
-          "image": "assets/articles/source-media/dynamicseth-1-0-official-icon.png",
-          "media_alt": "Official DynamicSeth gradient app icon with a miniature Dynamic Island",
-          "media_credit": "Whoops — official DynamicSeth package icon from Havoc",
-          "media_sha256": "f6c3e16965a650d4929a3ef483e0f0f96d58f17c2fe95bbe928ea52e9e8e585d",
-          "media_source_url": "https://media.havoc.app/6ac3d3b4339342a21827d29c"
-        },
-        {
-          "image": "assets/articles/source-media/dynamicseth-1-0-official-now-playing.png",
-          "media_alt": "Official DynamicSeth screenshot showing expanded Now Playing controls above the iOS Lock Screen media player",
-          "media_credit": "Whoops — official DynamicSeth interface screenshot from Havoc",
-          "media_sha256": "c3be5f239953945204ea8410ef403c059da5c50d4cd13a2a9a51afecdd1cbf5e",
-          "media_source_url": "https://media.havoc.app/6ad7617354725d769c04a1ca"
-        },
-        {
-          "image": "assets/articles/source-media/dynamicseth-1-0-official-flashlight.png",
-          "media_alt": "Official DynamicSeth screenshot showing an expanded flashlight status panel and power button around the notch",
-          "media_credit": "Whoops — official DynamicSeth interface screenshot from Havoc",
-          "media_sha256": "9f3348878b9d3016a809e9a59b04b87aa9de9d366df415b25afe334ac2929856",
-          "media_source_url": "https://media.havoc.app/6ad7632654725d769c04aed4"
-        }
-      ],
-      "article_sha256": "8b3cf028bd752f580da6521788f7b7a87bb93f68146c9fa103066031560671ba",
-      "candidate_fingerprint": "individual-update.dynamicseth-1.0.3-roothide-ios27-2026-12-11",
-      "category": {
-        "id": "tweak-update",
-        "label": "Individual Tweak Update"
-      },
-      "compat": "DynamicSeth 1.0.3's official changelog claims built-in RootHide and iOS 27 support. Havoc's separate structured compatibility field still lists iOS 15.0–26.0.1 and Rootless, while the product description explicitly reports testing on iPhones 7–13 with iOS 15–18. A compatible jailbreak and tweak-injection environment are still required; package compatibility does not establish jailbreak availability for every iOS 27 device.",
-      "description": "DynamicSeth 1.0.3 adds built-in RootHide and iOS 27 support plus optimization and crash fixes. Check the current Havoc range, device limits and safe update steps.",
-      "developer": "Whoops",
-      "entry_type": "individual-update",
-      "href": "dynamicseth-1-0-dynamic-notch-live-activities/",
-      "image": "assets/articles/source-media/dynamicseth-1-0-2-official-banner.png",
-      "media_alt": "Official DynamicSeth banner showing a Dynamic Island-style Now Playing panel on a purple background",
-      "media_credit": "Whoops — current official DynamicSeth banner and interface screenshot from Havoc",
-      "media_retrieval_status": "Reused and re-verified the exact official DynamicSeth Havoc banner, icon and interface screenshots already stored in source-media. No release-specific replacement artwork was identified; raw current Havoc page payload retrieval was blocked in this run, so no new media claim was made.",
-      "media_sha256": "b552a694997da7b2a6ad05ff1d59658fb29dfc84ff506827041f64ee70068518",
-      "media_source_url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
-      "modified_at": "2026-12-11T18:00:00+03:00",
-      "name": "DynamicSeth",
-      "package": "com.whoops.dynamicseth",
-      "published_at": "2026-10-27T13:01:43Z",
-      "quality_target": 9,
-      "release": "1.0.3 — December 7, 2026",
-      "selection_pool": "scheduled-individual-tweak-update",
-      "slug": "dynamicseth-1-0-dynamic-notch-live-activities",
-      "source_name": "Official DynamicSeth Havoc package page and version history",
-      "source_page_url": "https://havoc.app/package/dynamicseth",
-      "source_url": "https://havoc.app/package/dynamicseth",
-      "source_visual_origin": "official-havoc-developer-assets",
-      "source_visual_url": "https://media.havoc.app/6aef7f675f5ce023d12451cb",
-      "title": "DynamicSeth 1.0.3 Adds RootHide and iOS 27 Support",
-      "version": "1.0.3",
-      "sources": [
-        "https://havoc.app/package/dynamicseth",
-        "https://havoc.app/package/dynamicseth/changes"
-      ]
-    },
-    {
       "action": "create",
       "additional_media": [
         "assets/articles/source-media/pullover-pro-3-0-1-official-overlay.png",
@@ -3735,66 +3820,6 @@
       "source_visual_url": "https://opengraph.githubassets.com/d500097d0d1bbd6e0e6827fee9aec3f3e1e8a818ca878ad7e60c89f65487ea5d/tunecc/WatusiZhHans/commit/d7fc406aed4de52c3436eab140b26687696c3264",
       "title": "Watusi 3 for WhatsApp 1.3.29 Adds WhatsApp 26.42 Support as Simplified Chinese Pack Gets a Packaging",
       "version": "1.3.29"
-    },
-    {
-      "additional_media": [
-        {
-          "image": "assets/articles/source-media/sileo-official-app-icon.png",
-          "media_alt": "Official Sileo application icon from the Sileo project repository",
-          "media_credit": "Sileo Team — official application icon",
-          "media_sha256": "82734b5320752965397e0f8d9241917f0e664f3472793700ea8f0f136a8acb9a",
-          "media_source_url": "https://github.com/Sileo/Sileo/blob/main/Sileo/Assets.xcassets/AppIcon.appiconset/AppIcon83.5x83.5%402x.png"
-        },
-        {
-          "image": "assets/articles/source-media/zebra-official-app-icon.png",
-          "media_alt": "Official Zebra application icon from the Zebra Team repository",
-          "media_credit": "Zebra Team — official application icon",
-          "media_sha256": "9c1302292780f0f428639aa8fc9c3d63723c6e63122adec960546ee8ea37c4bb",
-          "media_source_url": "https://github.com/zbrateam/Zebra/blob/main/Zebra/Assets.xcassets/App%20Icons/AppIcon.appiconset/Icon-App-83.5x83.5%402x.png"
-        }
-      ],
-      "article_sha256": "074ffebf28a735465f5c5119a1eee8697ac72b4ced4a657a05e72c884509f98c",
-      "candidate_fingerprint": "comparison.cydia-sileo-zebra-stable-zebra2-alpha4-2026-12-11",
-      "category": {
-        "id": "tweak-comparison",
-        "label": "Tweak Roundup & Comparison"
-      },
-      "compat": "Cydia 1.1.30 is the legacy iphoneos-arm/rootful lane. Sileo 2.5.1 ships arm and arm64 packages; actual availability still depends on the jailbreak bootstrap. Zebra 1.1.37 is the current tagged arm64 release and was introduced with Dopamine 3. Zebra 2.0~alpha4 is a separate development package whose own control file warns against using it as the only package manager; its README says iOS 14+, while control metadata separately declares firmware >=13, so neither source is treated as proof of jailbreak availability.",
-      "description": "Compare Cydia 1.1.30, Sileo 2.5.1, Zebra 1.1.37 and Zebra 2 alpha4 by stability, rootless support, firmware limits and safe migration.",
-      "developer": "Saurik; Sileo Team; Zebra Team",
-      "entry_type": "comparison",
-      "href": "sileo-vs-zebra-package-manager/",
-      "image": "assets/articles/source-media/cydia-official-icon.png",
-      "media_alt": "Official Cydia application icon from Saurik's website",
-      "media_credit": "Saurik — official Cydia application icon",
-      "media_git_blob_sha": "423d971e9001cf7c3c704481fb421b71d23607dc",
-      "media_retrieval_status": "Reused and re-verified the exact official Cydia, Sileo and Zebra application icons already stored in source-media; all three are embedded in the updated article, and the Cydia icon is used in social metadata.",
-      "media_sha256": "485df5d3321c535838175071f5177220f582a5922ee1f9665902657db6453e68",
-      "media_source_url": "https://cydia.saurik.com/icon@2x/cydia7.png",
-      "modified_at": "2026-12-11T12:01:27+03:00",
-      "name": "Cydia vs Sileo vs Zebra",
-      "package": "comparison.cydia-sileo-zebra",
-      "published_at": "2026-10-02T08:56:15Z",
-      "quality_target": 9,
-      "release": "Cydia 1.1.30; Sileo 2.5.1 — October 8, 2024; Zebra 1.1.37 — August 7, 2026; Zebra 2.0~alpha4 source snapshot — December 11, 2026",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "slug": "sileo-vs-zebra-package-manager",
-      "source": "https://cydia.saurik.com/package/cydia/",
-      "sourceImage": "https://cydia.saurik.com/icon@2x/cydia7.png",
-      "source_name": "Official Cydia package page; Sileo releases; Zebra stable releases, Zebra 2 README and package control; Theos rootless documentation",
-      "source_page_url": "https://cydia.saurik.com/package/cydia/",
-      "source_visual_origin": "official-cydia-website-icon",
-      "source_visual_url": "https://cydia.saurik.com/icon@2x/cydia7.png",
-      "sources": [
-        "https://cydia.saurik.com/package/cydia/",
-        "https://github.com/Sileo/Sileo/releases/tag/2.5.1",
-        "https://github.com/zbrateam/Zebra/releases/tag/v1.1.37",
-        "https://github.com/zbrateam/Zebra/blob/main/README.md",
-        "https://github.com/zbrateam/Zebra/blob/main/control",
-        "https://theos.dev/docs/rootless"
-      ],
-      "title": "Cydia vs Sileo vs Zebra in 2026: Stable Releases vs Zebra 2 Alpha",
-      "version": "Cydia 1.1.30 / Sileo 2.5.1 / Zebra 1.1.37 / Zebra 2.0~alpha4 source"
     },
     {
       "additional_media": [
@@ -13470,8 +13495,17 @@
       "published_at": "2026-12-12T00:02:53+03:00",
       "run_id": "scheduled-2026-12-11T21:02:53Z",
       "version": "1.0 official release"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "regram-for-instagram-7-4-1-update/",
+      "package": "com.fouadraheb.regram",
+      "published_at": "2026-12-11T22:35:19+00:00",
+      "run_id": "48890080667",
+      "version": "7.4.1"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-12T00:02:53+03:00"
+  "updated_at": "2026-12-11T22:35:19+00:00"
 }

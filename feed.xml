@@ -14,11 +14,20 @@
       <category>Current Jailbreak Development</category>
     </item>
     <item>
+      <title>Regram 7.4.1 Updates Instagram 458 Support and Fixes Chat Controls</title>
+      <link>https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</guid>
+      <pubDate>Fri, 11 Dec 2026 22:35:19 GMT</pubDate>
+      <description>Regram for Instagram 7.4.1 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
+    </item>
+    <item>
       <title>DynamicSeth 1.0.3 Adds RootHide and iOS 27 Support</title>
       <link>https://nextjailbreak.com/dynamicseth-1-0-dynamic-notch-live-activities/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/dynamicseth-1-0-dynamic-notch-live-activities/</guid>
       <pubDate>Fri, 11 Dec 2026 15:00:00 GMT</pubDate>
       <description>DynamicSeth 1.0.3 adds built-in RootHide and iOS 27 support plus optimization and crash fixes. Check the current Havoc range, device limits and safe update steps.</description>
+      <category>Individual Tweak Update</category>
     </item>
     <item>
       <title>Cydia vs Sileo vs Zebra in 2026: Stable Releases vs Zebra 2 Alpha</title>
@@ -26,6 +35,7 @@
       <guid isPermaLink="true">https://nextjailbreak.com/sileo-vs-zebra-package-manager/</guid>
       <pubDate>Fri, 11 Dec 2026 09:01:27 GMT</pubDate>
       <description>Compare Cydia 1.1.30, Sileo 2.5.1, Zebra 1.1.37 and Zebra 2 alpha4 by stability, rootless support, firmware limits and safe migration.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
     </item>
     <item>
       <title>How to Stop Automatic iOS Updates Without Breaking Your Jailbreak</title>
@@ -83,7 +93,6 @@
       <description>Install Next Log Collector 0.2.0 on RootHide, capture selected app or tweak diagnostics, save and export logs, and understand its verified iOS 16 limits.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-    
     <item>
       <title>ScreenshotFrame 1.1.4 for RootHide: Features, Limits and Safe Setup</title>
       <link>https://nextjailbreak.com/screenshotframe-1-1-4-release/</link>
@@ -234,38 +243,6 @@
       <guid isPermaLink="true">https://nextjailbreak.com/autopower-1-3-0-update/</guid>
       <pubDate>Sun, 29 Nov 2026 15:00:05 GMT</pubDate>
       <description>AutoPower 1.3.2 adds an icon and improves settings readability. Compare its lock and delayed screen-off modes, exact rootless range, dependencies and recovery steps.</description>
-      <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>Watusi 1.0.2 for WhatsApp adds tracking tools, backup controls and 26.45/26.46 compatibility updates</title>
-      <link>https://nextjailbreak.com/watusi-for-whatsapp-1-0-2-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/watusi-for-whatsapp-1-0-2-update/</guid>
-      <pubDate>Sun, 29 Nov 2026 14:41:14 GMT</pubDate>
-      <description>Watusi for WhatsApp 1.0.2 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>DynamicSeth 1.0.2 vs VisibleIsland 2.0: Which Dynamic Island Tweak Fits?</title>
-      <link>https://nextjailbreak.com/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/</guid>
-      <pubDate>Sun, 29 Nov 2026 09:08:01 GMT</pubDate>
-      <description>Compare DynamicSeth 1.0.2 and VisibleIsland 2.0 by current firmware claims, tested devices, RootHide support, appearance controls, known layout risks and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>Rootless vs Rootful vs RootHide Jailbreaks: How to Identify Your Setup</title>
-      <link>https://nextjailbreak.com/tutorial-rootless-basics/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/tutorial-rootless-basics/</guid>
-      <pubDate>Sun, 29 Nov 2026 03:00:00 GMT</pubDate>
-      <description>Identify rootful, rootless and RootHide packages using architecture, package scheme, path model and current project guidance before installing a tweak.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Tethera 1.3.0 Adds Hotspot-Wide Ad Blocking and Recent Sites</title>
-      <link>https://nextjailbreak.com/tethera-1-2-0-hotspot-widget-monthly-allowance-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/tethera-1-2-0-hotspot-widget-monthly-allowance-update/</guid>
-      <pubDate>Sat, 28 Nov 2026 15:00:00 GMT</pubDate>
-      <description>Tethera 1.3.0 adds optional hotspot-wide ad blocking, local 24-hour Recent Sites and a travel-eSIM connectivity fix, with exact jailbreak and privacy limits.</description>
       <category>Individual Tweak Update</category>
     </item>
   </channel>
