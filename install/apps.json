@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-nextcast",
+      "name": "NexaPlay",
+      "version": "1.5.24",
+      "build": "48",
+      "platform": "iPhone",
+      "minimumOS": "iOS 16.0+",
+      "bundleId": "com.nextsolution.nextcast",
+      "icon": "/install/icons/com-nextsolution-nextcast-22707ce0ba62.png",
+      "manifest": "/install/com-nextsolution-nextcast.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48.ipa",
+      "sha256": "22707ce0ba620b0a93a478fb4b235246ddda1db52985afdd776d7e7346aff1ef",
+      "sizeBytes": 29310436,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": false
+    },
+    {
       "id": "com-nextsolution-dopamine",
       "name": "Dopamine 3",
       "version": "3.0.9",
@@ -120,27 +141,6 @@
       "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-medtrack/1.3.1/com-nextsolution-medtrack-1.3.1-10.ipa",
       "sha256": "a207f5cad8d74b3c4dbe88493d63fbabb4f17bd4a7696c7f01b5327c9a46492a",
       "sizeBytes": 750076,
-      "storage": "Cloudflare R2",
-      "duplicateSigned": false,
-      "tweakCount": 0,
-      "customIcon": false,
-      "signedByNextSigner": false
-    },
-    {
-      "id": "com-nextsolution-nextcast",
-      "name": "Next Cast",
-      "version": "1.5.5",
-      "build": "29",
-      "platform": "iPhone",
-      "minimumOS": "iOS 16.0+",
-      "bundleId": "com.nextsolution.nextcast",
-      "icon": "/install/icons/com-nextsolution-nextcast-23ebb484a034.png",
-      "manifest": "/install/com-nextsolution-nextcast.plist",
-      "available": true,
-      "status": "Ready to install",
-      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.5/com-nextsolution-nextcast-1.5.5-29.ipa",
-      "sha256": "23ebb484a0341249457e42f6aa19501bf83cf8d004b0eafdec43cb7f6f350ad3",
-      "sizeBytes": 28674981,
       "storage": "Cloudflare R2",
       "duplicateSigned": false,
       "tweakCount": 0,
@@ -637,5 +637,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-08"
+  "updated": "2026-12-11"
 }
