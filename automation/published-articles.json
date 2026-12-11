@@ -255,44 +255,49 @@
     {
       "action": "update",
       "additional_media": [],
-      "article_sha256": "b31b5ce456fa162b51ae8ca542fac9a8f832fe97a38b08eb0ec8167705504f0f",
-      "candidate_fingerprint": "jailbreak-development.erosion-1.0-ipad-ui-source-2026-12-07",
+      "article_sha256": "cc65711a40a7ff605778262d177dcc446366364c483c46e90b0d6756dc1df2e0",
+      "candidate_fingerprint": "jailbreak-development.erosion-1.0-official-release-2026-12-12",
       "category": {
         "id": "current-jailbreak-development",
         "label": "Current Jailbreak Development"
       },
       "channel": "scheduled-current-jailbreak-development",
-      "compat": "The current README lists iOS/iPadOS 26.0–26.6.2 with limited functionality and no MobileGestalt writes, iOS/iPadOS 27.0–27.2.1, and 27.3 beta 1 build 24C5037i. worse_query is patched in 27.3 beta 2 build 24C5049d. This is not a jailbreak, and the firmware list does not guarantee every device model.",
-      "description": "December 6 source improves iPad split-view navigation and reorganizes code, but 0.3.1 remains the latest official IPA and firmware support is unchanged.",
+      "compat": "The Erosion 1.0 README lists iOS/iPadOS 26.0–26.7.3 with limited functionality and no MobileGestalt writes, iOS/iPadOS 27.0–27.2.1, and 27.3 beta 1 build 24C5037i. worse_query is patched in 27.3 beta 2 build 24C5049d. This is a jailed customization toolbox, not a jailbreak, and the firmware list is not a device-model guarantee.",
+      "description": "Erosion 1.0 now has an official IPA with a rewritten file browser, iPad UI, caching and navigation fixes. Check exact iOS 26–27 support and signing limits.",
       "developer": "jailbreakdotparty / lunginspector / Skadz",
       "entry_type": "jailbreak-development",
       "href": "erosion-0-3-ios-27-sandbox-escape-toolbox/",
       "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
-      "latest_checked_commit": "4ee84e9316155305393072e186072ff0c649b832",
+      "latest_checked_commit": "418f45bc5d0439a4b15f8976941062745a964c03",
       "media_alt": "Official Erosion app icon showing a white shovel on a brown rounded-square background",
-      "media_credit": "jailbreakdotparty/Erosion — official application icon from current source and the version 0.3.1 tag",
+      "media_credit": "jailbreakdotparty/Erosion — official application icon from the 1.0 release tag",
       "media_git_blob_sha": "289a8e3b85149f02e57ceb4637e0d74d732f3a76",
-      "media_retrieval_status": "Verified that PreviewIcon.png at current source commit 4ee84e9 is Git blob 289a8e3b85149f02e57ceb4637e0d74d732f3a76, matching the committed, visually inspected 1024×1024 PNG; the article embeds it and uses it in Open Graph and Twitter metadata.",
+      "media_retrieval_status": "Verified that PreviewIcon.png at the official 1.0 release tag remains Git blob 289a8e3b85149f02e57ceb4637e0d74d732f3a76, matching the committed, visually inspected 1024×1024 PNG embedded in the article and social metadata. The release-tag repository contains no release-specific interface screenshots.",
       "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
-      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/4ee84e9316155305393072e186072ff0c649b832/PreviewIcon.png",
-      "modified_at": "2026-12-07T00:00:00+03:00",
+      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "modified_at": "2026-12-12T00:02:53+03:00",
       "name": "Erosion",
       "package": "project.erosion",
       "published_at": "2026-11-09T21:00:36Z",
       "quality_target": 9,
-      "release": "Erosion 0.3.1 remains the latest public release and IPA. Current source commit 4ee84e9 keeps marketing version 1.0 and adds iPad split-view improvements plus code reorganization; no 1.0 release asset exists.",
+      "release": "Erosion 1.0 — December 8, 2026 at 06:45:34 UTC; official Erosion_v1.0.ipa asset",
       "route": "/erosion-0-3-ios-27-sandbox-escape-toolbox/",
       "run_id": "scheduled-2026-12-06T21:00:00Z",
       "selection_pool": "scheduled-current-jailbreak-development",
       "slug": "erosion-0-3-ios-27-sandbox-escape-toolbox",
-      "source_name": "Official Erosion commit 4ee84e9, current README, exact commit diff and 0.3.1 release",
-      "source_page_url": "https://github.com/jailbreakdotparty/Erosion/commit/4ee84e9316155305393072e186072ff0c649b832",
-      "source_secondary_url": "https://github.com/jailbreakdotparty/Erosion/compare/eabd61a581f344fb85facb9035101012ac9fe080...4ee84e9316155305393072e186072ff0c649b832",
-      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/0.3.1",
+      "source_name": "Official Erosion 1.0 release, release-tag README and release commit",
+      "source_page_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
+      "source_secondary_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md",
+      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
       "source_visual_origin": "official-current-project-app-icon",
-      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/4ee84e9316155305393072e186072ff0c649b832/PreviewIcon.png",
-      "title": "Erosion 1.0 Source Improves iPad UI; 0.3.1 Is Still Latest IPA",
-      "version": "0.3.1 official release / 1.0 unreleased source through 4ee84e9"
+      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "title": "Erosion 1.0 Released: Official IPA, iPad UI and Exact iOS 27 Limits",
+      "version": "1.0 official release",
+      "sources": [
+        "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/commit/418f45bc5d0439a4b15f8976941062745a964c03"
+      ]
     },
     {
       "action": "update",
@@ -13454,8 +13459,19 @@
       "published_at": "2026-12-11T18:00:00+03:00",
       "run_id": "scheduled-2026-12-11T15:00:00Z",
       "version": "1.0.3"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "jailbreak-development.erosion-1.0-official-release-2026-12-12",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "erosion-0-3-ios-27-sandbox-escape-toolbox/",
+      "package": "project.erosion",
+      "previous_version": "0.3.1 official release / 1.0 unreleased source through 4ee84e9",
+      "published_at": "2026-12-12T00:02:53+03:00",
+      "run_id": "scheduled-2026-12-11T21:02:53Z",
+      "version": "1.0 official release"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-11T18:00:00+03:00"
+  "updated_at": "2026-12-12T00:02:53+03:00"
 }
