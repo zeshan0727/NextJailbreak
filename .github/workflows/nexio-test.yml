@@ -1,0 +1,43 @@
+name: Nexio RootHide Test
+on:
+  push:
+    branches: [agent/nexio-v1]
+    paths:
+      - 'Nexio/**'
+      - '.github/workflows/nexio-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up RootHide Theos
+        run: |
+          brew install ldid
+          git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+      - name: Compile and package
+        working-directory: Nexio
+        run: |
+          chmod +x layout/DEBIAN/postinst
+          make package FINALPACKAGE=1
+          ls -l packages/*.deb
+          for f in packages/*.deb; do dpkg-deb -I "$f"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexio-RootHide-test1
+          path: Nexio/packages/*.deb
+          if-no-files-found: error
+      - name: Publish direct test DEB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp Nexio/packages/*.deb Nexio-RootHide-test1.deb
+          if gh release view nexio-v1-test1 >/dev/null 2>&1; then
+            gh release upload nexio-v1-test1 Nexio-RootHide-test1.deb --clobber
+          else
+            gh release create nexio-v1-test1 Nexio-RootHide-test1.deb --target "$GITHUB_SHA" --prerelease --title "Nexio RootHide 1.0.0 test 1" --notes "Experimental native installer; keep Sileo installed. Device validation required."
+          fi
