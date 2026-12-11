@@ -1,0 +1,35 @@
+name: Publish verified QuickFloat DEB
+on:
+  push:
+    branches: ['build/quickfloat-folders-1.0.0']
+    paths: ['.github/workflows/quickfloat-publish-deb.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: build/quickfloat-folders-1.0.0
+          sparse-checkout: QuickFloatFolders
+      - uses: actions/download-artifact@v4
+        with:
+          name: QuickFloatFolders-1.0.0-RootHide
+          run-id: 48882230165
+          github-token: ${{ github.token }}
+          path: QuickFloatFolders/releases/1.0.0
+      - name: Verify and publish exact compiled DEB
+        run: |
+          set -euo pipefail
+          cd QuickFloatFolders/releases/1.0.0
+          sha256sum -c SHA256SUMS.txt
+          test "$(dpkg-deb -f QuickFloatFolders_1.0.0_RootHide.deb Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f QuickFloatFolders_1.0.0_RootHide.deb Package)" = com.nextsolution.quickfloatfolders
+          cd ../../..
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f QuickFloatFolders/releases/1.0.0/QuickFloatFolders_1.0.0_RootHide.deb QuickFloatFolders/releases/1.0.0/SHA256SUMS.txt
+          git commit -m 'Publish verified QuickFloat 1.0.0 DEB [skip ci]'
+          git push origin HEAD:build/quickfloat-folders-1.0.0
