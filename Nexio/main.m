@@ -92,17 +92,17 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     [NSLayoutConstraint activateConstraints:@[[s.topAnchor constraintEqualToAnchor:g.topAnchor constant:20],[s.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:20],[s.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-20],[s.bottomAnchor constraintLessThanOrEqualToAnchor:g.bottomAnchor constant:-12]]];return s;
 }
 @interface NXInstall : UIViewController
-@property NSURL *file;
-@property NSString *originalName;
-@property UILabel *state;
-@property UILabel *percent;
-@property UIProgressView *progress;
-@property UITextView *logs;
-@property UIButton *install;
-@property UIButton *closeButton;
-@property UIButton *copyButton;
-@property UIButton *respringButton;
-@property NSMutableString *transcript;
+@property (nonatomic, strong) NSURL *file;
+@property (nonatomic, strong) NSString *originalName;
+@property (nonatomic, strong) UILabel *state;
+@property (nonatomic, strong) UILabel *percent;
+@property (nonatomic, strong) UIProgressView *progress;
+@property (nonatomic, strong) UITextView *logs;
+@property (nonatomic, strong) UIButton *install;
+@property (nonatomic, strong) UIButton *closeButton;
+@property (nonatomic, strong) UIButton *copyButton;
+@property (nonatomic, strong) UIButton *respringButton;
+@property (nonatomic, strong) NSMutableString *transcript;
 @property BOOL running;
 @property BOOL success;
 @end
@@ -134,7 +134,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     }
 }
 -(void)start{
-    if(self.running)return;self.running=YES;self.modalInPresentation=YES;
+    if(self.running)return;self.running=YES;self.navigationController.modalInPresentation=YES;
     self.install.hidden=YES;self.closeButton.enabled=NO;self.logs.hidden=NO;self.copyButton.hidden=NO;
     self.progress.hidden=NO;self.state.text=@"Preparing package…";self.percent.text=@"Checking package";
     NSURL *file=self.file;
@@ -155,9 +155,8 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     });
 }
 -(void)finish:(int)rc{
-    self.running=NO;self.modalInPresentation=NO;self.success=rc==0;self.closeButton.enabled=YES;
-    self.closeButton.configuration=[UIButtonConfiguration tintedButtonConfiguration];
-    [self.closeButton setTitle:@"Done" forState:UIControlStateNormal];
+    self.running=NO;self.navigationController.modalInPresentation=YES;self.success=rc==0;self.closeButton.enabled=YES;
+    UIButtonConfiguration *config=[UIButtonConfiguration tintedButtonConfiguration];config.title=@"Done";self.closeButton.configuration=config;
     self.state.text=self.success?@"Installation complete":@"Installation failed";
     self.state.textColor=self.success?UIColor.systemGreenColor:UIColor.systemRedColor;
     if(self.success){[self.progress setProgress:1 animated:YES];self.percent.text=@"100% · Completed";self.respringButton.hidden=NO;}
@@ -193,7 +192,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     Stack(self,@[title,sub,status,detail,Button(@"Import .deb",self,@selector(pick),YES),Label(@"Uses the existing APT and DPKG environment. Install only packages you trust.",[UIFont preferredFontForTextStyle:UIFontTextStyleFootnote])]);
 }
 -(void)pick{UIDocumentPickerViewController *p=[[UIDocumentPickerViewController alloc]initForOpeningContentTypes:@[UTTypeData] asCopy:YES];p.delegate=self;[self presentViewController:p animated:YES completion:nil];}
--(void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls{if(urls.count)[self importURL:urls.firstObject];}
+-(void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls{if(urls.count){NSURL *url=urls.firstObject;[controller dismissViewControllerAnimated:YES completion:^{[self importURL:url];}];}}
 -(void)importURL:(NSURL *)url{
     if(!url.isFileURL||![[url.pathExtension lowercaseString] isEqual:@"deb"])return;
     if(self.presentedViewController)return;
@@ -205,12 +204,12 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     if(ok)ok=[fm copyItemAtURL:url toURL:dest error:&error];if(access)[url stopAccessingSecurityScopedResource];
     if(!ok){UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Import failed" message:error.localizedDescription preferredStyle:UIAlertControllerStyleAlert];[a addAction:[UIAlertAction actionWithTitle:@"Copy Log" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x){UIPasteboard.generalPasteboard.string=error.localizedDescription;}]];[a addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];return;}
     NXInstall *vc=[NXInstall new];vc.file=dest;vc.originalName=url.lastPathComponent;
-    UINavigationController *nav=[[UINavigationController alloc]initWithRootViewController:vc];nav.modalPresentationStyle=UIModalPresentationFormSheet;[self presentViewController:nav animated:YES completion:nil];
+    UINavigationController *nav=[[UINavigationController alloc]initWithRootViewController:vc];nav.modalPresentationStyle=UIModalPresentationFormSheet;nav.modalInPresentation=YES;[self presentViewController:nav animated:YES completion:nil];
 }
 @end
 @interface NXPackages : UITableViewController <UISearchResultsUpdating>
-@property NSArray *all;
-@property NSArray *filtered;
+@property (nonatomic, strong) NSArray *all;
+@property (nonatomic, strong) NSArray *filtered;
 @end
 @implementation NXPackages
 -(void)viewDidLoad{[super viewDidLoad];self.title=@"Packages";UISearchController *s=[[UISearchController alloc]initWithSearchResultsController:nil];s.searchResultsUpdater=self;s.obscuresBackgroundDuringPresentation=NO;self.navigationItem.searchController=s;self.definesPresentationContext=YES;}
@@ -239,9 +238,9 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 }
 @end
 @interface NXDelegate : UIResponder <UIApplicationDelegate>
-@property UIWindow *window;
-@property NXHome *home;
-@property UITabBarController *tabs;
+@property (nonatomic, strong) UIWindow *window;
+@property (nonatomic, strong) NXHome *home;
+@property (nonatomic, strong) UITabBarController *tabs;
 @end
 @implementation NXDelegate
 -(BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options{
