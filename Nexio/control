@@ -1,0 +1,9 @@
+Package: com.nextsolution.nexio
+Name: Nexio
+Version: 1.0.0~test1
+Architecture: iphoneos-arm64e
+Description: RootHide native package manager and local DEB installer
+Maintainer: Next Solution
+Author: Next Solution
+Section: Utilities
+Depends: firmware (>= 16.0), apt, dpkg
