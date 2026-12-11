@@ -100,7 +100,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @property (nonatomic, strong) UITextView *logs;
 @property (nonatomic, strong) UIButton *install;
 @property (nonatomic, strong) UIButton *closeButton;
-@property (nonatomic, strong) UIButton *copyButton;
+@property (nonatomic, strong) UIButton *logCopyButton;
 @property (nonatomic, strong) UIButton *respringButton;
 @property (nonatomic, strong) NSMutableString *transcript;
 @property BOOL running;
@@ -118,9 +118,9 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.transcript=[NSMutableString string];
     self.install=Button(@"Install",self,@selector(start),YES);
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
-    self.copyButton=Button(@"Copy Log",self,@selector(copyLog),NO);self.copyButton.hidden=YES;
+    self.logCopyButton=Button(@"Copy Log",self,@selector(copyDiagnosticLog),NO);self.logCopyButton.hidden=YES;
     self.respringButton=Button(@"Respring",self,@selector(respring),YES);self.respringButton.hidden=YES;
-    Stack(self,@[self.state,filename,self.progress,self.percent,self.logs,self.install,self.respringButton,self.copyButton,self.closeButton]);
+    Stack(self,@[self.state,filename,self.progress,self.percent,self.logs,self.install,self.respringButton,self.logCopyButton,self.closeButton]);
 }
 -(void)append:(NSString *)s{
     [self.transcript appendString:s];self.logs.text=self.transcript;
@@ -135,7 +135,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 }
 -(void)start{
     if(self.running)return;self.running=YES;self.navigationController.modalInPresentation=YES;
-    self.install.hidden=YES;self.closeButton.enabled=NO;self.logs.hidden=NO;self.copyButton.hidden=NO;
+    self.install.hidden=YES;self.closeButton.enabled=NO;self.logs.hidden=NO;self.logCopyButton.hidden=NO;
     self.progress.hidden=NO;self.state.text=@"Preparing package…";self.percent.text=@"Checking package";
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
@@ -167,7 +167,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
         NSString *name=[NSString stringWithFormat:@"%@.log",NSUUID.UUID.UUIDString];[self.transcript writeToFile:[dir stringByAppendingPathComponent:name] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     }
 }
--(void)copyLog{UIPasteboard.generalPasteboard.string=self.transcript;}
+-(void)copyDiagnosticLog{UIPasteboard.generalPasteboard.string=self.transcript;}
 -(void)close{if(!self.running){[[NSFileManager defaultManager] removeItemAtURL:[self.file URLByDeletingLastPathComponent] error:nil];[self dismissViewControllerAnimated:YES completion:nil];}}
 -(void)respring{
     if(!self.success||self.running)return;self.respringButton.enabled=NO;
