@@ -1,8 +1,8 @@
-name: QuickFloat Folders RootHide 1.0.2
+name: QuickFloat Folders RootHide 1.0.3
 on:
   push:
     branches: ['build/quickfloat-folders-1.0.0']
-    paths: ['QuickFloatFolders/Tweak.xm', 'QuickFloatFolders/Shared.h', 'QuickFloatFolders/SettingsApp/**', 'QuickFloatFolders/control', '.github/workflows/quickfloat-folders-1.0.0.yml']
+    paths: ['QuickFloatFolders/Tweak.xm', 'QuickFloatFolders/KeyboardRelay.m', 'QuickFloatFolders/QuickFloatKeyboardRelay.plist', 'QuickFloatFolders/Makefile', 'QuickFloatFolders/Shared.h', 'QuickFloatFolders/SettingsApp/**', 'QuickFloatFolders/control', '.github/workflows/quickfloat-folders-1.0.0.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -38,18 +38,19 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           test -n "$D"
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$D" Version)" = 1.0.2
+          test "$(dpkg-deb -f "$D" Version)" = 1.0.3
           X="$(mktemp -d)"
           dpkg-deb -x "$D" "$X"
           find "$X" -name QuickFloatFolders.dylib | grep -q .
+          find "$X" -name QuickFloatKeyboardRelay.dylib | grep -q .
           find "$X" -name QuickFloat.app | grep -q .
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.0.2_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.0.3_RootHide.deb"
           cd "$RUNNER_TEMP/output"
           shasum -a 256 *.deb > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: QuickFloatFolders-1.0.2-RootHide
+          name: QuickFloatFolders-1.0.3-RootHide
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error
       - name: Publish verified direct DEB
@@ -57,10 +58,10 @@ jobs:
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
-          mkdir -p QuickFloatFolders/releases/1.0.2
-          cp "$RUNNER_TEMP/output/"* QuickFloatFolders/releases/1.0.2/
+          mkdir -p QuickFloatFolders/releases/1.0.3
+          cp "$RUNNER_TEMP/output/"* QuickFloatFolders/releases/1.0.3/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f QuickFloatFolders/releases/1.0.2/
-          git commit -m 'Publish QuickFloat 1.0.2 verified DEB [skip ci]'
+          git add -f QuickFloatFolders/releases/1.0.3/
+          git commit -m 'Publish QuickFloat 1.0.3 verified DEB [skip ci]'
           git push origin HEAD:build/quickfloat-folders-1.0.0

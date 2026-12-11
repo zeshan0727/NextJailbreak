@@ -4,7 +4,7 @@
 static NSString *const QFPath = @"/var/mobile/Library/Preferences/com.nextsolution.quickfloatfolders.plist";
 static const char *QFNotify = "com.nextsolution.quickfloatfolders.changed";
 static inline NSDictionary *QFDefaults(void) {
- return @{@"enabled":@YES,@"haptic":@YES,@"side":@"Nearest",@"size":@54,@"opacity":@0.9,@"edge":@0.06,@"folders":@[
+ return @{@"enabled":@YES,@"haptic":@YES,@"side":@"Nearest",@"size":@54,@"opacity":@0.9,@"edge":@0.06,@"autoHide":@5,@"folders":@[
  @{@"name":@"Favorites",@"apps":@[@"com.apple.mobilesafari",@"com.apple.MobileSMS",@"com.apple.mobileslideshow"]},
  @{@"name":@"Work",@"apps":@[@"com.apple.mobilemail",@"com.apple.mobilenotes",@"com.apple.DocumentsApp"]},
  @{@"name":@"Tools",@"apps":@[@"com.apple.Preferences",@"com.apple.calculator",@"com.apple.camera"]}]};
