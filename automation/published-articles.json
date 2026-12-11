@@ -1,6 +1,52 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "additional_media": [
+        {
+          "path": "assets/articles/source-media/apple-ios-automatic-updates-official.png",
+          "media_credit": "Apple Support",
+          "source_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-17-pro-settings-general-software-update-automatic-updates.png",
+          "sha256": "3bf85966a434fb467d240ad99fbac7cdedbab82043cdc730b218024be6182983",
+          "alt": "Apple official Automatic Updates screen showing separate iOS update and System Files controls"
+        }
+      ],
+      "article_sha256": "1f6e99e59dd0b00ccec75ec797ce5a10ba516ce0edd65818110f72db449c01cf",
+      "candidate_fingerprint": "evergreen-guide.stop-automatic-ios-updates-jailbreak-preservation-2026-12-11",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Apple's automatic-update controls apply across supported iPhone and iPad software, but jailbreak availability remains device- and build-specific. Current Dopamine 3.0.13 supports iOS 15.0–17.3.1 on A14–A17/M1–M2, 15.0–18.7.1 plus 26.0–26.0.1 on A12/A13, and 15.0–18.7.1 on A8–A11; it does not support iOS 27.",
+      "description": "Stop automatic iOS downloads and installs, delete a staged update, preserve your current jailbreak firmware, and understand what the Settings toggles cannot block.",
+      "developer": "Editorial guide using Apple Support, Apple Platform Deployment and opa334 Dopamine primary sources",
+      "entry_type": "evergreen-guide",
+      "href": "stop-automatic-ios-updates-jailbreak-guide/",
+      "image": "assets/articles/source-media/apple-ios-automatic-updates-official.png",
+      "media_credit": "Apple Support official Automatic Updates interface screenshot",
+      "media_retrieval_status": "Official Apple Support screenshot retrieved directly from cdsassets.apple.com, inspected at 640 × 1320 PNG, embedded in article and social metadata.",
+      "media_source_url": "https://support.apple.com/en-us/118575",
+      "modified_at": "2026-12-11T05:56:05+03:00",
+      "name": "Automatic iOS update prevention for jailbreak firmware preservation",
+      "package": "editorial.stop-automatic-ios-updates",
+      "published_at": "2026-12-11T05:56:05+03:00",
+      "quality_target": 9,
+      "release": "Guide revision 2026-12-11 / Apple September 2026 Automatic Updates controls / Dopamine 3.0.13",
+      "route": "/stop-automatic-ios-updates-jailbreak-guide/",
+      "run_id": "scheduled-2026-12-11T02:56:05Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "stop-automatic-ios-updates-jailbreak-guide",
+      "source_name": "Apple Support automatic update and delete-update documentation; Apple Platform Deployment; Dopamine 3.0.13 release and 3.x support matrix",
+      "source_page_url": "https://support.apple.com/en-us/118575",
+      "source_secondary_url": "https://support.apple.com/en-us/108905",
+      "source_url": "https://github.com/opa334/Dopamine/tree/3.x",
+      "source_visual_origin": "Apple Support image",
+      "source_visual_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-17-pro-settings-general-software-update-automatic-updates.png",
+      "title": "How to Stop Automatic iOS Updates Without Breaking Your Jailbreak",
+      "version": "Guide revision 2026-12-11 / Dopamine 3.0.13"
+    },
+    {
       "category": {
         "id": "system-utilities",
         "label": "System & Utilities"
@@ -13371,8 +13417,18 @@
       "published_at": "2026-12-11T00:00:00+03:00",
       "run_id": "scheduled-2026-12-10T21:00:00Z",
       "version": "iOS 27.3 RC 24C65 status / Liter8 0.4.0"
+    },
+    {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.stop-automatic-ios-updates-jailbreak-preservation-2026-12-11",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "stop-automatic-ios-updates-jailbreak-guide/",
+      "package": "editorial.stop-automatic-ios-updates",
+      "published_at": "2026-12-11T05:56:05+03:00",
+      "run_id": "scheduled-2026-12-11T02:56:05Z",
+      "version": "Guide revision 2026-12-11 / Dopamine 3.0.13"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-11T00:00:00+03:00"
+  "updated_at": "2026-12-11T05:56:05+03:00"
 }
