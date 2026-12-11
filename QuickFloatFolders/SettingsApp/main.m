@@ -16,15 +16,16 @@
 - (NSArray *)selected { return self.config[@"folders"][self.folder][@"apps"]; }
 - (void)replaceFolderKey:(NSString *)key value:(id)value { NSMutableArray *folders=[self.config[@"folders"] mutableCopy]; NSMutableDictionary *f=[folders[self.folder] mutableCopy]; f[key]=value; folders[self.folder]=f; self.config[@"folders"]=folders; [self save]; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return self.folder<0?3:2; }
-- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.folder<0?(s==0?2:s==1?3:4):(s==0?1:self.selected.count+1); }
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.folder<0?(s==0?2:s==1?3:5):(s==0?1:self.selected.count+1); }
 - (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s { return self.folder<0?@[@"General",@"Tap gestures",@"Appearance"][s]:@[@"Folder name",@"Favorite apps"][s]; }
-- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s { if(self.folder<0&&s==1)return @"Hold to tuck the button into an edge. Swipe inward to reveal. Tap outside a folder to close it."; if(self.folder<0&&s==2)return @"Hidden button shows 5–6% of its circle. Changes apply immediately."; return nil; }
+- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s { if(self.folder<0&&s==1)return @"Hold to tuck the button into an edge. Swipe inward or tap the hidden edge to reveal. Tap outside a folder to close it."; if(self.folder<0&&s==2)return @"Hidden button shows 5–6% of its circle. Changes apply immediately. Reset Floating Button restores a hidden or misplaced icon."; return nil; }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
  UITableViewCell *c=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil]; c.selectionStyle=UITableViewCellSelectionStyleDefault;
  if(self.folder<0) {
  if(i.section==0) { NSString *key=i.row?@"haptic":@"enabled"; c.textLabel.text=i.row?@"Haptic feedback":@"Enable tweak"; UISwitch *sw=[UISwitch new]; sw.on=[self.config[key] boolValue]; sw.accessibilityIdentifier=key; [sw addTarget:self action:@selector(toggle:) forControlEvents:UIControlEventValueChanged]; c.accessoryView=sw; c.selectionStyle=UITableViewCellSelectionStyleNone; }
  if(i.section==1) { c.textLabel.text=self.config[@"folders"][i.row][@"name"]; c.detailTextLabel.text=@[@"Single tap",@"Double tap",@"Triple tap"][i.row]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; c.imageView.image=[UIImage systemImageNamed:@"folder.fill"]; }
- if(i.section==2) { c.textLabel.text=@[@"Hide edge",@"Button size",@"Button opacity",@"Visible edge"][i.row]; c.detailTextLabel.text=i.row==0?self.config[@"side"]:i.row==1?[NSString stringWithFormat:@"%@ pt",self.config[@"size"]]:[NSString stringWithFormat:@"%.0f%%",[self.config[i.row==2?@"opacity":@"edge"] doubleValue]*100]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; }
+ if(i.section==2 && i.row==4) { c.textLabel.text=@"Reset Floating Button"; c.textLabel.textColor=UIColor.systemBlueColor; }
+ else if(i.section==2) { c.textLabel.text=@[@"Hide edge",@"Button size",@"Button opacity",@"Visible edge"][i.row]; c.detailTextLabel.text=i.row==0?self.config[@"side"]:i.row==1?[NSString stringWithFormat:@"%@ pt",self.config[@"size"]]:[NSString stringWithFormat:@"%.0f%%",[self.config[i.row==2?@"opacity":@"edge"] doubleValue]*100]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; }
  } else if(i.section==0) { c.textLabel.text=self.config[@"folders"][self.folder][@"name"]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; }
  else if(i.row<self.selected.count) { NSString *bid=self.selected[i.row]; c.textLabel.text=QFName(bid); c.imageView.image=QFIcon(bid); c.detailTextLabel.text=@" "; }
  else { c.textLabel.text=@"Add app"; c.textLabel.textColor=UIColor.systemBlueColor; c.imageView.image=[UIImage systemImageNamed:@"plus.circle.fill"]; }
@@ -45,6 +46,7 @@
  if(i.row==1)[self choose:@"Button size" key:@"size" values:@[@40,@48,@54,@62,@72] labels:@[@"40 pt",@"48 pt",@"54 pt",@"62 pt",@"72 pt"]];
  if(i.row==2)[self choose:@"Opacity" key:@"opacity" values:@[@.4,@.6,@.75,@.9,@1] labels:@[@"40%",@"60%",@"75%",@"90%",@"100%"]];
  if(i.row==3)[self choose:@"Visible edge" key:@"edge" values:@[@.05,@.06] labels:@[@"5%",@"6%"]];
+ if(i.row==4) { notify_post("com.nextsolution.quickfloatfolders.reset-position"); }
  } return;
  }
  if(i.section==0) { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Folder name" message:nil preferredStyle:UIAlertControllerStyleAlert]; [a addTextFieldWithConfigurationHandler:^(UITextField *f){f.text=self.title;}]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){NSString *n=[a.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]; if(n.length){[self replaceFolderKey:@"name" value:n];self.title=n;[t reloadData];}}]]; [self presentViewController:a animated:YES completion:nil]; }

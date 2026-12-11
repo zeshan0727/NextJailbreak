@@ -1,6 +1,6 @@
 Package: com.nextsolution.quickfloatfolders
 Name: QuickFloat Folders
-Version: 1.0.1
+Version: 1.0.2
 Architecture: iphoneos-arm64e
 Description: Three favorite app folders in a draggable floating launcher.
 Maintainer: Next Solution

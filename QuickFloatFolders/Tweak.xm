@@ -17,6 +17,9 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 @property(nonatomic,strong) UIView *handle;
 @property(nonatomic,strong) UIVisualEffectView *bubble;
 @property(nonatomic,strong) UIView *glyph;
+@property(nonatomic,strong) UIView *edgeTarget;
+@property(nonatomic,strong) UIView *edgeMarker;
+@property(nonatomic) BOOL launchPending;
 @property(nonatomic,strong) UIControl *backdrop;
 @property(nonatomic,strong) UIPageControl *pages;
 @property(nonatomic,strong) NSMutableDictionary *config;
@@ -45,6 +48,10 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  for(UIGestureRecognizer *g in @[one,two,three]) [self.handle addGestureRecognizer:g];
  UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(hold:)]; hold.minimumPressDuration=.45; [self.handle addGestureRecognizer:hold];
  UIPanGestureRecognizer *pan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)]; [self.handle addGestureRecognizer:pan];
+ self.edgeTarget=[UIView new]; self.edgeTarget.backgroundColor=[UIColor colorWithWhite:0.5 alpha:0.025]; self.edgeTarget.hidden=YES; self.edgeTarget.isAccessibilityElement=YES; self.edgeTarget.accessibilityLabel=@"Restore QuickFloat"; self.edgeTarget.accessibilityTraits=UIAccessibilityTraitButton; [v addSubview:self.edgeTarget];
+ self.edgeMarker=[UIView new]; self.edgeMarker.backgroundColor=[UIColor colorWithWhite:0.94 alpha:0.85]; self.edgeMarker.userInteractionEnabled=NO; self.edgeMarker.layer.cornerRadius=2; [self.edgeTarget addSubview:self.edgeMarker];
+ UIPanGestureRecognizer *edgePan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(edgePan:)]; [self.edgeTarget addGestureRecognizer:edgePan];
+ UITapGestureRecognizer *edgeTap=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(edgeTap:)]; [self.edgeTarget addGestureRecognizer:edgeTap];
  self.handle.isAccessibilityElement=YES; self.handle.accessibilityLabel=@"QuickFloat Folders";
 }
 - (CGFloat)diameter { return MAX(36,MIN(80,[self.config[@"size"] doubleValue])); }
@@ -53,9 +60,10 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  CGFloat y=MAX(75,MIN(h-85,self.normalized.y*h));
  CGFloat x=MAX(d/2+5,MIN(w-d/2-5,self.normalized.x*w));
  CGFloat visible=d*MAX(.05,MIN(.06,[self.config[@"edge"] doubleValue]));
+ self.handle.hidden=self.tucked || self.backdrop!=nil; self.edgeTarget.hidden=!self.tucked || self.backdrop!=nil;
  if(self.tucked) {
- CGFloat target=18; self.handle.frame=CGRectMake(self.side==0?0:w-target,y-d/2,target,d);
- self.bubble.frame=CGRectMake(self.side==0?visible-d:target-visible,0,d,d);
+ CGFloat target=36, touchHeight=MAX(64,d+12); self.edgeTarget.frame=CGRectMake(self.side==0?0:w-target,y-touchHeight/2,target,touchHeight);
+ CGFloat markerHeight=MAX(26,d*.72); self.edgeMarker.frame=CGRectMake(self.side==0?0:target-visible,(touchHeight-markerHeight)/2,visible,markerHeight);
  } else { self.handle.frame=CGRectMake(x-d/2,y-d/2,d,d); self.bubble.frame=self.handle.bounds; }
  self.glyph.center=CGPointMake(d/2,d/2); self.bubble.layer.cornerRadius=d/2; self.bubble.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue]));
 }
@@ -71,21 +79,24 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  NSString *side=self.config[@"side"]; self.side=[side isEqual:@"Left"]?0:[side isEqual:@"Right"]?1:(self.handle.center.x<self.view.bounds.size.width/2?0:1); self.tucked=YES; [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"QFTucked"]; [[NSUserDefaults standardUserDefaults] setInteger:self.side forKey:@"QFSide"]; QFTrace(@"TUCK"); [self feedback];
  [UIView animateWithDuration:.24 animations:^{ [self layoutHandle]; }];
 }
+- (void)savePosition { NSUserDefaults *d=[NSUserDefaults standardUserDefaults]; [d setObject:@[@(self.normalized.x),@(self.normalized.y)] forKey:@"QFPosition"]; [d setBool:self.tucked forKey:@"QFTucked"]; [d setInteger:self.side forKey:@"QFSide"]; }
+- (void)restoreEdge { if(!self.tucked || self.locked)return; self.tucked=NO; self.dragging=NO; self.normalized=CGPointMake(self.side==0?.10:.90,self.normalized.y); [self savePosition]; [self layoutHandle]; [self feedback]; QFTrace(@"EDGE_RESTORED"); }
+- (void)edgeTap:(UITapGestureRecognizer *)g { if(g.state==UIGestureRecognizerStateRecognized)[self restoreEdge]; }
+- (void)edgePan:(UIPanGestureRecognizer *)g { if(!self.tucked)return; CGPoint d=[g translationInView:self.view]; if(g.state==UIGestureRecognizerStateBegan)QFTrace(@"EDGE_PAN_BEGIN"); if((g.state==UIGestureRecognizerStateChanged||g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled) && (self.side==0?d.x:-d.x)>=8)[self restoreEdge]; }
+- (void)resetPosition { [self closeFolder]; self.tucked=NO; self.dragging=NO; self.normalized=CGPointMake(.90,.62); self.side=1; [self savePosition]; [self layoutHandle]; QFTrace(@"RESET_POSITION"); }
 - (void)pan:(UIPanGestureRecognizer *)g {
  CGPoint delta=[g translationInView:self.view]; CGFloat w=self.view.bounds.size.width,h=self.view.bounds.size.height;
  if(g.state==UIGestureRecognizerStateBegan) { self.dragStart=self.normalized; self.dragging=!self.tucked; }
- if(self.tucked && g.state==UIGestureRecognizerStateChanged) {
- if((self.side==0?delta.x:-delta.x)>18) { self.tucked=NO; [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"QFTucked"]; QFTrace(@"REVEAL"); self.normalized=CGPointMake(self.side==0?.10:.90,self.normalized.y); [self feedback]; self.dragging=NO; [UIView animateWithDuration:.2 animations:^{[self layoutHandle];}]; } return;
- }
+ if(self.tucked)return;
  if(self.dragging && g.state==UIGestureRecognizerStateChanged && w>0&&h>0) { self.normalized=CGPointMake(MAX(0,MIN(1,self.dragStart.x+delta.x/w)),MAX(0,MIN(1,self.dragStart.y+delta.y/h))); [self layoutHandle]; }
  if(g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled) { self.dragging=NO; [[NSUserDefaults standardUserDefaults] setObject:@[@(self.normalized.x),@(self.normalized.y)] forKey:@"QFPosition"]; [[NSUserDefaults standardUserDefaults] setBool:self.tucked forKey:@"QFTucked"]; [[NSUserDefaults standardUserDefaults] setInteger:self.side forKey:@"QFSide"]; }
 }
-- (void)closeFolder { if(self.backdrop)QFTrace(@"DISMISS"); [self.backdrop removeFromSuperview]; self.backdrop=nil; self.pages=nil; self.handle.hidden=NO; }
+- (void)closeFolder { if(self.backdrop)QFTrace(@"DISMISS"); [self.backdrop removeFromSuperview]; self.backdrop=nil; self.pages=nil; [self layoutHandle]; }
 - (void)openFolder:(NSInteger)idx {
  [self closeFolder]; if(idx<0||idx>=3)return;
  NSDictionary *folder=self.config[@"folders"][idx]; if(![folder isKindOfClass:NSDictionary.class])return;
  NSArray *apps=[folder[@"apps"] isKindOfClass:NSArray.class]?folder[@"apps"]:@[];
- self.handle.hidden=YES;
+ self.handle.hidden=YES; self.edgeTarget.hidden=YES;
  UIControl *bg=[[UIControl alloc] initWithFrame:self.view.bounds]; bg.backgroundColor=[UIColor colorWithWhite:0 alpha:.23]; bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
  [bg addTarget:self action:@selector(closeFolder) forControlEvents:UIControlEventTouchUpInside]; self.backdrop=bg; [self.view addSubview:bg];
  NSInteger count=MAX(1,(NSInteger)((apps.count+8)/9)); NSInteger rows=MAX(1,MIN(3,(NSInteger)((apps.count+2)/3))); CGFloat width=MIN(324,self.view.bounds.size.width-36),gridHeight=rows*89,height=56+gridHeight+(count>1?28:12); QFTrace([NSString stringWithFormat:@"OPEN folder=%ld count=%lu",(long)idx+1,(unsigned long)apps.count]);
@@ -93,7 +104,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  panel.frame=CGRectMake(0,0,width,height); panel.center=CGPointMake(CGRectGetMidX(bg.bounds),CGRectGetMidY(bg.bounds)); panel.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin|UIViewAutoresizingFlexibleTopMargin|UIViewAutoresizingFlexibleBottomMargin; panel.layer.cornerRadius=34; panel.clipsToBounds=YES; [bg addSubview:panel];
  UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(10,12,width-20,34)]; title.text=folder[@"name"]; title.textColor=UIColor.whiteColor; title.font=[UIFont systemFontOfSize:23 weight:UIFontWeightSemibold]; title.textAlignment=NSTextAlignmentCenter; [panel.contentView addSubview:title];
  CGFloat cellW=(width-24)/3;
- UIScrollView *scroll=[[UIScrollView alloc] initWithFrame:CGRectMake(12,52,width-24,gridHeight)]; scroll.pagingEnabled=YES; scroll.showsHorizontalScrollIndicator=NO; scroll.contentSize=CGSizeMake(scroll.bounds.size.width*count,scroll.bounds.size.height); scroll.delegate=self; [panel.contentView addSubview:scroll];
+ UIScrollView *scroll=[[UIScrollView alloc] initWithFrame:CGRectMake(12,52,width-24,gridHeight)]; scroll.pagingEnabled=YES; scroll.delaysContentTouches=NO; scroll.canCancelContentTouches=YES; scroll.showsHorizontalScrollIndicator=NO; scroll.contentSize=CGSizeMake(scroll.bounds.size.width*count,scroll.bounds.size.height); scroll.delegate=self; [panel.contentView addSubview:scroll];
  for(NSUInteger i=0;i<apps.count;i++) {
  NSString *bid=apps[i]; if(![bid isKindOfClass:NSString.class])continue; NSUInteger page=i/9,j=i%9;
  UIButton *b=[UIButton buttonWithType:UIButtonTypeCustom]; b.frame=CGRectMake(page*scroll.bounds.size.width+(j%3)*cellW,(j/3)*89,cellW,85); b.accessibilityIdentifier=bid; b.accessibilityLabel=QFName(bid); [b addTarget:self action:@selector(launch:) forControlEvents:UIControlEventTouchUpInside];
@@ -106,8 +117,13 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 }
 - (void)scrollViewDidScroll:(UIScrollView *)s { if(s.bounds.size.width>0)self.pages.currentPage=(NSInteger)round(s.contentOffset.x/s.bounds.size.width); }
 - (void)launch:(UIButton *)sender {
- NSString *bid=sender.accessibilityIdentifier; QFTrace(@"LAUNCH requested"); [self feedback]; [self closeFolder];
- if(!QFOpen(bid)) { QFTrace(@"LAUNCH fallback"); id app=UIApplication.sharedApplication; SEL sel=NSSelectorFromString(@"_launchApplicationWithIdentifier:suspended:"); if([app respondsToSelector:sel]) ((void(*)(id,SEL,id,BOOL))objc_msgSend)(app,sel,bid,NO); }
+ NSString *bid=[sender.accessibilityIdentifier copy]; if(!bid.length || self.launchPending || self.locked)return; self.launchPending=YES; CFTimeInterval started=CACurrentMediaTime(); QFTrace(@"LAUNCH requested"); [self closeFolder]; [self feedback];
+ // LaunchServices may synchronously wait for a remote service. Never wait on the SpringBoard UI thread.
+ dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{ @autoreleasepool {
+ BOOL ok=NO; @try { ok=QFOpen(bid); } @catch(NSException *exception) { QFTrace(@"LAUNCH workspace exception"); }
+ QFTrace([NSString stringWithFormat:@"LAUNCH workspace finished success=%d elapsed_ms=%.0f",ok,(CACurrentMediaTime()-started)*1000]);
+ dispatch_async(dispatch_get_main_queue(),^{ self.launchPending=NO; if(!ok && !self.locked) { QFTrace(@"LAUNCH native fallback"); id app=UIApplication.sharedApplication; SEL sel=NSSelectorFromString(@"_launchApplicationWithIdentifier:suspended:"); if([app respondsToSelector:sel]) ((void(*)(id,SEL,id,BOOL))objc_msgSend)(app,sel,bid,NO); } });
+ } });
 }
 @end
 static QFController *QFC;
@@ -116,9 +132,11 @@ static void QFStart(void) {
  QFC=[QFController new]; QFC.config=QFRead(); QFC.normalized=CGPointMake(.90,.62);
  NSArray *pos=[[NSUserDefaults standardUserDefaults] arrayForKey:@"QFPosition"]; if(pos.count==2)QFC.normalized=CGPointMake([pos[0] doubleValue],[pos[1] doubleValue]);
  QFC.tucked=[[NSUserDefaults standardUserDefaults] boolForKey:@"QFTucked"]; QFC.side=[[NSUserDefaults standardUserDefaults] integerForKey:@"QFSide"];
+ if(![[NSUserDefaults standardUserDefaults] boolForKey:@"QFEdgeMigration102"]) { QFC.tucked=NO; [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"QFTucked"]; [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"QFEdgeMigration102"]; }
  QFWindow *window=nil; for(UIScene *scene in UIApplication.sharedApplication.connectedScenes) { if([scene isKindOfClass:UIWindowScene.class] && scene.activationState==UISceneActivationStateForegroundActive) { window=[[QFWindow alloc] initWithWindowScene:(UIWindowScene *)scene]; break; } }
  if(!window)window=[[QFWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; window.frame=UIScreen.mainScreen.bounds; window.windowLevel=UIWindowLevelStatusBar+20; window.backgroundColor=UIColor.clearColor; window.rootViewController=QFC; QFC.overlay=window;
  int token=0; notify_register_dispatch(QFNotify,&token,dispatch_get_main_queue(),^(int t){[QFC refresh];});
+ int resetToken=0; notify_register_dispatch("com.nextsolution.quickfloatfolders.reset-position",&resetToken,dispatch_get_main_queue(),^(int n){[QFC resetPosition];});
  int lockToken=0; notify_register_dispatch("com.apple.springboard.lockstate",&lockToken,dispatch_get_main_queue(),^(int t){uint64_t state=0; if(notify_get_state(t,&state)==NOTIFY_STATUS_OK)[QFC setLockedState:state!=0];});
  uint64_t state=0; if(notify_get_state(lockToken,&state)==NOTIFY_STATUS_OK) QFC.locked=state!=0;
  [QFC refresh]; QFTrace(@"START overlay initialized");
