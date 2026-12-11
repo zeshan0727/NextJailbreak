@@ -1,0 +1,124 @@
+#import "Shared.h"
+#import <QuartzCore/QuartzCore.h>
+@interface QFWindow : UIWindow
+@end
+@implementation QFWindow
+- (BOOL)_isSystemWindow { return YES; }
+- (BOOL)_canBecomeKeyWindow { return NO; }
+- (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)event {
+ UIView *v=[super hitTest:p withEvent:event];
+ return (v==self || v==self.rootViewController.view)?nil:v;
+}
+@end
+@interface QFController : UIViewController <UIScrollViewDelegate>
+@property(nonatomic,strong) QFWindow *overlay;
+@property(nonatomic,strong) UIView *handle;
+@property(nonatomic,strong) UIVisualEffectView *bubble;
+@property(nonatomic,strong) UIControl *backdrop;
+@property(nonatomic,strong) UIPageControl *pages;
+@property(nonatomic,strong) NSMutableDictionary *config;
+@property(nonatomic) BOOL tucked;
+@property(nonatomic) BOOL locked;
+@property(nonatomic) BOOL dragging;
+@property(nonatomic) CGPoint normalized;
+@property(nonatomic) CGPoint dragStart;
+@property(nonatomic) NSInteger side;
+@end
+@implementation QFController
+- (void)feedback {
+ if([self.config[@"haptic"] boolValue]) { UIImpactFeedbackGenerator *g=[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight]; [g impactOccurred]; }
+}
+- (void)loadView {
+ UIView *v=[UIView new]; v.backgroundColor=UIColor.clearColor; self.view=v;
+ self.handle=[UIView new]; self.handle.backgroundColor=UIColor.clearColor; [v addSubview:self.handle];
+ self.bubble=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
+ self.bubble.userInteractionEnabled=NO; self.bubble.clipsToBounds=YES; self.bubble.layer.borderWidth=0.8; self.bubble.layer.borderColor=[UIColor colorWithWhite:1 alpha:.35].CGColor; [self.handle addSubview:self.bubble];
+ UIImageView *icon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"square.grid.2x2.fill"]]; icon.tintColor=UIColor.whiteColor; icon.contentMode=UIViewContentModeScaleAspectFit; icon.frame=CGRectMake(0,0,26,26); icon.center=CGPointMake(27,27); icon.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin|UIViewAutoresizingFlexibleTopMargin|UIViewAutoresizingFlexibleBottomMargin; [self.bubble.contentView addSubview:icon];
+ UITapGestureRecognizer *one=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap:)]; one.numberOfTapsRequired=1;
+ UITapGestureRecognizer *two=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap:)]; two.numberOfTapsRequired=2;
+ UITapGestureRecognizer *three=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap:)]; three.numberOfTapsRequired=3;
+ [one requireGestureRecognizerToFail:two]; [one requireGestureRecognizerToFail:three]; [two requireGestureRecognizerToFail:three];
+ for(UIGestureRecognizer *g in @[one,two,three]) [self.handle addGestureRecognizer:g];
+ UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(hold:)]; hold.minimumPressDuration=.45; [self.handle addGestureRecognizer:hold];
+ UIPanGestureRecognizer *pan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)]; [self.handle addGestureRecognizer:pan];
+ self.handle.isAccessibilityElement=YES; self.handle.accessibilityLabel=@"QuickFloat Folders";
+}
+- (CGFloat)diameter { return MAX(36,MIN(80,[self.config[@"size"] doubleValue])); }
+- (void)layoutHandle {
+ CGFloat w=self.view.bounds.size.width,h=self.view.bounds.size.height,d=[self diameter]; if(w<1||h<1)return;
+ CGFloat y=MAX(75,MIN(h-85,self.normalized.y*h));
+ CGFloat x=MAX(d/2+5,MIN(w-d/2-5,self.normalized.x*w));
+ CGFloat visible=d*MAX(.05,MIN(.06,[self.config[@"edge"] doubleValue]));
+ if(self.tucked) {
+ CGFloat target=18; self.handle.frame=CGRectMake(self.side==0?0:w-target,y-d/2,target,d);
+ self.bubble.frame=CGRectMake(self.side==0?visible-d:target-visible,0,d,d);
+ } else { self.handle.frame=CGRectMake(x-d/2,y-d/2,d,d); self.bubble.frame=self.handle.bounds; }
+ self.bubble.layer.cornerRadius=d/2; self.bubble.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue]));
+}
+- (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; [self layoutHandle]; self.backdrop.frame=self.view.bounds; }
+- (void)refresh {
+ self.config=QFRead(); self.overlay.hidden=self.locked || ![self.config[@"enabled"] boolValue];
+ if(self.overlay.hidden) [self closeFolder]; [self layoutHandle];
+}
+- (void)setLockedState:(BOOL)locked { self.locked=locked; [self refresh]; }
+- (void)tap:(UITapGestureRecognizer *)g { if(g.state!=UIGestureRecognizerStateRecognized||self.tucked||self.locked)return; [self feedback]; [self openFolder:g.numberOfTapsRequired-1]; }
+- (void)hold:(UILongPressGestureRecognizer *)g {
+ if(g.state!=UIGestureRecognizerStateBegan || self.tucked)return;
+ NSString *side=self.config[@"side"]; self.side=[side isEqual:@"Left"]?0:[side isEqual:@"Right"]?1:(self.handle.center.x<self.view.bounds.size.width/2?0:1); self.tucked=YES; [self feedback];
+ [UIView animateWithDuration:.24 animations:^{ [self layoutHandle]; }];
+}
+- (void)pan:(UIPanGestureRecognizer *)g {
+ CGPoint delta=[g translationInView:self.view]; CGFloat w=self.view.bounds.size.width,h=self.view.bounds.size.height;
+ if(g.state==UIGestureRecognizerStateBegan) { self.dragStart=self.normalized; self.dragging=!self.tucked; }
+ if(self.tucked && g.state==UIGestureRecognizerStateChanged) {
+ if((self.side==0?delta.x:-delta.x)>18) { self.tucked=NO; self.normalized=CGPointMake(self.side==0?.10:.90,self.normalized.y); [self feedback]; self.dragging=NO; [UIView animateWithDuration:.2 animations:^{[self layoutHandle];}]; } return;
+ }
+ if(self.dragging && g.state==UIGestureRecognizerStateChanged && w>0&&h>0) { self.normalized=CGPointMake(MAX(0,MIN(1,self.dragStart.x+delta.x/w)),MAX(0,MIN(1,self.dragStart.y+delta.y/h))); [self layoutHandle]; }
+ if(g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled) { self.dragging=NO; [[NSUserDefaults standardUserDefaults] setObject:@[@(self.normalized.x),@(self.normalized.y)] forKey:@"QFPosition"]; [[NSUserDefaults standardUserDefaults] setBool:self.tucked forKey:@"QFTucked"]; [[NSUserDefaults standardUserDefaults] setInteger:self.side forKey:@"QFSide"]; }
+}
+- (void)closeFolder { [self.backdrop removeFromSuperview]; self.backdrop=nil; self.pages=nil; self.handle.hidden=NO; }
+- (void)openFolder:(NSInteger)idx {
+ [self closeFolder]; if(idx<0||idx>=3)return;
+ NSDictionary *folder=self.config[@"folders"][idx]; if(![folder isKindOfClass:NSDictionary.class])return;
+ NSArray *apps=[folder[@"apps"] isKindOfClass:NSArray.class]?folder[@"apps"]:@[];
+ self.handle.hidden=YES;
+ UIControl *bg=[[UIControl alloc] initWithFrame:self.view.bounds]; bg.backgroundColor=[UIColor colorWithWhite:0 alpha:.23]; bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+ [bg addTarget:self action:@selector(closeFolder) forControlEvents:UIControlEventTouchUpInside]; self.backdrop=bg; [self.view addSubview:bg];
+ CGFloat width=MIN(330,self.view.bounds.size.width-36),height=352;
+ UIVisualEffectView *panel=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
+ panel.frame=CGRectMake(0,0,width,height); panel.center=CGPointMake(CGRectGetMidX(bg.bounds),CGRectGetMidY(bg.bounds)); panel.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin|UIViewAutoresizingFlexibleTopMargin|UIViewAutoresizingFlexibleBottomMargin; panel.layer.cornerRadius=34; panel.clipsToBounds=YES; [bg addSubview:panel];
+ UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(10,12,width-20,34)]; title.text=folder[@"name"]; title.textColor=UIColor.whiteColor; title.font=[UIFont systemFontOfSize:23 weight:UIFontWeightSemibold]; title.textAlignment=NSTextAlignmentCenter; [panel.contentView addSubview:title];
+ NSInteger count=MAX(1,(NSInteger)((apps.count+8)/9)); CGFloat cellW=(width-24)/3;
+ UIScrollView *scroll=[[UIScrollView alloc] initWithFrame:CGRectMake(12,52,width-24,269)]; scroll.pagingEnabled=YES; scroll.showsHorizontalScrollIndicator=NO; scroll.contentSize=CGSizeMake(scroll.bounds.size.width*count,scroll.bounds.size.height); scroll.delegate=self; [panel.contentView addSubview:scroll];
+ for(NSUInteger i=0;i<apps.count;i++) {
+ NSString *bid=apps[i]; if(![bid isKindOfClass:NSString.class])continue; NSUInteger page=i/9,j=i%9;
+ UIButton *b=[UIButton buttonWithType:UIButtonTypeCustom]; b.frame=CGRectMake(page*scroll.bounds.size.width+(j%3)*cellW,(j/3)*89,cellW,85); b.accessibilityIdentifier=bid; b.accessibilityLabel=QFName(bid); [b addTarget:self action:@selector(launch:) forControlEvents:UIControlEventTouchUpInside];
+ UIImageView *im=[[UIImageView alloc] initWithImage:QFIcon(bid)]; im.frame=CGRectMake((cellW-52)/2,3,52,52); im.contentMode=UIViewContentModeScaleAspectFit; im.layer.cornerRadius=12; im.clipsToBounds=YES; im.tintColor=UIColor.whiteColor; im.userInteractionEnabled=NO; [b addSubview:im];
+ UILabel *l=[[UILabel alloc] initWithFrame:CGRectMake(2,58,cellW-4,20)]; l.text=QFName(bid); l.font=[UIFont systemFontOfSize:12]; l.textAlignment=NSTextAlignmentCenter; l.textColor=UIColor.whiteColor; l.lineBreakMode=NSLineBreakByTruncatingTail; [b addSubview:l]; [scroll addSubview:b];
+ }
+ if(!apps.count) { UILabel *empty=[[UILabel alloc] initWithFrame:scroll.bounds]; empty.text=@"Choose apps in QuickFloat settings"; empty.font=[UIFont systemFontOfSize:14]; empty.textColor=UIColor.whiteColor; empty.textAlignment=NSTextAlignmentCenter; [scroll addSubview:empty]; }
+ self.pages=[[UIPageControl alloc] initWithFrame:CGRectMake(0,320,width,24)]; self.pages.numberOfPages=count; self.pages.hidesForSinglePage=YES; self.pages.userInteractionEnabled=NO; [panel.contentView addSubview:self.pages];
+ panel.transform=CGAffineTransformMakeScale(.88,.88); panel.alpha=0; [UIView animateWithDuration:.23 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{panel.transform=CGAffineTransformIdentity;panel.alpha=1;} completion:nil];
+}
+- (void)scrollViewDidScroll:(UIScrollView *)s { if(s.bounds.size.width>0)self.pages.currentPage=(NSInteger)round(s.contentOffset.x/s.bounds.size.width); }
+- (void)launch:(UIButton *)sender {
+ NSString *bid=sender.accessibilityIdentifier; [self feedback]; [self closeFolder];
+ if(!QFOpen(bid)) { id app=UIApplication.sharedApplication; SEL sel=NSSelectorFromString(@"_launchApplicationWithIdentifier:suspended:"); if([app respondsToSelector:sel]) ((void(*)(id,SEL,id,BOOL))objc_msgSend)(app,sel,bid,NO); }
+}
+@end
+static QFController *QFC;
+static void QFStart(void) {
+ if(QFC)return;
+ QFC=[QFController new]; QFC.config=QFRead(); QFC.normalized=CGPointMake(.90,.62);
+ NSArray *pos=[[NSUserDefaults standardUserDefaults] arrayForKey:@"QFPosition"]; if(pos.count==2)QFC.normalized=CGPointMake([pos[0] doubleValue],[pos[1] doubleValue]);
+ QFC.tucked=[[NSUserDefaults standardUserDefaults] boolForKey:@"QFTucked"]; QFC.side=[[NSUserDefaults standardUserDefaults] integerForKey:@"QFSide"];
+ QFWindow *window=nil; for(UIScene *scene in UIApplication.sharedApplication.connectedScenes) { if([scene isKindOfClass:UIWindowScene.class] && scene.activationState==UISceneActivationStateForegroundActive) { window=[[QFWindow alloc] initWithWindowScene:(UIWindowScene *)scene]; break; } }
+ if(!window)window=[[QFWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; window.frame=UIScreen.mainScreen.bounds; window.windowLevel=UIWindowLevelStatusBar+20; window.backgroundColor=UIColor.clearColor; window.rootViewController=QFC; QFC.overlay=window;
+ int token=0; notify_register_dispatch(QFNotify,&token,dispatch_get_main_queue(),^(int t){[QFC refresh];});
+ int lockToken=0; notify_register_dispatch("com.apple.springboard.lockstate",&lockToken,dispatch_get_main_queue(),^(int t){uint64_t state=0; if(notify_get_state(t,&state)==NOTIFY_STATUS_OK)[QFC setLockedState:state!=0];});
+ uint64_t state=0; if(notify_get_state(lockToken,&state)==NOTIFY_STATUS_OK) QFC.locked=state!=0;
+ [QFC refresh];
+}
+%hook SpringBoard
+- (void)applicationDidFinishLaunching:(id)application { %orig; dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(1*NSEC_PER_SEC)),dispatch_get_main_queue(),^{QFStart();}); }
+%end

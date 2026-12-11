@@ -1,0 +1,52 @@
+name: QuickFloat Folders RootHide 1.0.0
+on:
+  push:
+    branches: ['build/quickfloat-folders-1.0.0']
+    paths: ['QuickFloatFolders/**', '.github/workflows/quickfloat-folders-1.0.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: brew install dpkg ldid xz zstd
+      - name: Setup RootHide Theos
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/theos"
+          git -C "$RUNNER_TEMP/theos" remote add origin https://github.com/roothide/theos.git
+          git -C "$RUNNER_TEMP/theos" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/theos" submodule update --init --recursive --depth 1
+      - name: Build and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          export THEOS="$RUNNER_TEMP/theos"
+          export THEOS_PACKAGE_SCHEME=roothide
+          cd QuickFloatFolders
+          chmod +x layout/DEBIAN/postinst
+          plutil -lint SettingsApp/Resources/Info.plist SettingsApp/entitlements.plist
+          make clean package FINALPACKAGE=1
+          D="$(find packages -name '*.deb' -print -quit)"
+          test -n "$D"
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$D" Version)" = 1.0.0
+          X="$(mktemp -d)"
+          dpkg-deb -x "$D" "$X"
+          find "$X" -name QuickFloatFolders.dylib | grep -q .
+          find "$X" -name QuickFloat.app | grep -q .
+          mkdir -p "$RUNNER_TEMP/output"
+          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.0.0_RootHide.deb"
+          cd "$RUNNER_TEMP/output"
+          shasum -a 256 *.deb > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickFloatFolders-1.0.0-RootHide
+          path: ${{ runner.temp }}/output/*
+          if-no-files-found: error
