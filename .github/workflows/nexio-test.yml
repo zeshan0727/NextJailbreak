@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Set up RootHide Theos
         run: |
-          brew install ldid
+          brew install ldid dpkg
           git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Compile and package
@@ -25,7 +25,7 @@ jobs:
           chmod +x layout/DEBIAN/postinst
           make package FINALPACKAGE=1
           ls -l packages/*.deb
-          for f in packages/*.deb; do dpkg-deb -I "$f"; done
+          for f in packages/*.deb; do "$(brew --prefix dpkg)/bin/dpkg-deb" -I "$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: Nexio-RootHide-test1
