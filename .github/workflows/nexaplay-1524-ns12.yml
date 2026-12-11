@@ -1,0 +1,156 @@
+name: NexaPlay 1.5.24 - NS12 re-sign and publish
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nexaplay-1524-ns12.yml'
+permissions:
+  contents: write
+concurrency:
+  group: nextsigner-publish
+  cancel-in-progress: false
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      P12_B64: ${{ secrets.NEXTSIGNER_P12_BASE64 }}
+      P12_PASSWORD: ${{ secrets.NEXTSIGNER_P12_PASSWORD }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: 'true'
+      OLD_URL: https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48.ipa
+      PROFILE_SHA: 6a9a7b668f6ae829ac6f20574d7c093645e575c4217e285dcffafb73f07b51bc
+      ZSIGN_COMMIT: e803f870dc686e6161d00d9b22c425b8acdfacee
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Fetch existing build and validate identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 "$OLD_URL" -o "$RUNNER_TEMP/input.ipa"
+          echo "22707ce0ba620b0a93a478fb4b235246ddda1db52985afdd776d7e7346aff1ef  $RUNNER_TEMP/input.ipa" | sha256sum -c
+          python3 - <<'PY'
+          import os,plistlib,zipfile,re
+          with zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/input.ipa') as z:
+              p=[n for n in z.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist',n)]
+              assert len(p)==1
+              d=plistlib.loads(z.read(p[0]))
+              assert (d['CFBundleIdentifier'],d['CFBundleShortVersionString'],str(d['CFBundleVersion']))==('com.nextsolution.nextcast','1.5.24','48')
+          PY
+      - name: Decrypt exact uploaded profile using saved signing identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$P12_B64" && test -n "$P12_PASSWORD"
+          umask 077
+          printf '%s' "$P12_B64" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" -q install cryptography awscli
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import base64,hashlib,json,os,pathlib,plistlib,subprocess,datetime
+          from cryptography.hazmat.primitives.serialization.pkcs12 import load_key_and_certificates
+          from cryptography.hazmat.primitives.asymmetric import padding,rsa
+          from cryptography.hazmat.primitives import hashes,serialization
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          envelope=json.loads(pathlib.Path('.github/nexaplay-1524-ns12-profile.enc.json').read_text())
+          assert envelope['format']=='rsa-oaep-sha256-blocks-v1'
+          key,cert,_=load_key_and_certificates((tmp/'certificate.p12').read_bytes(),os.environ['P12_PASSWORD'].encode())
+          assert isinstance(key,rsa.RSAPrivateKey)
+          assert cert.fingerprint(hashes.SHA256()).hex()==envelope['certificate_sha256'],'Stored certificate does not match NS12'
+          ciphertext=base64.b64decode(envelope['encrypted_profile_b64'],validate=True)
+          assert len(ciphertext)%256==0
+          raw=b''.join(key.decrypt(ciphertext[i:i+256],padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),algorithm=hashes.SHA256(),label=None)) for i in range(0,len(ciphertext),256))
+          assert hashlib.sha256(raw).hexdigest()==envelope['profile_sha256']==os.environ['PROFILE_SHA']
+          path=tmp/'profile.mobileprovision'
+          path.write_bytes(raw)
+          d=plistlib.loads(subprocess.check_output(['openssl','cms','-verify','-inform','DER','-noverify','-in',str(path)],stderr=subprocess.DEVNULL))
+          assert d['TeamIdentifier']==['T52CDY8W32']
+          assert d['Entitlements']['application-identifier']=='T52CDY8W32.com.nextsolution.*'
+          assert d['ExpirationDate']>datetime.datetime.utcnow()
+          assert '00008132-001431CC3483001C' in d['ProvisionedDevices']
+          assert cert.public_bytes(serialization.Encoding.DER) in d['DeveloperCertificates']
+          print('Exact uploaded profile, current certificate, iPad and app identifier verified.')
+          PY
+      - name: Build pinned signing engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq g++ pkg-config libssl-dev
+          git clone -q --filter=blob:none https://github.com/zhlynn/zsign.git "$RUNNER_TEMP/zsign"
+          git -C "$RUNNER_TEMP/zsign" checkout -q "$ZSIGN_COMMIT"
+          make -s -C "$RUNNER_TEMP/zsign/build/linux" -j"$(nproc)"
+      - name: Sign NexaPlay with unchanged bundle ID and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/zsign/bin/zsign" -f -k "$RUNNER_TEMP/certificate.p12" -p "$P12_PASSWORD" -m "$RUNNER_TEMP/profile.mobileprovision" -b com.nextsolution.nextcast -n NexaPlay -o "$RUNNER_TEMP/signed.ipa" "$RUNNER_TEMP/input.ipa"
+          unzip -tqq "$RUNNER_TEMP/signed.ipa"
+          python3 - <<'PY'
+          import os,plistlib,zipfile,re,hashlib
+          with zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/signed.ipa') as z:
+              paths=[n for n in z.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist',n)]
+              assert len(paths)==1
+              p=paths[0]; root=p.rsplit('/',1)[0]
+              d=plistlib.loads(z.read(p))
+              assert (d['CFBundleIdentifier'],d['CFBundleShortVersionString'],str(d['CFBundleVersion']))==('com.nextsolution.nextcast','1.5.24','48')
+              assert hashlib.sha256(z.read(root+'/embedded.mobileprovision')).hexdigest()==os.environ['PROFILE_SHA']
+              assert root+'/_CodeSignature/CodeResources' in z.namelist()
+          PY
+          SHA=$(sha256sum "$RUNNER_TEMP/signed.ipa" | cut -d' ' -f1)
+          echo "SIGNED_SHA=$SHA" >> "$GITHUB_ENV"
+          echo "SIGNED_SIZE=$(stat -c%s "$RUNNER_TEMP/signed.ipa")" >> "$GITHUB_ENV"
+          echo "OBJECT_KEY=apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48-ns12-$SHA.ipa" >> "$GITHUB_ENV"
+      - name: Upload to new cache-safe R2 URL and verify actual bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"
+          "$RUNNER_TEMP/venv/bin/aws" s3 cp "$RUNNER_TEMP/signed.ipa" "s3://next-signer-apps/$OBJECT_KEY" --endpoint-url https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com --content-type application/octet-stream --cache-control 'public,max-age=31536000,immutable' --only-show-errors
+          URL="https://files.nextsolution.cc/$OBJECT_KEY"
+          curl -fsSL --retry 6 --retry-all-errors "$URL" -o "$RUNNER_TEMP/verify.ipa"
+          echo "$SIGNED_SHA  $RUNNER_TEMP/verify.ipa" | sha256sum -c
+          echo "SIGNED_URL=$URL" >> "$GITHUB_ENV"
+      - name: Update existing NexaPlay entry only after verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 - <<'PY'
+          import os,json,plistlib
+          from datetime import date
+          from pathlib import Path
+          p=Path('install/apps.json')
+          d=json.loads(p.read_text())
+          a=[x for x in d['apps'] if x['id']=='com-nextsolution-nextcast']
+          assert len(a)==1
+          assert a[0]['bundleId']=='com.nextsolution.nextcast' and a[0]['version']=='1.5.24' and str(a[0]['build'])=='48','A newer or changed app is already listed; do not overwrite'
+          a[0].update(downloadURL=os.environ['SIGNED_URL'],sha256=os.environ['SIGNED_SHA'],sizeBytes=int(os.environ['SIGNED_SIZE']),available=True,status='Ready to install',signedByNextSigner=True)
+          d['updated']=date.today().isoformat()
+          p.write_text(json.dumps(d,indent=2,ensure_ascii=False)+'\n')
+          p=Path('install/com-nextsolution-nextcast.plist')
+          d=plistlib.loads(p.read_bytes())
+          item=d['items'][0]
+          assert item['metadata']['bundle-identifier']=='com.nextsolution.nextcast'
+          next(x for x in item['assets'] if x['kind']=='software-package')['url']=os.environ['SIGNED_URL']
+          p.write_bytes(plistlib.dumps(d,sort_keys=False))
+          PY
+            git add install/apps.json install/com-nextsolution-nextcast.plist
+            git diff --cached --quiet && exit 0
+            git commit -m 'Publish NexaPlay 1.5.24 re-signed with NS12'
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - name: Clean up private material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/profile.mobileprovision"
