@@ -3744,14 +3744,14 @@
           "media_source_url": "https://github.com/zbrateam/Zebra/blob/main/Zebra/Assets.xcassets/App%20Icons/AppIcon.appiconset/Icon-App-83.5x83.5%402x.png"
         }
       ],
-      "article_sha256": "2bd7e96bfb9e9267d84519b42558ead0907ff38313fb0d0a78316d9e1dc83548",
-      "candidate_fingerprint": "comparison.cydia-1.1.30-sileo-2.5.1-zebra-1.1.37-rootless-2026-11-02",
+      "article_sha256": "074ffebf28a735465f5c5119a1eee8697ac72b4ced4a657a05e72c884509f98c",
+      "candidate_fingerprint": "comparison.cydia-sileo-zebra-stable-zebra2-alpha4-2026-12-11",
       "category": {
         "id": "tweak-comparison",
         "label": "Tweak Roundup & Comparison"
       },
-      "compat": "Official Cydia 1.1.30 is an iphoneos-arm package for traditional rootful environments. Sileo 2.5.1 supplies iphoneos-arm and iphoneos-arm64 packages. Zebra 1.1.37 is an iphoneos-arm64 release initially distributed with Dopamine 3. A package-manager build does not establish jailbreak, firmware or tweak compatibility.",
-      "description": "Compare official Cydia 1.1.30, Sileo 2.5.1 and Zebra 1.1.37 by rootful and rootless support, current releases, features and safe migration.",
+      "compat": "Cydia 1.1.30 is the legacy iphoneos-arm/rootful lane. Sileo 2.5.1 ships arm and arm64 packages; actual availability still depends on the jailbreak bootstrap. Zebra 1.1.37 is the current tagged arm64 release and was introduced with Dopamine 3. Zebra 2.0~alpha4 is a separate development package whose own control file warns against using it as the only package manager; its README says iOS 14+, while control metadata separately declares firmware >=13, so neither source is treated as proof of jailbreak availability.",
+      "description": "Compare Cydia 1.1.30, Sileo 2.5.1, Zebra 1.1.37 and Zebra 2 alpha4 by stability, rootless support, firmware limits and safe migration.",
       "developer": "Saurik; Sileo Team; Zebra Team",
       "entry_type": "comparison",
       "href": "sileo-vs-zebra-package-manager/",
@@ -3759,32 +3759,33 @@
       "media_alt": "Official Cydia application icon from Saurik's website",
       "media_credit": "Saurik — official Cydia application icon",
       "media_git_blob_sha": "423d971e9001cf7c3c704481fb421b71d23607dc",
-      "media_retrieval_status": "Exact official 120×120 Cydia icon retrieved from cydia.saurik.com, visually inspected, stored locally, embedded in the article and used in social metadata.",
+      "media_retrieval_status": "Reused and re-verified the exact official Cydia, Sileo and Zebra application icons already stored in source-media; all three are embedded in the updated article, and the Cydia icon is used in social metadata.",
       "media_sha256": "485df5d3321c535838175071f5177220f582a5922ee1f9665902657db6453e68",
       "media_source_url": "https://cydia.saurik.com/icon@2x/cydia7.png",
-      "modified_at": "2026-11-02T09:00:00Z",
+      "modified_at": "2026-12-11T12:01:27+03:00",
       "name": "Cydia vs Sileo vs Zebra",
       "package": "comparison.cydia-sileo-zebra",
       "published_at": "2026-10-02T08:56:15Z",
       "quality_target": 9,
-      "release": "Official Cydia 1.1.30; Sileo 2.5.1 — October 8, 2024; Zebra 1.1.37 — August 7, 2026",
+      "release": "Cydia 1.1.30; Sileo 2.5.1 — October 8, 2024; Zebra 1.1.37 — August 7, 2026; Zebra 2.0~alpha4 source snapshot — December 11, 2026",
       "selection_pool": "scheduled-tweak-roundup-comparison",
       "slug": "sileo-vs-zebra-package-manager",
       "source": "https://cydia.saurik.com/package/cydia/",
       "sourceImage": "https://cydia.saurik.com/icon@2x/cydia7.png",
-      "source_name": "Official Cydia, Sileo, Zebra and Theos project documentation",
+      "source_name": "Official Cydia package page; Sileo releases; Zebra stable releases, Zebra 2 README and package control; Theos rootless documentation",
       "source_page_url": "https://cydia.saurik.com/package/cydia/",
       "source_visual_origin": "official-cydia-website-icon",
       "source_visual_url": "https://cydia.saurik.com/icon@2x/cydia7.png",
       "sources": [
         "https://cydia.saurik.com/package/cydia/",
-        "https://apt.saurik.com/cydia/debs/",
         "https://github.com/Sileo/Sileo/releases/tag/2.5.1",
         "https://github.com/zbrateam/Zebra/releases/tag/v1.1.37",
+        "https://github.com/zbrateam/Zebra/blob/main/README.md",
+        "https://github.com/zbrateam/Zebra/blob/main/control",
         "https://theos.dev/docs/rootless"
       ],
-      "title": "Cydia vs Sileo vs Zebra in 2026: Which Package Manager Should You Use?",
-      "version": "Official Cydia 1.1.30; Sileo 2.5.1; Zebra 1.1.37"
+      "title": "Cydia vs Sileo vs Zebra in 2026: Stable Releases vs Zebra 2 Alpha",
+      "version": "Cydia 1.1.30 / Sileo 2.5.1 / Zebra 1.1.37 / Zebra 2.0~alpha4 source"
     },
     {
       "additional_media": [
@@ -13427,8 +13428,19 @@
       "published_at": "2026-12-11T05:56:05+03:00",
       "run_id": "scheduled-2026-12-11T02:56:05Z",
       "version": "Guide revision 2026-12-11 / Dopamine 3.0.13"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "comparison.cydia-sileo-zebra-stable-zebra2-alpha4-2026-12-11",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "sileo-vs-zebra-package-manager/",
+      "package": "comparison.cydia-sileo-zebra",
+      "previous_version": "Official Cydia 1.1.30; Sileo 2.5.1; Zebra 1.1.37",
+      "published_at": "2026-12-11T12:01:27+03:00",
+      "run_id": "scheduled-2026-12-11T09:01:27Z",
+      "version": "Cydia 1.1.30 / Sileo 2.5.1 / Zebra 1.1.37 / Zebra 2.0~alpha4 source"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-11T05:56:05+03:00"
+  "updated_at": "2026-12-11T12:01:27+03:00"
 }
