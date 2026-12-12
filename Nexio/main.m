@@ -11,57 +11,81 @@
 #import <fcntl.h>
 #import <string.h>
 #import <stdlib.h>
+#if NX_ACTION
+#import <xpc/xpc.h>
+#endif
 
 extern int posix_spawnattr_set_persona_np(posix_spawnattr_t *, uid_t, uint32_t);
 extern int posix_spawnattr_set_persona_uid_np(posix_spawnattr_t *, uid_t);
 extern int posix_spawnattr_set_persona_gid_np(posix_spawnattr_t *, gid_t);
 typedef void (^NXOutput)(NSString *);
 #if NX_ACTION
-// Resolve the installed app's own bootstrap location, without linking a jailbreak
-// dylib at extension launch. Fail closed if the app is not in a valid bootstrap.
-static NSString *NXBootstrap(void) {
-    NSString *p=[NSBundle.mainBundle.bundlePath stringByResolvingSymlinksInPath];
-    for(NSString *component in p.pathComponents){
-        if([component hasPrefix:@".jbroot-"] && component.length>8){
-            NSRange r=[p rangeOfString:[@"/" stringByAppendingString:component]];
-            if(r.location!=NSNotFound){
-                NSString *candidate=[p substringToIndex:NSMaxRange(r)];
-                if([NSFileManager.defaultManager fileExistsAtPath:[candidate stringByAppendingPathComponent:@"var/lib/dpkg/status"]])return candidate;
-            }
+#define NX_SERVICE "com.nextsolution.nexio.backend"
+static NSString *NXString(xpc_object_t object,const char *key){
+    const char *v=xpc_dictionary_get_string(object,key);
+    return v?[NSString stringWithUTF8String:v]:nil;
+}
+static NSDictionary *NXServiceCall(NSString *op,NSURL *file,NSDictionary *fields,NXOutput output){
+    BOOL installing=[op isEqual:@"install"];
+    BOOL respring=[op isEqual:@"respring"];
+    int fd=-1;
+    if(file){
+        fd=open(file.path.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW);
+        struct stat st={0};
+        if(fd<0||fstat(fd,&st)||!S_ISREG(st.st_mode)){
+            if(fd>=0)close(fd);
+            return @{@"status":@65,@"error":@"Imported archive is inaccessible."};
         }
     }
-    NSString *host=[[[NSBundle.mainBundle.bundlePath stringByDeletingLastPathComponent] stringByDeletingLastPathComponent] stringByAppendingPathComponent:@".jbroot"];
-    NSString *candidate=[host stringByResolvingSymlinksInPath];
-    if([NSFileManager.defaultManager fileExistsAtPath:[candidate stringByAppendingPathComponent:@"var/lib/dpkg/status"]])return candidate;
-    return nil;
+    dispatch_queue_t q=dispatch_queue_create("com.nextsolution.nexio.client",DISPATCH_QUEUE_SERIAL);
+    xpc_connection_t connection=xpc_connection_create_mach_service(NX_SERVICE,q,XPC_CONNECTION_MACH_SERVICE_PRIVILEGED);
+    if(!connection){if(fd>=0)close(fd);return @{@"status":@69,@"error":@"Nexio backend unavailable."};}
+    dispatch_semaphore_t done=dispatch_semaphore_create(0);
+    __block NSDictionary *result=nil;
+    __block BOOL completed=NO;
+    void (^finish)(NSDictionary *)=^(NSDictionary *r){
+        if(completed)return;completed=YES;result=r;dispatch_semaphore_signal(done);
+    };
+    xpc_connection_set_event_handler(connection,^(xpc_object_t event){
+        if(xpc_get_type(event)==XPC_TYPE_DICTIONARY){
+            NSString *line=NXString(event,"log");if(line.length&&!completed)output(line);
+        }else if(xpc_get_type(event)==XPC_TYPE_ERROR){
+            NSString *why=NXString(event,XPC_ERROR_KEY_DESCRIPTION)?:@"Connection interrupted";
+            finish(@{@"status":@69,@"unknown":@(installing||respring),@"error":[NSString stringWithFormat:@"Nexio service: %@",why]});
+        }
+    });
+    xpc_connection_resume(connection);
+    xpc_object_t request=xpc_dictionary_create(NULL,NULL,0);
+    xpc_dictionary_set_string(request,"operation",op.UTF8String);
+    if(fd>=0){xpc_dictionary_set_fd(request,"archive",fd);close(fd);}
+    for(NSString *key in fields){
+        NSString *value=fields[key];if([value isKindOfClass:NSString.class])xpc_dictionary_set_string(request,key.UTF8String,value.UTF8String);
+    }
+    output([NSString stringWithFormat:@"Nexio local backend · %@\n",op]);
+    xpc_connection_send_message_with_reply(connection,request,q,^(xpc_object_t reply){
+        if(xpc_get_type(reply)!=XPC_TYPE_DICTIONARY||!xpc_dictionary_get_value(reply,"status")||xpc_get_type(xpc_dictionary_get_value(reply,"status"))!=XPC_TYPE_INT64){
+            finish(@{@"status":@69,@"unknown":@(installing||respring),@"error":@"No valid reply from Nexio backend."});return;
+        }
+        NSMutableDictionary *r=[NSMutableDictionary dictionaryWithObject:@(xpc_dictionary_get_int64(reply,"status")) forKey:@"status"];
+        for(NSString *key in @[@"package",@"version",@"architecture",@"installed",@"operation",@"digest",@"respringToken",@"error"]){
+            NSString *v=NXString(reply,key.UTF8String);if(v)r[key]=v;
+        }
+        finish(r);
+    });
+    int64_t seconds=installing?1800:30;
+    if(dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,seconds*NSEC_PER_SEC))){
+        xpc_connection_cancel(connection);
+        return @{@"status":@124,@"unknown":@(installing||respring),@"error":@"Nexio service timed out. Do not retry an interrupted installation until checking its status."};
+    }
+    NSDictionary *answer=result;xpc_connection_cancel(connection);return answer;
 }
-static NSString *JB(NSString *path) {NSString *root=NXBootstrap();return root?[root stringByAppendingPathComponent:path]:path;}
-static NSString *rootfs(NSString *path){return [@"/rootfs" stringByAppendingString:path];}
 #else
 static NSString *JB(NSString *path) { return jbroot(path); }
-#endif
-
 // Native package tools only. No shell, forced dependency overrides, or separate dpkg database.
 static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput output) {
-#if NX_ACTION
-    NSString *name=tool.lastPathComponent;
-    if([name isEqual:@"dpkg-deb"]&&args.count==3&&[args[0] isEqual:@"--field"])args=@[@"field",args[1],args[2]];
-    else if([name isEqual:@"dpkg"]&&args.count==4&&[args[0] isEqual:@"--compare-versions"])args=@[@"compare",args[1],args[2],args[3]];
-    else if([name isEqual:@"nx-version"]&&args.count==2)args=@[@"version",args[0],args[1]];
-    else if([name isEqual:@"apt-get"]&&args.count>=2&&[args[args.count-2] isEqual:@"install"])args=@[@"install",args.lastObject,[args containsObject:@"--reinstall"]?@"reinstall":@"install"];
-    else if([name isEqual:@"sbreload"]&&!args.count)args=@[@"respring"];
-    else {output(@"Unsupported Action operation.\n");return 65;}
-    tool=[[[NSBundle.mainBundle.bundlePath stringByDeletingLastPathComponent] stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"NexioWorker"];
-    // The worker exposes only fixed package operations. Use the same explicit persona
-    // launch mechanism as the host app when the ordinary extension spawn is denied.
-    BOOL actionWorker=YES;
-    BOOL requestedRoot=root;
-    root=YES;
-#else
     if (![[NSFileManager defaultManager] isExecutableFileAtPath:tool]) {
         output([NSString stringWithFormat:@"Executable missing: %@\n",tool]); return 127;
     }
-#endif
     int p[2]; if(pipe(p)!=0){output(@"Unable to create log pipe.\n");return 126;}
     posix_spawn_file_actions_t actions; posix_spawn_file_actions_init(&actions);
     posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
@@ -74,13 +98,7 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     int personaRC=0,uidRC=0,gidRC=0;
     BOOL usePersona=root&&geteuid()!=0;
     if(usePersona){
-#if NX_ACTION
-        // Metadata queries stay mobile on the first attempt. Escalation is reserved
-        // for the fixed worker operations when ordinary launch is denied.
-        NSLog(@"Nexio Action: preparing explicit persona for %@",args.firstObject);
-#else
         output([NSString stringWithFormat:@"Root launch requested (uid=%u, euid=%u)\n",getuid(),geteuid()]);
-#endif
         personaRC=posix_spawnattr_set_persona_np(&attr,99,1);
         if(!personaRC)uidRC=posix_spawnattr_set_persona_uid_np(&attr,0);
         if(!personaRC&&!uidRC)gidRC=posix_spawnattr_set_persona_gid_np(&attr,0);
@@ -92,24 +110,10 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     NSString *path=@"PATH=/usr/bin:/rootfs/usr/bin:/usr/local/bin:/rootfs/usr/local/bin:/bin:/rootfs/bin:/usr/sbin:/rootfs/usr/sbin";
     char *envp[]={(char *)path.UTF8String,"DEBIAN_FRONTEND=noninteractive","LC_ALL=C","LANG=C",NULL};
     pid_t pid=0;
-#if NX_ACTION
-    int normalRC=0;
-    if(actionWorker&&!requestedRoot){
-        normalRC=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,NULL,argv,envp);
-        if(!normalRC)rc=0;
-        else if(normalRC==EPERM||normalRC==EACCES){
-            if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,usePersona?&attr:NULL,argv,envp);
-        }else rc=normalRC;
-    }else if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,usePersona?&attr:NULL,argv,envp);
-#else
     if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,usePersona?&attr:NULL,argv,envp);
-#endif
     for(NSUInteger i=0;i<all.count;i++)free(argv[i]); free(argv);
     posix_spawnattr_destroy(&attr);posix_spawn_file_actions_destroy(&actions);close(p[1]);
     if(rc){close(p[0]);struct stat st={0};int sr=stat(tool.fileSystemRepresentation,&st);int se=errno;
-#if NX_ACTION
-        output([NSString stringWithFormat:@"Worker launch diagnostic: ordinary spawn=%d, persona=%d, uid=%d, gid=%d, final spawn=%d\n",normalRC,personaRC,uidRC,gidRC,rc]);
-#endif
         output([NSString stringWithFormat:@"Unable to launch %@: %s (%d); stat=%d errno=%d mode=%o uid=%u euid=%u\n",tool,strerror(rc),rc,sr,sr?se:0,(unsigned)(st.st_mode&0777),getuid(),geteuid()]);return 126;}
     NSMutableData *line=[NSMutableData data]; char buf[4096]; ssize_t n;
     while((n=read(p[0],buf,sizeof(buf)))!=0){
@@ -127,7 +131,6 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     return waited<0?126:WIFEXITED(status)?WEXITSTATUS(status):WIFSIGNALED(status)?128+WTERMSIG(status):126;
 }
 
-#if !NX_ACTION
 static NSString *StatusText(void) {
     return [NSString stringWithContentsOfFile:JB(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil]?:@"";
 }
@@ -144,7 +147,6 @@ static NSArray *Installed(void) {
     [items sortUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return [(a[@"Name"]?:a[@"Package"]) localizedCaseInsensitiveCompare:(b[@"Name"]?:b[@"Package"])];}];
     return items;
 }
-#endif
 // Query native package metadata and compare versions using Debian's own rules.
 static NSString *ReadField(NSURL *file,NSString *field,NXOutput log){
     NSMutableString *value=[NSMutableString string];
@@ -153,10 +155,6 @@ static NSString *ReadField(NSURL *file,NSString *field,NXOutput log){
     return [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
 static NSString *InstalledVersion(NSString *package,NSString *architecture,BOOL *readable){
-#if NX_ACTION
-    NSMutableString *value=[NSMutableString string];int rc=Run(@"/nx-version",@[package,architecture],NO,^(NSString *line){[value appendString:line];});
-    *readable=rc==0;return rc==0?[value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]:nil;
-#else
     NSString *status=[NSString stringWithContentsOfFile:JB(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil];
     *readable=status!=nil;if(!status)return nil;
     for(NSString *block in [status componentsSeparatedByString:@"\n\n"]){
@@ -168,8 +166,9 @@ static NSString *InstalledVersion(NSString *package,NSString *architecture,BOOL 
         }
         if([fields[@"Package"] isEqual:package]&&([fields[@"Architecture"] isEqual:architecture]||[fields[@"Architecture"] isEqual:@"all"]||[architecture isEqual:@"all"])&&[fields[@"Status"] hasSuffix:@" installed"])return fields[@"Version"];
     }return nil;
-#endif
 }
+
+#endif
 static UIButton *Button(NSString *title, id target, SEL action, BOOL primary) {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=primary?[UIButtonConfiguration filledButtonConfiguration]:[UIButtonConfiguration tintedButtonConfiguration];
     c.title=title;c.cornerStyle=UIButtonConfigurationCornerStyleLarge;c.baseBackgroundColor=primary?UIColor.systemBlueColor:UIColor.secondarySystemGroupedBackgroundColor;
@@ -204,6 +203,10 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @property BOOL success;
 @property BOOL preflightReady;
 @property (nonatomic,strong) NSString *operationName;
+@property (nonatomic,strong) NSString *inspectionDigest;
+@property (nonatomic,strong) NSString *installedSnapshot;
+@property (nonatomic,strong) NSString *serviceRespringToken;
+@property BOOL outcomeUnknown;
 @end
 @implementation NXInstall
 -(void)viewDidLoad{
@@ -217,7 +220,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.transcript=[NSMutableString string];
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];self.logPath=[dir stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".log"]];}
-    [self append:[NSString stringWithFormat:@"Nexio test 9 · %@\n",self.originalName?:@"Package operation"]];
+    [self append:[NSString stringWithFormat:@"Nexio test 10 · %@\n",self.originalName?:@"Package operation"]];
     self.install=Button(self.removePackage?@"Uninstall":self.refreshSources?@"Refresh":@"Install",self,@selector(start),YES);
     if(self.removePackage){UIButtonConfiguration *c=self.install.configuration;c.baseBackgroundColor=UIColor.systemRedColor;self.install.configuration=c;}
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
@@ -242,6 +245,15 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
+#if NX_ACTION
+        NSDictionary *r=NXServiceCall(@"inspect",file,@{},log);
+        NSString *package=r[@"package"],*version=r[@"version"],*arch=r[@"architecture"],*old=r[@"installed"],*action=r[@"operation"];
+        NSString *error=r[@"error"];
+        NSString *digest=r[@"digest"];
+        if([r[@"status"] intValue]!=0||!package.length||!version.length||!arch.length||!digest.length||![@[@"Install",@"Upgrade",@"Reinstall"] containsObject:action?:@""]){
+            error=error?:@"Cannot inspect package using Nexio backend.";
+        }
+#else
         NSString *package=ReadField(file,@"Package",log);
         NSString *version=package.length?ReadField(file,@"Version",log):nil;
         NSString *arch=version.length?ReadField(file,@"Architecture",log):nil;
@@ -261,10 +273,14 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
                 else error=@"Cannot compare package versions.";
             }else error=@"Cannot compare package versions.";
         }
+#endif
         log([NSString stringWithFormat:@"Package ID: %@\nIncoming version: %@\nInstalled version: %@\nArchitecture: %@\nOperation: %@\n",package?:@"unknown",version?:@"unknown",old?:@"not installed",arch?:@"unknown",error?:action]);
         dispatch_async(dispatch_get_main_queue(),^{
             if(error){self.state.text=error;self.percent.text=@"No changes made";self.logs.hidden=NO;return;}
             self.operationName=action;self.preflightReady=YES;
+#if NX_ACTION
+            self.inspectionDigest=digest;self.installedSnapshot=old?:@"";
+#endif
             self.state.text=[action stringByAppendingString:@" package?"];
             self.percent.text=old.length?[NSString stringWithFormat:@"Installed: %@\nIncoming: %@",old,version]:[NSString stringWithFormat:@"New installation · %@",version];
             UIButtonConfiguration *c=self.install.configuration;c.title=action;self.install.configuration=c;self.install.enabled=YES;
@@ -278,7 +294,15 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 9\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+#if NX_ACTION
+        dispatch_async(dispatch_get_main_queue(),^{self.state.text=[self.operationName isEqual:@"Upgrade"]?@"Upgrading…":[self.operationName isEqual:@"Reinstall"]?@"Reinstalling…":@"Installing…";self.percent.text=@"Waiting for APT status";});
+        NSDictionary *r=NXServiceCall(@"install",file,@{@"digest":self.inspectionDigest?:@"",@"confirmed":self.operationName?:@"",@"installed":self.installedSnapshot?:@""},log);
+        int rc=[r[@"status"] intValue];
+        if(r[@"error"])log([r[@"error"] stringByAppendingString:@"\n"]);
+        log([NSString stringWithFormat:@"\nExit status: %d\n",rc]);
+        dispatch_async(dispatch_get_main_queue(),^{self.outcomeUnknown=[r[@"unknown"] boolValue];self.serviceRespringToken=r[@"respringToken"];[self finish:rc];});
+#else
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 10\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         if(self.removePackage||self.refreshSources){
             int rc=0;
             if(self.removePackage){
@@ -307,6 +331,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
         }
         log([NSString stringWithFormat:@"\nExit status: %d\n",rc]);
         dispatch_async(dispatch_get_main_queue(),^{[self finish:rc];});
+#endif
     });
 }
 -(void)finish:(int)rc{
@@ -314,8 +339,13 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     UIButtonConfiguration *config=[UIButtonConfiguration tintedButtonConfiguration];config.title=@"Done";self.closeButton.configuration=config;
     self.state.text=self.removePackage?(self.success?@"Uninstall complete":@"Uninstall failed"):self.refreshSources?(self.success?@"Sources refreshed":@"Refresh failed"):(self.success?[NSString stringWithFormat:@"%@ complete",self.operationName?:@"Installation"]:[NSString stringWithFormat:@"%@ failed",self.operationName?:@"Installation"]);
     self.state.textColor=self.success?UIColor.systemGreenColor:UIColor.systemRedColor;
-    if(self.success){[self.progress setProgress:1 animated:YES];self.percent.text=@"100% · Completed";self.respringButton.hidden=self.refreshSources;}
+    if(self.success){[self.progress setProgress:1 animated:YES];self.percent.text=@"100% · Completed";self.respringButton.hidden=self.refreshSources;
+#if NX_ACTION
+        self.respringButton.hidden=!self.serviceRespringToken.length;
+#endif
+    }
     else {self.progress.progressTintColor=UIColor.systemRedColor;self.percent.text=[NSString stringWithFormat:@"Failed · Exit status %d",rc];}
+    if(self.outcomeUnknown){self.state.text=@"Installation outcome unknown";self.percent.text=@"Check Sileo before retrying";}
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){
         dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
@@ -327,7 +357,13 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)respring{
     if(!self.success||self.running)return;self.respringButton.enabled=NO;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+#if NX_ACTION
+        NSDictionary *r=NXServiceCall(@"respring",nil,@{@"token":self.serviceRespringToken?:@""},^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});});
+        int rc=[r[@"status"] intValue];
+        if(r[@"error"])dispatch_async(dispatch_get_main_queue(),^{[self append:[r[@"error"] stringByAppendingString:@"\n"]];});
+#else
         int rc=Run(JB(@"/usr/bin/sbreload"),@[],YES,^(NSString *s){dispatch_async(dispatch_get_main_queue(),^{[self append:s];});});
+#endif
         dispatch_async(dispatch_get_main_queue(),^{if(rc){[self append:[NSString stringWithFormat:@"Respring failed: %d\n",rc]];self.respringButton.enabled=YES;}});
     });
 }
@@ -341,7 +377,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nNinth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nTenth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
