@@ -278,8 +278,8 @@ static void PresentOperation(UIViewController *vc,NXInstall *op){
 -(void)search{self.navigationItem.searchController.active=YES;[self.navigationItem.searchController.searchBar becomeFirstResponder];}
 -(void)setupSort{
     NSMutableArray *actions=[NSMutableArray array];NSArray *titles=@[@"Name A–Z",@"Name Z–A",@"Recently changed",@"Section",@"Package ID"];
-    for(NSInteger i=0;i<(NSInteger)titles.count;i++){[actions addObject:[UIAction actionWithTitle:titles[i] image:nil identifier:nil discoverabilityTitle:nil attributes:0 state:self.sortMode==i?UIMenuElementStateOn:UIMenuElementStateOff handler:^(__unused UIAction *a){self.sortMode=i;[NSUserDefaults.standardUserDefaults setInteger:i forKey:@"NXPackageSort"];[self setupSort];[self updateSearchResultsForSearchController:self.navigationItem.searchController];}]];}
-    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithTitle:@"Sort" image:[UIImage systemImageNamed:@"arrow.up.arrow.down"] primaryAction:nil menu:[UIMenu menuWithTitle:@"Sort installed packages" children:actions]];
+    for(NSInteger i=0;i<(NSInteger)titles.count;i++){UIAction *action=[UIAction actionWithTitle:titles[i] image:nil identifier:nil handler:^(__unused UIAction *a){self.sortMode=i;[NSUserDefaults.standardUserDefaults setInteger:i forKey:@"NXPackageSort"];[self setupSort];[self updateSearchResultsForSearchController:self.navigationItem.searchController];}];action.state=self.sortMode==i?UIMenuElementStateOn:UIMenuElementStateOff;[actions addObject:action];}
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithImage:[UIImage systemImageNamed:@"arrow.up.arrow.down"] menu:[UIMenu menuWithTitle:@"Sort installed packages" children:actions]];
 }
 -(void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self reloadPackages];}
 -(void)reloadPackages{self.all=Installed();[self updateSearchResultsForSearchController:self.navigationItem.searchController];[self.refreshControl endRefreshing];}
@@ -349,8 +349,8 @@ static NSArray *SourceList(void){
 }
 -(void)sortMenu{
     NSMutableArray *actions=[NSMutableArray array];NSArray *titles=@[@"Name A–Z",@"Name Z–A",@"Configuration file"];
-    for(NSInteger i=0;i<(NSInteger)titles.count;i++){[actions addObject:[UIAction actionWithTitle:titles[i] image:nil identifier:nil discoverabilityTitle:nil attributes:0 state:self.sortMode==i?UIMenuElementStateOn:UIMenuElementStateOff handler:^(__unused UIAction *a){self.sortMode=i;[NSUserDefaults.standardUserDefaults setInteger:i forKey:@"NXSourceSort"];[self sortMenu];[self updateSearchResultsForSearchController:self.navigationItem.searchController];}]];}
-    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithTitle:@"Sort" image:[UIImage systemImageNamed:@"arrow.up.arrow.down"] primaryAction:nil menu:[UIMenu menuWithTitle:@"Sort repositories" children:actions]];
+    for(NSInteger i=0;i<(NSInteger)titles.count;i++){UIAction *action=[UIAction actionWithTitle:titles[i] image:nil identifier:nil handler:^(__unused UIAction *a){self.sortMode=i;[NSUserDefaults.standardUserDefaults setInteger:i forKey:@"NXSourceSort"];[self sortMenu];[self updateSearchResultsForSearchController:self.navigationItem.searchController];}];action.state=self.sortMode==i?UIMenuElementStateOn:UIMenuElementStateOff;[actions addObject:action];}
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithImage:[UIImage systemImageNamed:@"arrow.up.arrow.down"] menu:[UIMenu menuWithTitle:@"Sort repositories" children:actions]];
 }
 -(void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self reloadSources];}
 -(void)reloadSources{self.all=SourceList();[self updateSearchResultsForSearchController:self.navigationItem.searchController];}
