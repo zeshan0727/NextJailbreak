@@ -7,7 +7,7 @@
 <key>CFBundleExecutable</key><string>Nexio</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0.0</string>
-<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>MinimumOSVersion</key><string>16.0</string>
 <key>LSRequiresIPhoneOS</key><true/>
 <key>UILaunchScreen</key><dict/>
@@ -18,7 +18,7 @@
 <key>CFBundleTypeName</key><string>Debian Package</string>
 <key>CFBundleTypeRole</key><string>Viewer</string>
 <key>LSHandlerRank</key><string>Alternate</string>
-<key>LSItemContentTypes</key><array><string>org.debian.deb</string><string>com.saurik.debian-package</string></array>
+<key>LSItemContentTypes</key><array><string>org.debian.deb-archive</string><string>org.debian.deb</string><string>com.saurik.debian-package</string></array>
 </dict></array>
 <key>UTImportedTypeDeclarations</key><array><dict><key>UTTypeIdentifier</key><string>org.debian.deb</string><key>UTTypeDescription</key><string>Debian Package</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>deb</string></array><key>public.mime-type</key><string>application/vnd.debian.binary-package</string></dict></dict></array>
 </dict></plist>
