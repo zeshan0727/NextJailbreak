@@ -143,7 +143,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 2\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 3\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         __block NSMutableString *arch=[NSMutableString string];
         int rc=Run(JB(@"/usr/bin/dpkg-deb"),@[@"--field",rootfs(file.path),@"Architecture"],NO,^(NSString *line){[arch appendString:line];log(line);});
         NSString *architecture=[arch stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -188,7 +188,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nSecond device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nThird device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
@@ -268,6 +268,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @implementation NXShareController
 -(void)viewDidLoad{
     [super viewDidLoad];self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
+    NSLog(@"NexioShare: viewDidLoad");
     self.status=Label(@"Preparing DEB…",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);
     Stack(self,@[self.status,Button(@"Cancel",self,@selector(cancel),NO)]);
 }
@@ -281,6 +282,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
                 if(!type&&([t isEqual:@"public.file-url"]||[t isEqual:@"public.data"]||[t hasPrefix:@"dyn."]))type=t;
             }
             if(!type)continue;
+            NSLog(@"NexioShare: attachment types %@",provider.registeredTypeIdentifiers);
             [provider loadFileRepresentationForTypeIdentifier:type completionHandler:^(NSURL *url,NSError *err){
                 if(!url){dispatch_async(dispatch_get_main_queue(),^{[self fail:err.localizedDescription?:@"No file provided."];});return;}
                 NSString *name=provider.suggestedName?:url.lastPathComponent;
@@ -306,8 +308,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)fail:(NSString *)error{self.status.text=error;UIPasteboard.generalPasteboard.string=error;}
 -(void)cancel{[self.extensionContext completeRequestReturningItems:@[] completionHandler:nil];}
 @end
-extern int NSExtensionMain(int, char **);
-int main(int argc,char **argv){@autoreleasepool{return NSExtensionMain(argc,argv);}}
+// The extension executable enters through _NSExtensionMain (linker entry point).
 #else
 int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass(NXDelegate.class));}}
 #endif
