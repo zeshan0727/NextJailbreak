@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.nextsolution.nexio.action</string>
+<key>CFBundleName</key><string>NexioAction</string>
+<key>CFBundleDisplayName</key><string>Install with Nexio</string>
+<key>CFBundleExecutable</key><string>NexioAction</string>
+<key>CFBundlePackageType</key><string>XPC!</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+<key>MinimumOSVersion</key><string>16.0</string>
+<key>NSExtension</key><dict>
+<key>NSExtensionPointIdentifier</key><string>com.apple.ui-services</string>
+<key>NSExtensionPrincipalClass</key><string>NXActionController</string>
+<key>NSExtensionAttributes</key><dict>
+<key>NSExtensionActionWantsFullScreenPresentation</key><false/>
+<key>NSExtensionActivationRule</key><string>SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.data" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url").@count == 1).@count == 1</string>
+</dict></dict></dict></plist>
