@@ -194,13 +194,41 @@ static void replyTo(xpc_connection_t peer,xpc_object_t request,pid_t pid){
             }else{
                 NSMutableArray *args=[NSMutableArray arrayWithArray:@[@"-y",@"--no-remove",@"-o",@"Dpkg::Use-Pty=0",@"-o",@"APT::Status-Fd=1"]];
                 if([info[@"operation"] isEqual:@"Reinstall"])[args addObject:@"--reinstall"];
-                [args addObjectsFromArray:@[@"install",rootfs(path)]];
-                log([NSString stringWithFormat:@"%@ %@ %@\n",info[@"operation"],info[@"package"],info[@"version"]]);
-                rc=tool(@"apt-get",args,log);
+                // The staged file is already inside the jailbreak filesystem.
+                // APT runs in that virtual root, so use its logical path rather
+                // than round-tripping through /rootfs and the randomized jbroot.
+                NSString *logical=[@"/var/lib/nexio" stringByAppendingPathComponent:folder.lastPathComponent];
+                logical=[logical stringByAppendingPathComponent:@"package.deb"];
+                log([NSString stringWithFormat:@"APT local archive: %@\n",logical]);
+                NSMutableString *check=[NSMutableString string];
+                int localRC=tool(@"dpkg-deb",@[@"--field",logical,@"Package"],^(NSString *line){[check appendString:line];});
+                if(localRC||![[check stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] isEqual:info[@"package"]]){
+                    log([NSString stringWithFormat:@"Logical archive check failed (%d): %@\n",localRC,check]);
+                    rc=65;error=@"APT archive path could not be verified. No changes made.";
+                }else{
+                    [args addObjectsFromArray:@[@"install",logical]];
+                    log([NSString stringWithFormat:@"%@ %@ %@\n",info[@"operation"],info[@"package"],info[@"version"]]);
+                    // Simulate first; never bypass repository or dependency errors.
+                    NSMutableArray *simulation=[args mutableCopy];[simulation insertObject:@"--simulate" atIndex:0];
+                    __block BOOL indexError=NO;
+                    NXLog aptLog=^(NSString *line){
+                        if([line containsString:@"Unable to parse package file"]&&[line containsString:@"/var/lib/apt/lists/"])indexError=YES;
+                        log(line);
+                    };
+                    log(@"Checking APT transaction (simulation; no packages changed)\n");
+                    rc=tool(@"apt-get",simulation,aptLog);
+                    if(rc){
+                        error=indexError?@"APT repository index is unreadable. Refresh Sources in Sileo, resolve any repository errors, then retry Nexio. No packages changed.":@"APT transaction check failed. No packages changed.";
+                    }else{
+                        log(@"APT transaction check passed. Starting installation.\n");
+                        rc=tool(@"apt-get",args,aptLog);
+                        if(rc)error=indexError?@"APT repository index became unreadable. Check Sileo before retrying.":@"APT returned an error. See log.";
+                    }
+                }
                 if(!rc){
                     respringToken=NSUUID.UUID.UUIDString;respringPID=pid;respringExpiry=[NSDate dateWithTimeIntervalSinceNow:1800];
                     put(reply,"respringToken",respringToken);
-                }else error=@"APT returned an error. See log.";
+                }else if(!error)error=@"APT returned an error. See log.";
             }
         }
     }else if([op isEqual:@"respring"]){
