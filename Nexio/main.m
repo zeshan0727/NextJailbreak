@@ -223,7 +223,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.transcript=[NSMutableString string];
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];self.logPath=[dir stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".log"]];}
-    [self append:[NSString stringWithFormat:@"Nexio test 11 · %@\n",self.originalName?:@"Package operation"]];
+    [self append:[NSString stringWithFormat:@"Nexio test 12 · %@\n",self.originalName?:@"Package operation"]];
     self.install=Button(self.removePackage?@"Uninstall":self.refreshSources?@"Refresh":@"Install",self,@selector(start),YES);
     if(self.removePackage){UIButtonConfiguration *c=self.install.configuration;c.baseBackgroundColor=UIColor.systemRedColor;self.install.configuration=c;}
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
@@ -305,7 +305,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
         log([NSString stringWithFormat:@"\nExit status: %d\n",rc]);
         dispatch_async(dispatch_get_main_queue(),^{self.outcomeUnknown=[r[@"unknown"] boolValue];self.serviceRespringToken=r[@"respringToken"];[self finish:rc];});
 #else
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 11\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 12\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         if(self.removePackage||self.refreshSources){
             int rc=0;
             if(self.removePackage){
