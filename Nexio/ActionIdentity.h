@@ -67,15 +67,21 @@ static inline NSString *NXNormalizedIdentity(NSData *input,NSSet<NSString *> **d
         if(NXBE32(cd)!=0xfade0c02)return nil;
         NSUInteger len=NXBE32(cd+4),hashOff=NXBE32(cd+16),ncode=NXBE32(cd+28),codeLimit=NXBE32(cd+32);
         NSUInteger hashSize=cd[36],hashType=cd[37],pageShift=cd[39];
-        if(len<44||!NXBounds(total,at,len)||!ncode||!hashSize||hashOff<44||ncode>(len-hashOff)/hashSize||!NXBounds(len,hashOff,hashSize)||!codeLimit||codeLimit>sig||pageShift<12||pageShift>16)return nil;
+        if(len<44||!NXBounds(total,at,len)||!ncode||!hashSize||hashOff<44||!NXBounds(len,hashOff,hashSize)||ncode>(len-hashOff)/hashSize||!codeLimit||codeLimit>sig||pageShift<12||pageShift>16)return nil;
         unsigned char digest[CC_SHA384_DIGEST_LENGTH]={0};
         if(hashType==1&&hashSize==20)CC_SHA1(cd,(CC_LONG)len,digest);
         else if((hashType==2&&hashSize==32)||(hashType==3&&hashSize==20))CC_SHA256(cd,(CC_LONG)len,digest);
         else if(hashType==4&&hashSize==48)CC_SHA384(cd,(CC_LONG)len,digest);
         else return nil;
-        [hashes addObject:NXHex(digest,20)];
-        // The first page digest must actually describe the first code page
-        // (some unused alternate directories may retain their original hash).
+        NSString *cdhash=NXHex(digest,20);
+        unsigned char pageDigest[CC_SHA384_DIGEST_LENGTH]={0};
+        CC_LONG pageBytes=(CC_LONG)MIN(codeLimit,((NSUInteger)1<<pageShift));
+        if(hashType==1)CC_SHA1(p,pageBytes,pageDigest);
+        else if(hashType==2||hashType==3)CC_SHA256(p,pageBytes,pageDigest);
+        else CC_SHA384(p,pageBytes,pageDigest);
+        // Never accept a directory whose first code page hash is invalid.
+        // RootHide may leave unused alternate directories unchanged.
+        if(!memcmp(pageDigest,cd+hashOff,hashSize))[hashes addObject:cdhash];
         [slots addObject:[NSValue valueWithRange:NSMakeRange(sig+at+hashOff,hashSize)]];
     }
     if(!hashes.count)return nil;
