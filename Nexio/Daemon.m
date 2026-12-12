@@ -197,7 +197,9 @@ static void replyTo(xpc_connection_t peer,xpc_object_t request,pid_t pid){
 int main(int argc,char **argv){@autoreleasepool{
     if(geteuid()!=0){fprintf(stderr,"NexioBackend requires launchd root context\n");return 77;}
     jobs=dispatch_queue_create("com.nextsolution.nexio.transactions",DISPATCH_QUEUE_SERIAL);
-    xpc_connection_t listener=xpc_connection_create_mach_service(NX_SERVICE,NULL,XPC_CONNECTION_MACH_SERVICE_LISTENER);
+    typedef xpc_connection_t (*NXCreateService)(const char *,dispatch_queue_t,uint64_t);
+    NXCreateService createService=(NXCreateService)dlsym(RTLD_DEFAULT,"xpc_connection_create_mach_service");
+    xpc_connection_t listener=createService?createService(NX_SERVICE,NULL,XPC_CONNECTION_MACH_SERVICE_LISTENER):nil;
     if(!listener)return 70;
     xpc_connection_set_event_handler(listener,^(xpc_object_t event){
         if(xpc_get_type(event)!=XPC_TYPE_CONNECTION)return;
