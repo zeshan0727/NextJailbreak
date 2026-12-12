@@ -19,7 +19,15 @@ if [ "${1:-}" = prepare ]; then
         echo "Cannot obtain action CodeDirectory hash" >&2; exit 1
     fi
     printf '#define NX_ACTION_CDHASH "%s"\n' "$hash" > ActionHash.h
+    xcrun --sdk macosx clang -fobjc-arc -Wno-deprecated-declarations -framework Foundation IdentityProbe.m -o .action-build/identity-probe
+    python3 test-action-identity.py .action-build/identity-probe "$ext/NexioAction"
+    normalized="$(.action-build/identity-probe "$ext/NexioAction" | sed -n '1p')"
+    if ! [[ "$normalized" =~ ^[0-9a-f]{64}$ ]]; then
+        echo "Cannot derive trusted action identity" >&2; exit 1
+    fi
+    printf '#define NX_ACTION_NORMALIZED_HASH "%s"\n' "$normalized" >> ActionHash.h
     echo "Action signature pinned for backend build: $hash"
+    echo "RootHide-normalized identity: $normalized"
 else
     stage="$1"
     app="$(find "$stage" -type d -name Nexio.app -print -quit)"
