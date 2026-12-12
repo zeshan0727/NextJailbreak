@@ -35,7 +35,7 @@ static NSString *NXBootstrap(void) {
     if([NSFileManager.defaultManager fileExistsAtPath:[candidate stringByAppendingPathComponent:@"var/lib/dpkg/status"]])return candidate;
     return nil;
 }
-static NSString *JB(NSString *path) {NSString *root=NXBootstrap();return root?[root stringByAppendingPathComponent:path]:@"/__nexio_bootstrap_unavailable__";}
+static NSString *JB(NSString *path) {NSString *root=NXBootstrap();return root?[root stringByAppendingPathComponent:path]:path;}
 static NSString *rootfs(NSString *path){return [@"/rootfs" stringByAppendingString:path];}
 #else
 static NSString *JB(NSString *path) { return jbroot(path); }
@@ -43,9 +43,21 @@ static NSString *JB(NSString *path) { return jbroot(path); }
 
 // Native package tools only. No shell, forced dependency overrides, or separate dpkg database.
 static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput output) {
+#if NX_ACTION
+    NSString *name=tool.lastPathComponent;
+    if([name isEqual:@"dpkg-deb"]&&args.count==3&&[args[0] isEqual:@"--field"])args=@[@"field",args[1],args[2]];
+    else if([name isEqual:@"dpkg"]&&args.count==4&&[args[0] isEqual:@"--compare-versions"])args=@[@"compare",args[1],args[2],args[3]];
+    else if([name isEqual:@"nx-version"]&&args.count==2)args=@[@"version",args[0],args[1]];
+    else if([name isEqual:@"apt-get"]&&args.count>=2&&[args[args.count-2] isEqual:@"install"])args=@[@"install",args.lastObject,[args containsObject:@"--reinstall"]?@"reinstall":@"install"];
+    else if([name isEqual:@"sbreload"]&&!args.count)args=@[@"respring"];
+    else {output(@"Unsupported Action operation.\n");return 65;}
+    tool=[[[NSBundle.mainBundle.bundlePath stringByDeletingLastPathComponent] stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"NexioWorker"];
+    // Do not mistake a denied X_OK preflight for a missing executable. Report the actual spawn errno.
+#else
     if (![[NSFileManager defaultManager] isExecutableFileAtPath:tool]) {
         output([NSString stringWithFormat:@"Executable missing: %@\n",tool]); return 127;
     }
+#endif
     int p[2]; if(pipe(p)!=0){output(@"Unable to create log pipe.\n");return 126;}
     posix_spawn_file_actions_t actions; posix_spawn_file_actions_init(&actions);
     posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
@@ -71,7 +83,7 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,root&&geteuid()!=0?&attr:NULL,argv,envp);
     for(NSUInteger i=0;i<all.count;i++)free(argv[i]); free(argv);
     posix_spawnattr_destroy(&attr);posix_spawn_file_actions_destroy(&actions);close(p[1]);
-    if(rc){close(p[0]);output([NSString stringWithFormat:@"Unable to launch %@: %s (%d)\n",tool,strerror(rc),rc]);return 126;}
+    if(rc){close(p[0]);struct stat st;int sr=stat(tool.fileSystemRepresentation,&st);int se=errno;output([NSString stringWithFormat:@"Unable to launch %@: %s (%d); stat=%d errno=%d uid=%u euid=%u\n",tool,strerror(rc),rc,sr,sr?se:0,getuid(),geteuid()]);return 126;}
     NSMutableData *line=[NSMutableData data]; char buf[4096]; ssize_t n;
     while((n=read(p[0],buf,sizeof(buf)))!=0){
         if(n<0){if(errno==EINTR)continue;break;}
@@ -114,6 +126,10 @@ static NSString *ReadField(NSURL *file,NSString *field,NXOutput log){
     return [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
 static NSString *InstalledVersion(NSString *package,NSString *architecture,BOOL *readable){
+#if NX_ACTION
+    NSMutableString *value=[NSMutableString string];int rc=Run(@"/nx-version",@[package,architecture],NO,^(NSString *line){[value appendString:line];});
+    *readable=rc==0;return rc==0?[value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]:nil;
+#else
     NSString *status=[NSString stringWithContentsOfFile:JB(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil];
     *readable=status!=nil;if(!status)return nil;
     for(NSString *block in [status componentsSeparatedByString:@"\n\n"]){
@@ -125,6 +141,7 @@ static NSString *InstalledVersion(NSString *package,NSString *architecture,BOOL 
         }
         if([fields[@"Package"] isEqual:package]&&([fields[@"Architecture"] isEqual:architecture]||[fields[@"Architecture"] isEqual:@"all"]||[architecture isEqual:@"all"])&&[fields[@"Status"] hasSuffix:@" installed"])return fields[@"Version"];
     }return nil;
+#endif
 }
 static UIButton *Button(NSString *title, id target, SEL action, BOOL primary) {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=primary?[UIButtonConfiguration filledButtonConfiguration]:[UIButtonConfiguration tintedButtonConfiguration];
@@ -173,7 +190,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.transcript=[NSMutableString string];
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];self.logPath=[dir stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".log"]];}
-    [self append:[NSString stringWithFormat:@"Nexio test 7 · %@\n",self.originalName?:@"Package operation"]];
+    [self append:[NSString stringWithFormat:@"Nexio test 8 · %@\n",self.originalName?:@"Package operation"]];
     self.install=Button(self.removePackage?@"Uninstall":self.refreshSources?@"Refresh":@"Install",self,@selector(start),YES);
     if(self.removePackage){UIButtonConfiguration *c=self.install.configuration;c.baseBackgroundColor=UIColor.systemRedColor;self.install.configuration=c;}
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
@@ -234,7 +251,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 7\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 8\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         if(self.removePackage||self.refreshSources){
             int rc=0;
             if(self.removePackage){
@@ -251,7 +268,9 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
         int rc=Run(JB(@"/usr/bin/dpkg-deb"),@[@"--field",rootfs(file.path),@"Architecture"],NO,^(NSString *line){[arch appendString:line];log(line);});
         NSString *architecture=[arch stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if(rc==0&& ![@[@"iphoneos-arm64e",@"all"] containsObject:architecture]){log(@"Unsupported package architecture for RootHide. No changes made.\n");rc=65;}
+        #if !NX_ACTION
         if(rc==0 && ![[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")]){log(@"RootHide package database was not found. No changes made.\n");rc=66;}
+#endif
         if(rc==0){
             dispatch_async(dispatch_get_main_queue(),^{self.state.text=[self.operationName isEqual:@"Upgrade"]?@"Upgrading…":[self.operationName isEqual:@"Reinstall"]?@"Reinstalling…":@"Installing…";self.percent.text=@"Waiting for APT status";});
             NSMutableArray *args=[NSMutableArray arrayWithArray:@[@"-y",@"--no-remove",@"-o",@"Dpkg::Use-Pty=0",@"-o",@"APT::Status-Fd=1"]];
@@ -295,7 +314,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nSeventh device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nEighth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
