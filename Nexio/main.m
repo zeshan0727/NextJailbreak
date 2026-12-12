@@ -106,6 +106,26 @@ static NSArray *Installed(void) {
     return items;
 }
 #endif
+// Query native package metadata and compare versions using Debian's own rules.
+static NSString *ReadField(NSURL *file,NSString *field,NXOutput log){
+    NSMutableString *value=[NSMutableString string];
+    int rc=Run(JB(@"/usr/bin/dpkg-deb"),@[@"--field",rootfs(file.path),field],NO,^(NSString *line){[value appendString:line];});
+    if(rc){log([NSString stringWithFormat:@"%@ read failed (%d): %@\n",field,rc,value]);return nil;}
+    return [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+}
+static NSString *InstalledVersion(NSString *package,NSString *architecture,BOOL *readable){
+    NSString *status=[NSString stringWithContentsOfFile:JB(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil];
+    *readable=status!=nil;if(!status)return nil;
+    for(NSString *block in [status componentsSeparatedByString:@"\n\n"]){
+        NSMutableDictionary *fields=[NSMutableDictionary dictionary];
+        for(NSString *line in [block componentsSeparatedByString:@"\n"]){
+            NSRange r=[line rangeOfString:@": "];
+            if(r.location!=NSNotFound&&r.location>0&&![line hasPrefix:@" "]&&![line hasPrefix:@"\t"])
+                fields[[line substringToIndex:r.location]]=[line substringFromIndex:NSMaxRange(r)];
+        }
+        if([fields[@"Package"] isEqual:package]&&([fields[@"Architecture"] isEqual:architecture]||[fields[@"Architecture"] isEqual:@"all"]||[architecture isEqual:@"all"])&&[fields[@"Status"] hasSuffix:@" installed"])return fields[@"Version"];
+    }return nil;
+}
 static UIButton *Button(NSString *title, id target, SEL action, BOOL primary) {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=primary?[UIButtonConfiguration filledButtonConfiguration]:[UIButtonConfiguration tintedButtonConfiguration];
     c.title=title;c.cornerStyle=UIButtonConfigurationCornerStyleLarge;c.baseBackgroundColor=primary?UIColor.systemBlueColor:UIColor.secondarySystemGroupedBackgroundColor;
@@ -138,6 +158,8 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @property (nonatomic, strong) NSString *logPath;
 @property BOOL running;
 @property BOOL success;
+@property BOOL preflightReady;
+@property (nonatomic,strong) NSString *operationName;
 @end
 @implementation NXInstall
 -(void)viewDidLoad{
@@ -151,13 +173,14 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.transcript=[NSMutableString string];
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];self.logPath=[dir stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".log"]];}
-    [self append:[NSString stringWithFormat:@"Nexio test 6 · %@\n",self.originalName?:@"Package operation"]];
+    [self append:[NSString stringWithFormat:@"Nexio test 7 · %@\n",self.originalName?:@"Package operation"]];
     self.install=Button(self.removePackage?@"Uninstall":self.refreshSources?@"Refresh":@"Install",self,@selector(start),YES);
     if(self.removePackage){UIButtonConfiguration *c=self.install.configuration;c.baseBackgroundColor=UIColor.systemRedColor;self.install.configuration=c;}
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
-    self.logCopyButton=Button(@"Copy Log",self,@selector(copyDiagnosticLog),NO);self.logCopyButton.hidden=YES;
+    self.logCopyButton=Button(@"Copy Log",self,@selector(copyDiagnosticLog),NO);self.logCopyButton.hidden=NO;
     self.respringButton=Button(@"Respring",self,@selector(respring),YES);self.respringButton.hidden=YES;
     Stack(self,@[self.state,filename,self.progress,self.percent,self.logs,self.install,self.respringButton,self.logCopyButton,self.closeButton]);
+    if(self.file&&!self.removePackage&&!self.refreshSources){self.install.enabled=NO;self.state.text=@"Reading package…";self.percent.text=@"Checking installed version";[self inspectPackage];}else self.preflightReady=YES;
 }
 -(void)append:(NSString *)s{
     [self.transcript appendString:s];self.logs.text=self.transcript;
@@ -171,14 +194,47 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
         }}
     }
 }
+-(void)inspectPackage{
+    NSURL *file=self.file;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
+        NSString *package=ReadField(file,@"Package",log);
+        NSString *version=ReadField(file,@"Version",log);
+        NSString *arch=ReadField(file,@"Architecture",log);
+        BOOL readable=NO;
+        NSString *old=package.length&&arch.length?InstalledVersion(package,arch,&readable):nil;
+        NSString *action=@"Install";NSString *error=nil;
+        if(!package.length||!version.length||!arch.length)error=@"Cannot read package metadata.";
+        else if(![@[@"iphoneos-arm64e",@"all"] containsObject:arch])error=@"Package architecture is not compatible with RootHide.";
+        else if(!readable)error=@"RootHide package database unavailable.";
+        else if(old.length){
+            int gt=Run(JB(@"/usr/bin/dpkg"),@[@"--compare-versions",version,@"gt",old],NO,log);
+            if(gt==0)action=@"Upgrade";
+            else if(gt==1){
+                int eq=Run(JB(@"/usr/bin/dpkg"),@[@"--compare-versions",version,@"eq",old],NO,log);
+                if(eq==0)action=@"Reinstall";
+                else if(eq==1)error=@"Older package version. Downgrades are blocked in this build.";
+                else error=@"Cannot compare package versions.";
+            }else error=@"Cannot compare package versions.";
+        }
+        log([NSString stringWithFormat:@"Package ID: %@\nIncoming version: %@\nInstalled version: %@\nArchitecture: %@\nOperation: %@\n",package?:@"unknown",version?:@"unknown",old?:@"not installed",arch?:@"unknown",error?:action]);
+        dispatch_async(dispatch_get_main_queue(),^{
+            if(error){self.state.text=error;self.percent.text=@"No changes made";self.logs.hidden=NO;return;}
+            self.operationName=action;self.preflightReady=YES;
+            self.state.text=[action stringByAppendingString:@" package?"];
+            self.percent.text=old.length?[NSString stringWithFormat:@"Installed: %@\nIncoming: %@",old,version]:[NSString stringWithFormat:@"New installation · %@",version];
+            UIButtonConfiguration *c=self.install.configuration;c.title=action;self.install.configuration=c;self.install.enabled=YES;
+        });
+    });
+}
 -(void)start{
-    if(self.running)return;self.running=YES;self.navigationController.modalInPresentation=YES;
+    if(self.running||!self.preflightReady)return;self.running=YES;self.navigationController.modalInPresentation=YES;
     self.install.hidden=YES;self.closeButton.enabled=NO;self.logs.hidden=NO;self.logCopyButton.hidden=NO;
     self.progress.hidden=NO;self.state.text=@"Preparing package…";self.percent.text=@"Checking package";
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 6\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 7\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         if(self.removePackage||self.refreshSources){
             int rc=0;
             if(self.removePackage){
@@ -197,8 +253,11 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
         if(rc==0&& ![@[@"iphoneos-arm64e",@"all"] containsObject:architecture]){log(@"Unsupported package architecture for RootHide. No changes made.\n");rc=65;}
         if(rc==0 && ![[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")]){log(@"RootHide package database was not found. No changes made.\n");rc=66;}
         if(rc==0){
-            dispatch_async(dispatch_get_main_queue(),^{self.state.text=@"Installing…";self.percent.text=@"Waiting for APT status";});
-            rc=Run(JB(@"/usr/bin/apt-get"),@[@"-y",@"--no-remove",@"-o",@"Dpkg::Use-Pty=0",@"-o",@"APT::Status-Fd=1",@"install",rootfs(file.path)],YES,log);
+            dispatch_async(dispatch_get_main_queue(),^{self.state.text=[self.operationName isEqual:@"Upgrade"]?@"Upgrading…":[self.operationName isEqual:@"Reinstall"]?@"Reinstalling…":@"Installing…";self.percent.text=@"Waiting for APT status";});
+            NSMutableArray *args=[NSMutableArray arrayWithArray:@[@"-y",@"--no-remove",@"-o",@"Dpkg::Use-Pty=0",@"-o",@"APT::Status-Fd=1"]];
+            if([self.operationName isEqual:@"Reinstall"])[args addObject:@"--reinstall"];
+            [args addObjectsFromArray:@[@"install",rootfs(file.path)]];
+            rc=Run(JB(@"/usr/bin/apt-get"),args,YES,log);
         }
         log([NSString stringWithFormat:@"\nExit status: %d\n",rc]);
         dispatch_async(dispatch_get_main_queue(),^{[self finish:rc];});
@@ -207,7 +266,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)finish:(int)rc{
     self.running=NO;self.navigationController.modalInPresentation=YES;self.success=rc==0;self.closeButton.enabled=YES;
     UIButtonConfiguration *config=[UIButtonConfiguration tintedButtonConfiguration];config.title=@"Done";self.closeButton.configuration=config;
-    self.state.text=self.removePackage?(self.success?@"Uninstall complete":@"Uninstall failed"):self.refreshSources?(self.success?@"Sources refreshed":@"Refresh failed"):(self.success?@"Installation complete":@"Installation failed");
+    self.state.text=self.removePackage?(self.success?@"Uninstall complete":@"Uninstall failed"):self.refreshSources?(self.success?@"Sources refreshed":@"Refresh failed"):(self.success?[NSString stringWithFormat:@"%@ complete",self.operationName?:@"Installation"]:[NSString stringWithFormat:@"%@ failed",self.operationName?:@"Installation"]);
     self.state.textColor=self.success?UIColor.systemGreenColor:UIColor.systemRedColor;
     if(self.success){[self.progress setProgress:1 animated:YES];self.percent.text=@"100% · Completed";self.respringButton.hidden=self.refreshSources;}
     else {self.progress.progressTintColor=UIColor.systemRedColor;self.percent.text=[NSString stringWithFormat:@"Failed · Exit status %d",rc];}
@@ -236,7 +295,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nSixth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nSeventh device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
