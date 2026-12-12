@@ -7,12 +7,10 @@
 <key>CFBundleExecutable</key><string>NexioShare</string>
 <key>CFBundlePackageType</key><string>XPC!</string>
 <key>CFBundleShortVersionString</key><string>1.0.0</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>MinimumOSVersion</key><string>16.0</string>
 <key>NSExtension</key><dict>
 <key>NSExtensionPointIdentifier</key><string>com.apple.share-services</string>
 <key>NSExtensionPrincipalClass</key><string>NXShareController</string>
 <key>NSExtensionAttributes</key><dict>
-<key>NSExtensionActivationRule</key><dict>
-<key>NSExtensionActivationSupportsFileWithMaxCount</key><integer>1</integer>
-</dict></dict></dict></dict></plist>
+<key>NSExtensionActivationRule</key><string>SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.data" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url").@count == 1).@count == 1</string></dict></dict></dict></plist>
