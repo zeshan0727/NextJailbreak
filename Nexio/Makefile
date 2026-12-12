@@ -13,7 +13,7 @@ Nexio_RESOURCE_DIRS = Resources
 TOOL_NAME = NexioBackend
 NexioBackend_FILES = Daemon.m
 NexioBackend_FRAMEWORKS = Foundation
-NexioBackend_CFLAGS = -fobjc-arc
+NexioBackend_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
 NexioBackend_CODESIGN_FLAGS = -Sentitlements.plist
 NexioBackend_INSTALL_PATH = /usr/libexec
 include $(THEOS_MAKE_PATH)/application.mk
