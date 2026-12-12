@@ -36,18 +36,29 @@ static void put(xpc_object_t x,const char *key,NSString *s){
 // Fail closed. Authenticate each request with its kernel-supplied audit token
 // and the exact signed extension CodeDirectory hash from this package build.
 // A caller-supplied bundle ID, UID, path, or token is never trusted.
-static BOOL authorized(xpc_object_t msg,pid_t *pid){
+static BOOL authorized(xpc_object_t msg,pid_t *pid,NSString **reason){
     typedef void (*GetAudit)(xpc_object_t,audit_token_t *);
     typedef int (*CSOps)(pid_t,unsigned int,void *,size_t,audit_token_t *);
     GetAudit getAudit=(GetAudit)dlsym(RTLD_DEFAULT,"xpc_dictionary_get_audit_token");
     CSOps cs=(CSOps)dlsym(RTLD_DEFAULT,"csops_audittoken");
-    if(!getAudit||!cs)return NO;
+    if(!getAudit||!cs){
+        *reason=[NSString stringWithFormat:@"Identity API unavailable (audit=%@, signature=%@).",getAudit?@"yes":@"no",cs?@"yes":@"no"];return NO;
+    }
     audit_token_t t={0};getAudit(msg,&t);
-    pid_t p=(pid_t)t.val[5];if(p<=1||t.val[1]!=501)return NO;
+    pid_t p=(pid_t)t.val[5];
+    if(p<=1||t.val[1]!=501){
+        *reason=[NSString stringWithFormat:@"Unexpected audit identity (pid=%d, euid=%u).",p,t.val[1]];return NO;
+    }
     unsigned char hash[20]={0};uint32_t flags=0;
-    if(cs(p,0,&flags,sizeof(flags),&t)!=0||!(flags&1))return NO;
-    if(cs(p,5,hash,sizeof(hash),&t)!=0)return NO;
-    if(![hex(hash,sizeof(hash)) isEqualToString:@NX_ACTION_CDHASH])return NO;
+    errno=0;int rc=cs(p,0,&flags,sizeof(flags),&t);int err=errno;
+    if(rc!=0){*reason=[NSString stringWithFormat:@"Kernel signature status query failed (rc=%d, errno=%d).",rc,err];return NO;}
+    if(!(flags&1)){*reason=[NSString stringWithFormat:@"Kernel does not mark caller signature valid (flags=0x%08x).",flags];return NO;}
+    errno=0;rc=cs(p,5,hash,sizeof(hash),&t);err=errno;
+    if(rc!=0){*reason=[NSString stringWithFormat:@"Kernel CodeDirectory query failed (rc=%d, errno=%d).",rc,err];return NO;}
+    NSString *actual=hex(hash,sizeof(hash));
+    if(![actual isEqualToString:@NX_ACTION_CDHASH]){
+        *reason=[NSString stringWithFormat:@"CodeDirectory hash mismatch (kernel=%@, build=%@).",actual,@NX_ACTION_CDHASH];return NO;
+    }
     *pid=p;return YES;
 }
 static int tool(NSString *name,NSArray<NSString *> *args,NXLog output){
@@ -206,13 +217,13 @@ int main(int argc,char **argv){@autoreleasepool{
         xpc_connection_t peer=(xpc_connection_t)event;
         xpc_connection_set_event_handler(peer,^(xpc_object_t msg){
             if(xpc_get_type(msg)!=XPC_TYPE_DICTIONARY)return;
-            pid_t p=0;if(!authorized(msg,&p)){
+            pid_t p=0;NSString *reason=nil;if(!authorized(msg,&p,&reason)){
                 xpc_object_t r=xpc_dictionary_create_reply(msg);
-                if(r){xpc_dictionary_set_int64(r,"status",77);put(r,"error",@"Nexio backend rejected the caller identity.");xpc_connection_send_message(peer,r);}return;
+                if(r){xpc_dictionary_set_int64(r,"status",77);put(r,"error",[NSString stringWithFormat:@"Nexio identity verification: %@",reason?:@"Unknown failure"]);xpc_connection_send_message(peer,r);}return;
             }
             dispatch_async(jobs,^{@autoreleasepool{
-                pid_t confirmed=0;
-                if(!authorized(msg,&confirmed)||confirmed!=p){xpc_object_t r=xpc_dictionary_create_reply(msg);if(r){xpc_dictionary_set_int64(r,"status",77);put(r,"error",@"Caller identity no longer valid.");xpc_connection_send_message(peer,r);}return;}
+                pid_t confirmed=0;NSString *recheck=nil;
+                if(!authorized(msg,&confirmed,&recheck)||confirmed!=p){xpc_object_t r=xpc_dictionary_create_reply(msg);if(r){xpc_dictionary_set_int64(r,"status",77);put(r,"error",[NSString stringWithFormat:@"Caller identity recheck failed: %@",recheck?:@"PID mismatch"]);xpc_connection_send_message(peer,r);}return;}
                 replyTo(peer,msg,p);
             }});
         });xpc_connection_resume(peer);
