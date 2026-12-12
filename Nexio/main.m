@@ -52,7 +52,11 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     else if([name isEqual:@"sbreload"]&&!args.count)args=@[@"respring"];
     else {output(@"Unsupported Action operation.\n");return 65;}
     tool=[[[NSBundle.mainBundle.bundlePath stringByDeletingLastPathComponent] stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"NexioWorker"];
-    // Do not mistake a denied X_OK preflight for a missing executable. Report the actual spawn errno.
+    // The worker exposes only fixed package operations. Use the same explicit persona
+    // launch mechanism as the host app when the ordinary extension spawn is denied.
+    BOOL actionWorker=YES;
+    BOOL requestedRoot=root;
+    root=YES;
 #else
     if (![[NSFileManager defaultManager] isExecutableFileAtPath:tool]) {
         output([NSString stringWithFormat:@"Executable missing: %@\n",tool]); return 127;
@@ -67,12 +71,20 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     posix_spawn_file_actions_addclose(&actions,p[1]);
     posix_spawnattr_t attr; posix_spawnattr_init(&attr);
     int rc=0;
-    if(root && geteuid()!=0){
+    int personaRC=0,uidRC=0,gidRC=0;
+    BOOL usePersona=root&&geteuid()!=0;
+    if(usePersona){
+#if NX_ACTION
+        // Metadata queries stay mobile on the first attempt. Escalation is reserved
+        // for the fixed worker operations when ordinary launch is denied.
+        NSLog(@"Nexio Action: preparing explicit persona for %@",args.firstObject);
+#else
         output([NSString stringWithFormat:@"Root launch requested (uid=%u, euid=%u)\n",getuid(),geteuid()]);
-        rc=posix_spawnattr_set_persona_np(&attr,99,1);
-        if(rc)output([NSString stringWithFormat:@"Persona configuration failed: %d\n",rc]);
-        if(!rc)rc=posix_spawnattr_set_persona_uid_np(&attr,0);
-        if(!rc)rc=posix_spawnattr_set_persona_gid_np(&attr,0);
+#endif
+        personaRC=posix_spawnattr_set_persona_np(&attr,99,1);
+        if(!personaRC)uidRC=posix_spawnattr_set_persona_uid_np(&attr,0);
+        if(!personaRC&&!uidRC)gidRC=posix_spawnattr_set_persona_gid_np(&attr,0);
+        rc=personaRC?:uidRC?:gidRC;
     }
     NSArray *all=[@[tool.lastPathComponent] arrayByAddingObjectsFromArray:args];
     char **argv=calloc(all.count+1,sizeof(char*));
@@ -80,10 +92,25 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     NSString *path=@"PATH=/usr/bin:/rootfs/usr/bin:/usr/local/bin:/rootfs/usr/local/bin:/bin:/rootfs/bin:/usr/sbin:/rootfs/usr/sbin";
     char *envp[]={(char *)path.UTF8String,"DEBIAN_FRONTEND=noninteractive","LC_ALL=C","LANG=C",NULL};
     pid_t pid=0;
-    if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,root&&geteuid()!=0?&attr:NULL,argv,envp);
+#if NX_ACTION
+    int normalRC=0;
+    if(actionWorker&&!requestedRoot){
+        normalRC=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,NULL,argv,envp);
+        if(!normalRC)rc=0;
+        else if(normalRC==EPERM||normalRC==EACCES){
+            if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,usePersona?&attr:NULL,argv,envp);
+        }else rc=normalRC;
+    }else if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,usePersona?&attr:NULL,argv,envp);
+#else
+    if(!rc)rc=posix_spawn(&pid,tool.fileSystemRepresentation,&actions,usePersona?&attr:NULL,argv,envp);
+#endif
     for(NSUInteger i=0;i<all.count;i++)free(argv[i]); free(argv);
     posix_spawnattr_destroy(&attr);posix_spawn_file_actions_destroy(&actions);close(p[1]);
-    if(rc){close(p[0]);struct stat st;int sr=stat(tool.fileSystemRepresentation,&st);int se=errno;output([NSString stringWithFormat:@"Unable to launch %@: %s (%d); stat=%d errno=%d uid=%u euid=%u\n",tool,strerror(rc),rc,sr,sr?se:0,getuid(),geteuid()]);return 126;}
+    if(rc){close(p[0]);struct stat st={0};int sr=stat(tool.fileSystemRepresentation,&st);int se=errno;
+#if NX_ACTION
+        output([NSString stringWithFormat:@"Worker launch diagnostic: ordinary spawn=%d, persona=%d, uid=%d, gid=%d, final spawn=%d\n",normalRC,personaRC,uidRC,gidRC,rc]);
+#endif
+        output([NSString stringWithFormat:@"Unable to launch %@: %s (%d); stat=%d errno=%d mode=%o uid=%u euid=%u\n",tool,strerror(rc),rc,sr,sr?se:0,(unsigned)(st.st_mode&0777),getuid(),geteuid()]);return 126;}
     NSMutableData *line=[NSMutableData data]; char buf[4096]; ssize_t n;
     while((n=read(p[0],buf,sizeof(buf)))!=0){
         if(n<0){if(errno==EINTR)continue;break;}
@@ -190,7 +217,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.transcript=[NSMutableString string];
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];self.logPath=[dir stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".log"]];}
-    [self append:[NSString stringWithFormat:@"Nexio test 8 · %@\n",self.originalName?:@"Package operation"]];
+    [self append:[NSString stringWithFormat:@"Nexio test 9 · %@\n",self.originalName?:@"Package operation"]];
     self.install=Button(self.removePackage?@"Uninstall":self.refreshSources?@"Refresh":@"Install",self,@selector(start),YES);
     if(self.removePackage){UIButtonConfiguration *c=self.install.configuration;c.baseBackgroundColor=UIColor.systemRedColor;self.install.configuration=c;}
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
@@ -216,12 +243,12 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
         NSString *package=ReadField(file,@"Package",log);
-        NSString *version=ReadField(file,@"Version",log);
-        NSString *arch=ReadField(file,@"Architecture",log);
+        NSString *version=package.length?ReadField(file,@"Version",log):nil;
+        NSString *arch=version.length?ReadField(file,@"Architecture",log):nil;
         BOOL readable=NO;
         NSString *old=package.length&&arch.length?InstalledVersion(package,arch,&readable):nil;
         NSString *action=@"Install";NSString *error=nil;
-        if(!package.length||!version.length||!arch.length)error=@"Cannot read package metadata.";
+        if(!package.length||!version.length||!arch.length)error=@"Cannot read package metadata. Copy Log for launch diagnostics.";
         else if(![@[@"iphoneos-arm64e",@"all"] containsObject:arch])error=@"Package architecture is not compatible with RootHide.";
         else if(!readable)error=@"RootHide package database unavailable.";
         else if(old.length){
@@ -251,7 +278,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 8\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 9\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         if(self.removePackage||self.refreshSources){
             int rc=0;
             if(self.removePackage){
@@ -314,7 +341,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nEighth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nNinth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
