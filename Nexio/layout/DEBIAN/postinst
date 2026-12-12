@@ -2,13 +2,9 @@
 set -e
 app=/Applications/Nexio.app
 ext="$app/PlugIns/NexioShare.appex"
-# RootHide dependent libraries use @loader_path/.jbroot; nested executables need their own link.
-if [ -d "$ext" ] && [ ! -e "$ext/.jbroot" ] && [ ! -L "$ext/.jbroot" ]; then
-    ln -s ../../../.. "$ext/.jbroot"
-fi
-if [ -d "$app" ] && [ ! -e "$app/.jbroot" ] && [ ! -L "$app/.jbroot" ]; then
-    ln -s ../.. "$app/.jbroot"
-fi
+# Clear only the obsolete extension's leftover generated link.
+if [ -L "$ext/.jbroot" ]; then rm -f "$ext/.jbroot"; fi
+rmdir "$ext" "$app/PlugIns" 2>/dev/null || true
 if command -v uicache >/dev/null 2>&1; then
     uicache -p "$app" || uicache -a || true
 fi
