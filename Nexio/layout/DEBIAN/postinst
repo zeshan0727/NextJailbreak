@@ -1,4 +1,15 @@
 #!/bin/sh
 set -e
-if command -v uicache >/dev/null 2>&1; then uicache -a || true; fi
+app=/Applications/Nexio.app
+ext="$app/PlugIns/NexioShare.appex"
+# RootHide dependent libraries use @loader_path/.jbroot; nested executables need their own link.
+if [ -d "$ext" ] && [ ! -e "$ext/.jbroot" ] && [ ! -L "$ext/.jbroot" ]; then
+    ln -s ../../../.. "$ext/.jbroot"
+fi
+if [ -d "$app" ] && [ ! -e "$app/.jbroot" ] && [ ! -L "$app/.jbroot" ]; then
+    ln -s ../.. "$app/.jbroot"
+fi
+if command -v uicache >/dev/null 2>&1; then
+    uicache -p "$app" || uicache -a || true
+fi
 exit 0
