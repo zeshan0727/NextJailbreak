@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#if !NX_ACTION
 #import <roothide.h>
+#endif
 #import <spawn.h>
 #import <sys/wait.h>
 #import <sys/stat.h>
@@ -14,7 +16,30 @@ extern int posix_spawnattr_set_persona_np(posix_spawnattr_t *, uid_t, uint32_t);
 extern int posix_spawnattr_set_persona_uid_np(posix_spawnattr_t *, uid_t);
 extern int posix_spawnattr_set_persona_gid_np(posix_spawnattr_t *, gid_t);
 typedef void (^NXOutput)(NSString *);
+#if NX_ACTION
+// Resolve the installed app's own bootstrap location, without linking a jailbreak
+// dylib at extension launch. Fail closed if the app is not in a valid bootstrap.
+static NSString *NXBootstrap(void) {
+    NSString *p=[NSBundle.mainBundle.bundlePath stringByResolvingSymlinksInPath];
+    for(NSString *component in p.pathComponents){
+        if([component hasPrefix:@".jbroot-"] && component.length>8){
+            NSRange r=[p rangeOfString:[@"/" stringByAppendingString:component]];
+            if(r.location!=NSNotFound){
+                NSString *candidate=[p substringToIndex:NSMaxRange(r)];
+                if([NSFileManager.defaultManager fileExistsAtPath:[candidate stringByAppendingPathComponent:@"var/lib/dpkg/status"]])return candidate;
+            }
+        }
+    }
+    NSString *host=[[[NSBundle.mainBundle.bundlePath stringByDeletingLastPathComponent] stringByDeletingLastPathComponent] stringByAppendingPathComponent:@".jbroot"];
+    NSString *candidate=[host stringByResolvingSymlinksInPath];
+    if([NSFileManager.defaultManager fileExistsAtPath:[candidate stringByAppendingPathComponent:@"var/lib/dpkg/status"]])return candidate;
+    return nil;
+}
+static NSString *JB(NSString *path) {NSString *root=NXBootstrap();return root?[root stringByAppendingPathComponent:path]:@"/__nexio_bootstrap_unavailable__";}
+static NSString *rootfs(NSString *path){return [@"/rootfs" stringByAppendingString:path];}
+#else
 static NSString *JB(NSString *path) { return jbroot(path); }
+#endif
 
 // Native package tools only. No shell, forced dependency overrides, or separate dpkg database.
 static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput output) {
@@ -63,6 +88,7 @@ static int Run(NSString *tool, NSArray<NSString *> *args, BOOL root, NXOutput ou
     return waited<0?126:WIFEXITED(status)?WEXITSTATUS(status):WIFSIGNALED(status)?128+WTERMSIG(status):126;
 }
 
+#if !NX_ACTION
 static NSString *StatusText(void) {
     return [NSString stringWithContentsOfFile:JB(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil]?:@"";
 }
@@ -79,6 +105,7 @@ static NSArray *Installed(void) {
     [items sortUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return [(a[@"Name"]?:a[@"Package"]) localizedCaseInsensitiveCompare:(b[@"Name"]?:b[@"Package"])];}];
     return items;
 }
+#endif
 static UIButton *Button(NSString *title, id target, SEL action, BOOL primary) {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=primary?[UIButtonConfiguration filledButtonConfiguration]:[UIButtonConfiguration tintedButtonConfiguration];
     c.title=title;c.cornerStyle=UIButtonConfigurationCornerStyleLarge;c.baseBackgroundColor=primary?UIColor.systemBlueColor:UIColor.secondarySystemGroupedBackgroundColor;
@@ -105,6 +132,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @property (nonatomic, strong) UIButton *logCopyButton;
 @property (nonatomic, strong) UIButton *respringButton;
 @property (nonatomic, strong) NSMutableString *transcript;
+@property (nonatomic, strong) NSExtensionContext *actionContext;
 @property (nonatomic, strong) NSString *removePackage;
 @property BOOL refreshSources;
 @property (nonatomic, strong) NSString *logPath;
@@ -123,7 +151,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     self.transcript=[NSMutableString string];
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];self.logPath=[dir stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".log"]];}
-    [self append:[NSString stringWithFormat:@"Nexio test 5 · %@\n",self.originalName?:@"Package operation"]];
+    [self append:[NSString stringWithFormat:@"Nexio test 6 · %@\n",self.originalName?:@"Package operation"]];
     self.install=Button(self.removePackage?@"Uninstall":self.refreshSources?@"Refresh":@"Install",self,@selector(start),YES);
     if(self.removePackage){UIButtonConfiguration *c=self.install.configuration;c.baseBackgroundColor=UIColor.systemRedColor;self.install.configuration=c;}
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
@@ -150,7 +178,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 5\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 6\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         if(self.removePackage||self.refreshSources){
             int rc=0;
             if(self.removePackage){
@@ -190,7 +218,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     }
 }
 -(void)copyDiagnosticLog{UIPasteboard.generalPasteboard.string=self.transcript;}
--(void)close{if(!self.running){if(self.file)[[NSFileManager defaultManager] removeItemAtURL:[self.file URLByDeletingLastPathComponent] error:nil];[self dismissViewControllerAnimated:YES completion:^{[[NSNotificationCenter defaultCenter] postNotificationName:@"NXPackageDatabaseChanged" object:nil];}];}}
+-(void)close{if(!self.running){if(self.file)[[NSFileManager defaultManager] removeItemAtURL:[self.file URLByDeletingLastPathComponent] error:nil];if(self.actionContext){[self.actionContext completeRequestReturningItems:@[] completionHandler:nil];}else{[self dismissViewControllerAnimated:YES completion:^{[[NSNotificationCenter defaultCenter] postNotificationName:@"NXPackageDatabaseChanged" object:nil];}];}}}
 -(void)respring{
     if(!self.success||self.running)return;self.respringButton.enabled=NO;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
@@ -200,6 +228,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 }
 @end
 
+#if !NX_ACTION
 @interface NXHome : UIViewController <UIDocumentPickerDelegate>
 -(void)importURL:(NSURL *)url;
 @end
@@ -207,7 +236,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nFifth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nSixth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
@@ -400,3 +429,4 @@ static NSArray *SourceList(void){
 }
 @end
 int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass(NXDelegate.class));}}
+#endif
