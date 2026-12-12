@@ -15,7 +15,7 @@
     self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     self.preferredContentSize=CGSizeMake(360,600);
     self.startupLog=[NSMutableString string];
-    [self record:@"Nexio Action extension started (test 11)"];
+    [self record:@"Nexio Action extension started (test 12)"];
     UILabel *title=Label(@"Nexio Installer",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle1]);
     title.font=[UIFont boldSystemFontOfSize:26];
     self.message=Label(@"Reading shared package…",[UIFont preferredFontForTextStyle:UIFontTextStyleBody]);
