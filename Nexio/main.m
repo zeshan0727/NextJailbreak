@@ -143,7 +143,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 3\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 4\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
         __block NSMutableString *arch=[NSMutableString string];
         int rc=Run(JB(@"/usr/bin/dpkg-deb"),@[@"--field",rootfs(file.path),@"Architecture"],NO,^(NSString *line){[arch appendString:line];log(line);});
         NSString *architecture=[arch stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -188,7 +188,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nThird device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nFourth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
@@ -244,6 +244,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @property (nonatomic, strong) UIWindow *window;
 @property (nonatomic, strong) NXHome *home;
 @property (nonatomic, strong) UITabBarController *tabs;
+@property (nonatomic, strong) NSURL *pendingFile;
 @end
 @implementation NXDelegate
 -(BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options{
@@ -253,11 +254,19 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSMutableArray *navs=[NSMutableArray array];for(NSUInteger i=0;i<controllers.count;i++){
         UINavigationController *n=[[UINavigationController alloc]initWithRootViewController:controllers[i]];n.tabBarItem=[[UITabBarItem alloc]initWithTitle:names[i] image:[UIImage systemImageNamed:images[i]] tag:i];[navs addObject:n];
     }
-    self.tabs.viewControllers=navs;self.window.rootViewController=self.tabs;[self.window makeKeyAndVisible];return YES;
+    self.tabs.viewControllers=navs;self.window.rootViewController=self.tabs;[self.window makeKeyAndVisible];
+    NSURL *incoming=options[UIApplicationLaunchOptionsURLKey];if(incoming.isFileURL&&[incoming.pathExtension.lowercaseString isEqual:@"deb"])self.pendingFile=incoming;
+    return YES;
 }
 -(BOOL)application:(UIApplication *)app openURL:(NSURL *)url options:(NSDictionary *)options{
     if(!url.isFileURL||![[url.pathExtension lowercaseString]isEqual:@"deb"])return NO;
-    self.tabs.selectedIndex=0;dispatch_async(dispatch_get_main_queue(),^{[self.home importURL:url];});return YES;
+    self.pendingFile=url;[self deliverPendingFile];return YES;
+}
+-(void)applicationDidBecomeActive:(UIApplication *)app{[self deliverPendingFile];}
+-(void)deliverPendingFile{
+    if(!self.pendingFile||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
+    NSURL *url=self.pendingFile;self.pendingFile=nil;self.tabs.selectedIndex=0;
+    dispatch_async(dispatch_get_main_queue(),^{[self.home importURL:url];});
 }
 @end
 #if NX_SHARE_EXTENSION
@@ -270,7 +279,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     [super viewDidLoad];self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     NSLog(@"NexioShare: viewDidLoad");
     self.status=Label(@"Preparing DEB…",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);
-    Stack(self,@[self.status,Button(@"Cancel",self,@selector(cancel),NO)]);
+    Stack(self,@[self.status,Button(@"Copy Log",self,@selector(copyStartupLog),NO),Button(@"Cancel",self,@selector(cancel),NO)]);
 }
 -(void)viewDidAppear:(BOOL)animated{
     [super viewDidAppear:animated];if(self.started)return;self.started=YES;
@@ -305,7 +314,8 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     }
     [self fail:@"No supported DEB attachment was supplied."];
 }
--(void)fail:(NSString *)error{self.status.text=error;UIPasteboard.generalPasteboard.string=error;}
+-(void)fail:(NSString *)error{self.status.text=error;NSLog(@"NexioShare: %@",error);}
+-(void)copyStartupLog{UIPasteboard.generalPasteboard.string=self.status.text;}
 -(void)cancel{[self.extensionContext completeRequestReturningItems:@[] completionHandler:nil];}
 @end
 // The extension executable enters through _NSExtensionMain (linker entry point).
