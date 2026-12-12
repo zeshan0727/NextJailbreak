@@ -13,6 +13,7 @@ Nexio_RESOURCE_DIRS = Resources
 NexioShare_FILES = main.m
 NexioShare_FRAMEWORKS = UIKit Foundation UniformTypeIdentifiers
 NexioShare_CFLAGS = -fobjc-arc -DNX_SHARE_EXTENSION=1
+NexioShare_LDFLAGS = -Wl,-e,_NSExtensionMain -Wl,-rpath,@executable_path/../../Frameworks
 NexioShare_CODESIGN_FLAGS = -Sentitlements.plist
 NexioShare_RESOURCE_DIRS = ShareResources
 NexioShare_INSTALL_PATH = /Applications
