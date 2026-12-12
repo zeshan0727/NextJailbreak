@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>WorkTweaks 8.0.1 Fixes App Data Names and Adds an Offline VPN Guide</title>
+      <link>https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</guid>
+      <pubDate>Sat, 12 Dec 2026 15:04:50 GMT</pubDate>
+      <description>WorkTweaks 8.0.1 fixes App Data bundle names, adds an offline WireGuard guide and clarifies partial iOS 17–27.3 support, signing and recovery limits.</description>
+      <category>Individual App Update</category>
+    </item>
+    <item>
       <title>Nugget 7.4.1 vs Erosion 1.0: Which iOS Customization Tool Fits?</title>
       <link>https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</guid>
@@ -244,14 +252,6 @@
       <pubDate>Mon, 30 Nov 2026 03:00:00 GMT</pubDate>
       <description>Safely update the Dopamine app and active environment, avoid the 3.0–3.0.6 jbupdate bug, and recover known dyld.old or Zebra problems.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>AutoPower 1.3.2: Lock vs Screen-Off Mode, Compatibility and Fixes</title>
-      <link>https://nextjailbreak.com/autopower-1-3-0-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/autopower-1-3-0-update/</guid>
-      <pubDate>Sun, 29 Nov 2026 15:00:05 GMT</pubDate>
-      <description>AutoPower 1.3.2 adds an icon and improves settings readability. Compare its lock and delayed screen-off modes, exact rootless range, dependencies and recovery steps.</description>
-      <category>Individual Tweak Update</category>
     </item>
   </channel>
 </rss>
