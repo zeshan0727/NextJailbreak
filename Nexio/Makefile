@@ -19,5 +19,4 @@ NexioShare_INSTALL_PATH = /Applications
 include $(THEOS_MAKE_PATH)/application.mk
 
 after-stage::
-	@set -e; app="$(find "$(THEOS_STAGING_DIR)" -type d -name Nexio.app -print -quit)"; ext="$(find "$(THEOS_STAGING_DIR)" -type d -name NexioShare.app -print -quit)"; test -n "$app"; test -n "$ext"; mkdir -p "$app/PlugIns"; mv "$ext" "$app/PlugIns/NexioShare.appex"
-
+	@python3 embed-share.py "$(THEOS_STAGING_DIR)"
