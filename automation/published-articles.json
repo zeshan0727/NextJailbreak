@@ -1,6 +1,59 @@
 {
   "entries": [
     {
+      "action": "create",
+      "additional_source_urls": [
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/pull/21",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/commit/5c34d650fa5cfe074f075adee7dcf7f106ad5441",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/README.md",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/Nugget/Core/Airlift.swift",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/layout/Applications/GoldenNuggetMobile.app/Info.plist"
+      ],
+      "candidate_fingerprint": "jailbreak-development.goldennugget-9.7.12-localization-ipa-mismatch-2026-12-13",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "The 9.7.12 Info.plist sets iOS 26.0 as the installation minimum, while the tagged README presents features under iOS 26.2–27.0+. AirLift has narrower exact-build gates and is hidden from iOS 27.2 beta 3 onward. GoldenNugget Mobile is a jailed unsigned utility, not a jailbreak, and installation does not prove every feature works on a firmware or device.",
+      "description": "GoldenNugget Mobile 9.7.12 promised Chinese support, but its official IPA omits the language bundles. Check the merged fix, iOS limits and safe next steps.",
+      "developer": "GoldensHQ / awesomenull-dev",
+      "entry_type": "jailbreak-development",
+      "href": "goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/",
+      "image": "assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png",
+      "latest_checked_commit": "5c34d650fa5cfe074f075adee7dcf7f106ad5441",
+      "media_alt": "Official GoldenNugget Mobile app icon showing a smiling pixel-art Golden Nugget character inside a yellow rounded square",
+      "media_credit": "GoldensHQ/GoldenNugget-mobile — official 1024×1024 application icon from the 9.7.12 release tag",
+      "media_git_blob_sha": "339745bbf022272de594adea63c567b3b30a6d38",
+      "media_retrieval_status": "Retrieved the exact assets-src/scrapped-1024.png file from the official 9.7.12 tag, verified its Git blob and inspected the actual 1024×1024 artwork. The release-tag tree contains no interface screenshots suitable for this localization-packaging report.",
+      "media_source_url": "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/assets-src/scrapped-1024.png",
+      "modified_at": "2026-12-13T00:04:18+03:00",
+      "name": "GoldenNugget Mobile",
+      "package": "com.awesomenull.goldennugget",
+      "published_at": "2026-12-13T00:04:18+03:00",
+      "quality_target": 9,
+      "release": "GoldenNugget Mobile 9.7.12 — published 2026-12-05T20:00:41Z; official GoldenNuggetMobile.ipa 15,863,939 bytes; SHA-256 c7a863b8a9ca17dc5f0ad4eed015a4fd73d5cb085b1057a90c82098188c1f48e",
+      "route": "goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/",
+      "run_id": "scheduled-2026-12-12T21:04:18Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "goldennugget-mobile-9-7-12-chinese-localization-ipa-fix",
+      "source_name": "Official GoldenNugget Mobile 9.7.12 release, merged localization packaging fix and release-tag compatibility source",
+      "source_page_url": "https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12",
+      "source_url": "https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12",
+      "source_visual_origin": "official-release-tag-app-icon",
+      "source_visual_url": "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/assets-src/scrapped-1024.png",
+      "sources": [
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/pull/21",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/commit/5c34d650fa5cfe074f075adee7dcf7f106ad5441",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/README.md",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/Nugget/Core/Airlift.swift",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/layout/Applications/GoldenNuggetMobile.app/Info.plist"
+      ],
+      "title": "GoldenNugget 9.7.12 Chinese Localization Fix Is Merged, but the IPA Is Unchanged",
+      "version": "9.7.12 / localization packaging fix merged, release IPA unchanged"
+    },
+    {
       "action": "update",
       "additional_media": [],
       "article_sha256": "cc65711a40a7ff605778262d177dcc446366364c483c46e90b0d6756dc1df2e0",
@@ -13557,8 +13610,18 @@
       "published_at": "2026-12-11T22:35:19+00:00",
       "run_id": "48890080667",
       "version": "7.4.1"
+    },
+    {
+      "action": "create",
+      "candidate_fingerprint": "jailbreak-development.goldennugget-9.7.12-localization-ipa-mismatch-2026-12-13",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/",
+      "package": "com.awesomenull.goldennugget",
+      "published_at": "2026-12-13T00:04:18+03:00",
+      "run_id": "scheduled-2026-12-12T21:04:18Z",
+      "version": "9.7.12 / localization packaging fix merged, release IPA unchanged"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-12T18:04:50+03:00"
+  "updated_at": "2026-12-13T00:04:18+03:00"
 }
