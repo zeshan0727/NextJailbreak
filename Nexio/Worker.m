@@ -21,9 +21,9 @@ static NSString *inputPath(NSString *s){
 }
 static int runTool(NSString *name,NSArray<NSString *> *args){
     NSString *path=jbroot([@"/usr/bin/" stringByAppendingString:name]);
-    NSArray *full=[@[name] arrayByAddingObjectsFromArray:args];
+    NSArray<NSString *> *full=[@[name] arrayByAddingObjectsFromArray:args];
     char **av=calloc(full.count+1,sizeof(char *));if(!av)return 70;
-    for(NSUInteger i=0;i<full.count;i++)av[i]=strdup(full[i].UTF8String);
+    for(NSUInteger i=0;i<full.count;i++)av[i]=strdup([full[i] UTF8String]);
     char *env[]={"PATH=/usr/bin:/rootfs/usr/bin:/usr/local/bin:/rootfs/usr/local/bin:/bin:/rootfs/bin:/usr/sbin:/rootfs/usr/sbin","DEBIAN_FRONTEND=noninteractive","LC_ALL=C","LANG=C",NULL};
     pid_t pid=0;int rc=posix_spawn(&pid,path.fileSystemRepresentation,NULL,NULL,av,env);
     for(NSUInteger i=0;i<full.count;i++)free(av[i]);free(av);
