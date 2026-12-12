@@ -32,16 +32,16 @@ jobs:
           for f in packages/*.deb; do "$(brew --prefix dpkg)/bin/dpkg-deb" -I "$f"; "$(brew --prefix dpkg)/bin/dpkg-deb" -c "$f" > /tmp/nexio-contents.txt; cat /tmp/nexio-contents.txt; grep -q "Nexio.app/Nexio" /tmp/nexio-contents.txt; grep -q "Nexio.app/Info.plist" /tmp/nexio-contents.txt; grep -q "usr/libexec/NexioBackend" /tmp/nexio-contents.txt; grep -q "Library/LaunchDaemons/com.nextsolution.nexio.backend.plist" /tmp/nexio-contents.txt; grep -q "NexioAction.appex/NexioAction" /tmp/nexio-contents.txt; grep -q "NexioAction.appex/Info.plist" /tmp/nexio-contents.txt; if grep -q "NexioShare.appex" /tmp/nexio-contents.txt; then exit 1; fi; done
       - uses: actions/upload-artifact@v4
         with:
-          name: Nexio-RootHide-test12
+          name: Nexio-RootHide-test13
           path: Nexio/packages/*.deb
           if-no-files-found: error
       - name: Publish direct test DEB
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp Nexio/packages/*.deb Nexio-RootHide-test12.deb
-          if gh release view nexio-v1-test12 >/dev/null 2>&1; then
-            gh release upload nexio-v1-test12 Nexio-RootHide-test12.deb --clobber
+          cp Nexio/packages/*.deb Nexio-RootHide-test13.deb
+          if gh release view nexio-v1-test13 >/dev/null 2>&1; then
+            gh release upload nexio-v1-test13 Nexio-RootHide-test13.deb --clobber
           else
-            gh release create nexio-v1-test12 Nexio-RootHide-test12.deb --target "$GITHUB_SHA" --prerelease --title "Nexio RootHide 1.0.0 test 12" --notes "Experimental native installer; keep Sileo installed. Device validation required."
+            gh release create nexio-v1-test13 Nexio-RootHide-test13.deb --target "$GITHUB_SHA" --prerelease --title "Nexio RootHide 1.0.0 test 13" --notes "Experimental native installer; keep Sileo installed. Device validation required."
           fi
