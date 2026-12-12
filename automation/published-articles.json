@@ -1538,38 +1538,47 @@
       "version": "SnowBoard 1.5.37-Beta4-rootless / LumenBoard 1.2.1 / MarkTheme 0.3.3"
     },
     {
-      "action": "create",
-      "candidate_fingerprint": "evergreen-guide.reset-nugget-mobilegestalt-before-erosion-2026-11-27",
+      "action": "update",
+      "candidate_fingerprint": "evergreen-guide.reset-nugget-mobilegestalt-before-erosion-1.0-2026-12-12",
       "category": {
         "id": "jailbreak",
         "label": "Evergreen Jailbreak Guide"
       },
       "channel": "scheduled-evergreen-jailbreak-guide",
-      "compat": "Nugget 7.4.1 MobileGestalt changes are officially limited to iOS 17.0–26.1; Sparserestore covers 17.0–18.1.1 and BookRestore covers 18.2–26.1. Nugget warns not to use iOS 27. Erosion 0.3.1 lists iOS/iPadOS 26.0–26.6.2 with no MobileGestalt writes, plus 27.0–27.2.1 and 27.3 beta 1 build 24C5037i; worse_query is patched from 27.3 beta 2 build 24C5049d.",
-      "description": "Reset Nugget MobileGestalt tweaks safely before moving to Erosion, with the correct iOS 17–27 order, backup steps, unsupported cases and recovery checks.",
+      "compat": "Nugget 7.4.1 MobileGestalt changes are officially limited to iOS 17.0–26.1; Sparserestore covers 17.0–18.1.1 and BookRestore covers 18.2–26.1. Nugget warns not to use iOS 27. Erosion 1.0 lists iOS/iPadOS 26.0–26.7.3 with limited functionality and no MobileGestalt writes, iOS/iPadOS 27.0–27.2.1, and 27.3 beta 1 build 24C5037i; worse_query is patched from 27.3 beta 2 build 24C5049d.",
+      "description": "Reset Nugget 7.4.1 MobileGestalt changes before Erosion 1.0. Check exact iOS 17–27 limits, backup order, signing issues and safe recovery steps.",
       "entry_type": "guide",
       "href": "reset-nugget-mobilegestalt-before-erosion-guide/",
       "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
-      "media_alt": "Official Erosion app icon showing a black-handled white shovel on a brown rounded-square background",
-      "media_credit": "jailbreakdotparty/Erosion — official application icon from the version 0.3.1 tagged source",
-      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/0.3.1/PreviewIcon.png",
-      "modified_at": "2026-11-27T06:00:00+03:00",
+      "media_alt": "Official Erosion app icon showing a white shovel on a brown rounded-square background",
+      "media_credit": "jailbreakdotparty/Erosion — official application icon from the 1.0 tagged source",
+      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "modified_at": "2026-12-12T06:01:00+03:00",
       "name": "Reset Nugget MobileGestalt Before Erosion",
       "package": "guide.reset-nugget-mobilegestalt-before-erosion",
       "published_at": "2026-11-27T06:00:00+03:00",
       "quality_target": 9,
-      "release": "Nugget 7.4.1 / Erosion 0.3.1",
+      "release": "Nugget 7.4.1 / Erosion 1.0 (released 2026-12-08T06:45:34Z)",
       "route": "reset-nugget-mobilegestalt-before-erosion-guide/",
-      "run_id": "scheduled-2026-11-27T03:00:00Z",
+      "run_id": "scheduled-2026-12-12T03:01:00Z",
       "selection_pool": "scheduled-evergreen-jailbreak-guide",
       "slug": "reset-nugget-mobilegestalt-before-erosion-guide",
-      "source_name": "Official Nugget 7.4.1 release, README and reset source; official Erosion 0.3.1 release and README",
+      "source_name": "Official Nugget 7.4.1 release, README and reset source; official Erosion 1.0 release-tag README plus historical 0.3.1 migration note",
       "source_page_url": "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
-      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/0.3.1",
+      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
       "source_visual_origin": "official-project-app-icon",
-      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/0.3.1/PreviewIcon.png",
-      "title": "How to Reset Nugget MobileGestalt Tweaks Before Using Erosion",
-      "version": "Nugget 7.4.1 / Erosion 0.3.1"
+      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "title": "Reset Nugget Before Erosion 1.0: Safe MobileGestalt Guide",
+      "version": "Nugget 7.4.1 / Erosion 1.0",
+      "media_retrieval_status": "Verified at the official Erosion 1.0 release tag; PreviewIcon.png remains the source image already committed and embedded by the article. The release-tag repository provides no release-specific interface screenshot.",
+      "sources": [
+        "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
+        "https://github.com/leminlimez/Nugget/blob/main/README.md",
+        "https://github.com/leminlimez/Nugget/blob/main/src/devicemanagement/device_manager.py",
+        "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/releases/tag/0.3.1"
+      ]
     },
     {
       "additional_media": [
@@ -9310,6 +9319,17 @@
   "events": [
     {
       "action": "update",
+      "candidate_fingerprint": "evergreen-guide.reset-nugget-mobilegestalt-before-erosion-1.0-2026-12-12",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "reset-nugget-mobilegestalt-before-erosion-guide/",
+      "package": "guide.reset-nugget-mobilegestalt-before-erosion",
+      "previous_version": "Nugget 7.4.1 / Erosion 0.3.1",
+      "published_at": "2026-12-12T06:01:00+03:00",
+      "run_id": "scheduled-2026-12-12T03:01:00Z",
+      "version": "Nugget 7.4.1 / Erosion 1.0"
+    },
+    {
+      "action": "update",
       "candidate_fingerprint": "comparison.lasso-snapper3-bezelify-screenshotframe-unseen-2026-12-07",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "snapper-3-vs-screenshotactions-vs-unseen-comparison/",
@@ -13507,5 +13527,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-11T22:35:19+00:00"
+  "updated_at": "2026-12-12T06:01:00+03:00"
 }
