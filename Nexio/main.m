@@ -13,6 +13,7 @@
 #import <stdlib.h>
 #if NX_ACTION
 #import <xpc/xpc.h>
+#import <dlfcn.h>
 #endif
 
 extern int posix_spawnattr_set_persona_np(posix_spawnattr_t *, uid_t, uint32_t);
@@ -38,7 +39,9 @@ static NSDictionary *NXServiceCall(NSString *op,NSURL *file,NSDictionary *fields
         }
     }
     dispatch_queue_t q=dispatch_queue_create("com.nextsolution.nexio.client",DISPATCH_QUEUE_SERIAL);
-    xpc_connection_t connection=xpc_connection_create_mach_service(NX_SERVICE,q,XPC_CONNECTION_MACH_SERVICE_PRIVILEGED);
+    typedef xpc_connection_t (*NXCreateService)(const char *,dispatch_queue_t,uint64_t);
+    NXCreateService createService=(NXCreateService)dlsym(RTLD_DEFAULT,"xpc_connection_create_mach_service");
+    xpc_connection_t connection=createService?createService(NX_SERVICE,q,XPC_CONNECTION_MACH_SERVICE_PRIVILEGED):nil;
     if(!connection){if(fd>=0)close(fd);return @{@"status":@69,@"error":@"Nexio backend unavailable."};}
     dispatch_semaphore_t done=dispatch_semaphore_create(0);
     __block NSDictionary *result=nil;
