@@ -31,16 +31,16 @@ jobs:
           for f in packages/*.deb; do "$(brew --prefix dpkg)/bin/dpkg-deb" -I "$f"; "$(brew --prefix dpkg)/bin/dpkg-deb" -c "$f" > /tmp/nexio-contents.txt; cat /tmp/nexio-contents.txt; grep -q "NexioShare.appex/NexioShare" /tmp/nexio-contents.txt; grep -q "NexioShare.appex/Info.plist" /tmp/nexio-contents.txt; done
       - uses: actions/upload-artifact@v4
         with:
-          name: Nexio-RootHide-test2
+          name: Nexio-RootHide-test3
           path: Nexio/packages/*.deb
           if-no-files-found: error
       - name: Publish direct test DEB
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp Nexio/packages/*.deb Nexio-RootHide-test2.deb
-          if gh release view nexio-v1-test2 >/dev/null 2>&1; then
-            gh release upload nexio-v1-test2 Nexio-RootHide-test2.deb --clobber
+          cp Nexio/packages/*.deb Nexio-RootHide-test3.deb
+          if gh release view nexio-v1-test3 >/dev/null 2>&1; then
+            gh release upload nexio-v1-test3 Nexio-RootHide-test3.deb --clobber
           else
-            gh release create nexio-v1-test2 Nexio-RootHide-test2.deb --target "$GITHUB_SHA" --prerelease --title "Nexio RootHide 1.0.0 test 2" --notes "Experimental native installer; keep Sileo installed. Device validation required."
+            gh release create nexio-v1-test3 Nexio-RootHide-test3.deb --target "$GITHUB_SHA" --prerelease --title "Nexio RootHide 1.0.0 test 3" --notes "Experimental native installer; keep Sileo installed. Device validation required."
           fi
