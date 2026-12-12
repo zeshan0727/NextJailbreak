@@ -8,4 +8,17 @@ rmdir "$ext" "$app/PlugIns" 2>/dev/null || true
 if command -v uicache >/dev/null 2>&1; then
     uicache -p "$app" || uicache -a || true
 fi
+# Root-owned staging; never grant write access to other local processes.
+if [ ! -L /var/lib/nexio ]; then
+    mkdir -p /var/lib/nexio
+    chown 0:0 /var/lib/nexio
+    chmod 0755 /var/lib/nexio
+fi
+plist=/Library/LaunchDaemons/com.nextsolution.nexio.backend.plist
+if command -v launchctl >/dev/null 2>&1; then
+    launchctl unload "$plist" 2>/dev/null || true
+    launchctl load "$plist" || echo "Nexio: backend registration failed; check launchctl before testing the action."
+else
+    echo "Nexio: launchctl unavailable; main application remains usable."
+fi
 exit 0
