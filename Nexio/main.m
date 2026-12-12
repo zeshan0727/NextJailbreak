@@ -105,7 +105,9 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @property (nonatomic, strong) UIButton *logCopyButton;
 @property (nonatomic, strong) UIButton *respringButton;
 @property (nonatomic, strong) NSMutableString *transcript;
-@property (nonatomic, strong) NSExtensionContext *shareContext;
+@property (nonatomic, strong) NSString *removePackage;
+@property BOOL refreshSources;
+@property (nonatomic, strong) NSString *logPath;
 @property BOOL running;
 @property BOOL success;
 @end
@@ -113,13 +115,17 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     self.title=@"Nexio";
-    self.state=Label(@"Install package?",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle1]);self.state.textAlignment=NSTextAlignmentCenter;
+    self.state=Label(self.removePackage?@"Uninstall package?":self.refreshSources?@"Refresh repositories?":@"Install package?",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle1]);self.state.textAlignment=NSTextAlignmentCenter;
     UILabel *filename=Label(self.originalName,[UIFont preferredFontForTextStyle:UIFontTextStyleBody]);filename.textAlignment=NSTextAlignmentCenter;
     self.percent=Label(@"Awaiting confirmation",[UIFont preferredFontForTextStyle:UIFontTextStyleFootnote]);self.percent.textAlignment=NSTextAlignmentCenter;
     self.progress=[UIProgressView new];self.progress.progressTintColor=UIColor.systemBlueColor;self.progress.hidden=YES;
     self.logs=[UITextView new];self.logs.editable=NO;self.logs.font=[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];self.logs.backgroundColor=UIColor.secondarySystemGroupedBackgroundColor;self.logs.layer.cornerRadius=14;self.logs.hidden=YES;[self.logs.heightAnchor constraintEqualToConstant:190].active=YES;
     self.transcript=[NSMutableString string];
-    self.install=Button(@"Install",self,@selector(start),YES);
+    NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
+    if(dir){dir=[dir stringByAppendingPathComponent:@"Nexio Logs"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];self.logPath=[dir stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".log"]];}
+    [self append:[NSString stringWithFormat:@"Nexio test 5 · %@\n",self.originalName?:@"Package operation"]];
+    self.install=Button(self.removePackage?@"Uninstall":self.refreshSources?@"Refresh":@"Install",self,@selector(start),YES);
+    if(self.removePackage){UIButtonConfiguration *c=self.install.configuration;c.baseBackgroundColor=UIColor.systemRedColor;self.install.configuration=c;}
     self.closeButton=Button(@"Cancel",self,@selector(close),NO);
     self.logCopyButton=Button(@"Copy Log",self,@selector(copyDiagnosticLog),NO);self.logCopyButton.hidden=YES;
     self.respringButton=Button(@"Respring",self,@selector(respring),YES);self.respringButton.hidden=YES;
@@ -127,6 +133,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 }
 -(void)append:(NSString *)s{
     [self.transcript appendString:s];self.logs.text=self.transcript;
+    if(self.logPath)[self.transcript writeToFile:self.logPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
     if(self.logs.text.length)[self.logs scrollRangeToVisible:NSMakeRange(self.logs.text.length-1,1)];
     if([s hasPrefix:@"pmstatus:"]||[s hasPrefix:@"dlstatus:"]){
         NSArray *parts=[s componentsSeparatedByString:@":"];
@@ -143,7 +150,19 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     NSURL *file=self.file;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NXOutput log=^(NSString *line){dispatch_async(dispatch_get_main_queue(),^{[self append:line];});};
-        log([NSString stringWithFormat:@"Nexio 1.0.0 test 4\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        log([NSString stringWithFormat:@"Nexio 1.0.0 test 5\nBootstrap: %@\nPackage: %@\n",JB(@"/"),self.originalName]);
+        if(self.removePackage||self.refreshSources){
+            int rc=0;
+            if(self.removePackage){
+                dispatch_async(dispatch_get_main_queue(),^{self.state.text=@"Uninstalling…";self.percent.text=@"Waiting for DPKG";});
+                rc=Run(JB(@"/usr/bin/dpkg"),@[@"--remove",self.removePackage],YES,log);
+            }else{
+                dispatch_async(dispatch_get_main_queue(),^{self.state.text=@"Refreshing sources…";self.percent.text=@"Waiting for APT";});
+                rc=Run(JB(@"/usr/bin/apt-get"),@[@"update"],YES,log);
+            }
+            log([NSString stringWithFormat:@"\nExit status: %d\n",rc]);
+            dispatch_async(dispatch_get_main_queue(),^{[self finish:rc];});return;
+        }
         __block NSMutableString *arch=[NSMutableString string];
         int rc=Run(JB(@"/usr/bin/dpkg-deb"),@[@"--field",rootfs(file.path),@"Architecture"],NO,^(NSString *line){[arch appendString:line];log(line);});
         NSString *architecture=[arch stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -160,9 +179,9 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)finish:(int)rc{
     self.running=NO;self.navigationController.modalInPresentation=YES;self.success=rc==0;self.closeButton.enabled=YES;
     UIButtonConfiguration *config=[UIButtonConfiguration tintedButtonConfiguration];config.title=@"Done";self.closeButton.configuration=config;
-    self.state.text=self.success?@"Installation complete":@"Installation failed";
+    self.state.text=self.removePackage?(self.success?@"Uninstall complete":@"Uninstall failed"):self.refreshSources?(self.success?@"Sources refreshed":@"Refresh failed"):(self.success?@"Installation complete":@"Installation failed");
     self.state.textColor=self.success?UIColor.systemGreenColor:UIColor.systemRedColor;
-    if(self.success){[self.progress setProgress:1 animated:YES];self.percent.text=@"100% · Completed";self.respringButton.hidden=NO;}
+    if(self.success){[self.progress setProgress:1 animated:YES];self.percent.text=@"100% · Completed";self.respringButton.hidden=self.refreshSources;}
     else {self.progress.progressTintColor=UIColor.systemRedColor;self.percent.text=[NSString stringWithFormat:@"Failed · Exit status %d",rc];}
     NSString *dir=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
     if(dir){
@@ -171,7 +190,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     }
 }
 -(void)copyDiagnosticLog{UIPasteboard.generalPasteboard.string=self.transcript;}
--(void)close{if(!self.running){[[NSFileManager defaultManager] removeItemAtURL:[self.file URLByDeletingLastPathComponent] error:nil];if(self.shareContext){[self.shareContext completeRequestReturningItems:@[] completionHandler:nil];}else{[self dismissViewControllerAnimated:YES completion:nil];}}}
+-(void)close{if(!self.running){if(self.file)[[NSFileManager defaultManager] removeItemAtURL:[self.file URLByDeletingLastPathComponent] error:nil];[self dismissViewControllerAnimated:YES completion:^{[[NSNotificationCenter defaultCenter] postNotificationName:@"NXPackageDatabaseChanged" object:nil];}];}}
 -(void)respring{
     if(!self.success||self.running)return;self.respringButton.enabled=NO;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
@@ -188,7 +207,7 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 -(void)viewDidLoad{
     [super viewDidLoad];self.title=@"Featured";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
     UILabel *title=Label(@"Nexio",[UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle]);title.font=[UIFont boldSystemFontOfSize:38];
-    UILabel *sub=Label(@"Your RootHide package manager\nFourth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
+    UILabel *sub=Label(@"Your RootHide package manager\nFifth device-test build",[UIFont preferredFontForTextStyle:UIFontTextStyleTitle2]);
     NSString *root=JB(@"/");BOOL ready=[[NSFileManager defaultManager] fileExistsAtPath:JB(@"/var/lib/dpkg/status")];
     UILabel *status=Label(ready?@"RootHide package database detected":@"RootHide package database unavailable",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);status.textColor=ready?UIColor.systemGreenColor:UIColor.systemRedColor;
     UILabel *detail=Label(root,[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular]);
@@ -210,35 +229,146 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     UINavigationController *nav=[[UINavigationController alloc]initWithRootViewController:vc];nav.modalPresentationStyle=UIModalPresentationFormSheet;nav.modalInPresentation=YES;[self presentViewController:nav animated:YES completion:nil];
 }
 @end
+
+static NSString *PackageName(NSDictionary *p){return p[@"Name"]?:p[@"Package"]?:@"";}
+static NSDate *PackageDate(NSDictionary *p){
+    NSString *name=p[@"Package"];if(!name.length)return NSDate.distantPast;
+    NSString *dir=JB(@"/var/lib/dpkg/info");
+    for(NSString *n in @[[name stringByAppendingString:@".list"],[NSString stringWithFormat:@"%@:%@.list",name,p[@"Architecture"]?:@"iphoneos-arm64e"]]){
+        NSDate *d=[NSFileManager.defaultManager attributesOfItemAtPath:[dir stringByAppendingPathComponent:n] error:nil][NSFileModificationDate];if(d)return d;
+    }return NSDate.distantPast;
+}
+static BOOL CanRemove(NSDictionary *p){
+    NSString *idn=p[@"Package"]?:@"";
+    if(!idn.length||[idn rangeOfString:@"^[a-z0-9][a-z0-9+.-]+$" options:NSRegularExpressionSearch].location==NSNotFound)return NO;
+    if([p[@"Essential"] isEqual:@"yes"]||[p[@"Protected"] isEqual:@"yes"]||[@[@"required",@"important"] containsObject:p[@"Priority"]])return NO;
+    NSArray *core=@[@"apt",@"dpkg",@"base-files",@"bash",@"coreutils",@"firmware",@"libc",@"launchctl",@"uicache",@"sudo",@"org.coolstar.sileo",@"com.nextsolution.nexio"];
+    if([core containsObject:idn]||[idn containsString:@"roothide"]||[idn containsString:@"bootstrap"]||[idn containsString:@"sileo"]||[idn containsString:@"ellekit"]||[idn containsString:@"substrate"]||[idn containsString:@"substitute"])return NO;
+    return YES;
+}
+static UIImage *PackageIcon(NSDictionary *p){
+    NSString *icon=p[@"Icon"];
+    if([icon hasPrefix:@"file:///"]){
+        NSURL *u=[NSURL URLWithString:icon];NSString *path=u.path;
+        if(path.length&&![path.pathComponents containsObject:@".."]&&([path hasPrefix:@"/Applications/"]||[path hasPrefix:@"/Library/"]||[path hasPrefix:@"/usr/share/"])){
+            UIImage *im=[UIImage imageWithContentsOfFile:JB(path)];if(im)return im;
+        }
+    }
+    NSString *section=[p[@"Section"] lowercaseString]?:@"";
+    NSString *symbol=[section containsString:@"theme"]?@"paintpalette.fill":[section containsString:@"application"]?@"app.fill":[section containsString:@"tweak"]?@"puzzlepiece.extension.fill":@"shippingbox.fill";
+    return [UIImage systemImageNamed:symbol];
+}
+static void PresentOperation(UIViewController *vc,NXInstall *op){
+    UINavigationController *nav=[[UINavigationController alloc]initWithRootViewController:op];nav.modalPresentationStyle=UIModalPresentationFormSheet;nav.modalInPresentation=YES;[vc presentViewController:nav animated:YES completion:nil];
+}
 @interface NXPackages : UITableViewController <UISearchResultsUpdating>
-@property (nonatomic, strong) NSArray *all;
-@property (nonatomic, strong) NSArray *filtered;
+@property (nonatomic,strong) NSArray *all;
+@property (nonatomic,strong) NSArray *filtered;
+@property NSInteger sortMode;
 @end
 @implementation NXPackages
--(void)viewDidLoad{[super viewDidLoad];self.title=@"Packages";UISearchController *s=[[UISearchController alloc]initWithSearchResultsController:nil];s.searchResultsUpdater=self;s.obscuresBackgroundDuringPresentation=NO;self.navigationItem.searchController=s;self.definesPresentationContext=YES;}
--(void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];self.all=Installed();[self updateSearchResultsForSearchController:self.navigationItem.searchController];}
+-(void)viewDidLoad{
+    [super viewDidLoad];self.title=@"Installed";
+    UISearchController *s=[[UISearchController alloc]initWithSearchResultsController:nil];s.searchResultsUpdater=self;s.obscuresBackgroundDuringPresentation=NO;s.searchBar.placeholder=@"Search installed tweaks";self.navigationItem.searchController=s;self.navigationItem.hidesSearchBarWhenScrolling=NO;self.definesPresentationContext=YES;
+    self.sortMode=[NSUserDefaults.standardUserDefaults integerForKey:@"NXPackageSort"];
+    [self setupSort];self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemSearch target:self action:@selector(search)];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reloadPackages) name:@"NXPackageDatabaseChanged" object:nil];
+    self.refreshControl=[UIRefreshControl new];[self.refreshControl addTarget:self action:@selector(reloadPackages) forControlEvents:UIControlEventValueChanged];
+}
+-(void)search{self.navigationItem.searchController.active=YES;[self.navigationItem.searchController.searchBar becomeFirstResponder];}
+-(void)setupSort{
+    NSMutableArray *actions=[NSMutableArray array];NSArray *titles=@[@"Name A–Z",@"Name Z–A",@"Recently changed",@"Section",@"Package ID"];
+    for(NSInteger i=0;i<(NSInteger)titles.count;i++){[actions addObject:[UIAction actionWithTitle:titles[i] image:nil identifier:nil discoverabilityTitle:nil attributes:0 state:self.sortMode==i?UIMenuElementStateOn:UIMenuElementStateOff handler:^(__unused UIAction *a){self.sortMode=i;[NSUserDefaults.standardUserDefaults setInteger:i forKey:@"NXPackageSort"];[self setupSort];[self updateSearchResultsForSearchController:self.navigationItem.searchController];}]];}
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithTitle:@"Sort" image:[UIImage systemImageNamed:@"arrow.up.arrow.down"] primaryAction:nil menu:[UIMenu menuWithTitle:@"Sort installed packages" children:actions]];
+}
+-(void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self reloadPackages];}
+-(void)reloadPackages{self.all=Installed();[self updateSearchResultsForSearchController:self.navigationItem.searchController];[self.refreshControl endRefreshing];}
 -(void)updateSearchResultsForSearchController:(UISearchController *)s{
-    NSString *q=s.searchBar.text?:@"";self.filtered=q.length?[self.all filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *d, NSDictionary *bindings){return [(d[@"Name"]?:d[@"Package"]) localizedCaseInsensitiveContainsString:q]||[d[@"Package"] localizedCaseInsensitiveContainsString:q];}]]:self.all;[self.tableView reloadData];
+    NSString *q=s.searchBar.text?:@"";NSArray *list=q.length?[self.all filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *d, NSDictionary *bindings){return [PackageName(d) localizedCaseInsensitiveContainsString:q]||[d[@"Package"] localizedCaseInsensitiveContainsString:q]||[d[@"Section"] localizedCaseInsensitiveContainsString:q];}]]:self.all;
+    NSMutableDictionary *dates=[NSMutableDictionary dictionary];if(self.sortMode==2)for(NSDictionary *p in list)dates[p[@"Package"]]=PackageDate(p);
+    self.filtered=[list sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){
+        if(self.sortMode==1)return [PackageName(b) localizedCaseInsensitiveCompare:PackageName(a)];
+        if(self.sortMode==2){NSComparisonResult r=[dates[b[@"Package"]] compare:dates[a[@"Package"]]];if(r!=NSOrderedSame)return r;}
+        if(self.sortMode==3){NSComparisonResult r=[(a[@"Section"]?:@"") localizedCaseInsensitiveCompare:(b[@"Section"]?:@"")];if(r!=NSOrderedSame)return r;}
+        if(self.sortMode==4)return [a[@"Package"] localizedCaseInsensitiveCompare:b[@"Package"]];
+        return [PackageName(a) localizedCaseInsensitiveCompare:PackageName(b)];
+    }];[self.tableView reloadData];
 }
 -(NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s{return self.filtered.count;}
+-(NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)section{return [NSString stringWithFormat:@"%lu installed packages",(unsigned long)self.filtered.count];}
 -(UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i{
     UITableViewCell *c=[t dequeueReusableCellWithIdentifier:@"package"];if(!c)c=[[UITableViewCell alloc]initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"package"];
-    NSDictionary *p=self.filtered[i.row];c.textLabel.text=p[@"Name"]?:p[@"Package"];c.detailTextLabel.text=[NSString stringWithFormat:@"%@ · %@",p[@"Package"],p[@"Version"]?:@""];c.imageView.image=[UIImage systemImageNamed:@"shippingbox"];return c;
+    NSDictionary *p=self.filtered[i.row];c.textLabel.text=PackageName(p);c.detailTextLabel.text=[NSString stringWithFormat:@"%@ · %@",p[@"Version"]?:@"",p[@"Section"]?:@"Package"];c.imageView.image=PackageIcon(p);c.imageView.tintColor=UIColor.systemBlueColor;c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;return c;
+}
+-(void)remove:(NSDictionary *)p{
+    if(!CanRemove(p))return;
+    NXInstall *op=[NXInstall new];op.originalName=[NSString stringWithFormat:@"%@\n%@",PackageName(p),p[@"Package"]];op.removePackage=p[@"Package"];PresentOperation(self,op);
+}
+-(void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)indexPath{
+    NSDictionary *p=self.filtered[indexPath.row];[table deselectRowAtIndexPath:indexPath animated:YES];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:PackageName(p) message:[NSString stringWithFormat:@"%@\nVersion: %@\nSection: %@\n%@",p[@"Package"],p[@"Version"]?:@"",p[@"Section"]?:@"",p[@"Description"]?:@""] preferredStyle:UIAlertControllerStyleAlert];
+    if(CanRemove(p))[a addAction:[UIAlertAction actionWithTitle:@"Uninstall" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *x){[self remove:p];}]];
+    else [a addAction:[UIAlertAction actionWithTitle:@"Protected package" style:UIAlertActionStyleDefault handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];
+}
+-(UISwipeActionsConfiguration *)tableView:(UITableView *)table trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath{
+    NSDictionary *p=self.filtered[indexPath.row];if(!CanRemove(p))return nil;
+    UIContextualAction *a=[UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"Uninstall" handler:^(__unused UIContextualAction *x,__unused UIView *v,void (^done)(BOOL)){done(YES);[self remove:p];}];
+    UISwipeActionsConfiguration *c=[UISwipeActionsConfiguration configurationWithActions:@[a]];c.performsFirstActionWithFullSwipe=NO;return c;
 }
 @end
-@interface NXSources : UIViewController
+static NSArray *SourceList(void){
+    NSString *base=JB(@"/etc/apt");NSMutableArray *files=[NSMutableArray arrayWithObject:[base stringByAppendingPathComponent:@"sources.list"]];
+    NSString *folder=[base stringByAppendingPathComponent:@"sources.list.d"];
+    for(NSString *f in [NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil])if([@[@"list",@"sources"] containsObject:f.pathExtension])[files addObject:[folder stringByAppendingPathComponent:f]];
+    NSMutableArray *result=[NSMutableArray array];NSMutableSet *seen=[NSMutableSet set];
+    for(NSString *file in files){
+        NSString *raw=[NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil];if(!raw.length)continue;
+        for(NSString *line in [raw componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]){
+            NSString *t=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];if([t hasPrefix:@"#"])continue;
+            if(![t hasPrefix:@"deb "]&&![t hasPrefix:@"deb-src "]&&![t hasPrefix:@"URIs:"])continue;
+            NSRegularExpression *re=[NSRegularExpression regularExpressionWithPattern:@"https?://[^\\s\\]]+" options:NSRegularExpressionCaseInsensitive error:nil];
+            for(NSTextCheckingResult *m in [re matchesInString:t options:0 range:NSMakeRange(0,t.length)]){
+                NSString *url=[t substringWithRange:m.range];if([seen containsObject:url])continue;[seen addObject:url];
+                [result addObject:@{@"url":url,@"name":[NSURL URLWithString:url].host?:url,@"file":file.lastPathComponent,@"raw":t}];
+            }
+        }
+    }return result;
+}
+@interface NXSources : UITableViewController <UISearchResultsUpdating>
+@property(nonatomic,strong) NSArray *all;
+@property(nonatomic,strong) NSArray *filtered;
+@property NSInteger sortMode;
 @end
 @implementation NXSources
 -(void)viewDidLoad{
-    [super viewDidLoad];self.title=@"Sources";self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
-    NSMutableString *sources=[NSMutableString string];NSString *base=JB(@"/etc/apt");
-    NSMutableArray *files=[NSMutableArray arrayWithObject:[base stringByAppendingPathComponent:@"sources.list"]];
-    NSString *folder=[base stringByAppendingPathComponent:@"sources.list.d"];
-    for(NSString *f in [NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil])if([@[@"list",@"sources"] containsObject:f.pathExtension])[files addObject:[folder stringByAppendingPathComponent:f]];
-    for(NSString *f in files){NSString *s=[NSString stringWithContentsOfFile:f encoding:NSUTF8StringEncoding error:nil];if(s.length)[sources appendFormat:@"%@\n%@\n\n",f.lastPathComponent,s];}
-    UITextView *v=[UITextView new];v.editable=NO;v.font=[UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightRegular];v.text=sources.length?sources:@"No readable APT sources found.";[v.heightAnchor constraintEqualToConstant:430].active=YES;
-    Stack(self,@[Label(@"Shared APT sources (read-only in test 1)",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]),v]);
+    [super viewDidLoad];self.title=@"Sources";self.sortMode=[NSUserDefaults.standardUserDefaults integerForKey:@"NXSourceSort"];
+    UISearchController *s=[[UISearchController alloc]initWithSearchResultsController:nil];s.searchResultsUpdater=self;s.obscuresBackgroundDuringPresentation=NO;s.searchBar.placeholder=@"Search repositories";self.navigationItem.searchController=s;self.navigationItem.hidesSearchBarWhenScrolling=NO;self.definesPresentationContext=YES;
+    self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(refresh)];
+    [self sortMenu];[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reloadSources) name:@"NXPackageDatabaseChanged" object:nil];
 }
+-(void)sortMenu{
+    NSMutableArray *actions=[NSMutableArray array];NSArray *titles=@[@"Name A–Z",@"Name Z–A",@"Configuration file"];
+    for(NSInteger i=0;i<(NSInteger)titles.count;i++){[actions addObject:[UIAction actionWithTitle:titles[i] image:nil identifier:nil discoverabilityTitle:nil attributes:0 state:self.sortMode==i?UIMenuElementStateOn:UIMenuElementStateOff handler:^(__unused UIAction *a){self.sortMode=i;[NSUserDefaults.standardUserDefaults setInteger:i forKey:@"NXSourceSort"];[self sortMenu];[self updateSearchResultsForSearchController:self.navigationItem.searchController];}]];}
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithTitle:@"Sort" image:[UIImage systemImageNamed:@"arrow.up.arrow.down"] primaryAction:nil menu:[UIMenu menuWithTitle:@"Sort repositories" children:actions]];
+}
+-(void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self reloadSources];}
+-(void)reloadSources{self.all=SourceList();[self updateSearchResultsForSearchController:self.navigationItem.searchController];}
+-(void)updateSearchResultsForSearchController:(UISearchController *)s{
+    NSString *q=s.searchBar.text?:@"";NSArray *list=q.length?[self.all filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *d,NSDictionary *b){return [d[@"url"] localizedCaseInsensitiveContainsString:q]||[d[@"file"] localizedCaseInsensitiveContainsString:q];}]]:self.all;
+    self.filtered=[list sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){if(self.sortMode==2){NSComparisonResult r=[a[@"file"] localizedCaseInsensitiveCompare:b[@"file"]];if(r!=NSOrderedSame)return r;}return self.sortMode==1?[b[@"url"] localizedCaseInsensitiveCompare:a[@"url"]]:[a[@"url"] localizedCaseInsensitiveCompare:b[@"url"]];}];[self.tableView reloadData];
+}
+-(NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s{return self.filtered.count;}
+-(NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s{return [NSString stringWithFormat:@"%lu shared APT repositories",(unsigned long)self.filtered.count];}
+-(UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i{
+    UITableViewCell *c=[t dequeueReusableCellWithIdentifier:@"source"];if(!c)c=[[UITableViewCell alloc]initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"source"];
+    NSDictionary *p=self.filtered[i.row];c.textLabel.text=p[@"name"];c.detailTextLabel.text=p[@"url"];c.imageView.image=[UIImage systemImageNamed:@"shippingbox.circle.fill"];c.imageView.tintColor=UIColor.systemTealColor;c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;return c;
+}
+-(void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)i{
+    NSDictionary *p=self.filtered[i.row];[t deselectRowAtIndexPath:i animated:YES];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:p[@"name"] message:[NSString stringWithFormat:@"%@\n\nSource file: %@\n%@",p[@"url"],p[@"file"],p[@"raw"]] preferredStyle:UIAlertControllerStyleAlert];[a addAction:[UIAlertAction actionWithTitle:@"Copy URL" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x){UIPasteboard.generalPasteboard.string=p[@"url"];}]];[a addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];
+}
+-(void)refresh{NXInstall *op=[NXInstall new];op.originalName=@"Shared APT repositories";op.refreshSources=YES;PresentOperation(self,op);}
 @end
 @interface NXDelegate : UIResponder <UIApplicationDelegate>
 @property (nonatomic, strong) UIWindow *window;
@@ -249,8 +379,8 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
 @implementation NXDelegate
 -(BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options{
     self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];self.home=[NXHome new];self.tabs=[UITabBarController new];
-    NSArray *controllers=@[self.home,[NXSources new],[[NXPackages alloc]initWithStyle:UITableViewStyleInsetGrouped]];
-    NSArray *names=@[@"Featured",@"Sources",@"Packages"];NSArray *images=@[@"star.fill",@"archivebox",@"shippingbox"];
+    NSArray *controllers=@[self.home,[[NXSources alloc]initWithStyle:UITableViewStyleInsetGrouped],[[NXPackages alloc]initWithStyle:UITableViewStyleInsetGrouped]];
+    NSArray *names=@[@"Featured",@"Sources",@"Installed"];NSArray *images=@[@"star.fill",@"archivebox",@"shippingbox"];
     NSMutableArray *navs=[NSMutableArray array];for(NSUInteger i=0;i<controllers.count;i++){
         UINavigationController *n=[[UINavigationController alloc]initWithRootViewController:controllers[i]];n.tabBarItem=[[UITabBarItem alloc]initWithTitle:names[i] image:[UIImage systemImageNamed:images[i]] tag:i];[navs addObject:n];
     }
@@ -269,56 +399,4 @@ static UIStackView *Stack(UIViewController *vc, NSArray *views) {
     dispatch_async(dispatch_get_main_queue(),^{[self.home importURL:url];});
 }
 @end
-#if NX_SHARE_EXTENSION
-@interface NXShareController : UIViewController
-@property (nonatomic, strong) UILabel *status;
-@property BOOL started;
-@end
-@implementation NXShareController
--(void)viewDidLoad{
-    [super viewDidLoad];self.view.backgroundColor=UIColor.systemGroupedBackgroundColor;
-    NSLog(@"NexioShare: viewDidLoad");
-    self.status=Label(@"Preparing DEB…",[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]);
-    Stack(self,@[self.status,Button(@"Copy Log",self,@selector(copyStartupLog),NO),Button(@"Cancel",self,@selector(cancel),NO)]);
-}
--(void)viewDidAppear:(BOOL)animated{
-    [super viewDidAppear:animated];if(self.started)return;self.started=YES;
-    for(NSExtensionItem *item in self.extensionContext.inputItems){
-        for(NSItemProvider *provider in item.attachments){
-            NSString *type=nil;
-            for(NSString *t in provider.registeredTypeIdentifiers){
-                if([t isEqual:@"org.debian.deb"]||[t isEqual:@"com.saurik.debian-package"]){type=t;break;}
-                if(!type&&([t isEqual:@"public.file-url"]||[t isEqual:@"public.data"]||[t hasPrefix:@"dyn."]))type=t;
-            }
-            if(!type)continue;
-            NSLog(@"NexioShare: attachment types %@",provider.registeredTypeIdentifiers);
-            [provider loadFileRepresentationForTypeIdentifier:type completionHandler:^(NSURL *url,NSError *err){
-                if(!url){dispatch_async(dispatch_get_main_queue(),^{[self fail:err.localizedDescription?:@"No file provided."];});return;}
-                NSString *name=provider.suggestedName?:url.lastPathComponent;
-                if(![name.lowercaseString hasSuffix:@".deb"]&&[url.pathExtension.lowercaseString isEqual:@"deb"])name=url.lastPathComponent;
-                if(![name.lowercaseString hasSuffix:@".deb"]&&![type isEqual:@"org.debian.deb"]&&![type isEqual:@"com.saurik.debian-package"]){dispatch_async(dispatch_get_main_queue(),^{[self fail:@"Select a Debian .deb file."];});return;}
-                NSString *dir=[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
-                NSError *e=nil;NSFileManager *fm=NSFileManager.defaultManager;
-                BOOL ok=[fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:&e];
-                NSURL *dest=[NSURL fileURLWithPath:[dir stringByAppendingPathComponent:@"package.deb"]];
-                if(ok)ok=[fm copyItemAtURL:url toURL:dest error:&e];
-                dispatch_async(dispatch_get_main_queue(),^{
-                    if(!ok){[self fail:e.localizedDescription?:@"Unable to copy file."];return;}
-                    NXInstall *vc=[NXInstall new];vc.file=dest;vc.originalName=name;vc.shareContext=self.extensionContext;
-                    [self addChildViewController:vc];vc.view.frame=self.view.bounds;vc.view.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-                    [self.view addSubview:vc.view];[vc didMoveToParentViewController:self];
-                });
-            }];
-            return;
-        }
-    }
-    [self fail:@"No supported DEB attachment was supplied."];
-}
--(void)fail:(NSString *)error{self.status.text=error;NSLog(@"NexioShare: %@",error);}
--(void)copyStartupLog{UIPasteboard.generalPasteboard.string=self.status.text;}
--(void)cancel{[self.extensionContext completeRequestReturningItems:@[] completionHandler:nil];}
-@end
-// The extension executable enters through _NSExtensionMain (linker entry point).
-#else
 int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass(NXDelegate.class));}}
-#endif
