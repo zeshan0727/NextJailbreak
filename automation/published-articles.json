@@ -838,44 +838,50 @@
       "version": "1.5.0"
     },
     {
-      "action": "publish",
+      "action": "update",
       "additional_media": [],
       "article_sha256": "69a2d3d2f3c6d0e72b76563ead90076c1a02b022c1c59f4a4463dc74be77c405",
-      "candidate_fingerprint": "roundup-comparison.nugget-7.4.1-vs-erosion-0.3.1-2026-12-04",
+      "candidate_fingerprint": "roundup-comparison.nugget-7.4.1-vs-erosion-1.0-2026-12-12",
       "category": {
         "id": "tweak-roundup-comparison",
         "label": "Tweak Roundup & Comparison"
       },
       "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "Nugget 7.4.1 documents Sparserestore on iOS 17.0–18.1.1 and BookRestore on iOS 18.2–26.1; MobileGestalt and AI Enabler end at 26.1 and iOS 27 is unsupported. Erosion 0.3.1 detailed support lists iOS/iPadOS 26.0–26.6.2 with limited functionality and no MobileGestalt writes, 27.0–27.2.1, and 27.3 beta 1 build 24C5037i; worse_query is patched from 27.3 beta 2 build 24C5049d.",
-      "description": "Compare Nugget 7.4.1 and Erosion 0.3.1 by exact iOS support, MobileGestalt access, host requirements, backup risks, installation and recovery.",
+      "compat": "Nugget 7.4.1 documents Sparserestore on iOS 17.0–18.1.1 and BookRestore on iOS 18.2–26.1; MobileGestalt and AI Enabler end at 26.1 and iOS 27 is unsupported. Erosion 1.0 lists iOS/iPadOS 26.0–26.7.3 with limited functionality and no MobileGestalt writes, iOS/iPadOS 27.0–27.2.1, and 27.3 beta 1 build 24C5037i; worse_query is patched from 27.3 beta 2 build 24C5049d.",
+      "description": "Compare Nugget 7.4.1 and Erosion 1.0 by exact iOS support, MobileGestalt access, host requirements, signing, backup risks and practical recovery.",
       "developer": "leminlimez; jailbreakdotparty / Erosion team",
       "entry_type": "roundup-comparison",
       "href": "nugget-vs-erosion-ios-customization-tool-comparison/",
       "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
-      "media_alt": "Official Erosion app icon showing a black-handled white shovel on a brown rounded-square background",
-      "media_credit": "jailbreakdotparty/Erosion — official application icon from the version 0.3.1 tagged source",
+      "media_alt": "Official Erosion 1.0 app icon showing a white shovel on a brown rounded-square background",
+      "media_credit": "jailbreakdotparty/Erosion — official application icon from the 1.0 tagged source",
       "media_git_blob_sha": "289a8e3b85149f02e57ceb4637e0d74d732f3a76",
-      "media_retrieval_status": "Existing verified source asset from the official Erosion 0.3.1 tagged repository; embedded in the article and social metadata.",
+      "media_retrieval_status": "Verified at the official Erosion 1.0 release tag: PreviewIcon.png is Git blob 289a8e3b85149f02e57ceb4637e0d74d732f3a76, matching the existing committed source asset embedded in the article and social metadata.",
       "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
-      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/0.3.1/PreviewIcon.png",
-      "modified_at": "2026-12-04T12:00:00+03:00",
+      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "modified_at": "2026-12-12T12:02:00+03:00",
       "name": "Nugget vs Erosion iOS customization comparison",
       "package": "editorial.nugget-vs-erosion",
       "published_at": "2026-12-04T12:00:00+03:00",
       "quality_target": 9,
-      "release": "Nugget 7.4.1 (2026-09-24) / Erosion 0.3.1 (2026-11-10)",
+      "release": "Nugget 7.4.1 (2026-09-24) / Erosion 1.0 (2026-12-08)",
       "route": "nugget-vs-erosion-ios-customization-tool-comparison/",
-      "run_id": "scheduled-2026-12-04T09:00:00Z",
+      "run_id": "scheduled-2026-12-12T09:02:00Z",
       "selection_pool": "scheduled-tweak-roundup-comparison",
       "slug": "nugget-vs-erosion-ios-customization-tool-comparison",
-      "source_name": "Official Nugget 7.4.1 release and README; official Erosion 0.3.1 release and current README",
-      "source_page_url": "https://github.com/leminlimez/Nugget/blob/main/README.md",
-      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/0.3.1",
+      "source_name": "Official Nugget 7.4.1 release and current README; official Erosion 1.0 release and release-tag README",
+      "source_page_url": "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
+      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
       "source_visual_origin": "official-project-app-icon",
-      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/0.3.1/PreviewIcon.png",
-      "title": "Nugget 7.4.1 vs Erosion 0.3.1: Which iOS Customization Tool Fits?",
-      "version": "Nugget 7.4.1 / Erosion 0.3.1"
+      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
+      "title": "Nugget 7.4.1 vs Erosion 1.0: Which iOS Customization Tool Fits?",
+      "version": "Nugget 7.4.1 / Erosion 1.0",
+      "sources": [
+        "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
+        "https://github.com/leminlimez/Nugget/blob/main/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md"
+      ]
     },
     {
       "action": "publish",
@@ -9319,6 +9325,17 @@
   "events": [
     {
       "action": "update",
+      "candidate_fingerprint": "roundup-comparison.nugget-7.4.1-vs-erosion-1.0-2026-12-12",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "nugget-vs-erosion-ios-customization-tool-comparison/",
+      "package": "editorial.nugget-vs-erosion",
+      "previous_version": "Nugget 7.4.1 / Erosion 0.3.1",
+      "published_at": "2026-12-12T12:02:00+03:00",
+      "run_id": "scheduled-2026-12-12T09:02:00Z",
+      "version": "Nugget 7.4.1 / Erosion 1.0"
+    },
+    {
+      "action": "update",
       "candidate_fingerprint": "evergreen-guide.reset-nugget-mobilegestalt-before-erosion-1.0-2026-12-12",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "reset-nugget-mobilegestalt-before-erosion-guide/",
@@ -13527,5 +13544,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-12T06:01:00+03:00"
+  "updated_at": "2026-12-12T12:02:00+03:00"
 }
