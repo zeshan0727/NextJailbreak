@@ -10,12 +10,12 @@ Nexio_CFLAGS = -fobjc-arc
 Nexio_CODESIGN_FLAGS = -Sentitlements.plist
 Nexio_INSTALL_PATH = /Applications
 Nexio_RESOURCE_DIRS = Resources
-TOOL_NAME = NexioWorker
-NexioWorker_FILES = Worker.m
-NexioWorker_FRAMEWORKS = Foundation
-NexioWorker_CFLAGS = -fobjc-arc
-NexioWorker_CODESIGN_FLAGS = -Sentitlements.plist
-NexioWorker_INSTALL_PATH = /Applications/Nexio.app
+TOOL_NAME = NexioBackend
+NexioBackend_FILES = Daemon.m
+NexioBackend_FRAMEWORKS = Foundation
+NexioBackend_CFLAGS = -fobjc-arc
+NexioBackend_CODESIGN_FLAGS = -Sentitlements.plist
+NexioBackend_INSTALL_PATH = /usr/libexec
 include $(THEOS_MAKE_PATH)/application.mk
 include $(THEOS_MAKE_PATH)/tool.mk
 
