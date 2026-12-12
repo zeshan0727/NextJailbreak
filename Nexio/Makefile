@@ -11,3 +11,6 @@ Nexio_CODESIGN_FLAGS = -Sentitlements.plist
 Nexio_INSTALL_PATH = /Applications
 Nexio_RESOURCE_DIRS = Resources
 include $(THEOS_MAKE_PATH)/application.mk
+
+after-stage::
+	@bash build-action.sh "$(THEOS_STAGING_DIR)"
