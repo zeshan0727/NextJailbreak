@@ -14,6 +14,7 @@
 #import <stdlib.h>
 #import <stdio.h>
 #import "ActionHash.h"
+#import "ActionIdentity.h"
 
 #define NX_SERVICE "com.nextsolution.nexio.backend"
 #define NX_MAX_PACKAGE (1024ULL*1024ULL*1024ULL)
@@ -34,7 +35,7 @@ static void put(xpc_object_t x,const char *key,NSString *s){
     if(s)xpc_dictionary_set_string(x,key,s.UTF8String);
 }
 // Fail closed. Authenticate each request with its kernel-supplied audit token
-// and the exact signed extension CodeDirectory hash from this package build.
+// and its pinned executable identity, allowing only RootHide branding changes.
 // A caller-supplied bundle ID, UID, path, or token is never trusted.
 static BOOL authorized(xpc_object_t msg,pid_t *pid,NSString **reason){
     typedef void (*GetAudit)(xpc_object_t,audit_token_t *);
@@ -56,8 +57,15 @@ static BOOL authorized(xpc_object_t msg,pid_t *pid,NSString **reason){
     errno=0;rc=cs(p,5,hash,sizeof(hash),&t);err=errno;
     if(rc!=0){*reason=[NSString stringWithFormat:@"Kernel CodeDirectory query failed (rc=%d, errno=%d).",rc,err];return NO;}
     NSString *actual=hex(hash,sizeof(hash));
-    if(![actual isEqualToString:@NX_ACTION_CDHASH]){
-        *reason=[NSString stringWithFormat:@"CodeDirectory hash mismatch (kernel=%@, build=%@).",actual,@NX_ACTION_CDHASH];return NO;
+    NSString *path=jbroot(@"/Applications/Nexio.app/PlugIns/NexioAction.appex/NexioAction");
+    NSData *binary=[NSData dataWithContentsOfFile:path options:0 error:nil];
+    NSSet<NSString *> *directories=nil;
+    NSString *normalized=NXNormalizedIdentity(binary,&directories);
+    if(!normalized||![normalized isEqualToString:@NX_ACTION_NORMALIZED_HASH]){
+        *reason=@"Installed Nexio extension differs from the trusted build beyond supported RootHide branding changes.";return NO;
+    }
+    if(![directories containsObject:actual]){
+        *reason=[NSString stringWithFormat:@"Kernel CodeDirectory %@ does not match a validated directory in the trusted installed Nexio extension.",actual];return NO;
     }
     *pid=p;return YES;
 }
