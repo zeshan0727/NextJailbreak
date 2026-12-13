@@ -30,6 +30,18 @@ struct SpreadRisk {
         return q.ask-q.bid>max(typical*1.5,q.mid*0.000001)
     }
 }
+// Deterministic market-aware policy; the directional model remains separate.
+struct ReentryPolicy {
+    static func delay(spread: Double, candleRange: Double, spike: Bool, consecutiveLosses: Int, lastWasLoss: Bool) -> Int {
+        if spike || !spread.isFinite || !candleRange.isFinite || candleRange<=0 || spread<0 { return 120 }
+        let ratio=spread/candleRange
+        var delay = ratio<0.15 ? 5 : ratio<0.35 ? 10 : ratio<0.65 ? 20 : ratio<1 ? 45 : 90
+        if lastWasLoss { delay=max(delay,30) }
+        if consecutiveLosses>=2 { delay=max(delay,60) }
+        if consecutiveLosses>=3 { delay=120 }
+        return delay
+    }
+}
 struct Position: Codable, Identifiable {
     let id: UUID
     let epic: String

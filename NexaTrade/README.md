@@ -32,3 +32,6 @@ Smart Profit Lock activates at one cent, raises the high-water P&L and exits on 
 
 ## v0.4.1
 Always-on app spread risk: each subscription learns its own recent quote spread (median of up to 120 samples over two minutes); auto entries wait for six quotes. Reject current spread spikes above 1.5x recent median (with tiny relative floor). Require configured stop distance to exceed spread plus twice the larger of current/typical spread, and spread plus 25% recent candle range. Do not widen stop, and maintain exposure/1% planned loss caps. Manual test entries use current spread checks even during warmup. Log opening bid/ask, show indicative spread, required stop, spread cost and executable stop buffer. Non-USD FX conversion, contract sizing and additional fees remain unmodeled; actual gaps may exceed planned risk. Paper only.
+
+## v0.4.2
+One-tap preset enables adaptive re-entry cooldown. Market-aware deterministic delay 5–120 seconds based on current spread / recent completed candle range, spread spikes and loss streak. Recomputed on fresh quotes, not an ML-trained timing model. Direction remains independently selected by local ML/classic/responsive signals. Manual cooldown remains optional. All v0.4.1 spread-aware stop guards retained. Paper only.

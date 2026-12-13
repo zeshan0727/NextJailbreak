@@ -94,6 +94,7 @@ private enum DemoCredentialStore {
     @Published var protectProfit = true
     @Published var protectionTrigger = 2.0
     @Published var cooldownSeconds = 15
+    @Published var adaptiveCooldown = true
     @Published var decision = "Connect a market to begin"
     @Published var agentEnabled = true
     @Published var agentReport = "Waiting for completed market candles"
@@ -161,7 +162,7 @@ private enum DemoCredentialStore {
             decision="Connect a market and wait for a fresh quote"; return
         }
         agentEnabled=true; responsiveEntries=true; quickExitMode=true; smartLockEnabled=true
-        protectProfit=true; timeExitEnabled=false; scannerEnabled=true
+        protectProfit=true; timeExitEnabled=false; scannerEnabled=true; adaptiveCooldown=true
         armed=true; decision="Bot active — scanning for suitable paper entry"
         log("One-tap Smart Profit Lock preset enabled")
     }
@@ -455,7 +456,11 @@ private enum DemoCredentialStore {
         guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { decision="Waiting for tradable market confirmation"; return }
         guard spreadSamples.count>=6 else { decision="Learning current instrument spread"; return }
         guard candles.count>=21 else { decision="Waiting for 20 completed candles"; return }
-        if let last=ledger.lastExit, Date().timeIntervalSince(last)<Double(cooldownSeconds) { decision="Re-entry cooldown"; return }
+        if let last=ledger.lastExit {
+            let wait=effectiveCooldown
+            let remaining=max(0,Double(wait)-Date().timeIntervalSince(last))
+            if remaining>0 { decision="Re-entry cooldown · "+String(Int(ceil(remaining)))+"s remaining"; return }
+        }
         let completed=Array(candles.dropLast())
         let closed=completed.suffix(20).map { $0.close }
         let fast=closed.suffix(5).reduce(0,+)/5
@@ -505,7 +510,7 @@ private enum DemoCredentialStore {
         }
         if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk) {
             save()
-            decision="Position opened"
+            decision=long ? "BUY position opened" : "SELL position opened"
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
             log("Estimated initial spread cost "+plan.spreadCost.formatted(.currency(code:"USD")))
         } else { decision="Quote or position changed before entry" }
@@ -536,6 +541,13 @@ private enum DemoCredentialStore {
         let avg=recent.isEmpty ? 0 : recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
         let previous=spreadSamples.dropLast().map{$0.1}
         return SpreadRisk(typicalSpread:previous.count>=5 ? SpreadRisk.median(previous):nil,recentRange:avg)
+    }
+    var effectiveCooldown: Int {
+        guard adaptiveCooldown else { return cooldownSeconds }
+        guard let q=quote, q.valid(at:Date()) else { return 120 }
+        let risk=spreadRisk
+        let losses=ledger.trades.prefix(while:{$0.pnl<0}).count
+        return ReentryPolicy.delay(spread:q.ask-q.bid,candleRange:risk.recentRange,spike:risk.isSpike(q),consecutiveLosses:losses,lastWasLoss:(ledger.trades.first?.pnl ?? 0)<0)
     }
     var spreadSummary: String {
         guard let q=quote, q.valid(at:Date()) else { return "Waiting for fresh BID/ASK" }
@@ -815,7 +827,7 @@ struct Root: View {
                 Form {
                     Section("Quick profit engine") {
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && vm.quote==nil)
-                        Text("Start enables ML, responsive entries, smart lock and watchlist scanning; timer OFF. Your trade amount and stop percentage are retained.").font(.caption)
+                        Text("Start enables ML, responsive entries, smart lock, adaptive cooldown and watchlist scanning; timer OFF. Your trade amount and stop percentage are retained.").font(.caption)
                         Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
                         if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
                         if vm.quickExitMode {
@@ -830,7 +842,13 @@ struct Root: View {
                             Toggle("Break-even / trailing protection",isOn:$vm.protectProfit)
                             if vm.protectProfit { Stepper("Protection trigger: $\(vm.protectionTrigger,specifier:"%.0f")",value:$vm.protectionTrigger,in:1...100,step:1) }
                         }
-                        Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:15...120,step:15)
+                        Toggle("Adaptive re-entry cooldown",isOn:$vm.adaptiveCooldown)
+                        if vm.adaptiveCooldown {
+                            Text("Current cooldown: \(vm.effectiveCooldown) sec").font(.caption)
+                            Text("Automatically adjusts to spread, recent price range and consecutive losses. Fresh entry signal and risk checks still required.").font(.caption)
+                        } else {
+                            Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:5...120,step:5)
+                        }
                         Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
                         Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption)
