@@ -33,6 +33,11 @@ struct ClosedTrade: Codable, Identifiable {
     var id: UUID { position.id }
     var pnl: Double { position.pnl(exit) }
 }
+enum ExitPolicy {
+    static func timeLimitReached(enabled: Bool = false, opened: Date, minutes: Int, now: Date = Date()) -> Bool {
+        enabled && minutes > 0 && now.timeIntervalSince(opened) >= Double(minutes)*60
+    }
+}
 struct PaperLedger: Codable {
     var balance = 10000.0
     var position: Position?

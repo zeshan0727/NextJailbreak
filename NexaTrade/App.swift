@@ -99,7 +99,7 @@ private enum DemoCredentialStore {
     @Published var watchlist: [Market] = []
     @Published var scannerEnabled = false
     private var selectedAt = Date()
-    @Published var timeExitEnabled = true
+    @Published var timeExitEnabled = false
     @Published var maximumHoldMinutes = 1
     @Published var exitStatus = "No open paper position"
     @Published var resolution = "MINUTE"
@@ -386,13 +386,13 @@ private enum DemoCredentialStore {
             if !marketTradeable && statusChecked != .distantPast {
                 exitStatus="Broker reports market not tradable — exit waiting"
             } else {
-                let timed=timeExitEnabled && Date().timeIntervalSince(p.opened)>=Double(maximumHoldMinutes)*60
+                let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
                 let oldStop=p.stop
                 if let t=ledger.evaluate(q,timeLimit:timed) {
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
                 if ledger.position?.stop != oldStop { save() }
-                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for positive paper P&L":" • target or stop not reached")
+                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for positive paper P&L":" • target or stop not reached")+(timeExitEnabled ? " • timer on":" • no time limit")
             }
         }
         if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
@@ -799,7 +799,7 @@ struct Root: View {
                         Text("1% planned risk · no daily loss lockout (paper only) · one position · no leverage")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
-                        Text("Time exit may realize a loss. Exit mode is fixed at entry; trailing protection applies in fixed-target mode.").font(.caption)
+                        Text(vm.timeExitEnabled ? "Warning: the timer can close a losing position. Stop-loss remains active." : "Timer disabled: positions remain open until profit, protective stop or manual close. No guaranteed recovery.").font(.caption)
                         Text(vm.exitStatus).font(.caption)
                         Text("Classic mode uses 5/20 moving-average, momentum and spread/volatility filters. Local ML is experimental.").font(.caption)
                     }

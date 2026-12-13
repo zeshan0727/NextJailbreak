@@ -20,3 +20,6 @@ Adaptive cash sizing in both strategies, optional responsive momentum fallback (
 
 ## v0.3.2
 Default quick-profit mode closes on the first fresh executable quote with at least one cent simulated positive P&L, no fixed maximum profit. Defaults to 15s cooldown and 1 minute optional time exit. Stop-loss and spread/tradability checks remain. Fixed-target mode remains optional. Existing positions retain their original exit settings. Not a validated strategy; small wins may be outweighed by losses and omitted broker costs.
+
+## v0.3.3
+Time-based exit defaults OFF, including after updating or relaunching. Optional timer remains available in Bot settings, with a loss warning. Quick profit and protective stop still work, including for existing positions according to their original entry rules. Recovery is not guaranteed and positions can remain open longer. Added regression tests for losing quotes after the prior one-minute deadline, subsequent recovery, and protective stop.
