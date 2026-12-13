@@ -86,6 +86,9 @@ private enum DemoCredentialStore {
     @Published var stopPercent = 0.25
     @Published var responsiveEntries = true
     @Published var quickExitMode = true
+    @Published var smartLockEnabled = true
+    @Published var exposureCap = 100.0
+    @Published private(set) var smallAccount = UserDefaults.standard.bool(forKey:"nexatrade.paper.small")
     @Published var cashMode = true
     @Published var cashTarget = 5.0
     @Published var protectProfit = true
@@ -105,9 +108,11 @@ private enum DemoCredentialStore {
     @Published var resolution = "MINUTE"
     @Published var notes: [String] = []
     @Published var ledger: PaperLedger = {
-        if let data = UserDefaults.standard.data(forKey: "nexatrade.paper.v1"),
+        let small=UserDefaults.standard.bool(forKey:"nexatrade.paper.small")
+        let key=small ? "nexatrade.paper.100" : "nexatrade.paper.v1"
+        if let data = UserDefaults.standard.data(forKey:key),
            let old = try? JSONDecoder().decode(PaperLedger.self, from: data) { return old }
-        return PaperLedger()
+        return PaperLedger(balance:small ? 100 : 10000)
     }()
     private let base = "https://demo-api-capital.backend-capital.com/api/v1/"
     private var cst = ""
@@ -133,7 +138,31 @@ private enum DemoCredentialStore {
         if notes.count > 100 { notes.removeLast() }
     }
     func save() {
-        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: "nexatrade.paper.v1") }
+        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: smallAccount ? "nexatrade.paper.100" : "nexatrade.paper.v1") }
+    }
+    var startingBalance: Double { smallAccount ? 100 : 10000 }
+    func switchPaperAccount(_ small: Bool) {
+        guard !armed, ledger.position==nil, small != smallAccount else { return }
+        save()
+        let key=small ? "nexatrade.paper.100" : "nexatrade.paper.v1"
+        if let data=UserDefaults.standard.data(forKey:key),
+           let stored=try? JSONDecoder().decode(PaperLedger.self,from:data) { ledger=stored }
+        else { ledger=PaperLedger(balance:small ? 100 : 10000) }
+        smallAccount=small
+        UserDefaults.standard.set(small,forKey:"nexatrade.paper.small")
+        exposureCap=min(exposureCap,startingBalance)
+        decision="Paper account switched"
+        if let p=ledger.position, authenticated { Task { await choose(Market(epic:p.epic,name:p.epic)) } }
+    }
+    func toggleBot() {
+        if armed { armed=false; decision="Paused — managing any open position"; return }
+        guard authenticated, let q=quote, q.valid(at:Date()), selected != nil else {
+            decision="Connect a market and wait for a fresh quote"; return
+        }
+        agentEnabled=true; responsiveEntries=true; quickExitMode=true; smartLockEnabled=true
+        protectProfit=true; timeExitEnabled=false; scannerEnabled=true
+        armed=true; decision="Bot active — scanning for suitable paper entry"
+        log("One-tap Smart Profit Lock preset enabled")
     }
     private func request(_ path: String, query: [URLQueryItem] = [], body: [String:Any]? = nil) async throws -> ([String:Any],HTTPURLResponse) {
         guard var components = URLComponents(string: base + path) else { throw APIError.invalid }
@@ -388,11 +417,13 @@ private enum DemoCredentialStore {
             } else {
                 let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
                 let oldStop=p.stop
+                let oldPeak=p.peakProfit
                 if let t=ledger.evaluate(q,timeLimit:timed) {
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
-                if ledger.position?.stop != oldStop { save() }
-                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for minimum profit touch":" • target or stop not reached")+(timeExitEnabled ? " • timer on":" • no time limit")
+                if ledger.position?.stop != oldStop || ledger.position?.peakProfit != oldPeak { save() }
+                if let peak=ledger.position?.peakProfit { exitStatus="Smart lock armed · peak "+peak.formatted(.currency(code:"USD")) }
+                else { exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for minimum profit touch":" • target or stop not reached")+(timeExitEnabled ? " • timer on":" • no time limit") }
             }
         }
         if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
@@ -448,7 +479,7 @@ private enum DemoCredentialStore {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap)
         guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
@@ -467,7 +498,7 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap) {
             save()
             decision="Position opened"
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
@@ -482,10 +513,10 @@ private enum DemoCredentialStore {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap)
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         armed=false
@@ -497,7 +528,7 @@ private enum DemoCredentialStore {
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.position==nil else { return "No fresh quote or position already open" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap)
         guard let p=plan.position else { return plan.reason }
         return "Indicative BUY · spread "+plan.spreadCost.formatted(.currency(code:"USD")) +
             " · planned stop loss "+abs(p.pnl(p.stop)).formatted(.currency(code:"USD")) +
@@ -590,7 +621,8 @@ struct Root: View {
                                 VStack(alignment:.leading,spacing:8) {
                                     Text(p.epic+" · "+(p.long ? "LONG":"SHORT")).font(.headline)
                                     Text("Entry \(p.entry)  •  Units \(p.size.formatted(.number.precision(.fractionLength(4))))")
-                                    Text("Take-profit: "+p.effectiveTarget.formatted(.number.precision(.fractionLength(2...8)))).foregroundStyle(.green)
+                                    Text((p.smartLock == true ? "Lock activation: " : "Take-profit: ")+p.effectiveTarget.formatted(.number.precision(.fractionLength(2...8)))).foregroundStyle(.green)
+                                    if let peak=p.peakProfit { Text("Peak profit: "+peak.formatted(.currency(code:"USD"))).foregroundStyle(.green) }
                                     Text("Stop \(p.stop)").foregroundStyle(.red)
                                     TimelineView(.periodic(from:.now,by:1)) { ctx in
                                         VStack(alignment:.leading,spacing:6) {
@@ -599,7 +631,7 @@ struct Root: View {
                                                 Text("Exit "+(p.long ? "BID":"ASK")+": "+price.formatted())
                                                 Text("Unrealized P&L: "+p.pnl(price).formatted(.currency(code:"USD"))).foregroundStyle(p.pnl(price)>=0 ? Color.green:Color.red)
                                                 if p.quickExit == true {
-                                                    Text("Minimum profit: $0.01 · first touch · no maximum").font(.caption)
+                                                    Text(p.smartLock == true ? "Smart lock: activate at $0.01, exit on first decline" : "Minimum profit: $0.01 · first touch · no maximum").font(.caption)
                                                     Text("Distance to TP: "+max(0,p.long ? p.effectiveTarget-price : price-p.effectiveTarget).formatted(.number.precision(.fractionLength(2...8))))
                                                 } else {
                                                     Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
@@ -615,7 +647,7 @@ struct Root: View {
                                 }.frame(maxWidth:.infinity,alignment:.leading)
                             }
                         }
-                        Toggle("Enable automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
+                        Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && vm.quote==nil)
                         Text("Pause blocks new entries; active exits continue while connected. Closing or locking iOS suspends this test engine.").font(.caption).foregroundStyle(.secondary)
                     }.padding()
                 }.navigationTitle("Overview").navigationBarTitleDisplayMode(.inline)
@@ -759,10 +791,12 @@ struct Root: View {
         NavigationStack {
                 Form {
                     Section("Quick profit engine") {
-                        Toggle("Automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
-                        Toggle("Minimum-profit target · first touch",isOn:$vm.quickExitMode)
+                        Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && vm.quote==nil)
+                        Text("Start enables ML, responsive entries, smart lock and watchlist scanning; timer OFF. Your trade amount and stop percentage are retained.").font(.caption)
+                        Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
+                        if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
                         if vm.quickExitMode {
-                            Text("Take-profit ON: minimum $0.01 simulated P&L. Close immediately on the first fresh executable quote reaching the target, at that quote’s price. No maximum profit cap. Spread included; additional broker costs excluded.").font(.caption)
+                            Text(vm.smartLockEnabled ? "Activate at $0.01, raise peak on favorable ticks, exit on first decline. Actual quote may be below peak or negative." : "Close at first qualifying quote with $0.01 or more simulated profit.").font(.caption)
                         } else {
                             Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
                             if vm.cashMode {
@@ -793,6 +827,8 @@ struct Root: View {
                         Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
                     }
                     Section("Scanner and risk") {
+                        TextField("Max exposure USD",value:$vm.exposureCap,format:.number).keyboardType(.decimalPad)
+                        Text("Unleveraged notional cap, not margin. The 1% planned risk cap can reduce actual size.").font(.caption)
                         Toggle("Rotate watchlist",isOn:$vm.scannerEnabled)
                         Text(vm.watchlist.isEmpty ? "Star instruments in Markets to build a watchlist." : vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
                         Text("Scanner rotates one instrument at a time while flat; one position maximum.").font(.caption)
@@ -813,7 +849,7 @@ struct Root: View {
         NavigationStack {
                 List {
                     Section("Realized paper results") {
-                        Text(vm.ledger.balance-10000,format:.currency(code:"USD")).font(.title.bold())
+                        Text(vm.ledger.balance-vm.startingBalance,format:.currency(code:"USD")).font(.title.bold())
                         Text("Closed trades: \(vm.ledger.trades.count) · Wins: \(vm.ledger.trades.filter{$0.pnl>0}.count)")
                         Text("Virtual balance: "+vm.ledger.balance.formatted(.currency(code:"USD")))
                         Text("Win rate: "+winRateText)
@@ -852,6 +888,10 @@ struct Root: View {
                         Button("Forget saved account",role:.destructive){vm.forgetAccount()}
                         Text(vm.status).font(.caption)
                         Text("Optional device-only Keychain storage. Auto-connect never enables automated paper entries. No broker order endpoints exist in this build.").font(.caption)
+                    }
+                    Section("Paper account") {
+                        Picker("Starting balance",selection:Binding(get:{vm.smallAccount},set:{vm.switchPaperAccount($0)})){Text("$100 test").tag(true);Text("$10,000 legacy").tag(false)}.disabled(vm.armed || vm.ledger.position != nil)
+                        Text("Separate saved paper balances and histories. Pause and close any position before switching.").font(.caption)
                     }
                     Section("Appearance"){Picker("Theme",selection:$appearance){Text("System").tag(0);Text("Light").tag(1);Text("Dark").tag(2)}}
                     Section("Test limitations"){Text("Local simulated USD unit ledger; no contract multipliers, FX, financing, additional fees or broker execution. Do not treat results as broker account returns.")}

@@ -26,3 +26,6 @@ Time-based exit defaults OFF, including after updating or relaunching. Optional 
 
 ## v0.3.4
 Minimum-profit take-profit target explicitly enabled by default. Exact first-touch price computed from $0.01 simulated P&L and units; uses executable bid/ask, actual qualifying quote price, no maximum profit cap. Chart shows TP line, including legacy quick positions. Timer remains off. Stop-loss retained. Fixed USD/percent alternatives retained. Added long/short first-touch regression tests.
+
+## v0.4.0
+Smart Profit Lock activates at one cent, raises the high-water P&L and exits on the first adverse quote (not unchanged ticks), with no guaranteed fill. One-tap Start Bot enables the preset without changing trade exposure or stop settings. Separate $100 paper account preserves legacy $10k history. Default $100 notional exposure cap; no leverage, one position, 1% planned risk. Watchlist scanning still rotates and needs user-starred markets. Demo quotes and local paper execution only; not a validated live CFD simulator.

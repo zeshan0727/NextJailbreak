@@ -21,6 +21,8 @@ struct Position: Codable, Identifiable {
     var protection: Double? = nil
     var bestPrice: Double? = nil
     var quickExit: Bool? = nil
+    var smartLock: Bool? = nil
+    var peakProfit: Double? = nil
     let opened: Date
     static let minimumQuickProfit = 0.01
     var effectiveTarget: Double {
@@ -58,7 +60,7 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, now: Date = Date()) -> EntryPlan {
         guard position == nil else { return EntryPlan("An open position already exists") }
         guard q.valid(at:now) else { return EntryPlan("Stale or invalid quote") }
         guard balance.isFinite, balance > 0 else { return EntryPlan("Virtual balance exhausted") }
@@ -68,7 +70,9 @@ struct PaperLedger: Codable {
         let distance=entry*stopPct
         guard spread < distance*0.5 else { return EntryPlan("Spread exceeds half the stop distance") }
         let availableRisk=balance*0.01
-        var size=min(balance/entry,availableRisk/distance)
+        let exposure = exposureCap ?? balance
+        guard exposure.isFinite, exposure > 0 else { return EntryPlan("Invalid trade exposure") }
+        var size=min(min(balance,exposure)/entry,availableRisk/distance)
         if let cash=cashTarget {
             guard cash.isFinite,cash>0 else { return EntryPlan("Cash target must be positive") }
             if adaptiveSize && spread>0 {
@@ -82,11 +86,11 @@ struct PaperLedger: Codable {
         guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
         if !quickExit && spread>=targetDistance*0.5 { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
         let p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
-            stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,opened:now)
+            stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,smartLock:smartLock,opened:now)
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,now:now)
         guard let p=result.position else { return false }
         position=p
         return true
@@ -104,11 +108,24 @@ struct PaperLedger: Codable {
             }
             position = p
         }
-        let quickProfit = p.quickExit == true && (p.long ? price >= p.effectiveTarget : price <= p.effectiveTarget) && p.pnl(price) >= Position.minimumQuickProfit - 1e-9
+        // Ratchet only on favorable executable quotes. A repeated price is not a reversal.
+        // Fill at the actual observed quote; a gap can exceed the protected level.
+        var lockReversal = false
+        if p.smartLock == true && p.quickExit == true {
+            let profit=p.pnl(price)
+            if let peak=p.peakProfit {
+                if profit < peak - 1e-9 { lockReversal=true }
+                else if profit > peak { p.peakProfit=profit }
+            } else if profit >= Position.minimumQuickProfit - 1e-9 {
+                p.peakProfit=profit
+            }
+            position=p
+        }
+        let quickProfit = p.smartLock != true && p.quickExit == true && (p.long ? price >= p.effectiveTarget : price <= p.effectiveTarget) && p.pnl(price) >= Position.minimumQuickProfit - 1e-9
         let hitTarget = p.quickExit != true && (p.long ? price >= p.target : price <= p.target)
         let hitStop = p.long ? price <= p.stop : price >= p.stop
-        guard quickProfit || hitTarget || hitStop || manual || timeLimit else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
+        guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit else { return nil }
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         position = nil
