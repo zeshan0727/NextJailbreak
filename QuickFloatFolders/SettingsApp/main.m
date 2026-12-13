@@ -33,19 +33,19 @@
 - (NSArray *)selected { return self.config[@"folders"][self.folder][@"apps"]; }
 - (void)replaceFolderKey:(NSString *)key value:(id)value { NSMutableArray *folders=[self.config[@"folders"] mutableCopy]; NSMutableDictionary *f=[folders[self.folder] mutableCopy]; f[key]=value; folders[self.folder]=f; self.config[@"folders"]=folders; [self save]; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return self.folder<0?4:2; }
-- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.folder<0?(s==0?2:s==1?3:s==2?10:1):(s==0?1:self.selected.count+1); }
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.folder<0?(s==0?2:s==1?3:s==2?7:1):(s==0?1:self.selected.count+1); }
 - (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s { return self.folder<0?@[@"General",@"Favorite folders",@"Appearance & behavior",@"Control Center"][s]:@[@"Folder name",@"Favorite apps"][s]; }
-- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s { if(self.folder<0&&s==1)return @"Tap or swipe inward on the sidebar to open QuickFloat directly. Tabs replace the round launcher. Drag the title bar to move, drag the corner to resize, or swipe the top handle down to collapse into the edge."; if(self.folder<0&&s==2)return @"Hidden button shows 5–6% of its circle. Changes apply immediately. Reset Floating Button restores the icon and widget position and size."; return nil; }
+- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s { if(self.folder<0&&s==1)return @"Tap or swipe inward on the sidebar to open QuickFloat directly. Tabs replace the round launcher. Drag the title bar to move, drag the corner to resize, or swipe the top handle down to collapse into the edge."; if(self.folder<0&&s==2)return @"The sidebar stays available when the widget is closed. Reset Layout restores its original position and automatic sizing."; return nil; }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
  UITableViewCell *c=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil]; c.selectionStyle=UITableViewCellSelectionStyleDefault;
  if(self.folder<0) {
  if(i.section==0) { NSString *key=i.row?@"haptic":@"enabled"; c.textLabel.text=i.row?@"Haptic feedback":@"Enable tweak"; UISwitch *sw=[UISwitch new]; sw.on=[self.config[key] boolValue]; sw.accessibilityIdentifier=key; [sw addTarget:self action:@selector(toggle:) forControlEvents:UIControlEventValueChanged]; c.accessoryView=sw; c.selectionStyle=UITableViewCellSelectionStyleNone; }
- if(i.section==1) { c.textLabel.text=self.config[@"folders"][i.row][@"name"]; c.detailTextLabel.text=@[@"Single tap",@"Double tap",@"Triple tap"][i.row]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; c.imageView.image=[UIImage systemImageNamed:@"folder.fill"]; }
+ if(i.section==1) { c.textLabel.text=self.config[@"folders"][i.row][@"name"]; c.detailTextLabel.text=[NSString stringWithFormat:@"Tab %ld",(long)i.row+1]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; c.imageView.image=[UIImage systemImageNamed:@"folder.fill"]; }
  if(i.section==3){c.textLabel.text=@"Choose CC controls";c.detailTextLabel.text=[NSString stringWithFormat:@"%lu selected",(unsigned long)[self.config[@"controls"] count]];c.imageView.image=[UIImage systemImageNamed:@"switch.2"];c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;}
- if(i.section==2 && i.row>=6){NSArray *keys=@[@"theme",@"accent",@"shape",@"glyph"];NSArray *titles=@[@"Folder theme",@"Accent color",@"Button shape",@"Button icon"];NSArray *icons=@[@"square.stack",@"paintpalette",@"square.on.circle",@"square.grid.2x2"];NSInteger j=i.row-6;c.textLabel.text=titles[j];c.detailTextLabel.text=self.config[keys[j]];c.imageView.image=[UIImage systemImageNamed:icons[j]];c.imageView.tintColor=QFAccent(self.config);c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;}
- else if(i.section==2 && i.row==5) { c.textLabel.text=@"Legacy auto-hide"; double seconds=[self.config[@"autoHide"] doubleValue]; c.detailTextLabel.text=seconds>0?[NSString stringWithFormat:@"%.0f sec",seconds]:@"Off"; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; }
- else if(i.section==2 && i.row==4) { c.textLabel.text=@"Reset Floating Button"; c.textLabel.textColor=UIColor.systemBlueColor; }
- else if(i.section==2) { c.textLabel.text=@[@"Hide edge",@"Button size",@"Button opacity",@"Visible edge"][i.row]; c.detailTextLabel.text=i.row==0?self.config[@"side"]:i.row==1?[NSString stringWithFormat:@"%@ pt",self.config[@"size"]]:[NSString stringWithFormat:@"%.0f%%",[self.config[i.row==2?@"opacity":@"edge"] doubleValue]*100]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; }
+ if(i.section==2 && i.row>=5){NSArray *keys=@[@"theme",@"accent"];NSArray *titles=@[@"Folder theme",@"Accent color"];NSArray *icons=@[@"square.stack",@"paintpalette"];NSInteger j=i.row-5;c.textLabel.text=titles[j];c.detailTextLabel.text=self.config[keys[j]];c.imageView.image=[UIImage systemImageNamed:icons[j]];c.imageView.tintColor=QFAccent(self.config);c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;}
+
+ else if(i.section==2 && i.row==4) { c.textLabel.text=@"Reset Layout"; c.textLabel.textColor=UIColor.systemBlueColor; }
+ else if(i.section==2) { c.textLabel.text=@[@"Hide edge",@"Sidebar size",@"Sidebar opacity",@"Visible edge"][i.row]; c.detailTextLabel.text=i.row==0?self.config[@"side"]:i.row==1?[NSString stringWithFormat:@"%@ pt",self.config[@"size"]]:[NSString stringWithFormat:@"%.0f%%",[self.config[i.row==2?@"opacity":@"edge"] doubleValue]*100]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; }
  } else if(i.section==0) { c.textLabel.text=self.config[@"folders"][self.folder][@"name"]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; }
  else if(i.row<self.selected.count) { NSString *bid=self.selected[i.row]; c.textLabel.text=QFName(bid); c.imageView.image=QFIcon(bid); c.detailTextLabel.text=@" "; }
  else { c.textLabel.text=@"Add app"; c.textLabel.textColor=UIColor.systemBlueColor; c.imageView.image=[UIImage systemImageNamed:@"plus.circle.fill"]; }
@@ -64,15 +64,12 @@
  if(i.section==1) [self.navigationController pushViewController:[[QFSettings alloc] initWithFolder:i.row] animated:YES];
  if(i.section==2) {
  if(i.row==0)[self choose:@"Hide edge" key:@"side" values:@[@"Nearest",@"Left",@"Right"] labels:@[@"Nearest",@"Left",@"Right"]];
- if(i.row==1)[self choose:@"Button size" key:@"size" values:@[@40,@48,@54,@62,@72] labels:@[@"40 pt",@"48 pt",@"54 pt",@"62 pt",@"72 pt"]];
+ if(i.row==1)[self choose:@"Sidebar size" key:@"size" values:@[@40,@48,@54,@62,@72] labels:@[@"40 pt",@"48 pt",@"54 pt",@"62 pt",@"72 pt"]];
  if(i.row==2)[self choose:@"Opacity" key:@"opacity" values:@[@.4,@.6,@.75,@.9,@1] labels:@[@"40%",@"60%",@"75%",@"90%",@"100%"]];
  if(i.row==3)[self choose:@"Visible edge" key:@"edge" values:@[@.05,@.06] labels:@[@"5%",@"6%"]];
  if(i.row==4) { notify_post("com.nextsolution.quickfloatfolders.reset-position"); }
- if(i.row==5)[self choose:@"Auto-hide" key:@"autoHide" values:@[@0,@3,@5] labels:@[@"Off",@"3 seconds",@"5 seconds"]];
- if(i.row==6)[self choose:@"Folder theme" key:@"theme" values:@[@"Glass",@"Midnight"] labels:@[@"Glass",@"Midnight"]];
- if(i.row==7){NSArray *a=@[@"Violet",@"Blue",@"Teal",@"Pink",@"Orange",@"Graphite"];[self choose:@"Accent color" key:@"accent" values:a labels:a];}
- if(i.row==8){NSArray *a=@[@"Circle",@"Square",@"Squircle"];[self choose:@"Button shape" key:@"shape" values:a labels:a];}
- if(i.row==9){NSArray *a=@[@"Grid",@"Folder",@"Star",@"Bolt",@"Heart",@"More"];[self choose:@"Button icon" key:@"glyph" values:a labels:a];}
+ if(i.row==5)[self choose:@"Folder theme" key:@"theme" values:@[@"Glass",@"Midnight"] labels:@[@"Glass",@"Midnight"]];
+ if(i.row==6){NSArray *a=@[@"Violet",@"Blue",@"Teal",@"Pink",@"Orange",@"Graphite"];[self choose:@"Accent color" key:@"accent" values:a labels:a];}
  } return;
  }
  if(i.section==0) { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Folder name" message:nil preferredStyle:UIAlertControllerStyleAlert]; [a addTextFieldWithConfigurationHandler:^(UITextField *f){f.text=self.title;}]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){NSString *n=[a.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]; if(n.length){[self replaceFolderKey:@"name" value:n];self.title=n;[t reloadData];}}]]; [self presentViewController:a animated:YES completion:nil]; }

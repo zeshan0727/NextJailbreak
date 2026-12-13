@@ -29,6 +29,14 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 - (void)accessibilityIncrement {self.value+=.05;[self sendActionsForControlEvents:UIControlEventValueChanged];}
 - (void)accessibilityDecrement {self.value-=.05;[self sendActionsForControlEvents:UIControlEventValueChanged];}
 @end
+@interface QFWidgetScroll : UIScrollView
+@end
+@implementation QFWidgetScroll
+- (BOOL)touchesShouldCancelInContentView:(UIView *)view {
+ for(UIView *v=view;v&&v!=self;v=v.superview)if([v isKindOfClass:QFVerticalBar.class])return NO;
+ return YES;
+}
+@end
 @interface QFWindow : UIWindow
 @property(nonatomic) BOOL searchKeyAllowed;
 @end
@@ -124,7 +132,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.tucked=YES; self.handle.hidden=YES; self.edgeTarget.hidden=self.backdrop!=nil;
  if(self.tucked) {
  CGFloat target=36, touchHeight=MAX(64,d+12); self.edgeTarget.frame=CGRectMake(self.side==0?0:w-target,y-touchHeight/2,target,touchHeight);
- CGFloat markerHeight=MAX(26,d*.72); self.edgeMarker.frame=CGRectMake(self.side==0?0:target-visible,(touchHeight-markerHeight)/2,visible,markerHeight);
+ CGFloat markerHeight=MAX(26,d*.72); self.edgeMarker.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue])); self.edgeMarker.frame=CGRectMake(self.side==0?0:target-visible,(touchHeight-markerHeight)/2,visible,markerHeight);
  } else { self.handle.frame=CGRectMake(x-d/2,y-d/2,d,d); self.bubble.frame=self.handle.bounds; }
  UIColor *accent=QFAccent(self.config); self.bubble.contentView.backgroundColor=[accent colorWithAlphaComponent:.50]; self.bubble.layer.borderColor=[accent colorWithAlphaComponent:.95].CGColor; self.bubble.layer.borderWidth=1.3;
  NSString *shape=self.config[@"shape"]; self.bubble.layer.cornerRadius=[shape isEqual:@"Square"]?10:[shape isEqual:@"Squircle"]?d*.27:d/2;
@@ -312,13 +320,13 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.widgetResize.frame=CGRectMake(width-44,height-42,44,42);self.resizeGlyph.frame=CGRectMake(14,10,21,21);
 }
 - (void)moveWidget:(UIPanGestureRecognizer *)g {
- if(!self.widget||self.widgetDismissing)return;
+ if(!self.widget||self.widgetDismissing||self.widgetOpening)return;
  if(g.state==UIGestureRecognizerStateBegan){self.widgetGestureStart=self.widget.frame;self.widgetHasPosition=YES;[self.widget.layer removeAllAnimations];}
  if(g.state==UIGestureRecognizerStateChanged){CGPoint delta=[g translationInView:self.view];CGRect r=self.widgetGestureStart;r.origin.x+=delta.x;r.origin.y+=delta.y;CGRect result=[self clampedWidgetFrame:r];self.desiredWidgetFrame.origin=result.origin;[self widgetLayout];}
  if(g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled){[self saveWidgetFrame];QFTrace(@"WIDGET moved");}
 }
 - (void)resizeWidget:(UIPanGestureRecognizer *)g {
- if(!self.widget||self.widgetDismissing)return;
+ if(!self.widget||self.widgetDismissing||self.widgetOpening)return;
  if(g.state==UIGestureRecognizerStateBegan){self.widgetGestureStart=self.widget.frame;self.widgetHasPosition=YES;[self.widget.layer removeAllAnimations];}
  if(g.state==UIGestureRecognizerStateChanged){
  CGPoint d=[g translationInView:self.view];CGRect r=self.widgetGestureStart,area=[self widgetAvailableBounds];
@@ -353,7 +361,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  NSArray *folders=self.config[@"folders"];NSMutableArray *names=[NSMutableArray new];for(NSDictionary *f in folders)[names addObject:f[@"name"]?:@"Apps"];[names addObject:@"CC"];
  self.widgetTabs=[[UISegmentedControl alloc]initWithItems:names];self.widgetTabs.selectedSegmentIndex=idx;self.widgetTabs.selectedSegmentTintColor=accent;[self.widgetTabs setTitleTextAttributes:@{NSForegroundColorAttributeName:UIColor.whiteColor,NSFontAttributeName:[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]} forState:UIControlStateNormal];[self.widgetTabs addTarget:self action:@selector(tabChanged:) forControlEvents:UIControlEventValueChanged];[panel.contentView addSubview:self.widgetTabs];
  self.widgetSearch=[UITextField new];self.widgetSearch.backgroundColor=[UIColor colorWithWhite:1 alpha:.11];self.widgetSearch.layer.cornerRadius=12;self.widgetSearch.textColor=UIColor.whiteColor;self.widgetSearch.attributedPlaceholder=[[NSAttributedString alloc]initWithString:@"Search apps or controls" attributes:@{NSForegroundColorAttributeName:[UIColor colorWithWhite:1 alpha:.60]}];self.widgetSearch.font=[UIFont systemFontOfSize:14];self.widgetSearch.keyboardAppearance=UIKeyboardAppearanceDark;self.widgetSearch.returnKeyType=UIReturnKeyDone;self.widgetSearch.clearButtonMode=UITextFieldViewModeWhileEditing;self.widgetSearch.delegate=self;UIView *pad=[[UIView alloc]initWithFrame:CGRectMake(0,0,12,30)];self.widgetSearch.leftView=pad;self.widgetSearch.leftViewMode=UITextFieldViewModeAlways;[self.widgetSearch addTarget:self action:@selector(searchChanged:) forControlEvents:UIControlEventEditingChanged];[panel.contentView addSubview:self.widgetSearch];
- self.widgetGrid=[UIScrollView new];self.widgetGrid.delaysContentTouches=NO;self.widgetGrid.canCancelContentTouches=NO;self.widgetGrid.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;[panel.contentView addSubview:self.widgetGrid];
+ self.widgetGrid=[QFWidgetScroll new];self.widgetGrid.delaysContentTouches=NO;self.widgetGrid.canCancelContentTouches=YES;self.widgetGrid.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;[panel.contentView addSubview:self.widgetGrid];
  self.widgetResize=[UIView new];self.widgetResize.backgroundColor=UIColor.clearColor;self.widgetResize.accessibilityLabel=@"Drag corner to resize";[panel.contentView addSubview:self.widgetResize];self.resizeGlyph=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"arrow.up.left.and.arrow.down.right"]];self.resizeGlyph.contentMode=UIViewContentModeScaleAspectFit;self.resizeGlyph.tintColor=[UIColor colorWithWhite:1 alpha:.75];self.resizeGlyph.userInteractionEnabled=NO;[self.widgetResize addSubview:self.resizeGlyph];[self.widgetResize addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(resizeWidget:)]];
  [self widgetLayout];[self renderWidget];
  CGRect target=panel.frame,source=[self edgeAnimationFrame];self.widgetOpening=YES;panel.center=CGPointMake(CGRectGetMidX(source),CGRectGetMidY(source));panel.transform=CGAffineTransformMakeScale(.018,.10);panel.alpha=.15;[UIView animateWithDuration:.32 delay:0 usingSpringWithDamping:.86 initialSpringVelocity:.3 options:UIViewAnimationOptionCurveEaseOut animations:^{panel.transform=CGAffineTransformIdentity;panel.center=CGPointMake(CGRectGetMidX(target),CGRectGetMidY(target));panel.alpha=1;} completion:^(BOOL finished){if(self.widget==panel){self.widgetOpening=NO;[self widgetLayout];}}];QFTrace(@"OPEN widget from edge");
