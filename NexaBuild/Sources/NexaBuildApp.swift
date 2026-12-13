@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Security
 import ZIPFoundation
 
@@ -137,11 +138,12 @@ struct API {
     func download(_ file: PackageFile) async throws {
         let (tmp,res) = try await Self.session.download(for:request(file.endpoint,binary:!file.artifact))
         try check(res)
-        let dir = try Store.folder().appendingPathComponent(UUID().uuidString,isDirectory:true)
+        let dir = try Store.directory(for:file)
         try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
         let clean = URL(fileURLWithPath:file.name).lastPathComponent
         guard !clean.isEmpty, clean != ".", clean != "..", clean != "/" else { throw CocoaError(.fileWriteInvalidFileName) }
         let dest = dir.appendingPathComponent(file.artifact ? clean+".zip" : clean)
+        if FileManager.default.fileExists(atPath:dest.path) { return }
         try FileManager.default.moveItem(at:tmp,to:dest)
         if file.artifact {
             let archive = try Archive(url:dest,accessMode:.read)
@@ -166,6 +168,44 @@ enum Store {
         let url = FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("Builds",isDirectory:true)
         try FileManager.default.createDirectory(at:url,withIntermediateDirectories:true)
         return url
+    }
+    static func directory(for file: PackageFile) throws -> URL {
+        try folder().appendingPathComponent(file.id,isDirectory:true)
+    }
+    static func contents(for file: PackageFile) -> [URL] {
+        guard let dir = try? directory(for:file), let enumerator = FileManager.default.enumerator(at:dir,includingPropertiesForKeys:[.isRegularFileKey],options:[.skipsHiddenFiles]) else { return [] }
+        let result = enumerator.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true }
+        let preferred: Set<String> = ["ipa","tipa","deb","exe","msi","pkg","dmg","apk","appimage"]
+        return result.sorted { a,b in
+            let ap = preferred.contains(a.pathExtension.lowercased()), bp = preferred.contains(b.pathExtension.lowercased())
+            if ap != bp { return ap }
+            return a.lastPathComponent.localizedStandardCompare(b.lastPathComponent) == .orderedAscending
+        }
+    }
+    // Earlier versions used random directories. Adopt only exact name/size
+    // matches where both the remote identity and local folder are unambiguous.
+    static func adoptLegacy(_ remote: [PackageFile]) {
+        guard let root = try? folder(), let dirs = try? FileManager.default.contentsOfDirectory(at:root,includingPropertiesForKeys:[.isDirectoryKey],options:[.skipsHiddenFiles]) else { return }
+        let legacy = dirs.filter { UUID(uuidString:$0.lastPathComponent) != nil }
+        for dir in legacy {
+            guard let entries = try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:[.isRegularFileKey,.fileSizeKey],options:[.skipsHiddenFiles]) else { continue }
+            let originals = entries.filter { (try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true }
+            guard originals.count == 1, let original = originals.first,
+                  let size = try? original.resourceValues(forKeys:[.fileSizeKey]).fileSize else { continue }
+            let matching = remote.filter { f in
+                let name = URL(fileURLWithPath:f.name).lastPathComponent + (f.artifact ? ".zip" : "")
+                return name == original.lastPathComponent && f.size == Int64(size)
+            }
+            guard matching.count == 1, let f = matching.first, let destination = try? directory(for:f),
+                  !FileManager.default.fileExists(atPath:destination.path) else { continue }
+            // Leave duplicate or ambiguous legacy folders in Downloads.
+            let duplicate = legacy.contains { other in
+                guard other != dir else { return false }
+                let candidate = other.appendingPathComponent(original.lastPathComponent)
+                return (try? candidate.resourceValues(forKeys:[.fileSizeKey]).fileSize) == size
+            }
+            if !duplicate { try? FileManager.default.moveItem(at:dir,to:destination) }
+        }
     }
     static func files() -> [URL] {
         guard let folder = try? folder(), let e = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:[.isRegularFileKey],options:[.skipsHiddenFiles]) else { return [] }
@@ -237,6 +277,7 @@ enum Store {
             }
             if errors.isEmpty || !b.isEmpty { builds = b.sorted { $0.run.created_at > $1.run.created_at } }
             if errors.isEmpty || !f.isEmpty { files = f.sorted { $0.date > $1.date } }
+            if errors.isEmpty { Store.adoptLegacy(files) }
             local = Store.files()
             if errors.isEmpty { lastCompletedSync = Date() }
             message = errors.joined(separator:"\n")
@@ -256,8 +297,13 @@ enum Store {
             await sync()
         } catch { message = error.localizedDescription }
     }
+    func savedFiles(_ f: PackageFile) -> [URL] {
+        // Read the published inventory so all rows update together.
+        guard let dir = try? Store.directory(for:f), local.contains(where:{ $0.path.hasPrefix(dir.path+"/") }) else { return [] }
+        return Store.contents(for:f)
+    }
     func download(_ f: PackageFile) async {
-        guard !downloading.contains(f.id), !f.expired else { return }
+        guard !downloading.contains(f.id), !f.expired, savedFiles(f).isEmpty else { return }
         downloading.insert(f.id)
         defer { downloading.remove(f.id); local = Store.files() }
         do { try await api.download(f) } catch { if !Self.isCancellation(error) { message = error.localizedDescription } }
@@ -283,22 +329,85 @@ struct BuildRow: View {
         }.panel()
     }
 }
+struct OpenPackage: Identifiable {
+    let id = UUID()
+    let title: String
+    let urls: [URL]
+}
+struct ActivitySheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems:[url],applicationActivities:nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+struct PackageContents: View {
+    let package: OpenPackage
+    @Environment(\.dismiss) var dismiss
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Choose a file to open or share") {
+                    ForEach(package.urls,id:\.self) { url in
+                        ShareLink(item:url) {
+                            HStack(spacing:12) {
+                                Image(systemName:"doc.fill").foregroundStyle(accent)
+                                VStack(alignment:.leading,spacing:4) {
+                                    Text(url.lastPathComponent).font(.subheadline.bold()).foregroundStyle(.primary)
+                                    let size = (try? url.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0
+                                    Text(ByteCountFormatter.string(fromByteCount:Int64(size),countStyle:.file)).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName:"square.and.arrow.up").foregroundStyle(accent)
+                            }
+                        }
+                    }
+                }
+                Section { Text("Choose a compatible installer for IPA, TIPA or DEB packages, or save and share any file.").font(.caption).foregroundStyle(.secondary) }
+            }
+            .navigationTitle(package.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done"){ dismiss() } } }
+        }
+    }
+}
 struct FileRow: View {
     @EnvironmentObject var m: Model
     let f: PackageFile
+    @State private var opened: OpenPackage?
+    var saved: [URL] { m.savedFiles(f) }
     var body: some View {
-        HStack {
+        HStack(spacing:10) {
             Image(systemName:f.artifact ? "archivebox.fill" : "doc.zipper").font(.title2).foregroundStyle(accent)
             VStack(alignment:.leading,spacing:4) {
                 Text(f.name).font(.subheadline.bold())
                 Text("\(f.repo) · \(ByteCountFormatter.string(fromByteCount:f.size,countStyle:.file))").font(.caption).foregroundStyle(.secondary)
-                Text(f.expired ? "Expired" : f.date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
+                if !saved.isEmpty {
+                    Label("Downloaded",systemImage:"checkmark.circle.fill").font(.caption2.bold()).foregroundStyle(.green)
+                } else {
+                    Text(f.expired ? "Expired" : f.date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
+                }
             }
-            Spacer()
+            Spacer(minLength:4)
             if m.downloading.contains(f.id) { ProgressView() }
-            else { Button { Task { await m.download(f) } } label: { Image(systemName:"arrow.down.circle.fill").font(.title2) }.disabled(f.expired) }
-            if let url = f.direct { ShareLink(item:url) { Image(systemName:"link") } }
-        }.panel()
+            else if !saved.isEmpty {
+                Button { opened=OpenPackage(title:f.name,urls:saved) } label: {
+                    Label("Open",systemImage:"arrow.up.forward.app").font(.caption.bold())
+                }.buttonStyle(.bordered).tint(accent)
+            } else {
+                Button { Task { await m.download(f) } } label: {
+                    Label("Download",systemImage:"arrow.down.circle").font(.caption.bold())
+                }.buttonStyle(.bordered).tint(accent).disabled(f.expired)
+            }
+        }
+        .panel()
+        .contextMenu {
+            if let url=f.direct { ShareLink(item:url) { Label("Share release link",systemImage:"link") } }
+        }
+        .sheet(item:$opened) { package in
+            if package.urls.count == 1, let url=package.urls.first { ActivitySheet(url:url) }
+            else { PackageContents(package:package) }
+        }
     }
 }
 struct RunDetail: View {
@@ -436,7 +545,7 @@ struct FilesView: View {
                             Image(systemName:"doc.fill").foregroundStyle(accent)
                             Text(url.lastPathComponent).font(.subheadline.bold())
                             Spacer()
-                            ShareLink(item:url) { Image(systemName:"square.and.arrow.up") }
+                            ShareLink(item:url) { Label("Open",systemImage:"square.and.arrow.up").font(.caption.bold()) }
                             Button(role:.destructive) { pending=url } label:{Image(systemName:"trash")}
                         }.panel()
                     }
@@ -473,7 +582,7 @@ struct SettingsView: View {
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.1 (2)")
+                Text("NexaBuild 1.0.2 (3)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
