@@ -33,12 +33,12 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/NexaBuild.app dist/Payload/
           codesign --force --sign - --timestamp=none dist/Payload/NexaBuild.app
           cd dist
-          zip -qry NexaBuild_1.0.2_3.ipa Payload
-          cp NexaBuild_1.0.2_3.ipa NexaBuild_1.0.2_3.tipa
-          shasum -a 256 NexaBuild_1.0.2_3.ipa NexaBuild_1.0.2_3.tipa > SHA256SUMS.txt
+          zip -qry NexaBuild_1.0.3_4.ipa Payload
+          cp NexaBuild_1.0.3_4.ipa NexaBuild_1.0.3_4.tipa
+          shasum -a 256 NexaBuild_1.0.3_4.ipa NexaBuild_1.0.3_4.tipa > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NexaBuild-1.0.2-candidate
+          name: NexaBuild-1.0.3-candidate
           path: |
             NexaBuild/dist/*.ipa
             NexaBuild/dist/*.tipa

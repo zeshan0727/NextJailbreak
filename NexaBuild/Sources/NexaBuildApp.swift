@@ -145,6 +145,7 @@ struct API {
         let dest = dir.appendingPathComponent(file.artifact ? clean+".zip" : clean)
         if FileManager.default.fileExists(atPath:dest.path) { return }
         try FileManager.default.moveItem(at:tmp,to:dest)
+        try? FileManager.default.setAttributes([.creationDate:Date()],ofItemAtPath:dest.path)
         if file.artifact {
             let archive = try Archive(url:dest,accessMode:.read)
             let extracted = dir.appendingPathComponent("Extracted",isDirectory:true)
@@ -158,7 +159,10 @@ struct API {
                 bytes += amount
                 let target = extracted.appendingPathComponent(entry.path)
                 try FileManager.default.createDirectory(at:target.deletingLastPathComponent(),withIntermediateDirectories:true)
-                if !FileManager.default.fileExists(atPath:target.path) { _ = try archive.extract(entry,to:target) }
+                if !FileManager.default.fileExists(atPath:target.path) {
+                    _ = try archive.extract(entry,to:target)
+                    try? FileManager.default.setAttributes([.creationDate:Date()],ofItemAtPath:target.path)
+                }
             }
         }
     }
@@ -175,12 +179,19 @@ enum Store {
     static func contents(for file: PackageFile) -> [URL] {
         guard let dir = try? directory(for:file), let enumerator = FileManager.default.enumerator(at:dir,includingPropertiesForKeys:[.isRegularFileKey],options:[.skipsHiddenFiles]) else { return [] }
         let result = enumerator.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true }
-        let preferred: Set<String> = ["ipa","tipa","deb","exe","msi","pkg","dmg","apk","appimage"]
-        return result.sorted { a,b in
-            let ap = preferred.contains(a.pathExtension.lowercased()), bp = preferred.contains(b.pathExtension.lowercased())
-            if ap != bp { return ap }
-            return a.lastPathComponent.localizedStandardCompare(b.lastPathComponent) == .orderedAscending
-        }
+        return newestFirst(result)
+    }
+    static func savedDate(_ url: URL) -> Date {
+        let values = try? url.resourceValues(forKeys:[.creationDateKey,.contentModificationDateKey])
+        return values?.creationDate ?? values?.contentModificationDate ?? .distantPast
+    }
+    static func newestFirst(_ urls: [URL]) -> [URL] {
+        // Read dates once, not on every comparison. Stable ties avoid reshuffling.
+        let dated = urls.map { ($0, savedDate($0)) }
+        return dated.sorted { a,b in
+            if a.1 != b.1 { return a.1 > b.1 }
+            return a.0.path.localizedStandardCompare(b.0.path) == .orderedAscending
+        }.map { $0.0 }
     }
     // Earlier versions used random directories. Adopt only exact name/size
     // matches where both the remote identity and local folder are unambiguous.
@@ -209,7 +220,7 @@ enum Store {
     }
     static func files() -> [URL] {
         guard let folder = try? folder(), let e = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:[.isRegularFileKey],options:[.skipsHiddenFiles]) else { return [] }
-        return e.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        return newestFirst(e.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true })
     }
 }
 @MainActor final class Model: ObservableObject {
@@ -259,7 +270,7 @@ enum Store {
                     let response: Runs = try await api.get("/repos/\(repo.full_name)/actions/runs?per_page=100")
                     b += response.workflow_runs.map { Build(repo:repo,run:$0) }
                 } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" runs: "+error.localizedDescription) }
-                if !b.isEmpty { builds = b.sorted { $0.run.created_at > $1.run.created_at } }
+                if !b.isEmpty { builds = b.sorted { a,b in a.run.created_at == b.run.created_at ? a.run.id > b.run.id : a.run.created_at > b.run.created_at } }
                 do {
                     for page in 1...10 {
                         let response: Artifacts = try await api.get("/repos/\(repo.full_name)/actions/artifacts?per_page=100&page=\(page)")
@@ -275,8 +286,8 @@ enum Store {
                     }
                 } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" releases: "+error.localizedDescription) }
             }
-            if errors.isEmpty || !b.isEmpty { builds = b.sorted { $0.run.created_at > $1.run.created_at } }
-            if errors.isEmpty || !f.isEmpty { files = f.sorted { $0.date > $1.date } }
+            if errors.isEmpty || !b.isEmpty { builds = b.sorted { a,b in a.run.created_at == b.run.created_at ? a.run.id > b.run.id : a.run.created_at > b.run.created_at } }
+            if errors.isEmpty || !f.isEmpty { files = f.sorted { a,b in a.date == b.date ? a.id.localizedStandardCompare(b.id) == .orderedDescending : a.date > b.date } }
             if errors.isEmpty { Store.adoptLegacy(files) }
             local = Store.files()
             if errors.isEmpty { lastCompletedSync = Date() }
@@ -455,7 +466,7 @@ struct RunDetail: View {
     func load() async {
         do {
             let a: Artifacts = try await m.api.get(path+"/artifacts?per_page=100")
-            artifacts = a.artifacts.map { m.item($0,repo:build.repo) }
+            artifacts = a.artifacts.map { m.item($0,repo:build.repo) }.sorted { a,b in a.date == b.date ? a.id.localizedStandardCompare(b.id) == .orderedDescending : a.date > b.date }
             let j: Jobs = try await m.api.get(path+"/jobs?per_page=100")
             jobs = j.jobs
         } catch { if !Model.isCancellation(error) { self.error=error.localizedDescription } }
@@ -543,7 +554,10 @@ struct FilesView: View {
                     ForEach(m.local.filter{search.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(search)},id:\.self) { url in
                         HStack {
                             Image(systemName:"doc.fill").foregroundStyle(accent)
-                            Text(url.lastPathComponent).font(.subheadline.bold())
+                            VStack(alignment:.leading,spacing:4) {
+                                Text(url.lastPathComponent).font(.subheadline.bold())
+                                Text(Store.savedDate(url).formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
+                            }
                             Spacer()
                             ShareLink(item:url) { Label("Open",systemImage:"square.and.arrow.up").font(.caption.bold()) }
                             Button(role:.destructive) { pending=url } label:{Image(systemName:"trash")}
@@ -582,7 +596,7 @@ struct SettingsView: View {
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.2 (3)")
+                Text("NexaBuild 1.0.3 (4)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
