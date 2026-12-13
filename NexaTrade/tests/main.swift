@@ -105,3 +105,17 @@ assert(noTimer.evaluate(q(9.70,9.71,later),timeLimit:ExitPolicy.timeLimitReached
 assert(ExitPolicy.timeLimitReached(enabled:true,opened:t,minutes:1,now:later))
 assert(!ExitPolicy.timeLimitReached(enabled:true,opened:t,minutes:1,now:t.addingTimeInterval(59)))
 print("Optional time exit and recovery regression tests passed")
+
+var firstTouch=PaperLedger()
+assert(firstTouch.open(q(9.99,10),long:true,targetPct:0.005,stopPct:0.025,quickExit:true,now:t))
+let longTP=firstTouch.position!.effectiveTarget
+assert(abs(firstTouch.position!.pnl(longTP)-0.01)<1e-8)
+assert(firstTouch.evaluate(q(longTP-0.000001,longTP),now:t)==nil)
+assert(firstTouch.evaluate(q(longTP,longTP+0.01),now:t)?.reason=="Quick profit")
+assert(firstTouch.open(q(10,10.01),long:false,targetPct:0.005,stopPct:0.025,quickExit:true,now:t))
+let shortTP=firstTouch.position!.effectiveTarget
+assert(firstTouch.evaluate(q(shortTP,shortTP+0.000001),now:t)==nil)
+assert(firstTouch.evaluate(q(shortTP-0.01,shortTP),now:t)?.reason=="Quick profit")
+assert(firstTouch.open(q(9.99,10),long:true,targetPct:0.005,stopPct:0.025,quickExit:true,now:t))
+assert(firstTouch.evaluate(q(10.10,10.11),now:t)!.pnl>0.01)
+print("Minimum-profit target first-touch and uncapped fill tests passed")

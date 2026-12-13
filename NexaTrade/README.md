@@ -23,3 +23,6 @@ Default quick-profit mode closes on the first fresh executable quote with at lea
 
 ## v0.3.3
 Time-based exit defaults OFF, including after updating or relaunching. Optional timer remains available in Bot settings, with a loss warning. Quick profit and protective stop still work, including for existing positions according to their original entry rules. Recovery is not guaranteed and positions can remain open longer. Added regression tests for losing quotes after the prior one-minute deadline, subsequent recovery, and protective stop.
+
+## v0.3.4
+Minimum-profit take-profit target explicitly enabled by default. Exact first-touch price computed from $0.01 simulated P&L and units; uses executable bid/ask, actual qualifying quote price, no maximum profit cap. Chart shows TP line, including legacy quick positions. Timer remains off. Stop-loss retained. Fixed USD/percent alternatives retained. Added long/short first-touch regression tests.

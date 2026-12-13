@@ -22,6 +22,10 @@ struct Position: Codable, Identifiable {
     var bestPrice: Double? = nil
     var quickExit: Bool? = nil
     let opened: Date
+    static let minimumQuickProfit = 0.01
+    var effectiveTarget: Double {
+        quickExit == true ? entry + (long ? 1 : -1) * Self.minimumQuickProfit / size : target
+    }
     func exitPrice(_ q: Quote) -> Double { long ? q.bid : q.ask }
     func pnl(_ price: Double) -> Double { (price-entry) * size * (long ? 1 : -1) }
 }
@@ -73,9 +77,8 @@ struct PaperLedger: Codable {
             }
         }
         guard size.isFinite,size>0 else { return EntryPlan("Insufficient virtual capital") }
-        // Quick mode has no fixed take-profit threshold. Retain a finite legacy
-        // target for Codable compatibility, but never execute or display it.
-        let targetDistance=quickExit ? entry*0.005 : (cashTarget.map{$0/size} ?? entry*targetPct)
+        // Minimum positive P&L is a first-touch threshold, not a cap on the fill.
+        let targetDistance=quickExit ? Position.minimumQuickProfit/size : (cashTarget.map{$0/size} ?? entry*targetPct)
         guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
         if !quickExit && spread>=targetDistance*0.5 { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
         let p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
@@ -101,7 +104,7 @@ struct PaperLedger: Codable {
             }
             position = p
         }
-        let quickProfit = p.quickExit == true && p.pnl(price) >= 0.01
+        let quickProfit = p.quickExit == true && (p.long ? price >= p.effectiveTarget : price <= p.effectiveTarget) && p.pnl(price) >= Position.minimumQuickProfit - 1e-9
         let hitTarget = p.quickExit != true && (p.long ? price >= p.target : price <= p.target)
         let hitStop = p.long ? price <= p.stop : price >= p.stop
         guard quickProfit || hitTarget || hitStop || manual || timeLimit else { return nil }

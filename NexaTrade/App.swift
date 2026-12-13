@@ -392,7 +392,7 @@ private enum DemoCredentialStore {
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
                 if ledger.position?.stop != oldStop { save() }
-                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for positive paper P&L":" • target or stop not reached")+(timeExitEnabled ? " • timer on":" • no time limit")
+                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for minimum profit touch":" • target or stop not reached")+(timeExitEnabled ? " • timer on":" • no time limit")
             }
         }
         if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
@@ -501,7 +501,7 @@ private enum DemoCredentialStore {
         guard let p=plan.position else { return plan.reason }
         return "Indicative BUY · spread "+plan.spreadCost.formatted(.currency(code:"USD")) +
             " · planned stop loss "+abs(p.pnl(p.stop)).formatted(.currency(code:"USD")) +
-            (p.quickExit == true ? " · first positive cent exit" : " · target move "+abs(p.target-p.entry).formatted(.number.precision(.fractionLength(2))))
+            " · target move "+abs(p.effectiveTarget-p.entry).formatted(.number.precision(.fractionLength(6)))
     }
     func toggleWatch(_ m: Market) {
         if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
@@ -525,8 +525,8 @@ struct CandleChart: View {
     var body: some View {
         Canvas { context,size in
             guard let ch=candles.map({$0.high}).max(), let cl=candles.map({$0.low}).min(), !candles.isEmpty else { return }
-            let high=max(ch,(position?.quickExit == true ? ch : position?.target ?? ch),position?.stop ?? ch,position?.entry ?? ch)
-            let low=min(cl,(position?.quickExit == true ? cl : position?.target ?? cl),position?.stop ?? cl,position?.entry ?? cl)
+            let high=max(ch,position?.effectiveTarget ?? ch,position?.stop ?? ch,position?.entry ?? ch)
+            let low=min(cl,position?.effectiveTarget ?? cl,position?.stop ?? cl,position?.entry ?? cl)
             let range=max(high-low,abs(high)*0.00001,0.000001)
             let plotWidth=max(1,size.width-72)
             let width=plotWidth/CGFloat(candles.count)
@@ -547,7 +547,7 @@ struct CandleChart: View {
                 context.fill(Path(rect),with:.color(color))
             }
             if let p=position {
-                let lines:[(Double,Color,String)]=p.quickExit == true ? [(p.entry,.blue,"Entry"),(p.stop,.red,"SL")] : [(p.entry,.blue,"Entry"),(p.target,.green,"TP"),(p.stop,.red,"SL")]
+                let lines:[(Double,Color,String)]=[(p.entry,.blue,"Entry"),(p.effectiveTarget,.green,"TP"),(p.stop,.red,"SL")]
                 for (price,color,label) in lines {
                     var line=Path(); line.move(to:CGPoint(x:0,y:y(price))); line.addLine(to:CGPoint(x:plotWidth,y:y(price)))
                     context.stroke(line,with:.color(color),style:StrokeStyle(lineWidth:1,dash:[4,3]))
@@ -590,7 +590,7 @@ struct Root: View {
                                 VStack(alignment:.leading,spacing:8) {
                                     Text(p.epic+" · "+(p.long ? "LONG":"SHORT")).font(.headline)
                                     Text("Entry \(p.entry)  •  Units \(p.size.formatted(.number.precision(.fractionLength(4))))")
-                                    Text(p.quickExit == true ? "Quick profit · no fixed target" : "Target \(p.target)").foregroundStyle(.green)
+                                    Text("Take-profit: "+p.effectiveTarget.formatted(.number.precision(.fractionLength(2...8)))).foregroundStyle(.green)
                                     Text("Stop \(p.stop)").foregroundStyle(.red)
                                     TimelineView(.periodic(from:.now,by:1)) { ctx in
                                         VStack(alignment:.leading,spacing:6) {
@@ -599,7 +599,8 @@ struct Root: View {
                                                 Text("Exit "+(p.long ? "BID":"ASK")+": "+price.formatted())
                                                 Text("Unrealized P&L: "+p.pnl(price).formatted(.currency(code:"USD"))).foregroundStyle(p.pnl(price)>=0 ? Color.green:Color.red)
                                                 if p.quickExit == true {
-                                                    Text("Auto-close on first positive cent of simulated P&L").font(.caption)
+                                                    Text("Minimum profit: $0.01 · first touch · no maximum").font(.caption)
+                                                    Text("Distance to TP: "+max(0,p.long ? p.effectiveTarget-price : price-p.effectiveTarget).formatted(.number.precision(.fractionLength(2...8))))
                                                 } else {
                                                     Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
                                                     ProgressView(value:min(1,max(0,p.pnl(price)/max(0.000001,p.pnl(p.target)))))
@@ -759,9 +760,9 @@ struct Root: View {
                 Form {
                     Section("Quick profit engine") {
                         Toggle("Automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
-                        Toggle("Quick profit · no fixed target",isOn:$vm.quickExitMode)
+                        Toggle("Minimum-profit target · first touch",isOn:$vm.quickExitMode)
                         if vm.quickExitMode {
-                            Text("Closes on the first fresh executable quote with at least $0.01 positive simulated P&L. No maximum profit amount. Spread included; additional broker costs excluded.").font(.caption)
+                            Text("Take-profit ON: minimum $0.01 simulated P&L. Close immediately on the first fresh executable quote reaching the target, at that quote’s price. No maximum profit cap. Spread included; additional broker costs excluded.").font(.caption)
                         } else {
                             Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
                             if vm.cashMode {
