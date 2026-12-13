@@ -6,24 +6,52 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
-      <title>How to Check Whether a GitHub IPA Includes a Merged Fix</title><link>https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</link><guid isPermaLink="true">https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</guid>
-      <pubDate>Sun, 13 Dec 2026 03:03:10 GMT</pubDate><description>Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.</description><category>Evergreen Jailbreak Guide</category>
+      <title>Return YouTube Dislike 1.4.0 brings dislike counts back to jailbroken iOS devices</title>
+      <link>https://nextjailbreak.com/return-youtube-dislike-1-4-0-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/return-youtube-dislike-1-4-0-update/</guid>
+      <pubDate>Sun, 13 Dec 2026 20:31:53 GMT</pubDate>
+      <description>Return YouTube Dislike 1.4.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
     </item>
-
-        <item>
-      <title>GoldenNugget 9.7.12 Chinese Localization Fix Is Merged, but the IPA Is Unchanged</title><link>https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</link><guid isPermaLink="true">https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</guid>
-      <pubDate>Sat, 12 Dec 2026 21:04:18 GMT</pubDate><description>GoldenNugget Mobile 9.7.12 promised Chinese support, but its official IPA omits the language bundles. Check the merged fix, iOS limits and safe next steps.</description><category>Current Jailbreak Development</category>
+    <item>
+      <title>Regram 7.4.1 Fixes Instagram 458 Chats, Feature Flags and Launch Crashes</title>
+      <link>https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</guid>
+      <pubDate>Sun, 13 Dec 2026 15:00:00 GMT</pubDate>
+      <description>Regram 7.4.1 fixes Instagram 458 chat controls, Feature Flags and launch crashes. Check iOS 15.1+, jailbreak, TrollStore and sideload requirements.</description>
+      <category>Individual Tweak Update</category>
     </item>
-<item>
+    <item>
+      <title>Nugget 7.4.1 vs GoldenNugget 9.7.12 vs Erosion 1.0</title>
+      <link>https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</guid>
+      <pubDate>Sun, 13 Dec 2026 09:00:00 GMT</pubDate>
+      <description>Compare Nugget 7.4.1, GoldenNugget Mobile 9.7.12 and Erosion 1.0 by exact firmware, host needs, MobileGestalt, signing and recovery.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
+      <title>How to Check Whether a GitHub IPA Includes a Merged Fix</title>
+      <link>https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</guid>
+      <pubDate>Sun, 13 Dec 2026 03:03:10 GMT</pubDate>
+      <description>Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
+      <title>GoldenNugget 9.7.12 Chinese Localization Fix Is Merged, but the IPA Is Unchanged</title>
+      <link>https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</guid>
+      <pubDate>Sat, 12 Dec 2026 21:04:18 GMT</pubDate>
+      <description>GoldenNugget Mobile 9.7.12 promised Chinese support, but its official IPA omits the language bundles. Check the merged fix, iOS limits and safe next steps.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>WorkTweaks 8.0.1 Fixes App Data Names and Adds an Offline VPN Guide</title>
       <link>https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/worktweaks-7-0-save-vault-diagnostics-update/</guid>
       <pubDate>Sat, 12 Dec 2026 15:04:50 GMT</pubDate>
       <description>WorkTweaks 8.0.1 fixes App Data bundle names, adds an offline WireGuard guide and clarifies partial iOS 17–27.3 support, signing and recovery limits.</description>
       <category>Individual App Update</category>
-    </item>
-    <item>
-      <title>Nugget 7.4.1 vs GoldenNugget 9.7.12 vs Erosion 1.0</title><link>https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</link><guid isPermaLink="true">https://nextjailbreak.com/nugget-vs-erosion-ios-customization-tool-comparison/</guid><pubDate>Sun, 13 Dec 2026 09:00:00 GMT</pubDate><description>Compare Nugget 7.4.1, GoldenNugget Mobile 9.7.12 and Erosion 1.0 by exact firmware, host needs, MobileGestalt, signing and recovery.</description><category>Tweak Roundup &amp; Comparison</category>
     </item>
     <item>
       <title>Reset Nugget Before Erosion 1.0: Safe MobileGestalt Guide</title>
@@ -40,9 +68,6 @@
       <pubDate>Fri, 11 Dec 2026 21:02:53 GMT</pubDate>
       <description>Erosion 1.0 now has an official IPA with a rewritten file browser, iPad UI, caching and navigation fixes. Check exact iOS 26–27 support and signing limits.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>Regram 7.4.1 Fixes Instagram 458 Chats, Feature Flags and Launch Crashes</title><link>https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</link><guid isPermaLink="true">https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</guid><pubDate>Sun, 13 Dec 2026 15:00:00 GMT</pubDate><description>Regram 7.4.1 fixes Instagram 458 chat controls, Feature Flags and launch crashes. Check iOS 15.1+, jailbreak, TrollStore and sideload requirements.</description><category>Individual Tweak Update</category>
     </item>
     <item>
       <title>DynamicSeth 1.0.3 Adds RootHide and iOS 27 Support</title>
@@ -220,21 +245,5 @@
       <description>Cercube 6.6.2 restores its missing Shorts action button. Check the official changelog, iOS 15+ package requirements, jailbreak limits and safe fixes.</description>
       <category>YouTube Tweak</category>
     </item>
-    <item>
-      <title>Watusi 3 for WhatsApp 1.3.33 fixes Return-key and Sideload/TrollStore crashes</title>
-      <link>https://nextjailbreak.com/watusi-3-for-whatsapp-1-3-33-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/watusi-3-for-whatsapp-1-3-33-update/</guid>
-      <pubDate>Tue, 01 Dec 2026 08:25:19 GMT</pubDate>
-      <description>Watusi 3 for WhatsApp 1.3.33 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>Watusi 1.1 launches with Direct Update, Message Tools and a major WhatsApp feature refresh</title>
-      <link>https://nextjailbreak.com/watusi-for-whatsapp-1-1-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/watusi-for-whatsapp-1-1-update/</guid>
-      <pubDate>Mon, 30 Nov 2026 17:37:43 GMT</pubDate>
-      <description>Watusi for WhatsApp 1.1 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
-    </item>
-    </channel>
+  </channel>
 </rss>

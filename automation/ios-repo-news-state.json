@@ -161,6 +161,13 @@
       "target_path": "zetsu-1-5-update/",
       "version": "1.5"
     },
+    "https://www.ios-repo-updates.com/repository/chariz/package/weeb.lillie.youtubedislikesreturn/": {
+      "checked_at": "2026-12-13T20:31:53+00:00",
+      "package": "weeb.lillie.youtubedislikesreturn",
+      "status": "published",
+      "target_path": "return-youtube-dislike-1-4-0-update/",
+      "version": "1.4.0"
+    },
     "https://www.ios-repo-updates.com/repository/fouad-s/package/com.fouadraheb.regram/": {
       "checked_at": "2026-12-13T07:24:53.475595+00:00",
       "package": "com.fouadraheb.regram",
@@ -318,7 +325,7 @@
       "version": "1.0.1"
     },
     "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.fakeclockup/": {
-      "checked_at": "2026-12-13T07:24:53.475595+00:00",
+      "checked_at": "2026-12-13T20:31:53.282208+00:00",
       "package": "com.ichitaso.fakeclockup",
       "status": "duplicate",
       "target_path": "fakeclockup-1-0-0-update/",
@@ -345,7 +352,7 @@
       "version": "1.0.1"
     },
     "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.youtubepatcher/": {
-      "checked_at": "2026-12-13T07:24:53.475595+00:00",
+      "checked_at": "2026-12-13T20:31:53.282208+00:00",
       "package": "com.ichitaso.youtubepatcher",
       "status": "duplicate",
       "target_path": "youtubepatcher-0-5-update/",
@@ -391,7 +398,7 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2026-12-13T07:24:53.475595+00:00",
+      "checked_at": "2026-12-13T20:31:53.282208+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
@@ -4134,6 +4141,55 @@
       "at": "2026-12-13T07:24:53.475595+00:00",
       "failures": [],
       "reason": "no-high-quality-original-source-candidate"
+    },
+    {
+      "action": "published",
+      "api": {
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0375a381175a4f8a016b1f00e4b26887d2881e7a928d821319",
+          "usage": {
+            "input_tokens": 13743,
+            "input_tokens_details": {
+              "cache_write_tokens": 13740,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 13740
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 332,
+            "output_tokens_details": {
+              "reasoning_tokens": 234
+            },
+            "total_tokens": 14075
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_08892f7370b98f4f016b1f00c8ccfc87d289d129fa24a8f9be",
+          "usage": {
+            "input_tokens": 11411,
+            "input_tokens_details": {
+              "cache_write_tokens": 11408,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 11408
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2917,
+            "output_tokens_details": {
+              "reasoning_tokens": 141
+            },
+            "total_tokens": 14328
+          }
+        }
+      },
+      "at": "2026-12-13T20:31:53+00:00",
+      "package": "weeb.lillie.youtubedislikesreturn",
+      "target_path": "return-youtube-dislike-1-4-0-update/",
+      "version": "1.4.0"
     }
   ],
   "schema_version": 1
