@@ -1,18 +1,23 @@
 #import "Shared.h"
 #import <QuartzCore/QuartzCore.h>
 #import <os/log.h>
+#import <MediaPlayer/MediaPlayer.h>
+#import <AVFoundation/AVFoundation.h>
+#import <dlfcn.h>
 static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{public}@",event); }
 @interface QFWindow : UIWindow
+@property(nonatomic) BOOL searchKeyAllowed;
 @end
 @implementation QFWindow
 - (BOOL)_isSystemWindow { return YES; }
-- (BOOL)_canBecomeKeyWindow { return NO; }
+- (BOOL)_canBecomeKeyWindow { return self.searchKeyAllowed; }
+- (BOOL)canBecomeKeyWindow { return self.searchKeyAllowed; }
 - (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)event {
  UIView *v=[super hitTest:p withEvent:event];
  return (v==self || v==self.rootViewController.view)?nil:v;
 }
 @end
-@interface QFController : UIViewController <UIScrollViewDelegate>
+@interface QFController : UIViewController <UIScrollViewDelegate,UITextFieldDelegate>
 @property(nonatomic,strong) QFWindow *overlay;
 @property(nonatomic,strong) UIView *handle;
 @property(nonatomic,strong) UIVisualEffectView *bubble;
@@ -26,6 +31,15 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 @property(nonatomic,strong) NSTimer *hideTimer;
 @property(nonatomic,strong) UIControl *backdrop;
 @property(nonatomic,strong) UIPageControl *pages;
+@property(nonatomic,strong) UIVisualEffectView *widget;
+@property(nonatomic,strong) UIScrollView *widgetGrid;
+@property(nonatomic,strong) UITextField *widgetSearch;
+@property(nonatomic,strong) UISegmentedControl *widgetTabs;
+@property(nonatomic,weak) UIWindow *previousKey;
+@property(nonatomic) NSInteger activeTab;
+@property(nonatomic) BOOL pinned;
+@property(nonatomic,strong) NSArray *controlCatalog;
+@property(nonatomic,strong) UIImageView *customGlyph;
 @property(nonatomic,strong) NSMutableDictionary *config;
 @property(nonatomic) BOOL tucked;
 @property(nonatomic) BOOL locked;
@@ -44,6 +58,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.bubble=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
  self.bubble.userInteractionEnabled=NO; self.bubble.clipsToBounds=YES; self.bubble.layer.borderWidth=0.8; self.bubble.layer.borderColor=[UIColor colorWithWhite:1 alpha:.35].CGColor; [self.handle addSubview:self.bubble];
  self.glyph=[[UIView alloc] initWithFrame:CGRectMake(0,0,24,24)]; self.glyph.userInteractionEnabled=NO; [self.bubble.contentView addSubview:self.glyph];
+ self.customGlyph=[[UIImageView alloc] initWithFrame:CGRectMake(0,0,24,24)]; self.customGlyph.contentMode=UIViewContentModeScaleAspectFit; self.customGlyph.tintColor=UIColor.whiteColor; self.customGlyph.userInteractionEnabled=NO; [self.bubble.contentView addSubview:self.customGlyph];
  for(NSInteger i=0;i<4;i++){ UIView *tile=[[UIView alloc] initWithFrame:CGRectMake((i%2)*13,(i/2)*13,10,10)]; tile.backgroundColor=UIColor.whiteColor; tile.layer.cornerRadius=3; [self.glyph addSubview:tile]; }
  UITapGestureRecognizer *one=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap:)]; one.numberOfTapsRequired=1;
  UITapGestureRecognizer *two=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap:)]; two.numberOfTapsRequired=2;
@@ -70,16 +85,18 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  CGFloat target=36, touchHeight=MAX(64,d+12); self.edgeTarget.frame=CGRectMake(self.side==0?0:w-target,y-touchHeight/2,target,touchHeight);
  CGFloat markerHeight=MAX(26,d*.72); self.edgeMarker.frame=CGRectMake(self.side==0?0:target-visible,(touchHeight-markerHeight)/2,visible,markerHeight);
  } else { self.handle.frame=CGRectMake(x-d/2,y-d/2,d,d); self.bubble.frame=self.handle.bounds; }
- self.glyph.center=CGPointMake(d/2,d/2); self.bubble.layer.cornerRadius=d/2; self.bubble.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue]));
+ UIColor *accent=QFAccent(self.config); self.bubble.contentView.backgroundColor=[accent colorWithAlphaComponent:.50]; self.bubble.layer.borderColor=[accent colorWithAlphaComponent:.95].CGColor; self.bubble.layer.borderWidth=1.3;
+ NSString *shape=self.config[@"shape"]; self.bubble.layer.cornerRadius=[shape isEqual:@"Square"]?10:[shape isEqual:@"Squircle"]?d*.27:d/2;
+ NSString *glyph=self.config[@"glyph"]; NSDictionary *symbols=@{@"Folder":@"folder.fill",@"Star":@"star.fill",@"Bolt":@"bolt.fill",@"Heart":@"heart.fill",@"More":@"ellipsis"}; self.customGlyph.image=[UIImage systemImageNamed:symbols[glyph]?:@"square.grid.2x2.fill"]; self.customGlyph.center=CGPointMake(d/2,d/2); self.glyph.hidden=![glyph isEqual:@"Grid"]; self.customGlyph.hidden=!self.glyph.hidden; self.glyph.center=CGPointMake(d/2,d/2); self.bubble.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue]));
 }
-- (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; [self layoutHandle]; self.backdrop.frame=self.view.bounds; }
+- (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; [self layoutHandle]; self.backdrop.frame=self.view.bounds; [self widgetLayout]; }
 - (void)cancelAutoHide { [self.hideTimer invalidate]; self.hideTimer=nil; }
 - (void)scheduleAutoHide { [self cancelAutoHide]; double seconds=[self.config[@"autoHide"] doubleValue]; if(seconds<3||self.tucked||self.locked||self.dragging||self.backdrop||self.overlay.hidden)return; __weak QFController *weakSelf=self; self.hideTimer=[NSTimer scheduledTimerWithTimeInterval:seconds repeats:NO block:^(NSTimer *timer){ QFController *strongSelf=weakSelf; if(!strongSelf||strongSelf.tucked||strongSelf.locked||strongSelf.dragging||strongSelf.backdrop||strongSelf.overlay.hidden)return; [strongSelf tuckButton]; }]; }
 - (void)refresh {
  self.config=QFRead(); QFTrace([NSString stringWithFormat:@"REFRESH enabled=%d locked=%d",[self.config[@"enabled"] boolValue],self.locked]); self.overlay.hidden=self.locked || ![self.config[@"enabled"] boolValue];
  if(self.overlay.hidden) [self closeFolder]; [self layoutHandle]; [self scheduleAutoHide];
 }
-- (void)animateKeyboardLayout:(NSTimeInterval)duration { [UIView animateWithDuration:MAX(.12,MIN(.5,duration)) delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction|UIViewAnimationOptionCurveEaseInOut animations:^{ [self layoutHandle]; } completion:nil]; }
+- (void)animateKeyboardLayout:(NSTimeInterval)duration { [UIView animateWithDuration:MAX(.12,MIN(.5,duration)) delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction|UIViewAnimationOptionCurveEaseInOut animations:^{ [self layoutHandle]; [self widgetLayout]; } completion:nil]; }
 - (void)localKeyboardChanged:(NSNotification *)note { CGRect frame=[note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue]; CGFloat h=UIScreen.mainScreen.bounds.size.height; CGFloat height=[note.name isEqualToString:UIKeyboardWillHideNotification]?0:MAX(0,MIN(h,h-CGRectGetMinY(frame))); if(!note.userInfo[UIKeyboardFrameEndUserInfoKey])height=0; self.localKeyboardHeight=height; [self animateKeyboardLayout:[note.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue]]; QFTrace([NSString stringWithFormat:@"KEYBOARD local height=%.0f",height]); }
 - (void)remoteKeyboardState:(uint64_t)state { uint32_t pid=(uint32_t)(state>>32); CGFloat height=(CGFloat)(state&0xFFFFFFFF); if(!height && pid!=self.remoteKeyboardPID)return; if(height>UIScreen.mainScreen.bounds.size.height)return; self.remoteKeyboardPID=height?pid:0; self.remoteKeyboardHeight=height; [self animateKeyboardLayout:.24]; QFTrace([NSString stringWithFormat:@"KEYBOARD remote height=%.0f",height]); }
 - (void)setLockedState:(BOOL)locked { self.locked=locked; if(locked){ self.localKeyboardHeight=0; self.remoteKeyboardHeight=0; self.remoteKeyboardPID=0; } [self refresh]; }
@@ -103,29 +120,91 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  if(self.dragging && g.state==UIGestureRecognizerStateChanged && w>0&&h>0) { self.normalized=CGPointMake(MAX(0,MIN(1,self.dragStart.x+delta.x/w)),MAX(0,MIN(1,self.dragStart.y+delta.y/h))); [self layoutHandle]; }
  if(g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled) { self.dragging=NO; [[NSUserDefaults standardUserDefaults] setObject:@[@(self.normalized.x),@(self.normalized.y)] forKey:@"QFPosition"]; [[NSUserDefaults standardUserDefaults] setBool:self.tucked forKey:@"QFTucked"]; [[NSUserDefaults standardUserDefaults] setInteger:self.side forKey:@"QFSide"]; [self scheduleAutoHide]; }
 }
-- (void)closeFolder { if(self.backdrop)QFTrace(@"DISMISS"); [self.backdrop removeFromSuperview]; self.backdrop=nil; self.pages=nil; [self layoutHandle]; [self scheduleAutoHide]; }
-- (void)openFolder:(NSInteger)idx {
- [self closeFolder]; if(idx<0||idx>=3)return;
- NSDictionary *folder=self.config[@"folders"][idx]; if(![folder isKindOfClass:NSDictionary.class])return;
- NSArray *apps=[folder[@"apps"] isKindOfClass:NSArray.class]?folder[@"apps"]:@[];
- [self cancelAutoHide]; self.handle.hidden=YES; self.edgeTarget.hidden=YES;
- UIControl *bg=[[UIControl alloc] initWithFrame:self.view.bounds]; bg.backgroundColor=[UIColor colorWithWhite:0 alpha:.23]; bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
- [bg addTarget:self action:@selector(closeFolder) forControlEvents:UIControlEventTouchUpInside]; self.backdrop=bg; [self.view addSubview:bg];
- NSInteger count=MAX(1,(NSInteger)((apps.count+8)/9)); NSInteger rows=MAX(1,MIN(3,(NSInteger)((apps.count+2)/3))); CGFloat width=MIN(324,self.view.bounds.size.width-36),gridHeight=rows*89,height=56+gridHeight+(count>1?28:12); QFTrace([NSString stringWithFormat:@"OPEN folder=%ld count=%lu",(long)idx+1,(unsigned long)apps.count]);
- UIVisualEffectView *panel=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
- panel.frame=CGRectMake(0,0,width,height); panel.center=CGPointMake(CGRectGetMidX(bg.bounds),CGRectGetMidY(bg.bounds)); panel.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin|UIViewAutoresizingFlexibleTopMargin|UIViewAutoresizingFlexibleBottomMargin; panel.layer.cornerRadius=34; panel.clipsToBounds=YES; [bg addSubview:panel];
- UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(10,12,width-20,34)]; title.text=folder[@"name"]; title.textColor=UIColor.whiteColor; title.font=[UIFont systemFontOfSize:23 weight:UIFontWeightSemibold]; title.textAlignment=NSTextAlignmentCenter; [panel.contentView addSubview:title];
- CGFloat cellW=(width-24)/3;
- UIScrollView *scroll=[[UIScrollView alloc] initWithFrame:CGRectMake(12,52,width-24,gridHeight)]; scroll.pagingEnabled=YES; scroll.delaysContentTouches=NO; scroll.canCancelContentTouches=YES; scroll.showsHorizontalScrollIndicator=NO; scroll.contentSize=CGSizeMake(scroll.bounds.size.width*count,scroll.bounds.size.height); scroll.delegate=self; [panel.contentView addSubview:scroll];
- for(NSUInteger i=0;i<apps.count;i++) {
- NSString *bid=apps[i]; if(![bid isKindOfClass:NSString.class])continue; NSUInteger page=i/9,j=i%9;
- UIButton *b=[UIButton buttonWithType:UIButtonTypeCustom]; b.frame=CGRectMake(page*scroll.bounds.size.width+(j%3)*cellW,(j/3)*89,cellW,85); b.accessibilityIdentifier=bid; b.accessibilityLabel=QFName(bid); [b addTarget:self action:@selector(launch:) forControlEvents:UIControlEventTouchUpInside];
- UIImageView *im=[[UIImageView alloc] initWithImage:QFIcon(bid)]; im.frame=CGRectMake((cellW-52)/2,3,52,52); im.contentMode=UIViewContentModeScaleAspectFit; im.layer.cornerRadius=12; im.clipsToBounds=YES; im.userInteractionEnabled=NO; [b addSubview:im];
- UILabel *l=[[UILabel alloc] initWithFrame:CGRectMake(2,58,cellW-4,20)]; l.text=QFName(bid); l.font=[UIFont systemFontOfSize:12]; l.textAlignment=NSTextAlignmentCenter; l.textColor=UIColor.whiteColor; l.lineBreakMode=NSLineBreakByTruncatingTail; [b addSubview:l]; [scroll addSubview:b];
+
+- (void)finishSearch {
+ if(!self.overlay.searchKeyAllowed)return;
+ [self.widgetSearch resignFirstResponder]; self.overlay.searchKeyAllowed=NO;
+ [self.overlay resignKeyWindow]; if(self.previousKey && !self.previousKey.hidden)[self.previousKey makeKeyWindow]; self.previousKey=nil;
+}
+- (void)closeFolder { if(self.backdrop)QFTrace(@"DISMISS"); [self finishSearch]; [self.backdrop removeFromSuperview]; self.backdrop=nil; self.widget=nil; self.widgetGrid=nil; self.widgetSearch=nil; self.widgetTabs=nil; self.pages=nil; self.pinned=NO; [self layoutHandle]; [self scheduleAutoHide]; }
+- (void)outsideWidget { if(!self.pinned)[self closeFolder]; else [self finishSearch]; }
+- (UIButton *)widgetButton:(NSString *)symbol frame:(CGRect)frame action:(SEL)action {
+ UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem]; b.frame=frame; b.tintColor=UIColor.whiteColor; [b setImage:[UIImage systemImageNamed:symbol] forState:UIControlStateNormal]; b.backgroundColor=[UIColor colorWithWhite:1 alpha:.10]; b.layer.cornerRadius=frame.size.height/2; [b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside]; return b;
+}
+- (void)togglePin:(UIButton *)b { self.pinned=!self.pinned; b.tintColor=self.pinned?QFAccent(self.config):UIColor.whiteColor; [b setImage:[UIImage systemImageNamed:self.pinned?@"pin.fill":@"pin"] forState:UIControlStateNormal]; [self feedback]; }
+- (void)tabChanged:(UISegmentedControl *)tabs { self.activeTab=tabs.selectedSegmentIndex; [self finishSearch]; self.widgetSearch.text=@""; [self renderWidget]; }
+- (void)searchChanged:(UITextField *)field { [self renderWidget]; }
+- (BOOL)textFieldShouldBeginEditing:(UITextField *)field {
+ if(!self.overlay.searchKeyAllowed){ for(UIWindow *w in UIApplication.sharedApplication.windows)if(w.isKeyWindow&&w!=self.overlay){self.previousKey=w;break;} self.overlay.searchKeyAllowed=YES; [self.overlay makeKeyWindow]; }
+ return YES;
+}
+- (BOOL)textFieldShouldReturn:(UITextField *)field { [self finishSearch]; return YES; }
+- (void)brightnessChanged:(UISlider *)slider { UIScreen.mainScreen.brightness=slider.value; }
+- (void)showNativeCC {
+ [self closeFolder]; id cc=QFGet(NSClassFromString(@"SBControlCenterController"),@"sharedInstance"); SEL s=NSSelectorFromString(@"presentAnimated:completion:"); SEL old=NSSelectorFromString(@"presentAnimated:");
+ @try { if([cc respondsToSelector:s])((void(*)(id,SEL,BOOL,id))objc_msgSend)(cc,s,YES,nil); else if([cc respondsToSelector:old])((void(*)(id,SEL,BOOL))objc_msgSend)(cc,old,YES); else QFTrace(@"CC native presentation unavailable"); } @catch(NSException *e){ QFTrace(@"CC presentation exception"); }
+}
+- (BOOL)toggleObject:(id)obj getter:(NSString *)getter setter:(NSString *)setter {
+ SEL g=NSSelectorFromString(getter),s=NSSelectorFromString(setter); if(![obj respondsToSelector:g]||![obj respondsToSelector:s])return NO;
+ BOOL state=((BOOL(*)(id,SEL))objc_msgSend)(obj,g); ((void(*)(id,SEL,BOOL))objc_msgSend)(obj,s,!state); return YES;
+}
+- (void)controlTapped:(UIButton *)b {
+ NSString *key=b.accessibilityIdentifier; BOOL ok=NO; [self feedback];
+ @try {
+ if([key isEqual:@"wifi"])ok=[self toggleObject:QFGet(NSClassFromString(@"SBWiFiManager"),@"sharedInstance") getter:@"wiFiEnabled" setter:@"setWiFiEnabled:"];
+ else if([key isEqual:@"bluetooth"])ok=[self toggleObject:QFGet(NSClassFromString(@"BluetoothManager"),@"sharedInstance") getter:@"enabled" setter:@"setEnabled:"];
+ else if([key isEqual:@"airplane"]) { id obj=[NSClassFromString(@"RadiosPreferences") new]; ok=[self toggleObject:obj getter:@"airplaneMode" setter:@"setAirplaneMode:"]; }
+ else if([key isEqual:@"rotation"]) { id obj=QFGet(NSClassFromString(@"SBOrientationLockManager"),@"sharedInstance"); SEL g=NSSelectorFromString(@"isUserLocked"); if([obj respondsToSelector:g]){BOOL locked=((BOOL(*)(id,SEL))objc_msgSend)(obj,g); SEL a=NSSelectorFromString(locked?@"unlock":@"lock"); if([obj respondsToSelector:a]){((void(*)(id,SEL))objc_msgSend)(obj,a);ok=YES;}} }
+ else if([key isEqual:@"lowpower"]) { id obj=QFGet(NSClassFromString(@"_CDBatterySaver"),@"batterySaver"); SEL a=NSSelectorFromString(@"setPowerMode:error:"); if([obj respondsToSelector:a]){ ((void(*)(id,SEL,NSInteger,NSError **))objc_msgSend)(obj,a,NSProcessInfo.processInfo.lowPowerModeEnabled?0:1,NULL);ok=YES; } }
+ else if([key isEqual:@"flashlight"]) { AVCaptureDevice *device=[AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo]; if(device.hasTorch&&device.isTorchAvailable&&[device lockForConfiguration:NULL]){device.torchMode=device.torchMode==AVCaptureTorchModeOn?AVCaptureTorchModeOff:AVCaptureTorchModeOn;[device unlockForConfiguration];ok=YES;} }
+ } @catch(NSException *e){QFTrace(@"CC direct action exception");}
+ if(!ok){ [self showNativeCC]; return; }
+ QFTrace(@"CC direct action dispatched");
+}
+- (void)renderWidget {
+ if(!self.widgetGrid)return;
+ for(UIView *v in self.widgetGrid.subviews)[v removeFromSuperview]; self.widgetGrid.contentOffset=CGPointZero;
+ CGFloat width=self.widgetGrid.bounds.size.width; if(width<1)return; NSString *query=self.widgetSearch.text?:@"";
+ if(self.activeTab==3) {
+ NSMutableArray *items=[NSMutableArray new]; NSArray *selected=self.config[@"controls"]; if(![selected isKindOfClass:NSArray.class])selected=@[];
+ for(NSString *key in selected)for(NSDictionary *d in self.controlCatalog)if([d[@"key"] isEqual:key]&&(!query.length||[d[@"name"] localizedCaseInsensitiveContainsString:query])){[items addObject:d];break;}
+ CGFloat y=0; for(NSDictionary *d in items){ NSString *key=d[@"key"]; BOOL slider=[key isEqual:@"brightness"]||[key isEqual:@"volume"];
+ UIView *row=[[UIView alloc]initWithFrame:CGRectMake(0,y,width,slider?64:54)]; row.backgroundColor=[UIColor colorWithWhite:1 alpha:.08]; row.layer.cornerRadius=14;
+ if(slider) { UILabel *l=[[UILabel alloc]initWithFrame:CGRectMake(12,4,width-24,22)];l.text=d[@"name"];l.textColor=UIColor.whiteColor;l.font=[UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];[row addSubview:l];
+ if([key isEqual:@"brightness"]){UISlider *sl=[[UISlider alloc]initWithFrame:CGRectMake(12,26,width-24,32)];sl.value=UIScreen.mainScreen.brightness;sl.minimumTrackTintColor=QFAccent(self.config);[sl addTarget:self action:@selector(brightnessChanged:) forControlEvents:UIControlEventValueChanged];[row addSubview:sl];}
+ else {MPVolumeView *vol=[[MPVolumeView alloc]initWithFrame:CGRectMake(12,26,width-24,32)];vol.showsRouteButton=NO;[row addSubview:vol];} }
+ else {UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem]; b.frame=row.bounds; b.accessibilityIdentifier=key; UIButtonConfiguration *cfg=[UIButtonConfiguration plainButtonConfiguration]; cfg.title=d[@"name"]; cfg.subtitle=[d[@"direct"] boolValue]?nil:@"Open native Control Center"; cfg.image=[UIImage systemImageNamed:d[@"icon"]]; cfg.imagePadding=10; cfg.baseForegroundColor=UIColor.whiteColor; b.configuration=cfg; b.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeft; [b addTarget:self action:@selector(controlTapped:) forControlEvents:UIControlEventTouchUpInside]; [row addSubview:b];}
+ [self.widgetGrid addSubview:row]; y+=row.bounds.size.height+8;
  }
- if(!apps.count) { UILabel *empty=[[UILabel alloc] initWithFrame:scroll.bounds]; empty.text=@"Choose apps in QuickFloat settings"; empty.font=[UIFont systemFontOfSize:14]; empty.textColor=UIColor.whiteColor; empty.textAlignment=NSTextAlignmentCenter; [scroll addSubview:empty]; }
- self.pages=[[UIPageControl alloc] initWithFrame:CGRectMake(0,52+gridHeight,width,24)]; self.pages.numberOfPages=count; self.pages.hidesForSinglePage=YES; self.pages.userInteractionEnabled=NO; [panel.contentView addSubview:self.pages];
- panel.transform=CGAffineTransformMakeScale(.88,.88); panel.alpha=0; [UIView animateWithDuration:.23 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{panel.transform=CGAffineTransformIdentity;panel.alpha=1;} completion:nil];
+ self.widgetGrid.contentSize=CGSizeMake(width,y);
+ if(!items.count){UILabel *l=[[UILabel alloc]initWithFrame:CGRectMake(0,0,width,60)];l.text=@"No matching selected controls";l.textAlignment=NSTextAlignmentCenter;l.textColor=UIColor.whiteColor;l.font=[UIFont systemFontOfSize:14];[self.widgetGrid addSubview:l];}
+ } else {
+ NSDictionary *folder=self.config[@"folders"][self.activeTab]; NSArray *apps=[folder[@"apps"] isKindOfClass:NSArray.class]?folder[@"apps"]:@[]; NSMutableArray *visible=[NSMutableArray new];
+ for(NSString *bid in apps)if(!query.length||[QFName(bid) localizedCaseInsensitiveContainsString:query]||[bid localizedCaseInsensitiveContainsString:query])[visible addObject:bid];
+ CGFloat cellW=width/4; for(NSUInteger i=0;i<visible.count;i++){NSString *bid=visible[i]; UIButton *b=[UIButton buttonWithType:UIButtonTypeCustom];b.frame=CGRectMake((i%4)*cellW,(i/4)*78,cellW,76);b.accessibilityIdentifier=bid;b.accessibilityLabel=QFName(bid);[b addTarget:self action:@selector(launch:) forControlEvents:UIControlEventTouchUpInside];
+ UIImageView *im=[[UIImageView alloc]initWithImage:QFIcon(bid)];im.frame=CGRectMake((cellW-48)/2,4,48,48);im.layer.cornerRadius=11;im.clipsToBounds=YES;im.userInteractionEnabled=NO;[b addSubview:im];
+ UILabel *l=[[UILabel alloc]initWithFrame:CGRectMake(1,54,cellW-2,18)];l.text=QFName(bid);l.font=[UIFont systemFontOfSize:10.5];l.textColor=UIColor.whiteColor;l.textAlignment=NSTextAlignmentCenter;l.lineBreakMode=NSLineBreakByTruncatingTail;[b addSubview:l];[self.widgetGrid addSubview:b];}
+ self.widgetGrid.contentSize=CGSizeMake(width,MAX(78,ceil(visible.count/4.0)*78));
+ if(!visible.count){UILabel *l=[[UILabel alloc]initWithFrame:CGRectMake(0,0,width,60)];l.text=@"No matching apps";l.textColor=UIColor.whiteColor;l.textAlignment=NSTextAlignmentCenter;[self.widgetGrid addSubview:l];}
+ }
+}
+- (void)widgetLayout {
+ if(!self.widget)return; CGFloat width=MIN(370,self.view.bounds.size.width-24),h=self.view.bounds.size.height; CGFloat keyboard=MAX(self.localKeyboardHeight,self.remoteKeyboardHeight); CGFloat available=MAX(180,h-keyboard-100); CGFloat height=MIN(360,available);
+ self.widget.frame=CGRectMake((self.view.bounds.size.width-width)/2,MAX(48,(h-keyboard-height)/2),width,height); self.widgetTabs.frame=CGRectMake(12,54,width-24,32); self.widgetSearch.frame=CGRectMake(12,94,width-24,36); self.widgetGrid.frame=CGRectMake(12,142,width-24,MAX(36,height-156));
+}
+- (void)openFolder:(NSInteger)idx {
+ [self closeFolder]; if(idx<0||idx>=3)return; self.activeTab=idx; self.controlCatalog=QFControlCatalog(); [self cancelAutoHide]; self.handle.hidden=YES;self.edgeTarget.hidden=YES;
+ UIControl *bg=[[UIControl alloc]initWithFrame:self.view.bounds]; bg.backgroundColor=[UIColor colorWithWhite:0 alpha:.15]; bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[bg addTarget:self action:@selector(outsideWidget) forControlEvents:UIControlEventTouchUpInside];self.backdrop=bg;[self.view addSubview:bg];
+ CGFloat width=MIN(370,self.view.bounds.size.width-24); UIColor *accent=QFAccent(self.config);
+ UIVisualEffectView *panel=[[UIVisualEffectView alloc]initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]]; self.widget=panel; panel.layer.cornerRadius=29;panel.layer.borderWidth=1.2;panel.layer.borderColor=[accent colorWithAlphaComponent:.9].CGColor;panel.clipsToBounds=YES;panel.contentView.backgroundColor=[accent colorWithAlphaComponent:[self.config[@"theme"] isEqual:@"Midnight"]?.10:.23];[bg addSubview:panel];
+ UILabel *title=[[UILabel alloc]initWithFrame:CGRectMake(16,10,width-110,34)];title.text=@"▦  QuickFloat";title.textColor=UIColor.whiteColor;title.font=[UIFont systemFontOfSize:20 weight:UIFontWeightBold];[panel.contentView addSubview:title];
+ [panel.contentView addSubview:[self widgetButton:@"pin" frame:CGRectMake(width-82,12,32,32) action:@selector(togglePin:)]];
+ [panel.contentView addSubview:[self widgetButton:@"xmark" frame:CGRectMake(width-42,12,32,32) action:@selector(closeFolder)]];
+ NSArray *folders=self.config[@"folders"];NSMutableArray *names=[NSMutableArray new];for(NSDictionary *f in folders)[names addObject:f[@"name"]?:@"Apps"];[names addObject:@"CC"];
+ self.widgetTabs=[[UISegmentedControl alloc]initWithItems:names];self.widgetTabs.selectedSegmentIndex=idx;self.widgetTabs.selectedSegmentTintColor=accent;[self.widgetTabs setTitleTextAttributes:@{NSForegroundColorAttributeName:UIColor.whiteColor,NSFontAttributeName:[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]} forState:UIControlStateNormal];[self.widgetTabs addTarget:self action:@selector(tabChanged:) forControlEvents:UIControlEventValueChanged];[panel.contentView addSubview:self.widgetTabs];
+ self.widgetSearch=[UITextField new];self.widgetSearch.backgroundColor=[UIColor colorWithWhite:1 alpha:.11];self.widgetSearch.layer.cornerRadius=12;self.widgetSearch.textColor=UIColor.whiteColor;self.widgetSearch.attributedPlaceholder=[[NSAttributedString alloc]initWithString:@"Search apps or controls" attributes:@{NSForegroundColorAttributeName:[UIColor colorWithWhite:1 alpha:.60]}];self.widgetSearch.font=[UIFont systemFontOfSize:14];self.widgetSearch.keyboardAppearance=UIKeyboardAppearanceDark;self.widgetSearch.returnKeyType=UIReturnKeyDone;self.widgetSearch.clearButtonMode=UITextFieldViewModeWhileEditing;self.widgetSearch.delegate=self;UIView *pad=[[UIView alloc]initWithFrame:CGRectMake(0,0,12,30)];self.widgetSearch.leftView=pad;self.widgetSearch.leftViewMode=UITextFieldViewModeAlways;[self.widgetSearch addTarget:self action:@selector(searchChanged:) forControlEvents:UIControlEventEditingChanged];[panel.contentView addSubview:self.widgetSearch];
+ self.widgetGrid=[UIScrollView new];self.widgetGrid.delaysContentTouches=NO;self.widgetGrid.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;[panel.contentView addSubview:self.widgetGrid];[self widgetLayout];[self renderWidget];
+ panel.alpha=0; panel.transform=CGAffineTransformMakeScale(.92,.92);[UIView animateWithDuration:.22 animations:^{panel.alpha=1;panel.transform=CGAffineTransformIdentity;}];QFTrace(@"OPEN widget");
 }
 - (void)scrollViewDidScroll:(UIScrollView *)s { if(s.bounds.size.width>0)self.pages.currentPage=(NSInteger)round(s.contentOffset.x/s.bounds.size.width); }
 - (void)launch:(UIButton *)sender {

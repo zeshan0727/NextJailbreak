@@ -6,7 +6,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = QuickFloatFolders QuickFloatKeyboardRelay
 QuickFloatFolders_FILES = Tweak.xm
 QuickFloatFolders_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
-QuickFloatFolders_FRAMEWORKS = UIKit Foundation
+QuickFloatFolders_FRAMEWORKS = UIKit Foundation MediaPlayer AVFoundation QuartzCore
 QuickFloatFolders_LDFLAGS = -Wl,-segalign,4000
 QuickFloatKeyboardRelay_FILES = KeyboardRelay.m
 QuickFloatKeyboardRelay_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
