@@ -84,6 +84,7 @@ private enum DemoCredentialStore {
     @Published var armed = false
     @Published var targetPercent = 0.5
     @Published var stopPercent = 0.25
+    @Published var responsiveEntries = true
     @Published var cashMode = true
     @Published var cashTarget = 5.0
     @Published var protectProfit = true
@@ -424,6 +425,9 @@ private enum DemoCredentialStore {
         let slow=closed.reduce(0,+)/20
         guard slow>0 else { decision="Invalid candle history"; return }
         let long: Bool
+        let recentMove=q.bid-(closed.dropLast(2).last ?? q.bid)
+        let fallback=abs(recentMove)>max((q.ask-q.bid)*0.25,q.mid*0.00005) ? (recentMove>0) : nil
+        var usedResponsive=false
         if agentEnabled {
             if lastAgentCandle != completed.last?.time {
                 lastAgentCandle=completed.last?.time
@@ -431,21 +435,24 @@ private enum DemoCredentialStore {
             }
             guard let signal=agentSignal else { agentReport="Need at least 40 usable completed candles"; decision="Agent waiting for training history"; return }
             agentReport=String(format:"Up score %.1f%% · %d training samples · trend %.2f · momentum %.2f",signal.probabilityUp*100,signal.samples,signal.trend,signal.momentum)
-            guard let direction=signal.direction else { decision="Agent uncertain — no qualifying signal"; return }
-            long=direction
+            if let direction=signal.direction { long=direction }
+            else if responsiveEntries, let direction=fallback { long=direction; usedResponsive=true }
+            else { decision="Agent uncertain — waiting for measurable momentum"; return }
         } else {
-            guard abs(fast-slow)/slow>0.0005 else { decision="Waiting for trend separation"; return }
-            long=fast>slow
             let momentum=(closed.last ?? slow)-(closed.dropLast(3).last ?? slow)
-            guard (long ? momentum>0:momentum<0) else { decision="Momentum conflicts with trend"; return }
-            agentReport="Classic strategy selected"
+            if abs(fast-slow)/slow>0.0005 && (fast>slow ? momentum>0:momentum<0) {
+                long=fast>slow
+            } else if responsiveEntries, let direction=fallback {
+                long=direction; usedResponsive=true
+            } else { decision="Waiting for trend or measurable momentum"; return }
+            agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:agentEnabled)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true)
         guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
         guard avgRange>0 else { decision="No measurable market volatility"; return }
-        if agentEnabled {
+        if agentEnabled || usedResponsive {
             let horizon=timeExitEnabled ? Double(maximumHoldMinutes)*60/seconds : 5.0
             let movementBudget=avgRange*max(1,min(12,horizon))
             let requiredMove=abs(proposed.target-proposed.entry)+(q.ask-q.bid)
@@ -456,12 +463,41 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:agentEnabled) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true) {
             save()
             decision="Position opened"
-            log("Paper "+(long ? "BUY":"SELL")+(agentEnabled ? " · local ML agent":" · classic strategy"))
+            log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
             log("Estimated initial spread cost "+plan.spreadCost.formatted(.currency(code:"USD")))
         } else { decision="Quote or position changed before entry" }
+    }
+    // Explicit user-initiated paper test: bypasses direction and volatility signals,
+    // not quote freshness, broker tradability, position, spread or sizing checks.
+    func testEntry(long: Bool) {
+        guard authenticated, let q=quote, q.valid(at:Date()), marketTradeable,
+              Date().timeIntervalSince(statusChecked)<30 else {
+            decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
+        }
+        let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
+            cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true)
+        guard result.position != nil else { decision=result.reason; log(decision); return }
+        guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
+            cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true) else {
+            decision="Test entry blocked — quote or position changed"; log(decision); return
+        }
+        armed=false
+        save()
+        decision="Manual paper test opened — automatic exits active"
+        log(decision+" · "+(long ? "BUY":"SELL"))
+        log("Initial spread cost "+result.spreadCost.formatted(.currency(code:"USD")))
+    }
+    var entryPreview: String {
+        guard let q=quote, q.valid(at:Date()), ledger.position==nil else { return "No fresh quote or position already open" }
+        let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
+            cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true)
+        guard let p=plan.position else { return plan.reason }
+        return "Indicative BUY · spread "+plan.spreadCost.formatted(.currency(code:"USD")) +
+            " · planned stop loss "+abs(p.pnl(p.stop)).formatted(.currency(code:"USD")) +
+            " · target move "+abs(p.target-p.entry).formatted(.number.precision(.fractionLength(2)))
     }
     func toggleWatch(_ m: Market) {
         if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
@@ -724,7 +760,18 @@ struct Root: View {
                         Toggle("Break-even / trailing protection",isOn:$vm.protectProfit)
                         if vm.protectProfit { Stepper("Protection trigger: $\(vm.protectionTrigger,specifier:"%.0f")",value:$vm.protectionTrigger,in:1...100,step:1) }
                         Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:15...120,step:15)
+                        Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
+                        Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption)
+                        Text(vm.entryPreview).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Section("Manual paper test") {
+                        HStack {
+                            Button("Test BUY"){vm.testEntry(long:true)}.buttonStyle(.bordered)
+                            Spacer()
+                            Button("Test SELL"){vm.testEntry(long:false)}.buttonStyle(.bordered)
+                        }.disabled(vm.quote==nil || vm.ledger.position != nil)
+                        Text("Opens one simulated position without waiting for a strategy signal. Pauses automatic entries, but target, stop and time exits remain active.").font(.caption)
                     }
                     Section("AI agent · experimental") {
                         Toggle("Local ML agent",isOn:$vm.agentEnabled)

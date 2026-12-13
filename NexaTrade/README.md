@@ -14,3 +14,6 @@ Paper trading no longer stops new entries when daily realized losses exceed $300
 
 ## v0.3.0
 Experimental on-device logistic classifier trained on completed candle history, with transparent directional score and sample count; no external model API key. Cash-target adaptive sizing limits simulated spread cost to 45% of target, retaining 1% maximum planned risk and all quote/market/capital protections. Recent candle range heuristic may still reject trades; no forced trading. Classic mode available. Foreground-only, no broker orders; not validated for profitability.
+
+## v0.3.1
+Adaptive cash sizing in both strategies, optional responsive momentum fallback (enabled by default for paper testing), entry plan preview, and explicit Test BUY/SELL buttons with fresh/tradable quote and risk/spread checks. Manual tests pause automatic entries but retain exits. No forced automatic trades or real broker orders.
