@@ -54,13 +54,13 @@ struct PaperLedger: Codable {
             stop: entry * (1 + (long ? -stopPct : stopPct)), opened: now)
         return true
     }
-    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, now: Date = Date()) -> ClosedTrade? {
+    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, now: Date = Date()) -> ClosedTrade? {
         guard let p = position, p.epic == q.epic, q.valid(at: now) else { return nil }
         let price = p.exitPrice(q)
         let hitTarget = p.long ? price >= p.target : price <= p.target
         let hitStop = p.long ? price <= p.stop : price >= p.stop
-        guard hitTarget || hitStop || manual else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? "Stop-loss" : hitTarget ? "Take-profit" : "Manual", time: now)
+        guard hitTarget || hitStop || manual || timeLimit else { return nil }
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? "Stop-loss" : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         position = nil

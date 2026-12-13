@@ -34,6 +34,9 @@ enum APIError: LocalizedError {
     @Published var armed = false
     @Published var targetPercent = 0.5
     @Published var stopPercent = 0.25
+    @Published var timeExitEnabled = false
+    @Published var maximumHoldMinutes = 5
+    @Published var exitStatus = "No open paper position"
     @Published var resolution = "MINUTE"
     @Published var notes: [String] = []
     @Published var ledger: PaperLedger = {
@@ -48,6 +51,9 @@ enum APIError: LocalizedError {
     private var reader: Task<Void,Never>?
     private var pinger: Task<Void,Never>?
     private var lastTick: Date?
+    private var lastQuote: Quote?
+    private var watchdog: Task<Void,Never>?
+    private var suspended = false
     private var generation = UUID()
     private var marketTradeable = false
     private var statusChecked = Date.distantPast
@@ -112,12 +118,13 @@ enum APIError: LocalizedError {
         } catch { log(error.localizedDescription) }
     }
     func stopStream() {
-        generation=UUID(); reader?.cancel(); pinger?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
-        socket=nil; reader=nil; pinger=nil; quote=nil; lastTick=nil; armed=false
+        generation=UUID(); reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
+        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; armed=false
+        if ledger.position != nil { exitStatus="Waiting for fresh broker quote" }
         marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
     }
     func disconnect() {
-        stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"
+        stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
     }
     func date(_ s: String) -> Date? {
         let f=ISO8601DateFormatter()
@@ -153,12 +160,12 @@ enum APIError: LocalizedError {
             let snapshot=json["snapshot"] as? [String:Any]
             marketTradeable = snapshot?["marketStatus"] as? String == "TRADEABLE"
             statusChecked=Date()
-        } catch { if generation==g { marketTradeable=false; log(error.localizedDescription) } }
+        } catch { if generation==g { statusChecked = .distantPast; log("Entry status check failed: "+error.localizedDescription) } }
     }
     func choose(_ m: Market) async {
         guard authenticated else { return }
         guard ledger.position == nil || ledger.position?.epic == m.epic else { log("Close the open paper position before switching market"); return }
-        stopStream(); selected=m; candles=[]; status="Loading broker market"
+        stopStream(); selected=m; candles=[]; status="Loading broker market"; suspended=false
         let g=generation
         await loadHistory()
         guard generation==g else { return }
@@ -183,7 +190,7 @@ enum APIError: LocalizedError {
                         }
                     }
                 } catch {
-                    if self.generation==g { self.stopStream(); self.status="Stream lost — reconnect to resume"; self.log(self.status) }
+                    if self.generation==g { self.status="Stream lost — retrying"; self.log(self.status) }
                 }
             }
             pinger=Task { [weak self] in
@@ -191,7 +198,21 @@ enum APIError: LocalizedError {
                     try? await Task.sleep(nanoseconds: 60_000_000_000)
                     guard !Task.isCancelled, let self=self, self.generation==g else { return }
                     do { try await self.send(ws,destination:"ping",payload:nil) }
-                    catch { if self.generation==g { self.stopStream(); self.status="Stream lost — reconnect" }; return }
+                    catch { if self.generation==g { self.status="Stream lost — retrying" }; return }
+                }
+            }
+            watchdog=Task { [weak self] in
+                let started=Date()
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    guard !Task.isCancelled, let self=self, self.generation==g else { return }
+                    if Date().timeIntervalSince(self.lastTick ?? started)>30 {
+                        self.armed=false
+                        self.exitStatus="No fresh quote — reconnecting; entries paused"
+                        self.log("Quote stream stale; reconnecting")
+                        await self.choose(m)
+                        return
+                    }
                 }
             }
         } catch { if generation==g { stopStream(); status=error.localizedDescription } }
@@ -209,8 +230,22 @@ enum APIError: LocalizedError {
               let epic=p["epic"] as? String, epic==selected?.epic, let b=p["bid"] as? Double,
               let a=p["ofr"] as? Double, let timestamp=p["timestamp"] as? Double else { return }
         let q=Quote(epic:epic,bid:b,ask:a,time:Date(timeIntervalSince1970:timestamp/1000))
-        guard q.valid(at:Date()), lastTick.map({q.time>$0}) ?? true else { return }
-        lastTick=q.time; quote=q; status="Live quotes • Capital.com"
+        guard q.valid(at:Date()), lastTick.map({q.time >= $0}) ?? true else { return }
+        if let previous=lastQuote, previous.time==q.time, previous.bid==q.bid, previous.ask==q.ask { return }
+        lastTick=q.time; lastQuote=q; quote=q; status="Live quotes • Capital.com"
+        if let p=ledger.position, p.epic==q.epic {
+            // Local paper exits are driven by fresh executable-side quote, not the REST entry gate.
+            // Explicitly non-tradable markets are not treated as executable.
+            if !marketTradeable && statusChecked != .distantPast {
+                exitStatus="Broker reports market not tradable — exit waiting"
+            } else {
+                let timed=timeExitEnabled && Date().timeIntervalSince(p.opened)>=Double(maximumHoldMinutes)*60
+                if let t=ledger.evaluate(q,timeLimit:timed) {
+                    save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
+                }
+                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+" • target or stop not reached"
+            }
+        }
         if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
             let g=generation; Task { await checkMarket(m,generation:g) }
         }
@@ -225,9 +260,6 @@ enum APIError: LocalizedError {
             if candles.count>120 { candles.removeFirst() }
         }
         guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { return }
-        if let t=ledger.evaluate(q) {
-            save(); log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
-        }
         guard armed, ledger.position==nil, candles.count>=21,
               ledger.lastExit.map({Date().timeIntervalSince($0)>60}) ?? true else { return }
         let closed=Array(candles.dropLast().suffix(20)).map { $0.close }
@@ -240,11 +272,16 @@ enum APIError: LocalizedError {
         }
     }
     func manualClose() {
-        guard let q=quote,marketTradeable,Date().timeIntervalSince(statusChecked)<30,
-              let t=ledger.evaluate(q,manual:true) else { log("Cannot close without a fresh tradable quote"); return }
-        armed=false; save(); log("Manual exit • "+t.pnl.formatted(.currency(code:"USD")))
+        guard let q=quote,(marketTradeable || statusChecked == .distantPast),
+              let t=ledger.evaluate(q,manual:true) else { log("Cannot close without a fresh quote or while market is reported closed"); return }
+        armed=false; save(); exitStatus="Closed: "+t.reason; log("Manual exit • "+t.pnl.formatted(.currency(code:"USD")))
     }
-    func suspend() { stopStream(); status="Suspended — reconnect on return"; log(status) }
+    func suspend() { suspended=true; stopStream(); status="Suspended — exits unavailable until foreground"; log(status) }
+    func resume() async {
+        guard suspended else { return }; suspended=false
+        if authenticated, let m=selected { await choose(m) }
+    }
+    func reconnectSelected() async { if authenticated, let m=selected { await choose(m) } }
 }
 struct CandleChart: View {
     let candles:[Candle]
@@ -293,6 +330,20 @@ struct Root: View {
                                     Text("Entry \(p.entry)  •  Units \(p.size.formatted(.number.precision(.fractionLength(4))))")
                                     Text("Target \(p.target)").foregroundStyle(.green)
                                     Text("Stop \(p.stop)").foregroundStyle(.red)
+                                    TimelineView(.periodic(from:.now,by:1)) { ctx in
+                                        VStack(alignment:.leading,spacing:6) {
+                                            if let q=vm.quote, q.epic==p.epic, q.valid(at:ctx.date) {
+                                                let price=p.exitPrice(q)
+                                                Text("Exit "+(p.long ? "BID":"ASK")+": "+price.formatted())
+                                                Text("Unrealized P&L: "+p.pnl(price).formatted(.currency(code:"USD"))).foregroundStyle(p.pnl(price)>=0 ? Color.green:Color.red)
+                                                Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
+                                                ProgressView(value:min(1,max(0,p.pnl(price)/max(0.000001,p.pnl(p.target)))))
+                                                Text(vm.exitStatus).font(.caption)
+                                            } else { Text("Exit monitor waiting for fresh quote").font(.caption).foregroundStyle(.orange) }
+                                            Text("Held: "+max(0,Int(ctx.date.timeIntervalSince(p.opened))).formatted()+" seconds").font(.caption)
+                                        }
+                                    }
+                                    Button("Reconnect market feed"){Task{await vm.reconnectSelected()}}
                                     Button("Close paper position",role:.destructive){vm.manualClose()}
                                 }.frame(maxWidth:.infinity,alignment:.leading)
                             }
@@ -337,6 +388,10 @@ struct Root: View {
                         Stepper("Target: \(vm.targetPercent,specifier:"%.2f")%",value:$vm.targetPercent,in:0.05...20,step:0.05)
                         Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
                         Text("1% planned risk · $300 daily realized-loss cap · one position · no leverage")
+                        Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
+                        if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
+                        Text("Time exit may realize a loss. Targets and stops for an existing position stay fixed.").font(.caption)
+                        Text(vm.exitStatus).font(.caption)
                         Text("Experimental 5/20 moving-average rule, not a trained AI model. 60-second re-entry cooldown.").font(.caption)
                     }
                     Section("Decision log"){ ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)} }
@@ -346,10 +401,15 @@ struct Root: View {
                 List {
                     Section("Realized paper results") {
                         Text(vm.ledger.balance-10000,format:.currency(code:"USD")).font(.title.bold())
+                        Text("Closed trades: \(vm.ledger.trades.count) · Wins: \(vm.ledger.trades.filter{$0.pnl>0}.count)")
+                        Text("Virtual balance: "+vm.ledger.balance.formatted(.currency(code:"USD")))
+                        if vm.ledger.trades.isEmpty { Text("No finalized trades yet").foregroundStyle(.secondary) }
                         ForEach(vm.ledger.trades){t in
                             VStack(alignment:.leading){
                                 HStack {Text(t.position.epic); Spacer();Text(t.pnl,format:.currency(code:"USD")).foregroundStyle(t.pnl>=0 ? Color.green:Color.red)}
                                 Text(t.reason+" · "+t.time.formatted()).font(.caption)
+                                Text((t.position.long ? "BUY":"SELL")+" · Entry "+t.position.entry.formatted()+" → Exit "+t.exit.formatted()).font(.caption)
+                                Text("Held "+max(0,Int(t.time.timeIntervalSince(t.position.opened))).formatted()+" seconds").font(.caption)
                             }
                         }
                     }
@@ -371,7 +431,7 @@ struct Root: View {
                 }.navigationTitle("Settings")
             }.tabItem{Label("Settings",systemImage:"gearshape")}
         }.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
-        .onChange(of:phase){v in if v != .active { vm.suspend() }}
+        .onChange(of:phase){v in if v == .background { vm.suspend() } else if v == .active { Task { await vm.resume() } }}
     }
     func metric(_ label:String,_ value:String)->some View {
         VStack(alignment:.leading){Text(label).font(.caption).foregroundStyle(.secondary);Text(value).font(.headline)}.frame(maxWidth:.infinity,alignment:.leading)
