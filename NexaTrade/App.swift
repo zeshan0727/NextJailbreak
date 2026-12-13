@@ -365,7 +365,16 @@ struct Root: View {
     @State private var marketPicker=false
     var body: some View {
         TabView {
-            NavigationStack {
+            homeTab
+            marketsTab
+            botTab
+            portfolioTab
+            settingsTab
+        }.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
+        .onChange(of:phase){v in if v == .background { vm.suspend() } else if v == .active { Task { await vm.resume() } }}
+    }
+    private var homeTab: some View {
+        NavigationStack {
                 ScrollView {
                     VStack(alignment:.leading,spacing:16) {
                         Text("NexaTrade AI").font(.largeTitle.bold())
@@ -405,7 +414,10 @@ struct Root: View {
                     }.padding()
                 }.navigationTitle("Overview").navigationBarTitleDisplayMode(.inline)
             }.tabItem { Label("Home",systemImage:"chart.line.uptrend.xyaxis") }
-            NavigationStack {
+    }
+
+    private var marketsTab: some View {
+        NavigationStack {
                 ScrollView {
                     VStack(alignment:.leading,spacing:12) {
                         Button { marketPicker=true } label: {
@@ -448,7 +460,10 @@ struct Root: View {
                     }.padding()
                 }.navigationTitle("Markets")
             }.tabItem { Label("Markets",systemImage:"chart.bar.xaxis") }
-            NavigationStack {
+    }
+
+    private var botTab: some View {
+        NavigationStack {
                 Form {
                     Section("Quick profit engine") {
                         Toggle("Automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
@@ -469,22 +484,25 @@ struct Root: View {
                         Text("1% planned risk · $300 daily realized-loss cap · one position · no leverage")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
-                        Text("Time exit may realize a loss. Targets and stops for an existing position stay fixed.").font(.caption)
+                        Text("Time exit may realize a loss. Targets stay fixed; enabled protection can tighten the stop.").font(.caption)
                         Text(vm.exitStatus).font(.caption)
                         Text("Experimental 5/20 moving-average, momentum and spread/volatility filters; not a trained AI model.").font(.caption)
                     }
                     Section("Decision log"){ ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)} }
                 }.navigationTitle("Bot")
             }.tabItem{Label("Bot",systemImage:"cpu")}
-            NavigationStack {
+    }
+
+    private var portfolioTab: some View {
+        NavigationStack {
                 List {
                     Section("Realized paper results") {
                         Text(vm.ledger.balance-10000,format:.currency(code:"USD")).font(.title.bold())
                         Text("Closed trades: \(vm.ledger.trades.count) · Wins: \(vm.ledger.trades.filter{$0.pnl>0}.count)")
                         Text("Virtual balance: "+vm.ledger.balance.formatted(.currency(code:"USD")))
-                        Text("Win rate: "+(vm.ledger.trades.isEmpty ? "—" : (Double(vm.ledger.trades.filter{$0.pnl>0}.count)/Double(vm.ledger.trades.count)).formatted(.percent.precision(.fractionLength(1)))))
-                        Text("Gross gains: "+vm.ledger.trades.filter{$0.pnl>0}.reduce(0.0){$0+$1.pnl}.formatted(.currency(code:"USD")))
-                        Text("Gross losses: "+vm.ledger.trades.filter{$0.pnl<0}.reduce(0.0){$0+$1.pnl}.formatted(.currency(code:"USD")))
+                        Text("Win rate: "+winRateText)
+                        Text("Gross gains: "+grossGainsText)
+                        Text("Gross losses: "+grossLossesText)
                         if vm.ledger.trades.isEmpty { Text("No finalized trades yet").foregroundStyle(.secondary) }
                         ForEach(vm.ledger.trades){t in
                             VStack(alignment:.leading){
@@ -497,7 +515,10 @@ struct Root: View {
                     }
                 }.navigationTitle("Portfolio")
             }.tabItem{Label("Portfolio",systemImage:"wallet.pass")}
-            NavigationStack {
+    }
+
+    private var settingsTab: some View {
+        NavigationStack {
                 Form {
                     Section("Capital.com demo only"){
                         TextField("Account identifier / email",text:$vm.identifier).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -512,8 +533,22 @@ struct Root: View {
                     Section("Test limitations"){Text("Local simulated USD unit ledger; no contract multipliers, FX, financing, additional fees or broker execution. Do not treat results as broker account returns.")}
                 }.navigationTitle("Settings")
             }.tabItem{Label("Settings",systemImage:"gearshape")}
-        }.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
-        .onChange(of:phase){v in if v == .background { vm.suspend() } else if v == .active { Task { await vm.resume() } }}
+    }
+
+    private var winRateText: String {
+        let trades=vm.ledger.trades
+        guard !trades.isEmpty else { return "—" }
+        let wins=trades.filter { $0.pnl>0 }.count
+        let rate=Double(wins)/Double(trades.count)
+        return rate.formatted(.percent.precision(.fractionLength(1)))
+    }
+    private var grossGainsText: String {
+        let amount=vm.ledger.trades.reduce(0.0) { $0 + max(0,$1.pnl) }
+        return amount.formatted(.currency(code:"USD"))
+    }
+    private var grossLossesText: String {
+        let amount=vm.ledger.trades.reduce(0.0) { $0 + min(0,$1.pnl) }
+        return amount.formatted(.currency(code:"USD"))
     }
     func metric(_ label:String,_ value:String)->some View {
         VStack(alignment:.leading){Text(label).font(.caption).foregroundStyle(.secondary);Text(value).font(.headline)}.frame(maxWidth:.infinity,alignment:.leading)
