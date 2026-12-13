@@ -41,3 +41,6 @@ Home header displays virtual equity alongside large signed live position P&L, re
 
 ## v0.4.4
 Default balance-based paper preset: 0.25% planned loss budget, 0.05% Smart Profit Lock activation rounded to cents (minimum $0.01), exposure capped at 50% of lesser of current and starting balance plus user cap. $100 paper account default when no prior preference or active legacy position; other ledgers preserved. User may disable preset; existing position activation unchanged. No broker execution, contract/FX/fee model, or guaranteed stop fills. Tests cover scaling and lock activation.
+
+## v0.4.5
+Smart scanner discovers a curated set of eight broker search terms, accepts matching broker-returned epics, includes current and starred markets, and ranks up to 12 candidates using fresh tradable REST snapshots, completed candle range, relative spread, estimated spread cost, direction signal and momentum. Rechecks at roughly 45-second intervals after each scan. No entry from ranking itself: selected market must meet the existing streaming, spread-learning, cooldown and risk requirements. No switching while a paper position is open. Start Bot can initiate discovery before selecting an instrument. The ranking is heuristic, not proven profitable; broker quote timing, fees, contracts, availability and iOS foreground limits remain.

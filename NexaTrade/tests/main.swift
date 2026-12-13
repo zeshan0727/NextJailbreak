@@ -180,3 +180,20 @@ assert(presetLedger.evaluate(q(10.03,10.04),now:t)==nil && presetLedger.position
 assert(presetLedger.evaluate(q(10.06,10.07),now:t)==nil && presetLedger.position!.peakProfit != nil)
 assert(presetLedger.evaluate(q(10.055,10.065),now:t)?.reason=="Smart Profit Lock")
 print("Balance-scaled exposure, stop and profit activation tests passed")
+
+var rankingLedger=PaperLedger(balance:100)
+let rankQuote=Quote(epic:"RANK",bid:100,ask:100.01,time:t)
+let rankPlan=rankingLedger.plan(rankQuote,long:true,targetPct:0.005,stopPct:0.02,quickExit:true,exposureCap:50,maxPlannedLoss:0.25,profitActivation:0.05,now:t)
+let rankPosition=rankPlan.position!
+let rankCloses=(0..<40).map{99.0+Double($0)*0.025}
+let rankRanges=Array(repeating:0.2,count:40)
+let goodRank=MarketRank.evaluate(quote:rankQuote,closes:rankCloses,ranges:rankRanges,position:rankPosition,signalStrength:0.4,now:t)
+assert(goodRank != nil)
+let wideRank=Quote(epic:"RANK",bid:100,ask:100.3,time:t)
+assert(MarketRank.evaluate(quote:wideRank,closes:rankCloses,ranges:rankRanges,position:rankPosition,signalStrength:0.4,now:t)==nil)
+let oldRank=Quote(epic:"RANK",bid:100,ask:100.01,time:t.addingTimeInterval(-60))
+assert(MarketRank.evaluate(quote:oldRank,closes:rankCloses,ranges:rankRanges,position:rankPosition,signalStrength:0.4,now:t)==nil)
+let mediumRank=Quote(epic:"RANK",bid:100,ask:100.06,time:t)
+let medium=MarketRank.evaluate(quote:mediumRank,closes:rankCloses,ranges:rankRanges,position:rankPosition,signalStrength:0.4,now:t)
+assert(medium != nil && goodRank!.score>medium!.score)
+print("Market ranking regression tests passed")

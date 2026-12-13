@@ -240,3 +240,36 @@ struct LocalMarketAgent {
         return Signal(probabilityUp:p,samples:rows.count,trend:x[1],momentum:x[2])
     }
 }
+
+// Ranking is a screening heuristic, not a prediction of profitability.
+// Execution still requires a fresh streaming quote and all local entry checks.
+struct MarketRank {
+    let epic: String
+    let score: Double
+    let relativeSpread: Double
+    let rangeRatio: Double
+    let spreadCost: Double
+    let momentum: Double
+    let long: Bool
+    static func evaluate(quote q: Quote, closes: [Double], ranges: [Double],
+                         position p: Position, signalStrength: Double, now: Date = Date()) -> MarketRank? {
+        guard q.valid(at:now), closes.count>=20, ranges.count>=10,
+              closes.allSatisfy({$0.isFinite && $0>0}), ranges.allSatisfy({$0.isFinite && $0>=0}),
+              p.size.isFinite, p.size>0, signalStrength.isFinite else { return nil }
+        let meanRange=ranges.suffix(10).reduce(0,+)/10
+        let spread=q.ask-q.bid
+        guard meanRange>0, spread<meanRange else { return nil }
+        let ratio=spread/meanRange
+        let relative=spread/q.mid
+        let move=abs(q.bid-closes[closes.count-3])/meanRange
+        let required=abs(p.effectiveTarget-p.entry)+spread
+        guard required<=meanRange*5 else { return nil }
+        let cost=spread*p.size
+        let costRatio=cost/max(0.01,abs(p.pnl(p.stop)))
+        let strength=max(0,min(1,signalStrength))
+        let volatility=min(1,meanRange/q.mid*1000)
+        let score=3*(1-ratio)+min(2,move)+strength+volatility-min(2,costRatio)-min(1,relative*1000)-min(2,required/(meanRange*5))
+        guard score.isFinite else { return nil }
+        return MarketRank(epic:q.epic,score:score,relativeSpread:relative,rangeRatio:ratio,spreadCost:cost,momentum:move,long:p.long)
+    }
+}
