@@ -203,7 +203,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 - (void)edgeTapped:(UIControl *)sender { [self activateEdge:sender.tag]; }
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)g {
  if(self.backdrop||self.locked||self.overlay.hidden)return NO;
- if([g isKindOfClass:UIPanGestureRecognizer.class]&&[self.edgeTargets containsObject:g.view]){
+ if([g isKindOfClass:UIPanGestureRecognizer.class]&&[g.view isKindOfClass:UIControl.class]&&[self.edgeTargets containsObject:(UIControl *)g.view]){
  CGPoint v=[(UIPanGestureRecognizer *)g velocityInView:self.view];CGFloat inward=g.view.tag==0?v.x:-v.x;
  return self.repositionSide<0&&inward>0&&inward>=fabs(v.y)*.9;
  }
