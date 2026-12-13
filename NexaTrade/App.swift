@@ -543,48 +543,135 @@ struct Root: View {
 
     private var marketsTab: some View {
         NavigationStack {
-                ScrollView {
-                    VStack(alignment:.leading,spacing:12) {
-                        Button { marketPicker=true } label: {
-                            HStack { Image(systemName:"magnifyingglass"); Text(vm.selected?.name ?? "Choose live market"); Spacer(); Image(systemName:"chevron.down") }.padding(12)
-                        }.buttonStyle(.bordered).disabled(!vm.authenticated)
-                        .sheet(isPresented:$marketPicker) {
-                            NavigationStack {
-                                List {
-                                    HStack {
-                                        TextField("Search instrument",text:$vm.search)
-                                        Button("Search"){Task{await vm.findMarkets()}}
-                                    }
-                                    ForEach(vm.markets.prefix(30)){m in
-                                        HStack {
-                                            Button { marketPicker=false; Task{await vm.choose(m)} } label: { VStack(alignment:.leading){Text(m.name); Text(m.epic).font(.caption).foregroundStyle(.secondary)} }.buttonStyle(.plain)
-                                            Spacer()
-                                            Button {vm.toggleWatch(m)} label:{Image(systemName:vm.watchlist.contains(where:{$0.epic==m.epic}) ? "star.fill":"star")}.buttonStyle(.borderless)
-                                        }
-                                    }
-                                }.navigationTitle("Markets").toolbar { ToolbarItem(placement:.cancellationAction){Button("Done"){marketPicker=false}} }
-                            }
-                        }
-                        Text(vm.selected?.name ?? "Select a market").font(.title2.bold())
-                        TimelineView(.periodic(from:.now,by:1)){ctx in
-                            if let q=vm.quote {
-                                VStack(alignment:.leading) {
-                                    Text(q.valid(at:ctx.date) ? "LIVE BID / ASK":"STALE QUOTE").font(.caption.bold()).foregroundStyle(q.valid(at:ctx.date) ? Color.green:Color.orange)
-                                    HStack { metric("Bid",q.bid.formatted()); metric("Ask",q.ask.formatted()) }
-                                    Text(q.time.formatted()).font(.caption)
-                                    Text("Spread: "+(q.ask-q.bid).formatted()+" · "+((q.ask-q.bid)/q.mid).formatted(.percent.precision(.fractionLength(3)))).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        Picker("Timeframe",selection:$vm.resolution) {
-                            Text("1m").tag("MINUTE"); Text("5m").tag("MINUTE_5"); Text("15m").tag("MINUTE_15")
-                        }.pickerStyle(.segmented).onChange(of:vm.resolution){_ in if let m=vm.selected { Task { await vm.choose(m) } }}
-                        CandleChart(candles:vm.candles,position:vm.ledger.position?.epic==vm.selected?.epic ? vm.ledger.position:nil)
-                        if let first=vm.candles.first, let last=vm.candles.last { HStack { Text(first.time.formatted(date:.omitted,time:.shortened)); Spacer(); Text(last.time.formatted(date:.omitted,time:.shortened)) }.font(.caption2).foregroundStyle(.secondary) }
-                        Text("Broker bid candles • virtual fills use bid/ask").font(.caption).foregroundStyle(.secondary)
-                    }.padding()
-                }.navigationTitle("Markets")
-            }.tabItem { Label("Markets",systemImage:"chart.bar.xaxis") }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    marketPickerButton
+                    Text(vm.selected?.name ?? "Select a market").font(.title2.bold())
+                    marketQuote
+                    marketTimeframe
+                    marketChart
+                    Text("Broker bid candles • virtual fills use bid/ask")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.padding()
+            }.navigationTitle("Markets")
+        }.tabItem { Label("Markets", systemImage: "chart.bar.xaxis") }
+    }
+
+    private var marketPickerButton: some View {
+        Button {
+            marketPicker = true
+        } label: {
+            HStack {
+                Image(systemName: "magnifyingglass")
+                Text(vm.selected?.name ?? "Choose live market")
+                Spacer()
+                Image(systemName: "chevron.down")
+            }.padding(12)
+        }
+        .buttonStyle(.bordered)
+        .disabled(!vm.authenticated)
+        .sheet(isPresented: $marketPicker) {
+            marketPickerSheet
+        }
+    }
+
+    private var marketPickerSheet: some View {
+        NavigationStack {
+            List {
+                HStack {
+                    TextField("Search instrument", text: $vm.search)
+                    Button("Search") { Task { await vm.findMarkets() } }
+                }
+                ForEach(Array(vm.markets.prefix(30))) { market in
+                    marketPickerRow(market)
+                }
+            }
+            .navigationTitle("Markets")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { marketPicker = false }
+                }
+            }
+        }
+    }
+
+    private func marketPickerRow(_ market: Market) -> some View {
+        let starred = vm.watchlist.contains { $0.epic == market.epic }
+        return HStack {
+            Button {
+                marketPicker = false
+                Task { await vm.choose(market) }
+            } label: {
+                VStack(alignment: .leading) {
+                    Text(market.name)
+                    Text(market.epic).font(.caption).foregroundStyle(.secondary)
+                }
+            }.buttonStyle(.plain)
+            Spacer()
+            Button {
+                vm.toggleWatch(market)
+            } label: {
+                Image(systemName: starred ? "star.fill" : "star")
+            }.buttonStyle(.borderless)
+        }
+    }
+
+    private var marketQuote: some View {
+        TimelineView(.periodic(from: Date(), by: 1.0)) { context in
+            if let quote = vm.quote {
+                marketQuoteDetails(quote, now: context.date)
+            } else {
+                Text(vm.status).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func marketQuoteDetails(_ quote: Quote, now: Date) -> some View {
+        let valid = quote.valid(at: now)
+        let spread = quote.ask - quote.bid
+        let percentage = quote.mid > 0 ? spread / quote.mid * 100 : 0.0
+        let spreadText = String(format: "Spread: %.4f · %.3f%%", spread, percentage)
+        return VStack(alignment: .leading) {
+            Text(valid ? "LIVE BID / ASK" : "STALE QUOTE")
+                .font(.caption.bold())
+                .foregroundStyle(valid ? Color.green : Color.orange)
+            HStack {
+                metric("Bid", quote.bid.formatted())
+                metric("Ask", quote.ask.formatted())
+            }
+            Text(quote.time.formatted()).font(.caption)
+            Text(spreadText).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var marketTimeframe: some View {
+        Picker("Timeframe", selection: $vm.resolution) {
+            Text("1m").tag("MINUTE")
+            Text("5m").tag("MINUTE_5")
+            Text("15m").tag("MINUTE_15")
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: vm.resolution) { _ in
+            if let market = vm.selected { Task { await vm.choose(market) } }
+        }
+    }
+
+    private var marketChart: some View {
+        let position: Position? = vm.ledger.position?.epic == vm.selected?.epic ? vm.ledger.position : nil
+        return VStack(alignment: .leading) {
+            CandleChart(candles: vm.candles, position: position)
+            marketChartTimes
+        }
+    }
+
+    @ViewBuilder private var marketChartTimes: some View {
+        if let first = vm.candles.first, let last = vm.candles.last {
+            HStack {
+                Text(first.time.formatted(date: .omitted, time: .shortened))
+                Spacer()
+                Text(last.time.formatted(date: .omitted, time: .shortened))
+            }.font(.caption2).foregroundStyle(.secondary)
+        }
     }
 
     private var botTab: some View {
@@ -602,6 +689,8 @@ struct Root: View {
                         if vm.protectProfit { Stepper("Protection trigger: $\(vm.protectionTrigger,specifier:"%.0f")",value:$vm.protectionTrigger,in:1...100,step:1) }
                         Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:15...120,step:15)
                         Text(vm.decision).font(.caption)
+                    }
+                    Section("Scanner and risk") {
                         Toggle("Rotate watchlist",isOn:$vm.scannerEnabled)
                         Text(vm.watchlist.isEmpty ? "Star instruments in Markets to build a watchlist." : vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
                         Text("Scanner rotates one instrument at a time while flat; one position maximum.").font(.caption)
@@ -654,7 +743,9 @@ struct Root: View {
                             Toggle("Auto-connect on launch",isOn:Binding(get:{vm.autoConnect},set:{vm.setAutoConnect($0)}))
                         }
                         Text(vm.credentialStatus).font(.caption).foregroundStyle(.secondary)
-                        Button(vm.connecting ? "Connecting…" : vm.hasSavedAccount && vm.apiKey.isEmpty && vm.password.isEmpty ? "Connect saved demo account" : "Connect demo"){Task{await vm.connect()}}.disabled(!vm.canConnect)
+                    }
+                    Section("Connection") {
+                        Button(connectButtonTitle){Task{await vm.connect()}}.disabled(!vm.canConnect)
                         Button("Disconnect",role:.destructive){vm.disconnect();vm.setAutoConnect(false)}
                         Button("Forget saved account",role:.destructive){vm.forgetAccount()}
                         Text(vm.status).font(.caption)
@@ -664,6 +755,14 @@ struct Root: View {
                     Section("Test limitations"){Text("Local simulated USD unit ledger; no contract multipliers, FX, financing, additional fees or broker execution. Do not treat results as broker account returns.")}
                 }.navigationTitle("Settings")
             }.tabItem{Label("Settings",systemImage:"gearshape")}
+    }
+
+    private var connectButtonTitle: String {
+        if vm.connecting { return "Connecting…" }
+        if vm.hasSavedAccount && vm.apiKey.isEmpty && vm.password.isEmpty {
+            return "Connect saved demo account"
+        }
+        return "Connect demo"
     }
 
     private var winRateText: String {
