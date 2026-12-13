@@ -47,7 +47,10 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 - (BOOL)canBecomeKeyWindow { return self.searchKeyAllowed; }
 - (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)event {
  UIView *edge=self.sidebarHitView;
- if(edge && !edge.hidden && edge.userInteractionEnabled && !self.hidden && CGRectContainsPoint(edge.bounds,[edge convertPoint:p fromView:self]))return edge;
+ if(edge && !edge.hidden && edge.userInteractionEnabled && !self.hidden){
+ // In collapsed mode only the narrow sidebar accepts touches. The rest of the window is passthrough.
+ return CGRectContainsPoint(edge.bounds,[edge convertPoint:p fromView:self])?edge:nil;
+ }
  UIView *v=[super hitTest:p withEvent:event];
  return (v==self || v==self.rootViewController.view)?nil:v;
 }
@@ -121,7 +124,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  for(UIGestureRecognizer *g in @[one,two,three]) [self.handle addGestureRecognizer:g];
  UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(hold:)]; hold.minimumPressDuration=.45; [self.handle addGestureRecognizer:hold];
  UIPanGestureRecognizer *pan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)]; [self.handle addGestureRecognizer:pan];
- self.edgeTarget=[UIControl new]; self.edgeTarget.backgroundColor=[UIColor colorWithWhite:.5 alpha:.025]; self.edgeTarget.userInteractionEnabled=YES; self.edgeTarget.hidden=YES; self.edgeTarget.isAccessibilityElement=YES; self.edgeTarget.accessibilityLabel=@"Restore QuickFloat"; self.edgeTarget.accessibilityTraits=UIAccessibilityTraitButton; [v addSubview:self.edgeTarget];
+ self.edgeTarget=[UIControl new]; self.edgeTarget.backgroundColor=UIColor.clearColor; self.edgeTarget.userInteractionEnabled=YES; self.edgeTarget.hidden=YES; self.edgeTarget.isAccessibilityElement=YES; self.edgeTarget.accessibilityLabel=@"Restore QuickFloat"; self.edgeTarget.accessibilityTraits=UIAccessibilityTraitButton; [v addSubview:self.edgeTarget];
  self.edgeMarker=[UIView new]; self.edgeMarker.backgroundColor=[UIColor colorWithWhite:0.94 alpha:0.85]; self.edgeMarker.userInteractionEnabled=NO; self.edgeMarker.layer.cornerRadius=2; [self.edgeTarget addSubview:self.edgeMarker];
  self.edgeFeedback=[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleHeavy];
  [self.edgeTarget addTarget:self action:@selector(prepareEdgeFeedback) forControlEvents:UIControlEventTouchDown];
@@ -138,8 +141,13 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  CGFloat visible=MAX(7,MIN(11,d*MAX(.05,MIN(.12,[self.config[@"edge"] doubleValue]))+4));
  self.tucked=YES; self.handle.hidden=YES; self.edgeTarget.hidden=self.backdrop!=nil;
  if(self.tucked) {
- CGFloat target=48, touchHeight=MAX(84,d+24); CGFloat inset=7; self.edgeTarget.frame=CGRectMake(self.side==0?inset:w-target-inset,y-touchHeight/2,target,touchHeight); self.overlay.sidebarHitView=self.edgeTarget;
- CGFloat markerHeight=MAX(38,d*.86); self.edgeMarker.layer.cornerRadius=visible/2; self.edgeMarker.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue])); self.edgeMarker.frame=CGRectMake(self.side==0?0:target-visible,(touchHeight-markerHeight)/2,visible,markerHeight);
+ // Keep the hit region physically small: visible strip plus 2pt on each side.
+ CGFloat tolerance=2, inset=7, markerHeight=MAX(38,d*.86);
+ CGFloat markerX=self.side==0?inset:w-inset-visible;
+ self.edgeTarget.frame=CGRectMake(markerX-tolerance,y-markerHeight/2-tolerance,visible+2*tolerance,markerHeight+2*tolerance);
+ self.overlay.sidebarHitView=self.edgeTarget;
+ self.edgeMarker.layer.cornerRadius=visible/2; self.edgeMarker.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue]));
+ self.edgeMarker.frame=CGRectMake(tolerance,tolerance,visible,markerHeight);
  } else { self.handle.frame=CGRectMake(x-d/2,y-d/2,d,d); self.bubble.frame=self.handle.bounds; }
  UIColor *accent=QFAccent(self.config); self.bubble.contentView.backgroundColor=[accent colorWithAlphaComponent:.50]; self.bubble.layer.borderColor=[accent colorWithAlphaComponent:.95].CGColor; self.bubble.layer.borderWidth=1.3;
  NSString *shape=self.config[@"shape"]; self.bubble.layer.cornerRadius=[shape isEqual:@"Square"]?10:[shape isEqual:@"Squircle"]?d*.27:d/2;
@@ -168,7 +176,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 - (void)prepareEdgeFeedback { if([self.config[@"haptic"] boolValue])[self.edgeFeedback prepare]; QFTrace(@"EDGE_TOUCH_DOWN"); }
 - (void)restoreEdge { if(self.backdrop || self.locked || self.overlay.hidden)return; if([self.config[@"haptic"] boolValue]){[self.edgeFeedback impactOccurredWithIntensity:1.0];} QFTrace(@"EDGE_ACTIVATE"); NSInteger idx=[[NSUserDefaults standardUserDefaults] integerForKey:@"QFLastTab112"]; [self openFolder:MAX(0,MIN(3,idx))]; QFTrace(@"EDGE_OPEN_DIRECT"); }
 - (void)edgeTap:(UITapGestureRecognizer *)g { if(g.state==UIGestureRecognizerStateRecognized)[self restoreEdge]; }
-- (void)edgePan:(UIPanGestureRecognizer *)g { if(self.backdrop||self.locked||self.overlay.hidden)return; CGPoint d=[g translationInView:self.view],v=[g velocityInView:self.view]; CGFloat inward=self.side==0?d.x:-d.x,speed=self.side==0?v.x:-v.x; if(g.state==UIGestureRecognizerStateBegan){[self prepareEdgeFeedback];QFTrace(@"EDGE_PAN_BEGIN");} if(g.state==UIGestureRecognizerStateBegan||g.state==UIGestureRecognizerStateChanged||g.state==UIGestureRecognizerStateEnded){if(inward>=5||(inward>=0&&speed>100)){[self restoreEdge];}} if(g.state==UIGestureRecognizerStateCancelled)QFTrace(@"EDGE_PAN_CANCEL"); }
+- (void)edgePan:(UIPanGestureRecognizer *)g { if(self.backdrop||self.locked||self.overlay.hidden)return; CGPoint d=[g translationInView:self.view],v=[g velocityInView:self.view]; CGFloat inward=self.side==0?d.x:-d.x,speed=self.side==0?v.x:-v.x; if(g.state==UIGestureRecognizerStateBegan){[self prepareEdgeFeedback];QFTrace(@"EDGE_PAN_BEGIN");} if(g.state==UIGestureRecognizerStateBegan||g.state==UIGestureRecognizerStateChanged||g.state==UIGestureRecognizerStateEnded){if((inward>=6 && inward>=fabs(d.y)*.75)||(inward>=2 && speed>120 && speed>fabs(v.y))){[self restoreEdge];}} if(g.state==UIGestureRecognizerStateCancelled)QFTrace(@"EDGE_PAN_CANCEL"); }
 - (void)resetPosition { [self clearWidget]; self.widgetHasPosition=NO; self.manualWidgetHeight=0; self.desiredWidgetFrame=CGRectZero; [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"QFWidgetFrame110"]; self.tucked=YES; self.dragging=NO; self.normalized=CGPointMake(.90,.62); self.side=1; [self savePosition]; [self layoutHandle]; [self scheduleAutoHide]; QFTrace(@"RESET_POSITION"); }
 - (void)pan:(UIPanGestureRecognizer *)g {
  CGPoint delta=[g translationInView:self.view]; CGFloat w=self.view.bounds.size.width,h=self.view.bounds.size.height;
