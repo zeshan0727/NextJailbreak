@@ -72,6 +72,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 @property(nonatomic,strong) UITextField *widgetSearch;
 @property(nonatomic,strong) UISegmentedControl *widgetTabs;
 @property(nonatomic,strong) UILabel *widgetTitle;
+@property(nonatomic,strong) UIButton *widgetSettings;
 @property(nonatomic,strong) UIButton *widgetPin;
 @property(nonatomic,strong) UIButton *widgetClose;
 @property(nonatomic,strong) UIView *widgetGrip;
@@ -182,7 +183,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  [self.widgetSearch resignFirstResponder]; self.overlay.searchKeyAllowed=NO;
  [self.overlay resignKeyWindow]; if(self.previousKey && !self.previousKey.hidden)[self.previousKey makeKeyWindow]; self.previousKey=nil;
 }
-- (void)clearWidget { if(self.backdrop)QFTrace(@"DISMISS"); [self finishSearch]; [self.backdrop removeFromSuperview]; self.backdrop=nil; self.widget=nil; self.widgetGrid=nil; self.widgetSearch=nil; self.widgetTabs=nil; self.widgetTitle=nil; self.widgetPin=nil; self.widgetClose=nil; self.widgetGrip=nil; self.gripLine=nil; self.widgetResize=nil; self.resizeGlyph=nil; self.widgetDismissing=NO; self.widgetOpening=NO; self.widgetDragHeader=nil;self.volumeBackend=nil;self.systemVolumeSlider=nil;self.volumeBar=nil; self.pages=nil; self.pinned=NO; self.tucked=YES; [self layoutHandle]; }
+- (void)clearWidget { if(self.backdrop)QFTrace(@"DISMISS"); [self finishSearch]; [self.backdrop removeFromSuperview]; self.backdrop=nil; self.widget=nil; self.widgetGrid=nil; self.widgetSearch=nil; self.widgetTabs=nil; self.widgetTitle=nil; self.widgetSettings=nil; self.widgetPin=nil; self.widgetClose=nil; self.widgetGrip=nil; self.gripLine=nil; self.widgetResize=nil; self.resizeGlyph=nil; self.widgetDismissing=NO; self.widgetOpening=NO; self.widgetDragHeader=nil;self.volumeBackend=nil;self.systemVolumeSlider=nil;self.volumeBar=nil; self.pages=nil; self.pinned=NO; self.tucked=YES; [self layoutHandle]; }
 - (CGRect)edgeAnimationFrame { CGRect marker=[self.edgeMarker convertRect:self.edgeMarker.bounds toView:self.view];return marker; }
 - (void)closeFolder { if(!self.widget){[self clearWidget];return;} if(self.widgetDismissing)return; [self finishSearch]; self.widgetDismissing=YES;self.widgetOpening=NO; UIView *panel=self.widget; CGRect target=[self edgeAnimationFrame]; [UIView animateWithDuration:.24 delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionCurveEaseIn animations:^{panel.center=CGPointMake(CGRectGetMidX(target),CGRectGetMidY(target));panel.transform=CGAffineTransformMakeScale(.018,.10);panel.alpha=.15;self.backdrop.backgroundColor=UIColor.clearColor;} completion:^(BOOL finished){if(self.widget==panel){[self clearWidget];}}]; }
 - (void)outsideWidget { if(!self.pinned)[self closeFolder]; else [self finishSearch]; }
@@ -322,7 +323,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.desiredWidgetFrame=desired;
  width=frame.size.width;height=frame.size.height;
  self.widgetGrip.frame=CGRectMake(0,0,width,22);self.gripLine.frame=CGRectMake((width-42)/2,7,42,4);
- self.widgetDragHeader.frame=CGRectMake(0,22,width-84,36);self.widgetTitle.frame=CGRectMake(14,0,width-104,34);self.widgetPin.frame=CGRectMake(width-80,23,32,32);self.widgetClose.frame=CGRectMake(width-40,23,32,32);
+ self.widgetDragHeader.frame=CGRectMake(0,22,width-120,36);self.widgetTitle.frame=CGRectMake(14,0,MAX(1,width-138),34);self.widgetSettings.frame=CGRectMake(width-116,23,32,32);self.widgetPin.frame=CGRectMake(width-78,23,32,32);self.widgetClose.frame=CGRectMake(width-40,23,32,32);
  self.widgetTabs.frame=CGRectMake(12,62,width-24,32);self.widgetSearch.frame=CGRectMake(12,102,width-24,36);
  self.widgetGrid.frame=CGRectMake(12,146,width-24,MAX(1,height-182));
  self.widgetResize.frame=CGRectMake(width-44,height-42,44,42);self.resizeGlyph.frame=CGRectMake(14,10,21,21);
@@ -364,7 +365,8 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.widgetGrip=[UIView new];self.widgetGrip.accessibilityLabel=@"Swipe down to close";self.widgetGrip.backgroundColor=UIColor.clearColor;[panel.contentView addSubview:self.widgetGrip];
  self.gripLine=[UIView new];self.gripLine.backgroundColor=[UIColor colorWithWhite:1 alpha:.55];self.gripLine.layer.cornerRadius=2;self.gripLine.userInteractionEnabled=NO;[self.widgetGrip addSubview:self.gripLine];[self.widgetGrip addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(dismissWidgetPan:)]];
  self.widgetTitle=[UILabel new];self.widgetTitle.text=@"▦  QuickFloat";self.widgetTitle.textColor=UIColor.whiteColor;self.widgetTitle.font=[UIFont systemFontOfSize:19 weight:UIFontWeightBold];self.widgetTitle.adjustsFontSizeToFitWidth=YES;self.widgetTitle.minimumScaleFactor=.7;self.widgetTitle.userInteractionEnabled=NO;self.widgetDragHeader=[UIView new];self.widgetDragHeader.backgroundColor=UIColor.clearColor;self.widgetDragHeader.accessibilityLabel=@"QuickFloat. Drag to move window.";[panel.contentView addSubview:self.widgetDragHeader];[self.widgetDragHeader addSubview:self.widgetTitle];UIPanGestureRecognizer *move=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(moveWidget:)];move.maximumNumberOfTouches=1;[self.widgetDragHeader addGestureRecognizer:move];
- self.widgetPin=[self widgetButton:@"pin" frame:CGRectMake(width-80,23,32,32) action:@selector(togglePin:)];[panel.contentView addSubview:self.widgetPin];
+ self.widgetSettings=[self widgetButton:@"gearshape.fill" frame:CGRectMake(width-116,23,32,32) action:@selector(launch:)];self.widgetSettings.accessibilityIdentifier=@"com.nextsolution.quickfloat.settings";self.widgetSettings.accessibilityLabel=@"QuickFloat Settings";self.widgetSettings.accessibilityHint=@"Opens the QuickFloat settings app";[panel.contentView addSubview:self.widgetSettings];
+ self.widgetPin=[self widgetButton:@"pin" frame:CGRectMake(width-78,23,32,32) action:@selector(togglePin:)];[panel.contentView addSubview:self.widgetPin];
  self.widgetClose=[self widgetButton:@"xmark" frame:CGRectMake(width-40,23,32,32) action:@selector(closeFolder)];[panel.contentView addSubview:self.widgetClose];
  NSArray *folders=self.config[@"folders"];NSMutableArray *names=[NSMutableArray new];for(NSDictionary *f in folders)[names addObject:f[@"name"]?:@"Apps"];[names addObject:@"CC"];
  self.widgetTabs=[[UISegmentedControl alloc]initWithItems:names];self.widgetTabs.selectedSegmentIndex=idx;self.widgetTabs.selectedSegmentTintColor=accent;[self.widgetTabs setTitleTextAttributes:@{NSForegroundColorAttributeName:UIColor.whiteColor,NSFontAttributeName:[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]} forState:UIControlStateNormal];[self.widgetTabs addTarget:self action:@selector(tabChanged:) forControlEvents:UIControlEventValueChanged];[panel.contentView addSubview:self.widgetTabs];
