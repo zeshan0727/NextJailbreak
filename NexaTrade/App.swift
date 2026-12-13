@@ -122,6 +122,7 @@ private enum DemoCredentialStore {
     private var pinger: Task<Void,Never>?
     private var lastTick: Date?
     private var lastQuote: Quote?
+    private var spreadSamples: [(Date,Double)] = []
     private var watchdog: Task<Void,Never>?
     private var suspended = false
     private var generation = UUID()
@@ -290,7 +291,7 @@ private enum DemoCredentialStore {
     }
     func stopStream() {
         generation=UUID(); reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
-        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; armed=false
+        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); armed=false
         if ledger.position != nil { exitStatus="Waiting for fresh broker quote" }
         marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
     }
@@ -409,6 +410,9 @@ private enum DemoCredentialStore {
         guard q.valid(at:Date()), lastTick.map({q.time >= $0}) ?? true else { return }
         if let previous=lastQuote, previous.time==q.time, previous.bid==q.bid, previous.ask==q.ask { return }
         lastTick=q.time; lastQuote=q; quote=q; status="Live quotes • Capital.com"
+        spreadSamples.removeAll{q.time.timeIntervalSince($0.0)>120}
+        spreadSamples.append((q.time,q.ask-q.bid))
+        if spreadSamples.count>120 { spreadSamples.removeFirst(spreadSamples.count-120) }
         if let p=ledger.position, p.epic==q.epic {
             // Local paper exits are driven by fresh executable-side quote, not the REST entry gate.
             // Explicitly non-tradable markets are not treated as executable.
@@ -449,6 +453,7 @@ private enum DemoCredentialStore {
             return
         }
         guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { decision="Waiting for tradable market confirmation"; return }
+        guard spreadSamples.count>=6 else { decision="Learning current instrument spread"; return }
         guard candles.count>=21 else { decision="Waiting for 20 completed candles"; return }
         if let last=ledger.lastExit, Date().timeIntervalSince(last)<Double(cooldownSeconds) { decision="Re-entry cooldown"; return }
         let completed=Array(candles.dropLast())
@@ -479,14 +484,14 @@ private enum DemoCredentialStore {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk)
         guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
         guard avgRange>0 else { decision="No measurable market volatility"; return }
         if quickExitMode {
             // Require enough recent price movement to plausibly clear the spread.
-            guard q.ask-q.bid < avgRange*2 else { decision="Quick mode: spread too wide for recent movement"; return }
+            guard q.ask-q.bid < avgRange else { decision="Quick mode: spread exceeds typical recent candle range"; return }
         } else if agentEnabled || usedResponsive {
             let horizon=timeExitEnabled ? Double(maximumHoldMinutes)*60/seconds : 5.0
             let movementBudget=avgRange*max(1,min(12,horizon))
@@ -498,7 +503,7 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk) {
             save()
             decision="Position opened"
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
@@ -513,10 +518,10 @@ private enum DemoCredentialStore {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk)
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         armed=false
@@ -525,13 +530,27 @@ private enum DemoCredentialStore {
         log(decision+" · "+(long ? "BUY":"SELL"))
         log("Initial spread cost "+result.spreadCost.formatted(.currency(code:"USD")))
     }
+    var spreadRisk: SpreadRisk {
+        // Only completed candles, and samples for the currently subscribed market.
+        let recent=Array(candles.dropLast().suffix(10))
+        let avg=recent.isEmpty ? 0 : recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
+        let previous=spreadSamples.dropLast().map{$0.1}
+        return SpreadRisk(typicalSpread:previous.count>=5 ? SpreadRisk.median(previous):nil,recentRange:avg)
+    }
+    var spreadSummary: String {
+        guard let q=quote, q.valid(at:Date()) else { return "Waiting for fresh BID/ASK" }
+        let risk=spreadRisk
+        let minimum=risk.minimumDistance(q)/q.bid*100
+        return String(format:"Spread %.6f%% · stop must exceed %.6f%%", (q.ask-q.bid)/q.mid*100,minimum)
+    }
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.position==nil else { return "No fresh quote or position already open" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk)
         guard let p=plan.position else { return plan.reason }
         return "Indicative BUY · spread "+plan.spreadCost.formatted(.currency(code:"USD")) +
             " · planned stop loss "+abs(p.pnl(p.stop)).formatted(.currency(code:"USD")) +
+            " · stop buffer "+abs(p.exitPrice(q)-p.stop).formatted(.number.precision(.fractionLength(2...8))) +
             " · target move "+abs(p.effectiveTarget-p.entry).formatted(.number.precision(.fractionLength(6)))
     }
     func toggleWatch(_ m: Market) {
@@ -624,6 +643,10 @@ struct Root: View {
                                     Text((p.smartLock == true ? "Lock activation: " : "Take-profit: ")+p.effectiveTarget.formatted(.number.precision(.fractionLength(2...8)))).foregroundStyle(.green)
                                     if let peak=p.peakProfit { Text("Peak profit: "+peak.formatted(.currency(code:"USD"))).foregroundStyle(.green) }
                                     Text("Stop \(p.stop)").foregroundStyle(.red)
+                                    if let bid=p.openingBid, let ask=p.openingAsk {
+                                        Text("Entry BID "+bid.formatted()+" · ASK "+ask.formatted()).font(.caption)
+                                        Text("Initial spread cost "+((ask-bid)*p.size).formatted(.currency(code:"USD"))).font(.caption)
+                                    }
                                     TimelineView(.periodic(from:.now,by:1)) { ctx in
                                         VStack(alignment:.leading,spacing:6) {
                                             if let q=vm.quote, q.epic==p.epic, q.valid(at:ctx.date) {
@@ -811,6 +834,7 @@ struct Root: View {
                         Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
                         Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption)
+                        Text(vm.spreadSummary).font(.caption).foregroundStyle(.secondary)
                         Text(vm.entryPreview).font(.caption).foregroundStyle(.secondary)
                     }
                     Section("Manual paper test") {
@@ -833,7 +857,7 @@ struct Root: View {
                         Text(vm.watchlist.isEmpty ? "Star instruments in Markets to build a watchlist." : vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
                         Text("Scanner rotates one instrument at a time while flat; one position maximum.").font(.caption)
                         Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
-                        Text("1% planned risk · no daily loss lockout (paper only) · one position · no leverage")
+                        Text("Spread-aware stop validation is always on. Unsafe entries are skipped, never silently widened. 1% planned risk · one position · no leverage.")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
                         Text(vm.timeExitEnabled ? "Warning: the timer can close a losing position. Stop-loss remains active." : "Timer disabled: positions remain open until profit, protective stop or manual close. No guaranteed recovery.").font(.caption)

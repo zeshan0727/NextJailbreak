@@ -29,3 +29,6 @@ Minimum-profit take-profit target explicitly enabled by default. Exact first-tou
 
 ## v0.4.0
 Smart Profit Lock activates at one cent, raises the high-water P&L and exits on the first adverse quote (not unchanged ticks), with no guaranteed fill. One-tap Start Bot enables the preset without changing trade exposure or stop settings. Separate $100 paper account preserves legacy $10k history. Default $100 notional exposure cap; no leverage, one position, 1% planned risk. Watchlist scanning still rotates and needs user-starred markets. Demo quotes and local paper execution only; not a validated live CFD simulator.
+
+## v0.4.1
+Always-on app spread risk: each subscription learns its own recent quote spread (median of up to 120 samples over two minutes); auto entries wait for six quotes. Reject current spread spikes above 1.5x recent median (with tiny relative floor). Require configured stop distance to exceed spread plus twice the larger of current/typical spread, and spread plus 25% recent candle range. Do not widen stop, and maintain exposure/1% planned loss caps. Manual test entries use current spread checks even during warmup. Log opening bid/ask, show indicative spread, required stop, spread cost and executable stop buffer. Non-USD FX conversion, contract sizing and additional fees remain unmodeled; actual gaps may exceed planned risk. Paper only.

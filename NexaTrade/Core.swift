@@ -10,6 +10,26 @@ struct Quote: Codable {
         bid.isFinite && ask.isFinite && bid > 0 && ask >= bid && now.timeIntervalSince(time) >= -3 && now.timeIntervalSince(time) <= 10
     }
 }
+// All distances are in the instrument's own quote units, not assumed USD or pips.
+struct SpreadRisk {
+    let typicalSpread: Double?
+    let recentRange: Double
+    static func median(_ values: [Double]) -> Double? {
+        let sorted=values.filter{$0.isFinite && $0>=0}.sorted()
+        guard !sorted.isEmpty else { return nil }
+        let n=sorted.count
+        return n%2==0 ? (sorted[n/2-1]+sorted[n/2])/2 : sorted[n/2]
+    }
+    func minimumDistance(_ q: Quote) -> Double {
+        let spread=q.ask-q.bid
+        let reference=max(spread,typicalSpread ?? spread)
+        return max(spread+2*reference,spread+max(0,recentRange)*0.25)
+    }
+    func isSpike(_ q: Quote) -> Bool {
+        guard let typical=typicalSpread else { return false }
+        return q.ask-q.bid>max(typical*1.5,q.mid*0.000001)
+    }
+}
 struct Position: Codable, Identifiable {
     let id: UUID
     let epic: String
@@ -23,6 +43,8 @@ struct Position: Codable, Identifiable {
     var quickExit: Bool? = nil
     var smartLock: Bool? = nil
     var peakProfit: Double? = nil
+    var openingBid: Double? = nil
+    var openingAsk: Double? = nil
     let opened: Date
     static let minimumQuickProfit = 0.01
     var effectiveTarget: Double {
@@ -60,7 +82,7 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, now: Date = Date()) -> EntryPlan {
         guard position == nil else { return EntryPlan("An open position already exists") }
         guard q.valid(at:now) else { return EntryPlan("Stale or invalid quote") }
         guard balance.isFinite, balance > 0 else { return EntryPlan("Virtual balance exhausted") }
@@ -68,7 +90,13 @@ struct PaperLedger: Codable {
         let entry=long ? q.ask:q.bid
         let spread=q.ask-q.bid
         let distance=entry*stopPct
-        guard spread < distance*0.5 else { return EntryPlan("Spread exceeds half the stop distance") }
+        if let risk=spreadRisk {
+            if risk.isSpike(q) { return EntryPlan("Spread spike — waiting for normal quotes") }
+            let required=risk.minimumDistance(q)
+            if distance <= required {
+                return EntryPlan(String(format:"Stop too close: %.6f%% selected, must exceed %.6f%% for current spread and noise",stopPct*100,required/entry*100))
+            }
+        } else if spread >= distance*0.5 { return EntryPlan("Spread exceeds half the stop distance") }
         let availableRisk=balance*0.01
         let exposure = exposureCap ?? balance
         guard exposure.isFinite, exposure > 0 else { return EntryPlan("Invalid trade exposure") }
@@ -85,12 +113,13 @@ struct PaperLedger: Codable {
         let targetDistance=quickExit ? Position.minimumQuickProfit/size : (cashTarget.map{$0/size} ?? entry*targetPct)
         guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
         if !quickExit && spread>=targetDistance*0.5 { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
-        let p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
+        var p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
             stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,smartLock:smartLock,opened:now)
+        p.openingBid=q.bid; p.openingAsk=q.ask
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,now:now)
         guard let p=result.position else { return false }
         position=p
         return true
