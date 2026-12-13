@@ -87,8 +87,15 @@ private enum DemoCredentialStore {
     @Published var responsiveEntries = true
     @Published var quickExitMode = true
     @Published var smartLockEnabled = true
-    @Published var exposureCap = 100.0
-    @Published private(set) var smallAccount = UserDefaults.standard.bool(forKey:"nexatrade.paper.small")
+    @Published var exposureCap = 50.0
+    @Published var useAccountPreset = true
+    private static func defaultSmallAccount() -> Bool {
+        let defaults=UserDefaults.standard
+        if defaults.object(forKey:"nexatrade.paper.small") != nil { return defaults.bool(forKey:"nexatrade.paper.small") }
+        if let data=defaults.data(forKey:"nexatrade.paper.v1"), let previous=try? JSONDecoder().decode(PaperLedger.self,from:data), previous.position != nil { return false }
+        return true
+    }
+    @Published private(set) var smallAccount = Terminal.defaultSmallAccount()
     @Published var cashMode = true
     @Published var cashTarget = 5.0
     @Published var protectProfit = true
@@ -109,7 +116,7 @@ private enum DemoCredentialStore {
     @Published var resolution = "MINUTE"
     @Published var notes: [String] = []
     @Published var ledger: PaperLedger = {
-        let small=UserDefaults.standard.bool(forKey:"nexatrade.paper.small")
+        let small=Terminal.defaultSmallAccount()
         let key=small ? "nexatrade.paper.100" : "nexatrade.paper.v1"
         if let data = UserDefaults.standard.data(forKey:key),
            let old = try? JSONDecoder().decode(PaperLedger.self, from: data) { return old }
@@ -143,6 +150,10 @@ private enum DemoCredentialStore {
         if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: smallAccount ? "nexatrade.paper.100" : "nexatrade.paper.v1") }
     }
     var startingBalance: Double { smallAccount ? 100 : 10000 }
+    var accountPreset: AccountRiskPreset { AccountRiskPreset(startingBalance:startingBalance,currentBalance:ledger.balance) }
+    var effectiveExposure: Double { useAccountPreset ? min(exposureCap,accountPreset.exposure) : exposureCap }
+    var plannedLossCap: Double { useAccountPreset ? accountPreset.plannedLoss : max(0,ledger.balance*0.01) }
+    var profitActivation: Double { useAccountPreset ? accountPreset.activation : Position.minimumQuickProfit }
     func switchPaperAccount(_ small: Bool) {
         guard !armed, ledger.position==nil, small != smallAccount else { return }
         save()
@@ -152,7 +163,8 @@ private enum DemoCredentialStore {
         else { ledger=PaperLedger(balance:small ? 100 : 10000) }
         smallAccount=small
         UserDefaults.standard.set(small,forKey:"nexatrade.paper.small")
-        exposureCap=min(exposureCap,startingBalance)
+        exposureCap=small ? 50 : 100
+        useAccountPreset=true
         decision="Paper account switched"
         if let p=ledger.position, authenticated { Task { await choose(Market(epic:p.epic,name:p.epic)) } }
     }
@@ -489,7 +501,7 @@ private enum DemoCredentialStore {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation)
         guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
@@ -508,7 +520,7 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation) {
             save()
             decision=long ? "BUY position opened" : "SELL position opened"
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
@@ -523,10 +535,10 @@ private enum DemoCredentialStore {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation)
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         armed=false
@@ -558,7 +570,7 @@ private enum DemoCredentialStore {
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.position==nil else { return "No fresh quote or position already open" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:exposureCap,spreadRisk:spreadRisk)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation)
         guard let p=plan.position else { return plan.reason }
         return "Indicative BUY · spread "+plan.spreadCost.formatted(.currency(code:"USD")) +
             " · planned stop loss "+abs(p.pnl(p.stop)).formatted(.currency(code:"USD")) +
@@ -706,7 +718,7 @@ struct Root: View {
                                                 Text("Exit "+(p.long ? "BID":"ASK")+": "+price.formatted())
                                                 Text("Unrealized P&L: "+p.pnl(price).formatted(.currency(code:"USD"))).foregroundStyle(p.pnl(price)>=0 ? Color.green:Color.red)
                                                 if p.quickExit == true {
-                                                    Text(p.smartLock == true ? "Smart lock: activate at $0.01, exit on first decline" : "Minimum profit: $0.01 · first touch · no maximum").font(.caption)
+                                                    Text((p.smartLock == true ? "Smart lock activation: " : "Minimum profit: ")+p.profitActivation.formatted(.currency(code:"USD"))+(p.smartLock == true ? " · exit on first decline" : " · first touch · no maximum")).font(.caption)
                                                     Text("Distance to TP: "+max(0,p.long ? p.effectiveTarget-price : price-p.effectiveTarget).formatted(.number.precision(.fractionLength(2...8))))
                                                 } else {
                                                     Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
@@ -871,7 +883,7 @@ struct Root: View {
                         Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
                         if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
                         if vm.quickExitMode {
-                            Text(vm.smartLockEnabled ? "Activate at $0.01, raise peak on favorable ticks, exit on first decline. Actual quote may be below peak or negative." : "Close at first qualifying quote with $0.01 or more simulated profit.").font(.caption)
+                            Text("Activation: "+vm.profitActivation.formatted(.currency(code:"USD"))+(vm.smartLockEnabled ? " · raise peak on favorable ticks, exit on first decline. Actual quote may be below peak or negative." : " · close on first qualifying quote.")).font(.caption)
                         } else {
                             Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
                             if vm.cashMode {
@@ -909,13 +921,16 @@ struct Root: View {
                         Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
                     }
                     Section("Scanner and risk") {
+                        Toggle("Balance-based risk preset",isOn:$vm.useAccountPreset)
                         TextField("Max exposure USD",value:$vm.exposureCap,format:.number).keyboardType(.decimalPad)
-                        Text("Unleveraged notional cap, not margin. The 1% planned risk cap can reduce actual size.").font(.caption)
+                        Text("Effective exposure cap: "+vm.effectiveExposure.formatted(.currency(code:"USD"))).font(.caption)
+                        Text("Planned loss cap: "+vm.plannedLossCap.formatted(.currency(code:"USD"))+" · profit activation: "+vm.profitActivation.formatted(.currency(code:"USD"))).font(.caption)
+                        Text("Preset uses 0.25% planned loss, 0.05% profit activation (minimum one cent), and up to half of available starting capital as unleveraged exposure. Stop and spread checks may further reduce size or reject entry.").font(.caption)
                         Toggle("Rotate watchlist",isOn:$vm.scannerEnabled)
                         Text(vm.watchlist.isEmpty ? "Star instruments in Markets to build a watchlist." : vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
                         Text("Scanner rotates one instrument at a time while flat; one position maximum.").font(.caption)
                         Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
-                        Text("Spread-aware stop validation is always on. Unsafe entries are skipped, never silently widened. 1% planned risk · one position · no leverage.")
+                        Text("Spread-aware stop validation is always on. Unsafe entries are skipped, never silently widened. One position · no leverage. Actual losses can exceed planned risk.")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
                         Text(vm.timeExitEnabled ? "Warning: the timer can close a losing position. Stop-loss remains active." : "Timer disabled: positions remain open until profit, protective stop or manual close. No guaranteed recovery.").font(.caption)

@@ -38,3 +38,6 @@ One-tap preset enables adaptive re-entry cooldown. Market-aware deterministic de
 
 ## v0.4.3
 Home header displays virtual equity alongside large signed live position P&L, red for loss and green for profit. Shows remaining simulated USD P&L to TP/lock activation, or the high-water profit once Smart Profit Lock activates. Missing or stale quotes and flat accounts display a neutral placeholder instead of a false zero. No strategy changes.
+
+## v0.4.4
+Default balance-based paper preset: 0.25% planned loss budget, 0.05% Smart Profit Lock activation rounded to cents (minimum $0.01), exposure capped at 50% of lesser of current and starting balance plus user cap. $100 paper account default when no prior preference or active legacy position; other ledgers preserved. User may disable preset; existing position activation unchanged. No broker execution, contract/FX/fee model, or guaranteed stop fills. Tests cover scaling and lock activation.
