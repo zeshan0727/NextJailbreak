@@ -636,14 +636,54 @@ struct Root: View {
         .task { await vm.restoreAccount() }
         .onChange(of:phase){v in if v == .background { vm.suspend() } else if v == .active { Task { await vm.resume() } }}
     }
+    private var liveEquityHeader: some View {
+        TimelineView(.periodic(from:.now,by:1)) { ctx in
+            HStack(alignment:.top,spacing:12) {
+                VStack(alignment:.leading,spacing:5) {
+                    Text("Virtual equity").font(.caption).foregroundStyle(.secondary)
+                    Text(vm.equity,format:.currency(code:"USD"))
+                        .font(.system(size:34,weight:.semibold,design:.rounded))
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+                    if vm.ledger.position != nil && !(vm.quote?.valid(at:ctx.date) ?? false) {
+                        Text("Quote unavailable / stale").font(.caption2).foregroundStyle(.orange)
+                    }
+                }.frame(maxWidth:.infinity,alignment:.leading)
+                Divider()
+                VStack(alignment:.leading,spacing:5) {
+                    Text("Live trade P&L").font(.caption).foregroundStyle(.secondary)
+                    if let p=vm.ledger.position, let q=vm.quote, p.epic==q.epic, q.valid(at:ctx.date) {
+                        let price=p.exitPrice(q)
+                        let pnl=p.pnl(price)
+                        let remaining=max(0,p.pnl(p.effectiveTarget)-pnl)
+                        let shade: Color=pnl<0 ? .red : pnl>0 ? .green : .secondary
+                        Text((pnl>0 ? "+":"")+pnl.formatted(.currency(code:"USD")))
+                            .font(.system(size:34,weight:.semibold,design:.rounded))
+                            .monospacedDigit().foregroundStyle(shade).lineLimit(1).minimumScaleFactor(0.55)
+                        if let peak=p.peakProfit {
+                            Text("Profit lock: "+peak.formatted(.currency(code:"USD"))).font(.caption).foregroundStyle(.green)
+                        } else {
+                            Text((p.smartLock == true ? "To lock: ":"To TP: ")+remaining.formatted(.currency(code:"USD").precision(.fractionLength(2...4))))
+                                .font(.caption).foregroundStyle(shade)
+                        }
+                    } else if vm.ledger.position != nil {
+                        Text("—").font(.system(size:34,weight:.semibold,design:.rounded)).foregroundStyle(.orange)
+                        Text("Waiting for fresh quote").font(.caption2).foregroundStyle(.orange)
+                    } else {
+                        Text("—").font(.system(size:34,weight:.semibold,design:.rounded)).foregroundStyle(.secondary)
+                        Text("No open position").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }.frame(maxWidth:.infinity,alignment:.leading)
+            }
+        }
+    }
+
     private var homeTab: some View {
         NavigationStack {
                 ScrollView {
                     VStack(alignment:.leading,spacing:16) {
                         Text("NexaTrade AI").font(.largeTitle.bold())
                         Text("PAPER ONLY · CAPITAL.COM").font(.caption.bold()).foregroundStyle(.green)
-                        Text("Virtual equity").foregroundStyle(.secondary)
-                        Text(vm.equity,format:.currency(code:"USD")).font(.system(size:40,weight:.semibold,design:.rounded))
+                        liveEquityHeader
                         HStack { metric("Balance",vm.ledger.balance.formatted(.currency(code:"USD"))); metric("Trades",String(vm.ledger.trades.count)) }
                         Text(vm.status).font(.footnote)
                         Text(vm.decision).font(.caption).foregroundStyle(.secondary)

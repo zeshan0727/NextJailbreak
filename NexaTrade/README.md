@@ -35,3 +35,6 @@ Always-on app spread risk: each subscription learns its own recent quote spread 
 
 ## v0.4.2
 One-tap preset enables adaptive re-entry cooldown. Market-aware deterministic delay 5–120 seconds based on current spread / recent completed candle range, spread spikes and loss streak. Recomputed on fresh quotes, not an ML-trained timing model. Direction remains independently selected by local ML/classic/responsive signals. Manual cooldown remains optional. All v0.4.1 spread-aware stop guards retained. Paper only.
+
+## v0.4.3
+Home header displays virtual equity alongside large signed live position P&L, red for loss and green for profit. Shows remaining simulated USD P&L to TP/lock activation, or the high-water profit once Smart Profit Lock activates. Missing or stale quotes and flat accounts display a neutral placeholder instead of a false zero. No strategy changes.
