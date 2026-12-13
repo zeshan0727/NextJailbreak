@@ -13,6 +13,7 @@ struct Run: Codable, Identifiable {
     let id: Int64
     let name, status: String
     let conclusion, head_branch: String?
+    let display_title: String?
     let run_number: Int
     let run_attempt: Int?
     let created_at, updated_at: Date
@@ -245,6 +246,7 @@ final class NotificationDelegate: NSObject, UIApplicationDelegate, UNUserNotific
 struct RunObservation: Codable {
     let statuses: [String:String]
     let checkedAt: Date
+    let started: Set<String>?
 }
 @MainActor final class Model: ObservableObject {
     @Published var token = Vault.read()
@@ -261,6 +263,9 @@ struct RunObservation: Codable {
     }
     @Published var refreshSeconds = (UserDefaults.standard.object(forKey:"refreshSeconds") as? Int) ?? 10 {
         didSet { UserDefaults.standard.set(refreshSeconds,forKey:"refreshSeconds") }
+    }
+    @Published var notifyStarted = (UserDefaults.standard.object(forKey:"notifyStarted") as? Bool) ?? (UserDefaults.standard.bool(forKey:"notifySuccess") || UserDefaults.standard.bool(forKey:"notifyFailure")) {
+        didSet { UserDefaults.standard.set(notifyStarted,forKey:"notifyStarted") }
     }
     @Published var notifySuccess = UserDefaults.standard.bool(forKey:"notifySuccess") {
         didSet { UserDefaults.standard.set(notifySuccess,forKey:"notifySuccess") }
@@ -283,44 +288,82 @@ struct RunObservation: Codable {
     }
     // The model owns this unstructured task; a disappearing tab or refresh
     // gesture cannot cancel the shared network requests.
-    func enableNotifications(success: Bool, enabled: Bool) async {
-        if !enabled {
-            if success { notifySuccess=false } else { notifyFailure=false }
-            return
+    func enableNotifications(kind: String, enabled: Bool) async {
+        var allowed = false
+        if enabled {
+            do {
+                allowed = try await UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound])
+                notificationStatus = allowed ? "" : "Notifications are disabled in iOS Settings."
+            } catch { notificationStatus=error.localizedDescription }
         }
-        do {
-            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound])
-            if success { notifySuccess=allowed } else { notifyFailure=allowed }
-            notificationStatus = allowed ? "" : "Notifications are disabled in iOS Settings."
-        } catch { notificationStatus=error.localizedDescription }
+        switch kind {
+        case "started": notifyStarted=allowed
+        case "success": notifySuccess=allowed
+        case "failure": notifyFailure=allowed
+        default: break
+        }
+    }
+    private func notify(_ run: Run, repo: Repo, identity: String, state: String) async {
+        let content = UNMutableNotificationContent()
+        let label = state == "started" ? "STARTED · IN PROGRESS" : state == "success" ? "SUCCESS" : "FAILED"
+        content.title = label + " — " + run.name
+        content.subtitle = "\(repo.name) · #\(run.run_number) · \(run.head_branch ?? "Unknown branch")"
+        var details = [String]()
+        if let title = run.display_title, !title.isEmpty, title != run.name { details.append(title) }
+        // Fetch concrete Actions job names at notification time, not on every poll.
+        // If GitHub has not created jobs yet, the workflow name remains visible.
+        if let response: Jobs = try? await api.get("/repos/\(repo.full_name)/actions/runs/\(run.id)/jobs?per_page=100") {
+            let relevant = response.jobs.filter { job in
+                if state == "started" { return job.status == "in_progress" }
+                if state == "success" { return job.conclusion == "success" }
+                return ["failure","timed_out","startup_failure","action_required"].contains(job.conclusion ?? "")
+            }
+            if !relevant.isEmpty {
+                let names = relevant.prefix(3).map(\.name).joined(separator:", ")
+                let remaining = relevant.count > 3 ? " +\(relevant.count-3) more" : ""
+                details.append("Jobs: "+names+remaining)
+            }
+        }
+        if let attempt = run.run_attempt, attempt > 1 { details.append("Attempt \(attempt)") }
+        if state == "failure", let reason = run.conclusion, reason != "failure" {
+            details.append(reason.replacingOccurrences(of:"_",with:" ").capitalized)
+        }
+        content.body = details.isEmpty ? "Workflow: \(run.name)" : details.joined(separator:"\n")
+        content.sound = .default
+        content.threadIdentifier = repo.full_name
+        content.userInfo = ["runURL":run.html_url.absoluteString,"runID":String(run.id)]
+        let request = UNNotificationRequest(identifier:"build-\(identity)-\(state)",content:content,trigger:nil)
+        do { try await UNUserNotificationCenter.current().add(request) }
+        catch { notificationStatus=error.localizedDescription }
     }
     private func observe(_ runs: [Run], repo: Repo) async -> Bool {
         let key = "nexabuild.observed.v1."+login+"."+repo.full_name
         let prior = UserDefaults.standard.data(forKey:key).flatMap { try? JSONDecoder().decode(RunObservation.self,from:$0) }
         var states = [String:String]()
+        var started = Set<String>()
         var changed = false
         for run in runs {
             let identity = "\(run.id)-\(run.run_attempt ?? 1)"
             let current = run.conclusion ?? run.status
             states[identity] = current
+            let old = prior?.statuses[identity]
+            let alreadyStarted = (prior?.started?.contains(identity) ?? false) || old == "in_progress"
+            if alreadyStarted || run.status == "in_progress" || run.status == "completed" { started.insert(identity) }
             guard let prior else { continue }
-            let old = prior.statuses[identity]
+            let recent = run.updated_at >= prior.checkedAt.addingTimeInterval(-2)
+            if run.status == "in_progress", !alreadyStarted, (old != nil || recent) {
+                if notifyStarted { await notify(run,repo:repo,identity:identity,state:"started") }
+            }
             let newlyFinished = run.status == "completed" &&
-                (old != nil ? old != current : run.updated_at >= prior.checkedAt.addingTimeInterval(-2))
+                (old != nil ? old != current : recent)
             guard newlyFinished else { continue }
             changed = true
             let success = current == "success"
-            let failed = current == "failure" || current == "timed_out" || current == "startup_failure"
-            guard (success && notifySuccess) || (failed && notifyFailure) else { continue }
-            let content = UNMutableNotificationContent()
-            content.title = success ? "Build successful" : "Build failed"
-            content.body = "\(run.name) · \(repo.name) · #\(run.run_number)"
-            content.sound = .default
-            content.threadIdentifier = repo.full_name
-            let request = UNNotificationRequest(identifier:"build-\(identity)-\(current)",content:content,trigger:nil)
-            try? await UNUserNotificationCenter.current().add(request)
+            let failed = ["failure","timed_out","startup_failure","action_required"].contains(current)
+            if success && notifySuccess { await notify(run,repo:repo,identity:identity,state:"success") }
+            if failed && notifyFailure { await notify(run,repo:repo,identity:identity,state:"failure") }
         }
-        let observation = RunObservation(statuses:states,checkedAt:Date())
+        let observation = RunObservation(statuses:states,checkedAt:Date(),started:started)
         if let data = try? JSONEncoder().encode(observation) { UserDefaults.standard.set(data,forKey:key) }
         return changed
     }
@@ -732,14 +775,15 @@ struct SettingsView: View {
                 Text("Checks workflows while NexaBuild is active. Refreshes the full file catalog periodically and after a build completes.").font(.caption)
             }
             Section("Build notifications") {
-                Toggle("Build successful",isOn:Binding(get:{m.notifySuccess},set:{ value in Task { await m.enableNotifications(success:true,enabled:value) } }))
-                Toggle("Build failed",isOn:Binding(get:{m.notifyFailure},set:{ value in Task { await m.enableNotifications(success:false,enabled:value) } }))
+                Toggle("Build started / in progress",isOn:Binding(get:{m.notifyStarted},set:{ value in Task { await m.enableNotifications(kind:"started",enabled:value) } }))
+                Toggle("Build successful",isOn:Binding(get:{m.notifySuccess},set:{ value in Task { await m.enableNotifications(kind:"success",enabled:value) } }))
+                Toggle("Build failed",isOn:Binding(get:{m.notifyFailure},set:{ value in Task { await m.enableNotifications(kind:"failure",enabled:value) } }))
                 if !m.notificationStatus.isEmpty { Text(m.notificationStatus).font(.caption).foregroundStyle(.orange) }
-                Text("Notifications are sent for newly detected results, not old build history. Checks resume when you reopen the app; iOS does not allow continuous polling while suspended.").font(.caption)
+                Text("Alerts show the workflow, status, repository, build number, branch, and relevant job names when available. Started alerts are sent once per workflow attempt when first detected in progress. Checks resume on reopen; iOS cannot poll continuously while suspended.").font(.caption)
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.4 (5)")
+                Text("NexaBuild 1.0.5 (6)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
