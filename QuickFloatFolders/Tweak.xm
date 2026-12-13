@@ -310,8 +310,9 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  CGRect proposed=self.desiredWidgetFrame;proposed.size=CGSizeMake(width,height);
  if(!self.widgetHasPosition){proposed.origin.x=self.side==0?CGRectGetMinX(area):CGRectGetMaxX(area)-width;proposed.origin.y=CGRectGetMidY(self.edgeTarget.frame)-height/2;}
  CGRect frame=[self clampedWidgetFrame:proposed];self.widget.frame=frame;
- self.desiredWidgetFrame.size.width=width;self.desiredWidgetFrame.size.height=height;
- if(!self.widgetHasPosition && MAX(self.localKeyboardHeight,self.remoteKeyboardHeight)==0)self.desiredWidgetFrame.origin=frame.origin;
+ CGRect desired=self.desiredWidgetFrame;desired.size=CGSizeMake(width,height);
+ if(!self.widgetHasPosition && MAX(self.localKeyboardHeight,self.remoteKeyboardHeight)==0)desired.origin=frame.origin;
+ self.desiredWidgetFrame=desired;
  width=frame.size.width;height=frame.size.height;
  self.widgetGrip.frame=CGRectMake(0,0,width,22);self.gripLine.frame=CGRectMake((width-42)/2,7,42,4);
  self.widgetDragHeader.frame=CGRectMake(0,22,width-84,36);self.widgetTitle.frame=CGRectMake(14,0,width-104,34);self.widgetPin.frame=CGRectMake(width-80,23,32,32);self.widgetClose.frame=CGRectMake(width-40,23,32,32);
@@ -322,7 +323,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 - (void)moveWidget:(UIPanGestureRecognizer *)g {
  if(!self.widget||self.widgetDismissing||self.widgetOpening)return;
  if(g.state==UIGestureRecognizerStateBegan){self.widgetGestureStart=self.widget.frame;self.widgetHasPosition=YES;[self.widget.layer removeAllAnimations];}
- if(g.state==UIGestureRecognizerStateChanged){CGPoint delta=[g translationInView:self.view];CGRect r=self.widgetGestureStart;r.origin.x+=delta.x;r.origin.y+=delta.y;CGRect result=[self clampedWidgetFrame:r];self.desiredWidgetFrame.origin=result.origin;[self widgetLayout];}
+ if(g.state==UIGestureRecognizerStateChanged){CGPoint delta=[g translationInView:self.view];CGRect r=self.widgetGestureStart;r.origin.x+=delta.x;r.origin.y+=delta.y;CGRect result=[self clampedWidgetFrame:r];CGRect desired=self.desiredWidgetFrame;desired.origin=result.origin;self.desiredWidgetFrame=desired;[self widgetLayout];}
  if(g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled){[self saveWidgetFrame];QFTrace(@"WIDGET moved");}
 }
 - (void)resizeWidget:(UIPanGestureRecognizer *)g {
