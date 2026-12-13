@@ -1,0 +1,34 @@
+name: NexaTrade AI Demo IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [agent/nexatrade-ai-v0.1]
+    paths: ['NexaTrade/**', '.github/workflows/nexatrade-demo.yml']
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: NexaTrade
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paper engine tests
+        run: |
+          swiftc Core.swift tests/main.swift -o /tmp/nexatrade-tests
+          /tmp/nexatrade-tests
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          swift icon.swift
+          xcodegen generate
+      - name: Build unsigned device app
+        run: xcodebuild -project NexaTrade.xcodeproj -scheme NexaTrade -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/NexaTrade.app Payload/
+          zip -qry NexaTrade-AI-0.1.0-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexaTrade-AI-0.1.0
+          path: NexaTrade/NexaTrade-AI-0.1.0-unsigned.ipa

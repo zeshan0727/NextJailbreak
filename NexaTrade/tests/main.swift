@@ -1,0 +1,16 @@
+import Foundation
+let t=Date()
+func q(_ bid:Double,_ ask:Double,_ time:Date=t)->Quote { Quote(epic:"TEST",bid:bid,ask:ask,time:time) }
+var ledger=PaperLedger()
+assert(ledger.open(q(9.99,10),long:true,targetPct:0.1,stopPct:0.025,now:t))
+assert(abs(ledger.position!.size-400)<0.00001)
+assert(ledger.evaluate(q(10.99,11.01),now:t)==nil)
+assert(ledger.evaluate(q(11,11.02),now:t)?.reason=="Take-profit")
+assert(abs(ledger.balance-10400)<0.0001)
+assert(ledger.open(q(10,10.01),long:false,targetPct:0.01,stopPct:0.005,now:t))
+assert(ledger.evaluate(q(9.88,9.89),now:t)?.reason=="Take-profit")
+assert(!ledger.open(q(10,10.01,t.addingTimeInterval(-15)),long:true,targetPct:0.01,stopPct:0.005,now:t))
+assert(!ledger.open(q(9,10),long:true,targetPct:0.01,stopPct:0.005,now:t))
+assert(ledger.open(q(9.99,10),long:true,targetPct:0.01,stopPct:0.005,now:t))
+assert(ledger.evaluate(q(9.94,9.95),now:t)?.reason=="Stop-loss")
+print("Paper engine tests passed")

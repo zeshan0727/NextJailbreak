@@ -1,0 +1,380 @@
+import SwiftUI
+import Foundation
+
+struct Candle: Identifiable {
+    let time: Date
+    var open: Double
+    var high: Double
+    var low: Double
+    var close: Double
+    var id: Date { time }
+}
+struct Market: Identifiable {
+    let epic: String
+    let name: String
+    var id: String { epic }
+}
+enum APIError: LocalizedError {
+    case invalid, http(Int)
+    var errorDescription: String? {
+        switch self { case .invalid: return "Unexpected broker response"; case .http(let code): return "Capital.com HTTP \(code). Check demo credentials or market access." }
+    }
+}
+@MainActor final class Terminal: ObservableObject {
+    @Published var identifier = ""
+    @Published var apiKey = ""
+    @Published var password = ""
+    @Published var search = "Gold"
+    @Published var markets: [Market] = []
+    @Published var selected: Market?
+    @Published var candles: [Candle] = []
+    @Published var quote: Quote?
+    @Published var status = "Disconnected"
+    @Published var authenticated = false
+    @Published var armed = false
+    @Published var targetPercent = 0.5
+    @Published var stopPercent = 0.25
+    @Published var resolution = "MINUTE"
+    @Published var notes: [String] = []
+    @Published var ledger: PaperLedger = {
+        if let data = UserDefaults.standard.data(forKey: "nexatrade.paper.v1"),
+           let old = try? JSONDecoder().decode(PaperLedger.self, from: data) { return old }
+        return PaperLedger()
+    }()
+    private let base = "https://demo-api-capital.backend-capital.com/api/v1/"
+    private var cst = ""
+    private var security = ""
+    private var socket: URLSessionWebSocketTask?
+    private var reader: Task<Void,Never>?
+    private var pinger: Task<Void,Never>?
+    private var lastTick: Date?
+    private var generation = UUID()
+    private var marketTradeable = false
+    private var statusChecked = Date.distantPast
+    private var checkingStatus = false
+    private let api = URLSession(configuration: .ephemeral)
+    var equity: Double {
+        guard let p = ledger.position, let q = quote, p.epic == q.epic else { return ledger.balance }
+        return ledger.balance + p.pnl(p.exitPrice(q))
+    }
+    func log(_ value: String) {
+        notes.insert(Date().formatted(date: .omitted, time: .standard) + "  " + value, at: 0)
+        if notes.count > 100 { notes.removeLast() }
+    }
+    func save() {
+        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: "nexatrade.paper.v1") }
+    }
+    private func request(_ path: String, query: [URLQueryItem] = [], body: [String:Any]? = nil) async throws -> ([String:Any],HTTPURLResponse) {
+        guard var components = URLComponents(string: base + path) else { throw APIError.invalid }
+        if !query.isEmpty { components.queryItems = query }
+        guard let url = components.url else { throw APIError.invalid }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 15
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if path == "session" {
+            req.setValue(apiKey, forHTTPHeaderField: "X-CAP-API-KEY")
+        } else {
+            req.setValue(cst, forHTTPHeaderField: "CST")
+            req.setValue(security, forHTTPHeaderField: "X-SECURITY-TOKEN")
+        }
+        if let body = body {
+            req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data,response) = try await api.data(for: req)
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalid }
+        guard (200..<300).contains(http.statusCode) else { throw APIError.http(http.statusCode) }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String:Any] else { throw APIError.invalid }
+        return (json,http)
+    }
+    func connect() async {
+        disconnect()
+        status = "Connecting to Capital.com demo"
+        do {
+            let (_,http) = try await request("session", body:["identifier":identifier,"password":password,"encryptedPassword":false])
+            guard let a = http.value(forHTTPHeaderField:"CST"), let b = http.value(forHTTPHeaderField:"X-SECURITY-TOKEN") else { throw APIError.invalid }
+            cst=a; security=b; authenticated=true; password=""; apiKey=""
+            status="Demo authenticated"; log(status)
+            if let p = ledger.position { await choose(Market(epic:p.epic,name:p.epic)) }
+            else { await findMarkets() }
+        } catch { status=error.localizedDescription; log(status) }
+    }
+    func findMarkets() async {
+        guard authenticated else { return }
+        do {
+            let (json,_) = try await request("markets",query:[URLQueryItem(name:"searchTerm",value:search)])
+            markets = (json["markets"] as? [[String:Any]] ?? []).compactMap { m in
+                guard let epic=m["epic"] as? String else { return nil }
+                return Market(epic:epic,name:m["instrumentName"] as? String ?? epic)
+            }
+            log("Market search: \(markets.count) results")
+        } catch { log(error.localizedDescription) }
+    }
+    func stopStream() {
+        generation=UUID(); reader?.cancel(); pinger?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
+        socket=nil; reader=nil; pinger=nil; quote=nil; lastTick=nil; armed=false
+        marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
+    }
+    func disconnect() {
+        stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"
+    }
+    func date(_ s: String) -> Date? {
+        let f=ISO8601DateFormatter()
+        let value=s.hasSuffix("Z") || s.contains("+") ? s : s+"Z"
+        f.formatOptions=[.withInternetDateTime,.withFractionalSeconds]
+        if let d=f.date(from:value) { return d }
+        f.formatOptions=[.withInternetDateTime]
+        return f.date(from:value)
+    }
+    func loadHistory() async {
+        guard let m=selected else { return }
+        let g=generation
+        do {
+            let (json,_) = try await request("prices/"+m.epic,query:[.init(name:"resolution",value:resolution),.init(name:"max",value:"100")])
+            let result=(json["prices"] as? [[String:Any]] ?? []).compactMap { p -> Candle? in
+                guard let t=p["snapshotTimeUTC"] as? String, let d=date(t),
+                    let o=(p["openPrice"] as? [String:Any])?["bid"] as? Double,
+                    let h=(p["highPrice"] as? [String:Any])?["bid"] as? Double,
+                    let l=(p["lowPrice"] as? [String:Any])?["bid"] as? Double,
+                    let c=(p["closePrice"] as? [String:Any])?["bid"] as? Double else { return nil }
+                return Candle(time:d,open:o,high:h,low:l,close:c)
+            }.sorted { $0.time < $1.time }
+            if generation==g { candles=result; log("Loaded \(result.count) broker candles") }
+        } catch { log(error.localizedDescription) }
+    }
+    func checkMarket(_ m: Market, generation g: UUID) async {
+        guard !checkingStatus else { return }
+        checkingStatus=true
+        defer { if generation==g { checkingStatus=false } }
+        do {
+            let (json,_) = try await request("markets/"+m.epic)
+            guard generation==g else { return }
+            let snapshot=json["snapshot"] as? [String:Any]
+            marketTradeable = snapshot?["marketStatus"] as? String == "TRADEABLE"
+            statusChecked=Date()
+        } catch { if generation==g { marketTradeable=false; log(error.localizedDescription) } }
+    }
+    func choose(_ m: Market) async {
+        guard authenticated else { return }
+        guard ledger.position == nil || ledger.position?.epic == m.epic else { log("Close the open paper position before switching market"); return }
+        stopStream(); selected=m; candles=[]; status="Loading broker market"
+        let g=generation
+        await loadHistory()
+        guard generation==g else { return }
+        await checkMarket(m,generation:g)
+        guard generation==g else { return }
+        let ws=api.webSocketTask(with:URL(string:"wss://api-streaming-capital.backend-capital.com/connect")!)
+        socket=ws; ws.resume()
+        do {
+            try await send(ws,destination:"marketData.subscribe",payload:["epics":[m.epic]])
+            guard generation==g else { return }
+            status="Waiting for live quotes"
+            reader=Task { [weak self] in
+                guard let self=self else { return }
+                do {
+                    while !Task.isCancelled {
+                        let msg=try await ws.receive()
+                        guard self.generation==g else { return }
+                        switch msg {
+                        case .string(let s): self.handle(Data(s.utf8))
+                        case .data(let d): self.handle(d)
+                        @unknown default: break
+                        }
+                    }
+                } catch {
+                    if self.generation==g { self.stopStream(); self.status="Stream lost — reconnect to resume"; self.log(self.status) }
+                }
+            }
+            pinger=Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 60_000_000_000)
+                    guard !Task.isCancelled, let self=self, self.generation==g else { return }
+                    do { try await self.send(ws,destination:"ping",payload:nil) }
+                    catch { if self.generation==g { self.stopStream(); self.status="Stream lost — reconnect" }; return }
+                }
+            }
+        } catch { if generation==g { stopStream(); status=error.localizedDescription } }
+    }
+    private func send(_ ws: URLSessionWebSocketTask,destination:String,payload:[String:Any]?) async throws {
+        var m:[String:Any]=["destination":destination,"correlationId":UUID().uuidString,"cst":cst,"securityToken":security]
+        if let p=payload { m["payload"]=p }
+        let data=try JSONSerialization.data(withJSONObject:m)
+        try await ws.send(.string(String(decoding:data,as:UTF8.self)))
+    }
+    private func handle(_ data: Data) {
+        guard let json=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else { return }
+        if json["status"] as? String == "ERROR" { armed=false; status="Broker stream error"; return }
+        guard json["destination"] as? String == "quote", let p=json["payload"] as? [String:Any],
+              let epic=p["epic"] as? String, epic==selected?.epic, let b=p["bid"] as? Double,
+              let a=p["ofr"] as? Double, let timestamp=p["timestamp"] as? Double else { return }
+        let q=Quote(epic:epic,bid:b,ask:a,time:Date(timeIntervalSince1970:timestamp/1000))
+        guard q.valid(at:Date()), lastTick.map({q.time>$0}) ?? true else { return }
+        lastTick=q.time; quote=q; status="Live quotes • Capital.com"
+        if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
+            let g=generation; Task { await checkMarket(m,generation:g) }
+        }
+        let seconds: Double = resolution=="MINUTE_5" ? 300 : resolution=="MINUTE_15" ? 900 : 60
+        let bucket=Date(timeIntervalSince1970:floor(q.time.timeIntervalSince1970/seconds)*seconds)
+        if let last=candles.last, last.time==bucket {
+            candles[candles.count-1].high=max(last.high,b)
+            candles[candles.count-1].low=min(last.low,b)
+            candles[candles.count-1].close=b
+        } else if candles.last.map({$0.time<bucket}) ?? true {
+            candles.append(Candle(time:bucket,open:b,high:b,low:b,close:b))
+            if candles.count>120 { candles.removeFirst() }
+        }
+        guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { return }
+        if let t=ledger.evaluate(q) {
+            save(); log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
+        }
+        guard armed, ledger.position==nil, candles.count>=21,
+              ledger.lastExit.map({Date().timeIntervalSince($0)>60}) ?? true else { return }
+        let closed=Array(candles.dropLast().suffix(20)).map { $0.close }
+        let fast=closed.suffix(5).reduce(0,+)/5
+        let slow=closed.reduce(0,+)/20
+        guard abs(fast-slow)/slow > 0.0005 else { return }
+        let long=fast>slow
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100) {
+            save(); log("Paper "+(long ? "BUY":"SELL")+" • moving-average signal")
+        }
+    }
+    func manualClose() {
+        guard let q=quote,marketTradeable,Date().timeIntervalSince(statusChecked)<30,
+              let t=ledger.evaluate(q,manual:true) else { log("Cannot close without a fresh tradable quote"); return }
+        armed=false; save(); log("Manual exit • "+t.pnl.formatted(.currency(code:"USD")))
+    }
+    func suspend() { stopStream(); status="Suspended — reconnect on return"; log(status) }
+}
+struct CandleChart: View {
+    let candles:[Candle]
+    var body: some View {
+        Canvas { context,size in
+            guard let high=candles.map({$0.high}).max(), let low=candles.map({$0.low}).min(), !candles.isEmpty else { return }
+            let range=max(high-low,abs(high)*0.00001,0.000001)
+            let width=size.width/CGFloat(candles.count)
+            func y(_ v:Double)->CGFloat { 8+(size.height-16)*CGFloat((high-v)/range) }
+            for i in 0...4 {
+                let level=size.height*CGFloat(i)/4
+                var path=Path(); path.move(to:CGPoint(x:0,y:level)); path.addLine(to:CGPoint(x:size.width,y:level))
+                context.stroke(path,with:.color(.secondary.opacity(0.15)))
+            }
+            for (i,c) in candles.enumerated() {
+                let x=(CGFloat(i)+0.5)*width
+                let color:Color=c.close>=c.open ? .green:.red
+                var wick=Path(); wick.move(to:CGPoint(x:x,y:y(c.high))); wick.addLine(to:CGPoint(x:x,y:y(c.low)))
+                context.stroke(wick,with:.color(color),lineWidth:1)
+                let rect=CGRect(x:x-width*0.3,y:min(y(c.open),y(c.close)),width:max(1,width*0.6),height:max(1,abs(y(c.open)-y(c.close))))
+                context.fill(Path(rect),with:.color(color))
+            }
+        }.frame(height:240)
+        .overlay { if candles.isEmpty { Text("Connect to load real candles").foregroundStyle(.secondary) } }
+    }
+}
+struct Root: View {
+    @StateObject var vm=Terminal()
+    @Environment(\.scenePhase) var phase
+    @State private var appearance=0
+    var body: some View {
+        TabView {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:16) {
+                        Text("NexaTrade AI").font(.largeTitle.bold())
+                        Text("PAPER ONLY · CAPITAL.COM").font(.caption.bold()).foregroundStyle(.green)
+                        Text("Virtual equity").foregroundStyle(.secondary)
+                        Text(vm.equity,format:.currency(code:"USD")).font(.system(size:40,weight:.semibold,design:.rounded))
+                        HStack { metric("Balance",vm.ledger.balance.formatted(.currency(code:"USD"))); metric("Trades",String(vm.ledger.trades.count)) }
+                        Text(vm.status).font(.footnote)
+                        if let p=vm.ledger.position {
+                            GroupBox("Open paper position") {
+                                VStack(alignment:.leading,spacing:8) {
+                                    Text(p.epic+" · "+(p.long ? "LONG":"SHORT")).font(.headline)
+                                    Text("Entry \(p.entry)  •  Units \(p.size.formatted(.number.precision(.fractionLength(4))))")
+                                    Text("Target \(p.target)").foregroundStyle(.green)
+                                    Text("Stop \(p.stop)").foregroundStyle(.red)
+                                    Button("Close paper position",role:.destructive){vm.manualClose()}
+                                }.frame(maxWidth:.infinity,alignment:.leading)
+                            }
+                        }
+                        Toggle("Enable automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
+                        Text("Pause blocks new entries; active exits continue while connected. Closing or locking iOS suspends this test engine.").font(.caption).foregroundStyle(.secondary)
+                    }.padding()
+                }.navigationTitle("Overview").navigationBarTitleDisplayMode(.inline)
+            }.tabItem { Label("Home",systemImage:"chart.line.uptrend.xyaxis") }
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:12) {
+                        HStack {
+                            TextField("Search instrument",text:$vm.search).textFieldStyle(.roundedBorder)
+                            Button("Search"){Task{await vm.findMarkets()}}.disabled(!vm.authenticated)
+                        }
+                        ForEach(vm.markets.prefix(15)){m in Button { Task { await vm.choose(m) } } label: {
+                            HStack { Text(m.name); Spacer(); Text(m.epic).font(.caption) }.padding(6)
+                        }}
+                        Text(vm.selected?.name ?? "Select a market").font(.title2.bold())
+                        TimelineView(.periodic(from:.now,by:1)){ctx in
+                            if let q=vm.quote {
+                                VStack(alignment:.leading) {
+                                    Text(q.valid(at:ctx.date) ? "LIVE BID / ASK":"STALE QUOTE").font(.caption.bold()).foregroundStyle(q.valid(at:ctx.date) ? Color.green:Color.orange)
+                                    HStack { metric("Bid",q.bid.formatted()); metric("Ask",q.ask.formatted()) }
+                                    Text(q.time.formatted()).font(.caption)
+                                }
+                            }
+                        }
+                        Picker("Timeframe",selection:$vm.resolution) {
+                            Text("1m").tag("MINUTE"); Text("5m").tag("MINUTE_5"); Text("15m").tag("MINUTE_15")
+                        }.pickerStyle(.segmented).onChange(of:vm.resolution){_ in if let m=vm.selected { Task { await vm.choose(m) } }}
+                        CandleChart(candles:vm.candles)
+                        Text("Broker bid candles • virtual fills use bid/ask").font(.caption).foregroundStyle(.secondary)
+                    }.padding()
+                }.navigationTitle("Markets")
+            }.tabItem { Label("Markets",systemImage:"chart.bar.xaxis") }
+            NavigationStack {
+                Form {
+                    Section("Quick profit engine") {
+                        Toggle("Automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
+                        Stepper("Target: \(vm.targetPercent,specifier:"%.2f")%",value:$vm.targetPercent,in:0.05...20,step:0.05)
+                        Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
+                        Text("1% planned risk · $300 daily realized-loss cap · one position · no leverage")
+                        Text("Experimental 5/20 moving-average rule, not a trained AI model. 60-second re-entry cooldown.").font(.caption)
+                    }
+                    Section("Decision log"){ ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)} }
+                }.navigationTitle("Bot")
+            }.tabItem{Label("Bot",systemImage:"cpu")}
+            NavigationStack {
+                List {
+                    Section("Realized paper results") {
+                        Text(vm.ledger.balance-10000,format:.currency(code:"USD")).font(.title.bold())
+                        ForEach(vm.ledger.trades){t in
+                            VStack(alignment:.leading){
+                                HStack {Text(t.position.epic); Spacer();Text(t.pnl,format:.currency(code:"USD")).foregroundStyle(t.pnl>=0 ? Color.green:Color.red)}
+                                Text(t.reason+" · "+t.time.formatted()).font(.caption)
+                            }
+                        }
+                    }
+                }.navigationTitle("Portfolio")
+            }.tabItem{Label("Portfolio",systemImage:"wallet.pass")}
+            NavigationStack {
+                Form {
+                    Section("Capital.com demo only"){
+                        TextField("Account identifier / email",text:$vm.identifier).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        SecureField("API key",text:$vm.apiKey)
+                        SecureField("API key password",text:$vm.password)
+                        Button("Connect demo"){Task{await vm.connect()}}.disabled(vm.identifier.isEmpty || vm.apiKey.isEmpty || vm.password.isEmpty)
+                        Button("Disconnect",role:.destructive){vm.disconnect()}
+                        Text(vm.status).font(.caption)
+                        Text("Credentials are held in memory and cleared after login. No broker order endpoints exist in this build.").font(.caption)
+                    }
+                    Section("Appearance"){Picker("Theme",selection:$appearance){Text("System").tag(0);Text("Light").tag(1);Text("Dark").tag(2)}}
+                    Section("Test limitations"){Text("Local simulated USD unit ledger; no contract multipliers, FX, financing, additional fees or broker execution. Do not treat results as broker account returns.")}
+                }.navigationTitle("Settings")
+            }.tabItem{Label("Settings",systemImage:"gearshape")}
+        }.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
+        .onChange(of:phase){v in if v != .active { vm.suspend() }}
+    }
+    func metric(_ label:String,_ value:String)->some View {
+        VStack(alignment:.leading){Text(label).font(.caption).foregroundStyle(.secondary);Text(value).font(.headline)}.frame(maxWidth:.infinity,alignment:.leading)
+    }
+}
+@main struct NexaTradeApp: App { var body: some Scene { WindowGroup { Root() } } }
