@@ -210,7 +210,10 @@ enum APIError: LocalizedError {
                         self.armed=false
                         self.exitStatus="No fresh quote — reconnecting; entries paused"
                         self.log("Quote stream stale; reconnecting")
-                        await self.choose(m)
+                        Task { [weak self] in
+                            guard let self=self, self.generation==g else { return }
+                            await self.choose(m)
+                        }
                         return
                     }
                 }
