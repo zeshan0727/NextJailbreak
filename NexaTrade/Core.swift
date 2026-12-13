@@ -17,7 +17,9 @@ struct Position: Codable, Identifiable {
     let entry: Double
     let size: Double
     let target: Double
-    let stop: Double
+    var stop: Double
+    var protection: Double? = nil
+    var bestPrice: Double? = nil
     let opened: Date
     func exitPrice(_ q: Quote) -> Double { long ? q.bid : q.ask }
     func pnl(_ price: Double) -> Double { (price-entry) * size * (long ? 1 : -1) }
@@ -38,29 +40,45 @@ struct PaperLedger: Codable {
     var dailyLoss: Double {
         trades.filter { Calendar.current.isDateInToday($0.time) }.reduce(0) { $0 + min(0,$1.pnl) }
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, now: Date = Date()) -> Bool {
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, now: Date = Date()) -> Bool {
         guard position == nil, q.valid(at: now), balance > 0, dailyLoss > -300,
               targetPct.isFinite, stopPct.isFinite, (0.0001...0.2).contains(targetPct),
               (0.0001...0.1).contains(stopPct) else { return false }
         let entry = long ? q.ask : q.bid
         let spread = q.ask - q.bid
         let distance = entry * stopPct
-        guard spread < distance * 0.5, spread < entry * targetPct * 0.5 else { return false }
+        guard spread < distance * 0.5 else { return false }
         let availableRisk = min(balance * 0.01, 300 + dailyLoss)
         let size = min(balance/entry, availableRisk/distance)
         guard size.isFinite, size > 0 else { return false }
+        let targetDistance: Double
+        if let cash = cashTarget {
+            guard cash.isFinite, cash > 0 else { return false }
+            targetDistance = cash / size
+        } else { targetDistance = entry * targetPct }
+        guard targetDistance.isFinite, targetDistance > 0, targetDistance < entry, spread < targetDistance * 0.5 else { return false }
         position = Position(id: UUID(), epic: q.epic, long: long, entry: entry, size: size,
-            target: entry * (1 + (long ? targetPct : -targetPct)),
-            stop: entry * (1 + (long ? -stopPct : stopPct)), opened: now)
+            target: entry + (long ? targetDistance : -targetDistance),
+            stop: entry * (1 + (long ? -stopPct : stopPct)), protection: protection, opened: now)
         return true
     }
     @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, now: Date = Date()) -> ClosedTrade? {
-        guard let p = position, p.epic == q.epic, q.valid(at: now) else { return nil }
+        guard var p = position, p.epic == q.epic, q.valid(at: now) else { return nil }
         let price = p.exitPrice(q)
+        if let trigger = p.protection, trigger > 0 {
+            let best = p.bestPrice ?? p.entry
+            p.bestPrice = p.long ? max(best,price) : min(best,price)
+            if p.pnl(p.bestPrice ?? p.entry) >= trigger {
+                let trail = trigger / p.size
+                let candidate = p.long ? max(p.entry,(p.bestPrice ?? price)-trail) : min(p.entry,(p.bestPrice ?? price)+trail)
+                p.stop = p.long ? max(p.stop,candidate) : min(p.stop,candidate)
+            }
+            position = p
+        }
         let hitTarget = p.long ? price >= p.target : price <= p.target
         let hitStop = p.long ? price <= p.stop : price >= p.stop
         guard hitTarget || hitStop || manual || timeLimit else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? "Stop-loss" : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         position = nil

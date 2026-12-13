@@ -15,9 +15,9 @@ struct Market: Identifiable {
     var id: String { epic }
 }
 enum APIError: LocalizedError {
-    case invalid, http(Int)
+    case invalid, http(Int,String)
     var errorDescription: String? {
-        switch self { case .invalid: return "Unexpected broker response"; case .http(let code): return "Capital.com HTTP \(code). Check demo credentials or market access." }
+        switch self { case .invalid: return "Unexpected broker response"; case .http(let code, let detail): return "Capital.com HTTP \(code) · \(detail)" }
     }
 }
 @MainActor final class Terminal: ObservableObject {
@@ -34,7 +34,16 @@ enum APIError: LocalizedError {
     @Published var armed = false
     @Published var targetPercent = 0.5
     @Published var stopPercent = 0.25
-    @Published var timeExitEnabled = false
+    @Published var cashMode = true
+    @Published var cashTarget = 5.0
+    @Published var protectProfit = true
+    @Published var protectionTrigger = 2.0
+    @Published var cooldownSeconds = 30
+    @Published var decision = "Connect a market to begin"
+    @Published var watchlist: [Market] = []
+    @Published var scannerEnabled = false
+    private var selectedAt = Date()
+    @Published var timeExitEnabled = true
     @Published var maximumHoldMinutes = 5
     @Published var exitStatus = "No open paper position"
     @Published var resolution = "MINUTE"
@@ -90,7 +99,11 @@ enum APIError: LocalizedError {
         }
         let (data,response) = try await api.data(for: req)
         guard let http = response as? HTTPURLResponse else { throw APIError.invalid }
-        guard (200..<300).contains(http.statusCode) else { throw APIError.http(http.statusCode) }
+        guard (200..<300).contains(http.statusCode) else {
+            let raw = ((try? JSONSerialization.jsonObject(with:data)) as? [String:Any])?["errorCode"] as? String ?? "Request rejected"
+            let safe = raw.filter { $0.isLetter || $0.isNumber || ".-_ ".contains($0) }
+            throw APIError.http(http.statusCode,String(safe.prefix(100)))
+        }
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String:Any] else { throw APIError.invalid }
         return (json,http)
     }
@@ -162,10 +175,10 @@ enum APIError: LocalizedError {
             statusChecked=Date()
         } catch { if generation==g { statusChecked = .distantPast; log("Entry status check failed: "+error.localizedDescription) } }
     }
-    func choose(_ m: Market) async {
+    func choose(_ m: Market, keepArmed: Bool = false) async {
         guard authenticated else { return }
         guard ledger.position == nil || ledger.position?.epic == m.epic else { log("Close the open paper position before switching market"); return }
-        stopStream(); selected=m; candles=[]; status="Loading broker market"; suspended=false
+        stopStream(); selected=m; selectedAt=Date(); candles=[]; status="Loading broker market"; suspended=false; armed=keepArmed
         let g=generation
         await loadHistory()
         guard generation==g else { return }
@@ -243,9 +256,11 @@ enum APIError: LocalizedError {
                 exitStatus="Broker reports market not tradable — exit waiting"
             } else {
                 let timed=timeExitEnabled && Date().timeIntervalSince(p.opened)>=Double(maximumHoldMinutes)*60
+                let oldStop=p.stop
                 if let t=ledger.evaluate(q,timeLimit:timed) {
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
+                if ledger.position?.stop != oldStop { save() }
                 exitStatus="Monitoring "+(p.long ? "BID":"ASK")+" • target or stop not reached"
             }
         }
@@ -262,17 +277,35 @@ enum APIError: LocalizedError {
             candles.append(Candle(time:bucket,open:b,high:b,low:b,close:b))
             if candles.count>120 { candles.removeFirst() }
         }
-        guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { return }
-        guard armed, ledger.position==nil, candles.count>=21,
-              ledger.lastExit.map({Date().timeIntervalSince($0)>60}) ?? true else { return }
+        guard armed else { decision="Paused — no new entries"; return }
+        guard ledger.position==nil else { decision="Managing open position"; return }
+        if scannerEnabled, watchlist.count > 1, Date().timeIntervalSince(selectedAt)>30 {
+            let next=watchlist.firstIndex(where:{$0.epic==epic}).map{watchlist[($0+1)%watchlist.count]} ?? watchlist[0]
+            selectedAt=Date()
+            decision="Scanning "+next.name
+            Task { await choose(next,keepArmed:armed) }
+            return
+        }
+        guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { decision="Waiting for tradable market confirmation"; return }
+        guard candles.count>=21 else { decision="Waiting for 20 completed candles"; return }
+        if let last=ledger.lastExit, Date().timeIntervalSince(last)<Double(cooldownSeconds) { decision="Re-entry cooldown"; return }
         let closed=Array(candles.dropLast().suffix(20)).map { $0.close }
         let fast=closed.suffix(5).reduce(0,+)/5
         let slow=closed.reduce(0,+)/20
-        guard abs(fast-slow)/slow > 0.0005 else { return }
+        guard slow>0, abs(fast-slow)/slow > 0.0005 else { decision="Waiting for trend separation"; return }
         let long=fast>slow
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100) {
-            save(); log("Paper "+(long ? "BUY":"SELL")+" • moving-average signal")
-        }
+        let momentum=(closed.last ?? slow)-(closed.dropLast(3).last ?? slow)
+        guard (long ? momentum>0 : momentum<0) else { decision="Momentum conflicts with trend"; return }
+        let recent=Array(candles.dropLast().suffix(10))
+        let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
+        guard avgRange>0, q.ask-q.bid < avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil) {
+            save(); decision="Position opened"; log("Paper "+(long ? "BUY":"SELL")+" • trend and momentum aligned")
+        } else { decision="Entry rejected — spread, risk, daily loss or target too small" }
+    }
+    func toggleWatch(_ m: Market) {
+        if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
+        else if watchlist.count<5 { watchlist.append(m) }
     }
     func manualClose() {
         guard let q=quote,(marketTradeable || statusChecked == .distantPast),
@@ -288,15 +321,21 @@ enum APIError: LocalizedError {
 }
 struct CandleChart: View {
     let candles:[Candle]
+    var position: Position? = nil
     var body: some View {
         Canvas { context,size in
-            guard let high=candles.map({$0.high}).max(), let low=candles.map({$0.low}).min(), !candles.isEmpty else { return }
+            guard let ch=candles.map({$0.high}).max(), let cl=candles.map({$0.low}).min(), !candles.isEmpty else { return }
+            let high=max(ch,position?.target ?? ch,position?.stop ?? ch,position?.entry ?? ch)
+            let low=min(cl,position?.target ?? cl,position?.stop ?? cl,position?.entry ?? cl)
             let range=max(high-low,abs(high)*0.00001,0.000001)
-            let width=size.width/CGFloat(candles.count)
+            let plotWidth=max(1,size.width-72)
+            let width=plotWidth/CGFloat(candles.count)
             func y(_ v:Double)->CGFloat { 8+(size.height-16)*CGFloat((high-v)/range) }
             for i in 0...4 {
                 let level=size.height*CGFloat(i)/4
-                var path=Path(); path.move(to:CGPoint(x:0,y:level)); path.addLine(to:CGPoint(x:size.width,y:level))
+                var path=Path(); path.move(to:CGPoint(x:0,y:level)); path.addLine(to:CGPoint(x:plotWidth,y:level))
+                let value=high-(high-low)*Double(i)/4
+                context.draw(Text(value.formatted(.number.precision(.fractionLength(2)))).font(.system(size:9)).foregroundColor(.secondary),at:CGPoint(x:plotWidth+34,y:max(6,min(size.height-6,level))))
                 context.stroke(path,with:.color(.secondary.opacity(0.15)))
             }
             for (i,c) in candles.enumerated() {
@@ -307,14 +346,23 @@ struct CandleChart: View {
                 let rect=CGRect(x:x-width*0.3,y:min(y(c.open),y(c.close)),width:max(1,width*0.6),height:max(1,abs(y(c.open)-y(c.close))))
                 context.fill(Path(rect),with:.color(color))
             }
-        }.frame(height:240)
+            if let p=position {
+                let lines:[(Double,Color,String)]=[(p.entry,.blue,"Entry"),(p.target,.green,"TP"),(p.stop,.red,"SL")]
+                for (price,color,label) in lines {
+                    var line=Path(); line.move(to:CGPoint(x:0,y:y(price))); line.addLine(to:CGPoint(x:plotWidth,y:y(price)))
+                    context.stroke(line,with:.color(color),style:StrokeStyle(lineWidth:1,dash:[4,3]))
+                    context.draw(Text(label).font(.system(size:10,weight:.bold)).foregroundColor(color),at:CGPoint(x:18,y:y(price)-8))
+                }
+            }
+        }.frame(height:300)
         .overlay { if candles.isEmpty { Text("Connect to load real candles").foregroundStyle(.secondary) } }
     }
 }
 struct Root: View {
     @StateObject var vm=Terminal()
     @Environment(\.scenePhase) var phase
-    @State private var appearance=0
+    @AppStorage("nexatrade.appearance") private var appearance=0
+    @State private var marketPicker=false
     var body: some View {
         TabView {
             NavigationStack {
@@ -326,6 +374,7 @@ struct Root: View {
                         Text(vm.equity,format:.currency(code:"USD")).font(.system(size:40,weight:.semibold,design:.rounded))
                         HStack { metric("Balance",vm.ledger.balance.formatted(.currency(code:"USD"))); metric("Trades",String(vm.ledger.trades.count)) }
                         Text(vm.status).font(.footnote)
+                        Text(vm.decision).font(.caption).foregroundStyle(.secondary)
                         if let p=vm.ledger.position {
                             GroupBox("Open paper position") {
                                 VStack(alignment:.leading,spacing:8) {
@@ -359,13 +408,26 @@ struct Root: View {
             NavigationStack {
                 ScrollView {
                     VStack(alignment:.leading,spacing:12) {
-                        HStack {
-                            TextField("Search instrument",text:$vm.search).textFieldStyle(.roundedBorder)
-                            Button("Search"){Task{await vm.findMarkets()}}.disabled(!vm.authenticated)
+                        Button { marketPicker=true } label: {
+                            HStack { Image(systemName:"magnifyingglass"); Text(vm.selected?.name ?? "Choose live market"); Spacer(); Image(systemName:"chevron.down") }.padding(12)
+                        }.buttonStyle(.bordered).disabled(!vm.authenticated)
+                        .sheet(isPresented:$marketPicker) {
+                            NavigationStack {
+                                List {
+                                    HStack {
+                                        TextField("Search instrument",text:$vm.search)
+                                        Button("Search"){Task{await vm.findMarkets()}}
+                                    }
+                                    ForEach(vm.markets.prefix(30)){m in
+                                        HStack {
+                                            Button { marketPicker=false; Task{await vm.choose(m)} } label: { VStack(alignment:.leading){Text(m.name); Text(m.epic).font(.caption).foregroundStyle(.secondary)} }.buttonStyle(.plain)
+                                            Spacer()
+                                            Button {vm.toggleWatch(m)} label:{Image(systemName:vm.watchlist.contains(where:{$0.epic==m.epic}) ? "star.fill":"star")}.buttonStyle(.borderless)
+                                        }
+                                    }
+                                }.navigationTitle("Markets").toolbar { ToolbarItem(placement:.cancellationAction){Button("Done"){marketPicker=false}} }
+                            }
                         }
-                        ForEach(vm.markets.prefix(15)){m in Button { Task { await vm.choose(m) } } label: {
-                            HStack { Text(m.name); Spacer(); Text(m.epic).font(.caption) }.padding(6)
-                        }}
                         Text(vm.selected?.name ?? "Select a market").font(.title2.bold())
                         TimelineView(.periodic(from:.now,by:1)){ctx in
                             if let q=vm.quote {
@@ -373,13 +435,15 @@ struct Root: View {
                                     Text(q.valid(at:ctx.date) ? "LIVE BID / ASK":"STALE QUOTE").font(.caption.bold()).foregroundStyle(q.valid(at:ctx.date) ? Color.green:Color.orange)
                                     HStack { metric("Bid",q.bid.formatted()); metric("Ask",q.ask.formatted()) }
                                     Text(q.time.formatted()).font(.caption)
+                                    Text("Spread: "+(q.ask-q.bid).formatted()+" · "+((q.ask-q.bid)/q.mid).formatted(.percent.precision(.fractionLength(3)))).font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
                         Picker("Timeframe",selection:$vm.resolution) {
                             Text("1m").tag("MINUTE"); Text("5m").tag("MINUTE_5"); Text("15m").tag("MINUTE_15")
                         }.pickerStyle(.segmented).onChange(of:vm.resolution){_ in if let m=vm.selected { Task { await vm.choose(m) } }}
-                        CandleChart(candles:vm.candles)
+                        CandleChart(candles:vm.candles,position:vm.ledger.position?.epic==vm.selected?.epic ? vm.ledger.position:nil)
+                        if let first=vm.candles.first, let last=vm.candles.last { HStack { Text(first.time.formatted(date:.omitted,time:.shortened)); Spacer(); Text(last.time.formatted(date:.omitted,time:.shortened)) }.font(.caption2).foregroundStyle(.secondary) }
                         Text("Broker bid candles • virtual fills use bid/ask").font(.caption).foregroundStyle(.secondary)
                     }.padding()
                 }.navigationTitle("Markets")
@@ -388,14 +452,26 @@ struct Root: View {
                 Form {
                     Section("Quick profit engine") {
                         Toggle("Automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
-                        Stepper("Target: \(vm.targetPercent,specifier:"%.2f")%",value:$vm.targetPercent,in:0.05...20,step:0.05)
+                        Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
+                        if vm.cashMode {
+                            Stepper("Profit: $\(vm.cashTarget,specifier:"%.0f")",value:$vm.cashTarget,in:1...100,step:1)
+                        } else {
+                            Stepper("Target: \(vm.targetPercent,specifier:"%.2f")%",value:$vm.targetPercent,in:0.05...20,step:0.05)
+                        }
+                        Toggle("Break-even / trailing protection",isOn:$vm.protectProfit)
+                        if vm.protectProfit { Stepper("Protection trigger: $\(vm.protectionTrigger,specifier:"%.0f")",value:$vm.protectionTrigger,in:1...100,step:1) }
+                        Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:15...120,step:15)
+                        Text(vm.decision).font(.caption)
+                        Toggle("Rotate watchlist",isOn:$vm.scannerEnabled)
+                        Text(vm.watchlist.isEmpty ? "Star instruments in Markets to build a watchlist." : vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
+                        Text("Scanner rotates one instrument at a time while flat; one position maximum.").font(.caption)
                         Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
                         Text("1% planned risk · $300 daily realized-loss cap · one position · no leverage")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
                         Text("Time exit may realize a loss. Targets and stops for an existing position stay fixed.").font(.caption)
                         Text(vm.exitStatus).font(.caption)
-                        Text("Experimental 5/20 moving-average rule, not a trained AI model. 60-second re-entry cooldown.").font(.caption)
+                        Text("Experimental 5/20 moving-average, momentum and spread/volatility filters; not a trained AI model.").font(.caption)
                     }
                     Section("Decision log"){ ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)} }
                 }.navigationTitle("Bot")
@@ -406,6 +482,9 @@ struct Root: View {
                         Text(vm.ledger.balance-10000,format:.currency(code:"USD")).font(.title.bold())
                         Text("Closed trades: \(vm.ledger.trades.count) · Wins: \(vm.ledger.trades.filter{$0.pnl>0}.count)")
                         Text("Virtual balance: "+vm.ledger.balance.formatted(.currency(code:"USD")))
+                        Text("Win rate: "+(vm.ledger.trades.isEmpty ? "—" : (Double(vm.ledger.trades.filter{$0.pnl>0}.count)/Double(vm.ledger.trades.count)).formatted(.percent.precision(.fractionLength(1)))))
+                        Text("Gross gains: "+vm.ledger.trades.filter{$0.pnl>0}.reduce(0.0){$0+$1.pnl}.formatted(.currency(code:"USD")))
+                        Text("Gross losses: "+vm.ledger.trades.filter{$0.pnl<0}.reduce(0.0){$0+$1.pnl}.formatted(.currency(code:"USD")))
                         if vm.ledger.trades.isEmpty { Text("No finalized trades yet").foregroundStyle(.secondary) }
                         ForEach(vm.ledger.trades){t in
                             VStack(alignment:.leading){

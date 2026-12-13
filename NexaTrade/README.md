@@ -3,3 +3,6 @@ Native SwiftUI iOS 16+, system/light/dark appearance, Capital.com demo REST auth
 
 ## v0.1.1
 Paper exit evaluation now runs before the REST entry freshness gate, with explicit closed-market check. Foreground recovery, 30-second stale quote reconnect and optional time exit, off by default. Local paper positions cannot close while app is suspended or no fresh quote is available. Existing ledger retained.
+
+## v0.2.0
+Default $5 simulated price P&L target, percentage mode, $2 optional break-even/trailing trigger, 5-minute optional time exit enabled, 30-second cooldown, trend/momentum/volatility/spread filters, diagnostic status, watchlist rotation (one market at a time, max five, only while flat), separate market picker, chart labels and position overlays. Spread modeled; fees, financing, FX and contract multipliers remain excluded. Session recovery uses existing tokens; expiration requires manual login. Paper ledger remains local, no real broker orders.
