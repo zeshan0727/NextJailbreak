@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a1118">
+  <title>Check Whether a GitHub IPA Includes a Merged Fix | Next Jailbreak</title>
+  <meta name="description" content="Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.">
+  <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/"><link rel="alternate" type="application/rss+xml" title="Next Jailbreak articles" href="/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/brand/next-jailbreak-mark.svg">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/community-comments.css">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Next Jailbreak"><meta property="og:url" content="https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/"><meta property="og:title" content="Check Whether a GitHub IPA Includes a Merged Fix | Next Jailbreak"><meta property="og:description" content="Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.">
+  <meta property="og:image" content="https://nextjailbreak.com/assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png"><meta property="og:image:secure_url" content="https://nextjailbreak.com/assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="1024"><meta property="og:image:alt" content="Official GoldenNugget Mobile app icon used for the release-asset case study">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@nextjailbreak"><meta name="twitter:title" content="Check Whether a GitHub IPA Includes a Merged Fix | Next Jailbreak"><meta name="twitter:description" content="Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits."><meta name="twitter:image" content="https://nextjailbreak.com/assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png"><meta name="twitter:image:alt" content="Official GoldenNugget Mobile app icon used for the release-asset case study">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Check Whether a GitHub IPA Includes a Merged Fix","description":"Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.","datePublished":"2026-12-13T06:03:10+03:00","dateModified":"2026-12-13T06:03:10+03:00","author":{"@type":"Person","name":"Zeeshan Barvi"},"publisher":{"@type":"Organization","name":"Next Jailbreak","url":"https://nextjailbreak.com/"},"mainEntityOfPage":"https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/","image":"https://nextjailbreak.com/assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png","articleSection":"Evergreen Jailbreak Guides","citation":["https://docs.github.com/en/rest/releases/releases","https://docs.github.com/en/rest/releases/assets","https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases","https://developer.apple.com/documentation/xcode/adding-support-for-languages-and-regions","https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12","https://github.com/GoldensHQ/GoldenNugget-mobile/pull/21","https://github.com/GoldensHQ/GoldenNugget-mobile/commit/5c34d650fa5cfe074f075adee7dcf7f106ad5441"]},{"@type":"HowTo","name":"How to Check Whether a GitHub IPA Includes a Merged Fix","image":"https://nextjailbreak.com/assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png","step":[{"@type":"HowToStep","name":"Identify the exact release asset","text":"Open the project's official GitHub release, record the tag, asset name, asset updated time, size and published SHA-256 digest."},{"@type":"HowToStep","name":"Compare release and fix times","text":"Compare the asset's updated time with the pull request merge or fix commit time. An asset uploaded before the fix cannot contain that later commit."},{"@type":"HowToStep","name":"Verify the downloaded file","text":"Compute the local SHA-256 and compare it with the digest published for that exact GitHub release asset."},{"@type":"HowToStep","name":"Inspect the IPA archive","text":"List or extract the IPA as a ZIP and check that the expected file, framework or language bundle exists inside Payload and the application bundle."},{"@type":"HowToStep","name":"Check version and compatibility separately","text":"Read the packaged Info.plist and official project requirements. A matching version string or minimum OS does not prove that every feature or device is supported."}]},{"@type":"SoftwareApplication","name":"GoldenNugget Mobile","softwareVersion":"9.7.12","applicationCategory":"UtilitiesApplication","operatingSystem":"MinimumOSVersion 26.0 in the tagged app metadata; project feature documentation starts at iOS 26.2 and varies by feature","url":"https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12","image":"https://nextjailbreak.com/assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://nextjailbreak.com/"},{"@type":"ListItem","position":2,"name":"Jailbreak guides","item":"https://nextjailbreak.com/tutorials/#jailbreak-guides"},{"@type":"ListItem","position":3,"name":"Check whether an IPA includes a fix","item":"https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does a merged pull request update an existing GitHub release IPA?","acceptedAnswer":{"@type":"Answer","text":"No. A pull request changes repository history after it is merged. An already uploaded release asset changes only if the maintainer replaces it or publishes a new asset or release."}},{"@type":"Question","name":"Does a matching SHA-256 prove the IPA contains the fix?","acceptedAnswer":{"@type":"Answer","text":"It proves the local file is byte-for-byte the same as the referenced release asset. You must still establish that the referenced asset was built after the fix and contains the expected files or behavior."}},{"@type":"Question","name":"Can Info.plist prove full device and firmware compatibility?","acceptedAnswer":{"@type":"Answer","text":"No. MinimumOSVersion is only an installation floor. Hardware, entitlements, exploits, feature-specific code paths and the current jailbreak or signing environment can impose narrower limits."}}]}]}</script>
+  <!-- google-analytics-auto:start -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7GJ4N0HV92');
+</script>
+<!-- google-analytics-auto:end -->
+  <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+</head>
+<body>
+  <div class="topline"><div class="topline-inner"><span>Jailbreaks · Tweaks · Apps · Guides</span><span class="topline-status"><i aria-hidden="true"></i> Primary-source release verification guide</span></div></div>
+  <header class="site-header"><div class="nav-shell"><a class="brand" href="/" aria-label="Next Jailbreak home"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><nav aria-label="Primary navigation"><ul class="nav-links"><li><a href="/">Blog</a></li><li><a href="/tutorials/#verified-articles">Tweaks</a></li><li><a href="/tutorials/#jailbreak-guides" aria-current="page">Jailbreak</a></li><li><a href="/videos/">Videos</a></li><li><a href="https://repo.nextjailbreak.com/">Repo</a></li></ul></nav></div></header>
+  <main class="container article-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/tutorials/#jailbreak-guides">Guides</a><span>/</span><span>Check whether an IPA includes a fix</span></nav>
+    <article><header class="article-hero"><span class="article-kicker">Evergreen jailbreak guide · GitHub releases · IPA verification</span><h1>How to Check Whether a GitHub IPA Includes a Merged Fix</h1><p class="article-summary">A merged pull request changes source code, not an IPA that was uploaded earlier. Use timestamps, hashes, archive contents and packaged metadata to decide whether the file you can download actually contains the fix.</p><p class="article-footnote">By Zeeshan Barvi · Published December 13, 2026 · Verified with GitHub’s release API, Apple bundle documentation and GoldenNugget Mobile 9.7.12</p></header>
+      <div class="article-layout"><div class="article-content">
+        <div class="article-disclaimer"><strong>Do not install first to investigate.</strong> Inspect an IPA as an archive before exposing a personal or jailbroken device to it. A hash match confirms file identity, not safety, compatibility or that a promised fix is present.</div>
+
+        <h2>Fast answer</h2>
+        <ol>
+          <li>Open the project’s <strong>official GitHub release</strong>, not a repost or a “Source code” archive.</li>
+          <li>Record the release tag, IPA filename, asset <strong>updated time</strong>, size and published SHA-256 digest.</li>
+          <li>Compare that time with the pull request’s <strong>merged time</strong> or the fix commit’s date. A later fix cannot be inside an earlier IPA.</li>
+          <li>Compute the SHA-256 of your download and compare it with the official asset digest.</li>
+          <li>Open a copy of the IPA as a ZIP and confirm the expected file, framework or <code>.lproj</code> language folder exists under <code>Payload/AppName.app/</code>.</li>
+          <li>Check the packaged <code>Info.plist</code> and the project’s compatibility notes separately. Version metadata is not proof of feature support on every device.</li>
+        </ol>
+
+        <figure><img src="/assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png" alt="Official GoldenNugget Mobile app icon showing a smiling pixel-art golden nugget on a light blue center and yellow background" width="1024" height="1024" loading="eager"><figcaption>Official GoldenNugget Mobile app icon from the 9.7.12 source tag. The project’s December 2026 localization packaging issue is the worked example in this guide. Source: <a href="https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/assets-src/scrapped-1024.png" rel="nofollow noopener noreferrer">GoldensHQ/GoldenNugget-mobile</a>.</figcaption></figure>
+
+        <h2>Why “merged” and “released” are different states</h2>
+        <table><thead><tr><th>Evidence</th><th>What it proves</th><th>What it does not prove</th></tr></thead><tbody>
+          <tr><td>Pull request says Merged</td><td>The change entered the target branch at a specific commit.</td><td>That an older downloadable IPA was rebuilt or replaced.</td></tr>
+          <tr><td>Release tag</td><td>The source snapshot associated with that tag.</td><td>That every attached binary was built from exactly that snapshot without packaging omissions.</td></tr>
+          <tr><td>Release asset updated time</td><td>When that uploaded file was last changed on GitHub.</td><td>Which commit produced it unless the project documents the build provenance.</td></tr>
+          <tr><td>Published SHA-256</td><td>The identity of the exact uploaded bytes.</td><td>Safety, device support or inclusion of a later fix.</td></tr>
+          <tr><td>Matching file inside the IPA</td><td>The resource exists in the packaged app.</td><td>That it works at runtime or has been tested on your device.</td></tr>
+        </tbody></table>
+        <p>GitHub treats release assets as files attached to a release. Repository commits do not rewrite those files automatically. A maintainer must upload a replacement or publish a new asset or release.</p>
+
+        <h2>Step 1: capture the official release facts</h2>
+        <p>On the release page, record the exact tag and asset name. If the project exposes a digest, save it with the file size and timestamps. Do not substitute GitHub’s automatically generated <strong>Source code (zip)</strong> or <strong>Source code (tar.gz)</strong>; those are repository snapshots, not installable iPhone apps.</p>
+        <p>For GoldenNugget Mobile, the current official release remains <strong>9.7.12</strong>, published December 5, 2026 at 20:00:41 UTC. Its asset is <code>GoldenNuggetMobile.ipa</code>, 15,863,939 bytes, last updated at 20:00:30 UTC with this published digest:</p>
+        <p><code>c7a863b8a9ca17dc5f0ad4eed015a4fd73d5cb085b1057a90c82098188c1f48e</code></p>
+
+        <h2>Step 2: compare the asset time with the fix</h2>
+        <p>Open the pull request or commit that claims to fix the problem. Record its merge or commit time, then compare it with the release asset’s updated time.</p>
+        <p>GoldenNugget pull request 21 was merged on <strong>December 12, 2026 at 10:34:57 UTC</strong>—nearly seven days after the 9.7.12 IPA was uploaded. Therefore the unchanged December 5 asset cannot contain merge commit <code>5c34d650fa5cfe074f075adee7dcf7f106ad5441</code>. The project’s own pull request also states that merging cannot repair an IPA already uploaded to Releases.</p>
+
+        <h2>Step 3: verify the file you downloaded</h2>
+        <p>Use the exact IPA from the official release. Compute its SHA-256 locally:</p>
+        <table><thead><tr><th>Platform</th><th>Command</th></tr></thead><tbody>
+          <tr><td>macOS</td><td><code>shasum -a 256 GoldenNuggetMobile.ipa</code></td></tr>
+          <tr><td>Windows PowerShell</td><td><code>Get-FileHash .\GoldenNuggetMobile.ipa -Algorithm SHA256</code></td></tr>
+          <tr><td>Linux</td><td><code>sha256sum GoldenNuggetMobile.ipa</code></td></tr>
+        </tbody></table>
+        <p>If the result differs, stop. You have a different file, a corrupted download, or an asset that has been replaced. See the full <a href="/verify-ipa-tipa-sha256-trollstore-guide/">IPA and TIPA SHA-256 guide</a> for safe comparison rules.</p>
+
+        <h2>Step 4: inspect the IPA without installing it</h2>
+        <p>An IPA is a ZIP archive. Work on a copy so the original hash remains unchanged.</p>
+        <ul>
+          <li><strong>macOS or Linux:</strong> run <code>unzip -l App.ipa</code> to list contents, or extract a copy with your archive tool.</li>
+          <li><strong>Windows:</strong> open a copied IPA with 7-Zip, or rename the copy from <code>.ipa</code> to <code>.zip</code> and browse it. Do not rename the original file used for hash comparison.</li>
+          <li>Open <code>Payload</code>, then the single <code>.app</code> directory. Search for the exact resource or framework named in the fix.</li>
+        </ul>
+        <p>For the GoldenNugget case, the promised Chinese localization requires <code>zh-Hans.lproj</code> and <code>zh-Hant.lproj</code>. Apple documents language resources in folders named with the language identifier plus <code>.lproj</code>. Pull request 21 reports that the official 9.7.12 IPA contains neither folder and also lacks <code>en.lproj/Localizable.strings</code>.</p>
+
+        <h2>Step 5: check packaged version and firmware metadata</h2>
+        <p>Inside the app bundle, <code>Info.plist</code> normally contains <code>CFBundleShortVersionString</code>, <code>CFBundleVersion</code> and <code>MinimumOSVersion</code>. On macOS, after extracting the archive, use <code>plutil -p Payload/*.app/Info.plist</code>. A binary plist may not be readable as plain text.</p>
+        <table><thead><tr><th>Field or source</th><th>Use it for</th><th>Do not infer</th></tr></thead><tbody>
+          <tr><td>CFBundleShortVersionString</td><td>Displayed app version</td><td>That all release-note features were packaged</td></tr>
+          <tr><td>CFBundleVersion</td><td>Internal build number</td><td>Which Git commit produced the app</td></tr>
+          <tr><td>MinimumOSVersion</td><td>Installation floor enforced by the package</td><td>Full feature compatibility on every later iOS version</td></tr>
+          <tr><td>Project README or feature docs</td><td>Developer-stated device and firmware scope</td><td>Jailbreak availability for that firmware</td></tr>
+        </tbody></table>
+        <p>The GoldenNugget 9.7.12 tag declares a minimum of iOS 26.0, while the project’s feature documentation starts its general user-facing range at iOS 26.2 and individual features have narrower limits. GoldenNugget Mobile is a jailed customization utility, not a jailbreak. An IPA accepting an iOS version does not make that device jailbreakable. Check the <a href="/check-iphone-model-ios-build-jailbreak-compatibility/">exact device and iOS build guide</a> separately.</p>
+
+        <h2>What to do when the release asset is stale</h2>
+        <ol>
+          <li>Keep the official digest and asset timestamps as your reference.</li>
+          <li>Watch the official release page for a replaced asset, a new tag or a new version.</li>
+          <li>If an asset is replaced under the same filename, verify its new updated time, size and digest before downloading again.</li>
+          <li>Prefer a clearly versioned new release over an anonymous rebuild shared in a comment.</li>
+          <li>Do not install an untested community rebuild just because it contains the missing files.</li>
+        </ol>
+        <p>In the GoldenNugget case, the pull request says a resource-repaired copy passed localization checks, but it was not tested on an iPhone and a clean full xtool build was not run for the patch. The safe action is to wait for the maintainer to reissue an official tested asset.</p>
+
+        <h2>Troubleshooting checklist</h2>
+        <table><thead><tr><th>Symptom</th><th>Safe next check</th></tr></thead><tbody>
+          <tr><td>The release page and app both show the same version</td><td>Compare asset updated time, build number and archive contents; version strings can stay unchanged after a rebuild.</td></tr>
+          <tr><td>The local hash does not match GitHub</td><td>Download again from the official asset link. Do not continue with a mirror or renamed file.</td></tr>
+          <tr><td>The expected file exists, but the feature is missing</td><td>Check runtime requirements, entitlements, device model and whether the developer actually tested that code path.</td></tr>
+          <tr><td>The IPA has the fix but will not install</td><td>Check MinimumOSVersion, signing method and provisioning limits. Compare <a href="/trollstore-vs-sidestore-vs-altstore/">TrollStore, SideStore and AltStore requirements</a>.</td></tr>
+          <tr><td>A pull request contains a rebuilt IPA</td><td>Treat it as an unverified test artifact unless the project maintainer publishes and documents it as an official release asset.</td></tr>
+          <tr><td>GitHub shows only Source code downloads</td><td>The project may not have published an installable IPA for that tag. Do not rename a source archive and attempt to install it.</td></tr>
+        </tbody></table>
+
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details><summary>Does merging a fix update an existing IPA?</summary><p>No. The merge changes repository history. The maintainer must explicitly replace the asset or publish a new release.</p></details>
+          <details><summary>Does a matching SHA-256 prove the fix is present?</summary><p>No. It proves your file matches the referenced asset. Establish when and how that asset was built, then inspect the packaged files relevant to the fix.</p></details>
+          <details><summary>Can I trust the version displayed inside the app?</summary><p>Use it as one data point. Compare the internal build, official asset timestamps, digest and package contents because a stale or rebuilt IPA can keep the same marketing version.</p></details>
+          <details><summary>Is an IPA compatible with every device on its minimum iOS or later?</summary><p>No. MinimumOSVersion is only an installation floor. Hardware, entitlements, exploits, jailbreak environment and feature-specific requirements can narrow support.</p></details>
+        </div>
+        <p class="article-footnote">Sources checked December 13, 2026. The current GoldenNugget 9.7.12 release asset and digest were rechecked against GitHub’s release API; no later official mobile release or reissued IPA was present at publication time.</p>
+      </div><aside class="article-sidebar" aria-label="Official sources"><h2>Official sources</h2><p>Release identity, timestamps, packaging behavior and localization paths come from GitHub, Apple and the GoldenNugget project.</p><div class="button-stack">
+        <a class="button button-primary" href="https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12" rel="nofollow noopener noreferrer">GoldenNugget 9.7.12 release</a>
+        <a class="button" href="https://github.com/GoldensHQ/GoldenNugget-mobile/pull/21" rel="nofollow noopener noreferrer">Localization packaging fix</a>
+        <a class="button" href="https://github.com/GoldensHQ/GoldenNugget-mobile/commit/5c34d650fa5cfe074f075adee7dcf7f106ad5441" rel="nofollow noopener noreferrer">Merged fix commit</a>
+        <a class="button" href="https://docs.github.com/en/rest/releases/assets" rel="nofollow noopener noreferrer">GitHub release-assets API</a>
+        <a class="button" href="https://developer.apple.com/documentation/xcode/adding-support-for-languages-and-regions" rel="nofollow noopener noreferrer">Apple localization folders</a>
+      </div><p class="source-note">No IPA, rebuilt binary or third-party mirror is hosted on this page.</p></aside></div>
+    </article>
+    <section class="container nj-comments" data-nj-comments data-comments-api="https://comments.nextjailbreak.com" aria-labelledby="community-comments-title"><div class="nj-comments-head"><div><h2 id="community-comments-title">Community comments</h2><p>Include the official release URL, tag, asset digest and the exact packaged file you checked. Do not post device identifiers or signing credentials.</p></div><span class="nj-comments-count"><strong data-comment-count>0</strong> comments</span></div><form class="nj-comment-form" data-comment-form><label>Your name<input type="text" name="name" minlength="2" maxlength="60" autocomplete="name" required></label><label class="nj-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="comment-body">Comment<textarea name="body" minlength="2" maxlength="2000" placeholder="Share a useful result or ask a question…" required></textarea></label><div class="nj-comment-actions"><span class="nj-comment-status" data-comment-status>Loading comments…</span><button type="submit">Post comment</button></div></form><div class="nj-comment-list" data-comment-list></div></section>
+  </main>
+  <footer class="site-footer"><div class="footer-shell"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><p>Jailbreak news, useful tweak information, practical guides, and original videos.</p></div><div class="footer-column"><strong>Read</strong><a href="/#latest">Latest articles</a><a href="/tutorials/#verified-articles">Tweaks</a><a href="/tutorials/#jailbreak-guides">Jailbreak</a></div><div class="footer-column"><strong>Legal</strong><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></div><div class="footer-bottom"><div class="container"><span>© 2026 Next Jailbreak</span></div></div></footer>
+  <script src="/assets/community-comments.js" defer></script>
+  <script defer src="/assets/adsterra.js?v=20260910-1" data-ns-monetag-loader="1"></script>
+  <script defer src="/assets/site-runtime.js" data-ns-site-runtime="1"></script>
+</body></html>

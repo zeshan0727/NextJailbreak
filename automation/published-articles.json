@@ -9378,6 +9378,34 @@
       "source_visual_url": "https://raw.githubusercontent.com/opa334/TrollStore/2.1.1/TrollStore/Resources/AppIcon76x76%402x.png",
       "title": "How to Uninstall TrollStore Safely—and Choose Whether to Keep Apps",
       "version": "2.1.1"
+    },
+    {
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "compat": "The inspection method works for any IPA archive. GoldenNugget Mobile 9.7.12 declares MinimumOSVersion 26.0, while project feature documentation starts at iOS 26.2 and varies by feature; IPA compatibility does not establish jailbreak availability.",
+      "description": "Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.",
+      "developer": "Next Jailbreak editorial / GoldensHQ case study",
+      "entry_type": "guide",
+      "href": "check-github-ipa-includes-merged-fix-guide/",
+      "image": "assets/articles/source-media/goldennugget-mobile-9-7-12-official-icon.png",
+      "media_alt": "Official GoldenNugget Mobile app icon showing a smiling pixel-art golden nugget",
+      "media_credit": "GoldensHQ — official GoldenNugget Mobile icon from the 9.7.12 source tag",
+      "modified": "2026-12-13T06:03:10+03:00",
+      "name": "GitHub IPA merged-fix verification guide",
+      "package": "guide.github.ipa-merged-fix-verification",
+      "published": "2026-12-13T06:03:10+03:00",
+      "quality_target": 9,
+      "release": "Guide revision 2026-12-13 / GoldenNugget Mobile 9.7.12 case study",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "source_name": "GitHub releases/API, Apple bundle documentation and GoldensHQ official project sources",
+      "source_page_url": "https://github.com/GoldensHQ/GoldenNugget-mobile/pull/21",
+      "source_url": "https://docs.github.com/en/rest/releases/assets",
+      "source_visual_origin": "Official GoldenNugget Mobile app icon from the 9.7.12 source tag",
+      "source_visual_url": "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/assets-src/scrapped-1024.png",
+      "title": "How to Check Whether a GitHub IPA Includes a Merged Fix",
+      "version": "Guide revision 2026-12-13"
     }
   ],
   "events": [
@@ -13620,8 +13648,18 @@
       "published_at": "2026-12-13T00:04:18+03:00",
       "run_id": "scheduled-2026-12-12T21:04:18Z",
       "version": "9.7.12 / localization packaging fix merged, release IPA unchanged"
+    },
+    {
+      "action": "create",
+      "candidate_fingerprint": "evergreen-guide.github-ipa-merged-fix-release-asset-verification-2026-12-13",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "check-github-ipa-includes-merged-fix-guide/",
+      "package": "guide.github.ipa-merged-fix-verification",
+      "published_at": "2026-12-13T06:03:10+03:00",
+      "run_id": "scheduled-2026-12-13T03:03:10Z",
+      "version": "Guide revision 2026-12-13 / GoldenNugget Mobile 9.7.12 case study"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-13T00:04:18+03:00"
+  "updated_at": "2026-12-13T06:03:10+03:00"
 }

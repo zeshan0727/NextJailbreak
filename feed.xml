@@ -5,6 +5,11 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
+    <item>
+      <title>How to Check Whether a GitHub IPA Includes a Merged Fix</title><link>https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</link><guid isPermaLink="true">https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</guid>
+      <pubDate>Sun, 13 Dec 2026 03:03:10 GMT</pubDate><description>Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.</description><category>Evergreen Jailbreak Guide</category>
+    </item>
+
         <item>
       <title>GoldenNugget 9.7.12 Chinese Localization Fix Is Merged, but the IPA Is Unchanged</title><link>https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</link><guid isPermaLink="true">https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</guid>
       <pubDate>Sat, 12 Dec 2026 21:04:18 GMT</pubDate><description>GoldenNugget Mobile 9.7.12 promised Chinese support, but its official IPA omits the language bundles. Check the merged fix, iOS limits and safe next steps.</description><category>Current Jailbreak Development</category>
@@ -240,14 +245,6 @@
       <pubDate>Mon, 30 Nov 2026 17:37:43 GMT</pubDate>
       <description>Watusi for WhatsApp 1.1 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
       <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>Rune 1.5.1 vs Jade 1.0.5: Which Control Center Tweak Fits?</title>
-      <link>https://nextjailbreak.com/rune-vs-jade-control-center-tweak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/rune-vs-jade-control-center-tweak-comparison/</guid>
-      <pubDate>Mon, 30 Nov 2026 09:03:31 GMT</pubDate>
-      <description>Compare Rune's compact panel with Jade's full Control Center replacement by current versions, firmware claims, modules, gestures, dependencies, RootHide status and safe recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
     </channel>
 </rss>
