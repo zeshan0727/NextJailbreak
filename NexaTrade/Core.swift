@@ -40,27 +40,44 @@ struct PaperLedger: Codable {
     var dailyLoss: Double {
         trades.filter { Calendar.current.isDateInToday($0.time) }.reduce(0) { $0 + min(0,$1.pnl) }
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, now: Date = Date()) -> Bool {
-        guard position == nil, q.valid(at: now), balance.isFinite, balance > 0,
-              targetPct.isFinite, stopPct.isFinite, (0.0001...0.2).contains(targetPct),
-              (0.0001...0.1).contains(stopPct) else { return false }
-        let entry = long ? q.ask : q.bid
-        let spread = q.ask - q.bid
-        let distance = entry * stopPct
-        guard spread < distance * 0.5 else { return false }
-        // Paper-only: no daily realized-loss lockout or daily risk-budget deduction.
-        let availableRisk = balance * 0.01
-        let size = min(balance/entry, availableRisk/distance)
-        guard size.isFinite, size > 0 else { return false }
-        let targetDistance: Double
-        if let cash = cashTarget {
-            guard cash.isFinite, cash > 0 else { return false }
-            targetDistance = cash / size
-        } else { targetDistance = entry * targetPct }
-        guard targetDistance.isFinite, targetDistance > 0, targetDistance < entry, spread < targetDistance * 0.5 else { return false }
-        position = Position(id: UUID(), epic: q.epic, long: long, entry: entry, size: size,
-            target: entry + (long ? targetDistance : -targetDistance),
-            stop: entry * (1 + (long ? -stopPct : stopPct)), protection: protection, opened: now)
+    struct EntryPlan {
+        let position: Position?
+        let reason: String
+        let spreadCost: Double
+        init(_ reason: String, position: Position? = nil, spreadCost: Double = 0) {
+            self.position=position; self.reason=reason; self.spreadCost=spreadCost
+        }
+    }
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, now: Date = Date()) -> EntryPlan {
+        guard position == nil else { return EntryPlan("An open position already exists") }
+        guard q.valid(at:now) else { return EntryPlan("Stale or invalid quote") }
+        guard balance.isFinite, balance > 0 else { return EntryPlan("Virtual balance exhausted") }
+        guard targetPct.isFinite, stopPct.isFinite, (0.0001...0.2).contains(targetPct), (0.0001...0.1).contains(stopPct) else { return EntryPlan("Invalid target or stop settings") }
+        let entry=long ? q.ask:q.bid
+        let spread=q.ask-q.bid
+        let distance=entry*stopPct
+        guard spread < distance*0.5 else { return EntryPlan("Spread exceeds half the stop distance") }
+        let availableRisk=balance*0.01
+        var size=min(balance/entry,availableRisk/distance)
+        if let cash=cashTarget {
+            guard cash.isFinite,cash>0 else { return EntryPlan("Cash target must be positive") }
+            if adaptiveSize && spread>0 {
+                // Keep immediate spread cost below 45% of the simulated profit target.
+                size=min(size,cash*0.45/spread)
+            }
+        }
+        guard size.isFinite,size>0 else { return EntryPlan("Insufficient virtual capital") }
+        let targetDistance=cashTarget.map{$0/size} ?? entry*targetPct
+        guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
+        guard spread<targetDistance*0.5 else { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
+        let p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
+            stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,opened:now)
+        return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
+    }
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,now:now)
+        guard let p=result.position else { return false }
+        position=p
         return true
     }
     @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, now: Date = Date()) -> ClosedTrade? {
@@ -85,5 +102,58 @@ struct PaperLedger: Codable {
         position = nil
         lastExit = now
         return trade
+    }
+}
+
+// Experimental, locally trained logistic classifier. Labels are subsequent
+// three-bar price direction; training excludes the current feature row and
+// any outcomes not yet observable in completed candles. No external service.
+struct LocalMarketAgent {
+    struct Signal {
+        let probabilityUp: Double
+        let samples: Int
+        let trend: Double
+        let momentum: Double
+        var direction: Bool? {
+            if probabilityUp >= 0.56 { return true }
+            if probabilityUp <= 0.44 { return false }
+            return nil
+        }
+    }
+    static func analyze(_ closes: [Double]) -> Signal? {
+        guard closes.count>=40, closes.allSatisfy({$0.isFinite && $0>0}) else { return nil }
+        let n=closes.count
+        func features(_ i:Int)->[Double] {
+            let price=closes[i]
+            let fast=closes[(i-4)...i].reduce(0,+)/5
+            let slow=closes[(i-19)...i].reduce(0,+)/20
+            let recent=(i-9...i).map { abs(closes[$0]/closes[$0-1]-1) }
+            let scale=max(0.0001,recent.reduce(0,+)/10)
+            func clip(_ x:Double)->Double { max(-4,min(4,x)) }
+            return [1,clip((fast/slow-1)/scale),clip((price/closes[i-3]-1)/scale),clip((price/closes[i-1]-1)/scale)]
+        }
+        var rows:[([Double],Double)]=[]
+        for i in 19..<(n-3) {
+            let change=closes[i+3]/closes[i]-1
+            if abs(change)>0.00001 { rows.append((features(i),change>0 ? 1:0)) }
+        }
+        guard rows.count>=12 else { return nil }
+        var w=[0.0,0.0,0.0,0.0]
+        func logistic(_ z:Double)->Double { 1/(1+exp(-max(-30,min(30,z)))) }
+        for _ in 0..<50 {
+            var gradient=[0.0,0.0,0.0,0.0]
+            for (x,y) in rows {
+                let score=zip(w,x).reduce(0.0){$0+$1.0*$1.1}
+                let error=logistic(score)-y
+                for j in 0..<4 { gradient[j]+=error*x[j] }
+            }
+            for j in 0..<4 {
+                let penalty=j==0 ? 0.0:0.08*w[j]
+                w[j]-=0.08*(gradient[j]/Double(rows.count)+penalty)
+            }
+        }
+        let x=features(n-1)
+        let p=logistic(zip(w,x).reduce(0.0){$0+$1.0*$1.1})
+        return Signal(probabilityUp:p,samples:rows.count,trend:x[1],momentum:x[2])
     }
 }

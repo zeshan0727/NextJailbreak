@@ -11,3 +11,6 @@ Optional device-only Keychain storage of demo email, API key and API password af
 
 ## v0.2.4
 Paper trading no longer stops new entries when daily realized losses exceed $300; position sizing uses 1% of remaining positive virtual balance without a daily risk-budget deduction. All quote, spread, strategy, cooldown and single-position guards remain. Daily loss reporting remains available. Real-money execution remains absent; real-money mode must have separately validated risk controls before introduction.
+
+## v0.3.0
+Experimental on-device logistic classifier trained on completed candle history, with transparent directional score and sample count; no external model API key. Cash-target adaptive sizing limits simulated spread cost to 45% of target, retaining 1% maximum planned risk and all quote/market/capital protections. Recent candle range heuristic may still reject trades; no forced trading. Classic mode available. Foreground-only, no broker orders; not validated for profitability.

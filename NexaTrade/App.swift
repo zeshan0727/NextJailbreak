@@ -90,6 +90,10 @@ private enum DemoCredentialStore {
     @Published var protectionTrigger = 2.0
     @Published var cooldownSeconds = 30
     @Published var decision = "Connect a market to begin"
+    @Published var agentEnabled = true
+    @Published var agentReport = "Waiting for completed market candles"
+    private var lastAgentCandle: Date?
+    private var agentSignal: LocalMarketAgent.Signal?
     @Published var watchlist: [Market] = []
     @Published var scannerEnabled = false
     private var selectedAt = Date()
@@ -302,7 +306,7 @@ private enum DemoCredentialStore {
     func choose(_ m: Market, keepArmed: Bool = false) async {
         guard authenticated else { return }
         guard ledger.position == nil || ledger.position?.epic == m.epic else { log("Close the open paper position before switching market"); return }
-        stopStream(); selected=m; selectedAt=Date(); candles=[]; status="Loading broker market"; suspended=false; armed=keepArmed
+        stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"; suspended=false; armed=keepArmed
         let g=generation
         await loadHistory()
         guard generation==g else { return }
@@ -346,6 +350,7 @@ private enum DemoCredentialStore {
                     if Date().timeIntervalSince(self.lastTick ?? started)>30 {
                         self.armed=false
                         self.exitStatus="No fresh quote — reconnecting; entries paused"
+                        self.decision="Feed interrupted — re-enable automated entries after reconnect"
                         self.log("Quote stream stale; reconnecting")
                         Task { [weak self] in
                             guard let self=self, self.generation==g else { return }
@@ -413,19 +418,50 @@ private enum DemoCredentialStore {
         guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { decision="Waiting for tradable market confirmation"; return }
         guard candles.count>=21 else { decision="Waiting for 20 completed candles"; return }
         if let last=ledger.lastExit, Date().timeIntervalSince(last)<Double(cooldownSeconds) { decision="Re-entry cooldown"; return }
-        let closed=Array(candles.dropLast().suffix(20)).map { $0.close }
+        let completed=Array(candles.dropLast())
+        let closed=completed.suffix(20).map { $0.close }
         let fast=closed.suffix(5).reduce(0,+)/5
         let slow=closed.reduce(0,+)/20
-        guard slow>0, abs(fast-slow)/slow > 0.0005 else { decision="Waiting for trend separation"; return }
-        let long=fast>slow
-        let momentum=(closed.last ?? slow)-(closed.dropLast(3).last ?? slow)
-        guard (long ? momentum>0 : momentum<0) else { decision="Momentum conflicts with trend"; return }
-        let recent=Array(candles.dropLast().suffix(10))
+        guard slow>0 else { decision="Invalid candle history"; return }
+        let long: Bool
+        if agentEnabled {
+            if lastAgentCandle != completed.last?.time {
+                lastAgentCandle=completed.last?.time
+                agentSignal=LocalMarketAgent.analyze(completed.map{$0.close})
+            }
+            guard let signal=agentSignal else { agentReport="Need at least 40 usable completed candles"; decision="Agent waiting for training history"; return }
+            agentReport=String(format:"Up score %.1f%% · %d training samples · trend %.2f · momentum %.2f",signal.probabilityUp*100,signal.samples,signal.trend,signal.momentum)
+            guard let direction=signal.direction else { decision="Agent uncertain — no qualifying signal"; return }
+            long=direction
+        } else {
+            guard abs(fast-slow)/slow>0.0005 else { decision="Waiting for trend separation"; return }
+            long=fast>slow
+            let momentum=(closed.last ?? slow)-(closed.dropLast(3).last ?? slow)
+            guard (long ? momentum>0:momentum<0) else { decision="Momentum conflicts with trend"; return }
+            agentReport="Classic strategy selected"
+        }
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:agentEnabled)
+        guard let proposed=plan.position else { decision=plan.reason; return }
+        let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
-        guard avgRange>0, q.ask-q.bid < avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil) {
-            save(); decision="Position opened"; log("Paper "+(long ? "BUY":"SELL")+" • trend and momentum aligned")
-        } else { decision="Entry rejected — spread, available capital, risk or target too small" }
+        guard avgRange>0 else { decision="No measurable market volatility"; return }
+        if agentEnabled {
+            let horizon=timeExitEnabled ? Double(maximumHoldMinutes)*60/seconds : 5.0
+            let movementBudget=avgRange*max(1,min(12,horizon))
+            let requiredMove=abs(proposed.target-proposed.entry)+(q.ask-q.bid)
+            guard requiredMove<=movementBudget else {
+                decision=String(format:"Target + spread %.4f exceeds recent movement budget %.4f",requiredMove,movementBudget)
+                return
+            }
+        } else {
+            guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
+        }
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:agentEnabled) {
+            save()
+            decision="Position opened"
+            log("Paper "+(long ? "BUY":"SELL")+(agentEnabled ? " · local ML agent":" · classic strategy"))
+            log("Estimated initial spread cost "+plan.spreadCost.formatted(.currency(code:"USD")))
+        } else { decision="Quote or position changed before entry" }
     }
     func toggleWatch(_ m: Market) {
         if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
@@ -690,6 +726,11 @@ struct Root: View {
                         Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:15...120,step:15)
                         Text(vm.decision).font(.caption)
                     }
+                    Section("AI agent · experimental") {
+                        Toggle("Local ML agent",isOn:$vm.agentEnabled)
+                        Text(vm.agentReport).font(.caption)
+                        Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
+                    }
                     Section("Scanner and risk") {
                         Toggle("Rotate watchlist",isOn:$vm.scannerEnabled)
                         Text(vm.watchlist.isEmpty ? "Star instruments in Markets to build a watchlist." : vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
@@ -700,7 +741,7 @@ struct Root: View {
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
                         Text("Time exit may realize a loss. Targets stay fixed; enabled protection can tighten the stop.").font(.caption)
                         Text(vm.exitStatus).font(.caption)
-                        Text("Experimental 5/20 moving-average, momentum and spread/volatility filters; not a trained AI model.").font(.caption)
+                        Text("Classic mode uses 5/20 moving-average, momentum and spread/volatility filters. Local ML is experimental.").font(.caption)
                     }
                     Section("Decision log"){ ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)} }
                 }.navigationTitle("Bot")

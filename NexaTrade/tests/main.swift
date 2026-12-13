@@ -49,3 +49,20 @@ var depleted=PaperLedger()
 depleted.balance=0
 assert(!depleted.open(q(9.99,10),long:true,targetPct:0.1,stopPct:0.025,now:t))
 print("Paper-only daily loss lockout removal tests passed")
+
+var adaptive=PaperLedger()
+let wide=Quote(epic:"BTC",bid:47618.7,ask:47668.7,time:t)
+let original=adaptive.plan(wide,long:true,targetPct:0.005,stopPct:0.0025,cashTarget:5,now:t)
+assert(original.position==nil)
+let adapted=adaptive.plan(wide,long:true,targetPct:0.005,stopPct:0.0025,cashTarget:5,adaptiveSize:true,now:t)
+assert(adapted.position != nil)
+assert(adapted.spreadCost<=2.25+0.00001)
+assert(abs(adapted.position!.pnl(adapted.position!.target)-5)<0.00001)
+assert(adapted.position!.size*(adapted.position!.entry-adapted.position!.stop)<=100)
+let rising=(0..<90).map{100*pow(1.001,Double($0))}
+let falling=(0..<90).map{100*pow(0.999,Double($0))}
+assert(LocalMarketAgent.analyze(rising)?.direction==true)
+assert(LocalMarketAgent.analyze(falling)?.direction==false)
+assert(LocalMarketAgent.analyze(Array(repeating:100.0,count:90))==nil)
+assert(LocalMarketAgent.analyze(Array(repeating:100.0,count:20))==nil)
+print("Adaptive sizing and local ML tests passed")
