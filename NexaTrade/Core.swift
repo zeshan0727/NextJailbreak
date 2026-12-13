@@ -41,14 +41,15 @@ struct PaperLedger: Codable {
         trades.filter { Calendar.current.isDateInToday($0.time) }.reduce(0) { $0 + min(0,$1.pnl) }
     }
     mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, now: Date = Date()) -> Bool {
-        guard position == nil, q.valid(at: now), balance > 0, dailyLoss > -300,
+        guard position == nil, q.valid(at: now), balance.isFinite, balance > 0,
               targetPct.isFinite, stopPct.isFinite, (0.0001...0.2).contains(targetPct),
               (0.0001...0.1).contains(stopPct) else { return false }
         let entry = long ? q.ask : q.bid
         let spread = q.ask - q.bid
         let distance = entry * stopPct
         guard spread < distance * 0.5 else { return false }
-        let availableRisk = min(balance * 0.01, 300 + dailyLoss)
+        // Paper-only: no daily realized-loss lockout or daily risk-budget deduction.
+        let availableRisk = balance * 0.01
         let size = min(balance/entry, availableRisk/distance)
         guard size.isFinite, size > 0 else { return false }
         let targetDistance: Double

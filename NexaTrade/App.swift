@@ -425,7 +425,7 @@ private enum DemoCredentialStore {
         guard avgRange>0, q.ask-q.bid < avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil) {
             save(); decision="Position opened"; log("Paper "+(long ? "BUY":"SELL")+" • trend and momentum aligned")
-        } else { decision="Entry rejected — spread, risk, daily loss or target too small" }
+        } else { decision="Entry rejected — spread, available capital, risk or target too small" }
     }
     func toggleWatch(_ m: Market) {
         if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
@@ -695,7 +695,7 @@ struct Root: View {
                         Text(vm.watchlist.isEmpty ? "Star instruments in Markets to build a watchlist." : vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
                         Text("Scanner rotates one instrument at a time while flat; one position maximum.").font(.caption)
                         Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
-                        Text("1% planned risk · $300 daily realized-loss cap · one position · no leverage")
+                        Text("1% planned risk · no daily loss lockout (paper only) · one position · no leverage")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
                         Text("Time exit may realize a loss. Targets stay fixed; enabled protection can tighten the stop.").font(.caption)

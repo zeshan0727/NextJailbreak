@@ -37,3 +37,15 @@ assert(trail.evaluate(q(10,10.001),now:t)?.reason=="Profit protection")
 var costly=PaperLedger()
 assert(!costly.open(q(9.95,10),long:true,targetPct:0.1,stopPct:0.025,cashTarget:5,now:t))
 print("Quick profit and protection tests passed")
+
+var afterLoss=PaperLedger()
+let losingPosition=Position(id:UUID(),epic:"TEST",long:true,entry:10,size:400,target:11,stop:9.75,opened:t)
+afterLoss.trades=[ClosedTrade(position:losingPosition,exit:9,reason:"Stop-loss",time:t)]
+afterLoss.balance=9600
+assert(afterLoss.dailyLoss < -300)
+assert(afterLoss.open(q(9.99,10),long:true,targetPct:0.1,stopPct:0.025,now:t))
+assert(abs(afterLoss.position!.size * (afterLoss.position!.entry-afterLoss.position!.stop) - 96)<0.0001)
+var depleted=PaperLedger()
+depleted.balance=0
+assert(!depleted.open(q(9.99,10),long:true,targetPct:0.1,stopPct:0.025,now:t))
+print("Paper-only daily loss lockout removal tests passed")
