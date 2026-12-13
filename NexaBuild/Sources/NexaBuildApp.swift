@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 import Security
 import ZIPFoundation
 
@@ -13,6 +14,7 @@ struct Run: Codable, Identifiable {
     let name, status: String
     let conclusion, head_branch: String?
     let run_number: Int
+    let run_attempt: Int?
     let created_at, updated_at: Date
     let html_url: URL
 }
@@ -111,8 +113,16 @@ struct API {
     func url(_ path: String) -> URL { URL(string:"https://api.github.com"+path)! }
     func check(_ response: URLResponse) throws {
         guard let h = response as? HTTPURLResponse, (200..<300).contains(h.statusCode) else {
-            let code = (response as? HTTPURLResponse)?.statusCode ?? -1
-            throw NSError(domain:"GitHub",code:code,userInfo:[NSLocalizedDescriptionKey:"GitHub HTTP \(code). Check access, rate limits or expiration."])
+            let h = response as? HTTPURLResponse
+            let code = h?.statusCode ?? -1
+            var info: [String:Any] = [NSLocalizedDescriptionKey:"GitHub HTTP \(code). Check access, rate limits or expiration."]
+            if let seconds = h?.value(forHTTPHeaderField:"Retry-After").flatMap(Double.init) {
+                info["retryAfterDate"] = Date().addingTimeInterval(seconds)
+            } else if h?.value(forHTTPHeaderField:"X-RateLimit-Remaining") == "0",
+                      let reset = h?.value(forHTTPHeaderField:"X-RateLimit-Reset").flatMap(Double.init) {
+                info["retryAfterDate"] = Date(timeIntervalSince1970:reset+2)
+            }
+            throw NSError(domain:"GitHub",code:code,userInfo:info)
         }
     }
     func get<T: Decodable>(_ path: String) async throws -> T {
@@ -223,6 +233,19 @@ enum Store {
         return newestFirst(e.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true })
     }
 }
+final class NotificationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner,.list,.sound])
+    }
+}
+struct RunObservation: Codable {
+    let statuses: [String:String]
+    let checkedAt: Date
+}
 @MainActor final class Model: ObservableObject {
     @Published var token = Vault.read()
     @Published var repos = [Repo]()
@@ -236,6 +259,21 @@ enum Store {
     @Published var includeOther = UserDefaults.standard.bool(forKey:"includeOther") {
         didSet { UserDefaults.standard.set(includeOther,forKey:"includeOther") }
     }
+    @Published var refreshSeconds = (UserDefaults.standard.object(forKey:"refreshSeconds") as? Int) ?? 10 {
+        didSet { UserDefaults.standard.set(refreshSeconds,forKey:"refreshSeconds") }
+    }
+    @Published var notifySuccess = UserDefaults.standard.bool(forKey:"notifySuccess") {
+        didSet { UserDefaults.standard.set(notifySuccess,forKey:"notifySuccess") }
+    }
+    @Published var notifyFailure = UserDefaults.standard.bool(forKey:"notifyFailure") {
+        didSet { UserDefaults.standard.set(notifyFailure,forKey:"notifyFailure") }
+    }
+    @Published var notificationStatus = ""
+    @Published var refreshStatus = ""
+    @Published var lastChecked: Date?
+    private var lastFullSync: Date?
+    private var retryAfter: Date?
+    private var pollFailures = 0
     private var syncTask: Task<Void,Never>?
     private var lastCompletedSync: Date?
     var api: API { API(token:token) }
@@ -245,21 +283,94 @@ enum Store {
     }
     // The model owns this unstructured task; a disappearing tab or refresh
     // gesture cannot cancel the shared network requests.
-    func sync(automatic: Bool = false) async {
+    func enableNotifications(success: Bool, enabled: Bool) async {
+        if !enabled {
+            if success { notifySuccess=false } else { notifyFailure=false }
+            return
+        }
+        do {
+            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound])
+            if success { notifySuccess=allowed } else { notifyFailure=allowed }
+            notificationStatus = allowed ? "" : "Notifications are disabled in iOS Settings."
+        } catch { notificationStatus=error.localizedDescription }
+    }
+    private func observe(_ runs: [Run], repo: Repo) async -> Bool {
+        let key = "nexabuild.observed.v1."+login+"."+repo.full_name
+        let prior = UserDefaults.standard.data(forKey:key).flatMap { try? JSONDecoder().decode(RunObservation.self,from:$0) }
+        var states = [String:String]()
+        var changed = false
+        for run in runs {
+            let identity = "\(run.id)-\(run.run_attempt ?? 1)"
+            let current = run.conclusion ?? run.status
+            states[identity] = current
+            guard let prior else { continue }
+            let old = prior.statuses[identity]
+            let newlyFinished = run.status == "completed" &&
+                (old != nil ? old != current : run.updated_at >= prior.checkedAt.addingTimeInterval(-2))
+            guard newlyFinished else { continue }
+            changed = true
+            let success = current == "success"
+            let failed = current == "failure" || current == "timed_out" || current == "startup_failure"
+            guard (success && notifySuccess) || (failed && notifyFailure) else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = success ? "Build successful" : "Build failed"
+            content.body = "\(run.name) · \(repo.name) · #\(run.run_number)"
+            content.sound = .default
+            content.threadIdentifier = repo.full_name
+            let request = UNNotificationRequest(identifier:"build-\(identity)-\(current)",content:content,trigger:nil)
+            try? await UNUserNotificationCenter.current().add(request)
+        }
+        let observation = RunObservation(statuses:states,checkedAt:Date())
+        if let data = try? JSONEncoder().encode(observation) { UserDefaults.standard.set(data,forKey:key) }
+        return changed
+    }
+    private func poll() async {
+        var updated = [Build]()
+        var completed = false
+        do {
+            for repo in repos {
+                let response: Runs = try await api.get("/repos/\(repo.full_name)/actions/runs?per_page=100")
+                updated += response.workflow_runs.map { Build(repo:repo,run:$0) }
+                if await observe(response.workflow_runs,repo:repo) { completed = true }
+            }
+            builds = updated.sorted { a,b in a.run.created_at == b.run.created_at ? a.run.id > b.run.id : a.run.created_at > b.run.created_at }
+            lastChecked = Date()
+            pollFailures = 0
+            retryAfter = nil
+            refreshStatus = ""
+            if completed { lastFullSync = nil }
+        } catch {
+            if !Self.isCancellation(error) { backOff(error) }
+        }
+    }
+    private func backOff(_ error: Error) {
+        pollFailures = min(pollFailures+1,6)
+        let code = (error as NSError).code
+        let delay = (code == 403 || code == 429) ? max(60,Double(5 * (1 << pollFailures))) : Double(5 * (1 << pollFailures))
+        let serverDate = (error as NSError).userInfo["retryAfterDate"] as? Date
+        retryAfter = max(Date().addingTimeInterval(delay), serverDate ?? .distantPast)
+        refreshStatus = "Auto-refresh paused temporarily: "+error.localizedDescription
+    }
+    func sync(automatic: Bool = false, polling: Bool = false) async {
         if let current = syncTask { await current.value; return }
         if token.isEmpty { token = Vault.read() }
         guard !token.isEmpty else { return }
-        if automatic, let last = lastCompletedSync, Date().timeIntervalSince(last) < 10 { return }
+        if let retryAfter, retryAfter > Date() { return }
+        if automatic && !polling, let last = lastCompletedSync, Date().timeIntervalSince(last) < 2 { return }
         let task = Task { @MainActor [self] in
             busy = true
             defer { busy = false; syncTask = nil }
-            await performSync()
+            if polling, !repos.isEmpty, let full = lastFullSync, Date().timeIntervalSince(full) < 60 {
+                await poll()
+            } else {
+                await performSync(quiet:polling)
+            }
         }
         syncTask = task
         await task.value
     }
-    private func performSync() async {
-        message = ""
+    private func performSync(quiet: Bool = false) async {
+        if !quiet { message = "" }
         do {
             let user: Account = try await api.get("/user")
             login = user.login
@@ -269,7 +380,8 @@ enum Store {
                 do {
                     let response: Runs = try await api.get("/repos/\(repo.full_name)/actions/runs?per_page=100")
                     b += response.workflow_runs.map { Build(repo:repo,run:$0) }
-                } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" runs: "+error.localizedDescription) }
+                    _ = await observe(response.workflow_runs,repo:repo)
+                } catch { if Self.isCancellation(error) { return }; if (error as NSError).code == 403 || (error as NSError).code == 429 { backOff(error); return }; errors.append(repo.name+" runs: "+error.localizedDescription) }
                 if !b.isEmpty { builds = b.sorted { a,b in a.run.created_at == b.run.created_at ? a.run.id > b.run.id : a.run.created_at > b.run.created_at } }
                 do {
                     for page in 1...10 {
@@ -277,22 +389,37 @@ enum Store {
                         f += response.artifacts.map { item($0,repo:repo) }
                         if response.artifacts.count < 100 { break }
                     }
-                } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" artifacts: "+error.localizedDescription) }
+                } catch { if Self.isCancellation(error) { return }; if (error as NSError).code == 403 || (error as NSError).code == 429 { backOff(error); return }; errors.append(repo.name+" artifacts: "+error.localizedDescription) }
                 do {
                     for page in 1...10 {
                         let response: [Release] = try await api.get("/repos/\(repo.full_name)/releases?per_page=100&page=\(page)")
                         f += response.flatMap(\.assets).map { a in PackageFile(id:"release-\(a.id)",name:a.name,repo:repo.full_name,size:a.size,date:a.created_at,endpoint:a.url,artifact:false,expired:false,direct:a.browser_download_url) }
                         if response.count < 100 { break }
                     }
-                } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" releases: "+error.localizedDescription) }
+                } catch { if Self.isCancellation(error) { return }; if (error as NSError).code == 403 || (error as NSError).code == 429 { backOff(error); return }; errors.append(repo.name+" releases: "+error.localizedDescription) }
             }
             if errors.isEmpty || !b.isEmpty { builds = b.sorted { a,b in a.run.created_at == b.run.created_at ? a.run.id > b.run.id : a.run.created_at > b.run.created_at } }
             if errors.isEmpty || !f.isEmpty { files = f.sorted { a,b in a.date == b.date ? a.id.localizedStandardCompare(b.id) == .orderedDescending : a.date > b.date } }
             if errors.isEmpty { Store.adoptLegacy(files) }
             local = Store.files()
-            if errors.isEmpty { lastCompletedSync = Date() }
-            message = errors.joined(separator:"\n")
-        } catch { if !Self.isCancellation(error) { message = error.localizedDescription } }
+            if errors.isEmpty {
+                lastCompletedSync = Date()
+                lastChecked = Date()
+                lastFullSync = Date()
+                retryAfter = nil
+                pollFailures = 0
+                refreshStatus = ""
+            } else {
+                lastFullSync = Date()
+                refreshStatus = errors.joined(separator:"\n")
+                if !quiet { message = refreshStatus }
+            }
+        } catch {
+            if !Self.isCancellation(error) {
+                backOff(error)
+                if !quiet { message = error.localizedDescription }
+            }
+        }
     }
     func item(_ a: Artifact, repo: Repo) -> PackageFile {
         PackageFile(id:"artifact-\(a.id)",name:a.name,repo:repo.full_name,size:a.size_in_bytes,date:a.created_at,endpoint:a.archive_download_url,artifact:true,expired:a.expired,direct:nil)
@@ -304,7 +431,7 @@ enum Store {
             if !cleaned.isEmpty { let _: Account = try await API(token:cleaned).get("/user") }
             try Vault.save(cleaned)
             token = cleaned
-            repos = []; builds = []; files = []; login = ""; message = ""; lastCompletedSync = nil
+            repos = []; builds = []; files = []; login = ""; message = ""; lastCompletedSync = nil; lastFullSync = nil; retryAfter = nil; pollFailures = 0; lastChecked = nil; refreshStatus = ""
             await sync()
         } catch { message = error.localizedDescription }
     }
@@ -594,15 +721,32 @@ struct SettingsView: View {
                 Toggle("Include other repositories",isOn:$m.includeOther).disabled(m.busy).onChange(of:m.includeOther){_ in Task { await m.sync() }}
                 Button("Disconnect",role:.destructive) { Task { await m.saveToken("") } }.disabled(m.busy || m.token.isEmpty)
             }
+            Section("Automatic refresh") {
+                Picker("Refresh interval",selection:$m.refreshSeconds) {
+                    Text("Off").tag(0)
+                    Text("5 seconds").tag(5)
+                    Text("10 seconds").tag(10)
+                }
+                if let date=m.lastChecked { LabeledContent("Last checked",value:date.formatted(date:.omitted,time:.standard)) }
+                if !m.refreshStatus.isEmpty { Text(m.refreshStatus).font(.caption).foregroundStyle(.orange) }
+                Text("Checks workflows while NexaBuild is active. Refreshes the full file catalog periodically and after a build completes.").font(.caption)
+            }
+            Section("Build notifications") {
+                Toggle("Build successful",isOn:Binding(get:{m.notifySuccess},set:{ value in Task { await m.enableNotifications(success:true,enabled:value) } }))
+                Toggle("Build failed",isOn:Binding(get:{m.notifyFailure},set:{ value in Task { await m.enableNotifications(success:false,enabled:value) } }))
+                if !m.notificationStatus.isEmpty { Text(m.notificationStatus).font(.caption).foregroundStyle(.orange) }
+                Text("Notifications are sent for newly detected results, not old build history. Checks resume when you reopen the app; iOS does not allow continuous polling while suspended.").font(.caption)
+            }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.3 (4)")
+                Text("NexaBuild 1.0.4 (5)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
     }
 }
 @main struct NexaBuildApp: App {
+    @UIApplicationDelegateAdaptor(NotificationDelegate.self) private var notificationDelegate
     @StateObject private var m=Model()
     @AppStorage("appearance") private var appearance="System"
     @Environment(\.scenePhase) private var scenePhase
@@ -620,6 +764,15 @@ struct SettingsView: View {
             .preferredColorScheme(appearance=="Dark" ? .dark : appearance=="Light" ? .light : nil)
             .onAppear { Task { await m.sync(automatic:true) } }
             .onChange(of:scenePhase){phase in if phase == .active { Task { await m.sync(automatic:true) } } }
+            .task(id: "\(scenePhase == .active)-\(m.refreshSeconds)-\(m.token.isEmpty)") {
+                guard scenePhase == .active, m.refreshSeconds > 0, !m.token.isEmpty else { return }
+                while !Task.isCancelled {
+                    do { try await Task.sleep(nanoseconds:UInt64(m.refreshSeconds)*1_000_000_000) }
+                    catch { break }
+                    guard !Task.isCancelled, scenePhase == .active, m.refreshSeconds > 0 else { break }
+                    await m.sync(automatic:true,polling:true)
+                }
+            }
             .onChange(of:m.message){value in showError = !value.isEmpty}
             .alert("NexaBuild",isPresented:$showError){Button("OK"){m.message=""}} message:{Text(m.message)}
         }
