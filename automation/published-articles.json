@@ -893,16 +893,16 @@
     {
       "action": "update",
       "additional_media": [],
-      "article_sha256": "69a2d3d2f3c6d0e72b76563ead90076c1a02b022c1c59f4a4463dc74be77c405",
-      "candidate_fingerprint": "roundup-comparison.nugget-7.4.1-vs-erosion-1.0-2026-12-12",
+      "article_sha256": "7094cf387df487372a57ff8c49e5262ae13047f0d61c73e0f9d4bf5ce5b6c2bd",
+      "candidate_fingerprint": "roundup-comparison.nugget-7.4.1-goldennugget-9.7.12-erosion-1.0-2026-12-13",
       "category": {
         "id": "tweak-roundup-comparison",
         "label": "Tweak Roundup & Comparison"
       },
       "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "Nugget 7.4.1 documents Sparserestore on iOS 17.0–18.1.1 and BookRestore on iOS 18.2–26.1; MobileGestalt and AI Enabler end at 26.1 and iOS 27 is unsupported. Erosion 1.0 lists iOS/iPadOS 26.0–26.7.3 with limited functionality and no MobileGestalt writes, iOS/iPadOS 27.0–27.2.1, and 27.3 beta 1 build 24C5037i; worse_query is patched from 27.3 beta 2 build 24C5049d.",
-      "description": "Compare Nugget 7.4.1 and Erosion 1.0 by exact iOS support, MobileGestalt access, host requirements, signing, backup risks and practical recovery.",
-      "developer": "leminlimez; jailbreakdotparty / Erosion team",
+      "compat": "Nugget 7.4.1 documents Sparserestore on iOS 17.0–18.1.1 and BookRestore on iOS 18.2–26.1; MobileGestalt and AI Enabler end at 26.1 and iOS 27 is unsupported. GoldenNugget Mobile 9.7.12 has an iOS 26.0 app minimum, no MobileGestalt, a user-facing AirLift floor above 26.1 and AirLift disabled from iOS 27.2 beta 3. Erosion 1.0 lists iOS/iPadOS 26.0–26.7.3 with limited functionality, 27.0–27.2.1 and 27.3 beta 1; worse_query is patched from 27.3 beta 2.",
+      "description": "Compare Nugget 7.4.1, GoldenNugget Mobile 9.7.12 and Erosion 1.0 by exact firmware, host needs, MobileGestalt, signing and recovery.",
+      "developer": "leminlimez; GoldensHQ; jailbreakdotparty / Erosion team",
       "entry_type": "roundup-comparison",
       "href": "nugget-vs-erosion-ios-customization-tool-comparison/",
       "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
@@ -912,29 +912,35 @@
       "media_retrieval_status": "Verified at the official Erosion 1.0 release tag: PreviewIcon.png is Git blob 289a8e3b85149f02e57ceb4637e0d74d732f3a76, matching the existing committed source asset embedded in the article and social metadata.",
       "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
       "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
-      "modified_at": "2026-12-12T12:02:00+03:00",
-      "name": "Nugget vs Erosion iOS customization comparison",
+      "modified_at": "2026-12-13T12:00:00+03:00",
+      "name": "Nugget vs GoldenNugget Mobile vs Erosion iOS customization comparison",
       "package": "editorial.nugget-vs-erosion",
       "published_at": "2026-12-04T12:00:00+03:00",
       "quality_target": 9,
-      "release": "Nugget 7.4.1 (2026-09-24) / Erosion 1.0 (2026-12-08)",
+      "release": "Nugget 7.4.1 (2026-09-24) / GoldenNugget Mobile 9.7.12 (2026-12-05) / Erosion 1.0 (2026-12-08)",
       "route": "nugget-vs-erosion-ios-customization-tool-comparison/",
-      "run_id": "scheduled-2026-12-12T09:02:00Z",
+      "run_id": "scheduled-2026-12-13T09:00:00Z",
       "selection_pool": "scheduled-tweak-roundup-comparison",
       "slug": "nugget-vs-erosion-ios-customization-tool-comparison",
-      "source_name": "Official Nugget 7.4.1 release and current README; official Erosion 1.0 release and release-tag README",
+      "source_name": "Official tagged Nugget 7.4.1, GoldenNugget Mobile 9.7.12 and Erosion 1.0 releases, READMEs and feature-source boundaries",
       "source_page_url": "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
       "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
       "source_visual_origin": "official-project-app-icon",
       "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
-      "title": "Nugget 7.4.1 vs Erosion 1.0: Which iOS Customization Tool Fits?",
-      "version": "Nugget 7.4.1 / Erosion 1.0",
+      "title": "Nugget 7.4.1 vs GoldenNugget 9.7.12 vs Erosion 1.0",
+      "version": "Nugget 7.4.1 / GoldenNugget Mobile 9.7.12 / Erosion 1.0",
       "sources": [
         "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
-        "https://github.com/leminlimez/Nugget/blob/main/README.md",
+        "https://github.com/leminlimez/Nugget/blob/v7.4.1/README.md",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/README.md",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/Nugget/Core/Airlift.swift",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/layout/Applications/GoldenNuggetMobile.app/Info.plist",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/pull/21",
         "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
         "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md"
-      ]
+      ],
+      "previous_version": "Nugget 7.4.1 / Erosion 1.0"
     },
     {
       "action": "publish",
@@ -13658,8 +13664,19 @@
       "published_at": "2026-12-13T06:03:10+03:00",
       "run_id": "scheduled-2026-12-13T03:03:10Z",
       "version": "Guide revision 2026-12-13 / GoldenNugget Mobile 9.7.12 case study"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "roundup-comparison.nugget-7.4.1-goldennugget-9.7.12-erosion-1.0-2026-12-13",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "nugget-vs-erosion-ios-customization-tool-comparison/",
+      "package": "editorial.nugget-vs-erosion",
+      "published_at": "2026-12-13T12:00:00+03:00",
+      "run_id": "scheduled-2026-12-13T09:00:00Z",
+      "version": "Nugget 7.4.1 / GoldenNugget Mobile 9.7.12 / Erosion 1.0",
+      "previous_version": "Nugget 7.4.1 / Erosion 1.0"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-13T06:03:10+03:00"
+  "updated_at": "2026-12-13T12:00:00+03:00"
 }
