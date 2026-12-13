@@ -9,5 +9,5 @@ ProcessGuard_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
 ProcessGuard_FRAMEWORKS = UIKit Foundation QuartzCore
 ProcessGuard_LDFLAGS = -Wl,-segalign,4000
 include $(THEOS_MAKE_PATH)/tweak.mk
-SUBPROJECTS += Preferences
+SUBPROJECTS += SettingsApp
 include $(THEOS_MAKE_PATH)/aggregate.mk

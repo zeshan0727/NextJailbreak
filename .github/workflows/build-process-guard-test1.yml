@@ -1,4 +1,4 @@
-name: Process Guard RootHide Test 1
+name: Process Guard RootHide Test 2
 on:
   push:
     branches: ['agent/process-guard-test1']
@@ -26,6 +26,7 @@ jobs:
           export THEOS="$T" THEOS_PACKAGE_SCHEME=roothide
           P="$GITHUB_WORKSPACE/source/ProcessGuard"
           find "$P" -name '*.plist' ! -name ProcessGuard.plist -exec plutil -lint {} \;
+          python3 "$P/SettingsApp/make_icon.py"
           make -C "$P" clean package FINALPACKAGE=1
           D=$(find "$P/packages" -name '*.deb' -print -quit)
           test -n "$D"
@@ -35,11 +36,15 @@ jobs:
           F=$(find "$X" -name ProcessGuard.dylib -print -quit)
           test -n "$F"
           lipo -info "$F" | grep -q arm64e
-          test -n "$(find "$X" -name ProcessGuardPrefs.bundle -print -quit)"
+          A=$(find "$X" -name ProcessGuardSettings.app -type d -print -quit)
+          test -n "$A"
+          test -s "$A/ProcessGuardSettings"
+          test -s "$A/AppIcon60@2x.png"
+          lipo -info "$A/ProcessGuardSettings" | grep -q arm64e
           mkdir -p dist
-          cp "$D" dist/ProcessGuard_0.1.0_Test1_RootHide.deb
+          cp "$D" dist/ProcessGuard_0.1.1_Test2_RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: ProcessGuard_0.1.0_Test1_RootHide
+          name: ProcessGuard_0.1.1_Test2_RootHide
           path: dist/*.deb
           if-no-files-found: error
