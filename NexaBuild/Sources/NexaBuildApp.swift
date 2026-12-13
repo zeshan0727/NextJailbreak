@@ -48,7 +48,7 @@ struct Build: Identifiable {
         if run.status != "completed" { return .orange }
         return run.conclusion == "success" ? .green : run.conclusion == "failure" ? .red : .secondary
     }
-    var status: String { run.conclusion ?? run.status }
+    var status: String { (run.conclusion ?? run.status).replacingOccurrences(of:"_",with:" ") }
 }
 struct PackageFile: Identifiable {
     let id: String
@@ -185,11 +185,30 @@ enum Store {
     @Published var includeOther = UserDefaults.standard.bool(forKey:"includeOther") {
         didSet { UserDefaults.standard.set(includeOther,forKey:"includeOther") }
     }
+    private var syncTask: Task<Void,Never>?
+    private var lastCompletedSync: Date?
     var api: API { API(token:token) }
-    func sync() async {
-        guard !busy, !token.isEmpty else { return }
-        busy = true
-        defer { busy = false }
+    static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled ||
+        ((error as NSError).domain == NSURLErrorDomain && (error as NSError).code == NSURLErrorCancelled)
+    }
+    // The model owns this unstructured task; a disappearing tab or refresh
+    // gesture cannot cancel the shared network requests.
+    func sync(automatic: Bool = false) async {
+        if let current = syncTask { await current.value; return }
+        if token.isEmpty { token = Vault.read() }
+        guard !token.isEmpty else { return }
+        if automatic, let last = lastCompletedSync, Date().timeIntervalSince(last) < 10 { return }
+        let task = Task { @MainActor [self] in
+            busy = true
+            defer { busy = false; syncTask = nil }
+            await performSync()
+        }
+        syncTask = task
+        await task.value
+    }
+    private func performSync() async {
+        message = ""
         do {
             let user: Account = try await api.get("/user")
             login = user.login
@@ -199,27 +218,29 @@ enum Store {
                 do {
                     let response: Runs = try await api.get("/repos/\(repo.full_name)/actions/runs?per_page=100")
                     b += response.workflow_runs.map { Build(repo:repo,run:$0) }
-                } catch { errors.append(repo.name+" runs: "+error.localizedDescription) }
+                } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" runs: "+error.localizedDescription) }
+                if !b.isEmpty { builds = b.sorted { $0.run.created_at > $1.run.created_at } }
                 do {
                     for page in 1...10 {
                         let response: Artifacts = try await api.get("/repos/\(repo.full_name)/actions/artifacts?per_page=100&page=\(page)")
                         f += response.artifacts.map { item($0,repo:repo) }
                         if response.artifacts.count < 100 { break }
                     }
-                } catch { errors.append(repo.name+" artifacts: "+error.localizedDescription) }
+                } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" artifacts: "+error.localizedDescription) }
                 do {
                     for page in 1...10 {
                         let response: [Release] = try await api.get("/repos/\(repo.full_name)/releases?per_page=100&page=\(page)")
                         f += response.flatMap(\.assets).map { a in PackageFile(id:"release-\(a.id)",name:a.name,repo:repo.full_name,size:a.size,date:a.created_at,endpoint:a.url,artifact:false,expired:false,direct:a.browser_download_url) }
                         if response.count < 100 { break }
                     }
-                } catch { errors.append(repo.name+" releases: "+error.localizedDescription) }
+                } catch { if Self.isCancellation(error) { return }; errors.append(repo.name+" releases: "+error.localizedDescription) }
             }
-            builds = b.sorted { $0.run.created_at > $1.run.created_at }
-            files = f.sorted { $0.date > $1.date }
+            if errors.isEmpty || !b.isEmpty { builds = b.sorted { $0.run.created_at > $1.run.created_at } }
+            if errors.isEmpty || !f.isEmpty { files = f.sorted { $0.date > $1.date } }
             local = Store.files()
+            if errors.isEmpty { lastCompletedSync = Date() }
             message = errors.joined(separator:"\n")
-        } catch { message = error.localizedDescription }
+        } catch { if !Self.isCancellation(error) { message = error.localizedDescription } }
     }
     func item(_ a: Artifact, repo: Repo) -> PackageFile {
         PackageFile(id:"artifact-\(a.id)",name:a.name,repo:repo.full_name,size:a.size_in_bytes,date:a.created_at,endpoint:a.archive_download_url,artifact:true,expired:a.expired,direct:nil)
@@ -231,7 +252,7 @@ enum Store {
             if !cleaned.isEmpty { let _: Account = try await API(token:cleaned).get("/user") }
             try Vault.save(cleaned)
             token = cleaned
-            repos = []; builds = []; files = []; login = ""; message = ""
+            repos = []; builds = []; files = []; login = ""; message = ""; lastCompletedSync = nil
             await sync()
         } catch { message = error.localizedDescription }
     }
@@ -239,7 +260,7 @@ enum Store {
         guard !downloading.contains(f.id), !f.expired else { return }
         downloading.insert(f.id)
         defer { downloading.remove(f.id); local = Store.files() }
-        do { try await api.download(f) } catch { message = error.localizedDescription }
+        do { try await api.download(f) } catch { if !Self.isCancellation(error) { message = error.localizedDescription } }
     }
 }
 let accent = Color(red:0.45,green:0.28,blue:0.95)
@@ -317,7 +338,7 @@ struct RunDetail: View {
             Button("Confirm",role:pending == "cancel" ? .destructive : nil) {
                 guard let action = pending else { return }
                 pending=nil
-                Task { do { try await m.api.post(path+"/"+action); await m.sync(); error="Request accepted by GitHub." } catch { self.error=error.localizedDescription } }
+                Task { do { try await m.api.post(path+"/"+action); await m.sync(); error="Request accepted by GitHub." } catch { if !Model.isCancellation(error) { self.error=error.localizedDescription } } }
             }
             Button("Dismiss",role:.cancel) { pending=nil }
         }
@@ -328,7 +349,7 @@ struct RunDetail: View {
             artifacts = a.artifacts.map { m.item($0,repo:build.repo) }
             let j: Jobs = try await m.api.get(path+"/jobs?per_page=100")
             jobs = j.jobs
-        } catch { self.error=error.localizedDescription }
+        } catch { if !Model.isCancellation(error) { self.error=error.localizedDescription } }
     }
     func readLog(_ job: Job) async {
         do {
@@ -336,7 +357,7 @@ struct RunDetail: View {
             let (data,response)=try await API.session.data(for:api.request(api.url("/repos/\(build.repo.full_name)/actions/jobs/\(job.id)/logs")))
             try api.check(response)
             logs=String(decoding:data.suffix(500_000),as:UTF8.self)
-        } catch { self.error=error.localizedDescription }
+        } catch { if !Model.isCancellation(error) { self.error=error.localizedDescription } }
     }
 }
 struct Home: View {
@@ -447,12 +468,12 @@ struct SettingsView: View {
                 Button("Connect / update token") { let value=draft; draft=""; Task { await m.saveToken(value) } }.disabled(draft.isEmpty || m.busy)
                 Link("Create GitHub access token",destination:URL(string:"https://github.com/settings/personal-access-tokens/new")!)
                 Text("Use Actions: Read, Contents: Read and Metadata: Read. Actions: Write is optional for workflow controls.").font(.caption)
-                Toggle("Include other repositories",isOn:$m.includeOther).onChange(of:m.includeOther){_ in Task { await m.sync() }}
+                Toggle("Include other repositories",isOn:$m.includeOther).disabled(m.busy).onChange(of:m.includeOther){_ in Task { await m.sync() }}
                 Button("Disconnect",role:.destructive) { Task { await m.saveToken("") } }.disabled(m.busy || m.token.isEmpty)
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0 (1)")
+                Text("NexaBuild 1.0.1 (2)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
@@ -474,8 +495,8 @@ struct SettingsView: View {
             }
             .environmentObject(m).tint(accent)
             .preferredColorScheme(appearance=="Dark" ? .dark : appearance=="Light" ? .light : nil)
-            .task { await m.sync() }
-            .onChange(of:scenePhase){phase in if phase == .active { Task { await m.sync() } } }
+            .onAppear { Task { await m.sync(automatic:true) } }
+            .onChange(of:scenePhase){phase in if phase == .active { Task { await m.sync(automatic:true) } } }
             .onChange(of:m.message){value in showError = !value.isEmpty}
             .alert("NexaBuild",isPresented:$showError){Button("OK"){m.message=""}} message:{Text(m.message)}
         }
