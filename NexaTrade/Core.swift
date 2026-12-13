@@ -20,6 +20,7 @@ struct Position: Codable, Identifiable {
     var stop: Double
     var protection: Double? = nil
     var bestPrice: Double? = nil
+    var quickExit: Bool? = nil
     let opened: Date
     func exitPrice(_ q: Quote) -> Double { long ? q.bid : q.ask }
     func pnl(_ price: Double) -> Double { (price-entry) * size * (long ? 1 : -1) }
@@ -48,7 +49,7 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, now: Date = Date()) -> EntryPlan {
         guard position == nil else { return EntryPlan("An open position already exists") }
         guard q.valid(at:now) else { return EntryPlan("Stale or invalid quote") }
         guard balance.isFinite, balance > 0 else { return EntryPlan("Virtual balance exhausted") }
@@ -67,15 +68,17 @@ struct PaperLedger: Codable {
             }
         }
         guard size.isFinite,size>0 else { return EntryPlan("Insufficient virtual capital") }
-        let targetDistance=cashTarget.map{$0/size} ?? entry*targetPct
+        // Quick mode has no fixed take-profit threshold. Retain a finite legacy
+        // target for Codable compatibility, but never execute or display it.
+        let targetDistance=quickExit ? entry*0.005 : (cashTarget.map{$0/size} ?? entry*targetPct)
         guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
-        guard spread<targetDistance*0.5 else { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
+        if !quickExit && spread>=targetDistance*0.5 { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
         let p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
-            stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,opened:now)
+            stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,opened:now)
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,now:now)
         guard let p=result.position else { return false }
         position=p
         return true
@@ -93,10 +96,11 @@ struct PaperLedger: Codable {
             }
             position = p
         }
-        let hitTarget = p.long ? price >= p.target : price <= p.target
+        let quickProfit = p.quickExit == true && p.pnl(price) >= 0.01
+        let hitTarget = p.quickExit != true && (p.long ? price >= p.target : price <= p.target)
         let hitStop = p.long ? price <= p.stop : price >= p.stop
-        guard hitTarget || hitStop || manual || timeLimit else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
+        guard quickProfit || hitTarget || hitStop || manual || timeLimit else { return nil }
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         position = nil

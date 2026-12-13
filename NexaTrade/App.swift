@@ -85,11 +85,12 @@ private enum DemoCredentialStore {
     @Published var targetPercent = 0.5
     @Published var stopPercent = 0.25
     @Published var responsiveEntries = true
+    @Published var quickExitMode = true
     @Published var cashMode = true
     @Published var cashTarget = 5.0
     @Published var protectProfit = true
     @Published var protectionTrigger = 2.0
-    @Published var cooldownSeconds = 30
+    @Published var cooldownSeconds = 15
     @Published var decision = "Connect a market to begin"
     @Published var agentEnabled = true
     @Published var agentReport = "Waiting for completed market candles"
@@ -99,7 +100,7 @@ private enum DemoCredentialStore {
     @Published var scannerEnabled = false
     private var selectedAt = Date()
     @Published var timeExitEnabled = true
-    @Published var maximumHoldMinutes = 5
+    @Published var maximumHoldMinutes = 1
     @Published var exitStatus = "No open paper position"
     @Published var resolution = "MINUTE"
     @Published var notes: [String] = []
@@ -391,7 +392,7 @@ private enum DemoCredentialStore {
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
                 if ledger.position?.stop != oldStop { save() }
-                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+" • target or stop not reached"
+                exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for positive paper P&L":" • target or stop not reached")
             }
         }
         if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
@@ -447,12 +448,15 @@ private enum DemoCredentialStore {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode)
         guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
         guard avgRange>0 else { decision="No measurable market volatility"; return }
-        if agentEnabled || usedResponsive {
+        if quickExitMode {
+            // Require enough recent price movement to plausibly clear the spread.
+            guard q.ask-q.bid < avgRange*2 else { decision="Quick mode: spread too wide for recent movement"; return }
+        } else if agentEnabled || usedResponsive {
             let horizon=timeExitEnabled ? Double(maximumHoldMinutes)*60/seconds : 5.0
             let movementBudget=avgRange*max(1,min(12,horizon))
             let requiredMove=abs(proposed.target-proposed.entry)+(q.ask-q.bid)
@@ -463,7 +467,7 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode) {
             save()
             decision="Position opened"
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
@@ -478,10 +482,10 @@ private enum DemoCredentialStore {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode)
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         armed=false
@@ -493,11 +497,11 @@ private enum DemoCredentialStore {
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.position==nil else { return "No fresh quote or position already open" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:cashMode ? cashTarget:nil,protection:protectProfit ? protectionTrigger:nil,adaptiveSize:true)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode)
         guard let p=plan.position else { return plan.reason }
         return "Indicative BUY · spread "+plan.spreadCost.formatted(.currency(code:"USD")) +
             " · planned stop loss "+abs(p.pnl(p.stop)).formatted(.currency(code:"USD")) +
-            " · target move "+abs(p.target-p.entry).formatted(.number.precision(.fractionLength(2)))
+            (p.quickExit == true ? " · first positive cent exit" : " · target move "+abs(p.target-p.entry).formatted(.number.precision(.fractionLength(2))))
     }
     func toggleWatch(_ m: Market) {
         if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
@@ -521,8 +525,8 @@ struct CandleChart: View {
     var body: some View {
         Canvas { context,size in
             guard let ch=candles.map({$0.high}).max(), let cl=candles.map({$0.low}).min(), !candles.isEmpty else { return }
-            let high=max(ch,position?.target ?? ch,position?.stop ?? ch,position?.entry ?? ch)
-            let low=min(cl,position?.target ?? cl,position?.stop ?? cl,position?.entry ?? cl)
+            let high=max(ch,(position?.quickExit == true ? ch : position?.target ?? ch),position?.stop ?? ch,position?.entry ?? ch)
+            let low=min(cl,(position?.quickExit == true ? cl : position?.target ?? cl),position?.stop ?? cl,position?.entry ?? cl)
             let range=max(high-low,abs(high)*0.00001,0.000001)
             let plotWidth=max(1,size.width-72)
             let width=plotWidth/CGFloat(candles.count)
@@ -543,7 +547,7 @@ struct CandleChart: View {
                 context.fill(Path(rect),with:.color(color))
             }
             if let p=position {
-                let lines:[(Double,Color,String)]=[(p.entry,.blue,"Entry"),(p.target,.green,"TP"),(p.stop,.red,"SL")]
+                let lines:[(Double,Color,String)]=p.quickExit == true ? [(p.entry,.blue,"Entry"),(p.stop,.red,"SL")] : [(p.entry,.blue,"Entry"),(p.target,.green,"TP"),(p.stop,.red,"SL")]
                 for (price,color,label) in lines {
                     var line=Path(); line.move(to:CGPoint(x:0,y:y(price))); line.addLine(to:CGPoint(x:plotWidth,y:y(price)))
                     context.stroke(line,with:.color(color),style:StrokeStyle(lineWidth:1,dash:[4,3]))
@@ -586,7 +590,7 @@ struct Root: View {
                                 VStack(alignment:.leading,spacing:8) {
                                     Text(p.epic+" · "+(p.long ? "LONG":"SHORT")).font(.headline)
                                     Text("Entry \(p.entry)  •  Units \(p.size.formatted(.number.precision(.fractionLength(4))))")
-                                    Text("Target \(p.target)").foregroundStyle(.green)
+                                    Text(p.quickExit == true ? "Quick profit · no fixed target" : "Target \(p.target)").foregroundStyle(.green)
                                     Text("Stop \(p.stop)").foregroundStyle(.red)
                                     TimelineView(.periodic(from:.now,by:1)) { ctx in
                                         VStack(alignment:.leading,spacing:6) {
@@ -594,8 +598,12 @@ struct Root: View {
                                                 let price=p.exitPrice(q)
                                                 Text("Exit "+(p.long ? "BID":"ASK")+": "+price.formatted())
                                                 Text("Unrealized P&L: "+p.pnl(price).formatted(.currency(code:"USD"))).foregroundStyle(p.pnl(price)>=0 ? Color.green:Color.red)
-                                                Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
-                                                ProgressView(value:min(1,max(0,p.pnl(price)/max(0.000001,p.pnl(p.target)))))
+                                                if p.quickExit == true {
+                                                    Text("Auto-close on first positive cent of simulated P&L").font(.caption)
+                                                } else {
+                                                    Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
+                                                    ProgressView(value:min(1,max(0,p.pnl(price)/max(0.000001,p.pnl(p.target)))))
+                                                }
                                                 Text(vm.exitStatus).font(.caption)
                                             } else { Text("Exit monitor waiting for fresh quote").font(.caption).foregroundStyle(.orange) }
                                             Text("Held: "+max(0,Int(ctx.date.timeIntervalSince(p.opened))).formatted()+" seconds").font(.caption)
@@ -751,14 +759,19 @@ struct Root: View {
                 Form {
                     Section("Quick profit engine") {
                         Toggle("Automated paper entries",isOn:$vm.armed).disabled(vm.quote==nil)
-                        Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
-                        if vm.cashMode {
-                            Stepper("Profit: $\(vm.cashTarget,specifier:"%.0f")",value:$vm.cashTarget,in:1...100,step:1)
+                        Toggle("Quick profit · no fixed target",isOn:$vm.quickExitMode)
+                        if vm.quickExitMode {
+                            Text("Closes on the first fresh executable quote with at least $0.01 positive simulated P&L. No maximum profit amount. Spread included; additional broker costs excluded.").font(.caption)
                         } else {
-                            Stepper("Target: \(vm.targetPercent,specifier:"%.2f")%",value:$vm.targetPercent,in:0.05...20,step:0.05)
+                            Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
+                            if vm.cashMode {
+                                Stepper("Profit: $\(vm.cashTarget,specifier:"%.0f")",value:$vm.cashTarget,in:1...100,step:1)
+                            } else {
+                                Stepper("Target: \(vm.targetPercent,specifier:"%.2f")%",value:$vm.targetPercent,in:0.05...20,step:0.05)
+                            }
+                            Toggle("Break-even / trailing protection",isOn:$vm.protectProfit)
+                            if vm.protectProfit { Stepper("Protection trigger: $\(vm.protectionTrigger,specifier:"%.0f")",value:$vm.protectionTrigger,in:1...100,step:1) }
                         }
-                        Toggle("Break-even / trailing protection",isOn:$vm.protectProfit)
-                        if vm.protectProfit { Stepper("Protection trigger: $\(vm.protectionTrigger,specifier:"%.0f")",value:$vm.protectionTrigger,in:1...100,step:1) }
                         Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:15...120,step:15)
                         Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
                         Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
@@ -786,7 +799,7 @@ struct Root: View {
                         Text("1% planned risk · no daily loss lockout (paper only) · one position · no leverage")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
                         if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
-                        Text("Time exit may realize a loss. Targets stay fixed; enabled protection can tighten the stop.").font(.caption)
+                        Text("Time exit may realize a loss. Exit mode is fixed at entry; trailing protection applies in fixed-target mode.").font(.caption)
                         Text(vm.exitStatus).font(.caption)
                         Text("Classic mode uses 5/20 moving-average, momentum and spread/volatility filters. Local ML is experimental.").font(.caption)
                     }

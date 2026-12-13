@@ -17,3 +17,6 @@ Experimental on-device logistic classifier trained on completed candle history, 
 
 ## v0.3.1
 Adaptive cash sizing in both strategies, optional responsive momentum fallback (enabled by default for paper testing), entry plan preview, and explicit Test BUY/SELL buttons with fresh/tradable quote and risk/spread checks. Manual tests pause automatic entries but retain exits. No forced automatic trades or real broker orders.
+
+## v0.3.2
+Default quick-profit mode closes on the first fresh executable quote with at least one cent simulated positive P&L, no fixed maximum profit. Defaults to 15s cooldown and 1 minute optional time exit. Stop-loss and spread/tradability checks remain. Fixed-target mode remains optional. Existing positions retain their original exit settings. Not a validated strategy; small wins may be outweighed by losses and omitted broker costs.
