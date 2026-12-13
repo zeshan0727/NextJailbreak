@@ -329,7 +329,7 @@ struct RunObservation: Codable {
             details.append(reason.replacingOccurrences(of:"_",with:" ").capitalized)
         }
         content.body = details.isEmpty ? "Workflow: \(run.name)" : details.joined(separator:"\n")
-        content.sound = .default
+        content.sound = BuildTone.selected(for:state).notificationSound
         content.threadIdentifier = repo.full_name
         content.userInfo = ["runURL":run.html_url.absoluteString,"runID":String(run.id)]
         let request = UNNotificationRequest(identifier:"build-\(identity)-\(state)",content:content,trigger:nil)
@@ -781,9 +781,13 @@ struct SettingsView: View {
                 if !m.notificationStatus.isEmpty { Text(m.notificationStatus).font(.caption).foregroundStyle(.orange) }
                 Text("Alerts show the workflow, status, repository, build number, branch, and relevant job names when available. Started alerts are sent once per workflow attempt when first detected in progress. Checks resume on reopen; iOS cannot poll continuously while suspended.").font(.caption)
             }
+            Section("Notification sounds") {
+                NavigationLink { ToneSettingsView() } label: { Label("Customize tones",systemImage:"waveform") }
+                Text("Choose and preview a different sound for each build status.").font(.caption)
+            }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.5 (6)")
+                Text("NexaBuild 1.0.6 (7)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
