@@ -6,3 +6,5 @@ Paper exit evaluation now runs before the REST entry freshness gate, with explic
 
 ## v0.2.0
 Default $5 simulated price P&L target, percentage mode, $2 optional break-even/trailing trigger, 5-minute optional time exit enabled, 30-second cooldown, trend/momentum/volatility/spread filters, diagnostic status, watchlist rotation (one market at a time, max five, only while flat), separate market picker, chart labels and position overlays. Spread modeled; fees, financing, FX and contract multipliers remain excluded. Session recovery uses existing tokens; expiration requires manual login. Paper ledger remains local, no real broker orders.
+## v0.2.2
+Optional device-only Keychain storage of demo email, API key and API password after successful login. Optional automatic connection on launch; paper entries remain disarmed. Disconnect disables auto-connect, Forget saved account deletes the Keychain record. No credentials stored in UserDefaults or committed. Keychain support requires device testing, particularly with unsigned/TrollStore installation.

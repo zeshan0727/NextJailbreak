@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import Security
 
 struct Candle: Identifiable {
     let time: Date
@@ -20,10 +21,59 @@ enum APIError: LocalizedError {
         switch self { case .invalid: return "Unexpected broker response"; case .http(let code, let detail): return "Capital.com HTTP \(code) · \(detail)" }
     }
 }
+private struct DemoCredentials: Codable {
+    let identifier: String
+    let key: String
+    let password: String
+}
+private enum DemoCredentialStore {
+    private static var query: [String:Any] {
+        [kSecClass as String:kSecClassGenericPassword,
+         kSecAttrService as String:"uk.zeshanbarvi.nexatrade.capital.demo",
+         kSecAttrAccount as String:"demo-credentials-v1",
+         kSecAttrSynchronizable as String:false]
+    }
+    static func load() throws -> DemoCredentials? {
+        var q=query
+        q[kSecReturnData as String]=true
+        q[kSecMatchLimit as String]=kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status=SecItemCopyMatching(q as CFDictionary,&result)
+        if status==errSecItemNotFound { return nil }
+        guard status==errSecSuccess, let data=result as? Data else {
+            throw NSError(domain:"NexaTrade.Keychain",code:Int(status))
+        }
+        return try JSONDecoder().decode(DemoCredentials.self,from:data)
+    }
+    static func save(_ credentials: DemoCredentials) throws {
+        let data=try JSONEncoder().encode(credentials)
+        let attributes:[String:Any]=[kSecValueData as String:data,kSecAttrAccessible as String:kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        var status=SecItemUpdate(query as CFDictionary,attributes as CFDictionary)
+        if status==errSecItemNotFound {
+            var item=query
+            for (key,value) in attributes { item[key]=value }
+            status=SecItemAdd(item as CFDictionary,nil)
+        }
+        guard status==errSecSuccess else { throw NSError(domain:"NexaTrade.Keychain",code:Int(status)) }
+    }
+    static func remove() throws {
+        let status=SecItemDelete(query as CFDictionary)
+        guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.Keychain",code:Int(status)) }
+    }
+}
 @MainActor final class Terminal: ObservableObject {
     @Published var identifier = ""
     @Published var apiKey = ""
     @Published var password = ""
+    @Published var rememberAccount = false
+    @Published var autoConnect = false
+    @Published private(set) var hasSavedAccount = false
+    @Published private(set) var connecting = false
+    @Published private(set) var credentialStatus = "Not saved"
+    private var restoredAccount = false
+    private var loginAttempt = UUID()
+    private var pendingCredentials: DemoCredentials?
+    private let autoConnectPreference = "nexatrade.demo.autoConnect"
     @Published var search = "Gold"
     @Published var markets: [Market] = []
     @Published var selected: Market?
@@ -87,7 +137,7 @@ enum APIError: LocalizedError {
         req.timeoutInterval = 15
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if path == "session" {
-            req.setValue(apiKey, forHTTPHeaderField: "X-CAP-API-KEY")
+            req.setValue(pendingCredentials?.key ?? apiKey, forHTTPHeaderField: "X-CAP-API-KEY")
         } else {
             req.setValue(cst, forHTTPHeaderField: "CST")
             req.setValue(security, forHTTPHeaderField: "X-SECURITY-TOKEN")
@@ -107,17 +157,90 @@ enum APIError: LocalizedError {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String:Any] else { throw APIError.invalid }
         return (json,http)
     }
-    func connect() async {
-        disconnect()
-        status = "Connecting to Capital.com demo"
+    var canConnect: Bool {
+        !connecting && ((!identifier.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && !apiKey.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && !password.isEmpty) || (hasSavedAccount && apiKey.isEmpty && password.isEmpty))
+    }
+    func restoreAccount() async {
+        guard !restoredAccount else { return }
+        restoredAccount=true
         do {
-            let (_,http) = try await request("session", body:["identifier":identifier,"password":password,"encryptedPassword":false])
-            guard let a = http.value(forHTTPHeaderField:"CST"), let b = http.value(forHTTPHeaderField:"X-SECURITY-TOKEN") else { throw APIError.invalid }
-            cst=a; security=b; authenticated=true; password=""; apiKey=""
+            if let saved=try DemoCredentialStore.load() {
+                hasSavedAccount=true
+                rememberAccount=true
+                identifier=saved.identifier
+                credentialStatus="Saved in iOS Keychain"
+                autoConnect=UserDefaults.standard.bool(forKey:autoConnectPreference)
+                if autoConnect { await connect() }
+            }
+        } catch {
+            credentialStatus="Keychain unavailable — enter credentials manually"
+        }
+    }
+    func setRemember(_ enabled: Bool) {
+        rememberAccount=enabled
+        if enabled {
+            credentialStatus=hasSavedAccount ? "Saved in iOS Keychain" : "Will save after successful demo login"
+        } else { forgetAccount() }
+    }
+    func setAutoConnect(_ enabled: Bool) {
+        autoConnect=enabled && rememberAccount
+        UserDefaults.standard.set(autoConnect,forKey:autoConnectPreference)
+    }
+    func forgetAccount() {
+        disconnect()
+        setAutoConnect(false)
+        rememberAccount=false
+        identifier=""; apiKey=""; password=""
+        do {
+            try DemoCredentialStore.remove()
+            hasSavedAccount=false
+            credentialStatus="Saved credentials removed"
+        } catch {
+            hasSavedAccount=false
+            credentialStatus="Could not delete Keychain item — retry Forget saved account"
+        }
+    }
+    func connect() async {
+        guard !connecting else { return }
+        let typed = !apiKey.isEmpty || !password.isEmpty
+        let credentials: DemoCredentials
+        if typed {
+            credentials=DemoCredentials(identifier:identifier.trimmingCharacters(in:.whitespacesAndNewlines),key:apiKey.trimmingCharacters(in:.whitespacesAndNewlines),password:password)
+        } else {
+            do {
+                guard let saved=try DemoCredentialStore.load(), rememberAccount else { status="Enter demo credentials"; return }
+                credentials=saved
+            } catch { status="Saved credentials unavailable"; return }
+        }
+        guard !credentials.identifier.isEmpty,!credentials.key.isEmpty,!credentials.password.isEmpty else { status="Enter all three demo credential fields"; return }
+        disconnect()
+        let attempt=UUID(); loginAttempt=attempt; connecting=true
+        pendingCredentials=credentials
+        status="Connecting to Capital.com demo"
+        defer {
+            if loginAttempt==attempt { connecting=false; pendingCredentials=nil }
+        }
+        do {
+            let (_,http) = try await request("session", body:["identifier":credentials.identifier,"password":credentials.password,"encryptedPassword":false])
+            guard loginAttempt==attempt else { return }
+            guard let a=http.value(forHTTPHeaderField:"CST"),let b=http.value(forHTTPHeaderField:"X-SECURITY-TOKEN") else { throw APIError.invalid }
+            cst=a; security=b; authenticated=true; identifier=credentials.identifier
+            if rememberAccount {
+                do {
+                    try DemoCredentialStore.save(credentials)
+                    hasSavedAccount=true
+                    credentialStatus="Saved in iOS Keychain"
+                } catch { credentialStatus="Keychain save failed — credentials not confirmed saved" }
+            }
+            password=""; apiKey=""
             status="Demo authenticated"; log(status)
-            if let p = ledger.position { await choose(Market(epic:p.epic,name:p.epic)) }
+            if let p=ledger.position { await choose(Market(epic:p.epic,name:p.epic)) }
+            else if let m=selected { await choose(m) }
             else { await findMarkets() }
-        } catch { status=error.localizedDescription; log(status) }
+        } catch {
+            guard loginAttempt==attempt else { return }
+            status=error.localizedDescription; log(status)
+        }
     }
     func findMarkets() async {
         guard authenticated else { return }
@@ -137,6 +260,7 @@ enum APIError: LocalizedError {
         marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
     }
     func disconnect() {
+        loginAttempt=UUID(); connecting=false; pendingCredentials=nil
         stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
     }
     func date(_ s: String) -> Date? {
@@ -371,6 +495,7 @@ struct Root: View {
             portfolioTab
             settingsTab
         }.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
+        .task { await vm.restoreAccount() }
         .onChange(of:phase){v in if v == .background { vm.suspend() } else if v == .active { Task { await vm.resume() } }}
     }
     private var homeTab: some View {
@@ -524,10 +649,16 @@ struct Root: View {
                         TextField("Account identifier / email",text:$vm.identifier).textInputAutocapitalization(.never).autocorrectionDisabled()
                         SecureField("API key",text:$vm.apiKey)
                         SecureField("API key password",text:$vm.password)
-                        Button("Connect demo"){Task{await vm.connect()}}.disabled(vm.identifier.isEmpty || vm.apiKey.isEmpty || vm.password.isEmpty)
-                        Button("Disconnect",role:.destructive){vm.disconnect()}
+                        Toggle("Remember account & API",isOn:Binding(get:{vm.rememberAccount},set:{vm.setRemember($0)}))
+                        if vm.rememberAccount {
+                            Toggle("Auto-connect on launch",isOn:Binding(get:{vm.autoConnect},set:{vm.setAutoConnect($0)}))
+                        }
+                        Text(vm.credentialStatus).font(.caption).foregroundStyle(.secondary)
+                        Button(vm.connecting ? "Connecting…" : vm.hasSavedAccount && vm.apiKey.isEmpty && vm.password.isEmpty ? "Connect saved demo account" : "Connect demo"){Task{await vm.connect()}}.disabled(!vm.canConnect)
+                        Button("Disconnect",role:.destructive){vm.disconnect();vm.setAutoConnect(false)}
+                        Button("Forget saved account",role:.destructive){vm.forgetAccount()}
                         Text(vm.status).font(.caption)
-                        Text("Credentials are held in memory and cleared after login. No broker order endpoints exist in this build.").font(.caption)
+                        Text("Optional device-only Keychain storage. Auto-connect never enables automated paper entries. No broker order endpoints exist in this build.").font(.caption)
                     }
                     Section("Appearance"){Picker("Theme",selection:$appearance){Text("System").tag(0);Text("Light").tag(1);Text("Dark").tag(2)}}
                     Section("Test limitations"){Text("Local simulated USD unit ledger; no contract multipliers, FX, financing, additional fees or broker execution. Do not treat results as broker account returns.")}
