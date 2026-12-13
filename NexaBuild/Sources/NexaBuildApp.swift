@@ -1,0 +1,483 @@
+import SwiftUI
+import Security
+import ZIPFoundation
+
+struct Repo: Codable, Identifiable {
+    let id: Int64
+    let name, full_name: String
+    let html_url: URL
+}
+struct Run: Codable, Identifiable {
+    let id: Int64
+    let name, status: String
+    let conclusion, head_branch: String?
+    let run_number: Int
+    let created_at, updated_at: Date
+    let html_url: URL
+}
+struct Runs: Codable { let workflow_runs: [Run] }
+struct Artifact: Codable {
+    let id: Int64
+    let name: String
+    let size_in_bytes: Int64
+    let expired: Bool
+    let created_at: Date
+    let archive_download_url: URL
+}
+struct Artifacts: Codable { let artifacts: [Artifact] }
+struct Asset: Codable {
+    let id: Int64
+    let name: String
+    let size: Int64
+    let created_at: Date
+    let url, browser_download_url: URL
+}
+struct Release: Codable { let assets: [Asset] }
+struct Job: Codable, Identifiable {
+    let id: Int64
+    let name, status: String
+    let conclusion: String?
+}
+struct Jobs: Codable { let jobs: [Job] }
+struct Account: Codable { let login: String }
+struct Build: Identifiable {
+    let repo: Repo
+    let run: Run
+    var id: Int64 { run.id }
+    var color: Color {
+        if run.status != "completed" { return .orange }
+        return run.conclusion == "success" ? .green : run.conclusion == "failure" ? .red : .secondary
+    }
+    var status: String { run.conclusion ?? run.status }
+}
+struct PackageFile: Identifiable {
+    let id: String
+    let name, repo: String
+    let size: Int64
+    let date: Date
+    let endpoint: URL
+    let artifact: Bool
+    let expired: Bool
+    let direct: URL?
+}
+enum Vault {
+    static let service = "uk.zeshanbarvi.nexabuild.github"
+    static var query: [String: Any] { [kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:service,kSecAttrAccount as String:"github"] }
+    static func read() -> String {
+        var q = query
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary,&out) == errSecSuccess, let d = out as? Data else { return "" }
+        return String(data:d,encoding:.utf8) ?? ""
+    }
+    static func save(_ value: String) throws {
+        if value.isEmpty {
+            let result = SecItemDelete(query as CFDictionary)
+            guard result == errSecSuccess || result == errSecItemNotFound else { throw NSError(domain:NSOSStatusErrorDomain,code:Int(result)) }
+            return
+        }
+        let data = Data(value.utf8)
+        let status = SecItemUpdate(query as CFDictionary,[kSecValueData as String:data] as CFDictionary)
+        if status == errSecSuccess { return }
+        guard status == errSecItemNotFound else { throw NSError(domain:NSOSStatusErrorDomain,code:Int(status)) }
+        var q = query
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let add = SecItemAdd(q as CFDictionary,nil)
+        guard add == errSecSuccess else { throw NSError(domain:NSOSStatusErrorDomain,code:Int(add)) }
+    }
+}
+final class SafeRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        guard request.url?.scheme == "https" else { completionHandler(nil); return }
+        var next = request
+        if request.url?.host != response.url?.host { next.setValue(nil,forHTTPHeaderField:"Authorization") }
+        completionHandler(next)
+    }
+}
+struct API {
+    let token: String
+    static let session = URLSession(configuration:.ephemeral,delegate:SafeRedirect(),delegateQueue:nil)
+    func request(_ url: URL, method: String = "GET", binary: Bool = false) -> URLRequest {
+        var r = URLRequest(url:url)
+        r.httpMethod = method
+        r.setValue(binary ? "application/octet-stream" : "application/vnd.github+json",forHTTPHeaderField:"Accept")
+        r.setValue("2022-11-28",forHTTPHeaderField:"X-GitHub-Api-Version")
+        if url.host == "api.github.com", !token.isEmpty { r.setValue("Bearer "+token,forHTTPHeaderField:"Authorization") }
+        return r
+    }
+    func url(_ path: String) -> URL { URL(string:"https://api.github.com"+path)! }
+    func check(_ response: URLResponse) throws {
+        guard let h = response as? HTTPURLResponse, (200..<300).contains(h.statusCode) else {
+            let code = (response as? HTTPURLResponse)?.statusCode ?? -1
+            throw NSError(domain:"GitHub",code:code,userInfo:[NSLocalizedDescriptionKey:"GitHub HTTP \(code). Check access, rate limits or expiration."])
+        }
+    }
+    func get<T: Decodable>(_ path: String) async throws -> T {
+        let (data,res) = try await Self.session.data(for:request(url(path)))
+        try check(res)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(T.self,from:data)
+    }
+    func post(_ path: String) async throws {
+        let (_,res) = try await Self.session.data(for:request(url(path),method:"POST"))
+        try check(res)
+    }
+    func repos() async throws -> [Repo] {
+        var all = [Repo]()
+        for page in 1...100 {
+            let list: [Repo] = try await get("/user/repos?per_page=100&sort=updated&page=\(page)&affiliation=owner,collaborator,organization_member")
+            all += list
+            if list.count < 100 { break }
+        }
+        return all
+    }
+    func download(_ file: PackageFile) async throws {
+        let (tmp,res) = try await Self.session.download(for:request(file.endpoint,binary:!file.artifact))
+        try check(res)
+        let dir = try Store.folder().appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
+        let clean = URL(fileURLWithPath:file.name).lastPathComponent
+        guard !clean.isEmpty, clean != ".", clean != "..", clean != "/" else { throw CocoaError(.fileWriteInvalidFileName) }
+        let dest = dir.appendingPathComponent(file.artifact ? clean+".zip" : clean)
+        try FileManager.default.moveItem(at:tmp,to:dest)
+        if file.artifact {
+            let archive = try Archive(url:dest,accessMode:.read)
+            let extracted = dir.appendingPathComponent("Extracted",isDirectory:true)
+            try FileManager.default.createDirectory(at:extracted,withIntermediateDirectories:true)
+            var bytes: UInt64 = 0
+            for entry in archive where entry.type == .file {
+                let parts = entry.path.split(separator:"/",omittingEmptySubsequences:false)
+                guard !entry.path.hasPrefix("/"), !entry.path.contains("\\"), !parts.contains(".."), !parts.contains(""), !parts.contains(".") else { continue }
+                let amount = UInt64(entry.uncompressedSize)
+                guard amount <= 8_000_000_000 - bytes else { throw NSError(domain:"Extraction limit",code:1,userInfo:[NSLocalizedDescriptionKey:"Archive exceeds 8 GB extraction safety limit. Original ZIP retained."]) }
+                bytes += amount
+                let target = extracted.appendingPathComponent(entry.path)
+                try FileManager.default.createDirectory(at:target.deletingLastPathComponent(),withIntermediateDirectories:true)
+                if !FileManager.default.fileExists(atPath:target.path) { _ = try archive.extract(entry,to:target) }
+            }
+        }
+    }
+}
+enum Store {
+    static func folder() throws -> URL {
+        let url = FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("Builds",isDirectory:true)
+        try FileManager.default.createDirectory(at:url,withIntermediateDirectories:true)
+        return url
+    }
+    static func files() -> [URL] {
+        guard let folder = try? folder(), let e = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:[.isRegularFileKey],options:[.skipsHiddenFiles]) else { return [] }
+        return e.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+    }
+}
+@MainActor final class Model: ObservableObject {
+    @Published var token = Vault.read()
+    @Published var repos = [Repo]()
+    @Published var builds = [Build]()
+    @Published var files = [PackageFile]()
+    @Published var local = Store.files()
+    @Published var login = ""
+    @Published var busy = false
+    @Published var downloading = Set<String>()
+    @Published var message = ""
+    @Published var includeOther = UserDefaults.standard.bool(forKey:"includeOther") {
+        didSet { UserDefaults.standard.set(includeOther,forKey:"includeOther") }
+    }
+    var api: API { API(token:token) }
+    func sync() async {
+        guard !busy, !token.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let user: Account = try await api.get("/user")
+            login = user.login
+            repos = try await api.repos().filter { includeOther || $0.full_name.caseInsensitiveCompare("zeshan0727/NextJailbreak") == .orderedSame }
+            var b = [Build](), f = [PackageFile](), errors = [String]()
+            for repo in repos {
+                do {
+                    let response: Runs = try await api.get("/repos/\(repo.full_name)/actions/runs?per_page=100")
+                    b += response.workflow_runs.map { Build(repo:repo,run:$0) }
+                } catch { errors.append(repo.name+" runs: "+error.localizedDescription) }
+                do {
+                    for page in 1...10 {
+                        let response: Artifacts = try await api.get("/repos/\(repo.full_name)/actions/artifacts?per_page=100&page=\(page)")
+                        f += response.artifacts.map { item($0,repo:repo) }
+                        if response.artifacts.count < 100 { break }
+                    }
+                } catch { errors.append(repo.name+" artifacts: "+error.localizedDescription) }
+                do {
+                    for page in 1...10 {
+                        let response: [Release] = try await api.get("/repos/\(repo.full_name)/releases?per_page=100&page=\(page)")
+                        f += response.flatMap(\.assets).map { a in PackageFile(id:"release-\(a.id)",name:a.name,repo:repo.full_name,size:a.size,date:a.created_at,endpoint:a.url,artifact:false,expired:false,direct:a.browser_download_url) }
+                        if response.count < 100 { break }
+                    }
+                } catch { errors.append(repo.name+" releases: "+error.localizedDescription) }
+            }
+            builds = b.sorted { $0.run.created_at > $1.run.created_at }
+            files = f.sorted { $0.date > $1.date }
+            local = Store.files()
+            message = errors.joined(separator:"\n")
+        } catch { message = error.localizedDescription }
+    }
+    func item(_ a: Artifact, repo: Repo) -> PackageFile {
+        PackageFile(id:"artifact-\(a.id)",name:a.name,repo:repo.full_name,size:a.size_in_bytes,date:a.created_at,endpoint:a.archive_download_url,artifact:true,expired:a.expired,direct:nil)
+    }
+    func saveToken(_ value: String) async {
+        guard !busy else { return }
+        do {
+            let cleaned = value.trimmingCharacters(in:.whitespacesAndNewlines)
+            if !cleaned.isEmpty { let _: Account = try await API(token:cleaned).get("/user") }
+            try Vault.save(cleaned)
+            token = cleaned
+            repos = []; builds = []; files = []; login = ""; message = ""
+            await sync()
+        } catch { message = error.localizedDescription }
+    }
+    func download(_ f: PackageFile) async {
+        guard !downloading.contains(f.id), !f.expired else { return }
+        downloading.insert(f.id)
+        defer { downloading.remove(f.id); local = Store.files() }
+        do { try await api.download(f) } catch { message = error.localizedDescription }
+    }
+}
+let accent = Color(red:0.45,green:0.28,blue:0.95)
+struct Panel: ViewModifier {
+    func body(content: Content) -> some View { content.padding(12).background(.regularMaterial,in:RoundedRectangle(cornerRadius:16)).overlay(RoundedRectangle(cornerRadius:16).strokeBorder(Color.secondary.opacity(0.12))) }
+}
+extension View { func panel() -> some View { modifier(Panel()) } }
+struct BuildRow: View {
+    let build: Build
+    var body: some View {
+        HStack(spacing:12) {
+            Image(systemName:"bolt.circle.fill").font(.system(size:30)).foregroundStyle(accent)
+            VStack(alignment:.leading,spacing:4) {
+                Text(build.run.name).font(.headline)
+                Text("\(build.repo.name) · \(build.run.head_branch ?? "—") · #\(build.run.run_number)").font(.caption).foregroundStyle(.secondary)
+                Text(build.run.created_at,style:.relative).font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(build.status.capitalized).font(.caption.bold()).foregroundStyle(build.color)
+        }.panel()
+    }
+}
+struct FileRow: View {
+    @EnvironmentObject var m: Model
+    let f: PackageFile
+    var body: some View {
+        HStack {
+            Image(systemName:f.artifact ? "archivebox.fill" : "doc.zipper").font(.title2).foregroundStyle(accent)
+            VStack(alignment:.leading,spacing:4) {
+                Text(f.name).font(.subheadline.bold())
+                Text("\(f.repo) · \(ByteCountFormatter.string(fromByteCount:f.size,countStyle:.file))").font(.caption).foregroundStyle(.secondary)
+                Text(f.expired ? "Expired" : f.date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if m.downloading.contains(f.id) { ProgressView() }
+            else { Button { Task { await m.download(f) } } label: { Image(systemName:"arrow.down.circle.fill").font(.title2) }.disabled(f.expired) }
+            if let url = f.direct { ShareLink(item:url) { Image(systemName:"link") } }
+        }.panel()
+    }
+}
+struct RunDetail: View {
+    @EnvironmentObject var m: Model
+    let build: Build
+    @State var artifacts = [PackageFile]()
+    @State var jobs = [Job]()
+    @State var logs = ""
+    @State var error = ""
+    @State var choice = "Artifacts"
+    @State var pending: String?
+    var path: String { "/repos/\(build.repo.full_name)/actions/runs/\(build.run.id)" }
+    var body: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:12) {
+                BuildRow(build:build)
+                Link("Open on GitHub",destination:build.run.html_url)
+                Picker("Details",selection:$choice) { ForEach(["Artifacts","Jobs","Logs"],id:\.self) { Text($0) } }.pickerStyle(.segmented)
+                if choice == "Artifacts" {
+                    ForEach(artifacts) { FileRow(f:$0) }
+                    if artifacts.isEmpty { Text("No artifacts available yet.").foregroundStyle(.secondary) }
+                } else if choice == "Jobs" {
+                    ForEach(jobs) { job in HStack { Text(job.name); Spacer(); Text(job.conclusion ?? job.status).foregroundStyle(.secondary) }.panel() }
+                } else {
+                    ForEach(jobs) { job in Button("Read \(job.name) log") { Task { await readLog(job) } }.buttonStyle(.bordered) }
+                    if !logs.isEmpty { Text(logs).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading) }
+                }
+                if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
+                if build.run.status == "completed" { Button("Re-run workflow") { pending = "rerun" }.buttonStyle(.bordered) }
+                else { Button("Cancel workflow",role:.destructive) { pending = "cancel" } }
+            }.padding()
+        }
+        .navigationTitle("Build #\(build.run.run_number)")
+        .task { await load() }
+        .refreshable { await load() }
+        .confirmationDialog("Confirm workflow action",isPresented:Binding(get:{pending != nil},set:{if !$0 {pending=nil}}),titleVisibility:.visible) {
+            Button("Confirm",role:pending == "cancel" ? .destructive : nil) {
+                guard let action = pending else { return }
+                pending=nil
+                Task { do { try await m.api.post(path+"/"+action); await m.sync(); error="Request accepted by GitHub." } catch { self.error=error.localizedDescription } }
+            }
+            Button("Dismiss",role:.cancel) { pending=nil }
+        }
+    }
+    func load() async {
+        do {
+            let a: Artifacts = try await m.api.get(path+"/artifacts?per_page=100")
+            artifacts = a.artifacts.map { m.item($0,repo:build.repo) }
+            let j: Jobs = try await m.api.get(path+"/jobs?per_page=100")
+            jobs = j.jobs
+        } catch { self.error=error.localizedDescription }
+    }
+    func readLog(_ job: Job) async {
+        do {
+            let api=m.api
+            let (data,response)=try await API.session.data(for:api.request(api.url("/repos/\(build.repo.full_name)/actions/jobs/\(job.id)/logs")))
+            try api.check(response)
+            logs=String(decoding:data.suffix(500_000),as:UTF8.self)
+        } catch { self.error=error.localizedDescription }
+    }
+}
+struct Home: View {
+    @EnvironmentObject var m: Model
+    var body: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:16) {
+                Text("Personal Development Center").font(.subheadline).foregroundStyle(.secondary)
+                HStack {
+                    stat("Success",m.builds.filter{$0.run.conclusion=="success"}.count,.green,"checkmark.circle.fill")
+                    stat("Building",m.builds.filter{$0.run.status != "completed"}.count,.orange,"clock.fill")
+                    stat("Failed",m.builds.filter{$0.run.conclusion=="failure"}.count,.red,"xmark.circle.fill")
+                }
+                if m.busy { ProgressView("Synchronizing GitHub…") }
+                if m.token.isEmpty { Text("Connect GitHub in Settings to load your real builds.").panel() }
+                Text("Latest builds").font(.title2.bold())
+                ForEach(Array(m.builds.prefix(20))) { b in NavigationLink { RunDetail(build:b) } label: { BuildRow(build:b) }.buttonStyle(.plain) }
+                Text("Latest packages").font(.title2.bold())
+                ForEach(Array(m.files.filter{!$0.expired}.prefix(10))) { FileRow(f:$0) }
+            }.padding()
+        }.navigationTitle("NexaBuild").refreshable { await m.sync() }
+    }
+    func stat(_ title: String,_ count: Int,_ color: Color,_ icon: String) -> some View {
+        VStack(spacing:5) {
+            Image(systemName:icon).foregroundStyle(color)
+            Text("\(count)").font(.title.bold()).foregroundStyle(color)
+            Text(title).font(.caption)
+        }.frame(maxWidth:.infinity).panel()
+    }
+}
+struct ActionsView: View {
+    @EnvironmentObject var m: Model
+    @State var search=""
+    @State var status="All"
+    var repo: String? = nil
+    var body: some View {
+        ScrollView {
+            VStack(spacing:10) {
+                Picker("Status",selection:$status) { ForEach(["All","Success","Building","Failed"],id:\.self){Text($0)} }.pickerStyle(.segmented)
+                ForEach(m.builds.filter { b in
+                    (repo == nil || b.repo.full_name == repo) &&
+                    (search.isEmpty || (b.run.name+" "+b.repo.name+" "+(b.run.head_branch ?? "")).localizedCaseInsensitiveContains(search)) &&
+                    (status=="All" || (status=="Building" && b.run.status != "completed") || (status=="Success" && b.run.conclusion=="success") || (status=="Failed" && b.run.conclusion=="failure"))
+                }) { b in NavigationLink { RunDetail(build:b) } label: { BuildRow(build:b) }.buttonStyle(.plain) }
+            }.padding()
+        }.navigationTitle(repo == nil ? "Actions" : "Project builds").searchable(text:$search).refreshable { await m.sync() }
+    }
+}
+struct ProjectsView: View {
+    @EnvironmentObject var m: Model
+    @State var search=""
+    var body: some View {
+        ScrollView {
+            VStack(spacing:10) {
+                ForEach(m.repos.filter{search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)}) { repo in
+                    NavigationLink { ActionsView(repo:repo.full_name) } label: {
+                        HStack { Image(systemName:"folder.fill").foregroundStyle(accent); VStack(alignment:.leading){Text(repo.name).font(.headline); Text(repo.full_name).font(.caption).foregroundStyle(.secondary)}; Spacer(); Image(systemName:"chevron.right").foregroundStyle(.secondary) }.panel()
+                    }.buttonStyle(.plain)
+                }
+            }.padding()
+        }.navigationTitle("Projects").searchable(text:$search).refreshable { await m.sync() }
+    }
+}
+struct FilesView: View {
+    @EnvironmentObject var m: Model
+    @State var filter="Artifacts"
+    @State var search=""
+    @State var pending: URL?
+    var body: some View {
+        ScrollView {
+            VStack(spacing:10) {
+                Picker("Files",selection:$filter) { ForEach(["Artifacts","Releases","Downloads"],id:\.self){Text($0)} }.pickerStyle(.segmented)
+                if filter == "Downloads" {
+                    ForEach(m.local.filter{search.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(search)},id:\.self) { url in
+                        HStack {
+                            Image(systemName:"doc.fill").foregroundStyle(accent)
+                            Text(url.lastPathComponent).font(.subheadline.bold())
+                            Spacer()
+                            ShareLink(item:url) { Image(systemName:"square.and.arrow.up") }
+                            Button(role:.destructive) { pending=url } label:{Image(systemName:"trash")}
+                        }.panel()
+                    }
+                } else {
+                    ForEach(m.files.filter{ $0.artifact == (filter=="Artifacts") && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) }) { FileRow(f:$0) }
+                }
+            }.padding()
+        }
+        .navigationTitle("Files")
+        .searchable(text:$search)
+        .refreshable { await m.sync() }
+        .confirmationDialog("Delete local file?",isPresented:Binding(get:{pending != nil},set:{if !$0 {pending=nil}})) {
+            Button("Delete",role:.destructive) {
+                if let url=pending { do { try FileManager.default.removeItem(at:url); m.local=Store.files() } catch { m.message=error.localizedDescription } }
+                pending=nil
+            }
+        }
+    }
+}
+struct SettingsView: View {
+    @EnvironmentObject var m: Model
+    @AppStorage("appearance") var appearance="System"
+    @State var draft=""
+    var body: some View {
+        Form {
+            Section("GitHub account") {
+                Text(m.login.isEmpty ? (m.token.isEmpty ? "Not connected" : "Token stored") : "@"+m.login)
+                SecureField("Fine-grained GitHub token",text:$draft).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button("Connect / update token") { let value=draft; draft=""; Task { await m.saveToken(value) } }.disabled(draft.isEmpty || m.busy)
+                Link("Create GitHub access token",destination:URL(string:"https://github.com/settings/personal-access-tokens/new")!)
+                Text("Use Actions: Read, Contents: Read and Metadata: Read. Actions: Write is optional for workflow controls.").font(.caption)
+                Toggle("Include other repositories",isOn:$m.includeOther).onChange(of:m.includeOther){_ in Task { await m.sync() }}
+                Button("Disconnect",role:.destructive) { Task { await m.saveToken("") } }.disabled(m.busy || m.token.isEmpty)
+            }
+            Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
+            Section("About") {
+                Text("NexaBuild 1.0 (1)")
+                Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
+            }
+        }.navigationTitle("Settings")
+    }
+}
+@main struct NexaBuildApp: App {
+    @StateObject private var m=Model()
+    @AppStorage("appearance") private var appearance="System"
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showError=false
+    var body: some Scene {
+        WindowGroup {
+            TabView {
+                NavigationStack { Home() }.tabItem { Label("Home",systemImage:"house.fill") }
+                NavigationStack { ProjectsView() }.tabItem { Label("Projects",systemImage:"folder.fill") }
+                NavigationStack { ActionsView() }.tabItem { Label("Actions",systemImage:"bolt.fill") }
+                NavigationStack { FilesView() }.tabItem { Label("Files",systemImage:"archivebox.fill") }
+                NavigationStack { SettingsView() }.tabItem { Label("Settings",systemImage:"gearshape.fill") }
+            }
+            .environmentObject(m).tint(accent)
+            .preferredColorScheme(appearance=="Dark" ? .dark : appearance=="Light" ? .light : nil)
+            .task { await m.sync() }
+            .onChange(of:scenePhase){phase in if phase == .active { Task { await m.sync() } } }
+            .onChange(of:m.message){value in showError = !value.isEmpty}
+            .alert("NexaBuild",isPresented:$showError){Button("OK"){m.message=""}} message:{Text(m.message)}
+        }
+    }
+}

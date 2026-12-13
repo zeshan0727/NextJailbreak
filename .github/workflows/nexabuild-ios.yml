@@ -1,0 +1,51 @@
+name: NexaBuild iOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [agent/nexabuild-1.0]
+    paths:
+      - 'NexaBuild/**'
+      - '.github/workflows/nexabuild-ios.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare project and icon
+        working-directory: NexaBuild
+        run: |
+          brew install xcodegen
+          python3 -m venv .venv
+          .venv/bin/pip install Pillow
+          .venv/bin/python make_icon.py
+          xcodegen generate
+      - name: Compile
+        working-directory: NexaBuild
+        run: |
+          set -o pipefail
+          xcodebuild -project NexaBuild.xcodeproj -scheme NexaBuild -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log
+      - name: Package candidate
+        working-directory: NexaBuild
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/NexaBuild.app dist/Payload/
+          codesign --force --sign - --timestamp=none dist/Payload/NexaBuild.app
+          cd dist
+          zip -qry NexaBuild_1.0_1.ipa Payload
+          cp NexaBuild_1.0_1.ipa NexaBuild_1.0_1.tipa
+          shasum -a 256 NexaBuild_1.0_1.ipa NexaBuild_1.0_1.tipa > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexaBuild-1.0-candidate
+          path: |
+            NexaBuild/dist/*.ipa
+            NexaBuild/dist/*.tipa
+            NexaBuild/dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NexaBuild-build-log
+          path: NexaBuild/build.log
+          if-no-files-found: ignore
