@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>title</key><string>Process Guard</string><key>items</key><array>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>FLOATING OVERLAY · TEST 1</string><key>footerText</key><string>Independent SpringBoard UI. No iOS notification banners. All process metrics and controls are simulated in this test.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Enable Process Guard</string><key>key</key><string>Enabled</string><key>default</key><true/><key>get</key><string>readPreferenceValue:</string><key>set</key><string>setPreferenceValue:specifier:</string></dict>
+<dict><key>cell</key><string>PSLinkListCell</string><key>label</key><string>Test temperature grade</string><key>key</key><string>Grade</string><key>default</key><string>critical</string><key>validValues</key><array><string>cool</string><string>warm</string><string>hot</string><string>critical</string></array><key>validTitles</key><array><string>Green · Cool</string><string>Yellow · Warm</string><string>Orange · Hot</string><string>Red · Critical</string></array><key>get</key><string>readPreferenceValue:</string><key>set</key><string>setPreferenceValue:specifier:</string><key>detail</key><string>PSListItemsController</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Haptic feedback</string><key>key</key><string>Haptics</string><key>default</key><true/><key>get</key><string>readPreferenceValue:</string><key>set</key><string>setPreferenceValue:specifier:</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Show test alert after 5 seconds</string><key>action</key><string>testAlert</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>IGNORED PROCESSES</string><key>footerText</key><string>Ignore on the alert stores the simulated process exclusion. Manual test alerts deliberately bypass this exclusion so the UI remains testable.</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Reset ignored test process</string><key>action</key><string>clearIgnored</string></dict>
+</array></dict></plist>

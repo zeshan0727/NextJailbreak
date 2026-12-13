@@ -1,0 +1,45 @@
+name: Process Guard RootHide Test 1
+on:
+  push:
+    branches: ['agent/process-guard-test1']
+    paths: ['source/ProcessGuard/**', '.github/workflows/build-process-guard-test1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install dpkg ldid
+      - name: Compile RootHide package
+        shell: bash
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/theos-rh"
+          git init "$T"
+          git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" checkout --detach 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" submodule update --init --recursive --depth 1
+          export THEOS="$T" THEOS_PACKAGE_SCHEME=roothide
+          P="$GITHUB_WORKSPACE/source/ProcessGuard"
+          find "$P" -name '*.plist' ! -name ProcessGuard.plist -exec plutil -lint {} \;
+          make -C "$P" clean package FINALPACKAGE=1
+          D=$(find "$P/packages" -name '*.deb' -print -quit)
+          test -n "$D"
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$D" Package)" = com.nextsolution.processguard
+          X=$(mktemp -d); dpkg-deb -x "$D" "$X"
+          F=$(find "$X" -name ProcessGuard.dylib -print -quit)
+          test -n "$F"
+          lipo -info "$F" | grep -q arm64e
+          test -n "$(find "$X" -name ProcessGuardPrefs.bundle -print -quit)"
+          mkdir -p dist
+          cp "$D" dist/ProcessGuard_0.1.0_Test1_RootHide.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProcessGuard_0.1.0_Test1_RootHide
+          path: dist/*.deb
+          if-no-files-found: error
