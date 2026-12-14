@@ -174,9 +174,12 @@ private enum DemoCredentialStore {
     @Published private(set) var liveBusy=false
     @Published private(set) var liveOrderStatus="Live orders not armed"
     @Published var liveTicket:LiveTicket?
-    @Published var aiVerificationEnabled=false { didSet { if !aiVerificationEnabled { invalidateAI() } } }
+    @Published var aiVerificationEnabled=false { didSet { if !aiVerificationEnabled { stopAIReview() } } }
     @Published var signalAPIKey=SignalKeyStore.load()
-    @Published private(set) var aiReviewStatus="Optional · verify on demand"
+    @Published private(set) var aiReviewStatus="Ready · review on request"
+    @Published private(set) var aiReviewRunning=false
+    private var aiReviewTask:Task<Void,Never>?
+    private var aiLoopID=UUID()
     @Published private(set) var aiBusy=false
     @Published private(set) var aiCallsToday=0
     private var signalReview:SignalReview?
@@ -457,6 +460,32 @@ private enum DemoCredentialStore {
     func invalidateAI() {
         aiRevision=UUID(); signalReview=nil; aiReviewStatus="Verification required"
     }
+    func stopAIReview() {
+        aiLoopID=UUID(); aiReviewRunning=false
+        aiReviewTask?.cancel(); aiReviewTask=nil
+        invalidateAI()
+        aiReviewStatus="Review stopped"
+    }
+    func toggleAIReview() {
+        if aiReviewRunning { stopAIReview(); return }
+        guard aiVerificationEnabled,!signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else {
+            aiReviewStatus="Enter API key in Settings"; return
+        }
+        let id=UUID(); aiLoopID=id; aiReviewRunning=true
+        aiReviewStatus="Continuous review active"
+        aiReviewTask=Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self=self,self.aiLoopID==id,self.aiReviewRunning else { return }
+                let started=Date()
+                if !self.inBackground && !self.suspended && !self.liveBusy {
+                    await self.verifySignal()
+                }
+                guard !Task.isCancelled,self.aiLoopID==id else { return }
+                let delay=max(0.25,3-Date().timeIntervalSince(started))
+                try? await Task.sleep(nanoseconds:UInt64(delay*1_000_000_000))
+            }
+        }
+    }
     func saveSignalKey() {
         let key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !key.isEmpty else { aiReviewStatus="Enter an OpenAI API key"; return }
@@ -469,41 +498,44 @@ private enum DemoCredentialStore {
         catch { aiReviewStatus="Keychain removal failed" }
     }
     func verifySignal() async {
-        guard aiVerificationEnabled,!aiBusy,!liveBusy else { return }
+        guard aiVerificationEnabled,!aiBusy,!liveBusy,!inBackground,!suspended else { return }
         let key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !key.isEmpty else { aiReviewStatus="Enter API key in Settings"; return }
         let now=Date()
         guard let (q,bars,t)=signalInput(now:now),let last=bars.last,let atr=t.atr,atr>0 else { aiReviewStatus="Waiting for fresh market data"; return }
         let local=SignalAssessment.evaluate(t,quote:q,previousClose:last.close)
-        guard local.side != .wait else { aiReviewStatus="No qualifying local signal"; return }
+        guard t.rsi != nil,t.ema9 != nil,t.ema21 != nil,t.ema50 != nil,t.macd != nil,t.macdSignal != nil else { aiReviewStatus="Waiting for complete indicators"; return }
         let d=UserDefaults.standard,day=Int(floor(now.timeIntervalSince1970/86400))
         let count=d.integer(forKey:"nexatrade.signal.ai.day")==day ? d.integer(forKey:"nexatrade.signal.ai.calls"):0
         aiCallsToday=count
         let g=generation,frame=resolution,revision=UUID()
-        aiRevision=revision; signalReview=nil; aiBusy=true
+        aiRevision=revision; aiBusy=true
         defer { aiBusy=false }
         let barData:[[String:Double]]=bars.suffix(30).map{["high":$0.high,"low":$0.low,"close":$0.close]}
         let indicatorData:[String:Double]=["rsi":t.rsi ?? 0,"ema9":t.ema9 ?? 0,"ema21":t.ema21 ?? 0,"ema50":t.ema50 ?? 0,"macd":t.macd ?? 0,"macdSignal":t.macdSignal ?? 0,"atr":atr,"bbUpper":t.bollingerUpper ?? 0,"bbLower":t.bollingerLower ?? 0]
         let marketData:[String:Any]=["epic":q.epic,"timeframe":frame,"bid":q.bid,"ask":q.ask,"quote_epoch":q.time.timeIntervalSince1970,"local_direction":local.side.rawValue,"indicator_agreement":local.score,"indicators":indicatorData,"completed_bars":barData]
-        let schema:[String:Any]=["type":"object","properties":["action":["type":"string","enum":["BUY","SELL","WAIT"]],"confidence":["type":"integer"],"reason":["type":"string"]],"required":["action","confidence","reason"],"additionalProperties":false]
+        let schema:[String:Any]=["type":"object","properties":["bias":["type":"string","enum":["BULLISH","BEARISH","NEUTRAL"]],"action":["type":"string","enum":["BUY","SELL","WAIT"]],"confidence":["type":"integer"],"reason":["type":"string"]],"required":["bias","action","confidence","reason"],"additionalProperties":false]
         do {
             let input=try JSONSerialization.data(withJSONObject:marketData)
             guard let inputText=String(data:input,encoding:.utf8) else { throw APIError.invalid }
             let format:[String:Any]=["type":"json_schema","name":"signal_review","strict":true,"schema":schema]
-            let body:[String:Any]=["model":"gpt-6-luna","store":false,"reasoning":["effort":"low"],"max_output_tokens":512,"instructions":"Review only the supplied selected-market snapshot. Independently assess indicator alignment, spread and momentum. Return BUY, SELL or WAIT; confidence is a subjective evidence score 0-100, not a win probability. Prefer WAIT if conflicting or insufficient evidence. Reason at most 12 words. Never claim future certainty or invent market/news data. No execution authority or sizing changes.","input":inputText,"text":["format":format]]
+            let body:[String:Any]=["model":"gpt-6-luna","store":false,"reasoning":["effort":"low"],"max_output_tokens":512,"instructions":"Review only the supplied selected-market snapshot. Independently assess indicator alignment, spread and momentum. Return market bias BULLISH, BEARISH or NEUTRAL and action BUY, SELL or WAIT. BUY requires bullish bias; SELL requires bearish bias. WAIT may have any bias. Confidence is a subjective evidence score 0-100, not a win probability. Prefer WAIT for conflicting or insufficient evidence. Reason at most 8 words. Never claim future certainty or invent market/news data. No execution authority or sizing changes.","input":inputText,"text":["format":format]]
             var req=URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!)
             req.httpMethod="POST"; req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization"); req.setValue("application/json",forHTTPHeaderField:"Content-Type")
             req.httpBody=try JSONSerialization.data(withJSONObject:body)
             d.set(day,forKey:"nexatrade.signal.ai.day"); d.set(count+1,forKey:"nexatrade.signal.ai.calls"); aiCallsToday=count+1
             aiReviewStatus="Luna reviewing…"
             let (data,response)=try await aiSession.data(for:req)
-            guard aiRevision==revision,generation==g,aiVerificationEnabled,signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)==key else { return }
-            guard let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode) else { aiReviewStatus="OpenAI request rejected · HTTP "+String((response as? HTTPURLResponse)?.statusCode ?? 0); return }
-            guard let json=try JSONSerialization.jsonObject(with:data) as? [String:Any],let result=SignalAIResult.parse(json) else { aiReviewStatus="Incomplete AI response · no verification"; return }
+            guard !Task.isCancelled,!inBackground,aiRevision==revision,generation==g,aiVerificationEnabled,signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)==key else { return }
+            guard let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode) else {
+                let code=(response as? HTTPURLResponse)?.statusCode ?? 0
+                stopAIReview(); aiReviewStatus="Review stopped · HTTP "+String(code)+" · check API access / quota"; return
+            }
+            guard let json=try JSONSerialization.jsonObject(with:data) as? [String:Any],let result=SignalAIResult.parse(json) else { stopAIReview(); aiReviewStatus="Review stopped · incomplete AI response"; return }
             signalReview=SignalReview(result:result,generation:g,epic:q.epic,timeframe:frame,candle:last.time,midpoint:q.mid,atr:atr,observed:now)
             aiReviewStatus=currentAIResult==nil ? "Market changed · review expired":"Review complete"
         } catch {
-            if aiRevision==revision { aiReviewStatus="OpenAI request failed · check network and API access" }
+            if aiRevision==revision && !Task.isCancelled { stopAIReview(); aiReviewStatus="Review stopped · check network and API access" }
         }
     }
     func acceptPaperSignal(_ side:TradeSignal) {
@@ -789,6 +821,7 @@ private enum DemoCredentialStore {
     }
     func disconnect() {
         guard !liveBusy else { return }
+        stopAIReview()
         liveMonitor?.cancel(); liveMonitor=nil; liveTicket=nil; managedLive=nil; pendingLive=false
         loginAttempt=UUID(); connecting=false; pendingCredentials=nil
         endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
@@ -1297,6 +1330,8 @@ private enum DemoCredentialStore {
     func suspend() {
         guard !inBackground else { return }
         inBackground=true
+        invalidateAI()
+        if aiReviewRunning { aiReviewStatus="Review paused in background" }
         guard authenticated,!isLive, armed || !ledger.positions.isEmpty else {
             suspended=true; stopStream(); return
         }
@@ -1790,7 +1825,7 @@ struct Root: View {
                 VStack(alignment:.leading,spacing:14) {
                     modePicker
                     marketPickerButton
-                    signalCard
+                    TimelineView(.periodic(from:.now,by:1)){_ in signalCard}
                     if vm.isLive { livePositionPanel }
                 }.padding()
             }.navigationTitle("Signals")
@@ -1816,19 +1851,19 @@ struct Root: View {
             if vm.aiVerificationEnabled {
                 if let ai=ai {
                     HStack {
-                        Text("Luna: "+ai.action.rawValue).font(.headline)
+                        Text(ai.bias.rawValue+" · "+ai.action.rawValue).font(.headline)
                         Spacer()
-                        Text(String(ai.confidence)+"%").font(.headline.monospacedDigit())
-                    }.foregroundStyle(ai.action==local.side && ai.confidence>=75 ? Color.green:Color.orange)
-                    Text(ai.reason).font(.caption)
+                        Text(String(ai.confidence)+"%").font(.title3.bold().monospacedDigit())
+                    }.foregroundStyle(ai.action == .buy ? Color.green:ai.action == .sell ? Color.red:Color.secondary)
                     Text("AI confidence · subjective score").font(.caption2).foregroundStyle(.secondary)
-                    Button(vm.aiBusy ? "Verifying…" : "Review again"){Task{await vm.verifySignal()}}
-                        .buttonStyle(.bordered).disabled(vm.aiBusy || local.side == .wait || vm.liveBusy)
                 } else {
-                    Button(vm.aiBusy ? "Verifying…" : "Verify signal"){Task{await vm.verifySignal()}}
-                        .buttonStyle(.bordered).disabled(vm.aiBusy || local.side == .wait || vm.liveBusy)
-                    Text(vm.aiReviewStatus).font(.caption).foregroundStyle(.secondary)
+                    Text(vm.aiBusy ? "Reviewing…":"No fresh AI result").font(.subheadline).foregroundStyle(.secondary)
                 }
+                Button(vm.aiReviewRunning ? "Stop AI review":"Start AI review"){vm.toggleAIReview()}
+                    .buttonStyle(.borderedProminent).tint(vm.aiReviewRunning ? .red:.blue)
+                    .disabled(!vm.aiReviewRunning && vm.liveBusy)
+                Text(vm.aiReviewRunning ? (vm.aiBusy ? "Active · reviewing":"Active · every 3s when ready"):vm.aiReviewStatus).font(.caption).foregroundStyle(.secondary)
+                Text("Paid requests repeat until stopped. Pauses in background; resumes on return.").font(.caption2).foregroundStyle(.secondary)
             }
             signalAction(local)
             Text(vm.isLive ? vm.liveOrderStatus:vm.decision).font(.caption).foregroundStyle(.secondary)
@@ -1965,11 +2000,11 @@ struct Root: View {
                     }
                     Section("OpenAI signal verification") {
                         LabeledContent("Model",value:"GPT-6 Luna")
-                        SecureField("OpenAI API key",text:$vm.signalAPIKey).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.signalAPIKey){_ in vm.invalidateAI()}
+                        SecureField("OpenAI API key",text:$vm.signalAPIKey).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.signalAPIKey){_ in vm.stopAIReview()}
                         Button("Save API key"){vm.saveSignalKey()}
                         Button("Forget API key",role:.destructive){vm.forgetSignalKey()}
                         Text(vm.aiReviewStatus).font(.caption)
-                        Text("Unlimited manual reviews in the app · 512 output token cap per request. OpenAI rate limits and billing still apply. Key stored device-only; never shared with broker.").font(.caption2)
+                        Text("Unlimited reviews · user-started continuous review, up to one request every 3 seconds (1,200/hour). 512 output-token cap per request. Paid API rate limits and billing apply. Key stored device-only.").font(.caption2)
                     }
                     Section("Paper account") {
                         LabeledContent("Starting capital",value:"US$100.00")

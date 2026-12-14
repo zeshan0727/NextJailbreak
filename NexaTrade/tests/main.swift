@@ -331,7 +331,7 @@ let bearishAgreement=SignalAssessment(side:.sell,score:85)
 assert(SignalExitPolicy.invalidated(long:true,pnl:-0.05,plannedLoss:0.10,assessment:bearishAgreement,held:20))
 assert(!SignalExitPolicy.invalidated(long:true,pnl:-0.01,plannedLoss:0.10,assessment:bearishAgreement,held:20))
 assert(!SignalExitPolicy.invalidated(long:true,pnl:-0.05,plannedLoss:0.10,assessment:SignalAssessment(side:.sell,score:75),held:20))
-let aiReviewFixture:[String:Any]=["status":"completed","output":[["type":"message","role":"assistant","status":"completed","content":[["type":"output_text","text":"{\"action\":\"BUY\",\"confidence\":85,\"reason\":\"Aligned momentum\"}"]]]]]
+let aiReviewFixture:[String:Any]=["status":"completed","output":[["type":"message","role":"assistant","status":"completed","content":[["type":"output_text","text":"{\"bias\":\"BULLISH\",\"action\":\"BUY\",\"confidence\":85,\"reason\":\"Aligned momentum\"}"]]]]]
 assert(SignalAIResult.parse(aiReviewFixture)?.confidence==85)
 assert(SignalAIResult.parse(["status":"incomplete","output":[]])==nil)
 print("Indicator agreement, AI response validation and adverse-signal exit tests passed")
@@ -340,3 +340,8 @@ assert(abs(TradeChartMath.combined([0.02,-0.01,0.03])!-0.04)<1e-9)
 assert(TradeChartMath.combined([0.02,nil])==nil)
 assert(TradeChartMath.combined([])==0)
 print("All-position P&L aggregation tests passed")
+
+let waitReviewFixture:[String:Any]=["status":"completed","output":[["type":"message","role":"assistant","status":"completed","content":[["type":"output_text","text":"{\"bias\":\"BEARISH\",\"action\":\"WAIT\",\"confidence\":82,\"reason\":\"Spread too wide\"}"]]]]]
+assert(SignalAIResult.parse(waitReviewFixture)?.action == .wait)
+assert(SignalAIResult.parse(waitReviewFixture)?.bias == .bearish)
+print("AI bias and WAIT response validation passed")

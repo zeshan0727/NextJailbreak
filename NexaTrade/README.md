@@ -86,3 +86,6 @@ Manual signal entries only: both quote-driven auto-entry paths and Start Bot/tes
 
 ## v1.0.4
 Remove the local daily AI review quota. Manual review and Review again may request a new assessment of an eligible fresh signal even if the previous review is still valid. One request at a time, 512 output-token cap, existing expiry and direction-agreement gates preserved. The daily request counter is informational only. OpenAI provider rate limits, quota and billing remain applicable. No automatic AI requests or changes to trade execution/risk controls.
+
+## v1.0.5
+Compact AI bias/action/confidence (including bearish WAIT). Explicit Start/Stop AI review, single outstanding request with three-second minimum start spacing, slower when response takes longer. Eligible fresh snapshots including WAIT are reviewed. No daily app quota. Pauses in background, resumes on return while enabled; stops on disconnect, key change, provider/network failure or manual Stop. Review remains bound to fresh selected instrument, candle, price and generation; prior valid result remains during a refresh but expired data is never actionable. No automatic entries or AI exit authority. Costs can accumulate at up to 1200 requests/hour; provider limits and billing apply. No live API verification performed.

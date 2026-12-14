@@ -476,7 +476,9 @@ enum SignalExitPolicy {
         return assessment.side.long != long
     }
 }
+enum SignalBias:String,Decodable { case bullish="BULLISH", bearish="BEARISH", neutral="NEUTRAL" }
 struct SignalAIResult:Decodable {
+    let bias:SignalBias
     let action:TradeSignal
     let confidence:Int
     let reason:String
@@ -488,7 +490,8 @@ struct SignalAIResult:Decodable {
               let text=parts[0]["text"] as? String,
               let data=text.data(using:.utf8),
               let result=try? JSONDecoder().decode(Self.self,from:data),
-              (0...100).contains(result.confidence),!result.reason.isEmpty,result.reason.count<=240 else { return nil }
+              (0...100).contains(result.confidence),!result.reason.isEmpty,result.reason.count<=240,
+              result.action == .wait || (result.action == .buy && result.bias == .bullish) || (result.action == .sell && result.bias == .bearish) else { return nil }
         return result
     }
 }
