@@ -1163,7 +1163,8 @@ private enum DemoCredentialStore {
         if managedSignal { position.signalManaged=true }
         ledger.store(position)
         save()
-        decision="Manual paper test opened — automatic exits active"
+        decision="Paper trade opened · automatic exits active"
+        if result.reason.hasPrefix("Small paper trade") { log(result.reason) }
         log(decision+" · "+(long ? "BUY":"SELL"))
         log("Initial spread cost "+result.spreadCost.formatted(.currency(code:"USD")))
     }
@@ -1194,16 +1195,17 @@ private enum DemoCredentialStore {
         let plan=ledger.plan(q,long:side,targetPct:targetPercent/100,stopPct:stopPercent/100,
             cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,requestedExposure:tradeAmountUSD)
         guard let p=plan.position else { return plan.reason }
-        let spreadText=plan.spreadCost.formatted(.currency(code:"USD"))
-        let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD"))
+        let spreadText=plan.spreadCost.formatted(.currency(code:"USD").precision(.fractionLength(2...6)))
+        let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD").precision(.fractionLength(2...6)))
         let bufferText=abs(p.exitPrice(q)-p.stop).formatted(.number.precision(.fractionLength(2...8)))
         let activationText=p.profitActivation.formatted(.currency(code:"USD"))
         let moveText=abs(p.effectiveTarget-p.entry).formatted(.number.precision(.fractionLength(6)))
-        return ["Indicative "+(side ? "BUY":"SELL")+" · spread "+spreadText,
+        let details=["Indicative "+(side ? "BUY":"SELL")+" · spread "+spreadText,
                 "planned stop loss "+lossText,
                 "stop buffer "+bufferText,
                 "activation "+activationText,
                 "target move "+moveText].joined(separator:" · ")
+        return plan.reason.hasPrefix("Small paper trade") ? plan.reason+"\n"+details:details
     }
     private func refreshSecondary(_ epic: String) async {
         let g=generation

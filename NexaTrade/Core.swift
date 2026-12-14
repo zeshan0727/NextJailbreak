@@ -231,15 +231,22 @@ struct PaperLedger: Codable {
         // Minimum positive P&L is a first-touch threshold, not a cap on the fill.
         let activationCeiling=quickExit && smartLock ? Position.minimumQuickProfit : profitActivation
         var activation=activationCeiling
+        var entryMessage="Risk and spread checks passed"
         if quickExit && instrumentAwareProfit {
-            guard let risk=spreadRisk, let adjusted=InstrumentProfitPolicy.activation(accountTarget:activationCeiling,size:size,spread:spread,range:risk.recentRange) else {
-                if requestedExposure != nil,let risk=spreadRisk,2*risk.recentRange-spread>0 {
-                    let needed=ceil(100*entry*activationCeiling/(2*risk.recentRange-spread))/100
-                    return EntryPlan("Amount too small for first-cent target · indicative minimum "+String(format:"$%.2f",needed),spreadCost:spread*size)
-                }
+            guard let risk=spreadRisk,risk.recentRange.isFinite,risk.recentRange>0 else {
+                return EntryPlan("Waiting for recent price range",spreadCost:spread*size)
+            }
+            if let adjusted=InstrumentProfitPolicy.activation(accountTarget:activationCeiling,size:size,spread:spread,range:risk.recentRange) {
+                activation=adjusted
+            } else if requestedExposure != nil,2*risk.recentRange-spread>0 {
+                // User-tapped paper entries may test the exact requested amount.
+                // A movement estimate is a warning, not a minimum order size.
+                // Keep the actual first-cent lock and all other risk checks.
+                let needed=ceil(100*entry*activationCeiling/(2*risk.recentRange-spread))/100
+                entryMessage="Small paper trade · $0.01 lock may take longer (indicative quick-target amount "+String(format:"$%.2f",needed)+")"
+            } else {
                 return EntryPlan("Even $0.01 profit requires excessive movement at this size",spreadCost:spread*size)
             }
-            activation=adjusted
         }
         let targetDistance=quickExit ? activation/size : (cashTarget.map{$0/size} ?? entry*targetPct)
         guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
@@ -247,7 +254,7 @@ struct PaperLedger: Codable {
         var p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
             stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,smartLock:smartLock,opened:now)
         p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=activation
-        return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
+        return EntryPlan(entryMessage,position:p,spreadCost:spread*size)
     }
     mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, requestedExposure:Double? = nil, now: Date = Date()) -> Bool {
         let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,allowOppositePositions:allowOppositePositions,requestedExposure:requestedExposure,now:now)
