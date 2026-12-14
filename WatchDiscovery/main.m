@@ -4,6 +4,10 @@
 #import <errno.h>
 #import <stdlib.h>
 #import <stdint.h>
+#import <objc/runtime.h>
+#import <unistd.h>
+#import <string.h>
+#import <notify.h>
 
 @interface WatchDiagnostics : UIViewController <CBCentralManagerDelegate>
 @property(nonatomic,strong) CBCentralManager *central;
@@ -15,6 +19,13 @@
 @property(nonatomic,strong) NSString *systemReport;
 @property(nonatomic,strong) NSDate *started;
 @property(nonatomic) BOOL requested;
+@property(nonatomic,strong) NSMutableArray<NSString *> *events;
+@property(nonatomic,strong) NSString *nativeReport;
+@property(nonatomic,strong) NSDictionary *baseline;
+@property(nonatomic) BOOL nativeBusy;
+@property(nonatomic) NSUInteger nativeGeneration;
+@property(nonatomic) int registryToken;
+@property(nonatomic) int activeToken;
 @end
 
 @implementation WatchDiagnostics
@@ -31,10 +42,14 @@
     [super viewDidLoad];
     self.view.backgroundColor=UIColor.systemBackgroundColor;
     self.devices=[NSMutableDictionary dictionary];
+    self.events=[NSMutableArray array];
+    self.nativeReport=@"Tap Native check to inspect the private registry API and effective compatibility values.";
+    self.registryToken=-1; self.activeToken=-1;
+    [self registerEvents];
     self.systemReport=@"Tap System check to inspect local service visibility.";
     UILabel *heading=[UILabel new]; heading.text=@"Watch Discovery";
     heading.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
-    UILabel *sub=[UILabel new]; sub.text=@"Read-only diagnostics · Test 1";
+    UILabel *sub=[UILabel new]; sub.text=@"Read-only diagnostics · Test 2";
     sub.textColor=UIColor.secondaryLabelColor; sub.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     self.status=[UILabel new]; self.status.numberOfLines=0;
     self.status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
@@ -43,12 +58,14 @@
     r1.axis=UILayoutConstraintAxisHorizontal; r1.distribution=UIStackViewDistributionFillEqually; r1.spacing=8;
     UIStackView *r2=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Clear" action:@selector(clearScan)],[self button:@"Copy report" action:@selector(copyReport)],[self button:@"Share" action:@selector(shareReport)]]];
     r2.axis=UILayoutConstraintAxisHorizontal; r2.distribution=UIStackViewDistributionFillEqually; r2.spacing=8;
+    UIStackView *r3=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Native check" action:@selector(nativeCheck)],[self button:@"Save baseline" action:@selector(saveBaseline)]]];
+    r3.axis=UILayoutConstraintAxisHorizontal; r3.distribution=UIStackViewDistributionFillEqually; r3.spacing=8;
     self.report=[UITextView new]; self.report.editable=NO; self.report.selectable=YES;
     self.report.font=[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
     self.report.backgroundColor=UIColor.secondarySystemBackgroundColor;
     self.report.layer.cornerRadius=12;
     self.report.textContainerInset=UIEdgeInsetsMake(12,10,12,10);
-    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,sub,self.status,r1,r2,self.report]];
+    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,sub,self.status,r1,r2,r3,self.report]];
     stack.axis=UILayoutConstraintAxisVertical; stack.spacing=9; stack.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:stack];
     UILayoutGuide *g=self.view.safeAreaLayoutGuide;
@@ -68,21 +85,22 @@
     }
 }
 - (void)centralManagerDidUpdateState:(CBCentralManager *)central {
+    [self event:[NSString stringWithFormat:@"CoreBluetooth: %@",self.stateName]];
     if(central.state==CBManagerStatePoweredOn && self.requested && !central.isScanning)
         [central scanForPeripheralsWithServices:nil options:@{CBCentralManagerScanOptionAllowDuplicatesKey:@YES}];
     [self refresh];
 }
 - (void)toggleScan {
-    if(self.requested){self.requested=NO;[self.central stopScan];}
+    if(self.requested){self.requested=NO;[self.central stopScan];[self event:@"BLE scan stopped"];}
     else {
-        self.requested=YES; self.started=[NSDate date];
+        self.requested=YES; self.started=[NSDate date]; [self event:@"BLE scan started"];
         if(self.central.state==CBManagerStatePoweredOn)
             [self.central scanForPeripheralsWithServices:nil options:@{CBCentralManagerScanOptionAllowDuplicatesKey:@YES}];
     }
     [self refresh];
 }
 - (void)clearScan {
-    [self.devices removeAllObjects]; self.started=self.requested?[NSDate date]:nil; [self refresh];
+    [self.devices removeAllObjects]; [self event:@"BLE window cleared (baseline retained)"]; self.started=self.requested?[NSDate date]:nil; [self refresh];
 }
 - (void)centralManager:(CBCentralManager *)central didDiscoverPeripheral:(CBPeripheral *)p advertisementData:(NSDictionary<NSString *,id> *)ad RSSI:(NSNumber *)rssi {
     NSString *name=ad[CBAdvertisementDataLocalNameKey] ?: p.name ?: @"Unnamed";
@@ -102,7 +120,20 @@
     }
     d[@"name"]=name; d[@"rssi"]=rssi; d[@"last"]=[NSDate date]; d[@"count"]=@([d[@"count"] integerValue]+1);
     if(m.length>=2){d[@"manufacturer"]=manufacturer;d[@"apple"]=@([d[@"apple"] boolValue]||company==0x004c);}
-    if(services.count)d[@"services"]=[services componentsJoinedByString:@", "];
+    if(services.count){
+        NSMutableOrderedSet *all=[NSMutableOrderedSet orderedSetWithArray:d[@"uuidList"]?:@[]];
+        for(NSString *uuid in services)[all addObject:uuid.uppercaseString];
+        d[@"uuidList"]=all.array; d[@"services"]=[all.array componentsJoinedByString:@", "];
+        if([all containsObject:@"FE25"] && ![d[@"fe25"] boolValue]){
+            d[@"fe25"]=@YES; [self event:[NSString stringWithFormat:@"FE25 first observed · RSSI %@ dBm",rssi]];
+        }
+        if([all containsObject:@"FE25"]||[all containsObject:@"FCB2"])d[@"appleService"]=@YES;
+    }
+    if(rssi.integerValue!=127){
+        if(!d[@"peak"]||rssi.integerValue>[d[@"peak"] integerValue])d[@"peak"]=rssi;
+        d[@"rssiSum"]=@([d[@"rssiSum"] doubleValue]+rssi.doubleValue);
+        d[@"rssiSamples"]=@([d[@"rssiSamples"] unsignedIntegerValue]+1);
+    }
     d[@"watch"]=@([d[@"watch"] boolValue]||named);
     if(ad[CBAdvertisementDataIsConnectable])d[@"connectable"]=ad[CBAdvertisementDataIsConnectable];
 }
@@ -113,11 +144,11 @@
     ProcName name=(ProcName)dlsym(RTLD_DEFAULT,"proc_name");
     if(!list||!name)return @"Process API unavailable on this device.";
     int bytes=list(1,0,NULL,0);
-    if(bytes<=0||bytes>4000000)return @"Process enumeration unavailable/restricted.";
+    if(bytes<=0||bytes>4000000)return [NSString stringWithFormat:@"Process enumeration unavailable/restricted (errno %d).\n",errno];
     int cap=bytes+8192; int *pids=calloc(1,(size_t)cap);
     if(!pids)return @"Process enumeration allocation failed.";
     int got=list(1,0,pids,cap);
-    if(got<=0){free(pids);return @"Process enumeration denied/unavailable.";}
+    if(got<=0){int code=errno;free(pids);return [NSString stringWithFormat:@"Process enumeration denied/unavailable (errno %d).\n",code];}
     NSMutableSet *found=[NSMutableSet set];
     NSArray *targets=@[@"bluetoothd",@"nanoregistryd",@"wcd",@"sharingd",@"rapportd",@"watchlistd",@"bridge"];
     int readable=0;
@@ -171,23 +202,158 @@
     UIButtonConfiguration *c=self.scanButton.configuration;c.title=self.requested?@"Stop scan":@"Start BLE scan";self.scanButton.configuration=c;
     NSString *auth=@"Unknown";
     switch(CBManager.authorization){case CBManagerAuthorizationAllowedAlways:auth=@"Allowed";break;case CBManagerAuthorizationDenied:auth=@"Denied";break;case CBManagerAuthorizationRestricted:auth=@"Restricted";break;case CBManagerAuthorizationNotDetermined:auth=@"Not determined";break;}
-    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.0 (1)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,-self.started.timeIntervalSinceNow):0];
+    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.1 (2)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,-self.started.timeIntervalSinceNow):0];
     NSArray *rows=[self.devices.allValues sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){
+        if([a[@"fe25"] boolValue]!=[b[@"fe25"] boolValue])return [a[@"fe25"] boolValue]?NSOrderedAscending:NSOrderedDescending;
         if([a[@"watch"] boolValue]!=[b[@"watch"] boolValue])return [a[@"watch"] boolValue]?NSOrderedAscending:NSOrderedDescending;
         if([a[@"apple"] boolValue]!=[b[@"apple"] boolValue])return [a[@"apple"] boolValue]?NSOrderedAscending:NSOrderedDescending;
         return [b[@"rssi"] compare:a[@"rssi"]];
     }];
-    NSUInteger apples=0,watches=0;
-    for(NSDictionary *d in rows){apples+=[d[@"apple"] boolValue];watches+=[d[@"watch"] boolValue];}
+    NSUInteger apples=0,watches=0,fe25=0,appleServices=0;
+    for(NSDictionary *d in rows){apples+=[d[@"apple"] boolValue];watches+=[d[@"watch"] boolValue];fe25+=[d[@"fe25"] boolValue];appleServices+=[d[@"appleService"] boolValue];}
+    [s appendFormat:@"FE25 candidates: %lu · Apple service candidates: %lu\n%@\n\n",(unsigned long)fe25,(unsigned long)appleServices,[self comparison]];
     [s appendFormat:@"BLE RESULTS\nNamed watch candidates: %lu\nApple manufacturer candidates: %lu\nTotal: %lu (max 200)\nApple manufacturer data alone is NOT proof of an Apple Watch. iOS may hide Watch pairing advertisements.\n\n",(unsigned long)watches,(unsigned long)apples,(unsigned long)rows.count];
     for(NSDictionary *d in rows){
         [s appendFormat:@"#%@ %@%@ · %@ dBm\n  %@ · %@ packets · last %.0fs ago\n  Services: %@\n  Connectable: %@\n",d[@"index"],d[@"name"],[d[@"watch"] boolValue]?@" [name match]":@"",d[@"rssi"],d[@"manufacturer"]?:@"manufacturer not exposed",d[@"count"],MAX(0,-[d[@"last"] timeIntervalSinceNow]),d[@"services"]?:@"not exposed",d[@"connectable"]?:@"unknown"];
     }
-    [s appendFormat:@"\n%@\n",self.systemReport];
+    for(NSDictionary *d in rows)if([d[@"fe25"] boolValue]){
+        NSUInteger samples=[d[@"rssiSamples"] unsignedIntegerValue];
+        [s appendFormat:@"FE25 #%@ peak %@ dBm · mean %.1f dBm · %@ advertisements total\n",d[@"index"],d[@"peak"]?:@"n/a",samples?[d[@"rssiSum"] doubleValue]/samples:0.0,d[@"count"]];
+    }
+    [s appendFormat:@"\n%@\n\n%@\n\nEVENT TIMELINE (app-local; not daemon logs)\n%@\n",self.systemReport,self.nativeReport,[self.events componentsJoinedByString:@"\n"]];
     if(![self.report.text isEqualToString:s]){
         CGPoint old=self.report.contentOffset; self.report.text=s; [self.report setContentOffset:old animated:NO];
     }
 }
+
+- (void)event:(NSString *)message {
+    if(!self.events)return;
+    [self.events addObject:[NSString stringWithFormat:@"%@ · %@",[NSDate date],message]];
+    if(self.events.count>100)[self.events removeObjectAtIndex:0];
+}
+- (void)appBackground:(NSNotification *)n {
+    [self event:@"App backgrounded; BLE scanning may pause. Native Watch activity is not captured automatically."];
+}
+- (void)appForeground:(NSNotification *)n {
+    [self event:@"App foregrounded; run Native check again to compare."];
+}
+- (void)registerEvents {
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appForeground:) name:UIApplicationWillEnterForegroundNotification object:nil];
+}
+- (NSDictionary *)snapshot {
+    NSUInteger count=0,packets=0; NSInteger peak=-127;
+    for(NSDictionary *d in self.devices.allValues)if([d[@"fe25"] boolValue]){
+        count++;packets+=[d[@"count"] unsignedIntegerValue];
+        if(d[@"peak"])peak=MAX(peak,[d[@"peak"] integerValue]);
+    }
+    return @{@"count":@(count),@"packets":@(packets),@"peak":@(peak),@"total":@(self.devices.count),@"elapsed":@(self.started?MAX(0,-self.started.timeIntervalSinceNow):0)};
+}
+- (void)saveBaseline {
+    self.baseline=[self snapshot];
+    [self event:@"Baseline saved; clear the scan to begin comparison."];
+    [self refresh];
+}
+- (NSString *)comparison {
+    if(!self.baseline)return @"Baseline not saved.";
+    NSDictionary *b=self.baseline,*c=[self snapshot];
+    return [NSString stringWithFormat:@"BASELINE (%.0fs): %@ FE25 device(s), %@ advertisements, peak %@ dBm\nCURRENT (%.0fs): %@ FE25 device(s), %@ advertisements, peak %@ dBm",
+        [b[@"elapsed"] doubleValue],b[@"count"],b[@"packets"],[b[@"count"] integerValue]?b[@"peak"]:@"n/a",
+        [c[@"elapsed"] doubleValue],c[@"count"],c[@"packets"],[c[@"count"] integerValue]?c[@"peak"]:@"n/a"];
+}
+- (id)safeGetter:(id)obj name:(NSString *)name {
+    if(!obj)return nil;
+    SEL sel=NSSelectorFromString(name);
+    NSMethodSignature *sig=[obj methodSignatureForSelector:sel];
+    if(!sig||sig.numberOfArguments!=2)return nil;
+    const char *t=sig.methodReturnType;
+    if(!t)return nil;
+    NSInvocation *inv=[NSInvocation invocationWithMethodSignature:sig];
+    inv.target=obj;inv.selector=sel;
+    if(t[0]=='@'){
+        [inv invoke]; __unsafe_unretained id value=nil;[inv getReturnValue:&value];return value;
+    }
+    if(strchr("cCsSiIlLqQB",t[0])&&sig.methodReturnLength<=sizeof(uint64_t)){
+        uint64_t value=0;[inv invoke];[inv getReturnValue:&value];return @(value);
+    }
+    return nil;
+}
+- (NSString *)nativeDetails {
+    NSMutableString *out=[NSMutableString stringWithFormat:@"NATIVE CHECK · %@\nEffective UID: %d\n",[NSDate date],geteuid()];
+    NSArray *keys=@[@"minPairingCompatibilityVersion",@"maxPairingCompatibilityVersion",@"minPairingCompatibilityVersionWithChipID",@"minQuickSwitchCompatibilityVersion",@"IOS_PAIRING_EOL_MIN_PAIRING_COMPATIBILITY_VERSION_CHIPIDS"];
+    [out appendString:@"COMPATIBILITY PREFERENCES (read only)\n"];
+    for(NSString *key in keys){
+        id v=CFBridgingRelease(CFPreferencesCopyValue((__bridge CFStringRef)key,CFSTR("com.apple.NanoRegistry"),CFSTR("mobile"),kCFPreferencesAnyHost));
+        if([v isKindOfClass:NSNumber.class]||[v isKindOfClass:NSString.class])[out appendFormat:@"%@ = %@\n",key,v];
+        else [out appendFormat:@"%@ = %@\n",key,v?@"present (non-scalar)":@"unset or inaccessible"];
+    }
+    [out appendString:@"Overrides are evidence of modified settings, not proof that Zomigle specifically installed them.\n"];
+    void *handle=dlopen("/System/Library/PrivateFrameworks/NanoRegistry.framework/NanoRegistry",RTLD_LAZY|RTLD_LOCAL);
+    if(!handle){
+        const char *err=dlerror();
+        [out appendFormat:@"NanoRegistry load failed: %s\n",err?: "unknown"];return out;
+    }
+    [out appendString:@"NanoRegistry loaded in this process.\n"];
+    @try {
+        Class version=NSClassFromString(@"NRPairingCompatibilityVersionInfo");
+        Class registry=NSClassFromString(@"NRPairedDeviceRegistry");
+        [out appendFormat:@"Version class: %@ · Registry class: %@\n",version?@"present":@"unavailable",registry?@"present":@"unavailable"];
+        id versions=[self safeGetter:version name:@"systemVersions"];
+        [out appendFormat:@"systemVersions: %@\n",versions?NSStringFromClass([versions class]):@"no accessible value"];
+        NSArray *getters=@[@"minPairingCompatibilityVersion",@"maxPairingCompatibilityVersion",@"minQuickSwitchCompatibilityVersion",@"pairingCompatibilityVersion",@"minVersion",@"maxVersion"];
+        for(NSString *k in getters){
+            id v=[self safeGetter:versions name:k];
+            if([v isKindOfClass:NSNumber.class]||[v isKindOfClass:NSString.class])[out appendFormat:@"Runtime %@ = %@\n",k,v];
+        }
+        if(versions){
+            unsigned int count=0;Method *methods=class_copyMethodList([versions class],&count);
+            NSMutableArray *names=[NSMutableArray array];
+            for(unsigned int i=0;i<count;i++){
+                NSString *n=NSStringFromSelector(method_getName(methods[i]));
+                if([n rangeOfString:@"version" options:NSCaseInsensitiveSearch].location!=NSNotFound&&![n containsString:@":"]) [names addObject:n];
+            }
+            free(methods);
+            [out appendFormat:@"Available version selectors (not invoked): %@\n",[names componentsJoinedByString:@", "]];
+        }
+        [out appendString:@"REGISTRY QUERY (no discovery or pairing request)\n"];
+        id reg=[self safeGetter:registry name:@"sharedInstance"];
+        [out appendFormat:@"Registry instance: %@\n",reg?@"obtained":@"unavailable"];
+        for(NSString *k in @[@"isPaired",@"isPairing",@"isDiscoveryActive",@"isBluetoothPoweredOn"]){
+            id val=[self safeGetter:reg name:k];
+            [out appendFormat:@"%@ = %@\n",k,[val isKindOfClass:NSNumber.class]?val:@"unavailable"];
+        }
+        id devices=[self safeGetter:reg name:@"getPairedDevices"];
+        if([devices isKindOfClass:NSArray.class]||[devices isKindOfClass:NSSet.class])
+            [out appendFormat:@"Paired device count: %lu (no identifiers exported)\n",(unsigned long)[devices count]];
+        else [out appendString:@"Paired device count unavailable; not proof of zero devices.\n"];
+    } @catch(NSException *e) {
+        [out appendFormat:@"Private API exception: %@\n",e.name];
+    }
+    [out appendString:@"Native getters are best effort; missing selectors or permission-restricted results do not establish daemon failure. No system logs are collected."];
+    return out;
+}
+- (void)nativeCheck {
+    if(self.nativeBusy){[self event:@"Native check already running"];return;}
+    self.nativeBusy=YES; NSUInteger generation=++self.nativeGeneration;
+    self.nativeReport=@"Native registry query running (12-second UI timeout)…";
+    [self event:@"Native read-only check started"];[self refresh];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0), ^{
+        @autoreleasepool {
+            NSString *result=[self nativeDetails];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if(self.nativeGeneration!=generation)return;
+                self.nativeBusy=NO;self.nativeReport=result;[self event:@"Native query returned"];[self refresh];
+            });
+        }
+    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,12*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
+        if(self.nativeBusy&&self.nativeGeneration==generation){
+            self.nativeReport=@"Native query has not returned after 12 seconds. This may be an IPC or permission restriction. Do not infer the daemon is stopped. Reopen app if necessary.";
+            [self event:@"Native query timed out at UI"];[self refresh];
+        }
+    });
+}
+
 - (void)copyReport { [self refresh]; UIPasteboard.generalPasteboard.string=self.report.text; }
 - (void)shareReport {
     [self refresh];
