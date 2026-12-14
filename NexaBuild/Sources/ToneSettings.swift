@@ -107,6 +107,9 @@ struct ToneSettingsView: View {
         .navigationTitle("Notification tones")
         .onDisappear { preview.stop() }
         .onChange(of:selection) { _ in preview.stop() }
+        .onChange(of:started) { _ in BulletBridge.publishTones() }
+        .onChange(of:success) { _ in BulletBridge.publishTones() }
+        .onChange(of:failure) { _ in BulletBridge.publishTones() }
     }
     private func toneRow(_ tone: BuildTone) -> some View {
         HStack {

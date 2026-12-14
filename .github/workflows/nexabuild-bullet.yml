@@ -1,9 +1,10 @@
-name: NexaBuild Bullet RootHide 0.1.0
+name: NexaBuild Bullet RootHide 0.1.1
 on:
   push:
     branches: [agent/nexabuild-1.0]
     paths:
       - 'NexaBuildBullet/**'
+      - 'NexaBuild/make_tones.py'
       - '.github/workflows/nexabuild-bullet.yml'
   workflow_dispatch:
 permissions:
@@ -15,7 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: NexaBuildBullet
+          sparse-checkout: |
+            NexaBuildBullet
+            NexaBuild
       - name: Install tools
         run: brew install dpkg ldid xz zstd
       - name: Setup RootHide Theos
@@ -33,6 +36,8 @@ jobs:
           set -euo pipefail
           export THEOS="$RUNNER_TEMP/theos"
           export THEOS_PACKAGE_SCHEME=roothide
+          python3 NexaBuild/make_tones.py
+          cp NexaBuild/Sounds/nexa_*.wav NexaBuildBullet/SettingsApp/Resources/
           cd NexaBuildBullet
           chmod +x layout/DEBIAN/postinst
           plutil -lint SettingsApp/Resources/Info.plist SettingsApp/entitlements.plist
@@ -41,17 +46,18 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           test -n "$D"
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$D" Version)" = 0.1.0
+          test "$(dpkg-deb -f "$D" Version)" = 0.1.1
           X="$(mktemp -d)"
           dpkg-deb -x "$D" "$X"
           find "$X" -name NexaBuildBullet.dylib | grep -q .
           find "$X" -name NexaBullet.app | grep -q .
+          test "$(find "$X" -name 'nexa_*.wav' | wc -l | tr -d ' ')" = 15
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/NexaBuildBullet_0.1.0_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/output/NexaBuildBullet_0.1.1_RootHide.deb"
           cd "$RUNNER_TEMP/output"
           shasum -a 256 *.deb > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NexaBuildBullet-0.1.0-RootHide
+          name: NexaBuildBullet-0.1.1-RootHide
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error

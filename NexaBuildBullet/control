@@ -1,6 +1,6 @@
 Package: com.nextsolution.nexabuildbullet
 Name: NexaBuild Bullet
-Version: 0.1.0
+Version: 0.1.1
 Architecture: iphoneos-arm64e
 Description: Compact SpringBoard workflow status overlay with standalone test settings.
 Maintainer: Next Solution

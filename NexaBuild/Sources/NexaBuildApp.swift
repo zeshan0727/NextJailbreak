@@ -270,8 +270,24 @@ struct RunObservation: Codable {
     @Published var externalKeepAlive = UserDefaults.standard.bool(forKey:"externalKeepAlive") {
         didSet { UserDefaults.standard.set(externalKeepAlive,forKey:"externalKeepAlive") }
     }
-    @Published var bulletEnabled = UserDefaults.standard.bool(forKey:"bulletEnabled") {
-        didSet { UserDefaults.standard.set(bulletEnabled,forKey:"bulletEnabled") }
+    @Published var notificationDelivery = UserDefaults.standard.string(forKey:"notificationDelivery") ?? "bullet" {
+        didSet {
+            UserDefaults.standard.set(notificationDelivery,forKey:"notificationDelivery")
+            UserDefaults.standard.set(notificationDelivery == "bullet",forKey:"bulletEnabled")
+            if notificationDelivery != "native" { UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
+        }
+    }
+    @Published var bulletStarted = (UserDefaults.standard.object(forKey:"bulletStarted") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(bulletStarted,forKey:"bulletStarted") }
+    }
+    @Published var bulletSuccess = (UserDefaults.standard.object(forKey:"bulletSuccess") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(bulletSuccess,forKey:"bulletSuccess") }
+    }
+    @Published var bulletFailure = (UserDefaults.standard.object(forKey:"bulletFailure") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(bulletFailure,forKey:"bulletFailure") }
+    }
+    func deliverNative(_ kind: String, enabled: Bool) -> Bool {
+        notificationDelivery == "native" && enabled
     }
     @Published var notifyStarted = (UserDefaults.standard.object(forKey:"notifyStarted") as? Bool) ?? (UserDefaults.standard.bool(forKey:"notifySuccess") || UserDefaults.standard.bool(forKey:"notifyFailure")) {
         didSet { UserDefaults.standard.set(notifyStarted,forKey:"notifyStarted") }
@@ -313,6 +329,7 @@ struct RunObservation: Codable {
         }
     }
     private func notify(_ run: Run, repo: Repo, identity: String, state: String) async {
+        guard notificationDelivery == "native" else { return }
         let content = UNMutableNotificationContent()
         let label = state == "started" ? "STARTED · IN PROGRESS" : state == "success" ? "SUCCESS" : "FAILED"
         content.title = label + " — " + run.name
@@ -342,6 +359,7 @@ struct RunObservation: Codable {
         content.threadIdentifier = repo.full_name
         content.userInfo = ["runURL":run.html_url.absoluteString,"runID":String(run.id)]
         let request = UNNotificationRequest(identifier:"build-\(identity)-\(state)",content:content,trigger:nil)
+        guard notificationDelivery == "native" else { return }
         do { try await UNUserNotificationCenter.current().add(request) }
         catch { notificationStatus=error.localizedDescription }
     }
@@ -361,8 +379,8 @@ struct RunObservation: Codable {
             guard let prior else { continue }
             let recent = run.updated_at >= prior.checkedAt.addingTimeInterval(-2)
             if run.status == "in_progress", !alreadyStarted, (old != nil || recent) {
-                if bulletEnabled { BulletBridge.emit(state:"started",name:run.name,number:run.run_number) }
-                if notifyStarted { await notify(run,repo:repo,identity:identity,state:"started") }
+                if notificationDelivery == "bullet" && bulletStarted { BulletBridge.emit(state:"started",name:run.name,number:run.run_number) }
+                if deliverNative("started",enabled:notifyStarted) { await notify(run,repo:repo,identity:identity,state:"started") }
             }
             let newlyFinished = run.status == "completed" &&
                 (old != nil ? old != current : recent)
@@ -370,10 +388,10 @@ struct RunObservation: Codable {
             changed = true
             let success = current == "success"
             let failed = ["failure","timed_out","startup_failure","action_required"].contains(current)
-            if success && bulletEnabled { BulletBridge.emit(state:"success",name:run.name,number:run.run_number) }
-            if failed && bulletEnabled { BulletBridge.emit(state:"failure",name:run.name,number:run.run_number) }
-            if success && notifySuccess { await notify(run,repo:repo,identity:identity,state:"success") }
-            if failed && notifyFailure { await notify(run,repo:repo,identity:identity,state:"failure") }
+            if success && notificationDelivery == "bullet" && bulletSuccess { BulletBridge.emit(state:"success",name:run.name,number:run.run_number) }
+            if failed && notificationDelivery == "bullet" && bulletFailure { BulletBridge.emit(state:"failure",name:run.name,number:run.run_number) }
+            if success && deliverNative("success",enabled:notifySuccess) { await notify(run,repo:repo,identity:identity,state:"success") }
+            if failed && deliverNative("failure",enabled:notifyFailure) { await notify(run,repo:repo,identity:identity,state:"failure") }
         }
         let observation = RunObservation(statuses:states,checkedAt:Date(),started:started)
         if let data = try? JSONEncoder().encode(observation) { UserDefaults.standard.set(data,forKey:key) }
@@ -798,21 +816,30 @@ struct SettingsView: View {
                 if let date=m.lastChecked { LabeledContent("Last checked",value:date.formatted(date:.omitted,time:.standard)) }
             }
             Section("Build notifications") {
-                Toggle("Build started / in progress",isOn:Binding(get:{m.notifyStarted},set:{ value in Task { await m.enableNotifications(kind:"started",enabled:value) } }))
-                Toggle("Build successful",isOn:Binding(get:{m.notifySuccess},set:{ value in Task { await m.enableNotifications(kind:"success",enabled:value) } }))
-                Toggle("Build failed",isOn:Binding(get:{m.notifyFailure},set:{ value in Task { await m.enableNotifications(kind:"failure",enabled:value) } }))
-                if !m.notificationStatus.isEmpty { Text(m.notificationStatus).font(.caption).foregroundStyle(.orange) }
-                Text("Alerts show the workflow, status, repository, build number, branch, and relevant job names when available. Started alerts are sent once per workflow attempt when first detected in progress. Checks resume on reopen; iOS cannot poll continuously while suspended.").font(.caption)
-            }
-            Section("NexaBuild Bullet — RootHide") {
-                Toggle("Send status to tweak",isOn:$m.bulletEnabled)
-                Button("Test bullet in 5 seconds") {
-                    Task {
-                        try? await Task.sleep(nanoseconds:5_000_000_000)
-                        BulletBridge.emit(state:"started",name:"NexaBuild test",number:1)
-                    }
+                Picker("Delivery",selection:$m.notificationDelivery) {
+                    Text("Bullet only").tag("bullet")
+                    Text("Native iOS").tag("native")
+                    Text("Off").tag("off")
                 }
-                Text("Requires the companion RootHide tweak. Native iOS notifications can be disabled separately. Live events require the app to be running; backgrounding support is separate.").font(.caption)
+                if m.notificationDelivery == "bullet" {
+                    Toggle("Build started / in progress",isOn:$m.bulletStarted)
+                    Toggle("Build successful",isOn:$m.bulletSuccess)
+                    Toggle("Build failed",isOn:$m.bulletFailure)
+                    Button("Test bullet in 5 seconds") {
+                        Task {
+                            do { try await Task.sleep(nanoseconds:5_000_000_000) } catch { return }
+                            BulletBridge.emit(state:"started",name:"NexaBuild test",number:1)
+                        }
+                    }
+                    Text("Requires NexaBullet 0.1.1 on RootHide. No native iOS banners or notification permission needed in Bullet only mode. The tweak plays the chosen tone.")
+                        .font(.caption)
+                } else if m.notificationDelivery == "native" {
+                    Toggle("Build started / in progress",isOn:Binding(get:{m.notifyStarted},set:{ value in Task { await m.enableNotifications(kind:"started",enabled:value) } }))
+                    Toggle("Build successful",isOn:Binding(get:{m.notifySuccess},set:{ value in Task { await m.enableNotifications(kind:"success",enabled:value) } }))
+                    Toggle("Build failed",isOn:Binding(get:{m.notifyFailure},set:{ value in Task { await m.enableNotifications(kind:"failure",enabled:value) } }))
+                    if !m.notificationStatus.isEmpty { Text(m.notificationStatus).font(.caption).foregroundStyle(.orange) }
+                }
+                Text("Live build alerts still require active GitHub monitoring. Use compatible backgrounding on jailbroken devices.").font(.caption)
             }
             Section("Notification sounds") {
                 NavigationLink { ToneSettingsView() } label: { Label("Customize tones",systemImage:"waveform") }
@@ -820,7 +847,7 @@ struct SettingsView: View {
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.8 (9)")
+                Text("NexaBuild 1.0.9 (10)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
@@ -887,7 +914,11 @@ struct SettingsView: View {
             }
             .environmentObject(m).tint(accent)
             .preferredColorScheme(appearance=="Dark" ? .dark : appearance=="Light" ? .light : nil)
-            .onAppear { Task { await m.sync(automatic:true) } }
+            .onAppear {
+                BulletBridge.publishTones()
+                if m.notificationDelivery != "native" { UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
+                Task { await m.sync(automatic:true) }
+            }
             .onChange(of:scenePhase){phase in
                 updateBackgroundSession()
                 if phase == .active { Task { await m.sync(automatic:true) } }

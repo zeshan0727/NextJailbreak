@@ -2,6 +2,70 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 #import <math.h>
+#import <AudioToolbox/AudioToolbox.h>
+#import <dlfcn.h>
+
+// Resolve only known app bundles, not arbitrary paths supplied by events.
+static NSURL *NBAppURL(NSString *identifier, NSString *selectorName) {
+    Class cls=NSClassFromString(@"LSApplicationProxy");
+    SEL lookup=NSSelectorFromString(@"applicationProxyForIdentifier:");
+    if(![cls respondsToSelector:lookup]) return nil;
+    id proxy=((id(*)(id,SEL,id))objc_msgSend)(cls,lookup,identifier);
+    SEL selector=NSSelectorFromString(selectorName);
+    if(![proxy respondsToSelector:selector]) return nil;
+    id result=((id(*)(id,SEL))objc_msgSend)(proxy,selector);
+    return [result isKindOfClass:NSURL.class] && [result isFileURL] ? result : nil;
+}
+static NSString *NBFallbackTone(NSString *state) {
+    return [state isEqual:@"success"] ? @"triumph" : [state isEqual:@"failure"] ? @"descending" : @"pulse";
+}
+static NSSet *NBAllowedTones(void) {
+    static NSSet *tones; static dispatch_once_t once;
+    dispatch_once(&once,^{tones=[NSSet setWithArray:@[@"system",@"silent",@"pulse",@"crystal",@"beacon",@"orbit",@"ripple",@"nova",@"spark",@"ascension",@"triumph",@"aurora",@"sonar",@"alert",@"descending",@"radar",@"digital"]];});
+    return tones;
+}
+static NSString *NBReadTone(NSString *state) {
+    NSURL *base=NBAppURL(@"uk.zeshanbarvi.nexabuild",@"dataContainerURL");
+    if(!base) return NBFallbackTone(state);
+    NSURL *url=[base URLByAppendingPathComponent:@"Documents/NexaBuildBulletTones.json"];
+    NSDictionary *attrs=[[NSFileManager defaultManager] attributesOfItemAtPath:url.path error:NULL];
+    if(!attrs || [attrs[NSFileSize] unsignedLongLongValue]>4096) return NBFallbackTone(state);
+    NSData *data=[NSData dataWithContentsOfURL:url];
+    id prefs=data?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+    id tone=[prefs isKindOfClass:NSDictionary.class]?prefs[state]:nil;
+    return [tone isKindOfClass:NSString.class] && [NBAllowedTones() containsObject:tone] ? tone : NBFallbackTone(state);
+}
+static NSURL *NBToneURL(NSString *tone) {
+    NSString *name=[NSString stringWithFormat:@"nexa_%@.wav",tone];
+    NSURL *settings=NBAppURL(@"com.nextsolution.nexabuildbullet.settings",@"bundleURL");
+    NSURL *candidate=[settings URLByAppendingPathComponent:name];
+    if(candidate && [[NSFileManager defaultManager] fileExistsAtPath:candidate.path]) return candidate;
+    // RootHide resolves the dylib's installed root; use fixed package-owned path.
+    Dl_info info;
+    if(dladdr((const void *)&NBToneURL,&info) && info.dli_fname) {
+        NSString *dir=[@(info.dli_fname) stringByDeletingLastPathComponent];
+        for(NSUInteger i=0;i<4 && dir.length>1;i++,dir=[dir stringByDeletingLastPathComponent]) {
+            NSString *path=[dir stringByAppendingPathComponent:[@"Applications/NexaBullet.app" stringByAppendingPathComponent:name]];
+            if([[NSFileManager defaultManager] fileExistsAtPath:path]) return [NSURL fileURLWithPath:path];
+        }
+    }
+    return nil;
+}
+static void NBPlayTone(NSDictionary *event) {
+    NSString *state=event[@"state"];
+    id raw=event[@"tone"];
+    NSString *tone=[raw isKindOfClass:NSString.class] && [NBAllowedTones() containsObject:raw] ? raw : NBReadTone(state);
+    if([tone isEqual:@"silent"]) return;
+    if([tone isEqual:@"system"]) { AudioServicesPlaySystemSound(1007); return; }
+    NSURL *url=NBToneURL(tone);
+    SystemSoundID sound=0;
+    if(url && AudioServicesCreateSystemSoundID((__bridge CFURLRef)url,&sound)==kAudioServicesNoError) {
+        AudioServicesPlaySystemSoundWithCompletion(sound,^{AudioServicesDisposeSystemSoundID(sound);});
+    } else {
+        // Audible fallback if the resource could not be resolved.
+        AudioServicesPlaySystemSound(1007);
+    }
+}
 
 @interface NBWindow : UIWindow
 @end
@@ -95,6 +159,7 @@
     [pill addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)]];
     [self.window.rootViewController.view addSubview:pill]; self.pill=pill;
     [UIView animateWithDuration:.40 delay:0 usingSpringWithDamping:.80 initialSpringVelocity:.45 options:UIViewAnimationOptionBeginFromCurrentState animations:^{CGRect r=pill.frame;r.origin.x=endX;pill.frame=r;} completion:nil];
+    if([cfg[@"sound"] boolValue]) NBPlayTone(e);
     if([cfg[@"haptic"] boolValue]) [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleSoft] impactOccurred];
     CGFloat duration=[cfg[@"duration"] doubleValue];
     if(duration>0) self.timer=[NSTimer scheduledTimerWithTimeInterval:NBClamp(duration,3,15) target:self selector:@selector(timedOut:) userInfo:nil repeats:NO];
