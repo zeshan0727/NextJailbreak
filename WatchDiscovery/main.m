@@ -49,6 +49,9 @@
 @property(nonatomic,strong) NSString *guidedMessage;
 @property(nonatomic,strong) NSString *firstNativeReport;
 @property(nonatomic,strong) NSString *metadataSummary;
+@property(nonatomic,strong) NSMutableArray<NSString *> *callbackEvents;
+@property(nonatomic) BOOL observerInstalled;
+@property(nonatomic,strong) NSString *clientReport;
 @end
 
 @implementation WatchDiagnostics
@@ -65,7 +68,7 @@
     [super viewDidLoad];
     self.view.backgroundColor=UIColor.systemBackgroundColor;
     self.devices=[NSMutableDictionary dictionary];
-    self.events=[NSMutableArray array];
+    self.events=[NSMutableArray array];self.callbackEvents=[NSMutableArray array];self.clientReport=@"Not checked.";
     self.nativeReport=@"Not checked."; self.guidedMessage=@"Keep the Watch in pairing mode. Tap 1 to begin."; self.metadataSummary=@"FE25 metadata not observed.";
     self.registryToken=-1; self.activeToken=-1; self.traceTask=UIBackgroundTaskInvalid;
     self.connectedReport=@"Connected-peripheral query not run.";
@@ -76,11 +79,11 @@
     self.systemReport=@"Tap System check to inspect local service visibility.";
     UILabel *heading=[UILabel new]; heading.text=@"Watch Discovery";
     heading.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
-    UILabel *sub=[UILabel new]; sub.text=@"Guided diagnostics · Test 5";
+    UILabel *sub=[UILabel new]; sub.text=@"Guided diagnostics · Test 6";
     sub.textColor=UIColor.secondaryLabelColor; sub.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     self.status=[UILabel new]; self.status.numberOfLines=0;
     self.status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    self.stepOne=[self button:@"1. Check Bluetooth & system" action:@selector(guidedOne)];
+    self.stepOne=[self button:@"1. Check system" action:@selector(guidedOne)];
     self.stepTwo=[self button:@"2. Test native discovery" action:@selector(guidedTwo)];
     self.stepThree=[self button:@"3. Copy complete report" action:@selector(guidedThree)];
     self.stepTwo.enabled=NO; self.stepThree.enabled=NO;
@@ -240,8 +243,8 @@
     UIButtonConfiguration *c=self.scanButton.configuration;c.title=self.requested?@"Stop scan":@"Start BLE scan";self.scanButton.configuration=c;
     NSString *auth=@"Unknown";
     switch(CBManager.authorization){case CBManagerAuthorizationAllowedAlways:auth=@"Allowed";break;case CBManagerAuthorizationDenied:auth=@"Denied";break;case CBManagerAuthorizationRestricted:auth=@"Restricted";break;case CBManagerAuthorizationNotDetermined:auth=@"Not determined";break;}
-    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.4 (5)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,[(self.scanEnded?:[NSDate date]) timeIntervalSinceDate:self.started]):0];
-    [s appendFormat:@"GUIDED TEST\n%@\n\nNATIVE DISCOVERY SESSION\n%@\n\nFE25 METADATA\n%@\n\n",self.guidedMessage,self.discoveryStatus,self.metadataSummary];
+    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.5 (6)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,[(self.scanEnded?:[NSDate date]) timeIntervalSinceDate:self.started]):0];
+    [s appendFormat:@"GUIDED TEST\n%@\n\nNATIVE DISCOVERY SESSION\n%@\n\nCLIENT / CALLBACK OBSERVATIONS\n%@\n%@\n\nFE25 METADATA\n%@\n\n",self.guidedMessage,self.discoveryStatus,self.clientReport,[self.callbackEvents componentsJoinedByString:@"\n"],self.metadataSummary];
     NSArray *rows=[self.devices.allValues sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){
         if([a[@"fe25"] boolValue]!=[b[@"fe25"] boolValue])return [a[@"fe25"] boolValue]?NSOrderedAscending:NSOrderedDescending;
         if([a[@"watch"] boolValue]!=[b[@"watch"] boolValue])return [a[@"watch"] boolValue]?NSOrderedAscending:NSOrderedDescending;
@@ -441,6 +444,128 @@
     }
     return nil;
 }
+
+- (void)callbackEvent:(NSString *)message {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self.callbackEvents addObject:[NSString stringWithFormat:@"%@ · %@",[NSDate date],message]];
+        if(self.callbackEvents.count>100)[self.callbackEvents removeObjectAtIndex:0];
+        [self refresh];
+    });
+}
+// Inspect the original block's compiler-emitted signature; never manufacture a callback
+// for an unknown signature or invoke an undocumented XPC method directly.
+- (NSString *)blockEncoding:(id)block {
+    if(!block)return nil;
+    NSString *className=NSStringFromClass(object_getClass(block));
+    if(![className containsString:@"Block"])return nil;
+    struct BlockLayout {const void *isa; int32_t flags; int32_t reserved; const void *invoke; const void *descriptor;};
+    const struct BlockLayout *layout=(const struct BlockLayout *)(__bridge const void *)block;
+    const uint32_t flags=(uint32_t)layout->flags;
+    if(!(flags&(1U<<30))||!layout->descriptor)return nil;
+    const uint8_t *cursor=(const uint8_t *)layout->descriptor+2*sizeof(unsigned long);
+    if(flags&(1U<<25))cursor+=2*sizeof(void *);
+    const char *encoding=NULL;memcpy(&encoding,cursor,sizeof(encoding));
+    return encoding?[NSString stringWithUTF8String:encoding]:nil;
+}
+- (id)observedCallback:(id)original label:(NSString *)label {
+    NSString *encoding=[self blockEncoding:original];
+    [self callbackEvent:[NSString stringWithFormat:@"%@ supplied callback signature: %@",label,encoding?:@"unavailable"]];
+    if(!encoding.length)return original;
+    NSMethodSignature *sig=nil;
+    @try{sig=[NSMethodSignature signatureWithObjCTypes:encoding.UTF8String];}@catch(NSException *e){return original;}
+    if(!sig||strcmp(sig.methodReturnType,@encode(void))!=0)return original;
+    __weak typeof(self) weakSelf=self;
+    if(sig.numberOfArguments==1){
+        void (^next)(void)=original;
+        return [^{
+            [weakSelf callbackEvent:[NSString stringWithFormat:@"%@ callback invoked (no arguments)",label]];
+            next();
+        } copy];
+    }
+    if(sig.numberOfArguments==2){
+        const char *type=[sig getArgumentTypeAtIndex:1];
+        if(type&&type[0]=='@'&&type[1]!='?'){
+            void (^next)(id)=original;
+            return [^(id value){
+                NSString *detail=value?NSStringFromClass([value class]):@"nil";
+                if([value isKindOfClass:NSError.class])detail=[NSString stringWithFormat:@"NSError domain=%@ code=%ld",[(NSError *)value domain],(long)[(NSError *)value code]];
+                [weakSelf callbackEvent:[NSString stringWithFormat:@"%@ callback invoked: %@",label,detail]];
+                next(value);
+            } copy];
+        }
+        if(type&&strcmp(type,@encode(BOOL))==0){
+            void (^next)(BOOL)=original;
+            return [^(BOOL value){
+                [weakSelf callbackEvent:[NSString stringWithFormat:@"%@ callback invoked: BOOL=%d",label,value]];
+                next(value);
+            } copy];
+        }
+    }
+    [self callbackEvent:[NSString stringWithFormat:@"%@ callback ABI not supported; original passed through unchanged",label]];
+    return original;
+}
+- (void)installDiscoveryObservers {
+    if(self.observerInstalled)return;
+    Class c=NSClassFromString(@"NRPairingProxy");
+    if(!c){[self callbackEvent:@"NRPairingProxy class unavailable"];return;}
+    self.observerInstalled=YES;
+    for(NSString *name in @[@"xpcBeginDiscoveryWithBlock:",@"xpcEndDiscoveryWithBlock:"]){
+        SEL sel=NSSelectorFromString(name);
+        Method method=class_getInstanceMethod(c,sel);
+        if(!method){[self callbackEvent:[NSString stringWithFormat:@"%@ unavailable",name]];continue;}
+        NSMethodSignature *sig=[NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
+        if(!sig||sig.numberOfArguments!=3||strcmp(sig.methodReturnType,@encode(void))||strcmp([sig getArgumentTypeAtIndex:2],"@?")){
+            [self callbackEvent:[NSString stringWithFormat:@"%@ unexpected method signature; skipped",name]];continue;
+        }
+        IMP original=method_getImplementation(method);
+        __weak typeof(self) weakSelf=self;
+        IMP replacement=imp_implementationWithBlock(^(id target,id callback){
+            [weakSelf callbackEvent:[NSString stringWithFormat:@"Local proxy called %@",name]];
+            id forwarded=callback;
+            @try { if(weakSelf&&callback)forwarded=[weakSelf observedCallback:callback label:name]; }
+            @catch(NSException *e){[weakSelf callbackEvent:[NSString stringWithFormat:@"Observer exception %@; using original callback",e.name]];}
+            ((void(*)(id,SEL,id))original)(target,sel,forwarded);
+        });
+        method_setImplementation(method,replacement);
+        [self callbackEvent:[NSString stringWithFormat:@"App-local observer installed for %@",name]];
+    }
+}
+- (NSString *)clientDetails:(id)reg {
+    NSMutableString *out=[NSMutableString stringWithString:@"CLIENT OBJECT VISIBILITY (read only, not proof of daemon connectivity)\n"];
+    NSMutableArray *objects=[NSMutableArray array];
+    if(reg)[objects addObject:reg];
+    NSMutableSet *seen=[NSMutableSet set];
+    for(NSUInteger i=0;i<objects.count&&i<12;i++){
+        id obj=objects[i];NSString *cn=NSStringFromClass([obj class]);
+        if([seen containsObject:cn])continue;
+        [seen addObject:cn];[out appendFormat:@"Object class: %@\n",cn];
+        for(Class c=object_getClass(obj);c&&c!=NSObject.class;c=class_getSuperclass(c)){
+            unsigned int n=0;Ivar *ivars=class_copyIvarList(c,&n);
+            for(unsigned int j=0;j<n;j++){
+                Ivar iv=ivars[j];const char *type=ivar_getTypeEncoding(iv);const char *raw=ivar_getName(iv);
+                if(!raw||!type||type[0]!='@'||type[1]=='?')continue;
+                NSString *name=[NSString stringWithUTF8String:raw];
+                NSString *lower=name.lowercaseString;
+                if(!([lower containsString:@"client"]||[lower containsString:@"proxy"]||[lower containsString:@"connection"]||[lower containsString:@"registry"]||[lower containsString:@"delegate"]))continue;
+                id value=object_getIvar(obj,iv);
+                [out appendFormat:@"  %@: %@\n",name,value?NSStringFromClass(object_getClass(value)):@"nil"];
+                if(value&&objects.count<12&&[NSStringFromClass(object_getClass(value)) hasPrefix:@"NR"])[objects addObject:value];
+            }
+            free(ivars);
+        }
+        if([cn containsString:@"RegistryClient"]){
+            for(NSString *key in @[@"connection",@"rawConnection"]){
+                @try{
+                    id v=[self safeGetter:obj name:key];
+                    [out appendFormat:@"  getter %@: %@\n",key,v?NSStringFromClass(object_getClass(v)):@"nil or unavailable"];
+                }@catch(NSException *e){[out appendFormat:@"  getter %@: exception %@\n",key,e.name];}
+            }
+        }
+    }
+    [out appendString:@"No connection credentials, identifiers or payload contents exported. Existing objects only; no direct XPC request or entitlement changes."];
+    return out;
+}
+
 - (NSString *)nativeDetails {
     NSMutableString *out=[NSMutableString stringWithFormat:@"NATIVE CHECK · %@\nEffective UID: %d\n",[NSDate date],geteuid()];
     NSArray *keys=@[@"minPairingCompatibilityVersion",@"maxPairingCompatibilityVersion",@"minPairingCompatibilityVersionWithChipID",@"minQuickSwitchCompatibilityVersion",@"IOS_PAIRING_EOL_MIN_PAIRING_COMPATIBILITY_VERSION_CHIPIDS"];
@@ -457,6 +582,7 @@
         [out appendFormat:@"NanoRegistry load failed: %s\n",err?: "unknown"];return out;
     }
     [out appendString:@"NanoRegistry loaded in this process.\n"];
+    [self installDiscoveryObservers];
     @try {
         Class version=NSClassFromString(@"NRPairingCompatibilityVersionInfo");
         Class registry=NSClassFromString(@"NRPairedDeviceRegistry");
@@ -489,6 +615,8 @@
         if([devices isKindOfClass:NSArray.class]||[devices isKindOfClass:NSSet.class])
             [out appendFormat:@"Paired device count: %lu (no identifiers exported)\n",(unsigned long)[devices count]];
         else [out appendString:@"Paired device count unavailable; not proof of zero devices.\n"];
+        NSString *client=[self clientDetails:reg];
+        dispatch_async(dispatch_get_main_queue(), ^{self.clientReport=client;[self refresh];});
         [out appendString:[self discoveryDetails:reg]];
         [out appendString:@"\nADDITIONAL CLIENT / CALLBACK INVENTORY (not invoked)\n"];
         for(NSString *n in @[@"NRRegistryClient",@"NRRegistryProxy",@"NRPairingProxy",@"NRMockRegistryClient",@"NRDeviceDiscoveryController"]){
@@ -627,12 +755,13 @@
         self.guidedMessage=@"Turn Bluetooth on and allow Bluetooth access, then tap 1 again.";
         [self refresh];return;
     }
-    self.guidedStage=1;self.guidedDeadline=[NSDate dateWithTimeIntervalSinceNow:15];
-    self.guidedMessage=@"1. Checking Bluetooth for 15 seconds. Keep Watch nearby.";
+    [self.callbackEvents removeAllObjects]; self.clientReport=@"Checking existing native client objects…";
+    self.guidedStage=1;self.guidedDeadline=[NSDate dateWithTimeIntervalSinceNow:5];
+    self.guidedMessage=@"1. Checking system and Bluetooth briefly. Keep Watch nearby.";
     self.baseline=nil; self.preAttemptReport=nil;self.firstNativeReport=nil;self.metadataSummary=@"FE25 metadata not observed.";
     self.discoveryStatus=@"Not started.";self.nativeReport=@"Not checked.";
     [self toggleScan];[self systemCheck];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,15*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
         if(self.guidedStage!=1)return;
         if(self.requested)[self toggleScan];
         self.baseline=[self snapshot];self.guidedStage=2;self.guidedDeadline=nil;
@@ -650,14 +779,14 @@
 }
 - (void)guidedThree {
     [self copyReport];
-    self.guidedMessage=@"Report copied. Paste it into our chat.";
+    if(self.guidedStage==6)self.guidedMessage=@"Report copied. Paste it into our chat.";
     [self refresh];
 }
 - (void)guidedUI {
     if(!self.stepOne)return;
     self.stepOne.enabled=(self.guidedStage==0||self.guidedStage==6)&&!self.nativeBusy&&!self.discoveryPending;
     self.stepTwo.enabled=self.guidedStage==5&&!self.nativeBusy&&!self.discoveryPending;
-    self.stepThree.enabled=self.guidedStage==6||self.guidedStage==5||[self.guidedMessage containsString:@"timed out"];
+    self.stepThree.enabled=self.guidedStage!=0;
     NSString *message=self.guidedMessage?:@"";
     if(self.guidedStage==1&&self.guidedDeadline)message=[NSString stringWithFormat:@"1. Bluetooth check · %.0fs remaining\nKeep the Watch nearby.",MAX(0,self.guidedDeadline.timeIntervalSinceNow)];
     if(self.guidedStage==3&&self.discoveryDeadline&&!self.discoveryStopping)message=[NSString stringWithFormat:@"2. Native discovery · %.0fs remaining\nStay in this app.",MAX(0,self.discoveryDeadline.timeIntervalSinceNow)];
