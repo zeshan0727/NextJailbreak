@@ -1574,9 +1574,9 @@ struct Root: View {
                     }
                     Section("OpenAI decision-maker · paper only") {
                         Toggle("OpenAI controls paper trades",isOn:$vm.cloudEnabled).onChange(of:vm.cloudEnabled){ _ in vm.clearCloud() }
-                        LabeledContent("Saved agent","NEXT TRADE")
+                        LabeledContent("Saved agent",value:"NEXT TRADE")
                         Text(vm.cloudAgentID).font(.caption2).textSelection(.enabled)
-                        LabeledContent("Model","GPT-6 Luna")
+                        LabeledContent("Model",value:"GPT-6 Luna")
                         SecureField("OpenAI API key",text:$vm.cloudAccessToken).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.cloudAccessToken){_ in vm.cloudKeyChanged()}
                         Button(vm.cloudTesting ? "Checking…" : "Connect & Test"){Task{await vm.testCloudConnection()}}.disabled(vm.cloudTesting || vm.cloudAccessToken.isEmpty)
                         Button("Forget OpenAI key",role:.destructive){vm.forgetCloudKey()}
