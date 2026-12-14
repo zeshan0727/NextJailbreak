@@ -67,38 +67,6 @@ private enum DemoCredentialStore {
         guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.Keychain",code:Int(status)) }
     }
 }
-private struct OpenAIKeyStore {
-    private static let query:[String:Any] = [kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"uk.zeshanbarvi.nexatrade.openai",kSecAttrAccount as String:"personal-agent-key",kSecAttrSynchronizable as String:false]
-    static func load() -> String {
-        var q=query; q[kSecReturnData as String]=true; q[kSecMatchLimit as String]=kSecMatchLimitOne
-        var result:CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary,&result)==errSecSuccess,let data=result as? Data else { return "" }
-        return String(data:data,encoding:.utf8) ?? ""
-    }
-    static func save(_ key:String) throws {
-        let attributes:[String:Any]=[kSecValueData as String:Data(key.utf8),kSecAttrAccessible as String:kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
-        var status=SecItemUpdate(query as CFDictionary,attributes as CFDictionary)
-        if status==errSecItemNotFound { var item=query; for (k,v) in attributes { item[k]=v }; status=SecItemAdd(item as CFDictionary,nil) }
-        guard status==errSecSuccess else { throw NSError(domain:"NexaTrade.OpenAI.Keychain",code:Int(status)) }
-    }
-    static func remove() throws {
-        let status=SecItemDelete(query as CFDictionary)
-        guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.OpenAI.Keychain",code:Int(status)) }
-    }
-}
-private enum AgentConnectionError:LocalizedError {
-    case invalid, http(Int), rejected(Int,String), failed, expired, diagnostic(String)
-    var errorDescription:String? {
-        switch self {
-        case .invalid:return "Invalid or incomplete agent response"
-        case .http(let code):return "OpenAI HTTP "+String(code)+(code==401 ? " · check API key":code==403 ? " · check project permissions":code==404 ? " · agent not accessible in this project":code==429 ? " · quota or billing limit":"")
-        case .rejected(let code,let detail):return "OpenAI HTTP "+String(code)+" · "+detail
-        case .failed:return "Agent turn failed or requires additional action"
-        case .expired:return "Agent decision expired"
-        case .diagnostic(let detail):return detail
-        }
-    }
-}
 @MainActor final class Terminal: ObservableObject {
     @Published var identifier = ""
     @Published var apiKey = ""
@@ -151,38 +119,6 @@ private enum AgentConnectionError:LocalizedError {
     private var secondarySignalTimes: [String:Date] = [:]
     @Published var decision = "Connect a market to begin"
     @Published var agentEnabled = true
-    @Published var cloudEnabled = false
-    let cloudAgentID="agent_6b1f95164568819183d420f652f7e284"
-    @Published var cloudAccessToken = OpenAIKeyStore.load()
-    @Published private(set) var cloudConnected = false
-    @Published private(set) var cloudTesting = false
-    @Published private(set) var cloudStatus = "Off · zero inference usage"
-    @Published private(set) var cloudSpend = 0.0
-    @Published private(set) var cloudEstimatedCost = 0.0
-    @Published private(set) var cloudUsageUnknown = 0
-    @Published private(set) var cloudBatchSize = 0
-    @Published private(set) var cloudSkipped = 0
-    private var cloudFingerprints: [String:CloudMarketFingerprint] = [:]
-    private var cloudScoutMarkets: [Market] = []
-    private var cloudBatchReadyAt = Date.distantFuture
-    private var cloudScanCompleted = false
-    @Published var cloudDailyCents = 0
-    @Published private(set) var cloudSessionID = ""
-    private var validatedCloudKey = ""
-    private var cloudRequestBlocked = false
-    private let cloudAPI:URLSession = {
-        let c=URLSessionConfiguration.ephemeral
-        c.timeoutIntervalForRequest=25; c.timeoutIntervalForResource=30
-        return URLSession(configuration:c)
-    }()
-    @Published private(set) var cloudReviews: [String:String] = [:]
-    private var cloudVotes: [String:CloudTradeCommand] = [:]
-    private var cloudRequestID = UUID()
-    private var cloudTask: Task<Void,Never>?
-    private var lastCloudRequest = Date.distantPast
-    @Published var decisionAgentsEnabled = true
-    private var agentTicks: [String:[Quote]] = [:]
-    @Published private(set) var agentDecisions: [String:String] = [:]
     @Published var agentReport = "Waiting for completed market candles"
     private var lastAgentCandle: Date?
     private var agentSignal: LocalMarketAgent.Signal?
@@ -241,243 +177,6 @@ private enum AgentConnectionError:LocalizedError {
             return total+p.pnl(p.exitPrice(q))
         }
     }
-    private func cloudRequest(_ path:String,key:String,method:String="GET") -> URLRequest {
-        var req=URLRequest(url:URL(string:"https://api.openai.com/v1/"+path)!)
-        req.httpMethod=method
-        req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization")
-        req.setValue("agents=v1",forHTTPHeaderField:"OpenAI-Beta")
-        req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        return req
-    }
-    func testCloudConnection() async {
-        guard !cloudTesting else { return }
-        let key=cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !key.isEmpty else { cloudStatus="Enter OpenAI API key"; return }
-        cloudTesting=true; cloudConnected=false; validatedCloudKey=""; clearCloud()
-        cloudStatus="Verifying saved agent…"
-        defer { cloudTesting=false }
-        do {
-            let (data,response)=try await cloudAPI.data(for:cloudRequest("agents/"+cloudAgentID,key:key))
-            guard let http=response as? HTTPURLResponse else { throw AgentConnectionError.invalid }
-            guard (200..<300).contains(http.statusCode) else { throw AgentConnectionError.http(http.statusCode) }
-            guard let json=try JSONSerialization.jsonObject(with:data) as? [String:Any],json["id"] as? String==cloudAgentID,json["model"] as? String=="gpt-6-luna" else { throw AgentConnectionError.invalid }
-            guard key==cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines) else { return }
-            try OpenAIKeyStore.save(key)
-            refreshCloudCost(); validatedCloudKey=key; cloudConnected=true; cloudRequestBlocked=false; cloudStatus="NEXT TRADE verified · GPT-6 Luna · key saved on device"
-        } catch { cloudStatus=error.localizedDescription }
-    }
-    func forgetCloudKey() {
-        cloudEnabled=false; cloudConnected=false; validatedCloudKey=""; cloudAccessToken=""; clearCloud()
-        do { try OpenAIKeyStore.remove(); cloudStatus="OpenAI key removed" }
-        catch { cloudStatus="Keychain removal failed; retry" }
-    }
-    func cloudKeyChanged() {
-        cloudConnected=false; validatedCloudKey=""; cloudEnabled=false; clearCloud()
-        cloudStatus="Connect & Test after editing key"
-    }
-    private func refreshCloudCost(now:Date=Date()) {
-        let d=UserDefaults.standard
-        let day=Int(floor(now.timeIntervalSince1970/86400))
-        let reserved=d.integer(forKey:"nexatrade.agent.utcDay")==day ? d.integer(forKey:"nexatrade.agent.reservedCents"):0
-        let costs=(d.dictionary(forKey:"nexatrade.agent.usage."+String(day)) ?? [:]).compactMapValues{$0 as? Double}
-        cloudSpend=Double(reserved)/100
-        cloudEstimatedCost=costs.values.reduce(0,+)
-        cloudUsageUnknown=max(0,reserved-costs.count)
-    }
-    private func recordCloudCost(sessionID:String,usage:[String:Any]?,day:Int) {
-        guard let cost=LunaCostEstimate.usd(usage) else { refreshCloudCost(); return }
-        let d=UserDefaults.standard
-        let key="nexatrade.agent.usage."+String(day)
-        var costs=(d.dictionary(forKey:key) ?? [:]).compactMapValues{$0 as? Double}
-        costs[sessionID]=cost
-        d.set(costs,forKey:key)
-        refreshCloudCost()
-    }
-    private func reserveCloudSession(now:Date) -> Bool {
-        let day=Int(floor(now.timeIntervalSince1970/86400))
-        let d=UserDefaults.standard
-        let oldDay=d.integer(forKey:"nexatrade.agent.utcDay")
-        let reserved=oldDay==day ? d.integer(forKey:"nexatrade.agent.reservedCents"):0
-        refreshCloudCost(now:now)
-        guard reserved<min(12,max(0,cloudDailyCents)) else { cloudStatus="Daily AI allowance exhausted or zero"; return false }
-        d.set(day,forKey:"nexatrade.agent.utcDay"); d.set(reserved+1,forKey:"nexatrade.agent.reservedCents")
-        refreshCloudCost(now:now)
-        return true
-    }
-    private func cloudJSON(_ req:URLRequest,key:String) async throws -> [String:Any] {
-        let (data,response)=try await cloudAPI.data(for:req)
-        try Task.checkCancellation()
-        guard let http=response as? HTTPURLResponse else { throw AgentConnectionError.invalid }
-        let root=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any]
-        guard (200..<300).contains(http.statusCode) else {
-            let error=root?["error"] as? [String:Any]
-            let detail=[error?["param"] as? String ?? "",error?["code"] as? String ?? "",error?["message"] as? String ?? "Request rejected"].filter{!$0.isEmpty}.joined(separator:" · ")
-            throw AgentConnectionError.rejected(http.statusCode,String(detail.replacingOccurrences(of:key,with:"[redacted]").prefix(350)))
-        }
-        guard let root=root else { throw AgentConnectionError.diagnostic("OpenAI returned a non-JSON HTTP response") }
-        return root
-    }
-    private func runCloudSession(input:String,key:String,usageDay:Int) async throws -> ([[String:Any]],String) {
-        let schema:[String:Any]=["type":"object","additionalProperties":false,"required":["reviews"],"properties":["reviews":["type":"array","items":["type":"object","additionalProperties":false,"required":["epic","action","reason"],"properties":["epic":["type":"string"],"action":["type":"string","enum":["BUY","SELL","WAIT","HOLD","CLOSE"]],"reason":["type":"string"]]]]]]
-        let agent:[String:Any]=["model":"gpt-6-luna","tools":[],"multi_agent":["enabled":false],"reasoning":["effort":"low","summary":NSNull()],"text":["verbosity":"low","format":["type":"json_schema","schema":schema]]]
-        let requestTag=UUID().uuidString
-        let body:[String:Any]=["agent_id":cloudAgentID,"agent":agent,"environment":["type":"none"],"input":input,"stream":false,"spend_control":["limit":1],"metadata":["nexatrade_request":requestTag]]
-        let deadline=Date().addingTimeInterval(27)
-        var req=cloudRequest("agents/sessions",key:key,method:"POST")
-        req.setValue("application/json",forHTTPHeaderField:"Accept")
-        req.timeoutInterval=15
-        req.httpBody=try JSONSerialization.data(withJSONObject:body)
-        cloudSessionID=""
-        cloudStatus="Creating agent session · "+requestTag
-        let session=try await cloudJSON(req,key:key)
-        guard let id=session["id"] as? String,!id.isEmpty,id.utf8.allSatisfy({($0>=48 && $0<=57)||($0>=65 && $0<=90)||($0>=97 && $0<=122)||$0==95||$0==45}) else { throw AgentConnectionError.diagnostic("Session created without a usable ID") }
-        cloudSessionID=id
-        var lastState="queued"
-        while Date()<deadline {
-            try Task.checkCancellation()
-            var poll=cloudRequest("agents/sessions/"+id+"/turns",key:key)
-            poll.timeoutInterval=6
-            let result=try await cloudJSON(poll,key:key)
-            guard let turns=result["data"] as? [[String:Any]] else { throw AgentConnectionError.diagnostic("Turn list has no data array") }
-            let roots=turns.filter{ $0["subagent_id"]==nil || $0["subagent_id"] is NSNull }
-            guard roots.count<=1 else { throw AgentConnectionError.diagnostic("Unexpected multiple root turns") }
-            if let turn=roots.first,let state=turn["status"] as? String {
-                lastState=state
-                cloudStatus="Agent turn · "+state
-                if ["failed","cancelled","incomplete","completed"].contains(state) { recordCloudCost(sessionID:id,usage:turn["usage"] as? [String:Any],day:usageDay) }
-                if ["failed","cancelled","incomplete"].contains(state) {
-                    let detail=turn["error"] as? [String:Any]
-                    let message=detail?["message"] as? String ?? state
-                    throw AgentConnectionError.diagnostic("Agent turn: "+String(message.replacingOccurrences(of:key,with:"[redacted]").prefix(300)))
-                }
-                if state=="completed" {
-                    guard let turnID=turn["id"] as? String,!turnID.isEmpty,turnID.utf8.allSatisfy({($0>=48 && $0<=57)||($0>=65 && $0<=90)||($0>=97 && $0<=122)||$0==95||$0==45}) else { throw AgentConnectionError.diagnostic("Completed turn missing ID") }
-                    var itemsReq=cloudRequest("agents/sessions/"+id+"/turns/"+turnID+"/items",key:key)
-                    itemsReq.timeoutInterval=6
-                    let items=try await cloudJSON(itemsReq,key:key)
-                    guard items["has_more"] as? Bool != true else { throw AgentConnectionError.diagnostic("Unexpected paginated agent output") }
-                    guard let reviews=AgentReviewParser.completedReviews(items) else { throw AgentConnectionError.diagnostic("Completed turn has no valid final reviews JSON; inspect session in OpenAI") }
-                    return (reviews,id)
-                }
-            }
-            try await Task.sleep(nanoseconds:1_000_000_000)
-        }
-        throw AgentConnectionError.diagnostic("Decision deadline exceeded · last turn status: "+lastState+" · no new trade")
-    }
-    func clearCloud() {
-        cloudRequestID=UUID(); cloudTask?.cancel(); cloudTask=nil; cloudVotes.removeAll(); cloudReviews.removeAll()
-        if !cloudEnabled { cloudStatus="Off · no new API usage" } else if !cloudRequestBlocked { cloudStatus="Waiting for review" }
-    }
-    private func cloudCommand(_ q: Quote, position: Position?) -> String? {
-        guard cloudEnabled,let command=cloudVotes[q.epic],command.valid(q:q,position:position,now:Date()) else { return nil }
-        return command.action
-    }
-    private func cloudEntry(_ q: Quote,risk: SpreadRisk) {
-        guard cloudEnabled,armed,ledger.positions.count<maxPositions,ledger.position(for:q.epic)==nil else { return }
-        guard let command=cloudCommand(q,position:nil) else { agentDecisions[q.epic]="OpenAI: waiting for fresh command"; requestCloudReview(); return }
-        guard command=="BUY" || command=="SELL" else { agentDecisions[q.epic]="OpenAI: WAIT"; return }
-        let long=command=="BUY"
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:true)
-        guard let p=plan.position else { agentDecisions[q.epic]="Risk gate: "+plan.reason; return }
-        ledger.store(p)
-        cloudVotes.removeValue(forKey:q.epic)
-        save(); agentDecisions[q.epic]="OpenAI: "+command+" executed"; decision=agentDecisions[q.epic] ?? ""; log(q.epic+" · "+decision)
-    }
-    func requestCloudReview(manual:Bool=false) {
-        guard cloudEnabled,!cloudRequestBlocked,cloudTask==nil,Date().timeIntervalSince(lastCloudRequest)>=60 else { return }
-        let key=cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard cloudConnected,!key.isEmpty,key==validatedCloudKey else { cloudStatus="Connect & Test OpenAI first"; return }
-        let now=Date()
-        if armed && scannerEnabled && ledger.positions.isEmpty && (!cloudScanCompleted || now<cloudBatchReadyAt) { cloudStatus="Waiting for initial multi-market scan"; return }
-        var fingerprints:[String:CloudMarketFingerprint]=[:]
-        var rows:[[String:Any]]=[]
-        var snapshots:[String:(Double,Double,UUID?)]=[:]
-        let open=ledger.positions.map{$0.epic}
-        let candidates=rankedMarkets.map{$0.market.epic}+cloudScoutMarkets.map{$0.epic}
-        var seen=Set<String>()
-        let reviewEpics=(armed || manual) ? open+candidates+Array(trackedEpics).sorted() : open
-        for epic in reviewEpics where rows.count<6 {
-            guard seen.insert(epic).inserted,let q=liveQuotes[epic],q.valid(at:now) else { continue }
-            let bars=epic==selected?.epic ? candles : (secondaryBars[epic] ?? [])
-            let seconds:Double=resolution=="MINUTE_5" ? 300 : resolution=="MINUTE_15" ? 900 : 60
-            let completed=Array(bars.filter{$0.time.timeIntervalSince1970+seconds<=now.timeIntervalSince1970}.suffix(20))
-            guard completed.count>=10,let newest=completed.last,now.timeIntervalSince(newest.time)<seconds*3 else { continue }
-            let closes=completed.map{$0.close}
-            let range=completed.suffix(10).reduce(0.0){$0+max(0,$1.high-$1.low)}/10
-            guard range.isFinite,range>0 else { continue }
-            let p=ledger.position(for:epic)
-            let tradable=epic==selected?.epic ? marketTradeable && now.timeIntervalSince(statusChecked)<30 : secondaryStatus[epic]?.0==true && now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30
-            guard tradable else { continue }
-            if p==nil {
-                guard ledger.positions.count<maxPositions,q.ask-q.bid<range else { continue }
-                let samples=epic==selected?.epic ? spreadSamples : (secondarySpreads[epic] ?? [])
-                guard samples.count>=6 else { continue }
-                let risk=SpreadRisk(typicalSpread:SpreadRisk.median(samples.dropLast().map{$0.1}),recentRange:range)
-                guard !risk.isSpike(q) else { continue }
-                let history=ledger.trades.filter{$0.position.epic==epic}
-                let wait=adaptiveCooldown ? ReentryPolicy.delay(spread:q.ask-q.bid,candleRange:range,spike:risk.isSpike(q),consecutiveLosses:history.prefix(while:{$0.pnl<0}).count,lastWasLoss:(history.first?.pnl ?? 0)<0):cooldownSeconds
-                if let last=history.first,now.timeIntervalSince(last.time)<Double(wait) { continue }
-                // Check both directions without selecting one. Never pay for an entry
-                // that the existing native execution/risk policy would reject.
-                let feasible=[true,false].contains { side in
-                    ledger.plan(q,long:side,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:true,now:now).position != nil
-                }
-                guard feasible else { continue }
-            }
-            let bias=rankedMarkets.first(where:{$0.market.epic==epic}).map{$0.rank.long ? "BUY":"SELL"} ?? "WAIT"
-            let momentum=q.mid-closes[max(0,closes.count-3)]
-            fingerprints[epic]=CloudMarketFingerprint(midpoint:q.mid,spread:q.ask-q.bid,range:range,positionID:p?.id,pnl:p.map{$0.pnl($0.exitPrice(q))} ?? 0,peak:p?.peakProfit ?? 0,bias:bias,momentum:momentum)
-            let row:[String:Any]=["epic":epic,"bid":q.bid,"ask":q.ask,"quote_epoch":q.time.timeIntervalSince1970,"range":range,"closes":closes,"local_bias":bias,"position":p.map{$0.long ? "BUY":"SELL"} ?? "NONE","pnl":p.map{$0.pnl($0.exitPrice(q))} ?? 0,"planned_loss":p.map{max(0,-$0.pnl($0.stop))} ?? 0,"entry":p?.entry ?? 0,"stop":p?.stop ?? 0,"size":p?.size ?? 0,"peak":p?.peakProfit ?? 0,"held_seconds":p.map{max(0,now.timeIntervalSince($0.opened))} ?? 0,"mid_ticks":Array((agentTicks[epic] ?? []).suffix(6).map{$0.mid})]
-            rows.append(row)
-            snapshots[epic]=(q.mid,range,p?.id)
-        }
-        cloudBatchSize=rows.count
-        guard !rows.isEmpty else { cloudStatus="No executable fresh opportunities · no AI charge"; return }
-        // A manual request can deliberately recheck; automatic requests need a
-        // new candidate, material move, changed spread or position state.
-        let changed=fingerprints.contains { epic,fingerprint in
-            guard let previous=cloudFingerprints[epic] else { return true }
-            return fingerprint.differs(from:previous)
-        }
-        guard manual || changed else { cloudSkipped+=1; cloudStatus="Unchanged market conditions · AI request skipped"; lastCloudRequest=now; return }
-        guard let data=try? JSONSerialization.data(withJSONObject:["markets":rows]),let input=String(data:data,encoding:.utf8) else { return }
-        guard reserveCloudSession(now:now) else { return }
-        for (epic,fingerprint) in fingerprints { cloudFingerprints[epic]=fingerprint }
-        lastCloudRequest=now
-        let g=generation
-        let requestID=UUID(); cloudRequestID=requestID
-        cloudStatus="Reviewing "+String(rows.count)+" instruments"
-        cloudTask=Task { [weak self] in
-            guard let self=self else { return }
-            defer { if self.generation==g && self.cloudRequestID==requestID { self.cloudTask=nil } }
-            do {
-                let (reviews,sessionID)=try await self.runCloudSession(input:input,key:key,usageDay:Int(floor(now.timeIntervalSince1970/86400)))
-                guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID,self.cloudEnabled else { return }
-                self.cloudSessionID=sessionID
-                guard Date().timeIntervalSince(now)<30 else { throw AgentConnectionError.expired }
-                guard reviews.count==snapshots.count else { throw AgentConnectionError.diagnostic("Agent returned "+String(reviews.count)+" decisions for "+String(snapshots.count)+" instruments") }
-                var votes:[String:CloudTradeCommand]=[:]
-                var summaries:[String:String]=[:]
-                for review in reviews {
-                    guard let epic=review["epic"] as? String,let snapshot=snapshots[epic],
-                          let action=review["action"] as? String,["BUY","SELL","WAIT","HOLD","CLOSE"].contains(action),
-                          let reason=review["reason"] as? String,votes[epic]==nil else { continue }
-                    votes[epic]=CloudTradeCommand(action:action,epic:epic,positionID:snapshot.2,observedAt:now,midpoint:snapshot.0,range:snapshot.1)
-                    summaries[epic]=action+" · "+String(reason.prefix(160))
-                }
-                guard votes.count==snapshots.count else { throw AgentConnectionError.diagnostic("Agent output contains missing, duplicate or unknown instrument decisions") }
-                self.cloudVotes=votes; self.cloudReviews=summaries
-                self.cloudStatus="OpenAI commands received · "+String(votes.count)+" markets"
-            } catch {
-                guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID else { return }
-                self.cloudVotes.removeAll()
-                if case AgentConnectionError.rejected(let code,_) = error, [400,401,403,404,422,429].contains(code) {
-                    self.cloudRequestBlocked=true
-                    self.cloudStatus=error.localizedDescription+" · requests paused; Connect & Test to retry"
-                } else { self.cloudRequestBlocked=true; self.cloudStatus=error.localizedDescription+" · requests paused; Connect & Test to retry" }
-            }
-        }
-    }
     func log(_ value: String) {
         notes.insert(Date().formatted(date: .omitted, time: .standard) + "  " + value, at: 0)
         if notes.count > 100 { notes.removeLast() }
@@ -513,7 +212,7 @@ private enum AgentConnectionError:LocalizedError {
             scanStatus="Scanner paused"; decision="Paused — managing any open position"; return
         }
         guard authenticated else { decision="Connect Capital.com demo first"; return }
-        agentEnabled=true; decisionAgentsEnabled=true; responsiveEntries=false; quickExitMode=true; smartLockEnabled=true
+        agentEnabled=true; responsiveEntries=true; quickExitMode=true; smartLockEnabled=true
         protectProfit=true; timeExitEnabled=false; scannerEnabled=true; adaptiveCooldown=true
         armed=true; decision="Bot active — scanning for suitable paper entry"
         log("One-tap Smart Profit Lock preset enabled")
@@ -553,6 +252,10 @@ private enum AgentConnectionError:LocalizedError {
     func restoreAccount() async {
         guard !restoredAccount else { return }
         restoredAccount=true
+        // Remove only the retired cloud-agent credential; preserve broker credentials.
+        let retiredKey:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"uk.zeshanbarvi.nexatrade.openai",kSecAttrAccount as String:"personal-agent-key",kSecAttrSynchronizable as String:false]
+        let retiredStatus=SecItemDelete(retiredKey as CFDictionary)
+        if retiredStatus != errSecSuccess && retiredStatus != errSecItemNotFound { log("Retired OpenAI key could not be removed from Keychain") }
         do {
             if let saved=try DemoCredentialStore.load() {
                 hasSavedAccount=true
@@ -644,8 +347,8 @@ private enum AgentConnectionError:LocalizedError {
         } catch { log(error.localizedDescription) }
     }
     func stopStream() {
-        generation=UUID(); clearCloud(); cloudScanCompleted=false; cloudBatchReadyAt = .distantFuture; cloudScoutMarkets=[]; reconnectTask?.cancel(); reconnectTask=nil; scanTask?.cancel(); scanTask=nil; reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
-        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll(); agentTicks.removeAll(); agentDecisions.removeAll()
+        generation=UUID(); reconnectTask?.cancel(); reconnectTask=nil; scanTask?.cancel(); scanTask=nil; reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
+        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll()
         if ledger.position != nil { exitStatus="Waiting for fresh broker quote" }
         marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
     }
@@ -778,11 +481,6 @@ private enum AgentConnectionError:LocalizedError {
         guard q.valid(at:Date()), liveQuotes[epic].map({q.time >= $0.time}) ?? true else { return }
         if let prior=liveQuotes[epic], prior.time==q.time, prior.bid==q.bid, prior.ask==q.ask { return }
         liveQuotes[epic]=q
-        if cloudEnabled && (armed || !ledger.positions.isEmpty) { requestCloudReview() }
-        var ticks=agentTicks[epic] ?? []
-        if ticks.last.map({$0.mid != q.mid}) ?? true { ticks.append(q) }
-        ticks.removeAll{q.time.timeIntervalSince($0.time)>15}
-        agentTicks[epic]=Array(ticks.suffix(30))
         if epic != selected?.epic { handleSecondary(q); return }
         if let previous=lastQuote, previous.time==q.time, previous.bid==q.bid, previous.ask==q.ask { return }
         lastTick=q.time; lastQuote=q; quote=q; status="Live quotes • Capital.com"
@@ -800,10 +498,7 @@ private enum AgentConnectionError:LocalizedError {
                 let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
                 let oldStop=p.stop
                 let oldPeak=p.peakProfit
-                let command=cloudCommand(q,position:p)
-                let exit=command==nil && decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[q.epic] ?? [],range:spreadRisk.recentRange,now:Date())
-                if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit,cloudExit:command=="CLOSE",cloudHold:command=="HOLD") {
-                    cloudVotes.removeValue(forKey:q.epic)
+                if let t=ledger.evaluate(q,timeLimit:timed) {
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
                 if ledger.position(for:q.epic)?.stop != oldStop || ledger.position(for:q.epic)?.peakProfit != oldPeak { save() }
@@ -832,7 +527,6 @@ private enum AgentConnectionError:LocalizedError {
             let remaining=max(0,Double(wait)-Date().timeIntervalSince(last))
             if remaining>0 { decision="Re-entry cooldown · "+String(Int(ceil(remaining)))+"s remaining"; return }
         }
-        if cloudEnabled { cloudEntry(q,risk:spreadRisk); return }
         let completed=Array(candles.dropLast())
         let closed=completed.suffix(20).map { $0.close }
         let fast=closed.suffix(5).reduce(0,+)/5
@@ -849,10 +543,7 @@ private enum AgentConnectionError:LocalizedError {
             }
             guard let signal=agentSignal else { agentReport="Need at least 40 usable completed candles"; decision="Agent waiting for training history"; return }
             agentReport=String(format:"Up score %.1f%% · %d training samples · trend %.2f · momentum %.2f",signal.probabilityUp*100,signal.samples,signal.trend,signal.momentum)
-            if decisionAgentsEnabled {
-                guard let agreed=DecisionAgents.direction(closes:completed.map{$0.close},q:q,range:spreadRisk.recentRange,model:signal) else { decision="Agents disagree — WAIT"; agentDecisions[q.epic]=decision; return }
-                long=agreed
-            } else if let direction=signal.direction { long=direction }
+            if let direction=signal.direction { long=direction }
             else if responsiveEntries, let direction=fallback { long=direction; usedResponsive=true }
             else { decision="Agent uncertain — waiting for measurable momentum"; return }
         } else {
@@ -864,8 +555,8 @@ private enum AgentConnectionError:LocalizedError {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled)
-        guard let proposed=plan.position else { decision=plan.reason; agentDecisions[q.epic]=decision; return }
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true)
+        guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
         guard avgRange>0 else { decision="No measurable market volatility"; return }
@@ -884,10 +575,9 @@ private enum AgentConnectionError:LocalizedError {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true) {
             save()
             decision=long ? "BUY position opened" : "SELL position opened"
-            agentDecisions[q.epic]=decision
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
             log("Estimated initial spread cost "+plan.spreadCost.formatted(.currency(code:"USD")))
         } else { decision="Quote or position changed before entry" }
@@ -900,10 +590,10 @@ private enum AgentConnectionError:LocalizedError {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true)
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         armed=false
@@ -936,7 +626,7 @@ private enum AgentConnectionError:LocalizedError {
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.positions.count<maxPositions else { return "No fresh quote or all slots occupied" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true)
         guard let p=plan.position else { return plan.reason }
         let spreadText=plan.spreadCost.formatted(.currency(code:"USD"))
         let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD"))
@@ -969,6 +659,14 @@ private enum AgentConnectionError:LocalizedError {
         if now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)>15 {
             Task { await refreshSecondary(epic) }
         }
+        if let p=ledger.position(for:epic) {
+            guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
+            let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
+            if let t=ledger.evaluate(q,timeLimit:timed) {
+                save(); log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
+            } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
+            return
+        }
         var spreads=secondarySpreads[epic] ?? []
         spreads.removeAll{q.time.timeIntervalSince($0.0)>120}
         spreads.append((q.time,q.ask-q.bid))
@@ -986,22 +684,9 @@ private enum AgentConnectionError:LocalizedError {
             if bars.count>120 { bars.removeFirst() }
         }
         secondaryBars[epic]=bars
-        if let p=ledger.position(for:epic) {
-            guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
-            let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
-            let recent=Array((secondaryBars[epic] ?? []).dropLast().suffix(10))
-            let range=recent.isEmpty ? 0 : recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
-            let command=cloudCommand(q,position:p)
-            let exit=command==nil && decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[epic] ?? [],range:range,now:now)
-            if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit,cloudExit:command=="CLOSE",cloudHold:command=="HOLD") {
-                cloudVotes.removeValue(forKey:epic)
-                save(); agentDecisions[epic]=t.reason; log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
-            } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
-            return
-        }
         guard armed,scannerEnabled,ledger.positions.count<maxPositions,spreads.count>=6,bars.count>=21,
               secondaryStatus[epic]?.0==true,now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30,
-              (cloudEnabled || rankedMarkets.contains(where:{$0.market.epic==epic})) else { return }
+              rankedMarkets.contains(where:{$0.market.epic==epic}) else { return }
         let completed=Array(bars.dropLast())
         guard let newest=completed.last,now.timeIntervalSince(newest.time)<seconds*3 else { return }
         let closes=completed.map{$0.close}
@@ -1011,7 +696,6 @@ private enum AgentConnectionError:LocalizedError {
         let history=ledger.trades.filter{$0.position.epic==epic}
         let wait=adaptiveCooldown ? ReentryPolicy.delay(spread:q.ask-q.bid,candleRange:range,spike:risk.isSpike(q),consecutiveLosses:history.prefix(while:{$0.pnl<0}).count,lastWasLoss:(history.first?.pnl ?? 0)<0):cooldownSeconds
         if let last=history.first,now.timeIntervalSince(last.time)<Double(wait) { return }
-        if cloudEnabled { cloudEntry(q,risk:risk); return }
         let move=q.bid-closes[closes.count-3]
         let fallback:Bool?=abs(move)>max((q.ask-q.bid)*0.25,q.mid*0.00005) ? move>0:nil
         let fast=closes.suffix(5).reduce(0,+)/5
@@ -1023,29 +707,23 @@ private enum AgentConnectionError:LocalizedError {
             secondarySignals[epic]=LocalMarketAgent.analyze(closes)
         }
         if agentEnabled && secondarySignals[epic]==nil { return }
-        let direction=decisionAgentsEnabled ? DecisionAgents.direction(closes:closes,q:q,range:range,model:secondarySignals[epic]) : (agentEnabled ? (secondarySignals[epic]?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil)))
-        guard let long=direction else { agentDecisions[epic]="Agents disagree — WAIT"; return }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now)
-        guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { agentDecisions[epic]=plan.reason; return }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now) {
-            save(); agentDecisions[epic]=long ? "BUY approved" : "SELL approved"; log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
+        let direction=agentEnabled ? (secondarySignals[epic]?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil))
+        guard let long=direction else { return }
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,now:now)
+        guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { return }
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,now:now) {
+            save(); log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
         }
     }
     private func updateSubscriptions(_ g: UUID) async {
         guard generation==g, let ws=socket else { return }
         var desired=Set(ledger.positions.map{$0.epic})
         if let m=selected { desired.insert(m.epic) }
-        if cloudEnabled {
-            // Stream up to six eligible/scouted instruments, including multiple
-            // candidates from the same group. Entry concentration rules stay intact.
-            for m in rankedMarkets.map({$0.market})+cloudScoutMarkets where desired.count<6 { desired.insert(m.epic) }
-        } else {
-            var groups=Set(ledger.positions.map{ExposureGroup.of($0.epic)})
-            for candidate in rankedMarkets where desired.count<maxPositions+1 {
-                let epic=candidate.market.epic
-                if desired.contains(epic) { continue }
-                if groups.insert(ExposureGroup.of(epic)).inserted { desired.insert(epic) }
-            }
+        var groups=Set(ledger.positions.map{ExposureGroup.of($0.epic)})
+        for candidate in rankedMarkets where desired.count<maxPositions+1 {
+            let epic=candidate.market.epic
+            if desired.contains(epic) { continue }
+            if groups.insert(ExposureGroup.of(epic)).inserted { desired.insert(epic) }
         }
         let removed=trackedEpics.subtracting(desired)
         let added=desired.subtracting(trackedEpics)
@@ -1055,8 +733,6 @@ private enum AgentConnectionError:LocalizedError {
             if !added.isEmpty { try await send(ws,destination:"marketData.subscribe",payload:["epics":Array(added).sorted()]) }
             guard generation==g else { return }
             trackedEpics=desired
-            if !added.isEmpty || !cloudScanCompleted { cloudBatchReadyAt=Date().addingTimeInterval(8) }
-            cloudScanCompleted=true
             for e in removed { liveQuotes.removeValue(forKey:e); secondarySpreads.removeValue(forKey:e); secondaryStatus.removeValue(forKey:e) }
             scanStatus="Streaming "+String(desired.count)+" markets · "+String(ledger.positions.count)+"/"+String(maxPositions)+" positions"
         } catch { if generation==g { log("Parallel subscription failed: "+error.localizedDescription); stopStream(); scheduleReconnect() } }
@@ -1071,17 +747,16 @@ private enum AgentConnectionError:LocalizedError {
             guard let self=self else { return }
             while self.scannerActive(g) {
                 if self.scannerEnabled && self.ledger.positions.count<self.maxPositions {
-                    let winner=await self.rankScan(g)
-                    guard self.scannerActive(g) else { return }
-                    if self.socket==nil {
-                        if let m=winner?.market ?? (self.cloudEnabled ? self.cloudScoutMarkets.first:nil) {
+                    if let winner=await self.rankScan(g), self.scannerActive(g) {
+                        if self.socket==nil {
                             Task { [weak self] in
                                 guard let self=self,self.scannerActive(g) else { return }
-                                await self.choose(m,keepArmed:true)
+                                await self.choose(winner.market,keepArmed:true)
                             }
                             return
                         }
-                    } else { await self.updateSubscriptions(g) }
+                        await self.updateSubscriptions(g)
+                    }
                 } else { self.scanStatus="Managing "+String(self.ledger.positions.count)+" open positions" }
                 try? await Task.sleep(nanoseconds:45_000_000_000)
             }
@@ -1128,12 +803,11 @@ private enum AgentConnectionError:LocalizedError {
         let candidates=await scannerUniverse(g)
         guard scannerActive(g), scannerEnabled, ledger.positions.count<maxPositions else { return nil }
         if candidates.isEmpty {
-            rankedMarkets=[]; cloudScoutMarkets=[]; scanChecked=0; scanEligible=0
+            rankedMarkets=[]; scanChecked=0; scanEligible=0
             scanStatus="No available markets found — retrying"
             return nil
         }
         var results:[RankedMarket]=[]
-        var scouts:[(Market,Double)]=[]
         var checked=0, unavailable=0
         let interval: Double = resolution=="MINUTE_5" ? 300 : resolution=="MINUTE_15" ? 900 : 60
         let scanResolution=resolution
@@ -1171,20 +845,19 @@ private enum AgentConnectionError:LocalizedError {
                 let ranges=bars.map{max(0,$0.high-$0.low)}
                 let avgRange=ranges.suffix(10).reduce(0,+)/10
                 guard avgRange>0, ask-bid<avgRange else { continue }
-                if cloudEnabled { scouts.append((m,1-(ask-bid)/avgRange)) }
                 let model=agentEnabled ? LocalMarketAgent.analyze(closes):nil
                 let fast=closes.suffix(5).reduce(0,+)/5
                 let slow=closes.suffix(20).reduce(0,+)/20
                 let move=q.bid-closes[closes.count-3]
                 let fallback:Bool?=abs(move)>max((ask-bid)*0.25,q.mid*0.00005) ? move>0:nil
                 let classic:Bool?=abs(fast-slow)/slow>0.0005 && (fast>slow ? move>0:move<0) ? fast>slow:nil
-                let direction=decisionAgentsEnabled ? DecisionAgents.direction(closes:closes,q:q,range:avgRange,model:model) : (agentEnabled ? (model?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil)))
-                guard let long=cloudEnabled ? (direction ?? (move>=0)) : direction else { continue }
+                let direction=agentEnabled ? (model?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil))
+                guard let long=direction else { continue }
                 let risk=SpreadRisk(typicalSpread:nil,recentRange:avgRange)
                 let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
                     cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),
                     adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,
-                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:cloudEnabled || decisionAgentsEnabled,now:now)
+                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,now:now)
                 guard let position=plan.position else { continue }
                 let strength=model.map{abs($0.probabilityUp-0.5)*2} ?? min(1,abs(move)/avgRange)
                 if let score=MarketRank.evaluate(quote:q,closes:closes,ranges:ranges,position:position,signalStrength:strength,now:now) {
@@ -1198,7 +871,6 @@ private enum AgentConnectionError:LocalizedError {
         }
         guard scannerActive(g), scannerEnabled, ledger.positions.count<maxPositions else { return nil }
         rankedMarkets=results.sorted{$0.rank.score>$1.rank.score}
-        cloudScoutMarkets=scouts.sorted{$0.1>$1.1}.map{$0.0}
         scanChecked=checked; scanEligible=results.count
         if let best=rankedMarkets.first {
             scanStatus="Best candidate: "+best.market.name+" · "+String(results.count)+"/"+String(checked)+" qualified"
@@ -1558,7 +1230,7 @@ struct Root: View {
                 Form {
                     Section("Quick profit engine") {
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
-                        Text("Start enables cooperating decision agents, smart lock, adaptive cooldown and market ranking; timer OFF. Your trade amount and stop percentage are retained.").font(.caption)
+                        Text("Start enables ML, responsive entries, smart lock, adaptive cooldown and market ranking; timer OFF. Your trade amount and stop percentage are retained.").font(.caption)
                         Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
                         if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
                         if vm.quickExitMode {
@@ -1580,7 +1252,7 @@ struct Root: View {
                         } else {
                             Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:5...120,step:5)
                         }
-                        Toggle("Responsive paper entries",isOn:$vm.responsiveEntries).disabled(vm.decisionAgentsEnabled)
+                        Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
                         Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption)
                         Text("Smart lock arms on the first actual $0.01 profit, never waits for the account target. Instrument-aware entry still rejects trades where $0.01 exceeds two recent typical candle ranges including spread.").font(.caption)
@@ -1595,11 +1267,8 @@ struct Root: View {
                         }.disabled(vm.quote==nil || vm.ledger.position != nil)
                         Text("Opens one simulated position without waiting for a strategy signal. Pauses automatic entries, but target, stop and time exits remain active.").font(.caption)
                     }
-                    Section("AI agent · experimental") {
-                        Toggle("Multi-agent decision engine",isOn:$vm.decisionAgentsEnabled).onChange(of:vm.decisionAgentsEnabled){ if $0 { vm.agentEnabled=true; vm.responsiveEntries=false } }
-                        Toggle("Local ML agent",isOn:$vm.agentEnabled).disabled(vm.decisionAgentsEnabled)
-                        Text("Local signal agreement, spread-aware sizing, projected reward/risk and adverse momentum exit agents. Each instrument is evaluated independently. Cloud mode replaces local directional agreement and discretionary exits while commands are fresh.").font(.caption)
-                        ForEach(vm.agentDecisions.keys.sorted(),id:\.self){epic in Text(epic+": "+(vm.agentDecisions[epic] ?? "")).font(.caption2)}
+                    Section("Native market analysis") {
+                        Toggle("On-device signal model",isOn:$vm.agentEnabled)
                         Text(vm.agentReport).font(.caption)
                         Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
                     }
@@ -1608,7 +1277,6 @@ struct Root: View {
                         Toggle("Balance-based risk preset",isOn:$vm.useAccountPreset)
                         TextField("Max exposure USD",value:$vm.exposureCap,format:.number).keyboardType(.decimalPad)
                         Text("Effective exposure cap: "+vm.effectiveExposure.formatted(.currency(code:"USD"))).font(.caption)
-                        if vm.decisionAgentsEnabled && vm.quickExitMode && vm.smartLockEnabled { Text("Agent risk ceiling: $0.02 per new position, before gaps; combined account cap still applies.").font(.caption) }
                         Text("Planned loss cap: "+vm.plannedLossCap.formatted(.currency(code:"USD"))+" · activation ceiling: "+vm.profitActivation.formatted(.currency(code:"USD"))).font(.caption)
                         Text("Preset uses 0.25% planned loss, 0.05% profit ceiling in non-lock quick mode (smart lock activates at one cent), and up to half of available starting capital as unleveraged exposure. Stop and spread checks may further reduce size or reject entry.").font(.caption)
                         Toggle("Smart market scanner",isOn:$vm.scannerEnabled)
@@ -1679,26 +1347,6 @@ struct Root: View {
                         Button("Forget saved account",role:.destructive){vm.forgetAccount()}
                         Text(vm.status).font(.caption)
                         Text("Optional device-only Keychain storage. Auto-connect never enables automated paper entries. No broker order endpoints exist in this build.").font(.caption)
-                    }
-                    Section("OpenAI decision-maker · paper only") {
-                        Toggle("OpenAI controls paper trades",isOn:$vm.cloudEnabled).onChange(of:vm.cloudEnabled){ _ in vm.clearCloud() }
-                        LabeledContent("Saved agent",value:"NEXT TRADE")
-                        Text(vm.cloudAgentID).font(.caption2).textSelection(.enabled)
-                        LabeledContent("Model",value:"GPT-6 Luna")
-                        SecureField("OpenAI API key",text:$vm.cloudAccessToken).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.cloudAccessToken){_ in vm.cloudKeyChanged()}
-                        Button(vm.cloudTesting ? "Checking…" : "Connect & Test"){Task{await vm.testCloudConnection()}}.disabled(vm.cloudTesting || vm.cloudAccessToken.isEmpty)
-                        Button("Forget OpenAI key",role:.destructive){vm.forgetCloudKey()}
-                        Picker("Daily AI allowance",selection:$vm.cloudDailyCents){Text("Off · $0").tag(0);Text("$0.03").tag(3);Text("$0.06").tag(6);Text("$0.12").tag(12)}
-                        Button("Request market decisions"){vm.requestCloudReview(manual:true)}.disabled(!vm.cloudEnabled || !vm.cloudConnected || vm.cloudDailyCents==0)
-                        Text(vm.cloudStatus).font(.caption)
-                        Text("Ready for next review: "+String(vm.cloudBatchSize)+" markets · unchanged checks skipped: "+String(vm.cloudSkipped)).font(.caption)
-                        Text("Daily session limits reserved: "+vm.cloudSpend.formatted(.currency(code:"USD"))).font(.caption)
-                        Text("Estimated token cost today: "+vm.cloudEstimatedCost.formatted(.currency(code:"USD").precision(.fractionLength(6)))).font(.caption)
-                        Text("Sessions without recorded usage: "+String(vm.cloudUsageUnknown)+" · cost estimate excludes missing usage and cache-write charges. See OpenAI billing for final charges.").font(.caption2).foregroundStyle(.secondary)
-                        Link("OpenAI usage dashboard",destination:URL(string:"https://platform.openai.com/usage")!)
-                        if !vm.cloudSessionID.isEmpty { Text(vm.cloudSessionID).font(.caption2).textSelection(.enabled) }
-                        Text("Direct Luna agent · up to six fresh, risk-eligible instruments per review. Automatic calls require a material change; manual requests can recheck. 1-cent session reservation, max 12/day, at least 60s apart. No exact billing guarantee. Local stops remain active.").font(.caption)
-                        ForEach(vm.cloudReviews.keys.sorted(),id:\.self){epic in Text(epic+": "+(vm.cloudReviews[epic] ?? "")).font(.caption2)}
                     }
                     Section("Paper account") {
                         Picker("Starting balance",selection:Binding(get:{vm.smallAccount},set:{vm.switchPaperAccount($0)})){Text("$100 test").tag(true);Text("$10,000 legacy").tag(false)}.disabled(vm.armed || vm.ledger.position != nil)
