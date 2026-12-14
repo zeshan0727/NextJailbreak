@@ -4,6 +4,10 @@
 #import <math.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <dlfcn.h>
+#import <sys/sysctl.h>
+#import <sys/proc.h>
+#import <stdlib.h>
+#import <string.h>
 
 // Resolve only known app bundles, not arbitrary paths supplied by events.
 static NSURL *NBAppURL(NSString *identifier, NSString *selectorName) {
@@ -67,6 +71,41 @@ static void NBPlayTone(NSDictionary *event) {
     }
 }
 
+static NSDictionary *NBMonitorConfig(void) {
+    NSURL *base=NBAppURL(@"uk.zeshanbarvi.nexabuild",@"dataContainerURL");
+    if(!base) return nil;
+    NSURL *url=[base URLByAppendingPathComponent:@"Documents/NexaBuildBulletMonitor.json"];
+    NSDictionary *attrs=[[NSFileManager defaultManager] attributesOfItemAtPath:url.path error:NULL];
+    if(!attrs || [attrs[NSFileSize] unsignedLongLongValue]>4096) return nil;
+    NSData *data=[NSData dataWithContentsOfURL:url];
+    id obj=data?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+    return [obj isKindOfClass:NSDictionary.class]?obj:nil;
+}
+static BOOL NBAppRunning(void) {
+    // Ask SpringBoard's own application controller first; no launching or
+    // process assertions. If unavailable, check the exact executable name.
+    Class cls=NSClassFromString(@"SBApplicationController");
+    SEL shared=NSSelectorFromString(@"sharedInstance"), lookup=NSSelectorFromString(@"applicationWithBundleIdentifier:");
+    id ctl=[cls respondsToSelector:shared]?((id(*)(id,SEL))objc_msgSend)(cls,shared):nil;
+    id app=[ctl respondsToSelector:lookup]?((id(*)(id,SEL,id))objc_msgSend)(ctl,lookup,@"uk.zeshanbarvi.nexabuild"):nil;
+    SEL running=NSSelectorFromString(@"isRunning");
+    if([app respondsToSelector:running] && ((BOOL(*)(id,SEL))objc_msgSend)(app,running)) return YES;
+    int mib[4]={CTL_KERN,KERN_PROC,KERN_PROC_ALL,0};
+    size_t size=0;
+    if(sysctl(mib,4,NULL,&size,NULL,0)!=0 || size==0 || size>32*1024*1024) return NO;
+    size+=sizeof(struct kinfo_proc)*64;
+    struct kinfo_proc *list=(struct kinfo_proc *)malloc(size);
+    if(!list) return NO;
+    BOOL found=NO;
+    if(sysctl(mib,4,list,&size,NULL,0)==0) {
+        for(size_t i=0;i<size/sizeof(struct kinfo_proc);i++) {
+            if(strcmp(list[i].kp_proc.p_comm,"NexaBuild")==0 && list[i].kp_proc.p_stat!=SZOMB) { found=YES; break; }
+        }
+    }
+    free(list);
+    return found;
+}
+
 @interface NBWindow : UIWindow
 @end
 @implementation NBWindow
@@ -86,6 +125,19 @@ static void NBPlayTone(NSDictionary *event) {
 @property(nonatomic,strong) NSMutableOrderedSet<NSString *> *seen;
 @property(nonatomic,strong) NSTimer *timer;
 @property(nonatomic,assign) BOOL dismissing;
+@property(nonatomic,strong) NSTimer *monitorTimer;
+@property(nonatomic,strong) NSURLSession *monitorSession;
+@property(nonatomic,strong) NSURLSessionDataTask *monitorRequest;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NSString *> *monitorStates;
+@property(nonatomic,strong) NSMutableSet<NSString *> *monitorStarted;
+@property(nonatomic,strong) NSDate *nextRequest;
+@property(nonatomic,strong) NSDate *lastPoll;
+@property(nonatomic,assign) BOOL monitorArmed;
+@property(nonatomic,assign) BOOL monitorBaseline;
+@property(nonatomic,assign) NSUInteger monitorGeneration;
+@property(nonatomic,copy) NSString *monitorStatus;
+- (void)monitorTick;
+- (void)startMonitor;
 + (instancetype)shared;
 - (void)enqueue:(NSDictionary *)event;
 - (void)readEvents;
@@ -192,8 +244,119 @@ static void NBPlayTone(NSDictionary *event) {
         if(!self.queue.count){self.window.hidden=YES;} [self presentNext];
     }];
 }
+- (void)recordMonitorStatus:(NSString *)status {
+    if([status isEqual:self.monitorStatus] && ![status isEqual:@"Monitoring"]) return;
+    self.monitorStatus=status;
+    NSMutableDictionary *d=[@{@"status":status,@"updated":@([NSDate date].timeIntervalSince1970)} mutableCopy];
+    if(self.lastPoll) d[@"lastChecked"]=@(self.lastPoll.timeIntervalSince1970);
+    if(self.nextRequest) d[@"nextCheck"]=@(self.nextRequest.timeIntervalSince1970);
+    [d writeToFile:NBMonitorStatus atomically:YES];
+}
+- (void)startMonitor {
+    if(self.monitorTimer) return;
+    self.monitorStates=[NSMutableDictionary dictionary];
+    self.monitorStarted=[NSMutableSet set];
+    NSURLSessionConfiguration *cfg=NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    cfg.timeoutIntervalForRequest=20; cfg.timeoutIntervalForResource=30;
+    cfg.URLCache=nil; cfg.requestCachePolicy=NSURLRequestReloadIgnoringLocalCacheData;
+    self.monitorSession=[NSURLSession sessionWithConfiguration:cfg];
+    self.monitorTimer=[NSTimer timerWithTimeInterval:5 target:self selector:@selector(monitorTimerFired:) userInfo:nil repeats:YES];
+    [[NSRunLoop mainRunLoop] addTimer:self.monitorTimer forMode:NSRunLoopCommonModes];
+    [self monitorTick];
+}
+- (void)monitorTimerFired:(NSTimer *)timer { [self monitorTick]; }
+- (void)stopMonitorSession:(NSString *)why {
+    if(self.monitorArmed) {
+        self.monitorArmed=NO;
+        self.monitorBaseline=NO;
+        self.monitorGeneration++;
+        [self.monitorRequest cancel]; self.monitorRequest=nil;
+        [self.monitorStates removeAllObjects]; [self.monitorStarted removeAllObjects];
+        NSIndexSet *indices=[self.queue indexesOfObjectsPassingTest:^BOOL(NSDictionary *item,NSUInteger idx,BOOL *stop){return [item[@"monitor"] boolValue];}];
+        [self.queue removeObjectsAtIndexes:indices];
+    }
+    [self recordMonitorStatus:why];
+}
+- (void)monitorTick {
+    NSDictionary *cfg=NBMonitorConfig();
+    if(![NBRead()[@"enabled"] boolValue] || ![cfg[@"enabled"] boolValue]) { [self stopMonitorSession:@"Disabled in NexaBuild or NexaBullet"]; return; }
+    if(!NBAppRunning()) { [self stopMonitorSession:@"Stopped — NexaBuild process not running"]; return; }
+    if(!self.monitorArmed) {
+        self.monitorArmed=YES; self.monitorBaseline=NO;
+        [self recordMonitorStatus:@"Waiting for first check"];
+    }
+    if(self.monitorRequest || (self.nextRequest && [self.nextRequest timeIntervalSinceNow]>0)) return;
+    // Public repository only. 65 seconds stays below GitHub's 60/hour
+    // unauthenticated primary rate limit; no PAT is read or transmitted.
+    self.nextRequest=[NSDate dateWithTimeIntervalSinceNow:65];
+    NSUInteger generation=self.monitorGeneration;
+    NSURL *url=[NSURL URLWithString:@"https://api.github.com/repos/zeshan0727/NextJailbreak/actions/runs?per_page=100"];
+    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url];
+    [req setValue:@"application/vnd.github+json" forHTTPHeaderField:@"Accept"];
+    [req setValue:@"2022-11-28" forHTTPHeaderField:@"X-GitHub-Api-Version"];
+    [req setValue:@"NexaBuildBullet/0.1.2" forHTTPHeaderField:@"User-Agent"];
+    __weak NBController *weakSelf=self;
+    self.monitorRequest=[self.monitorSession dataTaskWithRequest:req completionHandler:^(NSData *data,NSURLResponse *response,NSError *error) {
+        NSHTTPURLResponse *http=[response isKindOfClass:NSHTTPURLResponse.class]?(NSHTTPURLResponse *)response:nil;
+        id parsed=(!error && http.statusCode==200 && data.length<=4*1024*1024)?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NBController *self=weakSelf;
+            if(!self || generation!=self.monitorGeneration) return;
+            self.monitorRequest=nil;
+            NSDictionary *currentConfig=NBMonitorConfig();
+            if(![currentConfig[@"enabled"] boolValue] || ![NBRead()[@"enabled"] boolValue] || !NBAppRunning()) { [self stopMonitorSession:@"Stopped"]; return; }
+            NSInteger code=http.statusCode;
+            if(code==403 || code==429) {
+                NSTimeInterval retry=[[http valueForHTTPHeaderField:@"Retry-After"] doubleValue];
+                NSTimeInterval reset=[[http valueForHTTPHeaderField:@"X-RateLimit-Reset"] doubleValue];
+                NSTimeInterval delay=MAX(65,retry);
+                if([[http valueForHTTPHeaderField:@"X-RateLimit-Remaining"] isEqual:@"0"]) delay=MAX(delay,reset-NSDate.date.timeIntervalSince1970+5);
+                self.nextRequest=[NSDate dateWithTimeIntervalSinceNow:delay];
+                [self recordMonitorStatus:@"GitHub rate limit — waiting"]; return;
+            }
+            NSArray *runs=[parsed isKindOfClass:NSDictionary.class]?parsed[@"workflow_runs"]:nil;
+            if(error || code!=200 || ![runs isKindOfClass:NSArray.class]) {
+                [self recordMonitorStatus:error?@"Network unavailable — retrying":[NSString stringWithFormat:@"GitHub HTTP %ld — retrying",(long)code]]; return;
+            }
+            NSMutableDictionary *next=[NSMutableDictionary dictionary];
+            NSMutableSet *started=[NSMutableSet set];
+            // Process oldest first so later results are queued in order.
+            for(id raw in [runs reverseObjectEnumerator]) {
+                if(![raw isKindOfClass:NSDictionary.class]) continue;
+                NSDictionary *run=raw;
+                NSNumber *rid=run[@"id"]; NSString *name=run[@"name"], *status=run[@"status"];
+                if(![rid isKindOfClass:NSNumber.class] || ![name isKindOfClass:NSString.class] || ![status isKindOfClass:NSString.class]) continue;
+                NSNumber *attempt=[run[@"run_attempt"] isKindOfClass:NSNumber.class]?run[@"run_attempt"]:@1;
+                NSString *identity=[NSString stringWithFormat:@"%@-%@",rid,attempt];
+                NSString *conclusion=[run[@"conclusion"] isKindOfClass:NSString.class]?run[@"conclusion"]:nil;
+                NSString *value=conclusion?:status;
+                NSString *previous=self.monitorStates[identity];
+                BOOL wasStarted=[self.monitorStarted containsObject:identity] || [previous isEqual:@"in_progress"];
+                next[identity]=value;
+                if(wasStarted || [status isEqual:@"in_progress"] || [status isEqual:@"completed"]) [started addObject:identity];
+                if(!self.monitorBaseline) continue;
+                NSString *state=nil;
+                if([status isEqual:@"in_progress"] && !wasStarted) state=@"started";
+                else if([status isEqual:@"completed"] && ![previous isEqual:value]) {
+                    if([value isEqual:@"success"]) state=@"success";
+                    else if([@[@"failure",@"timed_out",@"startup_failure",@"action_required"] containsObject:value]) state=@"failure";
+                }
+                if(!state || ![currentConfig[state] boolValue]) continue;
+                NSString *eventID=[NSString stringWithFormat:@"run-%@-%@",identity,state];
+                if([self.seen containsObject:eventID]) continue;
+                [self.seen addObject:eventID]; if(self.seen.count>200) [self.seen removeObjectAtIndex:0];
+                NSNumber *number=[run[@"run_number"] isKindOfClass:NSNumber.class]?run[@"run_number"]:@0;
+                [self enqueue:@{@"state":state,@"name":name,@"number":number,@"monitor":@YES}];
+            }
+            self.monitorStates=next; self.monitorStarted=started; self.monitorBaseline=YES;
+            self.lastPoll=[NSDate date]; [self recordMonitorStatus:@"Monitoring"];
+        });
+    }];
+    [self.monitorRequest resume];
+}
 - (void)settingsChanged {
     if(![NBRead()[@"enabled"] boolValue]) { [self.queue removeAllObjects]; [self dismissWithSplash:NO point:CGPointZero]; }
+    [self monitorTick];
 }
 - (void)test {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC),dispatch_get_main_queue(),^{
@@ -232,9 +395,11 @@ static void NBPlayTone(NSDictionary *event) {
 @end
 %ctor {
     dispatch_async(dispatch_get_main_queue(), ^{
-        int a=0,b=0,c=0;
+        int a=0,b=0,c=0,d=0;
         notify_register_dispatch(NBChanged,&a,dispatch_get_main_queue(),^(__unused int token){[[NBController shared] settingsChanged];});
         notify_register_dispatch(NBTest,&b,dispatch_get_main_queue(),^(__unused int token){[[NBController shared] test];});
         notify_register_dispatch(NBEvent,&c,dispatch_get_main_queue(),^(__unused int token){[[NBController shared] readEvents];});
+        notify_register_dispatch(NBMonitorChanged,&d,dispatch_get_main_queue(),^(__unused int token){[[NBController shared] monitorTick];});
+        [[NBController shared] startMonitor];
     });
 }

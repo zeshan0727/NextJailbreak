@@ -267,6 +267,15 @@ struct RunObservation: Codable {
     @Published var backgroundMonitoring = (UserDefaults.standard.object(forKey:"backgroundMonitoring") as? Bool) ?? true {
         didSet { UserDefaults.standard.set(backgroundMonitoring,forKey:"backgroundMonitoring") }
     }
+    @Published var independentBulletMonitor = (UserDefaults.standard.object(forKey:"independentBulletMonitor") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(independentBulletMonitor,forKey:"independentBulletMonitor") }
+    }
+    var bulletMonitorSignature: String {
+        [independentBulletMonitor,backgroundMonitoring,refreshSeconds>0,!token.isEmpty,notificationDelivery=="bullet",bulletStarted,bulletSuccess,bulletFailure].map { $0 ? "1" : "0" }.joined()
+    }
+    func publishBulletMonitor() {
+        BulletBridge.publishMonitor(enabled:independentBulletMonitor && backgroundMonitoring && refreshSeconds>0 && !token.isEmpty && notificationDelivery=="bullet",started:bulletStarted,success:bulletSuccess,failure:bulletFailure)
+    }
     @Published var externalKeepAlive = UserDefaults.standard.bool(forKey:"externalKeepAlive") {
         didSet { UserDefaults.standard.set(externalKeepAlive,forKey:"externalKeepAlive") }
     }
@@ -379,7 +388,7 @@ struct RunObservation: Codable {
             guard let prior else { continue }
             let recent = run.updated_at >= prior.checkedAt.addingTimeInterval(-2)
             if run.status == "in_progress", !alreadyStarted, (old != nil || recent) {
-                if notificationDelivery == "bullet" && bulletStarted { BulletBridge.emit(state:"started",name:run.name,number:run.run_number) }
+                if notificationDelivery == "bullet" && bulletStarted { BulletBridge.emit(state:"started",name:run.name,number:run.run_number,eventID:"run-\(identity)-started") }
                 if deliverNative("started",enabled:notifyStarted) { await notify(run,repo:repo,identity:identity,state:"started") }
             }
             let newlyFinished = run.status == "completed" &&
@@ -388,8 +397,8 @@ struct RunObservation: Codable {
             changed = true
             let success = current == "success"
             let failed = ["failure","timed_out","startup_failure","action_required"].contains(current)
-            if success && notificationDelivery == "bullet" && bulletSuccess { BulletBridge.emit(state:"success",name:run.name,number:run.run_number) }
-            if failed && notificationDelivery == "bullet" && bulletFailure { BulletBridge.emit(state:"failure",name:run.name,number:run.run_number) }
+            if success && notificationDelivery == "bullet" && bulletSuccess { BulletBridge.emit(state:"success",name:run.name,number:run.run_number,eventID:"run-\(identity)-success") }
+            if failed && notificationDelivery == "bullet" && bulletFailure { BulletBridge.emit(state:"failure",name:run.name,number:run.run_number,eventID:"run-\(identity)-failure") }
             if success && deliverNative("success",enabled:notifySuccess) { await notify(run,repo:repo,identity:identity,state:"success") }
             if failed && deliverNative("failure",enabled:notifyFailure) { await notify(run,repo:repo,identity:identity,state:"failure") }
         }
@@ -809,6 +818,8 @@ struct SettingsView: View {
             }
             Section("Background monitoring") {
                 Toggle("Continue when switching apps",isOn:$m.backgroundMonitoring)
+                Toggle("Independent RootHide bullet monitor",isOn:$m.independentBulletMonitor).disabled(!m.backgroundMonitoring)
+                Text("NexaBullet 0.1.2 checks public NextJailbreak workflows independently every 65 seconds while the app process exists, even if suspended. Your GitHub token stays in Keychain. App refresh remains 5/10 seconds.").font(.caption)
                 Toggle("External backgrounding support",isOn:$m.externalKeepAlive)
                     .disabled(!m.backgroundMonitoring)
                 Text("Normal iOS grants only limited background time. Enable external support only if a compatible jailbreak backgrounding tweak is keeping NexaBuild running. This app never relaunches itself after force quit.").font(.caption)
@@ -831,7 +842,7 @@ struct SettingsView: View {
                             BulletBridge.emit(state:"started",name:"NexaBuild test",number:1)
                         }
                     }
-                    Text("Requires NexaBullet 0.1.1 on RootHide. No native iOS banners or notification permission needed in Bullet only mode. The tweak plays the chosen tone.")
+                    Text("Requires NexaBullet 0.1.2 on RootHide. No native iOS banners or notification permission needed in Bullet only mode. The tweak plays the chosen tone.")
                         .font(.caption)
                 } else if m.notificationDelivery == "native" {
                     Toggle("Build started / in progress",isOn:Binding(get:{m.notifyStarted},set:{ value in Task { await m.enableNotifications(kind:"started",enabled:value) } }))
@@ -839,7 +850,7 @@ struct SettingsView: View {
                     Toggle("Build failed",isOn:Binding(get:{m.notifyFailure},set:{ value in Task { await m.enableNotifications(kind:"failure",enabled:value) } }))
                     if !m.notificationStatus.isEmpty { Text(m.notificationStatus).font(.caption).foregroundStyle(.orange) }
                 }
-                Text("Live build alerts still require active GitHub monitoring. Use compatible backgrounding on jailbroken devices.").font(.caption)
+                Text("Independent monitoring covers public NextJailbreak workflows. Private and other repositories still require app polling or a compatible backgrounder.").font(.caption)
             }
             Section("Notification sounds") {
                 NavigationLink { ToneSettingsView() } label: { Label("Customize tones",systemImage:"waveform") }
@@ -847,7 +858,7 @@ struct SettingsView: View {
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.9 (10)")
+                Text("NexaBuild 1.0.10 (11)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
@@ -916,6 +927,7 @@ struct SettingsView: View {
             .preferredColorScheme(appearance=="Dark" ? .dark : appearance=="Light" ? .light : nil)
             .onAppear {
                 BulletBridge.publishTones()
+                m.publishBulletMonitor()
                 if m.notificationDelivery != "native" { UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
                 Task { await m.sync(automatic:true) }
             }
@@ -923,6 +935,7 @@ struct SettingsView: View {
                 updateBackgroundSession()
                 if phase == .active { Task { await m.sync(automatic:true) } }
             }
+            .onChange(of:m.bulletMonitorSignature){_ in m.publishBulletMonitor() }
             .onChange(of:m.backgroundMonitoring){_ in updateBackgroundSession() }
             .onChange(of:m.refreshSeconds){_ in updateBackgroundSession() }
             .onChange(of:m.token.isEmpty){_ in updateBackgroundSession() }
