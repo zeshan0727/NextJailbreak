@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>iOS 27.3 Jailbreak Status: Liter8 and Erosion Do Not Support Build 24C69</title>
+      <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
+      <pubDate>Mon, 14 Dec 2026 20:56:19 GMT</pubDate>
+      <description>Apple released iOS 27.3 build 24C69 on December 14. Liter8 0.4.0 and Erosion 1.0 do not support it; check device, build and downgrade limits.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+
+    <item>
       <title>Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone</title>
       <link>https://nextjailbreak.com/return-youtube-dislike-1-4-0-update/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/return-youtube-dislike-1-4-0-update/</guid>
@@ -125,14 +134,6 @@
       <pubDate>Fri, 11 Dec 2026 02:56:05 GMT</pubDate>
       <description>Stop automatic iOS downloads and installs, delete a staged update, preserve your current jailbreak firmware, and understand what the Settings toggles cannot block.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>iOS 27.3 RC Jailbreak Status: Liter8 0.4.0 Does Not Support Build 24C65</title>
-      <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
-      <pubDate>Thu, 10 Dec 2026 21:00:00 GMT</pubDate>
-      <description>Apple’s iOS 27.3 RC is build 24C65, but Liter8 0.4.0 still lists beta 1 only on iPhone 11. Check exact device/build limits and safe next steps.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>YouTubePatcher 0.9 Fixes the Empty Shorts Header After Hiding Home Shelves</title>
