@@ -71,3 +71,6 @@ Saved NEXT TRADE agent ID prefilled. No gateway or PC required. Enter dedicated 
 
 ## v0.7.3
 Fix Agents API session format: JSON schema format takes type and schema only, not Responses API name/strict fields. Show bounded server error detail (redact the entered key); pause automatic requests on HTTP 400/401/403/404/422/429 until successful Connect & Test. Keep conservative local reservations, including rejected attempts. No live credentials used in development; verify on device.
+
+## v0.7.4
+Replace fragile SSE line parsing with documented non-streaming session creation and read-only root-turn polling followed by completed turn items retrieval. No repeat POST on failure, session ID displayed immediately, structured final answer parser tests, explicit deadline and turn/output errors. Requests pause after failures until successful Connect & Test. Existing daily reservations, agent ID, JSON schema and native protections unchanged. Requires live device validation.

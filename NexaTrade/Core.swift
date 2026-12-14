@@ -395,3 +395,22 @@ struct MarketRank {
         return MarketRank(epic:q.epic,score:score,relativeSpread:relative,rangeRatio:ratio,spreadCost:cost,momentum:move,long:p.long)
     }
 }
+
+ 
+// Parse only completed assistant final answers, never commentary or partial output.
+enum AgentReviewParser {
+    static func completedReviews(_ response:[String:Any]) -> [[String:Any]]? {
+        guard let items=response["data"] as? [[String:Any]],response["has_more"] as? Bool != true else { return nil }
+        let messages=items.filter {
+            $0["type"] as? String=="message" && $0["role"] as? String=="assistant" && $0["status"] as? String=="completed" && $0["phase"] as? String != "commentary"
+        }
+        guard messages.count==1,let content=messages[0]["content"] as? [[String:Any]],!content.isEmpty,content.allSatisfy({$0["type"] as? String=="output_text" && $0["text"] is String}) else { return nil }
+        let text=content.compactMap{$0["text"] as? String}.joined()
+        guard let json=(try? JSONSerialization.jsonObject(with:Data(text.utf8))) as? [String:Any],Set(json.keys)==Set(["reviews"]),let reviews=json["reviews"] as? [[String:Any]],!reviews.isEmpty,reviews.count<=6 else { return nil }
+        var seen=Set<String>()
+        for r in reviews {
+            guard Set(r.keys)==Set(["epic","action","reason"]),let epic=r["epic"] as? String,!epic.isEmpty,seen.insert(epic).inserted,let action=r["action"] as? String,["BUY","SELL","WAIT","HOLD","CLOSE"].contains(action),r["reason"] is String else { return nil }
+        }
+        return reviews
+    }
+}

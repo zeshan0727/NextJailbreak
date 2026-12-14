@@ -87,7 +87,7 @@ private struct OpenAIKeyStore {
     }
 }
 private enum AgentConnectionError:LocalizedError {
-    case invalid, http(Int), rejected(Int,String), failed, expired
+    case invalid, http(Int), rejected(Int,String), failed, expired, diagnostic(String)
     var errorDescription:String? {
         switch self {
         case .invalid:return "Invalid or incomplete agent response"
@@ -95,6 +95,7 @@ private enum AgentConnectionError:LocalizedError {
         case .rejected(let code,let detail):return "OpenAI HTTP "+String(code)+" · "+detail
         case .failed:return "Agent turn failed or requires additional action"
         case .expired:return "Agent decision expired"
+        case .diagnostic(let detail):return detail
         }
     }
 }
@@ -277,46 +278,64 @@ private enum AgentConnectionError:LocalizedError {
         cloudSpend=Double(reserved+1)/100
         return true
     }
+    private func cloudJSON(_ req:URLRequest,key:String) async throws -> [String:Any] {
+        let (data,response)=try await cloudAPI.data(for:req)
+        try Task.checkCancellation()
+        guard let http=response as? HTTPURLResponse else { throw AgentConnectionError.invalid }
+        let root=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any]
+        guard (200..<300).contains(http.statusCode) else {
+            let error=root?["error"] as? [String:Any]
+            let detail=[error?["param"] as? String ?? "",error?["code"] as? String ?? "",error?["message"] as? String ?? "Request rejected"].filter{!$0.isEmpty}.joined(separator:" · ")
+            throw AgentConnectionError.rejected(http.statusCode,String(detail.replacingOccurrences(of:key,with:"[redacted]").prefix(350)))
+        }
+        guard let root=root else { throw AgentConnectionError.diagnostic("OpenAI returned a non-JSON HTTP response") }
+        return root
+    }
     private func runCloudSession(input:String,key:String) async throws -> ([[String:Any]],String) {
         let schema:[String:Any]=["type":"object","additionalProperties":false,"required":["reviews"],"properties":["reviews":["type":"array","items":["type":"object","additionalProperties":false,"required":["epic","action","reason"],"properties":["epic":["type":"string"],"action":["type":"string","enum":["BUY","SELL","WAIT","HOLD","CLOSE"]],"reason":["type":"string"]]]]]]
         let agent:[String:Any]=["model":"gpt-6-luna","tools":[],"multi_agent":["enabled":false],"reasoning":["effort":"low","summary":NSNull()],"text":["verbosity":"low","format":["type":"json_schema","schema":schema]]]
-        let body:[String:Any]=["agent_id":cloudAgentID,"agent":agent,"environment":["type":"none"],"input":input,"stream":true,"spend_control":["limit":1]]
+        let requestTag=UUID().uuidString
+        let body:[String:Any]=["agent_id":cloudAgentID,"agent":agent,"environment":["type":"none"],"input":input,"stream":false,"spend_control":["limit":1],"metadata":["nexatrade_request":requestTag]]
+        let deadline=Date().addingTimeInterval(27)
         var req=cloudRequest("agents/sessions",key:key,method:"POST")
-        req.setValue("text/event-stream",forHTTPHeaderField:"Accept")
+        req.setValue("application/json",forHTTPHeaderField:"Accept")
+        req.timeoutInterval=15
         req.httpBody=try JSONSerialization.data(withJSONObject:body)
-        let (bytes,response)=try await cloudAPI.bytes(for:req)
-        guard let http=response as? HTTPURLResponse else { throw AgentConnectionError.invalid }
-        guard (200..<300).contains(http.statusCode) else {
-            var errorData=Data()
-            for try await byte in bytes { if errorData.count>=16384 { break }; errorData.append(byte) }
-            let root=(try? JSONSerialization.jsonObject(with:errorData)) as? [String:Any]
-            let error=root?["error"] as? [String:Any]
-            let param=error?["param"] as? String ?? ""
-            let code=error?["code"] as? String ?? ""
-            let message=error?["message"] as? String ?? "Session request rejected"
-            let detail=[param,code,message].filter{!$0.isEmpty}.joined(separator:" · ").replacingOccurrences(of:key,with:"[redacted]")
-            throw AgentConnectionError.rejected(http.statusCode,String(detail.prefix(350)))
-        }
-        var sessionID=""; var parts:[String:String]=[:]; var payload:[String]=[]
-        for try await line in bytes.lines {
+        cloudSessionID=""
+        cloudStatus="Creating agent session · "+requestTag
+        let session=try await cloudJSON(req,key:key)
+        guard let id=session["id"] as? String,!id.isEmpty,id.utf8.allSatisfy({($0>=48 && $0<=57)||($0>=65 && $0<=90)||($0>=97 && $0<=122)||$0==95||$0==45}) else { throw AgentConnectionError.diagnostic("Session created without a usable ID") }
+        cloudSessionID=id
+        var lastState="queued"
+        while Date()<deadline {
             try Task.checkCancellation()
-            if line.hasPrefix("data:") { payload.append(String(line.dropFirst(5)).trimmingCharacters(in:.whitespaces)); continue }
-            guard line.isEmpty,!payload.isEmpty else { continue }
-            let raw=payload.joined(separator:"\n"); payload.removeAll()
-            guard let event=try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any],let type=event["type"] as? String else { continue }
-            if type=="agent.session.created",let session=event["session"] as? [String:Any] { sessionID=session["id"] as? String ?? "" }
-            if type=="agent.session.turn.output_text.done",let text=event["text"] as? String {
-                let item=event["item_id"] as? String ?? ""
-                let index=event["content_index"] as? Int ?? 0
-                parts[item+":"+String(index)]=text
+            var poll=cloudRequest("agents/sessions/"+id+"/turns",key:key)
+            poll.timeoutInterval=6
+            let result=try await cloudJSON(poll,key:key)
+            guard let turns=result["data"] as? [[String:Any]] else { throw AgentConnectionError.diagnostic("Turn list has no data array") }
+            let roots=turns.filter{ $0["subagent_id"]==nil || $0["subagent_id"] is NSNull }
+            guard roots.count<=1 else { throw AgentConnectionError.diagnostic("Unexpected multiple root turns") }
+            if let turn=roots.first,let state=turn["status"] as? String {
+                lastState=state
+                cloudStatus="Agent turn · "+state
+                if ["failed","cancelled","incomplete"].contains(state) {
+                    let detail=turn["error"] as? [String:Any]
+                    let message=detail?["message"] as? String ?? state
+                    throw AgentConnectionError.diagnostic("Agent turn: "+String(message.replacingOccurrences(of:key,with:"[redacted]").prefix(300)))
+                }
+                if state=="completed" {
+                    guard let turnID=turn["id"] as? String,!turnID.isEmpty,turnID.utf8.allSatisfy({($0>=48 && $0<=57)||($0>=65 && $0<=90)||($0>=97 && $0<=122)||$0==95||$0==45}) else { throw AgentConnectionError.diagnostic("Completed turn missing ID") }
+                    var itemsReq=cloudRequest("agents/sessions/"+id+"/turns/"+turnID+"/items",key:key)
+                    itemsReq.timeoutInterval=6
+                    let items=try await cloudJSON(itemsReq,key:key)
+                    guard items["has_more"] as? Bool != true else { throw AgentConnectionError.diagnostic("Unexpected paginated agent output") }
+                    guard let reviews=AgentReviewParser.completedReviews(items) else { throw AgentConnectionError.diagnostic("Completed turn has no valid final reviews JSON; inspect session in OpenAI") }
+                    return (reviews,id)
+                }
             }
-            if ["error","agent.session.failed","agent.session.turn.failed","agent.session.turn.cancelled","agent.session.requires_action","agent.session.budget_reached"].contains(type) { throw AgentConnectionError.failed }
-            if type=="agent.session.turn.completed" {
-                guard parts.count==1,let text=parts.values.first,let json=try JSONSerialization.jsonObject(with:Data(text.utf8)) as? [String:Any],let reviews=json["reviews"] as? [[String:Any]] else { throw AgentConnectionError.invalid }
-                return (reviews,sessionID)
-            }
+            try await Task.sleep(nanoseconds:1_000_000_000)
         }
-        throw AgentConnectionError.invalid
+        throw AgentConnectionError.diagnostic("Decision deadline exceeded · last turn status: "+lastState+" · no new trade")
     }
     func clearCloud() {
         cloudRequestID=UUID(); cloudTask?.cancel(); cloudTask=nil; cloudVotes.removeAll(); cloudReviews.removeAll()
@@ -375,7 +394,8 @@ private enum AgentConnectionError:LocalizedError {
                 let (reviews,sessionID)=try await self.runCloudSession(input:input,key:key)
                 guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID,self.cloudEnabled else { return }
                 self.cloudSessionID=sessionID
-                guard Date().timeIntervalSince(now)<30,reviews.count==snapshots.count else { throw AgentConnectionError.expired }
+                guard Date().timeIntervalSince(now)<30 else { throw AgentConnectionError.expired }
+                guard reviews.count==snapshots.count else { throw AgentConnectionError.diagnostic("Agent returned "+String(reviews.count)+" decisions for "+String(snapshots.count)+" instruments") }
                 var votes:[String:CloudTradeCommand]=[:]
                 var summaries:[String:String]=[:]
                 for review in reviews {
@@ -385,7 +405,7 @@ private enum AgentConnectionError:LocalizedError {
                     votes[epic]=CloudTradeCommand(action:action,epic:epic,positionID:snapshot.2,observedAt:now,midpoint:snapshot.0,range:snapshot.1)
                     summaries[epic]=action+" · "+String(reason.prefix(160))
                 }
-                guard votes.count==snapshots.count else { throw AgentConnectionError.invalid }
+                guard votes.count==snapshots.count else { throw AgentConnectionError.diagnostic("Agent output contains missing, duplicate or unknown instrument decisions") }
                 self.cloudVotes=votes; self.cloudReviews=summaries
                 self.cloudStatus="OpenAI commands received · "+String(votes.count)+" markets"
             } catch {
@@ -394,7 +414,7 @@ private enum AgentConnectionError:LocalizedError {
                 if case AgentConnectionError.rejected(let code,_) = error, [400,401,403,404,422,429].contains(code) {
                     self.cloudRequestBlocked=true
                     self.cloudStatus=error.localizedDescription+" · requests paused; Connect & Test to retry"
-                } else { self.cloudStatus=error.localizedDescription+" · new entries waiting" }
+                } else { self.cloudRequestBlocked=true; self.cloudStatus=error.localizedDescription+" · requests paused; Connect & Test to retry" }
             }
         }
     }
@@ -1601,7 +1621,7 @@ struct Root: View {
                         Text(vm.cloudStatus).font(.caption)
                         Text("Daily session limits reserved: "+vm.cloudSpend.formatted(.currency(code:"USD"))).font(.caption)
                         if !vm.cloudSessionID.isEmpty { Text(vm.cloudSessionID).font(.caption2).textSelection(.enabled) }
-                        Text("Direct Agents API, no gateway. Each review starts a no-sandbox session with a 1-cent provider spending limit; actual bills can exceed estimated limits. Up to 12 sessions/day, 60s apart. Key stored device-only after verification. Local stops remain active. Cloud mode and spending default off each launch.").font(.caption)
+                        Text("Direct Agents API, no gateway. Reads completed turn items from the same session. Each review starts a no-sandbox session with a 1-cent provider spending limit; actual bills can exceed estimated limits. Up to 12 sessions/day, 60s apart. Key stored device-only after verification. Local stops remain active. Cloud mode and spending default off each launch.").font(.caption)
                         ForEach(vm.cloudReviews.keys.sorted(),id:\.self){epic in Text(epic+": "+(vm.cloudReviews[epic] ?? "")).font(.caption2)}
                     }
                     Section("Paper account") {

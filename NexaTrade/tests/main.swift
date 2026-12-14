@@ -283,3 +283,11 @@ assert(commandLedger.evaluate(gainQ,cloudHold:true,now:t)==nil)
 assert(commandLedger.evaluate(Quote(epic:"GOLD",bid:100.3,ask:100.31,time:t),cloudHold:true,now:t)==nil)
 assert(commandLedger.evaluate(Quote(epic:"GOLD",bid:100.19,ask:100.20,time:t),cloudHold:true,now:t)?.reason=="Smart Profit Lock")
 print("Cloud decision identity, expiry, exit and bounded giveback tests passed")
+
+let finalReview:[String:Any]=["type":"message","role":"assistant","status":"completed","phase":"final_answer","content":[["type":"output_text","text":"{\"reviews\":[{\"epic\":\"GOLD\",\"action\":\"WAIT\",\"reason\":\"Weak evidence\"}]}"]]]
+let commentaryReview:[String:Any]=["type":"message","role":"assistant","status":"completed","phase":"commentary","content":[["type":"output_text","text":"Analyzing"]]]
+assert(AgentReviewParser.completedReviews(["data":[commentaryReview,finalReview],"has_more":false])?.count==1)
+assert(AgentReviewParser.completedReviews(["data":[commentaryReview],"has_more":false])==nil)
+assert(AgentReviewParser.completedReviews(["data":[finalReview,finalReview],"has_more":false])==nil)
+assert(AgentReviewParser.completedReviews(["data":[finalReview],"has_more":true])==nil)
+print("Saved agent final answer parser tests passed")
