@@ -264,6 +264,12 @@ struct RunObservation: Codable {
     @Published var refreshSeconds = (UserDefaults.standard.object(forKey:"refreshSeconds") as? Int) ?? 10 {
         didSet { UserDefaults.standard.set(refreshSeconds,forKey:"refreshSeconds") }
     }
+    @Published var backgroundMonitoring = (UserDefaults.standard.object(forKey:"backgroundMonitoring") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(backgroundMonitoring,forKey:"backgroundMonitoring") }
+    }
+    @Published var externalKeepAlive = UserDefaults.standard.bool(forKey:"externalKeepAlive") {
+        didSet { UserDefaults.standard.set(externalKeepAlive,forKey:"externalKeepAlive") }
+    }
     @Published var notifyStarted = (UserDefaults.standard.object(forKey:"notifyStarted") as? Bool) ?? (UserDefaults.standard.bool(forKey:"notifySuccess") || UserDefaults.standard.bool(forKey:"notifyFailure")) {
         didSet { UserDefaults.standard.set(notifyStarted,forKey:"notifyStarted") }
     }
@@ -394,7 +400,7 @@ struct RunObservation: Codable {
         retryAfter = max(Date().addingTimeInterval(delay), serverDate ?? .distantPast)
         refreshStatus = "Auto-refresh paused temporarily: "+error.localizedDescription
     }
-    func sync(automatic: Bool = false, polling: Bool = false) async {
+    func sync(automatic: Bool = false, polling: Bool = false, background: Bool = false) async {
         if let current = syncTask { await current.value; return }
         if token.isEmpty { token = Vault.read() }
         guard !token.isEmpty else { return }
@@ -403,7 +409,10 @@ struct RunObservation: Codable {
         let task = Task { @MainActor [self] in
             busy = true
             defer { busy = false; syncTask = nil }
-            if polling, !repos.isEmpty, let full = lastFullSync, Date().timeIntervalSince(full) < 60 {
+            if background {
+                // Monitor only workflows, avoiding expensive artifact scans offscreen.
+                if !repos.isEmpty { await poll() }
+            } else if polling, !repos.isEmpty, let full = lastFullSync, Date().timeIntervalSince(full) < 60 {
                 await poll()
             } else {
                 await performSync(quiet:polling)
@@ -774,6 +783,14 @@ struct SettingsView: View {
                 if !m.refreshStatus.isEmpty { Text(m.refreshStatus).font(.caption).foregroundStyle(.orange) }
                 Text("Checks workflows while NexaBuild is active. Refreshes the full file catalog periodically and after a build completes.").font(.caption)
             }
+            Section("Background monitoring") {
+                Toggle("Continue when switching apps",isOn:$m.backgroundMonitoring)
+                Toggle("External backgrounding support",isOn:$m.externalKeepAlive)
+                    .disabled(!m.backgroundMonitoring)
+                Text("Normal iOS grants only limited background time. Enable external support only if a compatible jailbreak backgrounding tweak is keeping NexaBuild running. This app never relaunches itself after force quit.").font(.caption)
+                Text("Background checks use your selected interval and skip full artifact downloads. Off stops periodic monitoring.").font(.caption).foregroundStyle(.secondary)
+                if let date=m.lastChecked { LabeledContent("Last checked",value:date.formatted(date:.omitted,time:.standard)) }
+            }
             Section("Build notifications") {
                 Toggle("Build started / in progress",isOn:Binding(get:{m.notifyStarted},set:{ value in Task { await m.enableNotifications(kind:"started",enabled:value) } }))
                 Toggle("Build successful",isOn:Binding(get:{m.notifySuccess},set:{ value in Task { await m.enableNotifications(kind:"success",enabled:value) } }))
@@ -787,18 +804,62 @@ struct SettingsView: View {
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.6 (7)")
+                Text("NexaBuild 1.0.7 (8)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")
     }
 }
+@MainActor final class BackgroundSession: ObservableObject {
+    @Published private(set) var graceActive = false
+    private var taskID: UIBackgroundTaskIdentifier = .invalid
+    private var requested = false
+
+    func begin() {
+        // Request once per departure from the foreground. Do not renew
+        // expired assertions, and do not use fake audio/location services.
+        guard !requested else { return }
+        requested = true
+        taskID = UIApplication.shared.beginBackgroundTask(withName:"NexaBuild workflow monitoring") { [weak self] in
+            Task { @MainActor in self?.finish() }
+        }
+        graceActive = taskID != .invalid
+    }
+
+    func finish() {
+        graceActive = false
+        if taskID != .invalid {
+            let id = taskID
+            taskID = .invalid
+            UIApplication.shared.endBackgroundTask(id)
+        }
+    }
+
+    func reset() {
+        finish()
+        requested = false
+    }
+}
 @main struct NexaBuildApp: App {
     @UIApplicationDelegateAdaptor(NotificationDelegate.self) private var notificationDelegate
     @StateObject private var m=Model()
+    @StateObject private var backgroundSession=BackgroundSession()
     @AppStorage("appearance") private var appearance="System"
     @Environment(\.scenePhase) private var scenePhase
     @State private var showError=false
+    private var canPoll: Bool {
+        if scenePhase == .active { return true }
+        return m.backgroundMonitoring && (backgroundSession.graceActive || m.externalKeepAlive)
+    }
+    private func updateBackgroundSession() {
+        if scenePhase == .active {
+            backgroundSession.reset()
+        } else if m.backgroundMonitoring && m.refreshSeconds > 0 && !m.token.isEmpty {
+            backgroundSession.begin()
+        } else {
+            backgroundSession.finish()
+        }
+    }
     var body: some Scene {
         WindowGroup {
             TabView {
@@ -811,14 +872,25 @@ struct SettingsView: View {
             .environmentObject(m).tint(accent)
             .preferredColorScheme(appearance=="Dark" ? .dark : appearance=="Light" ? .light : nil)
             .onAppear { Task { await m.sync(automatic:true) } }
-            .onChange(of:scenePhase){phase in if phase == .active { Task { await m.sync(automatic:true) } } }
-            .task(id: "\(scenePhase == .active)-\(m.refreshSeconds)-\(m.token.isEmpty)") {
-                guard scenePhase == .active, m.refreshSeconds > 0, !m.token.isEmpty else { return }
+            .onChange(of:scenePhase){phase in
+                updateBackgroundSession()
+                if phase == .active { Task { await m.sync(automatic:true) } }
+            }
+            .onChange(of:m.backgroundMonitoring){_ in updateBackgroundSession() }
+            .onChange(of:m.refreshSeconds){_ in updateBackgroundSession() }
+            .onChange(of:m.token.isEmpty){_ in updateBackgroundSession() }
+            .task(id: "\(canPoll)-\(scenePhase == .active)-\(m.refreshSeconds)-\(m.token.isEmpty)") {
+                guard canPoll, m.refreshSeconds > 0, !m.token.isEmpty else { return }
+                if scenePhase != .active {
+                    await m.sync(automatic:true,polling:true,background:true)
+                }
                 while !Task.isCancelled {
-                    do { try await Task.sleep(nanoseconds:UInt64(m.refreshSeconds)*1_000_000_000) }
+                    let interval = m.refreshSeconds
+                    guard interval > 0 else { break }
+                    do { try await Task.sleep(nanoseconds:UInt64(interval)*1_000_000_000) }
                     catch { break }
-                    guard !Task.isCancelled, scenePhase == .active, m.refreshSeconds > 0 else { break }
-                    await m.sync(automatic:true,polling:true)
+                    guard !Task.isCancelled, canPoll, m.refreshSeconds > 0, !m.token.isEmpty else { break }
+                    await m.sync(automatic:true,polling:true,background:scenePhase != .active)
                 }
             }
             .onChange(of:m.message){value in showError = !value.isEmpty}
