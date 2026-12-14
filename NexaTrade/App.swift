@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Foundation
 import Security
 
@@ -155,6 +156,9 @@ private enum DemoCredentialStore {
     private var spreadSamples: [(Date,Double)] = []
     private var watchdog: Task<Void,Never>?
     private var suspended = false
+    private var inBackground = false
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    private var reconnectTask: Task<Void,Never>?
     private var generation = UUID()
     private var marketTradeable = false
     private var statusChecked = Date.distantPast
@@ -339,14 +343,14 @@ private enum DemoCredentialStore {
         } catch { log(error.localizedDescription) }
     }
     func stopStream() {
-        generation=UUID(); scanTask?.cancel(); scanTask=nil; reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
-        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll(); armed=false
+        generation=UUID(); reconnectTask?.cancel(); reconnectTask=nil; scanTask?.cancel(); scanTask=nil; reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
+        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll()
         if ledger.position != nil { exitStatus="Waiting for fresh broker quote" }
         marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
     }
     func disconnect() {
         loginAttempt=UUID(); connecting=false; pendingCredentials=nil
-        stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
+        armed=false; endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
         discoveredMarkets=[]; discoveryAt = .distantPast; rankedMarkets=[]; scanChecked=0; scanEligible=0; scanStatus="Disconnected"
     }
     func date(_ s: String) -> Date? {
@@ -385,16 +389,16 @@ private enum DemoCredentialStore {
             statusChecked=Date()
         } catch { if generation==g { statusChecked = .distantPast; log("Entry status check failed: "+error.localizedDescription) } }
     }
-    func choose(_ m: Market, keepArmed: Bool = false) async {
-        guard authenticated else { return }
-        // Keep all open positions subscribed during reconnect; changing the chart pauses entries.
-        stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"; suspended=false; armed=keepArmed
+    func choose(_ m: Market, keepArmed: Bool? = nil) async {
+        guard authenticated, !suspended else { return }
+        let desired=keepArmed ?? armed
+        // Reconnecting or changing charts preserves the user's in-memory run intent.
+        stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"; armed=desired
         let g=generation
         await loadHistory()
         guard generation==g else { return }
         await checkMarket(m,generation:g)
         guard generation==g else { return }
-        if keepArmed { startScanner() }
         let ws=api.webSocketTask(with:URL(string:"wss://api-streaming-capital.backend-capital.com/connect")!)
         socket=ws; ws.resume()
         do {
@@ -402,6 +406,7 @@ private enum DemoCredentialStore {
             try await send(ws,destination:"marketData.subscribe",payload:["epics":Array(trackedEpics).sorted()])
             guard generation==g else { return }
             status="Waiting for live quotes"
+            if armed { startScanner() }
             reader=Task { [weak self] in
                 guard let self=self else { return }
                 do {
@@ -415,7 +420,7 @@ private enum DemoCredentialStore {
                         }
                     }
                 } catch {
-                    if self.generation==g { self.status="Stream lost — retrying"; self.log(self.status) }
+                    if self.generation==g { self.status="Stream lost — retrying"; self.log(self.status); self.scheduleReconnect() }
                 }
             }
             pinger=Task { [weak self] in
@@ -423,7 +428,7 @@ private enum DemoCredentialStore {
                     try? await Task.sleep(nanoseconds: 60_000_000_000)
                     guard !Task.isCancelled, let self=self, self.generation==g else { return }
                     do { try await self.send(ws,destination:"ping",payload:nil) }
-                    catch { if self.generation==g { self.status="Stream lost — retrying" }; return }
+                    catch { if self.generation==g { self.status="Stream lost — retrying"; self.scheduleReconnect() }; return }
                 }
             }
             watchdog=Task { [weak self] in
@@ -443,9 +448,8 @@ private enum DemoCredentialStore {
                             self.status="Chart quote unavailable — scanning other live markets"
                             continue
                         }
-                        self.armed=false
-                        self.exitStatus="No fresh quote — reconnecting; entries paused"
-                        self.decision="Feed interrupted — re-enable automated entries after reconnect"
+                        self.exitStatus="No fresh quote — reconnecting; execution waiting"
+                        self.decision="Feed interrupted — run intent retained; waiting for fresh quotes"
                         self.log("Quote stream stale; reconnecting")
                         Task { [weak self] in
                             guard let self=self, self.generation==g else { return }
@@ -455,7 +459,7 @@ private enum DemoCredentialStore {
                     }
                 }
             }
-        } catch { if generation==g { stopStream(); status=error.localizedDescription } }
+        } catch { if generation==g { stopStream(); status=error.localizedDescription; scheduleReconnect() } }
     }
     private func send(_ ws: URLSessionWebSocketTask,destination:String,payload:[String:Any]?) async throws {
         var m:[String:Any]=["destination":destination,"correlationId":UUID().uuidString,"cst":cst,"securityToken":security]
@@ -465,7 +469,7 @@ private enum DemoCredentialStore {
     }
     private func handle(_ data: Data) {
         guard let json=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else { return }
-        if json["status"] as? String == "ERROR" { armed=false; status="Broker stream error"; return }
+        if json["status"] as? String == "ERROR" { status="Broker stream error — reconnecting"; stopStream(); scheduleReconnect(); return }
         guard json["destination"] as? String == "quote", let p=json["payload"] as? [String:Any],
               let epic=p["epic"] as? String, trackedEpics.contains(epic), let b=p["bid"] as? Double,
               let a=p["ofr"] as? Double, let timestamp=p["timestamp"] as? Double else { return }
@@ -727,7 +731,7 @@ private enum DemoCredentialStore {
             trackedEpics=desired
             for e in removed { liveQuotes.removeValue(forKey:e); secondarySpreads.removeValue(forKey:e); secondaryStatus.removeValue(forKey:e) }
             scanStatus="Streaming "+String(desired.count)+" markets · "+String(ledger.positions.count)+"/"+String(maxPositions)+" positions"
-        } catch { if generation==g { log("Parallel subscription failed: "+error.localizedDescription); armed=false } }
+        } catch { if generation==g { log("Parallel subscription failed: "+error.localizedDescription); stopStream(); scheduleReconnect() } }
     }
     private func scannerActive(_ g: UUID) -> Bool {
         !Task.isCancelled && generation==g && authenticated && armed && !suspended
@@ -878,12 +882,62 @@ private enum DemoCredentialStore {
     func manualClose(_ epic: String) {
         guard let q=liveQuotes[epic], (epic==selected?.epic ? marketTradeable && Date().timeIntervalSince(statusChecked)<30 : secondaryStatus[epic]?.0==true && Date().timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30),
               let t=ledger.evaluate(q,manual:true) else { log("Cannot close without a fresh quote or while market is reported closed"); return }
-        armed=false; save(); exitStatus="Closed: "+t.reason; log("Manual exit • "+t.pnl.formatted(.currency(code:"USD")))
+        save(); exitStatus="Closed: "+t.reason; log("Manual exit • "+t.pnl.formatted(.currency(code:"USD")))
     }
-    func suspend() { suspended=true; stopStream(); status="Suspended — exits unavailable until foreground"; log(status) }
+    private func scheduleReconnect() {
+        guard authenticated,!suspended,reconnectTask==nil else { return }
+        let g=generation
+        reconnectTask=Task { [weak self] in
+            try? await Task.sleep(nanoseconds:5_000_000_000)
+            guard !Task.isCancelled,let self=self,self.generation==g else { return }
+            self.reconnectTask=nil
+            guard self.authenticated,!self.suspended else { return }
+            if let m=self.selected { await self.choose(m) }
+            else if self.armed { self.startScanner() }
+        }
+    }
+    private func endBackgroundGrace() {
+        let task=backgroundTask
+        backgroundTask = .invalid
+        if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
+    }
+    func suspend() {
+        guard !inBackground else { return }
+        inBackground=true
+        guard authenticated, armed || !ledger.positions.isEmpty else {
+            suspended=true; stopStream(); return
+        }
+        // Finite, OS-managed grace period only; no fabricated audio/location modes.
+        backgroundTask=UIApplication.shared.beginBackgroundTask(withName:"Paper trade checkpoint") { [weak self] in
+            Task { @MainActor in
+                guard let self=self,self.inBackground else { return }
+                self.suspended=true
+                self.save()
+                self.stopStream()
+                self.status="iOS background time ended — execution paused; resumes on return"
+                self.endBackgroundGrace()
+            }
+        }
+        if backgroundTask == .invalid {
+            suspended=true; save(); stopStream()
+            status="Background execution unavailable — resumes on return"
+        } else { log("App in background — limited iOS execution window") }
+    }
     func resume() async {
-        guard suspended else { return }; suspended=false
-        if authenticated, let m=selected { await choose(m) }
+        guard inBackground || suspended else { return }
+        inBackground=false
+        endBackgroundGrace()
+        let wasSuspended=suspended
+        suspended=false
+        guard authenticated else { return }
+        let now=Date()
+        let staleOpen=ledger.positions.contains { liveQuotes[$0.epic]?.valid(at:now) != true }
+        let staleFeed=liveQuotes.values.allSatisfy { !$0.valid(at:now) }
+        if wasSuspended || socket==nil || staleOpen || staleFeed {
+            if let m=selected { await choose(m) }
+            else if let p=ledger.positions.first { await choose(Market(epic:p.epic,name:p.epic)) }
+            else if armed { startScanner() }
+        } else if armed && scanTask==nil { startScanner() }
     }
     func reconnectSelected() async { if authenticated, let m=selected { await choose(m) } }
 }
@@ -1028,7 +1082,7 @@ struct Root: View {
                             }
                         }
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
-                        Text("Pause blocks new entries; active exits continue while connected. Closing or locking iOS suspends this test engine.").font(.caption).foregroundStyle(.secondary)
+                        Text("Pause blocks new entries; exits continue while connected. App switching retains run intent; iOS may suspend execution after a limited background window. Foreground resumes automatically; a fresh launch requires Start Bot.").font(.caption).foregroundStyle(.secondary)
                     }.padding()
                 }.navigationTitle("Overview").navigationBarTitleDisplayMode(.inline)
             }.tabItem { Label("Home",systemImage:"chart.line.uptrend.xyaxis") }

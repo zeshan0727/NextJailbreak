@@ -53,3 +53,6 @@ Instrument-aware profit activation: cap at account target, estimate attainable P
 
 ## v0.5.2
 Smart Profit Lock always arms at the first actual $0.01 executable P&L; legacy restored open smart-lock positions also use this threshold, regardless of persisted minimumProfit. A higher observed profit ratchets the peak; first decline closes at the observed quote. No retroactive peak reconstruction or artificial fill. Instrument-aware feasibility still screens new entries; non-lock quick targets retain their adaptive ceiling. Tests cover old saved $0.05 activation on both BUY and SELL. Paper only.
+
+## v0.5.3
+Keep bot run intent in memory across app switching, chart changes and reconnects. Use finite UIApplication background task to checkpoint and continue only while iOS grants runtime; expiration saves the ledger and stops feeds, preserving intent for automatic foreground reconnect. No indefinite iOS background execution, no persisted armed state across fresh launch, no artificial background modes. Manual Pause and Disconnect still stop new entries. Manual position close no longer pauses unrelated entries. Retains first-cent smart lock fix from v0.5.2.
