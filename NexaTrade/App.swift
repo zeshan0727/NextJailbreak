@@ -87,11 +87,12 @@ private struct OpenAIKeyStore {
     }
 }
 private enum AgentConnectionError:LocalizedError {
-    case invalid, http(Int), failed, expired
+    case invalid, http(Int), rejected(Int,String), failed, expired
     var errorDescription:String? {
         switch self {
         case .invalid:return "Invalid or incomplete agent response"
         case .http(let code):return "OpenAI HTTP "+String(code)+(code==401 ? " · check API key":code==403 ? " · check project permissions":code==404 ? " · agent not accessible in this project":code==429 ? " · quota or billing limit":"")
+        case .rejected(let code,let detail):return "OpenAI HTTP "+String(code)+" · "+detail
         case .failed:return "Agent turn failed or requires additional action"
         case .expired:return "Agent decision expired"
         }
@@ -159,6 +160,7 @@ private enum AgentConnectionError:LocalizedError {
     @Published var cloudDailyCents = 0
     @Published private(set) var cloudSessionID = ""
     private var validatedCloudKey = ""
+    private var cloudRequestBlocked = false
     private let cloudAPI:URLSession = {
         let c=URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest=25; c.timeoutIntervalForResource=30
@@ -252,7 +254,7 @@ private enum AgentConnectionError:LocalizedError {
             guard let json=try JSONSerialization.jsonObject(with:data) as? [String:Any],json["id"] as? String==cloudAgentID,json["model"] as? String=="gpt-6-luna" else { throw AgentConnectionError.invalid }
             guard key==cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines) else { return }
             try OpenAIKeyStore.save(key)
-            validatedCloudKey=key; cloudConnected=true; cloudStatus="NEXT TRADE verified · GPT-6 Luna · key saved on device"
+            validatedCloudKey=key; cloudConnected=true; cloudRequestBlocked=false; cloudStatus="NEXT TRADE verified · GPT-6 Luna · key saved on device"
         } catch { cloudStatus=error.localizedDescription }
     }
     func forgetCloudKey() {
@@ -277,14 +279,24 @@ private enum AgentConnectionError:LocalizedError {
     }
     private func runCloudSession(input:String,key:String) async throws -> ([[String:Any]],String) {
         let schema:[String:Any]=["type":"object","additionalProperties":false,"required":["reviews"],"properties":["reviews":["type":"array","items":["type":"object","additionalProperties":false,"required":["epic","action","reason"],"properties":["epic":["type":"string"],"action":["type":"string","enum":["BUY","SELL","WAIT","HOLD","CLOSE"]],"reason":["type":"string"]]]]]]
-        let agent:[String:Any]=["model":"gpt-6-luna","tools":[],"multi_agent":["enabled":false],"reasoning":["effort":"low","summary":NSNull()],"text":["verbosity":"low","format":["type":"json_schema","name":"nexatrade_decision","strict":true,"schema":schema]]]
+        let agent:[String:Any]=["model":"gpt-6-luna","tools":[],"multi_agent":["enabled":false],"reasoning":["effort":"low","summary":NSNull()],"text":["verbosity":"low","format":["type":"json_schema","schema":schema]]]
         let body:[String:Any]=["agent_id":cloudAgentID,"agent":agent,"environment":["type":"none"],"input":input,"stream":true,"spend_control":["limit":1]]
         var req=cloudRequest("agents/sessions",key:key,method:"POST")
         req.setValue("text/event-stream",forHTTPHeaderField:"Accept")
         req.httpBody=try JSONSerialization.data(withJSONObject:body)
         let (bytes,response)=try await cloudAPI.bytes(for:req)
         guard let http=response as? HTTPURLResponse else { throw AgentConnectionError.invalid }
-        guard (200..<300).contains(http.statusCode) else { throw AgentConnectionError.http(http.statusCode) }
+        guard (200..<300).contains(http.statusCode) else {
+            var errorData=Data()
+            for try await byte in bytes { if errorData.count>=16384 { break }; errorData.append(byte) }
+            let root=(try? JSONSerialization.jsonObject(with:errorData)) as? [String:Any]
+            let error=root?["error"] as? [String:Any]
+            let param=error?["param"] as? String ?? ""
+            let code=error?["code"] as? String ?? ""
+            let message=error?["message"] as? String ?? "Session request rejected"
+            let detail=[param,code,message].filter{!$0.isEmpty}.joined(separator:" · ").replacingOccurrences(of:key,with:"[redacted]")
+            throw AgentConnectionError.rejected(http.statusCode,String(detail.prefix(350)))
+        }
         var sessionID=""; var parts:[String:String]=[:]; var payload:[String]=[]
         for try await line in bytes.lines {
             try Task.checkCancellation()
@@ -298,7 +310,7 @@ private enum AgentConnectionError:LocalizedError {
                 let index=event["content_index"] as? Int ?? 0
                 parts[item+":"+String(index)]=text
             }
-            if ["error","agent.session.failed","agent.session.turn.failed","agent.session.turn.cancelled","agent.session.requires_action"].contains(type) { throw AgentConnectionError.failed }
+            if ["error","agent.session.failed","agent.session.turn.failed","agent.session.turn.cancelled","agent.session.requires_action","agent.session.budget_reached"].contains(type) { throw AgentConnectionError.failed }
             if type=="agent.session.turn.completed" {
                 guard parts.count==1,let text=parts.values.first,let json=try JSONSerialization.jsonObject(with:Data(text.utf8)) as? [String:Any],let reviews=json["reviews"] as? [[String:Any]] else { throw AgentConnectionError.invalid }
                 return (reviews,sessionID)
@@ -308,7 +320,7 @@ private enum AgentConnectionError:LocalizedError {
     }
     func clearCloud() {
         cloudRequestID=UUID(); cloudTask?.cancel(); cloudTask=nil; cloudVotes.removeAll(); cloudReviews.removeAll()
-        cloudStatus=cloudEnabled ? "Waiting for review" : "Off · no new API usage"
+        if !cloudEnabled { cloudStatus="Off · no new API usage" } else if !cloudRequestBlocked { cloudStatus="Waiting for review" }
     }
     private func cloudCommand(_ q: Quote, position: Position?) -> String? {
         guard cloudEnabled,let command=cloudVotes[q.epic],command.valid(q:q,position:position,now:Date()) else { return nil }
@@ -326,7 +338,7 @@ private enum AgentConnectionError:LocalizedError {
         save(); agentDecisions[q.epic]="OpenAI: "+command+" executed"; decision=agentDecisions[q.epic] ?? ""; log(q.epic+" · "+decision)
     }
     func requestCloudReview() {
-        guard cloudEnabled,cloudTask==nil,Date().timeIntervalSince(lastCloudRequest)>=60 else { return }
+        guard cloudEnabled,!cloudRequestBlocked,cloudTask==nil,Date().timeIntervalSince(lastCloudRequest)>=60 else { return }
         let key=cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines)
         guard cloudConnected,!key.isEmpty,key==validatedCloudKey else { cloudStatus="Connect & Test OpenAI first"; return }
         let now=Date()
@@ -378,7 +390,11 @@ private enum AgentConnectionError:LocalizedError {
                 self.cloudStatus="OpenAI commands received · "+String(votes.count)+" markets"
             } catch {
                 guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID else { return }
-                self.cloudVotes.removeAll(); self.cloudStatus=error.localizedDescription+" · new entries waiting"
+                self.cloudVotes.removeAll()
+                if case AgentConnectionError.rejected(let code,_) = error, [400,401,403,404,422,429].contains(code) {
+                    self.cloudRequestBlocked=true
+                    self.cloudStatus=error.localizedDescription+" · requests paused; Connect & Test to retry"
+                } else { self.cloudStatus=error.localizedDescription+" · new entries waiting" }
             }
         }
     }
