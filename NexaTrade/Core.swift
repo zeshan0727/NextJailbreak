@@ -83,6 +83,7 @@ struct Position: Codable, Identifiable {
     var openingBid: Double? = nil
     var openingAsk: Double? = nil
     var minimumProfit: Double? = nil
+    var signalManaged: Bool? = nil
     let opened: Date
     static let minimumQuickProfit = 0.01
     var profitActivation: Double {
@@ -243,7 +244,7 @@ struct PaperLedger: Codable {
         store(p)
         return true
     }
-    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, positionID: UUID? = nil, now: Date = Date()) -> ClosedTrade? {
+    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, positionID: UUID? = nil, signalExit: Bool = false, now: Date = Date()) -> ClosedTrade? {
         guard var p = positions.first(where:{$0.epic==q.epic && (positionID==nil || $0.id==positionID)}), q.valid(at: now) else { return nil }
         let price = p.exitPrice(q)
         if let trigger = p.protection, trigger > 0 {
@@ -272,8 +273,8 @@ struct PaperLedger: Codable {
         let quickProfit = p.smartLock != true && p.quickExit == true && (p.long ? price >= p.effectiveTarget : price <= p.effectiveTarget) && p.pnl(price) >= p.profitActivation - 1e-9
         let hitTarget = p.quickExit != true && (p.long ? price >= p.target : price <= p.target)
         let hitStop = p.long ? price <= p.stop : price >= p.stop
-        guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
+        guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit || signalExit else { return nil }
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : signalExit ? "Signal invalidated" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         remove(p.id)
@@ -433,16 +434,62 @@ enum TechnicalIndicators {
 }
 
 
-enum TradeSignal:String {
+enum TradeSignal:String,Codable {
     case buy="BUY", sell="SELL", wait="WAIT"
     var long:Bool { self == .buy }
     static func evaluate(_ t:TechnicalSnapshot,quote:Quote,previousClose:Double)->TradeSignal {
-        guard let rsi=t.rsi,let fast=t.ema9,let slow=t.ema21,let macd=t.macd,let signal=t.macdSignal,let atr=t.atr,
-              atr>0,quote.ask-quote.bid<atr,previousClose.isFinite else { return .wait }
+        SignalAssessment.evaluate(t,quote:quote,previousClose:previousClose).side
+    }
+}
+struct SignalAssessment {
+    let side:TradeSignal
+    let score:Int
+    static let waiting=SignalAssessment(side:.wait,score:0)
+    // Weighted indicator agreement, NOT a calibrated win probability.
+    static func evaluate(_ t:TechnicalSnapshot,quote:Quote,previousClose:Double)->SignalAssessment {
+        guard let rsi=t.rsi,let fast=t.ema9,let slow=t.ema21,let ema50=t.ema50,
+              let macd=t.macd,let signal=t.macdSignal,let atr=t.atr,atr>0,
+              quote.ask>=quote.bid,quote.ask-quote.bid<atr,previousClose.isFinite else { return .waiting }
         let momentum=quote.mid-previousClose
-        if fast>slow,macd>signal,rsi>=50,rsi<70,momentum>0 { return .buy }
-        if fast<slow,macd<signal,rsi>30,rsi<=50,momentum<0 { return .sell }
-        return .wait
+        func points(_ long:Bool)->Int {
+            var n=0
+            if long ? fast>slow:fast<slow { n+=25 }
+            if long ? slow>ema50:slow<ema50 { n+=15 }
+            if long ? macd>signal:macd<signal { n+=25 }
+            if long ? (rsi>=50 && rsi<70):(rsi>30 && rsi<=50) { n+=20 }
+            if long ? momentum>max(atr*0.03,(quote.ask-quote.bid)*0.25):momentum < -max(atr*0.03,(quote.ask-quote.bid)*0.25) { n+=15 }
+            return n
+        }
+        let buy=points(true),sell=points(false)
+        guard rsi>30,rsi<70 else { return SignalAssessment(side:.wait,score:max(buy,sell)) }
+        if buy>=75,buy>sell,momentum>0 { return SignalAssessment(side:.buy,score:buy) }
+        if sell>=75,sell>buy,momentum<0 { return SignalAssessment(side:.sell,score:sell) }
+        return SignalAssessment(side:.wait,score:max(buy,sell))
+    }
+}
+enum SignalExitPolicy {
+    // Never widen a stop; only cut an already losing signal position early
+    // when a strong contrary signal invalidates its original direction.
+    static func invalidated(long:Bool,pnl:Double,plannedLoss:Double,assessment:SignalAssessment,held:Double)->Bool {
+        guard pnl.isFinite,plannedLoss.isFinite,plannedLoss>0,held>=10,pnl <= -plannedLoss*0.4,
+              assessment.side != .wait,assessment.score>=85 else { return false }
+        return assessment.side.long != long
+    }
+}
+struct SignalAIResult:Decodable {
+    let action:TradeSignal
+    let confidence:Int
+    let reason:String
+    static func parse(_ response:[String:Any])->SignalAIResult? {
+        guard response["status"] as? String=="completed",let items=response["output"] as? [[String:Any]] else { return nil }
+        let messages=items.filter{$0["type"] as? String=="message" && $0["role"] as? String=="assistant"}
+        guard messages.count==1, messages[0]["status"] as? String=="completed",
+              let parts=messages[0]["content"] as? [[String:Any]],parts.count==1,parts[0]["type"] as? String=="output_text",
+              let text=parts[0]["text"] as? String,
+              let data=text.data(using:.utf8),
+              let result=try? JSONDecoder().decode(Self.self,from:data),
+              (0...100).contains(result.confidence),!result.reason.isEmpty,result.reason.count<=240 else { return nil }
+        return result
     }
 }
 struct LiveRiskTicket {

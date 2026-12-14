@@ -79,7 +79,37 @@ private struct ManagedLiveDeal:Codable {
     let direction:String
     let size:Double
     let stop:Double
+    var opened:Date? = nil
     var tracker:LiveExitTracker
+}
+private enum SignalKeyStore {
+    private static let query:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"uk.zeshanbarvi.nexatrade.signalverification",kSecAttrAccount as String:"openai-key-v1",kSecAttrSynchronizable as String:false]
+    static func load()->String {
+        var q=query; q[kSecReturnData as String]=true; q[kSecMatchLimit as String]=kSecMatchLimitOne
+        var result:CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary,&result)==errSecSuccess,let data=result as? Data else { return "" }
+        return String(data:data,encoding:.utf8) ?? ""
+    }
+    static func save(_ key:String)throws {
+        let attrs:[String:Any]=[kSecValueData as String:Data(key.utf8),kSecAttrAccessible as String:kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        var status=SecItemUpdate(query as CFDictionary,attrs as CFDictionary)
+        if status==errSecItemNotFound { var item=query; for (k,v) in attrs { item[k]=v }; status=SecItemAdd(item as CFDictionary,nil) }
+        guard status==errSecSuccess else { throw NSError(domain:"NexaTrade.SignalKeychain",code:Int(status)) }
+    }
+    static func remove()throws {
+        let status=SecItemDelete(query as CFDictionary)
+        guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.SignalKeychain",code:Int(status)) }
+    }
+}
+private struct SignalReview {
+    let result:SignalAIResult
+    let generation:UUID
+    let epic:String
+    let timeframe:String
+    let candle:Date
+    let midpoint:Double
+    let atr:Double
+    let observed:Date
 }
 private struct DemoCredentials: Codable {
     let identifier: String
@@ -133,6 +163,18 @@ private enum DemoCredentialStore {
     @Published private(set) var liveOrderStatus="Live orders not armed"
     @Published var liveTicket:LiveTicket?
     @Published var signalEntryOnly=false
+    @Published var aiVerificationEnabled=false { didSet { if !aiVerificationEnabled { invalidateAI() } } }
+    @Published var signalAPIKey=SignalKeyStore.load()
+    @Published private(set) var aiReviewStatus="Optional · verify on demand"
+    @Published private(set) var aiBusy=false
+    @Published private(set) var aiCallsToday=0
+    private var signalReview:SignalReview?
+    private var aiRevision=UUID()
+    private let aiSession:URLSession = {
+        let config=URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest=20; config.timeoutIntervalForResource=25
+        return URLSession(configuration:config)
+    }()
     private var liveMonitor:Task<Void,Never>?
     private var managedLive:ManagedLiveDeal?
     private var pendingLive=false
@@ -366,20 +408,96 @@ private enum DemoCredentialStore {
             brokerPositions=[]; brokerBalance=nil
         }
     }
-    var currentSignal:TradeSignal {
-        let now=Date()
-        guard authenticated,let q=quote,q.valid(at:now),q.epic==selected?.epic,marketTradeable,now.timeIntervalSince(statusChecked)<30 else { return .wait }
+    private func completedSignalBars(now:Date)->[Candle] {
         let seconds:Double=resolution=="MINUTE_5" ? 300:resolution=="MINUTE_15" ? 900:60
-        let bars=candles.filter{$0.time.addingTimeInterval(seconds)<=now}
+        return candles.filter{$0.time.addingTimeInterval(seconds)<=now}
+    }
+    private func signalInput(now:Date)->(Quote,[Candle],TechnicalSnapshot)? {
+        guard authenticated,let q=quote,q.valid(at:now),q.epic==selected?.epic,marketTradeable,now.timeIntervalSince(statusChecked)<30 else { return nil }
+        let seconds:Double=resolution=="MINUTE_5" ? 300:resolution=="MINUTE_15" ? 900:60
+        let bars=completedSignalBars(now:now)
         guard let last=bars.last,now.timeIntervalSince(last.time)<seconds*3,
-              let indicators=TechnicalIndicators.calculate(bars.map{TechnicalBar(high:$0.high,low:$0.low,close:$0.close)}) else { return .wait }
-        return TradeSignal.evaluate(indicators,quote:q,previousClose:last.close)
+              let indicators=TechnicalIndicators.calculate(bars.map{TechnicalBar(high:$0.high,low:$0.low,close:$0.close)}) else { return nil }
+        return (q,bars,indicators)
+    }
+    var signalAssessment:SignalAssessment {
+        guard let (q,bars,t)=signalInput(now:Date()),let last=bars.last else { return .waiting }
+        return SignalAssessment.evaluate(t,quote:q,previousClose:last.close)
+    }
+    var currentSignal:TradeSignal { signalAssessment.side }
+    var currentAIResult:SignalAIResult? {
+        guard aiVerificationEnabled,let r=signalReview,let (q,bars,t)=signalInput(now:Date()),
+              r.generation==generation,r.epic==q.epic,r.timeframe==resolution,r.candle==bars.last?.time,
+              Date().timeIntervalSince(r.observed)>=0,Date().timeIntervalSince(r.observed)<=60,
+              abs(q.mid-r.midpoint)<=min(r.atr,t.atr ?? r.atr)*0.25 else { return nil }
+        return r.result
+    }
+    var signalCanEnter:Bool {
+        let local=signalAssessment
+        guard local.side != .wait else { return false }
+        if !aiVerificationEnabled { return true }
+        guard let ai=currentAIResult else { return false }
+        return ai.action==local.side && ai.confidence>=75
+    }
+    func invalidateAI() {
+        aiRevision=UUID(); signalReview=nil; aiReviewStatus="Verification required"
+    }
+    func saveSignalKey() {
+        let key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !key.isEmpty else { aiReviewStatus="Enter an OpenAI API key"; return }
+        do { try SignalKeyStore.save(key); aiReviewStatus="Key saved on device · verify a signal to test" }
+        catch { aiReviewStatus="Keychain save failed" }
+    }
+    func forgetSignalKey() {
+        invalidateAI(); aiVerificationEnabled=false; signalAPIKey=""
+        do { try SignalKeyStore.remove(); aiReviewStatus="API key removed" }
+        catch { aiReviewStatus="Keychain removal failed" }
+    }
+    func verifySignal() async {
+        guard aiVerificationEnabled,!aiBusy,!liveBusy else { return }
+        let key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !key.isEmpty else { aiReviewStatus="Enter API key in Settings"; return }
+        let now=Date()
+        guard let (q,bars,t)=signalInput(now:now),let last=bars.last,let atr=t.atr,atr>0 else { aiReviewStatus="Waiting for fresh market data"; return }
+        let local=SignalAssessment.evaluate(t,quote:q,previousClose:last.close)
+        guard local.side != .wait else { aiReviewStatus="No qualifying local signal"; return }
+        if currentAIResult != nil { return }
+        let d=UserDefaults.standard,day=Int(floor(now.timeIntervalSince1970/86400))
+        let count=d.integer(forKey:"nexatrade.signal.ai.day")==day ? d.integer(forKey:"nexatrade.signal.ai.calls"):0
+        aiCallsToday=count
+        guard count<12 else { aiReviewStatus="Daily limit of 12 manual reviews reached"; return }
+        let g=generation,frame=resolution,revision=UUID()
+        aiRevision=revision; signalReview=nil; aiBusy=true
+        defer { aiBusy=false }
+        let barData:[[String:Double]]=bars.suffix(30).map{["high":$0.high,"low":$0.low,"close":$0.close]}
+        let indicatorData:[String:Double]=["rsi":t.rsi ?? 0,"ema9":t.ema9 ?? 0,"ema21":t.ema21 ?? 0,"ema50":t.ema50 ?? 0,"macd":t.macd ?? 0,"macdSignal":t.macdSignal ?? 0,"atr":atr,"bbUpper":t.bollingerUpper ?? 0,"bbLower":t.bollingerLower ?? 0]
+        let marketData:[String:Any]=["epic":q.epic,"timeframe":frame,"bid":q.bid,"ask":q.ask,"quote_epoch":q.time.timeIntervalSince1970,"local_direction":local.side.rawValue,"indicator_agreement":local.score,"indicators":indicatorData,"completed_bars":barData]
+        let schema:[String:Any]=["type":"object","properties":["action":["type":"string","enum":["BUY","SELL","WAIT"]],"confidence":["type":"integer"],"reason":["type":"string"]],"required":["action","confidence","reason"],"additionalProperties":false]
+        do {
+            let input=try JSONSerialization.data(withJSONObject:marketData)
+            guard let inputText=String(data:input,encoding:.utf8) else { throw APIError.invalid }
+            let format:[String:Any]=["type":"json_schema","name":"signal_review","strict":true,"schema":schema]
+            let body:[String:Any]=["model":"gpt-6-luna","store":false,"reasoning":["effort":"low"],"max_output_tokens":512,"instructions":"Review only the supplied selected-market snapshot. Independently assess indicator alignment, spread and momentum. Return BUY, SELL or WAIT; confidence is a subjective evidence score 0-100, not a win probability. Prefer WAIT if conflicting or insufficient evidence. Reason at most 12 words. Never claim future certainty or invent market/news data. No execution authority or sizing changes.","input":inputText,"text":["format":format]]
+            var req=URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!)
+            req.httpMethod="POST"; req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization"); req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+            req.httpBody=try JSONSerialization.data(withJSONObject:body)
+            d.set(day,forKey:"nexatrade.signal.ai.day"); d.set(count+1,forKey:"nexatrade.signal.ai.calls"); aiCallsToday=count+1
+            aiReviewStatus="Luna reviewing…"
+            let (data,response)=try await aiSession.data(for:req)
+            guard aiRevision==revision,generation==g,aiVerificationEnabled,signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)==key else { return }
+            guard let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode) else { aiReviewStatus="OpenAI request rejected · HTTP "+String((response as? HTTPURLResponse)?.statusCode ?? 0); return }
+            guard let json=try JSONSerialization.jsonObject(with:data) as? [String:Any],let result=SignalAIResult.parse(json) else { aiReviewStatus="Incomplete AI response · no verification"; return }
+            signalReview=SignalReview(result:result,generation:g,epic:q.epic,timeframe:frame,candle:last.time,midpoint:q.mid,atr:atr,observed:now)
+            aiReviewStatus=currentAIResult==nil ? "Market changed · review expired":"Review complete"
+        } catch {
+            if aiRevision==revision { aiReviewStatus="OpenAI request failed · check network and API access" }
+        }
     }
     func acceptPaperSignal(_ side:TradeSignal) {
-        guard !isLive,side != .wait,currentSignal==side else { decision="Signal changed · wait for a new signal"; return }
+        guard !isLive,side != .wait,currentSignal==side,signalCanEnter else { decision="Signal changed or AI verification required"; return }
         armed=false; signalEntryOnly=true; scanTask?.cancel(); scanTask=nil
         quickExitMode=true; smartLockEnabled=true; timeExitEnabled=false
-        testEntry(long:side.long)
+        testEntry(long:side.long,managedSignal:true)
     }
     private func safeDealID(_ id:String)->Bool {
         !id.isEmpty && id.count<=128 && id.utf8.allSatisfy{($0>=48 && $0<=57)||($0>=65 && $0<=90)||($0>=97 && $0<=122)||$0==45||$0==95}
@@ -424,17 +542,19 @@ private enum DemoCredentialStore {
             liveOrderStatus="Waiting for fresh broker P&L"; return
         }
         let protected=p.stopLevel.map{deal.direction=="BUY" ? $0>=deal.stop-1e-8:$0<=deal.stop+1e-8} ?? false
-        let exit=deal.tracker.shouldClose(pnl:pnl)
+        let assessment=selected?.epic==deal.epic ? signalAssessment:.waiting
+        let cut=SignalExitPolicy.invalidated(long:deal.direction=="BUY",pnl:pnl,plannedLoss:deal.tracker.plannedLoss,assessment:assessment,held:deal.opened.map{Date().timeIntervalSince($0)} ?? 0)
+        let exit=deal.tracker.shouldClose(pnl:pnl) || cut
         managedLive=deal; persistLiveState()
         if !protected || exit {
-            liveOrderStatus=protected ? "Automatic exit requested":"Broker stop missing or weakened · exit requested"
+            liveOrderStatus=protected ? (cut ? "Signal invalidated · exit requested":"Automatic exit requested") : "Broker stop missing or weakened · exit requested"
             Task { await self.closeLiveDeal(deal.id,automatic:true) }
         } else {
             liveOrderStatus=deal.tracker.peak.map{"Profit lock · peak "+$0.formatted(.currency(code:"USD"))} ?? "Managing live deal · broker stop active"
         }
     }
     private func livePreflight(_ side:TradeSignal) async throws -> LiveTicket {
-        guard isLive,authenticated,!pendingLive,managedLive==nil,side != .wait,currentSignal==side,let market=selected else { throw APIError.http(0,"Fresh signal required; resolve any prior live deal") }
+        guard isLive,authenticated,!pendingLive,managedLive==nil,side != .wait,currentSignal==side,signalCanEnter,let market=selected else { throw APIError.http(0,"Fresh signal required; resolve any prior live deal") }
         let attempt=loginAttempt,g=generation
         await refreshBrokerAccount()
         guard loginAttempt==attempt,generation==g,let b=brokerBalance,b.currency=="USD",Date().timeIntervalSince(b.checked)<10,brokerPositions.isEmpty else { throw APIError.http(0,"USD account and no existing positions required for initial live test") }
@@ -442,7 +562,7 @@ private enum DemoCredentialStore {
         guard let working=orders["workingOrders"] as? [[String:Any]],working.isEmpty else { throw APIError.http(0,"Existing working orders or unavailable order snapshot") }
         let (prefs,_)=try await request("accounts/preferences")
         let (detail,_)=try await request("markets/"+market.epic)
-        guard loginAttempt==attempt,generation==g,currentSignal==side,let q=quote,q.epic==market.epic,q.valid(at:Date()) else { throw APIError.http(0,"Market or signal changed") }
+        guard loginAttempt==attempt,generation==g,currentSignal==side,signalCanEnter,let q=quote,q.epic==market.epic,q.valid(at:Date()) else { throw APIError.http(0,"Market or signal changed") }
         guard let instrument=detail["instrument"] as? [String:Any],instrument["epic"] as? String==market.epic,
               instrument["currency"] as? String=="USD",let lot=instrument["lotSize"] as? Double,
               let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
@@ -506,7 +626,7 @@ private enum DemoCredentialStore {
                 liveOrderStatus="Order accepted but fill/stop verification failed · close or check Capital.com immediately"
                 await refreshBrokerAccount(); return
             }
-            managedLive=ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,tracker:LiveExitTracker(plannedLoss:checked.risk.plannedLoss))
+            managedLive=ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,opened:Date(),tracker:LiveExitTracker(plannedLoss:checked.risk.plannedLoss))
             pendingLive=false; persistLiveState()
             await refreshBrokerAccount()
             liveOrderStatus="Live trade confirmed · automatic profit/loss management"
@@ -647,6 +767,7 @@ private enum DemoCredentialStore {
         } catch { log(error.localizedDescription) }
     }
     func stopStream() {
+        invalidateAI()
         generation=UUID(); reconnectTask?.cancel(); reconnectTask=nil; scanTask?.cancel(); scanTask=nil; reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
         socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll()
         brokerRules=nil
@@ -888,7 +1009,7 @@ private enum DemoCredentialStore {
     }
     // Explicit user-initiated paper test: bypasses direction and volatility signals,
     // not quote freshness, broker tradability, position, spread or sizing checks.
-    func testEntry(long: Bool) {
+    func testEntry(long: Bool,managedSignal:Bool=false) {
         guard !isLive else { decision="Live account is read-only"; return }
         guard authenticated, let q=quote, q.valid(at:Date()), marketTradeable,
               Date().timeIntervalSince(statusChecked)<30 else {
@@ -896,11 +1017,9 @@ private enum DemoCredentialStore {
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
             cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
-        guard result.position != nil else { decision=result.reason; log(decision); return }
-        guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions) else {
-            decision="Test entry blocked — quote or position changed"; log(decision); return
-        }
+        guard var position=result.position else { decision=result.reason; log(decision); return }
+        if managedSignal { position.signalManaged=true }
+        ledger.store(position)
         save()
         decision="Manual paper test opened — automatic exits active"
         log(decision+" · "+(long ? "BUY":"SELL"))
@@ -963,7 +1082,10 @@ private enum DemoCredentialStore {
         var changed=false
         for p in ledger.positions(for:q.epic) {
             let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
-            if let t=ledger.evaluate(q,timeLimit:timed,positionID:p.id,now:now) {
+            let assessment=(p.signalManaged==true && q.epic==selected?.epic) ? signalAssessment:.waiting
+            let risk=max(0,-p.pnl(p.stop))
+            let cut=SignalExitPolicy.invalidated(long:p.long,pnl:p.pnl(p.exitPrice(q)),plannedLoss:risk,assessment:assessment,held:now.timeIntervalSince(p.opened))
+            if let t=ledger.evaluate(q,timeLimit:timed,positionID:p.id,signalExit:cut,now:now) {
                 changed=true
                 exitStatus="Closed: "+t.reason
                 log(q.epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
@@ -1323,7 +1445,7 @@ struct Root: View {
     @State private var showLiveConfirmation=false
     @State private var closeCandidate:BrokerPositionRow?
     @State private var showCloseConfirmation=false
-    var body: some View {
+    private var mainTabs:some View {
         TabView {
             homeTab
             marketsTab
@@ -1331,17 +1453,27 @@ struct Root: View {
             botTab
             portfolioTab
             settingsTab
-        }.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
+        }
+    }
+    var body:some View {
+        mainTabs.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
         .task { await vm.restoreAccount() }
         .alert("Confirm real-money trade",isPresented:$showLiveConfirmation,presenting:vm.liveTicket) { ticket in
             Button("Submit "+ticket.side.rawValue,role:.destructive){Task{await vm.submitLiveTicket(ticket)}}
             Button("Cancel",role:.cancel){vm.liveTicket=nil}
-        } message: { ticket in Text(ticket.epic+" · "+ticket.side.rawValue+" · size "+ticket.risk.size.formatted()+" · estimated exposure "+ticket.risk.exposure.formatted(.currency(code:"USD"))+" · stop "+ticket.risk.stop.formatted()+" · planned loss "+ticket.risk.plannedLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))+". Slippage and fees can increase loss.") }
+        } message: { ticket in Text(liveConfirmationText(ticket)) }
         .alert("Close real-money position?",isPresented:$showCloseConfirmation,presenting:closeCandidate){ p in
             Button("Close "+p.direction,role:.destructive){Task{await vm.closeLiveDeal(p.id)}}
             Button("Cancel",role:.cancel){}
         } message:{p in Text(p.epic+" · size "+p.size.formatted()+" · closes at broker market price.")}
         .onChange(of:phase){v in if v == .background { vm.suspend() } else if v == .active { Task { await vm.resume() } }}
+    }
+    private func liveConfirmationText(_ ticket:LiveTicket)->String {
+        let size=ticket.risk.size.formatted()
+        let exposure=ticket.risk.exposure.formatted(.currency(code:"USD"))
+        let stop=ticket.risk.stop.formatted()
+        let loss=ticket.risk.plannedLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))
+        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,"Size: "+size,"Estimated exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Slippage and fees can increase loss."].joined(separator:"\n")
     }
     private var liveEquityHeader: some View {
         TimelineView(.periodic(from:.now,by:1)) { ctx in
@@ -1675,36 +1807,61 @@ struct Root: View {
                 VStack(alignment:.leading,spacing:14) {
                     modePicker
                     marketPickerButton
-                    Text(vm.selected?.name ?? "Select instrument").font(.title2.bold())
-                    let signal=vm.currentSignal
-                    Text(signal.rawValue).font(.system(size:36,weight:.bold)).foregroundStyle(signal == .buy ? Color.green:signal == .sell ? Color.red:Color.secondary)
-                    Text("EMA 9/21 + MACD + RSI + momentum · completed candles and fresh quote").font(.caption)
-                    marketQuote
-                    if signal != .wait {
-                        Button {
-                            if vm.isLive {
-                                Task { await vm.prepareLiveSignal(signal); if vm.liveTicket != nil { showLiveConfirmation=true } }
-                            } else { vm.acceptPaperSignal(signal) }
-                        } label: { Text((vm.isLive ? "Review live ":"Open paper ")+signal.rawValue).font(.headline).frame(maxWidth:.infinity).padding(6) }
-                        .buttonStyle(.borderedProminent).tint(signal == .buy ? .green:.red).disabled(vm.liveBusy || (vm.isLive && vm.liveUnresolved))
-                    } else { Text("WAIT · no aligned, fresh signal").font(.subheadline).foregroundStyle(.secondary) }
-                    if vm.isLive {
-                        Text(vm.liveOrderStatus).font(.caption)
-                        if let b=vm.brokerBalance {
-                            let cap=max(0,min(100,b.balance,b.available))
-                            HStack { metric("Exposure cap",(cap*0.5).formatted(.currency(code:"USD")));metric("Risk cap",(cap*0.0025).formatted(.currency(code:"USD").precision(.fractionLength(4)))) }
-                        }
-                        if let r=vm.brokerRules { Text("Broker minimum size: "+indicatorText(r.minimumSize)+" · lot size: "+indicatorText(r.lotSize)).font(.caption) }
-                        Text("Orders remain blocked when broker rules exceed the actual funded limit. No leverage changes. CFDs can lose money; stops are not guaranteed.").font(.caption).foregroundStyle(.secondary)
-                        livePositionPanel
-                    } else {
-                        Text(vm.decision).font(.caption)
-                        Text("Signal entries require your tap; existing paper trades keep automatic exits. Native AutoBot remains available in Bot.").font(.caption)
-                    }
-                    technicalPanel
+                    signalCard
+                    if vm.isLive { livePositionPanel }
                 }.padding()
             }.navigationTitle("Signals")
         }.tabItem{Label("Signals",systemImage:"waveform.path.ecg")}
+    }
+    private var signalCard:some View {
+        let local=vm.signalAssessment
+        let ai=vm.currentAIResult
+        let shade:Color=local.side == .buy ? .green:local.side == .sell ? .red:.secondary
+        return VStack(alignment:.leading,spacing:12) {
+            Text(vm.selected?.name ?? "Select instrument").font(.headline)
+            HStack(alignment:.firstTextBaseline) {
+                Text(local.side.rawValue).font(.system(size:38,weight:.bold)).foregroundStyle(shade)
+                Spacer()
+                VStack(alignment:.trailing) {
+                    Text(String(local.score)+"%").font(.title.bold().monospacedDigit())
+                    Text("Indicator agreement").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            ProgressView(value:Double(local.score),total:100).tint(shade)
+            Divider()
+            Toggle("Verify with OpenAI",isOn:$vm.aiVerificationEnabled).font(.subheadline)
+            if vm.aiVerificationEnabled {
+                if let ai=ai {
+                    HStack {
+                        Text("Luna: "+ai.action.rawValue).font(.headline)
+                        Spacer()
+                        Text(String(ai.confidence)+"%").font(.headline.monospacedDigit())
+                    }.foregroundStyle(ai.action==local.side && ai.confidence>=75 ? Color.green:Color.orange)
+                    Text(ai.reason).font(.caption)
+                    Text("AI confidence · subjective score").font(.caption2).foregroundStyle(.secondary)
+                } else {
+                    Button(vm.aiBusy ? "Verifying…" : "Verify signal"){Task{await vm.verifySignal()}}
+                        .buttonStyle(.bordered).disabled(vm.aiBusy || local.side == .wait || vm.liveBusy)
+                    Text(vm.aiReviewStatus).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            signalAction(local)
+            Text(vm.isLive ? vm.liveOrderStatus:vm.decision).font(.caption).foregroundStyle(.secondary)
+            Text("Scores measure evidence, not win probability. Entries require your tap; exits run locally.").font(.caption2).foregroundStyle(.secondary)
+        }.padding(14).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:14))
+    }
+    private func signalAction(_ assessment:SignalAssessment)->some View {
+        let side=assessment.side
+        let allowed=vm.signalCanEnter && !vm.liveBusy && !(vm.isLive && vm.liveUnresolved)
+        return Button {
+            guard vm.signalCanEnter else { return }
+            if vm.isLive {
+                Task { await vm.prepareLiveSignal(side); if vm.liveTicket != nil { showLiveConfirmation=true } }
+            } else { vm.acceptPaperSignal(side) }
+        } label: {
+            Text(side == .wait ? "WAIT":side.rawValue+" · "+(vm.isLive ? "REVIEW TRADE":"OPEN TRADE"))
+                .font(.headline).frame(maxWidth:.infinity).padding(.vertical,8)
+        }.buttonStyle(.borderedProminent).tint(side == .buy ? .green:side == .sell ? .red:.gray).disabled(!allowed)
     }
     private var livePositionPanel:some View {
         VStack(alignment:.leading,spacing:8) {
@@ -1866,6 +2023,14 @@ struct Root: View {
                         Button("Forget saved account",role:.destructive){vm.forgetAccount()}.disabled(vm.liveBusy)
                         Text(vm.status).font(.caption)
                         Text("Separate device-only credentials. Fresh launches default to Demo. Live orders require a confirmed signal ticket; auto management applies only to confirmed NexaTrade positions. Use Capital.com directly for emergencies.").font(.caption)
+                    }
+                    Section("OpenAI signal verification") {
+                        LabeledContent("Model",value:"GPT-6 Luna")
+                        SecureField("OpenAI API key",text:$vm.signalAPIKey).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.signalAPIKey){_ in vm.invalidateAI()}
+                        Button("Save API key"){vm.saveSignalKey()}
+                        Button("Forget API key",role:.destructive){vm.forgetSignalKey()}
+                        Text(vm.aiReviewStatus).font(.caption)
+                        Text("Manual requests only · max 12 per UTC day · 512 output token cap. Direct API calls can incur charges. Key stored device-only; never shared with broker.").font(.caption2)
                     }
                     Section("Paper account") {
                         LabeledContent("Starting capital",value:"US$100.00")
