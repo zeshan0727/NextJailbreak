@@ -41,6 +41,14 @@
 @property(nonatomic) NSUInteger discoverySession;
 @property(nonatomic,strong) NSDate *discoveryDeadline;
 @property(nonatomic,strong) NSDate *scanEnded;
+@property(nonatomic,strong) UIButton *stepOne;
+@property(nonatomic,strong) UIButton *stepTwo;
+@property(nonatomic,strong) UIButton *stepThree;
+@property(nonatomic) NSInteger guidedStage;
+@property(nonatomic,strong) NSDate *guidedDeadline;
+@property(nonatomic,strong) NSString *guidedMessage;
+@property(nonatomic,strong) NSString *firstNativeReport;
+@property(nonatomic,strong) NSString *metadataSummary;
 @end
 
 @implementation WatchDiagnostics
@@ -58,7 +66,7 @@
     self.view.backgroundColor=UIColor.systemBackgroundColor;
     self.devices=[NSMutableDictionary dictionary];
     self.events=[NSMutableArray array];
-    self.nativeReport=@"Tap Native check to inspect the private registry API and effective compatibility values.";
+    self.nativeReport=@"Not checked."; self.guidedMessage=@"Keep the Watch in pairing mode. Tap 1 to begin."; self.metadataSummary=@"FE25 metadata not observed.";
     self.registryToken=-1; self.activeToken=-1; self.traceTask=UIBackgroundTaskInvalid;
     self.connectedReport=@"Connected-peripheral query not run.";
     self.discoveryQueue=dispatch_queue_create("com.nextsolution.watchdiscovery.native",DISPATCH_QUEUE_SERIAL);
@@ -68,27 +76,25 @@
     self.systemReport=@"Tap System check to inspect local service visibility.";
     UILabel *heading=[UILabel new]; heading.text=@"Watch Discovery";
     heading.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
-    UILabel *sub=[UILabel new]; sub.text=@"Native discovery trigger · Test 4";
+    UILabel *sub=[UILabel new]; sub.text=@"Guided diagnostics · Test 5";
     sub.textColor=UIColor.secondaryLabelColor; sub.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     self.status=[UILabel new]; self.status.numberOfLines=0;
     self.status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    self.scanButton=[self button:@"Start BLE scan" action:@selector(toggleScan)];
-    UIStackView *r1=[[UIStackView alloc] initWithArrangedSubviews:@[self.scanButton,[self button:@"System check" action:@selector(systemCheck)]]];
-    r1.axis=UILayoutConstraintAxisHorizontal; r1.distribution=UIStackViewDistributionFillEqually; r1.spacing=8;
-    UIStackView *r2=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Clear" action:@selector(clearScan)],[self button:@"Copy report" action:@selector(copyReport)],[self button:@"Share" action:@selector(shareReport)]]];
-    r2.axis=UILayoutConstraintAxisHorizontal; r2.distribution=UIStackViewDistributionFillEqually; r2.spacing=8;
-    UIStackView *r3=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Native check" action:@selector(nativeCheck)],[self button:@"Mark attempt" action:@selector(markAttempt)]]];
-    r3.axis=UILayoutConstraintAxisHorizontal; r3.distribution=UIStackViewDistributionFillEqually; r3.spacing=8;
-    UIStackView *r4=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Save BLE baseline" action:@selector(saveBaseline)],[self button:@"End trace" action:@selector(endTrace)]]];
-    r4.axis=UILayoutConstraintAxisHorizontal;r4.distribution=UIStackViewDistributionFillEqually;r4.spacing=8;
-    UIStackView *r5=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Start native" action:@selector(startNativeDiscovery)],[self button:@"Stop native" action:@selector(stopNativeDiscovery)]]];
-    r5.axis=UILayoutConstraintAxisHorizontal;r5.distribution=UIStackViewDistributionFillEqually;r5.spacing=8;
+    self.stepOne=[self button:@"1. Check Bluetooth & system" action:@selector(guidedOne)];
+    self.stepTwo=[self button:@"2. Test native discovery" action:@selector(guidedTwo)];
+    self.stepThree=[self button:@"3. Copy complete report" action:@selector(guidedThree)];
+    self.stepTwo.enabled=NO; self.stepThree.enabled=NO;
+    for(UIButton *b in @[self.stepOne,self.stepTwo,self.stepThree]){
+        UIButtonConfiguration *cfg=b.configuration;
+        cfg.contentInsets=NSDirectionalEdgeInsetsMake(12,12,12,12);
+        b.configuration=cfg;
+    }
     self.report=[UITextView new]; self.report.editable=NO; self.report.selectable=YES;
     self.report.font=[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
     self.report.backgroundColor=UIColor.secondarySystemBackgroundColor;
     self.report.layer.cornerRadius=12;
     self.report.textContainerInset=UIEdgeInsetsMake(12,10,12,10);
-    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,sub,self.status,r5,r1,r2,r3,r4,self.report]];
+    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,sub,self.status,self.stepOne,self.stepTwo,self.stepThree,self.report]];
     stack.axis=UILayoutConstraintAxisVertical; stack.spacing=9; stack.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:stack];
     UILayoutGuide *g=self.view.safeAreaLayoutGuide;
@@ -150,6 +156,12 @@
         NSMutableOrderedSet *all=[NSMutableOrderedSet orderedSetWithArray:d[@"uuidList"]?:@[]];
         for(NSString *uuid in services)[all addObject:uuid.uppercaseString];
         d[@"uuidList"]=all.array; d[@"services"]=[all.array componentsJoinedByString:@", "];
+        if([all containsObject:@"FE25"]){
+            NSDictionary *serviceData=ad[CBAdvertisementDataServiceDataKey];
+            NSMutableArray *lengths=[NSMutableArray array];
+            for(CBUUID *u in serviceData){NSData *data=serviceData[u];[lengths addObject:[NSString stringWithFormat:@"%@: %lu bytes",u.UUIDString,(unsigned long)data.length]];}
+            self.metadataSummary=[NSString stringWithFormat:@"Advertisement keys: %@\nService data lengths: %@\nManufacturer length: %lu bytes\nTX power: %@\nNo raw identifiers or payload contents exported.",[[ad.allKeys sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@", "],lengths.count?[lengths componentsJoinedByString:@", "]:@"not exposed",(unsigned long)m.length,ad[CBAdvertisementDataTxPowerLevelKey]?:@"not exposed"];
+        }
         if([all containsObject:@"FE25"] && ![d[@"fe25"] boolValue]){
             d[@"fe25"]=@YES; [self event:[NSString stringWithFormat:@"FE25 first observed · RSSI %@ dBm",rssi]];
         }
@@ -228,8 +240,8 @@
     UIButtonConfiguration *c=self.scanButton.configuration;c.title=self.requested?@"Stop scan":@"Start BLE scan";self.scanButton.configuration=c;
     NSString *auth=@"Unknown";
     switch(CBManager.authorization){case CBManagerAuthorizationAllowedAlways:auth=@"Allowed";break;case CBManagerAuthorizationDenied:auth=@"Denied";break;case CBManagerAuthorizationRestricted:auth=@"Restricted";break;case CBManagerAuthorizationNotDetermined:auth=@"Not determined";break;}
-    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.3 (4)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,[(self.scanEnded?:[NSDate date]) timeIntervalSinceDate:self.started]):0];
-    [s appendFormat:@"NATIVE DISCOVERY SESSION\n%@\n\n",self.discoveryStatus];
+    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.4 (5)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,[(self.scanEnded?:[NSDate date]) timeIntervalSinceDate:self.started]):0];
+    [s appendFormat:@"GUIDED TEST\n%@\n\nNATIVE DISCOVERY SESSION\n%@\n\nFE25 METADATA\n%@\n\n",self.guidedMessage,self.discoveryStatus,self.metadataSummary];
     NSArray *rows=[self.devices.allValues sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){
         if([a[@"fe25"] boolValue]!=[b[@"fe25"] boolValue])return [a[@"fe25"] boolValue]?NSOrderedAscending:NSOrderedDescending;
         if([a[@"watch"] boolValue]!=[b[@"watch"] boolValue])return [a[@"watch"] boolValue]?NSOrderedAscending:NSOrderedDescending;
@@ -248,6 +260,7 @@
         [s appendFormat:@"FE25 #%@ peak %@ dBm · mean %.1f dBm · %@ advertisements total\n",d[@"index"],d[@"peak"]?:@"n/a",samples?[d[@"rssiSum"] doubleValue]/samples:0.0,d[@"count"]];
     }
     [s appendFormat:@"\n%@\n\n%@\n\n%@\n\nBEFORE ATTEMPT SNAPSHOT\n%@\n\nEVENT TIMELINE (app and selected notifications; not daemon logs)\n%@\n",self.systemReport,self.nativeReport,self.connectedReport,self.preAttemptReport?:@"Not marked",[self.events componentsJoinedByString:@"\n"]];
+    [self guidedUI];
     if(![self.report.text isEqualToString:s]){
         CGPoint old=self.report.contentOffset; self.report.text=s; [self.report setContentOffset:old animated:NO];
     }
@@ -477,6 +490,11 @@
             [out appendFormat:@"Paired device count: %lu (no identifiers exported)\n",(unsigned long)[devices count]];
         else [out appendString:@"Paired device count unavailable; not proof of zero devices.\n"];
         [out appendString:[self discoveryDetails:reg]];
+        [out appendString:@"\nADDITIONAL CLIENT / CALLBACK INVENTORY (not invoked)\n"];
+        for(NSString *n in @[@"NRRegistryClient",@"NRRegistryProxy",@"NRPairingProxy",@"NRMockRegistryClient",@"NRDeviceDiscoveryController"]){
+            Class c=NSClassFromString(n);
+            if(c)[self inventoryClass:c output:out];
+        }
     } @catch(NSException *e) {
         [out appendFormat:@"Private API exception: %@\n",e.name];
     }
@@ -495,14 +513,17 @@
             NSString *result=[self nativeDetails];
             dispatch_async(dispatch_get_main_queue(), ^{
                 if(self.nativeGeneration!=generation)return;
-                self.nativeBusy=NO;self.nativeReport=result;[self event:@"Native query returned"];[self refresh];
+                self.nativeBusy=NO;self.nativeReport=result;[self event:@"Native query returned"];
+                if(self.guidedStage==2){self.firstNativeReport=result;self.preAttemptReport=result;self.guidedStage=5;self.guidedMessage=@"1. Complete. Tap 2 for the native discovery test.";}
+                else if(self.guidedStage==4){self.guidedStage=6;self.guidedMessage=@"2. Complete. Tap 3 to copy the report.";}
+                [self refresh];
             });
         }
     });
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,12*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
         if(self.nativeBusy&&self.nativeGeneration==generation){
             self.nativeReport=@"Native query has not returned after 12 seconds. This may be an IPC or permission restriction. Do not infer the daemon is stopped. Reopen app if necessary.";
-            [self event:@"Native query timed out at UI"];[self refresh];
+            [self event:@"Native query timed out at UI"];self.guidedMessage=@"Native check timed out. Tap 3 to copy the partial report; restart the app before retrying.";[self refresh];
         }
     });
 }
@@ -587,13 +608,61 @@
             dispatch_async(dispatch_get_main_queue(), ^{
                 if(self.discoverySession!=session)return;
                 self.discoveryPending=NO;self.discoveryStopping=NO;self.discoveryDeadline=nil;
-                self.discoveryStatus=result;[self event:result];[self checkConnected];[self refresh];
+                self.discoveryStatus=result;[self event:result];[self checkConnected];
+                if(self.guidedStage==3){self.guidedStage=4;self.guidedMessage=@"2. Discovery ended. Checking final registry state…";[self nativeCheck];}
+                [self refresh];
             });
         }
     });
 }
 - (void)willResign:(NSNotification *)note {
     if(self.discoveryPending){[self event:@"App leaving foreground; requesting native stop"];[self stopNativeDiscovery];}
+}
+
+
+- (void)guidedOne {
+    if(self.guidedStage!=0 && self.guidedStage!=6)return;
+    if(self.nativeBusy||self.discoveryPending)return;
+    if(self.central.state!=CBManagerStatePoweredOn){
+        self.guidedMessage=@"Turn Bluetooth on and allow Bluetooth access, then tap 1 again.";
+        [self refresh];return;
+    }
+    self.guidedStage=1;self.guidedDeadline=[NSDate dateWithTimeIntervalSinceNow:15];
+    self.guidedMessage=@"1. Checking Bluetooth for 15 seconds. Keep Watch nearby.";
+    self.baseline=nil; self.preAttemptReport=nil;self.firstNativeReport=nil;self.metadataSummary=@"FE25 metadata not observed.";
+    self.discoveryStatus=@"Not started.";self.nativeReport=@"Not checked.";
+    [self toggleScan];[self systemCheck];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,15*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
+        if(self.guidedStage!=1)return;
+        if(self.requested)[self toggleScan];
+        self.baseline=[self snapshot];self.guidedStage=2;self.guidedDeadline=nil;
+        self.guidedMessage=@"1. Bluetooth complete. Checking system registry…";
+        [self nativeCheck];[self refresh];
+    });
+    [self refresh];
+}
+- (void)guidedTwo {
+    if(self.guidedStage!=5||self.nativeBusy||self.discoveryPending)return;
+    if(self.central.state!=CBManagerStatePoweredOn){self.guidedMessage=@"Bluetooth is off. Turn it on and tap 2 again.";[self refresh];return;}
+    self.guidedStage=3;
+    self.guidedMessage=@"2. Testing native discovery for 20 seconds. Stay in this app.";
+    [self startNativeDiscovery];[self refresh];
+}
+- (void)guidedThree {
+    [self copyReport];
+    self.guidedMessage=@"Report copied. Paste it into our chat.";
+    [self refresh];
+}
+- (void)guidedUI {
+    if(!self.stepOne)return;
+    self.stepOne.enabled=(self.guidedStage==0||self.guidedStage==6)&&!self.nativeBusy&&!self.discoveryPending;
+    self.stepTwo.enabled=self.guidedStage==5&&!self.nativeBusy&&!self.discoveryPending;
+    self.stepThree.enabled=self.guidedStage==6||self.guidedStage==5||[self.guidedMessage containsString:@"timed out"];
+    NSString *message=self.guidedMessage?:@"";
+    if(self.guidedStage==1&&self.guidedDeadline)message=[NSString stringWithFormat:@"1. Bluetooth check · %.0fs remaining\nKeep the Watch nearby.",MAX(0,self.guidedDeadline.timeIntervalSinceNow)];
+    if(self.guidedStage==3&&self.discoveryDeadline&&!self.discoveryStopping)message=[NSString stringWithFormat:@"2. Native discovery · %.0fs remaining\nStay in this app.",MAX(0,self.discoveryDeadline.timeIntervalSinceNow)];
+    if(self.guidedStage==3&&self.discoveryStopping)message=@"2. Ending native discovery…";
+    self.status.text=message;
 }
 
 - (void)copyReport { [self refresh]; UIPasteboard.generalPasteboard.string=self.report.text; }
