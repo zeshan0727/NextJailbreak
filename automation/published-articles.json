@@ -101,28 +101,47 @@
     },
     {
       "category": {
-        "id": "system-utilities",
-        "label": "System & Utilities"
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
       },
-      "description": "Return YouTube Dislike 1.4.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
-      "entry_type": "source-news",
+      "description": "Return YouTube Dislike 1.15.2 fixes duplicate like/dislike counts on iPhone, with earlier crash and Shorts fixes plus clear iOS, rootless, RootHide and privacy details.",
+      "entry_type": "individual-tweak-update",
       "href": "return-youtube-dislike-1-4-0-update/",
       "image": "assets/articles/source-media/return-youtube-dislike-1-4-0-update-f0a1c0a53e.jpg",
-      "media_credit": "Source visual from chariz.com",
+      "media_credit": "Chariz — official Return YouTube Dislike package banner",
       "media_source_url": "https://chariz.com/get/return-youtube-dislike",
-      "modified_at": "2026-12-13T20:31:53+00:00",
+      "modified_at": "2026-12-14T18:00:00+03:00",
       "name": "Return YouTube Dislike",
       "package": "weeb.lillie.youtubedislikesreturn",
       "published_at": "2026-12-13T20:31:53+00:00",
       "quality_target": 9,
-      "selection_pool": "ios-repo-discovery-original-source",
-      "source_name": "repo.chariz.com",
-      "source_page_url": "https://repo.chariz.com/Packages",
-      "source_url": "https://repo.chariz.com/Packages",
-      "source_visual_origin": "og:image",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "source_name": "Chariz official product and changelog pages plus PoomSmart developer repository, package control and commits",
+      "source_page_url": "https://chariz.com/get/return-youtube-dislike",
+      "source_url": "https://github.com/PoomSmart/Return-YouTube-Dislikes/commit/d7a46f5e4edc2f70518ea5d1c511dc9adc8fbf7b",
+      "source_visual_origin": "official-chariz-package-banner",
       "source_visual_url": "https://img.chariz.cloud/sileo-banner/return-youtube-dislike.jpg",
-      "title": "Return YouTube Dislike 1.4.0 brings dislike counts back to jailbroken iOS devices",
-      "version": "1.4.0"
+      "title": "Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone",
+      "version": "1.15.2",
+      "action": "update",
+      "candidate_fingerprint": "individual-tweak-update.return-youtube-dislike-1.15.2-duplicate-counts-2026-12-14",
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Current developer control requires firmware iOS 11.0+ and MobileSubstrate 0.9.5000+. The official Makefile defines normal, rootless and RootHide build schemes; the README also identifies the tweak as sideloadable. Package compatibility does not prove jailbreak availability for every device or firmware.",
+      "media_alt": "Official Chariz Return YouTube Dislike banner",
+      "media_git_blob_sha": "cae501668e5cfb9b736a90cdae933675e60bbf47",
+      "media_retrieval_status": "Reused and reverified the committed 1920×1080 official Chariz package banner; it remains embedded in article HTML, listings and social metadata.",
+      "previous_version": "1.4.0 source-discovery article",
+      "release": "Return YouTube Dislike 1.15.2 — December 14, 2026",
+      "run_id": "scheduled-2026-12-14T15:00:00Z",
+      "sources": [
+        "https://chariz.com/get/return-youtube-dislike",
+        "https://chariz.com/get/return-youtube-dislike/changelog",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/control",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/README.md",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/Makefile",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/commit/d7a46f5e4edc2f70518ea5d1c511dc9adc8fbf7b"
+      ]
     },
     {
       "action": "update",
@@ -13807,8 +13826,19 @@
       "published_at": "2026-12-14T12:00:00+03:00",
       "run_id": "scheduled-2026-12-14T09:00:00Z",
       "version": "Watusi 1.2 / Watusi 3 1.3.34"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "individual-tweak-update.return-youtube-dislike-1.15.2-duplicate-counts-2026-12-14",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "return-youtube-dislike-1-4-0-update/",
+      "package": "weeb.lillie.youtubedislikesreturn",
+      "previous_version": "1.4.0 source-discovery article",
+      "published_at": "2026-12-14T18:00:00+03:00",
+      "run_id": "scheduled-2026-12-14T15:00:00Z",
+      "version": "1.15.2"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-14T12:00:00+03:00"
+  "updated_at": "2026-12-14T18:00:00+03:00"
 }
