@@ -50,3 +50,6 @@ Two-position paper ledger with backwards-compatible saved history, one position 
 
 ## v0.5.1
 Instrument-aware profit activation: cap at account target, estimate attainable P&L from two recent typical candle ranges minus opening spread multiplied by units; round down to cents, reject when below $0.01. Applied to new entries and ranking, not retroactively to open positions. Automatic universe expanded to 11 verified-symbol search terms plus watchlist, max 16 ranked; prioritize low relative spread and adequate movement, penalize excessive relative volatility. No forced timer, leverage, or wider stops. Paper-only simplified accounting. Two-range heuristic is not a time or profit forecast.
+
+## v0.5.2
+Smart Profit Lock always arms at the first actual $0.01 executable P&L; legacy restored open smart-lock positions also use this threshold, regardless of persisted minimumProfit. A higher observed profit ratchets the peak; first decline closes at the observed quote. No retroactive peak reconstruction or artificial fill. Instrument-aware feasibility still screens new entries; non-lock quick targets retain their adaptive ceiling. Tests cover old saved $0.05 activation on both BUY and SELL. Paper only.

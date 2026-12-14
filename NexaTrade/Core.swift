@@ -85,7 +85,12 @@ struct Position: Codable, Identifiable {
     var minimumProfit: Double? = nil
     let opened: Date
     static let minimumQuickProfit = 0.01
-    var profitActivation: Double { minimumProfit ?? Self.minimumQuickProfit }
+    var profitActivation: Double {
+        // The smart ratchet arms at the first actual cent of profit, including
+        // positions restored from versions that persisted a higher target.
+        if quickExit == true && smartLock == true { return Self.minimumQuickProfit }
+        return minimumProfit ?? Self.minimumQuickProfit
+    }
     var effectiveTarget: Double {
         quickExit == true ? entry + (long ? 1 : -1) * profitActivation / size : target
     }
@@ -184,9 +189,10 @@ struct PaperLedger: Codable {
         }
         guard size.isFinite,size>0 else { return EntryPlan("Insufficient virtual capital") }
         // Minimum positive P&L is a first-touch threshold, not a cap on the fill.
-        var activation=profitActivation
+        let activationCeiling=quickExit && smartLock ? Position.minimumQuickProfit : profitActivation
+        var activation=activationCeiling
         if quickExit && instrumentAwareProfit {
-            guard let risk=spreadRisk, let adjusted=InstrumentProfitPolicy.activation(accountTarget:profitActivation,size:size,spread:spread,range:risk.recentRange) else {
+            guard let risk=spreadRisk, let adjusted=InstrumentProfitPolicy.activation(accountTarget:activationCeiling,size:size,spread:spread,range:risk.recentRange) else {
                 return EntryPlan("Even $0.01 profit requires excessive movement at this size",spreadCost:spread*size)
             }
             activation=adjusted

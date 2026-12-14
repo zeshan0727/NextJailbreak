@@ -184,7 +184,10 @@ private enum DemoCredentialStore {
     var accountPreset: AccountRiskPreset { AccountRiskPreset(startingBalance:startingBalance,currentBalance:ledger.balance) }
     var effectiveExposure: Double { useAccountPreset ? min(exposureCap,accountPreset.exposure) : exposureCap }
     var plannedLossCap: Double { useAccountPreset ? accountPreset.plannedLoss : max(0,ledger.balance*0.01) }
-    var profitActivation: Double { useAccountPreset ? accountPreset.activation : Position.minimumQuickProfit }
+    var profitActivation: Double {
+        if quickExitMode && smartLockEnabled { return Position.minimumQuickProfit }
+        return useAccountPreset ? accountPreset.activation : Position.minimumQuickProfit
+    }
     func switchPaperAccount(_ small: Bool) {
         guard !armed, ledger.position==nil, small != smallAccount else { return }
         save()
@@ -1173,7 +1176,7 @@ struct Root: View {
                         Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
                         if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
                         if vm.quickExitMode {
-                            Text("Activation ceiling: "+vm.profitActivation.formatted(.currency(code:"USD"))+(vm.smartLockEnabled ? " · raise peak on favorable ticks, exit on first decline. Actual quote may be below peak or negative." : " · close on first qualifying quote.")).font(.caption)
+                            Text((vm.smartLockEnabled ? "First-profit activation: " : "Activation ceiling: ")+vm.profitActivation.formatted(.currency(code:"USD"))+(vm.smartLockEnabled ? " · ratchet every higher executable tick, exit on first decline. Actual quote may be below peak or negative." : " · close on first qualifying quote.")).font(.caption)
                         } else {
                             Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
                             if vm.cashMode {
@@ -1194,7 +1197,7 @@ struct Root: View {
                         Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
                         Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption)
-                        Text("Instrument-aware profit activation: up to two recent typical candle ranges including spread. If even $0.01 is not feasible by this heuristic, skip.").font(.caption)
+                        Text("Smart lock arms on the first actual $0.01 profit, never waits for the account target. Instrument-aware entry still rejects trades where $0.01 exceeds two recent typical candle ranges including spread.").font(.caption)
                         Text(vm.spreadSummary).font(.caption).foregroundStyle(.secondary)
                         Text(vm.entryPreview).font(.caption).foregroundStyle(.secondary)
                     }
@@ -1217,7 +1220,7 @@ struct Root: View {
                         TextField("Max exposure USD",value:$vm.exposureCap,format:.number).keyboardType(.decimalPad)
                         Text("Effective exposure cap: "+vm.effectiveExposure.formatted(.currency(code:"USD"))).font(.caption)
                         Text("Planned loss cap: "+vm.plannedLossCap.formatted(.currency(code:"USD"))+" · activation ceiling: "+vm.profitActivation.formatted(.currency(code:"USD"))).font(.caption)
-                        Text("Preset uses 0.25% planned loss, 0.05% profit activation (minimum one cent), and up to half of available starting capital as unleveraged exposure. Stop and spread checks may further reduce size or reject entry.").font(.caption)
+                        Text("Preset uses 0.25% planned loss, 0.05% profit ceiling in non-lock quick mode (smart lock activates at one cent), and up to half of available starting capital as unleveraged exposure. Stop and spread checks may further reduce size or reject entry.").font(.caption)
                         Toggle("Smart market scanner",isOn:$vm.scannerEnabled)
                         Toggle("Discover markets automatically",isOn:$vm.automaticUniverse)
                         Text(vm.watchlist.isEmpty ? "No manual watchlist required when auto discovery is on." : "Watchlist: "+vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)

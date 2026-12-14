@@ -176,7 +176,9 @@ assert(presetLedger.open(q(9.99,10),long:true,targetPct:0.005,stopPct:0.025,quic
 let presetPosition=presetLedger.position!
 assert(abs(presetPosition.pnl(presetPosition.stop))<=0.25+1e-8)
 assert(presetPosition.entry*presetPosition.size<=50)
-assert(presetLedger.evaluate(q(10.03,10.04),now:t)==nil && presetLedger.position!.peakProfit==nil)
+assert(presetPosition.profitActivation==0.01)
+assert(presetLedger.evaluate(q(10.005,10.015),now:t)==nil && presetLedger.position!.peakProfit==nil)
+assert(presetLedger.evaluate(q(10.03,10.04),now:t)==nil && presetLedger.position!.peakProfit != nil)
 assert(presetLedger.evaluate(q(10.06,10.07),now:t)==nil && presetLedger.position!.peakProfit != nil)
 assert(presetLedger.evaluate(q(10.055,10.065),now:t)?.reason=="Smart Profit Lock")
 print("Balance-scaled exposure, stop and profit activation tests passed")
@@ -225,3 +227,20 @@ assert(adjustedGold.position?.profitActivation==0.01)
 assert(abs(adjustedGold.position!.effectiveTarget-4000)+0.5<=3)
 assert(instrumentLedger.plan(goldQuote,long:true,targetPct:0.005,stopPct:0.0025,quickExit:true,exposureCap:50,spreadRisk:SpreadRisk(typicalSpread:0.5,recentRange:0.4),maxPlannedLoss:0.25,profitActivation:0.05,maxPositions:2,instrumentAwareProfit:true,now:t).position==nil)
 print("Instrument-aware profit activation and unreachable-target tests passed")
+
+var oldLockLedger=PaperLedger(balance:100)
+assert(oldLockLedger.open(q(9.99,10),long:true,targetPct:0.005,stopPct:0.025,quickExit:true,smartLock:true,exposureCap:20,profitActivation:0.05,now:t))
+oldLockLedger.position!.minimumProfit=0.05
+oldLockLedger=try! JSONDecoder().decode(PaperLedger.self,from:JSONEncoder().encode(oldLockLedger))
+assert(oldLockLedger.position!.profitActivation==0.01)
+assert(oldLockLedger.evaluate(q(10.02,10.03),now:t)==nil)
+assert(abs(oldLockLedger.position!.peakProfit!-0.04)<1e-8)
+assert(oldLockLedger.evaluate(q(10.02,10.03),now:t)==nil)
+let oldLockExit=oldLockLedger.evaluate(q(10.015,10.025),now:t)!
+assert(oldLockExit.reason=="Smart Profit Lock" && abs(oldLockExit.pnl-0.03)<1e-8)
+assert(oldLockLedger.open(q(10,10.01),long:false,targetPct:0.005,stopPct:0.025,quickExit:true,smartLock:true,exposureCap:20,profitActivation:0.05,now:t))
+oldLockLedger.position!.minimumProfit=0.05
+assert(oldLockLedger.evaluate(q(9.97,9.98),now:t)==nil)
+assert(abs(oldLockLedger.position!.peakProfit!-0.04)<1e-8)
+assert(oldLockLedger.evaluate(q(9.975,9.985),now:t)?.reason=="Smart Profit Lock")
+print("Restored legacy thresholds and first-cent BUY/SELL ratchet tests passed")
