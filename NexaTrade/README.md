@@ -65,3 +65,6 @@ Compact scrollable home trade list with per-position close button, independent l
 
 ## v0.8.2
 Selected-market mode is default; Start does not force the scanner. Optional auto scan. Responsive momentum can work during model warm-up. Same-instrument positions independently evaluated by UUID; staggered same-direction additions require five seconds and favorable price movement. No opposite hedging or averaging down. Adaptive size can use up to half the shared exposure/risk budget if needed to meet the first-cent feasibility gate; existing combined limits and spread/stop checks retained. No guaranteed entry or profit. Paper only.
+
+## v0.8.3
+Optional simultaneous opposing paper positions on one market, enabled by default. Native directional signals still govern automatic entries. Five-second spacing applies across directions, and same-side additions require favorable movement relative to the last entry of that side. Both directions consume full gross exposure and planned stop-loss capacity; no leverage or risk offset. Displays remaining shared exposure and risk capacity. No guarantee of ten affordable positions or profit. Tests cover mixed sides, independent UUID closure, disabled opposing mode and shared limits. No OpenAI or real orders.

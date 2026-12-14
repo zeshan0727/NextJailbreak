@@ -108,6 +108,9 @@ private enum DemoCredentialStore {
     @Published var protectionTrigger = 2.0
     @Published var cooldownSeconds = 15
     @Published var adaptiveCooldown = true
+    @Published var allowOppositePositions = UserDefaults.standard.object(forKey:"nexatrade.native.oppositePositions") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(allowOppositePositions,forKey:"nexatrade.native.oppositePositions") }
+    }
     @Published var maxPositions = max(1,min(PaperLedger.maximumSlots,UserDefaults.standard.object(forKey:"nexatrade.native.maxPositions") as? Int ?? 4)) {
         didSet { UserDefaults.standard.set(maxPositions,forKey:"nexatrade.native.maxPositions") }
     }
@@ -554,7 +557,7 @@ private enum DemoCredentialStore {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
         guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
@@ -574,7 +577,7 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions) {
             save()
             decision=long ? "BUY position opened" : "SELL position opened"
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
@@ -589,10 +592,10 @@ private enum DemoCredentialStore {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         save()
@@ -624,7 +627,7 @@ private enum DemoCredentialStore {
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.positions.count<maxPositions else { return "No fresh quote or all slots occupied" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
         guard let p=plan.position else { return plan.reason }
         let spreadText=plan.spreadCost.formatted(.currency(code:"USD"))
         let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD"))
@@ -715,9 +718,9 @@ private enum DemoCredentialStore {
         }
         let direction=agentEnabled ? (secondarySignals[epic]?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil))
         guard let long=direction else { return }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,now:now)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now)
         guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { return }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,now:now) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now) {
             save(); log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
         }
     }
@@ -876,7 +879,7 @@ private enum DemoCredentialStore {
                 let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
                     cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),
                     adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,
-                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,now:now)
+                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now)
                 guard let position=plan.position else { continue }
                 let strength=model.map{abs($0.probabilityUp-0.5)*2} ?? min(1,abs(move)/avgRange)
                 if let score=MarketRank.evaluate(quote:q,closes:closes,ranges:ranges,position:position,signalStrength:strength,now:now) {
@@ -1334,10 +1337,14 @@ struct Root: View {
                     }
                     Section("Scanner and risk") {
                         Stepper("Maximum open positions: \(vm.maxPositions)",value:$vm.maxPositions,in:1...PaperLedger.maximumSlots)
-                        Text("Default 4 · configurable 1–10. Multiple independently managed trades on the same instrument after favorable movement and 5 seconds. Opposite positions wait for exit. Shared risk and exposure limits remain.").font(.caption)
+                        Toggle("Allow simultaneous BUY and SELL",isOn:$vm.allowOppositePositions)
+                        Text("Paper hedging: opposing entries require an independent signal and five-second spacing. Same-side additions require favorable movement. Both directions consume gross exposure and planned-loss capacity; no leverage or risk offset.").font(.caption)
+                        Text("Default 4 · configurable 1–10. Every position is managed independently.").font(.caption)
                         Toggle("Balance-based risk preset",isOn:$vm.useAccountPreset)
                         TextField("Max exposure USD",value:$vm.exposureCap,format:.number).keyboardType(.decimalPad)
                         Text("Effective exposure cap: "+vm.effectiveExposure.formatted(.currency(code:"USD"))).font(.caption)
+                        Text("Exposure remaining: "+max(0,vm.effectiveExposure-vm.ledger.reservedExposure).formatted(.currency(code:"USD"))).font(.caption)
+                        Text("Planned risk remaining: "+max(0,vm.plannedLossCap-vm.ledger.reservedRisk).formatted(.currency(code:"USD").precision(.fractionLength(4)))).font(.caption)
                         Text("Planned loss cap: "+vm.plannedLossCap.formatted(.currency(code:"USD"))+" · activation ceiling: "+vm.profitActivation.formatted(.currency(code:"USD"))).font(.caption)
                         Text("Preset uses 0.25% planned loss, 0.05% profit ceiling in non-lock quick mode (smart lock activates at one cent), and up to half of available starting capital as unleveraged exposure. Stop and spread checks may further reduce size or reject entry.").font(.caption)
                         Picker("Trading market",selection:$vm.scannerEnabled) { Text("Selected market").tag(false); Text("Auto scanner").tag(true) }

@@ -156,17 +156,23 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, now: Date = Date()) -> EntryPlan {
         let slots=max(1,min(Self.maximumSlots,maxPositions))
         guard positions.count<slots else { return EntryPlan("All position slots occupied") }
         let same=positions(for:q.epic)
         if !same.isEmpty {
             guard allowStacking else { return EntryPlan("Instrument already has an open position") }
-            guard same.allSatisfy({$0.long==long}) else { return EntryPlan("Opposite position open — waiting for exit before reversal") }
-            if let last=same.max(by:{$0.opened<$1.opened}) {
+            guard allowOppositePositions || same.allSatisfy({$0.long==long}) else { return EntryPlan("Opposite positions disabled") }
+            if let newest=same.max(by:{$0.opened<$1.opened}),now.timeIntervalSince(newest.opened)<5 {
+                return EntryPlan("Entry spacing: wait five seconds between same-market trades")
+            }
+            // Judge each direction against its own prior entries. A new opposing
+            // paper leg needs a signal from the caller, not a favorable move on
+            // an unrelated position. Same-side additions must still advance.
+            if let last=same.filter({$0.long==long}).max(by:{$0.opened<$1.opened}) {
                 let advance=long ? q.bid-last.entry : last.entry-q.ask
                 let threshold=max(q.ask-q.bid,(spreadRisk?.recentRange ?? 0)*0.15)
-                guard now.timeIntervalSince(last.opened)>=5,advance>=threshold else { return EntryPlan("Stacking: waiting for fresh favorable movement") }
+                guard advance>=threshold else { return EntryPlan("Stacking: waiting for fresh favorable movement in this direction") }
             }
         }
         let group=ExposureGroup.of(q.epic)
@@ -187,11 +193,12 @@ struct PaperLedger: Codable {
         } else if spread >= distance*0.5 { return EntryPlan("Spread exceeds half the stop distance") }
         let totalRisk=min(balance*0.01,maxPlannedLoss ?? balance*0.01)
         let availableRisk=min(totalRisk/Double(slots),totalRisk-reservedRisk)
-        guard availableRisk.isFinite, availableRisk>0, profitActivation.isFinite, profitActivation>0 else { return EntryPlan("Invalid account risk budget") }
+        guard availableRisk.isFinite, availableRisk>0, profitActivation.isFinite, profitActivation>0 else { return EntryPlan("No remaining planned-loss capacity or invalid target") }
         let exposure = exposureCap ?? balance
         guard exposure.isFinite, exposure > 0 else { return EntryPlan("Invalid trade exposure") }
         let totalExposure=min(balance,exposure)
         let availableExposure=min(totalExposure/Double(slots),totalExposure-reservedExposure)
+        guard availableExposure.isFinite,availableExposure>0 else { return EntryPlan("Shared exposure capacity exhausted") }
         var size=min(availableExposure/entry,availableRisk/distance)
         // A slot count is a ceiling, not a mandatory equal allocation.
         if allowStacking && quickExit && instrumentAwareProfit,let risk=spreadRisk {
@@ -230,8 +237,8 @@ struct PaperLedger: Codable {
         p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=activation
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,allowOppositePositions:allowOppositePositions,now:now)
         guard let p=result.position else { return false }
         store(p)
         return true
