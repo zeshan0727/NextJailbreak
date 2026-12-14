@@ -2,10 +2,29 @@
 #import <QuartzCore/QuartzCore.h>
 #import <notify.h>
 #import <objc/message.h>
+#import <dlfcn.h>
+#import <mach/mach_time.h>
+#import <stdint.h>
+#import <stdlib.h>
+static CFStringRef const SnapshotDomain=CFSTR("com.nextsolution.processguard.snapshot");
+static NSDictionary *liveRow;
+static BOOL testPending=NO;
+static NSString *thermalText;
+static NSMutableDictionary *lastAlert;
+static double PGNow(void){return NSProcessInfo.processInfo.systemUptime;}
 static CFStringRef const Domain=CFSTR("com.nextsolution.processguard");
 static id pref(NSString *key,id fallback) {
  CFPreferencesAppSynchronize(Domain);
  return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key,Domain)) ?: fallback;
+}
+static NSArray *PGIgnored(void){
+ id v=pref(@"IgnoredNames",@[]);return [v isKindOfClass:NSArray.class]?v:@[];
+}
+static void PGIgnore(NSString *name){
+ if(!name.length)return;
+ NSMutableArray *v=[PGIgnored() mutableCopy];if(![v containsObject:name])[v addObject:name];
+ CFPreferencesSetAppValue(CFSTR("IgnoredNames"),(__bridge CFArrayRef)v,Domain);CFPreferencesAppSynchronize(Domain);
+ notify_post("com.nextsolution.processguard.ignored");
 }
 static BOOL enabled(void){return [pref(@"Enabled",@YES) boolValue];}
 static void haptic(void){if([pref(@"Haptics",@YES) boolValue]) [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];}
@@ -54,16 +73,21 @@ static void renderPanel(NSString *status){
  UIStackView *stack=[[UIStackView alloc] init];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;
  [panel addSubview:stack];[NSLayoutConstraint activateConstraints:@[[stack.leadingAnchor constraintEqualToAnchor:panel.leadingAnchor constant:16],[stack.trailingAnchor constraintEqualToAnchor:panel.trailingAnchor constant:-16],[stack.topAnchor constraintEqualToAnchor:panel.topAnchor constant:14],[stack.bottomAnchor constraintEqualToAnchor:panel.bottomAnchor constant:-14]]];
  UIStackView *head=[UIStackView new];head.axis=UILayoutConstraintAxisHorizontal;head.spacing=8;head.alignment=UIStackViewAlignmentCenter;
- UILabel *title=label(@"●  PROCESS GUARD · TEST",12,accent,UIFontWeightBold);
+ UILabel *title=label(liveRow?@"●  PROCESS GUARD · LIVE":@"●  PROCESS GUARD · TEST",12,accent,UIFontWeightBold);
  [title setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
  [head addArrangedSubview:title];[head addArrangedSubview:button(expanded?@"⌃":@"⌄",accent,^{expanded=!expanded;renderPanel(nil);})];[head addArrangedSubview:button(@"×",UIColor.whiteColor,^{closePanel();})];
  [stack addArrangedSubview:head];
  NSString *temperature=[@{@"cool":@"32°C · COOL",@"warm":@"37°C · WARM",@"hot":@"42°C · HOT",@"critical":@"47°C · CRITICAL"} objectForKey:grade] ?: @"47°C · CRITICAL";
- [stack addArrangedSubview:label(@"demo.worker",23,UIColor.whiteColor,UIFontWeightBold)];
- [stack addArrangedSubview:label([NSString stringWithFormat:@"CPU 68%%   ·   %@",temperature],15,accent,UIFontWeightSemibold)];
- UIProgressView *progress=[UIProgressView new];progress.progress=.68;progress.progressTintColor=accent;progress.trackTintColor=[UIColor colorWithWhite:1 alpha:.13];[stack addArrangedSubview:progress];
- [stack addArrangedSubview:label(@"High usage for 12m 34s · simulated readings",12,[UIColor colorWithWhite:.75 alpha:1],UIFontWeightMedium)];
- if(expanded){
+ double cpu=liveRow?[liveRow[@"cpu"] doubleValue]:68;
+ [stack addArrangedSubview:label(liveRow?liveRow[@"name"]:@"demo.worker",23,UIColor.whiteColor,UIFontWeightBold)];
+ [stack addArrangedSubview:label([NSString stringWithFormat:@"CPU %.1f%%   ·   %@",cpu,liveRow?thermalText:temperature],15,accent,UIFontWeightSemibold)];
+ UIProgressView *progress=[UIProgressView new];progress.progress=MIN(1,cpu/100.0);progress.progressTintColor=accent;progress.trackTintColor=[UIColor colorWithWhite:1 alpha:.13];[stack addArrangedSubview:progress];
+ NSString *detail=liveRow?[NSString stringWithFormat:@"High usage %.0fs · PID %@",[liveRow[@"duration"] doubleValue],liveRow[@"pid"]]:@"High usage for 12m 34s · simulated readings";
+ [stack addArrangedSubview:label(detail,12,[UIColor colorWithWhite:.75 alpha:1],UIFontWeightMedium)];
+ if(expanded && liveRow){
+ [stack addArrangedSubview:label([NSString stringWithFormat:@"CPU share %.1f%% · uptime %.0fs\nThermal pressure is device-wide. Real CPU limiting and termination are disabled.",[liveRow[@"share"] doubleValue],[liveRow[@"uptime"] doubleValue]],13,[UIColor colorWithWhite:.83 alpha:1],UIFontWeightRegular)];
+ if([pref(@"Ignore",@YES) boolValue]) [stack addArrangedSubview:button(@"Ignore this process",UIColor.systemGrayColor,^{PGIgnore(liveRow[@"name"]);closePanel();})];
+ } else if(expanded){
  [stack addArrangedSubview:label(@"Battery impact: HIGH (demo)\nActions are simulated; no real process is modified.",13,[UIColor colorWithWhite:.83 alpha:1],UIFontWeightRegular)];
  UIStackView *r=[UIStackView new];r.axis=UILayoutConstraintAxisHorizontal;r.spacing=8;r.distribution=UIStackViewDistributionFillEqually;
  if([pref(@"Limit10",@YES) boolValue]) [r addArrangedSubview:button(@"Limit 10%",UIColor.systemCyanColor,^{simulate(@"TEST: 10% limit selected");})];
@@ -80,14 +104,19 @@ static void renderPanel(NSString *status){
  if(status.length)[stack addArrangedSubview:label(status,13,UIColor.systemGreenColor,UIFontWeightSemibold)];
  [panel layoutIfNeeded];
 }
-static void showTest(void){
+static BOOL PGShow(NSDictionary *row){
  Class cls=NSClassFromString(@"SBLockScreenManager");
  SEL shared=NSSelectorFromString(@"sharedInstance"), locked=NSSelectorFromString(@"isUILocked");
  id mgr=[cls respondsToSelector:shared]?((id(*)(id,SEL))objc_msgSend)(cls,shared):nil;
- if (![pref(@"LockScreen",@YES) boolValue] && [mgr respondsToSelector:locked] && ((BOOL(*)(id,SEL))objc_msgSend)(mgr,locked)) return;
- if(!enabled())return;
- closePanel();grade=pref(@"Grade",@"critical"); expanded=[pref(@"StartExpanded",@NO) boolValue];
+ if (![pref(@"LockScreen",@YES) boolValue] && [mgr respondsToSelector:locked] && ((BOOL(*)(id,SEL))objc_msgSend)(mgr,locked)) return NO;
+ if(!enabled())return NO;
+ closePanel();liveRow=row;grade=pref(@"Grade",@"critical"); expanded=[pref(@"StartExpanded",@NO) boolValue];
  if(![grade isKindOfClass:NSString.class])grade=@"critical";
+ if(row){
+ NSInteger ts=MIN(3,MAX(0,(NSInteger)NSProcessInfo.processInfo.thermalState));
+ thermalText=@[@"NORMAL",@"FAIR",@"SERIOUS",@"CRITICAL"][ts];
+ grade=@[@"cool",@"warm",@"hot",@"critical"][ts];
+ }
  accent=[@{@"cool":UIColor.systemGreenColor,@"warm":UIColor.systemYellowColor,@"hot":UIColor.systemOrangeColor,@"critical":UIColor.systemRedColor} objectForKey:grade] ?: UIColor.systemRedColor;
  UIWindowScene *scene=nil;
  for(UIScene *s in UIApplication.sharedApplication.connectedScenes){
@@ -102,19 +131,22 @@ static void showTest(void){
  [UIView animateWithDuration:.32 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{panel.alpha=1;panel.transform=CGAffineTransformIdentity;} completion:nil];
  haptic();
  notify_post("com.nextsolution.processguard.visible");
- NSInteger secs=[pref(@"DismissSeconds",@0) integerValue]; NSUInteger g=generation;
+ NSInteger secs=[pref(@"DismissSeconds",@0) integerValue]; NSUInteger g=++generation;
  if(secs>0) dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)secs*NSEC_PER_SEC),dispatch_get_main_queue(),^{if(g==generation && !expanded)closePanel();});
+ return YES;
 }
+#import "PGMonitor.h"
 %ctor {
  @autoreleasepool {
  int t=0,c=0,r=0,ping=0;
  notify_register_dispatch("com.nextsolution.processguard.ping",&ping,dispatch_get_main_queue(),^(int token){notify_post("com.nextsolution.processguard.ack");});
  notify_register_dispatch("com.nextsolution.processguard.test",&t,dispatch_get_main_queue(),^(int token){
  notify_post("com.nextsolution.processguard.ack");
- NSUInteger g=++generation;
- dispatch_after(dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC),dispatch_get_main_queue(),^{if(g==generation)showTest();});
+ testPending=YES; NSUInteger g=++generation;
+ dispatch_after(dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC),dispatch_get_main_queue(),^{if(g==generation){testPending=NO;PGShow(nil);}});
  });
- notify_register_dispatch("com.nextsolution.processguard.changed",&c,dispatch_get_main_queue(),^(int token){if(!enabled()){++generation;closePanel();}});
+ notify_register_dispatch("com.nextsolution.processguard.changed",&c,dispatch_get_main_queue(),^(int token){if(!enabled()){++generation;testPending=NO;closePanel();}});
  notify_register_dispatch("com.nextsolution.processguard.reset",&r,dispatch_get_main_queue(),^(int token){CFPreferencesSetAppValue(CFSTR("IgnoredDemo"),NULL,Domain);CFPreferencesAppSynchronize(Domain);});
+ dispatch_after(dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC),dispatch_get_main_queue(),^{PGStartMonitor();});
  }
 }

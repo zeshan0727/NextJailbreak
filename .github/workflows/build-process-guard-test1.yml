@@ -1,4 +1,4 @@
-name: Process Guard RootHide Test 2
+name: Process Guard RootHide Live Monitor 0.1.2
 on:
   push:
     branches: ['agent/process-guard-test1']
@@ -6,12 +6,17 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: process-guard-live-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: source/ProcessGuard
       - run: brew install dpkg ldid
       - name: Compile RootHide package
         shell: bash
@@ -42,9 +47,9 @@ jobs:
           test -s "$A/AppIcon60@2x.png"
           lipo -info "$A/ProcessGuardSettings" | grep -q arm64e
           mkdir -p dist
-          cp "$D" dist/ProcessGuard_0.1.1_Test2_RootHide.deb
+          cp "$D" dist/ProcessGuard_0.1.2_Live_RootHide.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: ProcessGuard_0.1.1_Test2_RootHide
+          name: ProcessGuard_0.1.2_Live_RootHide
           path: dist/*.deb
           if-no-files-found: error

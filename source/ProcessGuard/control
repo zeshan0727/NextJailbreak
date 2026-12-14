@@ -1,8 +1,8 @@
 Package: com.nextsolution.processguard
-Name: Process Guard (Test 2)
-Version: 0.1.1
+Name: Process Guard (Live Monitor)
+Version: 0.1.2
 Architecture: iphoneos-arm64e
-Description: SpringBoard floating process alert with dedicated Home Screen configuration app. Simulated metrics and actions only.
+Description: SpringBoard floating process alert with dedicated Home Screen configuration app. Read-only live CPU monitoring and automatic independent alerts.
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
