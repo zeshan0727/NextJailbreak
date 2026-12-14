@@ -83,14 +83,12 @@ struct Position: Codable, Identifiable {
     var openingBid: Double? = nil
     var openingAsk: Double? = nil
     var minimumProfit: Double? = nil
-    var customLockFloor: Double? = nil
-    var customLockGiveback: Double? = nil
     let opened: Date
     static let minimumQuickProfit = 0.01
     var profitActivation: Double {
         // The smart ratchet arms at the first actual cent of profit, including
         // positions restored from versions that persisted a higher target.
-        if quickExit == true && smartLock == true { return customLockFloor ?? Self.minimumQuickProfit }
+        if quickExit == true && smartLock == true { return Self.minimumQuickProfit }
         return minimumProfit ?? Self.minimumQuickProfit
     }
     var effectiveTarget: Double {
@@ -158,7 +156,7 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, fixedUnits: Double? = nil, customLockFloor: Double? = nil, customLockGiveback: Double? = nil, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, now: Date = Date()) -> EntryPlan {
         let slots=max(1,min(Self.maximumSlots,maxPositions))
         guard positions.count<slots else { return EntryPlan("All position slots occupied") }
         let same=positions(for:q.epic)
@@ -221,24 +219,14 @@ struct PaperLedger: Codable {
                 size=min(size,cash*0.45/spread)
             }
         }
-        if let units=fixedUnits {
-            guard units.isFinite,units>0,units<=availableExposure/entry+1e-9,units<=availableRisk/distance+1e-9 else {
-                return EntryPlan("Requested paper units exceed remaining per-slot or shared budget")
-            }
-            size=units
-        }
         guard size.isFinite,size>0 else { return EntryPlan("Insufficient virtual capital") }
         // Minimum positive P&L is a first-touch threshold, not a cap on the fill.
-        if let floor=customLockFloor {
-            guard floor.isFinite,floor>=Position.minimumQuickProfit,let giveback=customLockGiveback,giveback.isFinite,giveback>=0 else { return EntryPlan("Invalid custom profit lock") }
-        }
-        let activationCeiling=quickExit && smartLock ? (customLockFloor ?? Position.minimumQuickProfit) : profitActivation
+        let activationCeiling=quickExit && smartLock ? Position.minimumQuickProfit : profitActivation
         var activation=activationCeiling
         if quickExit && instrumentAwareProfit {
             guard let risk=spreadRisk, let adjusted=InstrumentProfitPolicy.activation(accountTarget:activationCeiling,size:size,spread:spread,range:risk.recentRange) else {
                 return EntryPlan("Even $0.01 profit requires excessive movement at this size",spreadCost:spread*size)
             }
-            if quickExit && smartLock,let floor=customLockFloor,adjusted+1e-9<floor { return EntryPlan("Custom profit activation exceeds recent movement budget",spreadCost:spread*size) }
             activation=adjusted
         }
         let targetDistance=quickExit ? activation/size : (cashTarget.map{$0/size} ?? entry*targetPct)
@@ -247,11 +235,10 @@ struct PaperLedger: Codable {
         var p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
             stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,smartLock:smartLock,opened:now)
         p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=activation
-        if quickExit && smartLock { p.customLockFloor=customLockFloor; p.customLockGiveback=customLockGiveback }
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, fixedUnits: Double? = nil, customLockFloor: Double? = nil, customLockGiveback: Double? = nil, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,allowOppositePositions:allowOppositePositions,fixedUnits:fixedUnits,customLockFloor:customLockFloor,customLockGiveback:customLockGiveback,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,allowOppositePositions:allowOppositePositions,now:now)
         guard let p=result.position else { return false }
         store(p)
         return true
@@ -275,13 +262,7 @@ struct PaperLedger: Codable {
         if p.smartLock == true && p.quickExit == true {
             let profit=p.pnl(price)
             if let peak=p.peakProfit {
-                if let tolerance=p.customLockGiveback,tolerance>0 {
-                    // A fixed cash giveback, bounded by the recorded activation.
-                    // Never promises a positive fill if the next quote gaps.
-                    let floor=max(p.profitActivation,peak-tolerance)
-                    if profit<peak-1e-9 && profit<=floor+1e-9 { lockReversal=true }
-                    else if profit>peak { p.peakProfit=profit }
-                } else if profit < peak - 1e-9 { lockReversal=true }
+                if profit < peak - 1e-9 { lockReversal=true }
                 else if profit > peak { p.peakProfit=profit }
             } else if profit >= p.profitActivation - 1e-9 {
                 p.peakProfit=profit
