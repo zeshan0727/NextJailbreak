@@ -89,3 +89,6 @@ Remove the local daily AI review quota. Manual review and Review again may reque
 
 ## v1.0.5
 Compact AI bias/action/confidence (including bearish WAIT). Explicit Start/Stop AI review, single outstanding request with three-second minimum start spacing, slower when response takes longer. Eligible fresh snapshots including WAIT are reviewed. No daily app quota. Pauses in background, resumes on return while enabled; stops on disconnect, key change, provider/network failure or manual Stop. Review remains bound to fresh selected instrument, candle, price and generation; prior valid result remains during a refresh but expired data is never actionable. No automatic entries or AI exit authority. Costs can accumulate at up to 1200 requests/hour; provider limits and billing apply. No live API verification performed.
+
+## v1.0.6
+Compact chart AI Review/Stop strip. Anonymous selected-market position slots, up to ten per request, HOLD BUY/SELL, CLOSE NOW, CLOSE AT. Advisory only; native exits untouched. Three-second minimum start spacing, no overlap, mutually exclusive with entry review. Fresh snapshots required; pause in background, stop on manual stop, no positions, disconnect, key change or API failure. Paid usage applies. No live API test.

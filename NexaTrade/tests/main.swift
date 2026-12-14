@@ -345,3 +345,9 @@ let waitReviewFixture:[String:Any]=["status":"completed","output":[["type":"mess
 assert(SignalAIResult.parse(waitReviewFixture)?.action == .wait)
 assert(SignalAIResult.parse(waitReviewFixture)?.bias == .bearish)
 print("AI bias and WAIT response validation passed")
+
+let chartFixture:[String:Any]=["status":"completed","output":[["type":"message","role":"assistant","status":"completed","content":[["type":"output_text","text":"{\"reviews\":[{\"slot\":0,\"action\":\"HOLD\",\"price\":null},{\"slot\":1,\"action\":\"CLOSE_AT\",\"price\":99.5}]}"]]]]]
+assert(ChartReviewEnvelope.parse(chartFixture,sides:[true,false],bid:100,ask:100.1,atr:1)?.count==2)
+assert(ChartReviewEnvelope.parse(chartFixture,sides:[true,true],bid:100,ask:100.1,atr:1)==nil)
+assert(ChartReviewEnvelope.parse(chartFixture,sides:[true],bid:100,ask:100.1,atr:1)==nil)
+print("Chart review validation passed")

@@ -110,6 +110,30 @@ private enum SignalKeyStore {
         guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.SignalKeychain",code:Int(status)) }
     }
 }
+private struct ChartReviewInput {
+    let id:String
+    let long:Bool
+    let entry:Double
+    let size:Double
+    let pnl:Double
+    let stop:Double?
+}
+struct ChartReviewLine:Identifiable {
+    let id:String
+    let long:Bool
+    let entry:Double
+    let decision:ChartReviewDecision
+}
+private struct ChartReviewSnapshot {
+    let generation:UUID
+    let epic:String
+    let frame:String
+    let candle:Date
+    let mid:Double
+    let atr:Double
+    let observed:Date
+    let lines:[ChartReviewLine]
+}
 private struct SignalReview {
     let result:SignalAIResult
     let generation:UUID
@@ -178,6 +202,11 @@ private enum DemoCredentialStore {
     @Published var signalAPIKey=SignalKeyStore.load()
     @Published private(set) var aiReviewStatus="Ready · review on request"
     @Published private(set) var aiReviewRunning=false
+    @Published private(set) var chartReviewRunning=false
+    @Published private(set) var chartReviewStatus="AI trade review"
+    private var chartReviewTask:Task<Void,Never>?
+    private var chartReviewID=UUID()
+    private var chartReviewSnapshot:ChartReviewSnapshot?
     private var aiReviewTask:Task<Void,Never>?
     private var aiLoopID=UUID()
     @Published private(set) var aiBusy=false
@@ -468,6 +497,7 @@ private enum DemoCredentialStore {
     }
     func toggleAIReview() {
         if aiReviewRunning { stopAIReview(); return }
+        stopChartReview()
         guard aiVerificationEnabled,!signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else {
             aiReviewStatus="Enter API key in Settings"; return
         }
@@ -486,6 +516,112 @@ private enum DemoCredentialStore {
             }
         }
     }
+    var chartReviewCount:Int {
+        guard let epic=selected?.epic else { return 0 }
+        return isLive ? brokerPositions.filter{$0.epic==epic}.count:ledger.positions(for:epic).count
+    }
+    private func chartReviewInputs(now:Date)->[ChartReviewInput]? {
+        guard let epic=selected?.epic,let q=quote,q.epic==epic,q.valid(at:now) else { return nil }
+        if isLive {
+            guard let balance=brokerBalance,now.timeIntervalSince(balance.checked)>=0,now.timeIntervalSince(balance.checked)<=10 else { return nil }
+            let rows=brokerPositions.filter{$0.epic==epic}
+            let inputs=rows.compactMap { p -> ChartReviewInput? in
+                guard p.tradeable,["BUY","SELL"].contains(p.direction),let entry=p.level,let pnl=p.upl,
+                      p.currency==balance.currency,let observed=p.observed,now.timeIntervalSince(observed)>=(-3),now.timeIntervalSince(observed)<=10,
+                      entry.isFinite,entry>0,p.size.isFinite,p.size>0,pnl.isFinite else { return nil }
+                return ChartReviewInput(id:p.id,long:p.direction=="BUY",entry:entry,size:p.size,pnl:pnl,stop:p.stopLevel)
+            }
+            return inputs.count==rows.count ? inputs.sorted{$0.id<$1.id}:nil
+        }
+        return ledger.positions(for:epic).map{p in ChartReviewInput(id:p.id.uuidString,long:p.long,entry:p.entry,size:p.size,pnl:p.pnl(p.exitPrice(q)),stop:p.stop)}.sorted{$0.id<$1.id}
+    }
+    var currentChartReviews:[ChartReviewLine] {
+        let now=Date()
+        guard chartReviewRunning,let snap=chartReviewSnapshot,
+              let (q,bars,t)=signalInput(now:now),let atr=t.atr,
+              snap.generation==generation,snap.epic==q.epic,snap.frame==resolution,snap.candle==bars.last?.time,
+              now.timeIntervalSince(snap.observed)>=0,now.timeIntervalSince(snap.observed)<=15,
+              abs(q.mid-snap.mid)<=min(atr,snap.atr)*0.25,
+              let rows=chartReviewInputs(now:now),rows.map({$0.id})==snap.lines.map({$0.id}) else { return [] }
+        return snap.lines.filter{r in
+            guard let price=r.decision.price else { return true }
+            return r.long ? price>q.bid:price<q.ask
+        }
+    }
+    func stopChartReview() {
+        chartReviewID=UUID();chartReviewTask?.cancel();chartReviewTask=nil
+        chartReviewRunning=false;chartReviewSnapshot=nil;chartReviewStatus="AI review stopped"
+    }
+    func toggleChartReview() {
+        if chartReviewRunning { stopChartReview();return }
+        guard !signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { chartReviewStatus="Add OpenAI key in Settings";return }
+        guard chartReviewCount>0 else { chartReviewStatus="No open trades";return }
+        stopAIReview()
+        let id=UUID();chartReviewID=id;chartReviewRunning=true;chartReviewStatus="Review active"
+        chartReviewTask=Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self=self,self.chartReviewID==id,self.chartReviewRunning else { return }
+                let started=Date()
+                if !self.inBackground && !self.suspended && !self.liveBusy {
+                    if self.chartReviewCount==0 && self.authenticated && (!self.isLive || self.brokerBalance != nil) {
+                        self.stopChartReview();self.chartReviewStatus="No open trades";return
+                    }
+                    await self.reviewChartPositions(loop:id)
+                }
+                guard !Task.isCancelled,self.chartReviewID==id else {return}
+                let delay=max(0.25,3-Date().timeIntervalSince(started))
+                try? await Task.sleep(nanoseconds:UInt64(delay*1_000_000_000))
+            }
+        }
+    }
+    private func reviewChartPositions(loop:UUID) async {
+        guard chartReviewID==loop,chartReviewRunning,!aiBusy,!liveBusy,!inBackground,!suspended else { return }
+        let now=Date(),key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !key.isEmpty else {stopChartReview();chartReviewStatus="API key required";return}
+        guard let (q,bars,t)=signalInput(now:now),let last=bars.last,let atr=t.atr,atr>0,
+              let rsi=t.rsi,let fast=t.ema9,let slow=t.ema21,let ema50=t.ema50,let macd=t.macd,let signal=t.macdSignal,
+              let rows=chartReviewInputs(now:now),!rows.isEmpty,rows.count<=10 else {chartReviewStatus="Waiting for fresh trade data";return}
+        let g=generation,frame=resolution
+        aiBusy=true;defer{aiBusy=false}
+        let details:[[String:Any]]=rows.enumerated().map { i,p in
+            var item:[String:Any]=["slot":i,"side":p.long ? "BUY":"SELL","entry":p.entry,"size":p.size,"pnl":p.pnl]
+            if let stop=p.stop,stop.isFinite {item["stop"]=stop}
+            return item
+        }
+        let indicators:[String:Double]=["rsi":rsi,"ema9":fast,"ema21":slow,"ema50":ema50,"macd":macd,"signal":signal,"atr":atr]
+        let history:[[String:Double]]=bars.suffix(20).map{["high":$0.high,"low":$0.low,"close":$0.close]}
+        let data:[String:Any]=["market":q.epic,"timeframe":frame,"bid":q.bid,"ask":q.ask,"indicators":indicators,"candles":history,"positions":details,"currency":isLive ? (brokerBalance?.currency ?? "USD"):"USD"]
+        let item:[String:Any]=["type":"object","properties":["slot":["type":"integer"],"action":["type":"string","enum":["HOLD","CLOSE_NOW","CLOSE_AT"]],"price":["type":["number","null"]]],"required":["slot","action","price"],"additionalProperties":false]
+        let schema:[String:Any]=["type":"object","properties":["reviews":["type":"array","items":item]],"required":["reviews"],"additionalProperties":false]
+        do {
+            let input=try JSONSerialization.data(withJSONObject:data)
+            let format:[String:Any]=["type":"json_schema","name":"chart_review","strict":true,"schema":schema]
+            let body:[String:Any]=["model":"gpt-6-luna","store":false,"reasoning":["effort":"low"],"max_output_tokens":512,"instructions":"Advisory review of supplied open positions only. Exactly one review per slot. HOLD, CLOSE_NOW, or CLOSE_AT. CLOSE_AT is a plausible favorable future executable price within two ATR: above bid for BUY, below ask for SELL. Price null for HOLD or CLOSE_NOW. Never widen stops, override native protection, or claim certainty. No orders or external data.","input":String(decoding:input,as:UTF8.self),"text":["format":format]]
+            var req=URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!)
+            req.httpMethod="POST";req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization");req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+            req.httpBody=try JSONSerialization.data(withJSONObject:body)
+            let d=UserDefaults.standard,day=Int(floor(now.timeIntervalSince1970/86400))
+            let count=d.integer(forKey:"nexatrade.signal.ai.day")==day ? d.integer(forKey:"nexatrade.signal.ai.calls"):0
+            d.set(day,forKey:"nexatrade.signal.ai.day");d.set(count+1,forKey:"nexatrade.signal.ai.calls");aiCallsToday=count+1
+            chartReviewStatus="Reviewing…"
+            let (payload,response)=try await aiSession.data(for:req)
+            guard !Task.isCancelled,!inBackground,chartReviewID==loop,chartReviewRunning,generation==g,resolution==frame,
+                  signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)==key else {return}
+            guard let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode) else {
+                let code=(response as? HTTPURLResponse)?.statusCode ?? 0
+                stopChartReview();chartReviewStatus="AI stopped · HTTP "+String(code);return
+            }
+            guard let json=try JSONSerialization.jsonObject(with:payload) as? [String:Any],
+                  let decisions=ChartReviewEnvelope.parse(json,sides:rows.map{$0.long},bid:q.bid,ask:q.ask,atr:atr) else {
+                stopChartReview();chartReviewStatus="AI stopped · invalid response";return
+            }
+            let lines=decisions.map{r in ChartReviewLine(id:rows[r.slot].id,long:rows[r.slot].long,entry:rows[r.slot].entry,decision:r)}
+            chartReviewSnapshot=ChartReviewSnapshot(generation:g,epic:q.epic,frame:frame,candle:last.time,mid:q.mid,atr:atr,observed:now,lines:lines)
+            chartReviewStatus=currentChartReviews.isEmpty ? "Market changed · refreshing":"Review active"
+        } catch {
+            if chartReviewID==loop && !Task.isCancelled {stopChartReview();chartReviewStatus="AI stopped · network/API error"}
+        }
+    }
     func saveSignalKey() {
         let key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !key.isEmpty else { aiReviewStatus="Enter an OpenAI API key"; return }
@@ -493,12 +629,13 @@ private enum DemoCredentialStore {
         catch { aiReviewStatus="Keychain save failed" }
     }
     func forgetSignalKey() {
+        stopChartReview()
         invalidateAI(); aiVerificationEnabled=false; signalAPIKey=""
         do { try SignalKeyStore.remove(); aiReviewStatus="API key removed" }
         catch { aiReviewStatus="Keychain removal failed" }
     }
     func verifySignal() async {
-        guard aiVerificationEnabled,!aiBusy,!liveBusy,!inBackground,!suspended else { return }
+        guard aiVerificationEnabled,!chartReviewRunning,!aiBusy,!liveBusy,!inBackground,!suspended else { return }
         let key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !key.isEmpty else { aiReviewStatus="Enter API key in Settings"; return }
         let now=Date()
@@ -822,6 +959,7 @@ private enum DemoCredentialStore {
     func disconnect() {
         guard !liveBusy else { return }
         stopAIReview()
+        stopChartReview()
         liveMonitor?.cancel(); liveMonitor=nil; liveTicket=nil; managedLive=nil; pendingLive=false
         loginAttempt=UUID(); connecting=false; pendingCredentials=nil
         endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
@@ -1331,6 +1469,8 @@ private enum DemoCredentialStore {
         guard !inBackground else { return }
         inBackground=true
         invalidateAI()
+        chartReviewSnapshot=nil
+        if chartReviewRunning { chartReviewStatus="Paused in background" }
         if aiReviewRunning { aiReviewStatus="Review paused in background" }
         guard authenticated,!isLive, armed || !ledger.positions.isEmpty else {
             suspended=true; stopStream(); return
@@ -1772,12 +1912,47 @@ struct Root: View {
             let bid=vm.quote.flatMap{$0.valid(at:ctx.date) && $0.epic==vm.selected?.epic ? $0.bid:nil}
             VStack(alignment:.leading,spacing:8) {
                 chartPnL(now:ctx.date)
+                chartReviewStrip
                 CandleChart(candles:vm.candles,position:position,liveBid:bid)
                 marketChartTimes
                 Text(bid==nil ? "Live price unavailable / stale":"Orange line · live bid").font(.caption2).foregroundStyle(bid==nil ? Color.secondary:Color.orange)
                 if rows.count>1 && !vm.isLive { Text("Multiple positions: individual SL/TP levels in Home / Exit manager.").font(.caption2).foregroundStyle(.secondary) }
             }
         }
+    }
+    private var chartReviewStrip:some View {
+        let reviews=vm.currentChartReviews
+        return VStack(alignment:.leading,spacing:4) {
+            HStack(spacing:6) {
+                Image(systemName:"sparkles").foregroundStyle(.secondary)
+                if reviews.count==1,let r=reviews.first {chartReviewLabel(r)}
+                else {Text(reviews.isEmpty ? vm.chartReviewStatus:"AI review · "+String(reviews.count)).font(.caption.bold()).lineLimit(2)}
+                Spacer(minLength:4)
+                Button(vm.chartReviewRunning ? "Stop":"AI Review"){vm.toggleChartReview()}
+                    .font(.caption.bold()).buttonStyle(.bordered).tint(vm.chartReviewRunning ? .red:.blue)
+                    .disabled(!vm.chartReviewRunning && vm.chartReviewCount==0)
+            }
+            if reviews.count>1 {
+                ForEach(reviews){r in
+                    HStack {
+                        Text((r.long ? "BUY ":"SELL ")+indicatorText(r.entry)).font(.caption2).foregroundStyle(.secondary)
+                        Spacer()
+                        chartReviewLabel(r)
+                    }
+                }
+            }
+            if vm.chartReviewRunning {Text("Advisory · paid review every 3s when ready").font(.caption2).foregroundStyle(.secondary)}
+        }.padding(.horizontal,8).padding(.vertical,4)
+            .background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:8))
+    }
+    private func chartReviewLabel(_ r:ChartReviewLine)->some View {
+        let label:String
+        switch r.decision.action {
+        case .hold:label=r.long ? "HOLD BUY":"HOLD SELL"
+        case .close:label="CLOSE NOW"
+        case .target:label="CLOSE AT "+indicatorText(r.decision.price)
+        }
+        return Text(label).font(.caption.bold()).foregroundStyle(r.decision.action == .close ? Color.red:r.decision.action == .target ? Color.orange:Color.green).lineLimit(1).minimumScaleFactor(0.7)
     }
     private func chartPnL(now:Date)->some View {
         let epic=vm.selected?.epic
@@ -2000,7 +2175,7 @@ struct Root: View {
                     }
                     Section("OpenAI signal verification") {
                         LabeledContent("Model",value:"GPT-6 Luna")
-                        SecureField("OpenAI API key",text:$vm.signalAPIKey).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.signalAPIKey){_ in vm.stopAIReview()}
+                        SecureField("OpenAI API key",text:$vm.signalAPIKey).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.signalAPIKey){_ in vm.stopAIReview();vm.stopChartReview()}
                         Button("Save API key"){vm.saveSignalKey()}
                         Button("Forget API key",role:.destructive){vm.forgetSignalKey()}
                         Text(vm.aiReviewStatus).font(.caption)

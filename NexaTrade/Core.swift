@@ -546,3 +546,27 @@ enum TradeChartMath {
         return total.isFinite ? total:nil
     }
 }
+
+enum ChartReviewAction:String,Decodable {case hold="HOLD",close="CLOSE_NOW",target="CLOSE_AT"}
+struct ChartReviewDecision:Decodable {let slot:Int;let action:ChartReviewAction;let price:Double?}
+struct ChartReviewEnvelope:Decodable {
+    let reviews:[ChartReviewDecision]
+    static func parse(_ response:[String:Any],sides:[Bool],bid:Double,ask:Double,atr:Double)->[ChartReviewDecision]? {
+        guard response["status"] as? String=="completed",let output=response["output"] as? [[String:Any]],
+              !sides.isEmpty,sides.count<=10,bid.isFinite,ask.isFinite,atr.isFinite,bid>0,ask>=bid,atr>0 else {return nil}
+        let messages=output.filter{$0["type"] as? String=="message" && $0["role"] as? String=="assistant"}
+        guard messages.count==1,messages[0]["status"] as? String=="completed",
+              let content=messages[0]["content"] as? [[String:Any]],content.count==1,
+              content[0]["type"] as? String=="output_text",let text=content[0]["text"] as? String,
+              let result=try? JSONDecoder().decode(Self.self,from:Data(text.utf8)),
+              result.reviews.count==sides.count,Set(result.reviews.map{$0.slot})==Set(sides.indices) else {return nil}
+        for r in result.reviews {
+            if r.action == .target {
+                guard let p=r.price,p.isFinite,p>0 else {return nil}
+                let distance=sides[r.slot] ? p-bid:ask-p
+                guard distance>0,distance<=atr*2 else {return nil}
+            } else if r.price != nil {return nil}
+        }
+        return result.reviews.sorted{$0.slot<$1.slot}
+    }
+}
