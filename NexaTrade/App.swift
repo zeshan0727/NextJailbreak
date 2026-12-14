@@ -125,7 +125,8 @@ private enum DemoCredentialStore {
     @Published private(set) var cloudStatus = "Off · zero API usage"
     @Published private(set) var cloudSpend = 0.0
     @Published private(set) var cloudReviews: [String:String] = [:]
-    private var cloudVotes: [String:(String,Date,Double)] = [:]
+    private var cloudVotes: [String:CloudTradeCommand] = [:]
+    private var cloudRequestID = UUID()
     private var cloudTask: Task<Void,Never>?
     private var lastCloudRequest = Date.distantPast
     @Published var decisionAgentsEnabled = true
@@ -190,14 +191,23 @@ private enum DemoCredentialStore {
         }
     }
     func clearCloud() {
-        cloudTask?.cancel(); cloudTask=nil; cloudVotes.removeAll(); cloudReviews.removeAll()
+        cloudRequestID=UUID(); cloudTask?.cancel(); cloudTask=nil; cloudVotes.removeAll(); cloudReviews.removeAll()
         cloudStatus=cloudEnabled ? "Waiting for review" : "Off · no new API usage"
     }
-    private func cloudAllows(_ q: Quote,long: Bool) -> Bool {
-        guard cloudEnabled else { return true }
-        guard let vote=cloudVotes[q.epic], Date().timeIntervalSince(vote.1)<90,
-              abs(q.mid-vote.2)<=max(q.mid*0.0005,1e-9) else { return false }
-        return vote.0==(long ? "BUY":"SELL")
+    private func cloudCommand(_ q: Quote, position: Position?) -> String? {
+        guard cloudEnabled,let command=cloudVotes[q.epic],command.valid(q:q,position:position,now:Date()) else { return nil }
+        return command.action
+    }
+    private func cloudEntry(_ q: Quote,risk: SpreadRisk) {
+        guard cloudEnabled,armed,ledger.positions.count<maxPositions,ledger.position(for:q.epic)==nil else { return }
+        guard let command=cloudCommand(q,position:nil) else { agentDecisions[q.epic]="OpenAI: waiting for fresh command"; requestCloudReview(); return }
+        guard command=="BUY" || command=="SELL" else { agentDecisions[q.epic]="OpenAI: WAIT"; return }
+        let long=command=="BUY"
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:true)
+        guard let p=plan.position else { agentDecisions[q.epic]="Risk gate: "+plan.reason; return }
+        ledger.store(p)
+        cloudVotes.removeValue(forKey:q.epic)
+        save(); agentDecisions[q.epic]="OpenAI: "+command+" executed"; decision=agentDecisions[q.epic] ?? ""; log(q.epic+" · "+decision)
     }
     func requestCloudReview() {
         guard cloudEnabled,cloudTask==nil,Date().timeIntervalSince(lastCloudRequest)>=60 else { return }
@@ -205,7 +215,7 @@ private enum DemoCredentialStore {
               !cloudAccessToken.isEmpty else { cloudStatus="Set HTTPS gateway and access token"; return }
         let now=Date()
         var rows:[[String:Any]]=[]
-        var mids:[String:Double]=[:]
+        var snapshots:[String:(Double,Double,UUID?)]=[:]
         let open=ledger.positions.map{$0.epic}
         let candidates=rankedMarkets.map{$0.market.epic}
         var seen=Set<String>()
@@ -219,13 +229,15 @@ private enum DemoCredentialStore {
             guard range.isFinite,range>0 else { continue }
             let p=ledger.position(for:epic)
             let bias=rankedMarkets.first(where:{$0.market.epic==epic}).map{$0.rank.long ? "BUY":"SELL"} ?? "WAIT"
-            rows.append(["epic":epic,"bid":q.bid,"ask":q.ask,"quote_epoch":q.time.timeIntervalSince1970,"range":range,"closes":closes,"local_bias":bias,"position":p.map{$0.long ? "BUY":"SELL"} ?? "NONE","pnl":p.map{$0.pnl($0.exitPrice(q))} ?? 0,"planned_loss":p.map{max(0,-$0.pnl($0.stop))} ?? 0])
-            mids[epic]=q.mid
+            let row:[String:Any]=["epic":epic,"bid":q.bid,"ask":q.ask,"quote_epoch":q.time.timeIntervalSince1970,"range":range,"closes":closes,"local_bias":bias,"position":p.map{$0.long ? "BUY":"SELL"} ?? "NONE","pnl":p.map{$0.pnl($0.exitPrice(q))} ?? 0,"planned_loss":p.map{max(0,-$0.pnl($0.stop))} ?? 0,"entry":p?.entry ?? 0,"stop":p?.stop ?? 0,"size":p?.size ?? 0,"peak":p?.peakProfit ?? 0,"held_seconds":p.map{max(0,now.timeIntervalSince($0.opened))} ?? 0,"mid_ticks":Array((agentTicks[epic] ?? []).suffix(6).map{$0.mid})]
+            rows.append(row)
+            snapshots[epic]=(q.mid,range,p?.id)
         }
         guard !rows.isEmpty else { cloudStatus="Waiting for fresh market observations"; return }
         guard let data=try? JSONSerialization.data(withJSONObject:["markets":rows]) else { return }
         lastCloudRequest=now
         let g=generation
+        let requestID=UUID(); cloudRequestID=requestID
         var req=URLRequest(url:url)
         req.httpMethod="POST"; req.timeoutInterval=20
         req.setValue("application/json",forHTTPHeaderField:"Content-Type")
@@ -234,29 +246,29 @@ private enum DemoCredentialStore {
         cloudStatus="Reviewing "+String(rows.count)+" instruments"
         cloudTask=Task { [weak self] in
             guard let self=self else { return }
-            defer { if self.generation==g { self.cloudTask=nil } }
+            defer { if self.generation==g && self.cloudRequestID==requestID { self.cloudTask=nil } }
             do {
                 let (data,response)=try await self.api.data(for:req)
-                guard !Task.isCancelled,self.generation==g,self.cloudEnabled else { return }
+                guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID,self.cloudEnabled else { return }
                 guard let http=response as? HTTPURLResponse else { throw APIError.invalid }
                 guard let json=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else { throw APIError.invalid }
                 if let spend=json["spent_usd"] as? Double { self.cloudSpend=spend }
                 guard http.statusCode==200,let reviews=json["reviews"] as? [[String:Any]] else {
                     self.cloudVotes.removeAll(); self.cloudStatus="Gateway blocked / unavailable (HTTP "+String(http.statusCode)+")"; return
                 }
-                var votes:[String:(String,Date,Double)]=[:]
+                var votes:[String:CloudTradeCommand]=[:]
                 var summaries:[String:String]=[:]
                 for review in reviews {
-                    guard let epic=review["epic"] as? String,let mid=mids[epic],
+                    guard let epic=review["epic"] as? String,let snapshot=snapshots[epic],
                           let action=review["action"] as? String,["BUY","SELL","WAIT","HOLD","CLOSE"].contains(action),
                           let reason=review["reason"] as? String,votes[epic]==nil else { continue }
-                    votes[epic]=(action,now,mid)
+                    votes[epic]=CloudTradeCommand(action:action,epic:epic,positionID:snapshot.2,observedAt:now,midpoint:snapshot.0,range:snapshot.1)
                     summaries[epic]=action+" · "+String(reason.prefix(160))
                 }
                 self.cloudVotes=votes; self.cloudReviews=summaries
-                self.cloudStatus="OpenAI review received · "+String(votes.count)+" markets"
+                self.cloudStatus="OpenAI commands received · "+String(votes.count)+" markets"
             } catch {
-                guard !Task.isCancelled,self.generation==g else { return }
+                guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID else { return }
                 self.cloudVotes.removeAll(); self.cloudStatus="Gateway unavailable — new auto entries waiting"
             }
         }
@@ -583,8 +595,10 @@ private enum DemoCredentialStore {
                 let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
                 let oldStop=p.stop
                 let oldPeak=p.peakProfit
-                let exit=decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[q.epic] ?? [],range:spreadRisk.recentRange,now:Date())
-                if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit) {
+                let command=cloudCommand(q,position:p)
+                let exit=command==nil && decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[q.epic] ?? [],range:spreadRisk.recentRange,now:Date())
+                if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit,cloudExit:command=="CLOSE",cloudHold:command=="HOLD") {
+                    cloudVotes.removeValue(forKey:q.epic)
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
                 if ledger.position(for:q.epic)?.stop != oldStop || ledger.position(for:q.epic)?.peakProfit != oldPeak { save() }
@@ -613,6 +627,7 @@ private enum DemoCredentialStore {
             let remaining=max(0,Double(wait)-Date().timeIntervalSince(last))
             if remaining>0 { decision="Re-entry cooldown · "+String(Int(ceil(remaining)))+"s remaining"; return }
         }
+        if cloudEnabled { cloudEntry(q,risk:spreadRisk); return }
         let completed=Array(candles.dropLast())
         let closed=completed.suffix(20).map { $0.close }
         let fast=closed.suffix(5).reduce(0,+)/5
@@ -646,7 +661,6 @@ private enum DemoCredentialStore {
         }
         let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled)
         guard let proposed=plan.position else { decision=plan.reason; agentDecisions[q.epic]=decision; return }
-        guard cloudAllows(q,long:long) else { decision="Waiting for OpenAI agreement"; requestCloudReview(); return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
         guard avgRange>0 else { decision="No measurable market volatility"; return }
@@ -772,8 +786,10 @@ private enum DemoCredentialStore {
             let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
             let recent=Array((secondaryBars[epic] ?? []).dropLast().suffix(10))
             let range=recent.isEmpty ? 0 : recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
-            let exit=decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[epic] ?? [],range:range,now:now)
-            if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit) {
+            let command=cloudCommand(q,position:p)
+            let exit=command==nil && decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[epic] ?? [],range:range,now:now)
+            if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit,cloudExit:command=="CLOSE",cloudHold:command=="HOLD") {
+                cloudVotes.removeValue(forKey:epic)
                 save(); agentDecisions[epic]=t.reason; log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
             } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
             return
@@ -790,6 +806,7 @@ private enum DemoCredentialStore {
         let history=ledger.trades.filter{$0.position.epic==epic}
         let wait=adaptiveCooldown ? ReentryPolicy.delay(spread:q.ask-q.bid,candleRange:range,spike:risk.isSpike(q),consecutiveLosses:history.prefix(while:{$0.pnl<0}).count,lastWasLoss:(history.first?.pnl ?? 0)<0):cooldownSeconds
         if let last=history.first,now.timeIntervalSince(last.time)<Double(wait) { return }
+        if cloudEnabled { cloudEntry(q,risk:risk); return }
         let move=q.bid-closes[closes.count-3]
         let fallback:Bool?=abs(move)>max((q.ask-q.bid)*0.25,q.mid*0.00005) ? move>0:nil
         let fast=closes.suffix(5).reduce(0,+)/5
@@ -805,7 +822,6 @@ private enum DemoCredentialStore {
         guard let long=direction else { agentDecisions[epic]="Agents disagree — WAIT"; return }
         let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now)
         guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { agentDecisions[epic]=plan.reason; return }
-        guard cloudAllows(q,long:long) else { agentDecisions[epic]="Waiting for OpenAI agreement"; requestCloudReview(); return }
         if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now) {
             save(); agentDecisions[epic]=long ? "BUY approved" : "SELL approved"; log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
         }
@@ -947,12 +963,12 @@ private enum DemoCredentialStore {
                 let fallback:Bool?=abs(move)>max((ask-bid)*0.25,q.mid*0.00005) ? move>0:nil
                 let classic:Bool?=abs(fast-slow)/slow>0.0005 && (fast>slow ? move>0:move<0) ? fast>slow:nil
                 let direction=decisionAgentsEnabled ? DecisionAgents.direction(closes:closes,q:q,range:avgRange,model:model) : (agentEnabled ? (model?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil)))
-                guard let long=direction else { continue }
+                guard let long=cloudEnabled ? (direction ?? (move>=0)) : direction else { continue }
                 let risk=SpreadRisk(typicalSpread:nil,recentRange:avgRange)
                 let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
                     cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),
                     adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,
-                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now)
+                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:cloudEnabled || decisionAgentsEnabled,now:now)
                 guard let position=plan.position else { continue }
                 let strength=model.map{abs($0.probabilityUp-0.5)*2} ?? min(1,abs(move)/avgRange)
                 if let score=MarketRank.evaluate(quote:q,closes:closes,ranges:ranges,position:position,signalStrength:strength,now:now) {
@@ -1365,7 +1381,7 @@ struct Root: View {
                     Section("AI agent · experimental") {
                         Toggle("Multi-agent decision engine",isOn:$vm.decisionAgentsEnabled).onChange(of:vm.decisionAgentsEnabled){ if $0 { vm.agentEnabled=true; vm.responsiveEntries=false } }
                         Toggle("Local ML agent",isOn:$vm.agentEnabled).disabled(vm.decisionAgentsEnabled)
-                        Text("Local signal agreement, spread-aware sizing, projected reward/risk and adverse momentum exit agents. Each instrument is evaluated independently. No cloud AI connected.").font(.caption)
+                        Text("Local signal agreement, spread-aware sizing, projected reward/risk and adverse momentum exit agents. Each instrument is evaluated independently. Cloud mode replaces local directional agreement and discretionary exits while commands are fresh.").font(.caption)
                         ForEach(vm.agentDecisions.keys.sorted(),id:\.self){epic in Text(epic+": "+(vm.agentDecisions[epic] ?? "")).font(.caption2)}
                         Text(vm.agentReport).font(.caption)
                         Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
@@ -1447,14 +1463,14 @@ struct Root: View {
                         Text(vm.status).font(.caption)
                         Text("Optional device-only Keychain storage. Auto-connect never enables automated paper entries. No broker order endpoints exist in this build.").font(.caption)
                     }
-                    Section("OpenAI cloud review · optional") {
-                        Toggle("Enable OpenAI review",isOn:$vm.cloudEnabled).onChange(of:vm.cloudEnabled){ _ in vm.clearCloud() }
+                    Section("OpenAI decision-maker · paper only") {
+                        Toggle("OpenAI controls paper trades",isOn:$vm.cloudEnabled).onChange(of:vm.cloudEnabled){ _ in vm.clearCloud() }
                         TextField("HTTPS gateway URL",text:$vm.cloudEndpoint).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                         SecureField("Gateway access token",text:$vm.cloudAccessToken)
-                        Button("Review fresh markets"){vm.requestCloudReview()}.disabled(!vm.cloudEnabled)
+                        Button("Request market decisions"){vm.requestCloudReview()}.disabled(!vm.cloudEnabled)
                         Text(vm.cloudStatus).font(.caption)
                         Text("Gateway reserved spend today: "+vm.cloudSpend.formatted(.currency(code:"USD").precision(.fractionLength(4)))).font(.caption)
-                        Text("OpenAI API key stays on your server. Cloud mode requires a fresh matching BUY/SELL review; local exits always run. HOLD/CLOSE are advisory. Off by default; no automatic paid calls until enabled. Settings kept in memory for this test build.").font(.caption)
+                        Text("OpenAI chooses BUY, SELL, WAIT, HOLD or CLOSE. A fresh HOLD may allow limited profit pullbacks. Hard stop, minimum profit and half-peak protection remain native. Commands expire after 30 seconds; missing commands block new entries. Off by default. Settings kept in memory.").font(.caption)
                         ForEach(vm.cloudReviews.keys.sorted(),id:\.self){epic in Text(epic+": "+(vm.cloudReviews[epic] ?? "")).font(.caption2)}
                     }
                     Section("Paper account") {

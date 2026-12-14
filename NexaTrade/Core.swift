@@ -103,6 +103,21 @@ enum DecisionAgents {
         return steps.filter{$0<0}.count>=4 && (last.mid-first.mid)*sign < -threshold && (last.mid-openingMid)*sign < -threshold
     }
 }
+struct CloudTradeCommand {
+    let action: String
+    let epic: String
+    let positionID: UUID?
+    let observedAt: Date
+    let midpoint: Double
+    let range: Double
+    func valid(q: Quote, position: Position?, now: Date) -> Bool {
+        guard q.epic==epic,q.valid(at:now),position?.id==positionID,
+              now.timeIntervalSince(observedAt)>=0,now.timeIntervalSince(observedAt)<=30,
+              midpoint.isFinite,range.isFinite,range>0 else { return false }
+        if position != nil { return action=="CLOSE" || action=="HOLD" }
+        return ["BUY","SELL","WAIT"].contains(action) && abs(q.mid-midpoint)<=range*0.25
+    }
+}
 struct Position: Codable, Identifiable {
     let id: UUID
     let epic: String
@@ -255,7 +270,7 @@ struct PaperLedger: Codable {
         store(p)
         return true
     }
-    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, agentExit: Bool = false, now: Date = Date()) -> ClosedTrade? {
+    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, agentExit: Bool = false, cloudExit: Bool = false, cloudHold: Bool = false, now: Date = Date()) -> ClosedTrade? {
         guard var p = position(for:q.epic), q.valid(at: now) else { return nil }
         let price = p.exitPrice(q)
         if let trigger = p.protection, trigger > 0 {
@@ -274,7 +289,7 @@ struct PaperLedger: Codable {
         if p.smartLock == true && p.quickExit == true {
             let profit=p.pnl(price)
             if let peak=p.peakProfit {
-                if profit < peak - 1e-9 { lockReversal=true }
+                if profit < peak - 1e-9 && (!cloudHold || profit <= max(Position.minimumQuickProfit,peak*0.5)+1e-9) { lockReversal=true }
                 else if profit > peak { p.peakProfit=profit }
             } else if profit >= p.profitActivation - 1e-9 {
                 p.peakProfit=profit
@@ -284,8 +299,8 @@ struct PaperLedger: Codable {
         let quickProfit = p.smartLock != true && p.quickExit == true && (p.long ? price >= p.effectiveTarget : price <= p.effectiveTarget) && p.pnl(price) >= p.profitActivation - 1e-9
         let hitTarget = p.quickExit != true && (p.long ? price >= p.target : price <= p.target)
         let hitStop = p.long ? price <= p.stop : price >= p.stop
-        guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit || agentExit else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : agentExit ? "Agent: adverse momentum" : "Time limit", time: now)
+        guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit || agentExit || cloudExit else { return nil }
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : cloudExit ? "OpenAI: CLOSE" : agentExit ? "Agent: adverse momentum" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         remove(p.id)

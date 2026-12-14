@@ -41,16 +41,17 @@ class Handler(BaseHTTPRequestHandler):
             data=json.loads(self.rfile.read(n))
             rows=data["markets"]
             if not isinstance(rows,list) or not 1<=len(rows)<=6:raise ValueError()
-            allowed={"epic","bid","ask","quote_epoch","range","closes","local_bias","position","pnl","planned_loss"}
+            allowed={"epic","bid","ask","quote_epoch","range","closes","local_bias","position","pnl","planned_loss","entry","stop","size","peak","held_seconds","mid_ticks"}
             import math
             def num(x):return isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x)
             seen=set()
             for r in rows:
                 if set(r)!=allowed or not isinstance(r["epic"],str) or not r["epic"].isalnum() or len(r["epic"])>32 or r["epic"] in seen:raise ValueError()
                 seen.add(r["epic"])
-                if not all(num(r[k]) for k in ("bid","ask","quote_epoch","range","pnl","planned_loss")):raise ValueError()
+                if not all(num(r[k]) for k in ("bid","ask","quote_epoch","range","pnl","planned_loss","entry","stop","size","peak","held_seconds")):raise ValueError()
                 if not 0<r["bid"]<=r["ask"] or not r["range"]>0 or r["planned_loss"]<0 or not -3<=time.time()-r["quote_epoch"]<=10:raise ValueError()
                 if r["local_bias"] not in ("BUY","SELL","WAIT") or r["position"] not in ("BUY","SELL","NONE"):raise ValueError()
+                if not isinstance(r["mid_ticks"],list) or len(r["mid_ticks"])>6 or not all(num(x) and x>0 for x in r["mid_ticks"]):raise ValueError()
                 if not isinstance(r["closes"],list) or not 10<=len(r["closes"])<=20 or not all(num(x) and x>0 for x in r["closes"]):raise ValueError()
             body=json.dumps({"model":MODEL,"instructions":PROMPT,"input":json.dumps({"markets":rows},separators=(",",":")),"store":False,"reasoning":{"effort":"none"},"max_output_tokens":OUT,"text":{"format":{"type":"json_schema","name":"market_review","strict":True,"schema":SCHEMA}}},separators=(",",":")).encode()
         except (ValueError,KeyError,TypeError,OverflowError):return self.reply(400,{"error":"invalid_or_stale_market_data"})
@@ -68,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
             for r in reviews:
                 if set(r)!={"epic","action","reason"} or not isinstance(r["reason"],str):raise ValueError()
                 src=by_epic[r["epic"]]
-                allowed_actions=("HOLD","CLOSE") if src["position"]!="NONE" else ("WAIT",src["local_bias"])
+                allowed_actions=("HOLD","CLOSE") if src["position"]!="NONE" else ("WAIT","BUY","SELL")
                 if r["action"] not in allowed_actions: r["action"]="HOLD" if src["position"]!="NONE" else "WAIT"
                 r["reason"]=r["reason"][:160]
             self.reply(200,{"reviews":reviews,"spent_usd":spent,"model":MODEL,"usage":result.get("usage",{})})

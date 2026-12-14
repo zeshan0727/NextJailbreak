@@ -263,3 +263,23 @@ assert(watched.open(agentQ,long:true,targetPct:0.005,stopPct:0.0025,quickExit:tr
 let declining=(0..<6).map { i in Quote(epic:"GOLD",bid:99.99-Double(i)*0.008,ask:100-Double(i)*0.008,time:t.addingTimeInterval(Double(i+5))) }
 assert(DecisionAgents.earlyExit(position:watched.position!,quotes:declining,range:0.1,now:exitStart))
 assert(watched.evaluate(declining.last!,agentExit:true,now:exitStart)?.reason=="Agent: adverse momentum")
+
+var commandLedger=PaperLedger(balance:100)
+let commandQ=Quote(epic:"GOLD",bid:99.99,ask:100,time:t)
+let buyCommand=CloudTradeCommand(action:"BUY",epic:"GOLD",positionID:nil,observedAt:t,midpoint:commandQ.mid,range:0.2)
+assert(buyCommand.valid(q:commandQ,position:nil,now:t))
+assert(!buyCommand.valid(q:commandQ,position:nil,now:t.addingTimeInterval(31)))
+assert(commandLedger.open(commandQ,long:true,targetPct:0.005,stopPct:0.005,exposureCap:20,now:t))
+let commandPosition=commandLedger.position!
+assert(!buyCommand.valid(q:commandQ,position:commandPosition,now:t))
+let closeCommand=CloudTradeCommand(action:"CLOSE",epic:"GOLD",positionID:commandPosition.id,observedAt:t,midpoint:commandQ.mid,range:0.2)
+assert(closeCommand.valid(q:commandQ,position:commandPosition,now:t))
+assert(commandLedger.evaluate(commandQ,cloudExit:true,now:t)?.reason=="OpenAI: CLOSE")
+assert(!closeCommand.valid(q:commandQ,position:nil,now:t))
+assert(commandLedger.open(commandQ,long:true,targetPct:0.005,stopPct:0.005,quickExit:true,smartLock:true,exposureCap:20,now:t))
+assert(!closeCommand.valid(q:commandQ,position:commandLedger.position,now:t))
+let gainQ=Quote(epic:"GOLD",bid:100.4,ask:100.41,time:t)
+assert(commandLedger.evaluate(gainQ,cloudHold:true,now:t)==nil)
+assert(commandLedger.evaluate(Quote(epic:"GOLD",bid:100.3,ask:100.31,time:t),cloudHold:true,now:t)==nil)
+assert(commandLedger.evaluate(Quote(epic:"GOLD",bid:100.19,ask:100.20,time:t),cloudHold:true,now:t)?.reason=="Smart Profit Lock")
+print("Cloud decision identity, expiry, exit and bounded giveback tests passed")

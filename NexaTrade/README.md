@@ -62,3 +62,6 @@ Cooperating on-device decision roles for every candidate and open position: loca
 
 ## v0.7.0
 Optional OpenAI cloud review via private HTTPS gateway (source in agent_gateway). Off by default. Six instruments per call, fresh matching BUY/SELL required for automatic entry when enabled; local exit rules continue regardless. Cloud HOLD/CLOSE advisory. Gateway token/session configuration in memory; no OpenAI secret in IPA. Server reserves estimated usage before requests, defaults to $0/day, max 12 calls/day, no tools. Deploy and configure separately; no actual provider connection verified. Paper only.
+
+## v0.7.1
+OpenAI is primary decision-maker in cloud mode: BUY/SELL/WAIT/HOLD/CLOSE. Local directional model cannot veto the direction, but risk plan remains mandatory. Fresh commands expire after 30 seconds; position identity bound and one-shot entries. HOLD can allow a pullback above max(one cent, half the peak); hard stop and stale-cloud fallback remain. Existing 12/day and zero default spending controls retained. Paper only; gateway deployment required.
