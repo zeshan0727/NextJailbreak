@@ -7,7 +7,6 @@ typedef struct { uint8_t uuid[16]; uint64_t user,system,pkgWake,intrWake,pageins
 static dispatch_source_t pgTimer;
 static NSMutableDictionary *pgPrevious;
 static double pgPreviousTick;
-static NSString *PGSnapshotStatus=@"Collecting baseline";
 static void PGPublish(NSArray *rows,NSString *state,NSUInteger count,NSUInteger denied,double total) {
  NSDictionary *snap=@{@"rows":rows,@"status":state,@"count":@(count),@"denied":@(denied),@"total":@(total),@"date":@([NSDate date].timeIntervalSince1970),@"thermal":@((NSInteger)NSProcessInfo.processInfo.thermalState)};
  CFPreferencesSetAppValue(CFSTR("Latest"),(__bridge CFDictionaryRef)snap,SnapshotDomain);
@@ -43,7 +42,7 @@ static void PGSample(void) {
  if(n<=0)state=@"Process enumeration denied or empty";
  for(int j=0;j<MIN(n,capacity);j++){
  int pid=pids[j];if(pid<=0)continue;count++;
- PGUsageV0 ri={0};if(usage(pid,0,&ri)!=0){denied++;continue;}
+ PGUsageV0 ri={};if(usage(pid,0,&ri)!=0){denied++;continue;}
  NSNumber *key=@(pid);NSDictionary *old=pgPrevious[key];
  uint64_t cpuTime=ri.user+ri.system;
  BOOL same=old && [old[@"start"] unsignedLongLongValue]==ri.start;
