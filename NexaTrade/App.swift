@@ -67,6 +67,36 @@ private enum DemoCredentialStore {
         guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.Keychain",code:Int(status)) }
     }
 }
+private struct OpenAIKeyStore {
+    private static let query:[String:Any] = [kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"uk.zeshanbarvi.nexatrade.openai",kSecAttrAccount as String:"personal-agent-key",kSecAttrSynchronizable as String:false]
+    static func load() -> String {
+        var q=query; q[kSecReturnData as String]=true; q[kSecMatchLimit as String]=kSecMatchLimitOne
+        var result:CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary,&result)==errSecSuccess,let data=result as? Data else { return "" }
+        return String(data:data,encoding:.utf8) ?? ""
+    }
+    static func save(_ key:String) throws {
+        let attributes:[String:Any]=[kSecValueData as String:Data(key.utf8),kSecAttrAccessible as String:kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        var status=SecItemUpdate(query as CFDictionary,attributes as CFDictionary)
+        if status==errSecItemNotFound { var item=query; for (k,v) in attributes { item[k]=v }; status=SecItemAdd(item as CFDictionary,nil) }
+        guard status==errSecSuccess else { throw NSError(domain:"NexaTrade.OpenAI.Keychain",code:Int(status)) }
+    }
+    static func remove() throws {
+        let status=SecItemDelete(query as CFDictionary)
+        guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.OpenAI.Keychain",code:Int(status)) }
+    }
+}
+private enum AgentConnectionError:LocalizedError {
+    case invalid, http(Int), failed, expired
+    var errorDescription:String? {
+        switch self {
+        case .invalid:return "Invalid or incomplete agent response"
+        case .http(let code):return "OpenAI HTTP "+String(code)+(code==401 ? " · check API key":code==403 ? " · check project permissions":code==404 ? " · agent not accessible in this project":code==429 ? " · quota or billing limit":"")
+        case .failed:return "Agent turn failed or requires additional action"
+        case .expired:return "Agent decision expired"
+        }
+    }
+}
 @MainActor final class Terminal: ObservableObject {
     @Published var identifier = ""
     @Published var apiKey = ""
@@ -120,10 +150,20 @@ private enum DemoCredentialStore {
     @Published var decision = "Connect a market to begin"
     @Published var agentEnabled = true
     @Published var cloudEnabled = false
-    @Published var cloudEndpoint = ""
-    @Published var cloudAccessToken = ""
-    @Published private(set) var cloudStatus = "Off · zero API usage"
+    let cloudAgentID="agent_6b1f95164568819183d420f652f7e284"
+    @Published var cloudAccessToken = OpenAIKeyStore.load()
+    @Published private(set) var cloudConnected = false
+    @Published private(set) var cloudTesting = false
+    @Published private(set) var cloudStatus = "Off · zero inference usage"
     @Published private(set) var cloudSpend = 0.0
+    @Published var cloudDailyCents = 0
+    @Published private(set) var cloudSessionID = ""
+    private var validatedCloudKey = ""
+    private let cloudAPI:URLSession = {
+        let c=URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest=25; c.timeoutIntervalForResource=30
+        return URLSession(configuration:c)
+    }()
     @Published private(set) var cloudReviews: [String:String] = [:]
     private var cloudVotes: [String:CloudTradeCommand] = [:]
     private var cloudRequestID = UUID()
@@ -190,6 +230,82 @@ private enum DemoCredentialStore {
             return total+p.pnl(p.exitPrice(q))
         }
     }
+    private func cloudRequest(_ path:String,key:String,method:String="GET") -> URLRequest {
+        var req=URLRequest(url:URL(string:"https://api.openai.com/v1/"+path)!)
+        req.httpMethod=method
+        req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization")
+        req.setValue("agents=v1",forHTTPHeaderField:"OpenAI-Beta")
+        req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        return req
+    }
+    func testCloudConnection() async {
+        guard !cloudTesting else { return }
+        let key=cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !key.isEmpty else { cloudStatus="Enter OpenAI API key"; return }
+        cloudTesting=true; cloudConnected=false; validatedCloudKey=""; clearCloud()
+        cloudStatus="Verifying saved agent…"
+        defer { cloudTesting=false }
+        do {
+            let (data,response)=try await cloudAPI.data(for:cloudRequest("agents/"+cloudAgentID,key:key))
+            guard let http=response as? HTTPURLResponse else { throw AgentConnectionError.invalid }
+            guard (200..<300).contains(http.statusCode) else { throw AgentConnectionError.http(http.statusCode) }
+            guard let json=try JSONSerialization.jsonObject(with:data) as? [String:Any],json["id"] as? String==cloudAgentID,json["model"] as? String=="gpt-6-luna" else { throw AgentConnectionError.invalid }
+            guard key==cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines) else { return }
+            try OpenAIKeyStore.save(key)
+            validatedCloudKey=key; cloudConnected=true; cloudStatus="NEXT TRADE verified · GPT-6 Luna · key saved on device"
+        } catch { cloudStatus=error.localizedDescription }
+    }
+    func forgetCloudKey() {
+        cloudEnabled=false; cloudConnected=false; validatedCloudKey=""; cloudAccessToken=""; clearCloud()
+        do { try OpenAIKeyStore.remove(); cloudStatus="OpenAI key removed" }
+        catch { cloudStatus="Keychain removal failed; retry" }
+    }
+    func cloudKeyChanged() {
+        cloudConnected=false; validatedCloudKey=""; cloudEnabled=false; clearCloud()
+        cloudStatus="Connect & Test after editing key"
+    }
+    private func reserveCloudSession(now:Date) -> Bool {
+        let day=Int(floor(now.timeIntervalSince1970/86400))
+        let d=UserDefaults.standard
+        let oldDay=d.integer(forKey:"nexatrade.agent.utcDay")
+        let reserved=oldDay==day ? d.integer(forKey:"nexatrade.agent.reservedCents"):0
+        cloudSpend=Double(reserved)/100
+        guard reserved<min(12,max(0,cloudDailyCents)) else { cloudStatus="Daily AI allowance exhausted or zero"; return false }
+        d.set(day,forKey:"nexatrade.agent.utcDay"); d.set(reserved+1,forKey:"nexatrade.agent.reservedCents")
+        cloudSpend=Double(reserved+1)/100
+        return true
+    }
+    private func runCloudSession(input:String,key:String) async throws -> ([[String:Any]],String) {
+        let schema:[String:Any]=["type":"object","additionalProperties":false,"required":["reviews"],"properties":["reviews":["type":"array","items":["type":"object","additionalProperties":false,"required":["epic","action","reason"],"properties":["epic":["type":"string"],"action":["type":"string","enum":["BUY","SELL","WAIT","HOLD","CLOSE"]],"reason":["type":"string"]]]]]]
+        let agent:[String:Any]=["model":"gpt-6-luna","tools":[],"multi_agent":["enabled":false],"reasoning":["effort":"low","summary":NSNull()],"text":["verbosity":"low","format":["type":"json_schema","name":"nexatrade_decision","strict":true,"schema":schema]]]
+        let body:[String:Any]=["agent_id":cloudAgentID,"agent":agent,"environment":["type":"none"],"input":input,"stream":true,"spend_control":["limit":1]]
+        var req=cloudRequest("agents/sessions",key:key,method:"POST")
+        req.setValue("text/event-stream",forHTTPHeaderField:"Accept")
+        req.httpBody=try JSONSerialization.data(withJSONObject:body)
+        let (bytes,response)=try await cloudAPI.bytes(for:req)
+        guard let http=response as? HTTPURLResponse else { throw AgentConnectionError.invalid }
+        guard (200..<300).contains(http.statusCode) else { throw AgentConnectionError.http(http.statusCode) }
+        var sessionID=""; var parts:[String:String]=[:]; var payload:[String]=[]
+        for try await line in bytes.lines {
+            try Task.checkCancellation()
+            if line.hasPrefix("data:") { payload.append(String(line.dropFirst(5)).trimmingCharacters(in:.whitespaces)); continue }
+            guard line.isEmpty,!payload.isEmpty else { continue }
+            let raw=payload.joined(separator:"\n"); payload.removeAll()
+            guard let event=try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any],let type=event["type"] as? String else { continue }
+            if type=="agent.session.created",let session=event["session"] as? [String:Any] { sessionID=session["id"] as? String ?? "" }
+            if type=="agent.session.turn.output_text.done",let text=event["text"] as? String {
+                let item=event["item_id"] as? String ?? ""
+                let index=event["content_index"] as? Int ?? 0
+                parts[item+":"+String(index)]=text
+            }
+            if ["error","agent.session.failed","agent.session.turn.failed","agent.session.turn.cancelled","agent.session.requires_action"].contains(type) { throw AgentConnectionError.failed }
+            if type=="agent.session.turn.completed" {
+                guard parts.count==1,let text=parts.values.first,let json=try JSONSerialization.jsonObject(with:Data(text.utf8)) as? [String:Any],let reviews=json["reviews"] as? [[String:Any]] else { throw AgentConnectionError.invalid }
+                return (reviews,sessionID)
+            }
+        }
+        throw AgentConnectionError.invalid
+    }
     func clearCloud() {
         cloudRequestID=UUID(); cloudTask?.cancel(); cloudTask=nil; cloudVotes.removeAll(); cloudReviews.removeAll()
         cloudStatus=cloudEnabled ? "Waiting for review" : "Off · no new API usage"
@@ -211,8 +327,8 @@ private enum DemoCredentialStore {
     }
     func requestCloudReview() {
         guard cloudEnabled,cloudTask==nil,Date().timeIntervalSince(lastCloudRequest)>=60 else { return }
-        guard let url=URL(string:cloudEndpoint.trimmingCharacters(in:.whitespacesAndNewlines)),url.scheme=="https",url.host != nil,
-              !cloudAccessToken.isEmpty else { cloudStatus="Set HTTPS gateway and access token"; return }
+        let key=cloudAccessToken.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard cloudConnected,!key.isEmpty,key==validatedCloudKey else { cloudStatus="Connect & Test OpenAI first"; return }
         let now=Date()
         var rows:[[String:Any]]=[]
         var snapshots:[String:(Double,Double,UUID?)]=[:]
@@ -234,28 +350,20 @@ private enum DemoCredentialStore {
             snapshots[epic]=(q.mid,range,p?.id)
         }
         guard !rows.isEmpty else { cloudStatus="Waiting for fresh market observations"; return }
-        guard let data=try? JSONSerialization.data(withJSONObject:["markets":rows]) else { return }
+        guard let data=try? JSONSerialization.data(withJSONObject:["markets":rows]),let input=String(data:data,encoding:.utf8) else { return }
+        guard reserveCloudSession(now:now) else { return }
         lastCloudRequest=now
         let g=generation
         let requestID=UUID(); cloudRequestID=requestID
-        var req=URLRequest(url:url)
-        req.httpMethod="POST"; req.timeoutInterval=20
-        req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        req.setValue("Bearer "+cloudAccessToken,forHTTPHeaderField:"Authorization")
-        req.httpBody=data
         cloudStatus="Reviewing "+String(rows.count)+" instruments"
         cloudTask=Task { [weak self] in
             guard let self=self else { return }
             defer { if self.generation==g && self.cloudRequestID==requestID { self.cloudTask=nil } }
             do {
-                let (data,response)=try await self.api.data(for:req)
+                let (reviews,sessionID)=try await self.runCloudSession(input:input,key:key)
                 guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID,self.cloudEnabled else { return }
-                guard let http=response as? HTTPURLResponse else { throw APIError.invalid }
-                guard let json=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else { throw APIError.invalid }
-                if let spend=json["spent_usd"] as? Double { self.cloudSpend=spend }
-                guard http.statusCode==200,let reviews=json["reviews"] as? [[String:Any]] else {
-                    self.cloudVotes.removeAll(); self.cloudStatus="Gateway blocked / unavailable (HTTP "+String(http.statusCode)+")"; return
-                }
+                self.cloudSessionID=sessionID
+                guard Date().timeIntervalSince(now)<30,reviews.count==snapshots.count else { throw AgentConnectionError.expired }
                 var votes:[String:CloudTradeCommand]=[:]
                 var summaries:[String:String]=[:]
                 for review in reviews {
@@ -265,11 +373,12 @@ private enum DemoCredentialStore {
                     votes[epic]=CloudTradeCommand(action:action,epic:epic,positionID:snapshot.2,observedAt:now,midpoint:snapshot.0,range:snapshot.1)
                     summaries[epic]=action+" · "+String(reason.prefix(160))
                 }
+                guard votes.count==snapshots.count else { throw AgentConnectionError.invalid }
                 self.cloudVotes=votes; self.cloudReviews=summaries
                 self.cloudStatus="OpenAI commands received · "+String(votes.count)+" markets"
             } catch {
                 guard !Task.isCancelled,self.generation==g,self.cloudRequestID==requestID else { return }
-                self.cloudVotes.removeAll(); self.cloudStatus="Gateway unavailable — new auto entries waiting"
+                self.cloudVotes.removeAll(); self.cloudStatus=error.localizedDescription+" · new entries waiting"
             }
         }
     }
@@ -1465,12 +1574,18 @@ struct Root: View {
                     }
                     Section("OpenAI decision-maker · paper only") {
                         Toggle("OpenAI controls paper trades",isOn:$vm.cloudEnabled).onChange(of:vm.cloudEnabled){ _ in vm.clearCloud() }
-                        TextField("HTTPS gateway URL",text:$vm.cloudEndpoint).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                        SecureField("Gateway access token",text:$vm.cloudAccessToken)
-                        Button("Request market decisions"){vm.requestCloudReview()}.disabled(!vm.cloudEnabled)
+                        LabeledContent("Saved agent","NEXT TRADE")
+                        Text(vm.cloudAgentID).font(.caption2).textSelection(.enabled)
+                        LabeledContent("Model","GPT-6 Luna")
+                        SecureField("OpenAI API key",text:$vm.cloudAccessToken).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of:vm.cloudAccessToken){_ in vm.cloudKeyChanged()}
+                        Button(vm.cloudTesting ? "Checking…" : "Connect & Test"){Task{await vm.testCloudConnection()}}.disabled(vm.cloudTesting || vm.cloudAccessToken.isEmpty)
+                        Button("Forget OpenAI key",role:.destructive){vm.forgetCloudKey()}
+                        Picker("Daily AI allowance",selection:$vm.cloudDailyCents){Text("Off · $0").tag(0);Text("$0.03").tag(3);Text("$0.06").tag(6);Text("$0.12").tag(12)}
+                        Button("Request market decisions"){vm.requestCloudReview()}.disabled(!vm.cloudEnabled || !vm.cloudConnected || vm.cloudDailyCents==0)
                         Text(vm.cloudStatus).font(.caption)
-                        Text("Gateway reserved spend today: "+vm.cloudSpend.formatted(.currency(code:"USD").precision(.fractionLength(4)))).font(.caption)
-                        Text("OpenAI chooses BUY, SELL, WAIT, HOLD or CLOSE. A fresh HOLD may allow limited profit pullbacks. Hard stop, minimum profit and half-peak protection remain native. Commands expire after 30 seconds; missing commands block new entries. Off by default. Settings kept in memory.").font(.caption)
+                        Text("Daily session limits reserved: "+vm.cloudSpend.formatted(.currency(code:"USD"))).font(.caption)
+                        if !vm.cloudSessionID.isEmpty { Text(vm.cloudSessionID).font(.caption2).textSelection(.enabled) }
+                        Text("Direct Agents API, no gateway. Each review starts a no-sandbox session with a 1-cent provider spending limit; actual bills can exceed estimated limits. Up to 12 sessions/day, 60s apart. Key stored device-only after verification. Local stops remain active. Cloud mode and spending default off each launch.").font(.caption)
                         ForEach(vm.cloudReviews.keys.sorted(),id:\.self){epic in Text(epic+": "+(vm.cloudReviews[epic] ?? "")).font(.caption2)}
                     }
                     Section("Paper account") {
