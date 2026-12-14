@@ -667,17 +667,6 @@ private enum DemoCredentialStore {
         if now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)>15 {
             Task { await refreshSecondary(epic) }
         }
-        if let p=ledger.position(for:epic) {
-            guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
-            let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
-            let recent=Array((secondaryBars[epic] ?? []).dropLast().suffix(10))
-            let range=recent.isEmpty ? 0 : recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
-            let exit=decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[epic] ?? [],range:range,now:now)
-            if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit) {
-                save(); log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
-            } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
-            return
-        }
         var spreads=secondarySpreads[epic] ?? []
         spreads.removeAll{q.time.timeIntervalSince($0.0)>120}
         spreads.append((q.time,q.ask-q.bid))
@@ -695,6 +684,17 @@ private enum DemoCredentialStore {
             if bars.count>120 { bars.removeFirst() }
         }
         secondaryBars[epic]=bars
+        if let p=ledger.position(for:epic) {
+            guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
+            let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
+            let recent=Array((secondaryBars[epic] ?? []).dropLast().suffix(10))
+            let range=recent.isEmpty ? 0 : recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
+            let exit=decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[epic] ?? [],range:range,now:now)
+            if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit) {
+                save(); agentDecisions[epic]=t.reason; log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
+            } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
+            return
+        }
         guard armed,scannerEnabled,ledger.positions.count<maxPositions,spreads.count>=6,bars.count>=21,
               secondaryStatus[epic]?.0==true,now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30,
               rankedMarkets.contains(where:{$0.market.epic==epic}) else { return }
@@ -1241,7 +1241,7 @@ struct Root: View {
                 Form {
                     Section("Quick profit engine") {
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
-                        Text("Start enables ML, responsive entries, smart lock, adaptive cooldown and market ranking; timer OFF. Your trade amount and stop percentage are retained.").font(.caption)
+                        Text("Start enables cooperating decision agents, smart lock, adaptive cooldown and market ranking; timer OFF. Your trade amount and stop percentage are retained.").font(.caption)
                         Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
                         if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
                         if vm.quickExitMode {

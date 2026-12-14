@@ -256,3 +256,10 @@ assert(DecisionAgents.viable(position:agentP,q:agentQ,risk:agentRisk))
 assert(DecisionAgents.direction(closes:Array(repeating:100.0,count:40),q:agentQ,range:0.1,model:nil)==nil)
 assert(agentLedger.plan(agentQ,long:true,targetPct:0.005,stopPct:0.0025,quickExit:true,smartLock:true,exposureCap:50,spreadRisk:SpreadRisk(typicalSpread:0.01,recentRange:0.005),maxPlannedLoss:0.25,maxPositions:2,instrumentAwareProfit:true,decisionAgents:true,now:t).position==nil)
 print("Decision agent risk and opportunity tests passed")
+
+let exitStart=t.addingTimeInterval(10)
+var watched=PaperLedger(balance:100)
+assert(watched.open(agentQ,long:true,targetPct:0.005,stopPct:0.0025,quickExit:true,smartLock:true,exposureCap:50,maxPositions:2,now:t))
+let declining=(0..<6).map { i in Quote(epic:"GOLD",bid:99.99-Double(i)*0.008,ask:100-Double(i)*0.008,time:t.addingTimeInterval(Double(i+5))) }
+assert(DecisionAgents.earlyExit(position:watched.position!,quotes:declining,range:0.1,now:exitStart))
+assert(watched.evaluate(declining.last!,agentExit:true,now:exitStart)?.reason=="Agent: adverse momentum")
