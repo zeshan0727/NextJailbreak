@@ -6,19 +6,19 @@ import os,json,time,sqlite3,hmac,urllib.request,urllib.error
 from datetime import datetime,timezone
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from pathlib import Path
-MODEL="gpt-5.4-mini-2026-03-17"
+MODEL="gpt-6-luna"
 PROMPT=Path(__file__).with_name("agent_prompt.txt").read_text()
 KEY=os.environ["OPENAI_API_KEY"]
 TOKEN=os.environ["NEXATRADE_GATEWAY_TOKEN"]
 if len(TOKEN)<32: raise ValueError("Gateway token must be at least 32 characters")
 CAP=max(0,min(0.10,float(os.environ.get("NEXATRADE_DAILY_USD","0"))))
 DB=os.environ.get("NEXATRADE_BUDGET_DB","budget.sqlite3")
-OUT=512
+OUT=1024
 SCHEMA={"type":"object","additionalProperties":False,"required":["reviews"],"properties":{"reviews":{"type":"array","items":{"type":"object","additionalProperties":False,"required":["epic","action","reason"],"properties":{"epic":{"type":"string"},"action":{"type":"string","enum":["BUY","SELL","WAIT","HOLD","CLOSE"]},"reason":{"type":"string"}}}}}}
 def reserve(body):
     # Deliberately conservative input-token estimate: serialized byte length
     # plus 1024 tokens overhead. Reserve max output tokens before each call.
-    cost=(len(body)+1024)*0.75/1e6+OUT*4.50/1e6
+    cost=(len(body)+1024)*0.10/1e6+OUT*0.50/1e6
     day=datetime.now(timezone.utc).date().isoformat()
     with sqlite3.connect(DB) as db:
         db.execute("CREATE TABLE IF NOT EXISTS spend(day TEXT PRIMARY KEY, usd REAL, calls INTEGER, last REAL)")
@@ -53,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
                 if r["local_bias"] not in ("BUY","SELL","WAIT") or r["position"] not in ("BUY","SELL","NONE"):raise ValueError()
                 if not isinstance(r["mid_ticks"],list) or len(r["mid_ticks"])>6 or not all(num(x) and x>0 for x in r["mid_ticks"]):raise ValueError()
                 if not isinstance(r["closes"],list) or not 10<=len(r["closes"])<=20 or not all(num(x) and x>0 for x in r["closes"]):raise ValueError()
-            body=json.dumps({"model":MODEL,"instructions":PROMPT,"input":json.dumps({"markets":rows},separators=(",",":")),"store":False,"reasoning":{"effort":"none"},"max_output_tokens":OUT,"text":{"format":{"type":"json_schema","name":"market_review","strict":True,"schema":SCHEMA}}},separators=(",",":")).encode()
+            body=json.dumps({"model":MODEL,"instructions":PROMPT,"input":json.dumps({"markets":rows},separators=(",",":")),"store":False,"reasoning":{"effort":"low"},"max_output_tokens":OUT,"text":{"format":{"type":"json_schema","name":"market_review","strict":True,"schema":SCHEMA}}},separators=(",",":")).encode()
         except (ValueError,KeyError,TypeError,OverflowError):return self.reply(400,{"error":"invalid_or_stale_market_data"})
         ok,spent=reserve(body)
         if not ok:return self.reply(429,{"error":"budget_or_rate_limit","spent_usd":spent})
