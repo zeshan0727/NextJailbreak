@@ -130,6 +130,7 @@ struct PaperLedger: Codable {
     var reservedExposure: Double { positions.reduce(0){$0+$1.entry*$1.size} }
     var reservedRisk: Double { positions.reduce(0){$0+max(0,-$1.pnl($1.stop))} }
     func position(for epic: String) -> Position? { positions.first{$0.epic==epic} }
+    func positions(for epic: String) -> [Position] { positions.filter{$0.epic==epic} }
     mutating func store(_ p: Position) {
         if position?.id==p.id || position==nil { position=p; return }
         var rest=additionalPositions ?? []
@@ -155,12 +156,22 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, now: Date = Date()) -> EntryPlan {
         let slots=max(1,min(Self.maximumSlots,maxPositions))
         guard positions.count<slots else { return EntryPlan("All position slots occupied") }
-        guard position(for:q.epic)==nil else { return EntryPlan("Instrument already has an open position") }
+        let same=positions(for:q.epic)
+        if !same.isEmpty {
+            guard allowStacking else { return EntryPlan("Instrument already has an open position") }
+            guard same.allSatisfy({$0.long==long}) else { return EntryPlan("Opposite position open — waiting for exit before reversal") }
+            if let last=same.max(by:{$0.opened<$1.opened}) {
+                let advance=long ? q.bid-last.entry : last.entry-q.ask
+                let threshold=max(q.ask-q.bid,(spreadRisk?.recentRange ?? 0)*0.15)
+                guard now.timeIntervalSince(last.opened)>=5,advance>=threshold else { return EntryPlan("Stacking: waiting for fresh favorable movement") }
+            }
+        }
         let group=ExposureGroup.of(q.epic)
-        guard positions.filter({ExposureGroup.of($0.epic)==group}).count<Self.maximumPerGroup else { return EntryPlan("Asset-group limit reached (2 instruments)") }
+        let groupEpics=Set(positions.filter{ExposureGroup.of($0.epic)==group}.map{$0.epic})
+        guard groupEpics.contains(q.epic) || groupEpics.count<Self.maximumPerGroup else { return EntryPlan("Asset-group limit reached (2 distinct instruments)") }
         guard q.valid(at:now) else { return EntryPlan("Stale or invalid quote") }
         guard balance.isFinite, balance > 0 else { return EntryPlan("Virtual balance exhausted") }
         guard targetPct.isFinite, stopPct.isFinite, (0.0001...0.2).contains(targetPct), (0.0001...0.1).contains(stopPct) else { return EntryPlan("Invalid target or stop settings") }
@@ -182,6 +193,18 @@ struct PaperLedger: Codable {
         let totalExposure=min(balance,exposure)
         let availableExposure=min(totalExposure/Double(slots),totalExposure-reservedExposure)
         var size=min(availableExposure/entry,availableRisk/distance)
+        // A slot count is a ceiling, not a mandatory equal allocation.
+        if allowStacking && quickExit && instrumentAwareProfit,let risk=spreadRisk {
+            let movement=2*risk.recentRange-spread
+            if movement>0 {
+                let divisor=Double(min(slots,2))
+                let maxRisk=min(totalRisk/divisor,totalRisk-reservedRisk)
+                let maxExposure=min(totalExposure/divisor,totalExposure-reservedExposure)
+                let ceiling=min(maxRisk/distance,maxExposure/entry)
+                let needed=Position.minimumQuickProfit/movement*1.05
+                size=min(ceiling,max(size,needed))
+            }
+        }
         if let cash=cashTarget {
             guard cash.isFinite,cash>0 else { return EntryPlan("Cash target must be positive") }
             if adaptiveSize && spread>0 {
@@ -207,14 +230,14 @@ struct PaperLedger: Codable {
         p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=activation
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,now:now)
         guard let p=result.position else { return false }
         store(p)
         return true
     }
-    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, now: Date = Date()) -> ClosedTrade? {
-        guard var p = position(for:q.epic), q.valid(at: now) else { return nil }
+    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, positionID: UUID? = nil, now: Date = Date()) -> ClosedTrade? {
+        guard var p = positions.first(where:{$0.epic==q.epic && (positionID==nil || $0.id==positionID)}), q.valid(at: now) else { return nil }
         let price = p.exitPrice(q)
         if let trigger = p.protection, trigger > 0 {
             let best = p.bestPrice ?? p.entry

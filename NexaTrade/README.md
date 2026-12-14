@@ -62,3 +62,6 @@ Restores the verified v0.5.3 (Build 22) native engine baseline, prior to the mul
 
 ## v0.8.1
 Compact scrollable home trade list with per-position close button, independent live four-decimal P&L, BUY/SELL, entry, quote, age, lock state and optional expanded details. Single reconnect button. Default four positions, configurable 1–10, one per instrument and two distinct instruments per asset group. All open feeds retained, scan additional candidates independently; per-slot allocations continue to share the existing total exposure and planned risk budget. Manual close verifies position identity, manual entry no longer pauses the bot. More slots can reduce position size and restrict first-cent target feasibility; not a promise of more entries. Paper only.
+
+## v0.8.2
+Selected-market mode is default; Start does not force the scanner. Optional auto scan. Responsive momentum can work during model warm-up. Same-instrument positions independently evaluated by UUID; staggered same-direction additions require five seconds and favorable price movement. No opposite hedging or averaging down. Adaptive size can use up to half the shared exposure/risk budget if needed to meet the first-cent feasibility gate; existing combined limits and spread/stop checks retained. No guaranteed entry or profit. Paper only.
