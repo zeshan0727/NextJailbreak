@@ -8,6 +8,7 @@
 #import <unistd.h>
 #import <string.h>
 #import <notify.h>
+#import <WatchConnectivity/WatchConnectivity.h>
 
 @interface WatchDiagnostics : UIViewController <CBCentralManagerDelegate>
 @property(nonatomic,strong) CBCentralManager *central;
@@ -26,6 +27,12 @@
 @property(nonatomic) NSUInteger nativeGeneration;
 @property(nonatomic) int registryToken;
 @property(nonatomic) int activeToken;
+@property(nonatomic,strong) NSString *preAttemptReport;
+@property(nonatomic,strong) NSString *connectedReport;
+@property(nonatomic,strong) id localNotificationObserver;
+@property(nonatomic,strong) NSMutableArray<NSNumber *> *darwinTokens;
+@property(nonatomic) UIBackgroundTaskIdentifier traceTask;
+@property(nonatomic,strong) NSDate *traceStart;
 @end
 
 @implementation WatchDiagnostics
@@ -44,12 +51,13 @@
     self.devices=[NSMutableDictionary dictionary];
     self.events=[NSMutableArray array];
     self.nativeReport=@"Tap Native check to inspect the private registry API and effective compatibility values.";
-    self.registryToken=-1; self.activeToken=-1;
+    self.registryToken=-1; self.activeToken=-1; self.traceTask=UIBackgroundTaskInvalid;
+    self.connectedReport=@"Connected-peripheral query not run.";
     [self registerEvents];
     self.systemReport=@"Tap System check to inspect local service visibility.";
     UILabel *heading=[UILabel new]; heading.text=@"Watch Discovery";
     heading.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
-    UILabel *sub=[UILabel new]; sub.text=@"Read-only diagnostics · Test 2";
+    UILabel *sub=[UILabel new]; sub.text=@"Native discovery inspector · Test 3";
     sub.textColor=UIColor.secondaryLabelColor; sub.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     self.status=[UILabel new]; self.status.numberOfLines=0;
     self.status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
@@ -58,14 +66,16 @@
     r1.axis=UILayoutConstraintAxisHorizontal; r1.distribution=UIStackViewDistributionFillEqually; r1.spacing=8;
     UIStackView *r2=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Clear" action:@selector(clearScan)],[self button:@"Copy report" action:@selector(copyReport)],[self button:@"Share" action:@selector(shareReport)]]];
     r2.axis=UILayoutConstraintAxisHorizontal; r2.distribution=UIStackViewDistributionFillEqually; r2.spacing=8;
-    UIStackView *r3=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Native check" action:@selector(nativeCheck)],[self button:@"Save baseline" action:@selector(saveBaseline)]]];
+    UIStackView *r3=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Native check" action:@selector(nativeCheck)],[self button:@"Mark attempt" action:@selector(markAttempt)]]];
     r3.axis=UILayoutConstraintAxisHorizontal; r3.distribution=UIStackViewDistributionFillEqually; r3.spacing=8;
+    UIStackView *r4=[[UIStackView alloc] initWithArrangedSubviews:@[[self button:@"Save BLE baseline" action:@selector(saveBaseline)],[self button:@"End trace" action:@selector(endTrace)]]];
+    r4.axis=UILayoutConstraintAxisHorizontal;r4.distribution=UIStackViewDistributionFillEqually;r4.spacing=8;
     self.report=[UITextView new]; self.report.editable=NO; self.report.selectable=YES;
     self.report.font=[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
     self.report.backgroundColor=UIColor.secondarySystemBackgroundColor;
     self.report.layer.cornerRadius=12;
     self.report.textContainerInset=UIEdgeInsetsMake(12,10,12,10);
-    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,sub,self.status,r1,r2,r3,self.report]];
+    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,sub,self.status,r1,r2,r3,r4,self.report]];
     stack.axis=UILayoutConstraintAxisVertical; stack.spacing=9; stack.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:stack];
     UILayoutGuide *g=self.view.safeAreaLayoutGuide;
@@ -118,7 +128,7 @@
         d=[@{@"index":@(self.devices.count+1),@"count":@0,@"first":[NSDate date],@"apple":@NO,@"watch":@NO} mutableCopy];
         self.devices[p.identifier]=d;
     }
-    d[@"name"]=name; d[@"rssi"]=rssi; d[@"last"]=[NSDate date]; d[@"count"]=@([d[@"count"] integerValue]+1);
+    d[@"name"]=name; if(rssi.integerValue!=127)d[@"rssi"]=rssi; else if(!d[@"rssi"])d[@"rssi"]=@(-127); d[@"last"]=[NSDate date]; d[@"count"]=@([d[@"count"] integerValue]+1);
     if(m.length>=2){d[@"manufacturer"]=manufacturer;d[@"apple"]=@([d[@"apple"] boolValue]||company==0x004c);}
     if(services.count){
         NSMutableOrderedSet *all=[NSMutableOrderedSet orderedSetWithArray:d[@"uuidList"]?:@[]];
@@ -202,7 +212,7 @@
     UIButtonConfiguration *c=self.scanButton.configuration;c.title=self.requested?@"Stop scan":@"Start BLE scan";self.scanButton.configuration=c;
     NSString *auth=@"Unknown";
     switch(CBManager.authorization){case CBManagerAuthorizationAllowedAlways:auth=@"Allowed";break;case CBManagerAuthorizationDenied:auth=@"Denied";break;case CBManagerAuthorizationRestricted:auth=@"Restricted";break;case CBManagerAuthorizationNotDetermined:auth=@"Not determined";break;}
-    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.1 (2)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,-self.started.timeIntervalSinceNow):0];
+    NSMutableString *s=[NSMutableString stringWithFormat:@"Watch Discovery 1.2 (3)\niOS %@ · Bluetooth %@ · permission %@\nScan: %@ · elapsed %.0fs\n\n",UIDevice.currentDevice.systemVersion,self.stateName,auth,scan,self.started?MAX(0,-self.started.timeIntervalSinceNow):0];
     NSArray *rows=[self.devices.allValues sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){
         if([a[@"fe25"] boolValue]!=[b[@"fe25"] boolValue])return [a[@"fe25"] boolValue]?NSOrderedAscending:NSOrderedDescending;
         if([a[@"watch"] boolValue]!=[b[@"watch"] boolValue])return [a[@"watch"] boolValue]?NSOrderedAscending:NSOrderedDescending;
@@ -214,13 +224,13 @@
     [s appendFormat:@"FE25 candidates: %lu · Apple service candidates: %lu\n%@\n\n",(unsigned long)fe25,(unsigned long)appleServices,[self comparison]];
     [s appendFormat:@"BLE RESULTS\nNamed watch candidates: %lu\nApple manufacturer candidates: %lu\nTotal: %lu (max 200)\nApple manufacturer data alone is NOT proof of an Apple Watch. iOS may hide Watch pairing advertisements.\n\n",(unsigned long)watches,(unsigned long)apples,(unsigned long)rows.count];
     for(NSDictionary *d in rows){
-        [s appendFormat:@"#%@ %@%@ · %@ dBm\n  %@ · %@ packets · last %.0fs ago\n  Services: %@\n  Connectable: %@\n",d[@"index"],d[@"name"],[d[@"watch"] boolValue]?@" [name match]":@"",d[@"rssi"],d[@"manufacturer"]?:@"manufacturer not exposed",d[@"count"],MAX(0,-[d[@"last"] timeIntervalSinceNow]),d[@"services"]?:@"not exposed",d[@"connectable"]?:@"unknown"];
+        [s appendFormat:@"#%@ %@%@ · %@ dBm\n  %@ · %@ packets · last %.0fs ago\n  Services: %@\n  Connectable: %@\n",d[@"index"],d[@"name"],[d[@"watch"] boolValue]?@" [name match]":@"",([d[@"rssi"] integerValue]==-127?@"unknown":d[@"rssi"]),d[@"manufacturer"]?:@"manufacturer not exposed",d[@"count"],MAX(0,-[d[@"last"] timeIntervalSinceNow]),d[@"services"]?:@"not exposed",d[@"connectable"]?:@"unknown"];
     }
     for(NSDictionary *d in rows)if([d[@"fe25"] boolValue]){
         NSUInteger samples=[d[@"rssiSamples"] unsignedIntegerValue];
         [s appendFormat:@"FE25 #%@ peak %@ dBm · mean %.1f dBm · %@ advertisements total\n",d[@"index"],d[@"peak"]?:@"n/a",samples?[d[@"rssiSum"] doubleValue]/samples:0.0,d[@"count"]];
     }
-    [s appendFormat:@"\n%@\n\n%@\n\nEVENT TIMELINE (app-local; not daemon logs)\n%@\n",self.systemReport,self.nativeReport,[self.events componentsJoinedByString:@"\n"]];
+    [s appendFormat:@"\n%@\n\n%@\n\n%@\n\nBEFORE ATTEMPT SNAPSHOT\n%@\n\nEVENT TIMELINE (app and selected notifications; not daemon logs)\n%@\n",self.systemReport,self.nativeReport,self.connectedReport,self.preAttemptReport?:@"Not marked",[self.events componentsJoinedByString:@"\n"]];
     if(![self.report.text isEqualToString:s]){
         CGPoint old=self.report.contentOffset; self.report.text=s; [self.report setContentOffset:old animated:NO];
     }
@@ -232,7 +242,7 @@
     if(self.events.count>100)[self.events removeObjectAtIndex:0];
 }
 - (void)appBackground:(NSNotification *)n {
-    [self event:@"App backgrounded; BLE scanning may pause. Native Watch activity is not captured automatically."];
+    [self event:@"App backgrounded; BLE scanning and notification delivery can be suspended by iOS."];
 }
 - (void)appForeground:(NSNotification *)n {
     [self event:@"App foregrounded; run Native check again to compare."];
@@ -240,7 +250,128 @@
 - (void)registerEvents {
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appForeground:) name:UIApplicationWillEnterForegroundNotification object:nil];
+    self.darwinTokens=[NSMutableArray array];
+    __weak typeof(self) weakSelf=self;
+    self.localNotificationObserver=[[NSNotificationCenter defaultCenter] addObserverForName:nil object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n){
+        NSString *name=n.name;
+        NSString *lower=name.lowercaseString;
+        if([lower hasPrefix:@"nr"]||[lower containsString:@"nanoregistry"]||[lower containsString:@"watchpair"]){
+            [weakSelf event:[NSString stringWithFormat:@"Local notification: %@",name]];
+        }
+    }];
+    NSArray *names=@[@"com.apple.nanoregistry.paireddevicedidchangeversion",
+                     @"com.apple.nanoregistry.devicedidpair",
+                     @"com.apple.nanoregistry.devicedidunpair",
+                     @"com.apple.nanoregistry.devicedidbecomeactive"];
+    for(NSString *name in names){
+        int token=0;
+        uint32_t result=notify_register_dispatch(name.UTF8String,&token,dispatch_get_main_queue(),^(int t){
+            [weakSelf event:[NSString stringWithFormat:@"Darwin notification: %@",name]];
+        });
+        if(result==NOTIFY_STATUS_OK)[self.darwinTokens addObject:@(token)];
+        [self event:[NSString stringWithFormat:@"Darwin observer %@ registration status %u (some names are probes; registration does not validate publisher)",name,result]];
+    }
 }
+
+- (void)markAttempt {
+    self.preAttemptReport=self.nativeReport;
+    [self saveBaseline];
+    if(self.central.isScanning)[self.central stopScan];
+    self.requested=NO;
+    [self event:@"Marked native pairing attempt; stopped ordinary BLE scan to avoid competing with Watch app."];
+    if(self.traceTask==UIBackgroundTaskInvalid){
+        self.traceStart=[NSDate date];
+        __weak typeof(self) weakSelf=self;
+        self.traceTask=[[UIApplication sharedApplication] beginBackgroundTaskWithName:@"WatchDiscoveryTrace" expirationHandler:^{
+            [weakSelf event:@"iOS background trace time expired; events may be missed."];
+            [weakSelf endTrace];
+        }];
+        [self event:self.traceTask==UIBackgroundTaskInvalid?@"Background trace unavailable":@"Temporary background trace requested (duration controlled by iOS)."];
+    }
+    [self refresh];
+}
+- (void)endTrace {
+    if(self.traceTask!=UIBackgroundTaskInvalid){
+        UIBackgroundTaskIdentifier task=self.traceTask;self.traceTask=UIBackgroundTaskInvalid;
+        [[UIApplication sharedApplication] endBackgroundTask:task];
+        [self event:@"Temporary background trace ended"];
+    }
+    [self refresh];
+}
+- (BOOL)relevantName:(NSString *)name {
+    NSString *n=name.lowercaseString;
+    for(NSString *k in @[@"pair",@"discover",@"compatib",@"watch",@"support",@"bluetooth",@"advertis",@"scan",@"error",@"connect",@"registry"])
+        if([n containsString:k])return YES;
+    return NO;
+}
+- (void)inventoryClass:(Class)c output:(NSMutableString *)out {
+    if(!c)return;
+    [out appendFormat:@"\n%@ (selector inventory only)\n",NSStringFromClass(c)];
+    for(int pass=0;pass<2;pass++){
+        unsigned int count=0;
+        Method *list=class_copyMethodList(pass?object_getClass(c):c,&count);
+        NSMutableArray *names=[NSMutableArray array];
+        for(unsigned int i=0;i<count;i++){
+            NSString *name=NSStringFromSelector(method_getName(list[i]));
+            if([self relevantName:name]){
+                const char *encoding=method_getTypeEncoding(list[i]);
+                [names addObject:[NSString stringWithFormat:@"%@%@ [%s]",pass?@"+":@"-",name,encoding?:"?"]];
+            }
+        }
+        free(list);
+        [names sortUsingSelector:@selector(compare:)];
+        NSUInteger limit=MIN(names.count,(NSUInteger)100);
+        for(NSUInteger j=0;j<limit;j++)[out appendFormat:@"  %@\n",names[j]];
+        if(names.count>limit)[out appendFormat:@"  %lu additional matching methods omitted\n",(unsigned long)(names.count-limit)];
+    }
+}
+- (NSString *)discoveryDetails:(id)reg {
+    NSMutableString *out=[NSMutableString stringWithString:@"\nDISCOVERY GATE INSPECTOR\n"];
+    [out appendFormat:@"WCSession.isSupported = %@ (public WatchConnectivity capability; not proof of pairing compatibility)\n",[WCSession isSupported]?@"YES":@"NO"];
+    for(NSString *name in @[@"isAppleWatchSupported",@"isWatchSupported",@"isPairingSupported",@"isDeviceDiscoverySupported",@"isDiscoveryActive",@"isDiscovering",@"isPaired",@"isPairing",@"isBluetoothPoweredOn"]){
+        @try {
+            id val=[self safeGetter:reg name:name];
+            [out appendFormat:@"Registry %@ = %@\n",name,[val isKindOfClass:NSNumber.class]?val:@"not exposed"];
+        } @catch(NSException *e) {[out appendFormat:@"Registry %@ = exception %@\n",name,e.name];}
+    }
+    [out appendString:@"\nRuntime classes and available private selectors (not called unless listed above):\n"];
+    int total=objc_getClassList(NULL,0);
+    if(total>0&&total<100000){
+        Class *classes=(__unsafe_unretained Class *)calloc((size_t)total,sizeof(Class));
+        if(classes){
+            int n=MIN(objc_getClassList(classes,total),total);
+            NSMutableArray<NSString *> *matched=[NSMutableArray array];
+            for(int i=0;i<n;i++){
+                NSString *name=NSStringFromClass(classes[i]);
+                if(![name hasPrefix:@"NR"])continue;
+                NSString *l=name.lowercaseString;
+                if([l containsString:@"discover"]||[l containsString:@"pairing"]||[l containsString:@"registry"]||[l containsString:@"compatib"])
+                    [matched addObject:name];
+            }
+            free(classes);[matched sortUsingSelector:@selector(compare:)];
+            [out appendFormat:@"Loaded NanoRegistry matching classes: %@\n",[matched componentsJoinedByString:@", "]];
+        }
+    }
+    for(NSString *name in @[@"NRPairedDeviceRegistry",@"NRDeviceDiscoveryController",@"NRPairingCompatibilityVersionInfo",@"NRDevice",@"NRRegistry",@"NRDeviceDiscoveryObserver",@"NRPairedDeviceRegistryXPCFrameworkDelegate"]){
+        Class c=NSClassFromString(name);
+        if(c)[self inventoryClass:c output:out];
+        else [out appendFormat:@"%@: not loaded\n",name];
+    }
+    [out appendString:@"\nWATCH APP / ASSET VISIBILITY (no changes)\n"];
+    NSFileManager *fm=NSFileManager.defaultManager;
+    for(NSString *p in @[@"/System/Applications/Bridge.app",@"/Applications/Bridge.app",@"/System/Library/PrivateFrameworks/NanoRegistry.framework/Info.plist",@"/var/MobileAsset/AssetsV2/com_apple_MobileAsset_NanoRegistryPairingCompatibilityIndex",@"/var/mobile/Library/AssetsV2/com_apple_MobileAsset_NanoRegistryPairingCompatibilityIndex"]){
+        NSError *e=nil;NSDictionary *a=[fm attributesOfItemAtPath:p error:&e];
+        [out appendFormat:@"%@: %@\n",p,a?@"visible":[NSString stringWithFormat:@"not accessible (%@:%ld)",e.domain?:@"unknown",(long)e.code]];
+    }
+    [out appendString:@"Compatibility-index MobileAsset was introduced after iOS 16; its absence is expected and is not a fault. No assets downloaded.\n"];
+    return out;
+}
+- (void)checkConnected {
+    if(self.central.state!=CBManagerStatePoweredOn){self.connectedReport=@"Connected-peripheral query unavailable: Bluetooth not powered on.";return;}
+    NSArray *peripherals=[self.central retrieveConnectedPeripheralsWithServices:@[[CBUUID UUIDWithString:@"FE25"]]];
+    self.connectedReport=[NSString stringWithFormat:@"CoreBluetooth connected FE25 peripherals: %lu (system connections visible via public API only; zero does not prove native discovery failed). No connection attempted.",(unsigned long)peripherals.count];
+}
+
 - (NSDictionary *)snapshot {
     NSUInteger count=0,packets=0; NSInteger peak=-127;
     for(NSDictionary *d in self.devices.allValues)if([d[@"fe25"] boolValue]){
@@ -326,6 +457,7 @@
         if([devices isKindOfClass:NSArray.class]||[devices isKindOfClass:NSSet.class])
             [out appendFormat:@"Paired device count: %lu (no identifiers exported)\n",(unsigned long)[devices count]];
         else [out appendString:@"Paired device count unavailable; not proof of zero devices.\n"];
+        [out appendString:[self discoveryDetails:reg]];
     } @catch(NSException *e) {
         [out appendFormat:@"Private API exception: %@\n",e.name];
     }
@@ -334,6 +466,7 @@
 }
 - (void)nativeCheck {
     if(self.nativeBusy){[self event:@"Native check already running"];return;}
+    [self checkConnected];
     self.nativeBusy=YES; NSUInteger generation=++self.nativeGeneration;
     self.nativeReport=@"Native registry query running (12-second UI timeout)…";
     [self event:@"Native read-only check started"];[self refresh];
