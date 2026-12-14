@@ -1,4 +1,4 @@
-name: Watch Discovery Test 2
+name: Watch Discovery Test 3
 on:
   push:
     branches: [agent/watch-discovery-diagnostics-v1]
@@ -19,7 +19,7 @@ jobs:
           APP="$PWD/build/Payload/WatchDiscovery.app"
           mkdir -p "$APP"
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          xcrun --sdk iphoneos clang -target arm64-apple-ios16.0 -isysroot "$SDK" -fobjc-arc -fblocks -O2 -framework UIKit -framework Foundation -framework CoreBluetooth WatchDiscovery/main.m -o "$APP/WatchDiscovery"
+          xcrun --sdk iphoneos clang -target arm64-apple-ios16.0 -isysroot "$SDK" -fobjc-arc -fblocks -O2 -framework UIKit -framework Foundation -framework CoreBluetooth -framework WatchConnectivity WatchDiscovery/main.m -o "$APP/WatchDiscovery"
           cat > "$APP/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -29,8 +29,8 @@ jobs:
           <key>CFBundleName</key><string>Watch Discovery</string>
           <key>CFBundleDisplayName</key><string>Watch Discovery</string>
           <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleShortVersionString</key><string>1.1</string>
-          <key>CFBundleVersion</key><string>2</string>
+          <key>CFBundleShortVersionString</key><string>1.2</string>
+          <key>CFBundleVersion</key><string>3</string>
           <key>MinimumOSVersion</key><string>16.0</string>
           <key>LSRequiresIPhoneOS</key><true/>
           <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
@@ -46,10 +46,10 @@ jobs:
           codesign --verify --verbose "$APP"
           file "$APP/WatchDiscovery"
           cd build
-          /usr/bin/zip -qry WatchDiscovery_1.1_Test2.tipa Payload
-          /usr/bin/unzip -t WatchDiscovery_1.1_Test2.tipa
+          /usr/bin/zip -qry WatchDiscovery_1.2_Test3.tipa Payload
+          /usr/bin/unzip -t WatchDiscovery_1.2_Test3.tipa
       - uses: actions/upload-artifact@v4
         with:
-          name: WatchDiscovery_1.1_Test2
-          path: build/WatchDiscovery_1.1_Test2.tipa
+          name: WatchDiscovery_1.2_Test3
+          path: build/WatchDiscovery_1.2_Test3.tipa
           if-no-files-found: error
