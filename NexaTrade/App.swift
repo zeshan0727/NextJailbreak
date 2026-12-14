@@ -476,11 +476,9 @@ private enum DemoCredentialStore {
         guard let (q,bars,t)=signalInput(now:now),let last=bars.last,let atr=t.atr,atr>0 else { aiReviewStatus="Waiting for fresh market data"; return }
         let local=SignalAssessment.evaluate(t,quote:q,previousClose:last.close)
         guard local.side != .wait else { aiReviewStatus="No qualifying local signal"; return }
-        if currentAIResult != nil { return }
         let d=UserDefaults.standard,day=Int(floor(now.timeIntervalSince1970/86400))
         let count=d.integer(forKey:"nexatrade.signal.ai.day")==day ? d.integer(forKey:"nexatrade.signal.ai.calls"):0
         aiCallsToday=count
-        guard count<12 else { aiReviewStatus="Daily limit of 12 manual reviews reached"; return }
         let g=generation,frame=resolution,revision=UUID()
         aiRevision=revision; signalReview=nil; aiBusy=true
         defer { aiBusy=false }
@@ -1824,6 +1822,8 @@ struct Root: View {
                     }.foregroundStyle(ai.action==local.side && ai.confidence>=75 ? Color.green:Color.orange)
                     Text(ai.reason).font(.caption)
                     Text("AI confidence · subjective score").font(.caption2).foregroundStyle(.secondary)
+                    Button(vm.aiBusy ? "Verifying…" : "Review again"){Task{await vm.verifySignal()}}
+                        .buttonStyle(.bordered).disabled(vm.aiBusy || local.side == .wait || vm.liveBusy)
                 } else {
                     Button(vm.aiBusy ? "Verifying…" : "Verify signal"){Task{await vm.verifySignal()}}
                         .buttonStyle(.bordered).disabled(vm.aiBusy || local.side == .wait || vm.liveBusy)
@@ -1969,7 +1969,7 @@ struct Root: View {
                         Button("Save API key"){vm.saveSignalKey()}
                         Button("Forget API key",role:.destructive){vm.forgetSignalKey()}
                         Text(vm.aiReviewStatus).font(.caption)
-                        Text("Manual requests only · max 12 per UTC day · 512 output token cap. Direct API calls can incur charges. Key stored device-only; never shared with broker.").font(.caption2)
+                        Text("Unlimited manual reviews in the app · 512 output token cap per request. OpenAI rate limits and billing still apply. Key stored device-only; never shared with broker.").font(.caption2)
                     }
                     Section("Paper account") {
                         LabeledContent("Starting capital",value:"US$100.00")

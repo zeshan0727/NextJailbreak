@@ -83,3 +83,6 @@ Compact selected-market signal card: weighted 0–100 indicator agreement (not c
 
 ## v1.0.3
 Manual signal entries only: both quote-driven auto-entry paths and Start Bot/test buttons removed. Exit manager under Home; five direct tabs include Portfolio and Settings. Existing paper positions monitored on fresh ticks including secondary history, no time exits. Live bid chart line, account and selected-market summed unrealized P&L, stale data displays unavailable. Individual paper SL/TP chart lines shown only when exactly one selected position; multiple positions retain separate details. Portfolio shows paper balance, equity and history; live trade transactions fetched from broker for last seven days, displayed as reported without invented realized returns. Existing live single-position safeguards unchanged. CI/device/live API validation required.
+
+## v1.0.4
+Remove the local daily AI review quota. Manual review and Review again may request a new assessment of an eligible fresh signal even if the previous review is still valid. One request at a time, 512 output-token cap, existing expiry and direction-agreement gates preserved. The daily request counter is informational only. OpenAI provider rate limits, quota and billing remain applicable. No automatic AI requests or changes to trade execution/risk controls.
