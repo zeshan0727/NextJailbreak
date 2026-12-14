@@ -1,4 +1,4 @@
-name: Watch Discovery Test 4
+name: Watch Discovery Test 5
 on:
   push:
     branches: [agent/watch-discovery-diagnostics-v1]
@@ -29,8 +29,8 @@ jobs:
           <key>CFBundleName</key><string>Watch Discovery</string>
           <key>CFBundleDisplayName</key><string>Watch Discovery</string>
           <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleShortVersionString</key><string>1.3</string>
-          <key>CFBundleVersion</key><string>4</string>
+          <key>CFBundleShortVersionString</key><string>1.4</string>
+          <key>CFBundleVersion</key><string>5</string>
           <key>MinimumOSVersion</key><string>16.0</string>
           <key>LSRequiresIPhoneOS</key><true/>
           <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
@@ -46,10 +46,10 @@ jobs:
           codesign --verify --verbose "$APP"
           file "$APP/WatchDiscovery"
           cd build
-          /usr/bin/zip -qry WatchDiscovery_1.3_Test4.tipa Payload
-          /usr/bin/unzip -t WatchDiscovery_1.3_Test4.tipa
+          /usr/bin/zip -qry WatchDiscovery_1.4_Test5.tipa Payload
+          /usr/bin/unzip -t WatchDiscovery_1.4_Test5.tipa
       - uses: actions/upload-artifact@v4
         with:
-          name: WatchDiscovery_1.3_Test4
-          path: build/WatchDiscovery_1.3_Test4.tipa
+          name: WatchDiscovery_1.4_Test5
+          path: build/WatchDiscovery_1.4_Test5.tipa
           if-no-files-found: error
