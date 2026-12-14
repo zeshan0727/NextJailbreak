@@ -431,3 +431,59 @@ enum TechnicalIndicators {
         return TechnicalSnapshot(rsi:rsi,ema9:emaSeries(closes,period:9).last,ema21:emaSeries(closes,period:21).last,ema50:emaSeries(closes,period:50).last,macd:macd.last,macdSignal:emaSeries(macd,period:9).last,atr:wilder(ranges,period:14),bollingerUpper:upper,bollingerMiddle:middle,bollingerLower:lower)
     }
 }
+
+
+enum TradeSignal:String {
+    case buy="BUY", sell="SELL", wait="WAIT"
+    var long:Bool { self == .buy }
+    static func evaluate(_ t:TechnicalSnapshot,quote:Quote,previousClose:Double)->TradeSignal {
+        guard let rsi=t.rsi,let fast=t.ema9,let slow=t.ema21,let macd=t.macd,let signal=t.macdSignal,let atr=t.atr,
+              atr>0,quote.ask-quote.bid<atr,previousClose.isFinite else { return .wait }
+        let momentum=quote.mid-previousClose
+        if fast>slow,macd>signal,rsi>=50,rsi<70,momentum>0 { return .buy }
+        if fast<slow,macd<signal,rsi>30,rsi<=50,momentum<0 { return .sell }
+        return .wait
+    }
+}
+struct LiveRiskTicket {
+    let size:Double
+    let entry:Double
+    let stop:Double
+    let exposure:Double
+    let plannedLoss:Double
+}
+enum LiveRiskCheck {
+    static func plan(balance:Double,available:Double,quote:Quote,long:Bool,minimumSize:Double,lotSize:Double,
+                     leverage:Double,minimumStop:Double,stopUnit:String,decimals:Int,stopPercent:Double,
+                     spreadRisk:SpreadRisk)->LiveRiskTicket? {
+        guard [balance,available,minimumSize,lotSize,leverage,minimumStop,stopPercent].allSatisfy({$0.isFinite}),
+              balance>0,available>0,minimumSize>0,lotSize==1,leverage==1,minimumStop>=0,
+              (0...8).contains(decimals),stopPercent>0,["POINTS","PERCENTAGE"].contains(stopUnit) else { return nil }
+        let capital=min(100,balance,available)
+        let entry=long ? quote.ask:quote.bid
+        let tick=pow(10.0,-Double(decimals))
+        let distance=stopUnit=="PERCENTAGE" ? entry*minimumStop/100:minimumStop
+        let stopDistance=max(entry*stopPercent/100,quote.ask-quote.bid+distance+tick,spreadRisk.minimumDistance(quote)+tick)
+        let rawStop=entry+(long ? -stopDistance:stopDistance)
+        let stop=long ? floor(rawStop/tick)*tick:ceil(rawStop/tick)*tick
+        let exposure=entry*minimumSize
+        let risk=abs(entry-stop)*minimumSize
+        guard entry>0,stop>0,risk>0,exposure<=capital*0.5+1e-9,risk<=capital*0.0025+1e-9,
+              spreadRisk.recentRange>0,quote.ask-quote.bid<spreadRisk.recentRange,
+              !spreadRisk.isSpike(quote),2*spreadRisk.recentRange-(quote.ask-quote.bid)>=0.01/minimumSize else { return nil }
+        return LiveRiskTicket(size:minimumSize,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk)
+    }
+}
+struct LiveExitTracker:Codable {
+    var peak:Double? = nil
+    let plannedLoss:Double
+    mutating func shouldClose(pnl:Double)->Bool {
+        guard pnl.isFinite else { return false }
+        if pnl <= -plannedLoss { return true }
+        if let old=peak {
+            if pnl<old-1e-9 { return true }
+            peak=max(old,pnl)
+        } else if pnl>=0.01-1e-9 { peak=pnl }
+        return false
+    }
+}
