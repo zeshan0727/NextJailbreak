@@ -59,3 +59,6 @@ Keep bot run intent in memory across app switching, chart changes and reconnects
 
 ## v0.6.0
 Cooperating on-device decision roles for every candidate and open position: local model/MA/live momentum agreement, spread-safe adaptive stop (never exceeds configured percentage), projected reward/stop >=1.5 based on two typical candle ranges, spread-cost gate, first-cent ratchet and independently tracked adverse-midpoint exit. New smart-lock positions have at most $0.02 planned loss per slot (shared account limit still applies). No forced time exit; no guarantee of actual loss/return; quiet or unsuitable markets may yield no trades. No cloud service connected. Existing positions retain original stops. Paper-only.
+
+## v0.7.0
+Optional OpenAI cloud review via private HTTPS gateway (source in agent_gateway). Off by default. Six instruments per call, fresh matching BUY/SELL required for automatic entry when enabled; local exit rules continue regardless. Cloud HOLD/CLOSE advisory. Gateway token/session configuration in memory; no OpenAI secret in IPA. Server reserves estimated usage before requests, defaults to $0/day, max 12 calls/day, no tools. Deploy and configure separately; no actual provider connection verified. Paper only.
