@@ -56,3 +56,6 @@ Smart Profit Lock always arms at the first actual $0.01 executable P&L; legacy r
 
 ## v0.5.3
 Keep bot run intent in memory across app switching, chart changes and reconnects. Use finite UIApplication background task to checkpoint and continue only while iOS grants runtime; expiration saves the ledger and stops feeds, preserving intent for automatic foreground reconnect. No indefinite iOS background execution, no persisted armed state across fresh launch, no artificial background modes. Manual Pause and Disconnect still stop new entries. Manual position close no longer pauses unrelated entries. Retains first-cent smart lock fix from v0.5.2.
+
+## v0.6.0
+Cooperating on-device decision roles for every candidate and open position: local model/MA/live momentum agreement, spread-safe adaptive stop (never exceeds configured percentage), projected reward/stop >=1.5 based on two typical candle ranges, spread-cost gate, first-cent ratchet and independently tracked adverse-midpoint exit. New smart-lock positions have at most $0.02 planned loss per slot (shared account limit still applies). No forced time exit; no guarantee of actual loss/return; quiet or unsuitable markets may yield no trades. No cloud service connected. Existing positions retain original stops. Paper-only.

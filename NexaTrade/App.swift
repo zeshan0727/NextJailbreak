@@ -119,6 +119,9 @@ private enum DemoCredentialStore {
     private var secondarySignalTimes: [String:Date] = [:]
     @Published var decision = "Connect a market to begin"
     @Published var agentEnabled = true
+    @Published var decisionAgentsEnabled = true
+    private var agentTicks: [String:[Quote]] = [:]
+    @Published private(set) var agentDecisions: [String:String] = [:]
     @Published var agentReport = "Waiting for completed market candles"
     private var lastAgentCandle: Date?
     private var agentSignal: LocalMarketAgent.Signal?
@@ -212,7 +215,7 @@ private enum DemoCredentialStore {
             scanStatus="Scanner paused"; decision="Paused — managing any open position"; return
         }
         guard authenticated else { decision="Connect Capital.com demo first"; return }
-        agentEnabled=true; responsiveEntries=true; quickExitMode=true; smartLockEnabled=true
+        agentEnabled=true; decisionAgentsEnabled=true; responsiveEntries=false; quickExitMode=true; smartLockEnabled=true
         protectProfit=true; timeExitEnabled=false; scannerEnabled=true; adaptiveCooldown=true
         armed=true; decision="Bot active — scanning for suitable paper entry"
         log("One-tap Smart Profit Lock preset enabled")
@@ -344,7 +347,7 @@ private enum DemoCredentialStore {
     }
     func stopStream() {
         generation=UUID(); reconnectTask?.cancel(); reconnectTask=nil; scanTask?.cancel(); scanTask=nil; reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
-        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll()
+        socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll(); agentTicks.removeAll(); agentDecisions.removeAll()
         if ledger.position != nil { exitStatus="Waiting for fresh broker quote" }
         marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
     }
@@ -477,6 +480,10 @@ private enum DemoCredentialStore {
         guard q.valid(at:Date()), liveQuotes[epic].map({q.time >= $0.time}) ?? true else { return }
         if let prior=liveQuotes[epic], prior.time==q.time, prior.bid==q.bid, prior.ask==q.ask { return }
         liveQuotes[epic]=q
+        var ticks=agentTicks[epic] ?? []
+        if ticks.last.map({$0.mid != q.mid}) ?? true { ticks.append(q) }
+        ticks.removeAll{q.time.timeIntervalSince($0.time)>15}
+        agentTicks[epic]=Array(ticks.suffix(30))
         if epic != selected?.epic { handleSecondary(q); return }
         if let previous=lastQuote, previous.time==q.time, previous.bid==q.bid, previous.ask==q.ask { return }
         lastTick=q.time; lastQuote=q; quote=q; status="Live quotes • Capital.com"
@@ -494,7 +501,8 @@ private enum DemoCredentialStore {
                 let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
                 let oldStop=p.stop
                 let oldPeak=p.peakProfit
-                if let t=ledger.evaluate(q,timeLimit:timed) {
+                let exit=decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[q.epic] ?? [],range:spreadRisk.recentRange,now:Date())
+                if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit) {
                     save(); exitStatus="Closed: "+t.reason; log(t.reason+" • "+t.pnl.formatted(.currency(code:"USD"))); return
                 }
                 if ledger.position(for:q.epic)?.stop != oldStop || ledger.position(for:q.epic)?.peakProfit != oldPeak { save() }
@@ -539,7 +547,10 @@ private enum DemoCredentialStore {
             }
             guard let signal=agentSignal else { agentReport="Need at least 40 usable completed candles"; decision="Agent waiting for training history"; return }
             agentReport=String(format:"Up score %.1f%% · %d training samples · trend %.2f · momentum %.2f",signal.probabilityUp*100,signal.samples,signal.trend,signal.momentum)
-            if let direction=signal.direction { long=direction }
+            if decisionAgentsEnabled {
+                guard let agreed=DecisionAgents.direction(closes:completed.map{$0.close},q:q,range:spreadRisk.recentRange,model:signal) else { decision="Agents disagree — WAIT"; agentDecisions[q.epic]=decision; return }
+                long=agreed
+            } else if let direction=signal.direction { long=direction }
             else if responsiveEntries, let direction=fallback { long=direction; usedResponsive=true }
             else { decision="Agent uncertain — waiting for measurable momentum"; return }
         } else {
@@ -551,8 +562,8 @@ private enum DemoCredentialStore {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true)
-        guard let proposed=plan.position else { decision=plan.reason; return }
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled)
+        guard let proposed=plan.position else { decision=plan.reason; agentDecisions[q.epic]=decision; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
         guard avgRange>0 else { decision="No measurable market volatility"; return }
@@ -571,9 +582,10 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled) {
             save()
             decision=long ? "BUY position opened" : "SELL position opened"
+            agentDecisions[q.epic]=decision
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
             log("Estimated initial spread cost "+plan.spreadCost.formatted(.currency(code:"USD")))
         } else { decision="Quote or position changed before entry" }
@@ -586,10 +598,10 @@ private enum DemoCredentialStore {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled)
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         armed=false
@@ -622,7 +634,7 @@ private enum DemoCredentialStore {
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.positions.count<maxPositions else { return "No fresh quote or all slots occupied" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled)
         guard let p=plan.position else { return plan.reason }
         let spreadText=plan.spreadCost.formatted(.currency(code:"USD"))
         let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD"))
@@ -658,7 +670,10 @@ private enum DemoCredentialStore {
         if let p=ledger.position(for:epic) {
             guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
             let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
-            if let t=ledger.evaluate(q,timeLimit:timed) {
+            let recent=Array((secondaryBars[epic] ?? []).dropLast().suffix(10))
+            let range=recent.isEmpty ? 0 : recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
+            let exit=decisionAgentsEnabled && DecisionAgents.earlyExit(position:p,quotes:agentTicks[epic] ?? [],range:range,now:now)
+            if let t=ledger.evaluate(q,timeLimit:timed,agentExit:exit) {
                 save(); log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
             } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
             return
@@ -703,12 +718,12 @@ private enum DemoCredentialStore {
             secondarySignals[epic]=LocalMarketAgent.analyze(closes)
         }
         if agentEnabled && secondarySignals[epic]==nil { return }
-        let direction=agentEnabled ? (secondarySignals[epic]?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil))
-        guard let long=direction else { return }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,now:now)
-        guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { return }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,now:now) {
-            save(); log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
+        let direction=decisionAgentsEnabled ? DecisionAgents.direction(closes:closes,q:q,range:range,model:secondarySignals[epic]) : (agentEnabled ? (secondarySignals[epic]?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil)))
+        guard let long=direction else { agentDecisions[epic]="Agents disagree — WAIT"; return }
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now)
+        guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { agentDecisions[epic]=plan.reason; return }
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now) {
+            save(); agentDecisions[epic]=long ? "BUY approved" : "SELL approved"; log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
         }
     }
     private func updateSubscriptions(_ g: UUID) async {
@@ -847,13 +862,13 @@ private enum DemoCredentialStore {
                 let move=q.bid-closes[closes.count-3]
                 let fallback:Bool?=abs(move)>max((ask-bid)*0.25,q.mid*0.00005) ? move>0:nil
                 let classic:Bool?=abs(fast-slow)/slow>0.0005 && (fast>slow ? move>0:move<0) ? fast>slow:nil
-                let direction=agentEnabled ? (model?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil))
+                let direction=decisionAgentsEnabled ? DecisionAgents.direction(closes:closes,q:q,range:avgRange,model:model) : (agentEnabled ? (model?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil)))
                 guard let long=direction else { continue }
                 let risk=SpreadRisk(typicalSpread:nil,recentRange:avgRange)
                 let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
                     cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),
                     adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,
-                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,now:now)
+                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,decisionAgents:decisionAgentsEnabled,now:now)
                 guard let position=plan.position else { continue }
                 let strength=model.map{abs($0.probabilityUp-0.5)*2} ?? min(1,abs(move)/avgRange)
                 if let score=MarketRank.evaluate(quote:q,closes:closes,ranges:ranges,position:position,signalStrength:strength,now:now) {
@@ -1248,7 +1263,7 @@ struct Root: View {
                         } else {
                             Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:5...120,step:5)
                         }
-                        Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
+                        Toggle("Responsive paper entries",isOn:$vm.responsiveEntries).disabled(vm.decisionAgentsEnabled)
                         Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption)
                         Text("Smart lock arms on the first actual $0.01 profit, never waits for the account target. Instrument-aware entry still rejects trades where $0.01 exceeds two recent typical candle ranges including spread.").font(.caption)
@@ -1264,7 +1279,10 @@ struct Root: View {
                         Text("Opens one simulated position without waiting for a strategy signal. Pauses automatic entries, but target, stop and time exits remain active.").font(.caption)
                     }
                     Section("AI agent · experimental") {
-                        Toggle("Local ML agent",isOn:$vm.agentEnabled)
+                        Toggle("Multi-agent decision engine",isOn:$vm.decisionAgentsEnabled).onChange(of:vm.decisionAgentsEnabled){ if $0 { vm.agentEnabled=true; vm.responsiveEntries=false } }
+                        Toggle("Local ML agent",isOn:$vm.agentEnabled).disabled(vm.decisionAgentsEnabled)
+                        Text("Local signal agreement, spread-aware sizing, projected reward/risk and adverse momentum exit agents. Each instrument is evaluated independently. No cloud AI connected.").font(.caption)
+                        ForEach(vm.agentDecisions.keys.sorted(),id:\.self){epic in Text(epic+": "+(vm.agentDecisions[epic] ?? "")).font(.caption2)}
                         Text(vm.agentReport).font(.caption)
                         Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
                     }
@@ -1273,6 +1291,7 @@ struct Root: View {
                         Toggle("Balance-based risk preset",isOn:$vm.useAccountPreset)
                         TextField("Max exposure USD",value:$vm.exposureCap,format:.number).keyboardType(.decimalPad)
                         Text("Effective exposure cap: "+vm.effectiveExposure.formatted(.currency(code:"USD"))).font(.caption)
+                        if vm.decisionAgentsEnabled && vm.quickExitMode && vm.smartLockEnabled { Text("Agent risk ceiling: $0.02 per new position, before gaps; combined account cap still applies.").font(.caption) }
                         Text("Planned loss cap: "+vm.plannedLossCap.formatted(.currency(code:"USD"))+" · activation ceiling: "+vm.profitActivation.formatted(.currency(code:"USD"))).font(.caption)
                         Text("Preset uses 0.25% planned loss, 0.05% profit ceiling in non-lock quick mode (smart lock activates at one cent), and up to half of available starting capital as unleveraged exposure. Stop and spread checks may further reduce size or reject entry.").font(.caption)
                         Toggle("Smart market scanner",isOn:$vm.scannerEnabled)

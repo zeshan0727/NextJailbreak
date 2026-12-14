@@ -67,6 +67,42 @@ struct InstrumentProfitPolicy {
         return max(minimum,min(accountTarget,floor(attainable*100+1e-9)/100))
     }
 }
+// Independent local decision roles. Scores and movement budgets are heuristics,
+// not calibrated probabilities or a prediction of execution speed.
+enum DecisionAgents {
+    static func direction(closes: [Double], q: Quote, range: Double, model: LocalMarketAgent.Signal?) -> Bool? {
+        guard closes.count>=20,range.isFinite,range>0,let model=model,let direction=model.direction else { return nil }
+        let fast=closes.suffix(5).reduce(0,+)/5
+        let slow=closes.suffix(20).reduce(0,+)/20
+        let move=q.bid-closes[closes.count-3]
+        let threshold=max(q.ask-q.bid,range*0.12)
+        guard slow>0,abs(move)>threshold,abs(fast-slow)>range*0.10 else { return nil }
+        return (fast>slow)==direction && (move>0)==direction ? direction:nil
+    }
+    static func stopDistance(q: Quote, entry: Double, configured: Double, risk: SpreadRisk) -> Double? {
+        let required=risk.minimumDistance(q)
+        let proposed=max(required*1.05,risk.recentRange*0.65)
+        guard proposed.isFinite,proposed>required,proposed<=entry*configured else { return nil }
+        return proposed
+    }
+    static func viable(position p: Position, q: Quote, risk: SpreadRisk) -> Bool {
+        let loss=max(0,-p.pnl(p.stop))
+        let reward=(2*risk.recentRange-(q.ask-q.bid))*p.size
+        return loss>0 && reward>=1.5*loss && (q.ask-q.bid)*p.size<=loss*0.4
+    }
+    static func earlyExit(position p: Position, quotes: [Quote], range: Double, now: Date) -> Bool {
+        guard range.isFinite,range>0,quotes.count>=6,let q=quotes.last,q.epic==p.epic,
+              q.valid(at:now),p.pnl(p.exitPrice(q))<0,p.peakProfit==nil,
+              now.timeIntervalSince(p.opened)>=5 else { return false }
+        let recent=Array(quotes.filter{$0.epic==p.epic && $0.time>=p.opened && now.timeIntervalSince($0.time)<=15}.suffix(6))
+        guard recent.count==6,let first=recent.first,let last=recent.last,last.time.timeIntervalSince(first.time)>=3 else { return false }
+        let sign=p.long ? 1.0 : -1.0
+        let steps=zip(recent.dropFirst(),recent).map{($0.0.mid-$0.1.mid)*sign}
+        let openingMid=((p.openingBid ?? p.entry)+(p.openingAsk ?? p.entry))/2
+        let threshold=max(last.ask-last.bid,range*0.2)
+        return steps.filter{$0<0}.count>=4 && (last.mid-first.mid)*sign < -threshold && (last.mid-openingMid)*sign < -threshold
+    }
+}
 struct Position: Codable, Identifiable {
     let id: UUID
     let epic: String
@@ -153,7 +189,7 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, decisionAgents: Bool = false, now: Date = Date()) -> EntryPlan {
         let slots=max(1,min(2,maxPositions))
         guard positions.count<slots else { return EntryPlan("All position slots occupied") }
         guard position(for:q.epic)==nil else { return EntryPlan("Instrument already has an open position") }
@@ -164,7 +200,11 @@ struct PaperLedger: Codable {
         guard targetPct.isFinite, stopPct.isFinite, (0.0001...0.2).contains(targetPct), (0.0001...0.1).contains(stopPct) else { return EntryPlan("Invalid target or stop settings") }
         let entry=long ? q.ask:q.bid
         let spread=q.ask-q.bid
-        let distance=entry*stopPct
+        var distance=entry*stopPct
+        if decisionAgents {
+            guard let risk=spreadRisk,let adjusted=DecisionAgents.stopDistance(q:q,entry:entry,configured:stopPct,risk:risk) else { return EntryPlan("Risk agent: spread-safe stop exceeds configured limit") }
+            distance=adjusted
+        }
         if let risk=spreadRisk {
             if risk.isSpike(q) { return EntryPlan("Spread spike — waiting for normal quotes") }
             let required=risk.minimumDistance(q)
@@ -172,7 +212,8 @@ struct PaperLedger: Codable {
                 return EntryPlan(String(format:"Stop too close: %.6f%% selected, must exceed %.6f%% for current spread and noise",stopPct*100,required/entry*100))
             }
         } else if spread >= distance*0.5 { return EntryPlan("Spread exceeds half the stop distance") }
-        let totalRisk=min(balance*0.01,maxPlannedLoss ?? balance*0.01)
+        var totalRisk=min(balance*0.01,maxPlannedLoss ?? balance*0.01)
+        if decisionAgents && quickExit && smartLock { totalRisk=min(totalRisk,2*Position.minimumQuickProfit*Double(slots)) }
         let availableRisk=min(totalRisk/Double(slots),totalRisk-reservedRisk)
         guard availableRisk.isFinite, availableRisk>0, profitActivation.isFinite, profitActivation>0 else { return EntryPlan("Invalid account risk budget") }
         let exposure = exposureCap ?? balance
@@ -201,17 +242,20 @@ struct PaperLedger: Codable {
         guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
         if !quickExit && spread>=targetDistance*0.5 { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
         var p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
-            stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,smartLock:smartLock,opened:now)
+            stop:entry+(long ? -distance:distance),protection:protection,quickExit:quickExit,smartLock:smartLock,opened:now)
         p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=activation
+        if decisionAgents {
+            guard let risk=spreadRisk,DecisionAgents.viable(position:p,q:q,risk:risk) else { return EntryPlan("Risk agent: insufficient projected reward versus stop and spread",spreadCost:spread*size) }
+        }
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, decisionAgents: Bool = false, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,decisionAgents:decisionAgents,now:now)
         guard let p=result.position else { return false }
         store(p)
         return true
     }
-    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, now: Date = Date()) -> ClosedTrade? {
+    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, agentExit: Bool = false, now: Date = Date()) -> ClosedTrade? {
         guard var p = position(for:q.epic), q.valid(at: now) else { return nil }
         let price = p.exitPrice(q)
         if let trigger = p.protection, trigger > 0 {
@@ -240,8 +284,8 @@ struct PaperLedger: Codable {
         let quickProfit = p.smartLock != true && p.quickExit == true && (p.long ? price >= p.effectiveTarget : price <= p.effectiveTarget) && p.pnl(price) >= p.profitActivation - 1e-9
         let hitTarget = p.quickExit != true && (p.long ? price >= p.target : price <= p.target)
         let hitStop = p.long ? price <= p.stop : price >= p.stop
-        guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : "Time limit", time: now)
+        guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit || agentExit else { return nil }
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : agentExit ? "Agent: adverse momentum" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         remove(p.id)
