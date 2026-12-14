@@ -1510,15 +1510,23 @@ private enum DemoCredentialStore {
     }
     func reconnectSelected() async { if authenticated, let m=selected { await choose(m) } }
 }
+struct ChartExitLine {
+    let price:Double
+    let label:String
+    let color:Color
+    let advisory:Bool
+}
 struct CandleChart: View {
     let candles:[Candle]
     var position: Position? = nil
     var liveBid:Double? = nil
+    var extraLines:[ChartExitLine]=[]
     var body: some View {
         Canvas { context,size in
             guard let ch=candles.map({$0.high}).max(), let cl=candles.map({$0.low}).min(), !candles.isEmpty else { return }
-            let high=max(ch,position?.effectiveTarget ?? ch,position?.stop ?? ch,position?.entry ?? ch,liveBid ?? ch)
-            let low=min(cl,position?.effectiveTarget ?? cl,position?.stop ?? cl,position?.entry ?? cl,liveBid ?? cl)
+            let extras=extraLines.filter{$0.price.isFinite && $0.price>0}
+            let high=max(ch,position?.effectiveTarget ?? ch,position?.stop ?? ch,position?.entry ?? ch,liveBid ?? ch,extras.map{$0.price}.max() ?? ch)
+            let low=min(cl,position?.effectiveTarget ?? cl,position?.stop ?? cl,position?.entry ?? cl,liveBid ?? cl,extras.map{$0.price}.min() ?? cl)
             let range=max(high-low,abs(high)*0.00001,0.000001)
             let plotWidth=max(1,size.width-72)
             let width=plotWidth/CGFloat(candles.count)
@@ -1539,12 +1547,28 @@ struct CandleChart: View {
                 context.fill(Path(rect),with:.color(color))
             }
             if let p=position {
-                let lines:[(Double,Color,String)]=[(p.entry,.blue,"Entry"),(p.effectiveTarget,.green,"TP"),(p.stop,.red,"SL")]
+                let lines:[(Double,Color,String)]=[(p.entry,.blue,"Entry"),(p.effectiveTarget,.green,p.quickExit==true && p.smartLock==true ? "Lock":"TP"),(p.stop,.red,"SL")]
                 for (price,color,label) in lines {
                     var line=Path(); line.move(to:CGPoint(x:0,y:y(price))); line.addLine(to:CGPoint(x:plotWidth,y:y(price)))
                     context.stroke(line,with:.color(color),style:StrokeStyle(lineWidth:1,dash:[4,3]))
                     context.draw(Text(label).font(.system(size:10,weight:.bold)).foregroundColor(color),at:CGPoint(x:18,y:y(price)-8))
                 }
+            }
+            // AI targets are visual guidance only; the real stop/lock stays visible.
+            var labelY:[CGFloat]=[]
+            for (index,marker) in extras.enumerated() {
+                let yy=y(marker.price)
+                var line=Path();line.move(to:CGPoint(x:0,y:yy));line.addLine(to:CGPoint(x:plotWidth,y:yy))
+                context.stroke(line,with:.color(marker.color),style:StrokeStyle(lineWidth:marker.advisory ? 1.5:1,dash:marker.advisory ? [7,3]:[4,3]))
+                // Keep nearby advisory labels apart without moving their actual lines.
+                var ly=max(7,min(size.height-7,yy-8))
+                for _ in 0..<extras.count {
+                    if labelY.contains(where:{abs($0-ly)<12}) {ly=max(7,min(size.height-7,ly+12))}
+                    else {break}
+                }
+                labelY.append(ly)
+                let x=min(max(24,plotWidth-30),CGFloat(46+(index%3)*62))
+                context.draw(Text(marker.label).font(.system(size:9,weight:.bold)).foregroundColor(marker.color),at:CGPoint(x:x,y:ly))
             }
             if let bid=liveBid {
                 let yy=y(bid)
@@ -1723,7 +1747,7 @@ struct Root: View {
                             brokerAccountPanel
                             livePositionPanel
                             Text(vm.status).font(.caption)
-                            technicalPanel
+                            technicalPanel()
                         } else {
                         Text("PAPER ONLY · CAPITAL.COM").font(.caption.bold()).foregroundStyle(.green)
                         liveEquityHeader
@@ -1765,7 +1789,7 @@ struct Root: View {
                     marketQuote
                     marketTimeframe
                     marketChart
-                    technicalPanel
+                    technicalPanel(showClose:true)
                     if let r=vm.brokerRules {
                         VStack(alignment:.leading,spacing:4) {
                             Text("Broker dealing rules").font(.headline)
@@ -1783,13 +1807,17 @@ struct Root: View {
     private func indicatorText(_ value:Double?,digits:Int=5)->String {
         value.map{$0.formatted(.number.precision(.fractionLength(0...digits)))} ?? "—"
     }
-    private var technicalPanel:some View {
+    private func technicalPanel(showClose:Bool=false)->some View {
         let seconds:Double=vm.resolution=="MINUTE_5" ? 300 : vm.resolution=="MINUTE_15" ? 900:60
         let now=Date()
         let bars=vm.candles.filter{$0.time.addingTimeInterval(seconds)<=now}
         let snapshot=TechnicalIndicators.calculate(bars.map{TechnicalBar(high:$0.high,low:$0.low,close:$0.close)})
         return VStack(alignment:.leading,spacing:9) {
-            Text("Technical indicators").font(.headline)
+            HStack {
+                Text("Technical indicators").font(.headline)
+                Spacer(minLength:4)
+                if showClose { chartCloseControl }
+            }
             Text("Completed "+(vm.resolution=="MINUTE_5" ? "5m":vm.resolution=="MINUTE_15" ? "15m":"1m")+" candles · "+String(bars.count)).font(.caption).foregroundStyle(.secondary)
             if let last=bars.last {
                 Text("Last close "+last.time.addingTimeInterval(seconds).formatted(date:.abbreviated,time:.shortened)+(now.timeIntervalSince(last.time)>seconds*3 ? " · stale":"")).font(.caption2).foregroundStyle(.secondary)
@@ -1805,6 +1833,41 @@ struct Root: View {
             HStack { metric("BB upper",indicatorText(snapshot?.bollingerUpper)); metric("BB middle",indicatorText(snapshot?.bollingerMiddle)); metric("BB lower",indicatorText(snapshot?.bollingerLower)) }
             Text("Indicators are informational, not guaranteed signals. Missing history displays —.").font(.caption2).foregroundStyle(.secondary)
         }.padding(12).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:12))
+    }
+    @ViewBuilder private var chartCloseControl:some View {
+        if vm.isLive {
+            let rows=vm.brokerPositions.filter{$0.epic==vm.selected?.epic}
+            if rows.count==1,let row=rows.first {
+                Button { closeCandidate=row;showCloseConfirmation=true } label:{
+                    Label("Close",systemImage:"xmark.circle").font(.caption.bold())
+                }.buttonStyle(.bordered).tint(.red).disabled(vm.liveBusy || !vm.authenticated)
+            } else if !rows.isEmpty {
+                Menu {
+                    ForEach(rows){row in
+                        Button(role:.destructive){closeCandidate=row;showCloseConfirmation=true} label:{
+                            Text(row.direction+" · "+indicatorText(row.level)+" · "+indicatorText(row.size)+" units")
+                        }
+                    }
+                } label:{Label("Close ("+String(rows.count)+")",systemImage:"xmark.circle").font(.caption.bold())}
+                    .tint(.red).disabled(vm.liveBusy || !vm.authenticated)
+            }
+        } else {
+            let rows=vm.ledger.positions.filter{$0.epic==vm.selected?.epic}
+            if rows.count==1,let p=rows.first {
+                Button {vm.manualClose(p.epic,positionID:p.id)} label:{
+                    Label("Close",systemImage:"xmark.circle").font(.caption.bold())
+                }.buttonStyle(.bordered).tint(.red).disabled(!vm.authenticated)
+            } else if !rows.isEmpty {
+                Menu {
+                    ForEach(rows){p in
+                        Button(role:.destructive){vm.manualClose(p.epic,positionID:p.id)} label:{
+                            Text((p.long ? "BUY":"SELL")+" · "+indicatorText(p.entry)+" · "+indicatorText(p.size)+" units")
+                        }
+                    }
+                } label:{Label("Close ("+String(rows.count)+")",systemImage:"xmark.circle").font(.caption.bold())}
+                    .tint(.red).disabled(!vm.authenticated)
+            }
+        }
     }
     private var marketPickerButton: some View {
         Button {
@@ -1913,12 +1976,33 @@ struct Root: View {
             VStack(alignment:.leading,spacing:8) {
                 chartPnL(now:ctx.date)
                 chartReviewStrip
-                CandleChart(candles:vm.candles,position:position,liveBid:bid)
+                CandleChart(candles:vm.candles,position:position,liveBid:bid,extraLines:chartExitLines(now:ctx.date))
                 marketChartTimes
                 Text(bid==nil ? "Live price unavailable / stale":"Orange line · live bid").font(.caption2).foregroundStyle(bid==nil ? Color.secondary:Color.orange)
-                if rows.count>1 && !vm.isLive { Text("Multiple positions: individual SL/TP levels in Home / Exit manager.").font(.caption2).foregroundStyle(.secondary) }
+                if vm.currentChartReviews.contains(where:{$0.decision.action == .target}) {
+                    Text("Purple AI TP · suggested exit only; native protection unchanged.").font(.caption2).foregroundStyle(.secondary)
+                }
+                if rows.count>1 && !vm.isLive { Text("Multiple positions: individual SL/lock levels in Home / Exit manager.").font(.caption2).foregroundStyle(.secondary) }
             }
         }
+    }
+    private func chartExitLines(now:Date)->[ChartExitLine] {
+        var lines:[ChartExitLine]=[]
+        if vm.isLive,let balance=vm.brokerBalance,now.timeIntervalSince(balance.checked)>=0,now.timeIntervalSince(balance.checked)<=10 {
+            let rows=vm.brokerPositions.filter{$0.epic==vm.selected?.epic}
+            if rows.count==1,let p=rows.first {
+                if let level=p.level {lines.append(ChartExitLine(price:level,label:"Entry",color:.blue,advisory:false))}
+                if let stop=p.stopLevel {lines.append(ChartExitLine(price:stop,label:"SL",color:.red,advisory:false))}
+            }
+        }
+        let reviews=vm.currentChartReviews
+        for (i,r) in reviews.enumerated() {
+            guard r.decision.action == .target,let price=r.decision.price else {continue}
+            let side=r.long ? "BUY":"SELL"
+            let label=reviews.count==1 ? "AI TP":"AI TP "+side+" "+String(i+1)
+            lines.append(ChartExitLine(price:price,label:label,color:.purple,advisory:true))
+        }
+        return lines
     }
     private var chartReviewStrip:some View {
         let reviews=vm.currentChartReviews
@@ -1933,9 +2017,9 @@ struct Root: View {
                     .disabled(!vm.chartReviewRunning && vm.chartReviewCount==0)
             }
             if reviews.count>1 {
-                ForEach(reviews){r in
+                ForEach(Array(reviews.enumerated()),id:\.element.id){i,r in
                     HStack {
-                        Text((r.long ? "BUY ":"SELL ")+indicatorText(r.entry)).font(.caption2).foregroundStyle(.secondary)
+                        Text(String(i+1)+" · "+(r.long ? "BUY ":"SELL ")+indicatorText(r.entry)).font(.caption2).foregroundStyle(.secondary)
                         Spacer()
                         chartReviewLabel(r)
                     }

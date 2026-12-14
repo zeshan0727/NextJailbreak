@@ -92,3 +92,6 @@ Compact AI bias/action/confidence (including bearish WAIT). Explicit Start/Stop 
 
 ## v1.0.6
 Compact chart AI Review/Stop strip. Anonymous selected-market position slots, up to ten per request, HOLD BUY/SELL, CLOSE NOW, CLOSE AT. Advisory only; native exits untouched. Three-second minimum start spacing, no overlap, mutually exclusive with entry review. Fresh snapshots required; pause in background, stop on manual stop, no positions, disconnect, key change or API failure. Paid usage applies. No live API test.
+
+## v1.0.7
+Compact manual Close control beside Markets technical indicators (one trade direct paper close; multiple trades menu; Live confirmation retained). Chart renders current validated AI CLOSE_AT prices as separate purple AI TP lines, refreshed/removed with review validity. CLOSE NOW remains explicit advisory, clears any previous AI target; real stop and native profit lock are unchanged. Live single-position entry/stop lines shown from fresh broker snapshot. No automatic order or stop modification from AI. Requires CI and device testing.
