@@ -244,3 +244,17 @@ assert(oldLockLedger.evaluate(q(9.97,9.98),now:t)==nil)
 assert(abs(oldLockLedger.position!.peakProfit!-0.04)<1e-8)
 assert(oldLockLedger.evaluate(q(9.975,9.985),now:t)?.reason=="Smart Profit Lock")
 print("Restored legacy thresholds and first-cent BUY/SELL ratchet tests passed")
+
+var many=PaperLedger(balance:100)
+let multiEpics=["GOLD","SILVER","EURUSD","GBPUSD","US500","US100","BTCUSD","ETHUSD"]
+for (idx,epic) in multiEpics.enumerated() {
+    let quote=Quote(epic:epic,bid:99.99,ask:100,time:t)
+    assert(many.open(quote,long:idx%2==0,targetPct:0.005,stopPct:0.005,exposureCap:50,maxPlannedLoss:0.25,maxPositions:8,now:t))
+}
+assert(many.positions.count==8 && many.reservedExposure<=50+1e-8 && many.reservedRisk<=0.25+1e-8)
+assert(!many.open(Quote(epic:"GOLD",bid:99.99,ask:100,time:t),long:false,targetPct:0.005,stopPct:0.005,exposureCap:50,maxPlannedLoss:0.25,maxPositions:10,now:t))
+let oldMany=try! JSONDecoder().decode(PaperLedger.self,from:JSONEncoder().encode(many))
+assert(oldMany.positions.count==8)
+assert(many.evaluate(Quote(epic:"SILVER",bid:99.99,ask:100,time:t),manual:true,now:t)?.position.epic=="SILVER")
+assert(many.positions.count==7 && many.position(for:"GOLD") != nil && many.position(for:"SILVER")==nil)
+print("Multi-position shared cap, persistence and independent close tests passed")

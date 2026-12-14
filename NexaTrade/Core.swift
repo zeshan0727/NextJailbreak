@@ -121,6 +121,8 @@ enum ExposureGroup {
     }
 }
 struct PaperLedger: Codable {
+    static let maximumSlots = 10
+    static let maximumPerGroup = 2
     var balance = 10000.0
     var position: Position?
     var additionalPositions: [Position]? = nil
@@ -154,11 +156,11 @@ struct PaperLedger: Codable {
         }
     }
     func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, now: Date = Date()) -> EntryPlan {
-        let slots=max(1,min(2,maxPositions))
+        let slots=max(1,min(Self.maximumSlots,maxPositions))
         guard positions.count<slots else { return EntryPlan("All position slots occupied") }
         guard position(for:q.epic)==nil else { return EntryPlan("Instrument already has an open position") }
         let group=ExposureGroup.of(q.epic)
-        guard !positions.contains(where:{ExposureGroup.of($0.epic)==group}) else { return EntryPlan("Asset-group concentration blocked") }
+        guard positions.filter({ExposureGroup.of($0.epic)==group}).count<Self.maximumPerGroup else { return EntryPlan("Asset-group limit reached (2 instruments)") }
         guard q.valid(at:now) else { return EntryPlan("Stale or invalid quote") }
         guard balance.isFinite, balance > 0 else { return EntryPlan("Virtual balance exhausted") }
         guard targetPct.isFinite, stopPct.isFinite, (0.0001...0.2).contains(targetPct), (0.0001...0.1).contains(stopPct) else { return EntryPlan("Invalid target or stop settings") }

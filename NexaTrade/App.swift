@@ -108,7 +108,9 @@ private enum DemoCredentialStore {
     @Published var protectionTrigger = 2.0
     @Published var cooldownSeconds = 15
     @Published var adaptiveCooldown = true
-    @Published var maxPositions = 2
+    @Published var maxPositions = max(1,min(PaperLedger.maximumSlots,UserDefaults.standard.object(forKey:"nexatrade.native.maxPositions") as? Int ?? 4)) {
+        didSet { UserDefaults.standard.set(maxPositions,forKey:"nexatrade.native.maxPositions") }
+    }
     @Published private(set) var liveQuotes: [String:Quote] = [:]
     private var trackedEpics = Set<String>()
     private var secondaryBars: [String:[Candle]] = [:]
@@ -596,7 +598,6 @@ private enum DemoCredentialStore {
             cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
-        armed=false
         save()
         decision="Manual paper test opened — automatic exits active"
         log(decision+" · "+(long ? "BUY":"SELL"))
@@ -659,14 +660,6 @@ private enum DemoCredentialStore {
         if now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)>15 {
             Task { await refreshSecondary(epic) }
         }
-        if let p=ledger.position(for:epic) {
-            guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
-            let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
-            if let t=ledger.evaluate(q,timeLimit:timed) {
-                save(); log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
-            } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
-            return
-        }
         var spreads=secondarySpreads[epic] ?? []
         spreads.removeAll{q.time.timeIntervalSince($0.0)>120}
         spreads.append((q.time,q.ask-q.bid))
@@ -684,6 +677,14 @@ private enum DemoCredentialStore {
             if bars.count>120 { bars.removeFirst() }
         }
         secondaryBars[epic]=bars
+        if let p=ledger.position(for:epic) {
+            guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
+            let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
+            if let t=ledger.evaluate(q,timeLimit:timed) {
+                save(); log(epic+" · "+t.reason+" · "+t.pnl.formatted(.currency(code:"USD")))
+            } else if ledger.position(for:epic)?.peakProfit != p.peakProfit || ledger.position(for:epic)?.stop != p.stop { save() }
+            return
+        }
         guard armed,scannerEnabled,ledger.positions.count<maxPositions,spreads.count>=6,bars.count>=21,
               secondaryStatus[epic]?.0==true,now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30,
               rankedMarkets.contains(where:{$0.market.epic==epic}) else { return }
@@ -719,11 +720,12 @@ private enum DemoCredentialStore {
         guard generation==g, let ws=socket else { return }
         var desired=Set(ledger.positions.map{$0.epic})
         if let m=selected { desired.insert(m.epic) }
-        var groups=Set(ledger.positions.map{ExposureGroup.of($0.epic)})
-        for candidate in rankedMarkets where desired.count<maxPositions+1 {
+        // All existing positions keep their subscriptions, even if the user
+        // lowers the entry capacity. Extra candidates compete for free slots.
+        let streamLimit=max(6,maxPositions+2)
+        for candidate in rankedMarkets where desired.count<streamLimit {
             let epic=candidate.market.epic
-            if desired.contains(epic) { continue }
-            if groups.insert(ExposureGroup.of(epic)).inserted { desired.insert(epic) }
+            if !desired.contains(epic) { desired.insert(epic) }
         }
         let removed=trackedEpics.subtracting(desired)
         let added=desired.subtracting(trackedEpics)
@@ -747,16 +749,17 @@ private enum DemoCredentialStore {
             guard let self=self else { return }
             while self.scannerActive(g) {
                 if self.scannerEnabled && self.ledger.positions.count<self.maxPositions {
-                    if let winner=await self.rankScan(g), self.scannerActive(g) {
-                        if self.socket==nil {
+                    let winner=await self.rankScan(g)
+                    guard self.scannerActive(g) else { return }
+                    if self.socket==nil {
+                        if let winner=winner {
                             Task { [weak self] in
                                 guard let self=self,self.scannerActive(g) else { return }
                                 await self.choose(winner.market,keepArmed:true)
                             }
                             return
                         }
-                        await self.updateSubscriptions(g)
-                    }
+                    } else { await self.updateSubscriptions(g) }
                 } else { self.scanStatus="Managing "+String(self.ledger.positions.count)+" open positions" }
                 try? await Task.sleep(nanoseconds:45_000_000_000)
             }
@@ -883,7 +886,8 @@ private enum DemoCredentialStore {
         if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
         else if watchlist.count<5 { watchlist.append(m) }
     }
-    func manualClose(_ epic: String) {
+    func manualClose(_ epic: String,positionID:UUID?=nil) {
+        guard let current=ledger.position(for:epic),positionID==nil || current.id==positionID else { return }
         guard let q=liveQuotes[epic], (epic==selected?.epic ? marketTradeable && Date().timeIntervalSince(statusChecked)<30 : secondaryStatus[epic]?.0==true && Date().timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30),
               let t=ledger.evaluate(q,manual:true) else { log("Cannot close without a fresh quote or while market is reported closed"); return }
         save(); exitStatus="Closed: "+t.reason; log("Manual exit • "+t.pnl.formatted(.currency(code:"USD")))
@@ -989,6 +993,7 @@ struct Root: View {
     @Environment(\.scenePhase) var phase
     @AppStorage("nexatrade.appearance") private var appearance=0
     @State private var marketPicker=false
+    @State private var expandedTrades=Set<UUID>()
     var body: some View {
         TabView {
             homeTab
@@ -1039,6 +1044,63 @@ struct Root: View {
         }
     }
 
+    private func compactPositionRow(_ p:Position) -> some View {
+        TimelineView(.periodic(from:.now,by:1)) { ctx in
+            let live=vm.liveQuotes[p.epic].flatMap { $0.valid(at:ctx.date) ? $0:nil }
+            let pnl=live.map { p.pnl(p.exitPrice($0)) }
+            VStack(alignment:.leading,spacing:5) {
+                HStack(spacing:8) {
+                    VStack(alignment:.leading,spacing:3) {
+                        HStack(spacing:5) {
+                            Text(p.epic).font(.subheadline.bold()).lineLimit(1)
+                            Text(p.long ? "BUY":"SELL").font(.caption2.bold()).foregroundStyle(p.long ? Color.green:Color.red)
+                            if p.peakProfit != nil {
+                                Image(systemName:"lock.fill").font(.caption2).foregroundStyle(.green).accessibilityLabel("Profit lock active")
+                            }
+                        }
+                        Text("Entry "+p.entry.formatted(.number.precision(.fractionLength(2...6)))+" · "+String(max(0,Int(ctx.date.timeIntervalSince(p.opened))))+"s")
+                            .font(.caption2.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength:4)
+                    VStack(alignment:.trailing,spacing:3) {
+                        if let value=pnl {
+                            Text((value>0 ? "+":"")+value.formatted(.currency(code:"USD").precision(.fractionLength(2...4))))
+                                .font(.subheadline.bold().monospacedDigit()).foregroundStyle(value>=0 ? Color.green:Color.red).lineLimit(1).minimumScaleFactor(0.65)
+                        } else { Text("Stale").font(.caption).foregroundStyle(.orange) }
+                        if let q=live { Text((p.long ? "Bid ":"Ask ")+p.exitPrice(q).formatted(.number.precision(.fractionLength(2...6)))).font(.caption2.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1) }
+                    }
+                    Button {
+                        vm.manualClose(p.epic,positionID:p.id)
+                    } label: {
+                        Image(systemName:"xmark.circle.fill").font(.title3).foregroundStyle(.red).frame(width:38,height:44)
+                    }.buttonStyle(.plain).disabled(live==nil).accessibilityLabel("Close "+p.epic+" paper trade")
+                }
+                Button {
+                    if expandedTrades.contains(p.id) { expandedTrades.remove(p.id) } else { expandedTrades.insert(p.id) }
+                } label: {
+                    HStack(spacing:4) {
+                        Text(expandedTrades.contains(p.id) ? "Hide details":"Details")
+                        Image(systemName:expandedTrades.contains(p.id) ? "chevron.up":"chevron.down")
+                        Spacer()
+                        if let peak=p.peakProfit { Text("Peak "+peak.formatted(.currency(code:"USD").precision(.fractionLength(2...4)))).foregroundStyle(.green) }
+                        else if let value=pnl,p.quickExit==true { Text("To lock "+max(0,p.profitActivation-value).formatted(.currency(code:"USD").precision(.fractionLength(2...4)))) }
+                    }.font(.caption2).foregroundStyle(.secondary)
+                }.buttonStyle(.plain)
+                if expandedTrades.contains(p.id) {
+                    Divider()
+                    Text("Units "+p.size.formatted(.number.precision(.fractionLength(2...8))))
+                    Text("Stop "+p.stop.formatted(.number.precision(.fractionLength(2...6)))).foregroundStyle(.red)
+                    Text((p.smartLock==true ? "Lock activation ":"Target ")+p.effectiveTarget.formatted(.number.precision(.fractionLength(2...6)))).foregroundStyle(.green)
+                    if let bid=p.openingBid,let ask=p.openingAsk {
+                        Text("Spread cost "+((ask-bid)*p.size).formatted(.currency(code:"USD").precision(.fractionLength(2...4))))
+                    }
+                    if let q=live { Text("Distance to target "+max(0,p.long ? p.effectiveTarget-p.exitPrice(q):p.exitPrice(q)-p.effectiveTarget).formatted(.number.precision(.fractionLength(2...6)))) }
+                }
+            }.font(.caption).padding(.horizontal,10).padding(.vertical,6)
+                .background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:10))
+        }
+    }
+
     private var homeTab: some View {
         NavigationStack {
                 ScrollView {
@@ -1050,39 +1112,21 @@ struct Root: View {
                         Text(vm.status).font(.footnote)
                         Text(vm.scanStatus).font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption).foregroundStyle(.secondary)
-                        ForEach(vm.ledger.positions) { p in
-                            GroupBox("Open paper position") {
-                                VStack(alignment:.leading,spacing:8) {
-                                    Text(p.epic+" · "+(p.long ? "LONG":"SHORT")).font(.headline)
-                                    Text("Entry \(p.entry)  •  Units \(p.size.formatted(.number.precision(.fractionLength(4))))")
-                                    Text((p.smartLock == true ? "Lock activation: " : "Take-profit: ")+p.effectiveTarget.formatted(.number.precision(.fractionLength(2...8)))).foregroundStyle(.green)
-                                    if let peak=p.peakProfit { Text("Peak profit: "+peak.formatted(.currency(code:"USD"))).foregroundStyle(.green) }
-                                    Text("Stop \(p.stop)").foregroundStyle(.red)
-                                    if let bid=p.openingBid, let ask=p.openingAsk {
-                                        Text("Entry BID "+bid.formatted()+" · ASK "+ask.formatted()).font(.caption)
-                                        Text("Initial spread cost "+((ask-bid)*p.size).formatted(.currency(code:"USD"))).font(.caption)
-                                    }
-                                    TimelineView(.periodic(from:.now,by:1)) { ctx in
-                                        VStack(alignment:.leading,spacing:6) {
-                                            if let q=vm.liveQuotes[p.epic], q.valid(at:ctx.date) {
-                                                let price=p.exitPrice(q)
-                                                Text("Exit "+(p.long ? "BID":"ASK")+": "+price.formatted())
-                                                Text("Unrealized P&L: "+p.pnl(price).formatted(.currency(code:"USD"))).foregroundStyle(p.pnl(price)>=0 ? Color.green:Color.red)
-                                                if p.quickExit == true {
-                                                    Text((p.smartLock == true ? "Smart lock activation: " : "Minimum profit: ")+p.profitActivation.formatted(.currency(code:"USD"))+(p.smartLock == true ? " · exit on first decline" : " · first touch · no maximum")).font(.caption)
-                                                    Text("Distance to TP: "+max(0,p.long ? p.effectiveTarget-price : price-p.effectiveTarget).formatted(.number.precision(.fractionLength(2...8))))
-                                                } else {
-                                                    Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
-                                                    ProgressView(value:min(1,max(0,p.pnl(price)/max(0.000001,p.pnl(p.target)))))
-                                                }
-                                                Text(p.peakProfit != nil ? "Profit lock monitoring" : "Monitoring executable quote").font(.caption)
-                                            } else { Text("Exit monitor waiting for fresh quote").font(.caption).foregroundStyle(.orange) }
-                                            Text("Held: "+max(0,Int(ctx.date.timeIntervalSince(p.opened))).formatted()+" seconds").font(.caption)
-                                        }
-                                    }
-                                    Button("Reconnect market feed"){Task{await vm.reconnectSelected()}}
-                                    Button("Close paper position",role:.destructive){vm.manualClose(p.epic)}
-                                }.frame(maxWidth:.infinity,alignment:.leading)
+                        HStack {
+                            Text("Open trades").font(.headline)
+                            Text(String(vm.ledger.positions.count)+"/"+String(vm.maxPositions)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Spacer()
+                            Button { Task { await vm.reconnectSelected() } } label: {
+                                Image(systemName:"arrow.clockwise").font(.subheadline).frame(width:44,height:36)
+                            }.accessibilityLabel("Reconnect market feed")
+                        }
+                        if vm.ledger.positions.isEmpty {
+                            Text("No open paper trades").font(.subheadline).foregroundStyle(.secondary)
+                        } else {
+                            LazyVStack(spacing:6) {
+                                ForEach(vm.ledger.positions) { p in
+                                    compactPositionRow(p)
+                                }
                             }
                         }
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
@@ -1264,8 +1308,8 @@ struct Root: View {
                             Button("Test BUY"){vm.testEntry(long:true)}.buttonStyle(.bordered)
                             Spacer()
                             Button("Test SELL"){vm.testEntry(long:false)}.buttonStyle(.bordered)
-                        }.disabled(vm.quote==nil || vm.ledger.position != nil)
-                        Text("Opens one simulated position without waiting for a strategy signal. Pauses automatic entries, but target, stop and time exits remain active.").font(.caption)
+                        }.disabled(vm.quote==nil || vm.ledger.positions.count>=vm.maxPositions || vm.ledger.positions.contains(where:{$0.epic==vm.selected?.epic}))
+                        Text("Opens one simulated position without waiting for a strategy signal, subject to shared risk and instrument limits. Does not pause automatic entries.").font(.caption)
                     }
                     Section("Native market analysis") {
                         Toggle("On-device signal model",isOn:$vm.agentEnabled)
@@ -1273,7 +1317,8 @@ struct Root: View {
                         Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
                     }
                     Section("Scanner and risk") {
-                        Stepper("Maximum open positions: \(vm.maxPositions)",value:$vm.maxPositions,in:1...2).disabled(vm.armed || !vm.ledger.positions.isEmpty)
+                        Stepper("Maximum open positions: \(vm.maxPositions)",value:$vm.maxPositions,in:1...PaperLedger.maximumSlots)
+                        Text("Default 4 · configurable 1–10. Lowering the limit does not close existing trades. One position per instrument, two per asset group. Shared exposure and planned risk are divided across the selected slots.").font(.caption)
                         Toggle("Balance-based risk preset",isOn:$vm.useAccountPreset)
                         TextField("Max exposure USD",value:$vm.exposureCap,format:.number).keyboardType(.decimalPad)
                         Text("Effective exposure cap: "+vm.effectiveExposure.formatted(.currency(code:"USD"))).font(.caption)
@@ -1290,7 +1335,7 @@ struct Root: View {
                                 Text("Score "+candidate.rank.score.formatted(.number.precision(.fractionLength(2)))+" · Spread "+candidate.rank.relativeSpread.formatted(.percent.precision(.fractionLength(3)))+" · Cost "+candidate.rank.spreadCost.formatted(.currency(code:"USD"))).font(.caption2)
                             }
                         }
-                        Text("Ranks up to 16 broker-discovered and starred markets using snapshots and completed candles. Streams ranked candidates and all open positions concurrently; one per asset group. Scores are heuristic, not probabilities.").font(.caption)
+                        Text("Ranks up to 16 broker-discovered and starred markets using snapshots and completed candles. Streams ranked candidates and all open positions concurrently; two distinct instruments per asset group. Scores are heuristic, not probabilities.").font(.caption)
                         Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
                         Text("Spread-aware stop validation is always on. Unsafe entries are skipped, never silently widened. Shared exposure and planned risk · no leverage. Actual losses can exceed planned risk.")
                         Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
