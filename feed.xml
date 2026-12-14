@@ -6,11 +6,19 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>SpeedAds2k26 Update Adds Vendor Support, Host Blocking and Improved Auto-Close Logic</title>
+      <link>https://nextjailbreak.com/speedads2k26-1-0-5-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/speedads2k26-1-0-5-update/</guid>
+      <pubDate>Mon, 14 Dec 2026 07:28:37 GMT</pubDate>
+      <description>SpeedAds2k26 1.0.5 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
+    </item>
+    <item>
       <title>How to Check Your iPhone Model and iOS Build Before Jailbreaking</title>
       <link>https://nextjailbreak.com/check-iphone-model-ios-build-jailbreak-compatibility/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/check-iphone-model-ios-build-jailbreak-compatibility/</guid>
       <pubDate>Mon, 14 Dec 2026 03:00:00 GMT</pubDate>
-      <description>Find your model, chip and exact build, then check current Dopamine 3.0.13, palera1n, TrollStore 2.1.1, Erosion 1.0 and Liter8 0.4.0 limits.</description>
+      <description>Find your exact model, chip, version and build, then compare Dopamine 3.0.13, palera1n, TrollStore 2.1.1, Erosion 1.0 and Liter8 0.4.0—with an explicit warning about conflicting Liter8 passcode documentation.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
     <item>
@@ -236,22 +244,6 @@
       <pubDate>Thu, 03 Dec 2026 09:00:00 GMT</pubDate>
       <description>Compare Regram 7.3 and Rocket 4.27.4 by themes, privacy, media tools, Instagram compatibility, RootHide, TrollStore and sideloading.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>Regram 7.3 for Instagram adds full theme customization, audio tools and search filters</title>
-      <link>https://nextjailbreak.com/regram-for-instagram-7-3-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/regram-for-instagram-7-3-update/</guid>
-      <pubDate>Thu, 03 Dec 2026 05:48:00 GMT</pubDate>
-      <description>Regram for Instagram 7.3 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>Cercube 6.6.2 Restores Shorts Actions: Compatibility and Fixes</title>
-      <link>https://nextjailbreak.com/cercube-for-youtube-6-1-3-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/cercube-for-youtube-6-1-3-update/</guid>
-      <pubDate>Wed, 02 Dec 2026 15:00:00 GMT</pubDate>
-      <description>Cercube 6.6.2 restores its missing Shorts action button. Check the official changelog, iOS 15+ package requirements, jailbreak limits and safe fixes.</description>
-      <category>YouTube Tweak</category>
     </item>
   </channel>
 </rss>

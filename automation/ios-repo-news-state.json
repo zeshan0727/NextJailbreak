@@ -325,7 +325,7 @@
       "version": "1.0.1"
     },
     "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.fakeclockup/": {
-      "checked_at": "2026-12-13T20:31:53.282208+00:00",
+      "checked_at": "2026-12-14T07:28:37.974797+00:00",
       "package": "com.ichitaso.fakeclockup",
       "status": "duplicate",
       "target_path": "fakeclockup-1-0-0-update/",
@@ -352,7 +352,7 @@
       "version": "1.0.1"
     },
     "https://www.ios-repo-updates.com/repository/ichitaso-repository/package/com.ichitaso.youtubepatcher/": {
-      "checked_at": "2026-12-13T20:31:53.282208+00:00",
+      "checked_at": "2026-12-14T07:28:37.974797+00:00",
       "package": "com.ichitaso.youtubepatcher",
       "status": "duplicate",
       "target_path": "youtubepatcher-0-5-update/",
@@ -398,7 +398,7 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2026-12-13T20:31:53.282208+00:00",
+      "checked_at": "2026-12-14T07:28:37.974797+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
@@ -415,6 +415,13 @@
       "package": "com.ps.ytx",
       "reason": "resolved source does not independently identify the discovered package",
       "status": "failed"
+    },
+    "https://www.ios-repo-updates.com/repository/yourepo/package/com.0xkuj.speedads2k26/": {
+      "checked_at": "2026-12-14T07:28:37+00:00",
+      "package": "com.0xkuj.speedads2k26",
+      "status": "published",
+      "target_path": "speedads2k26-1-0-5-update/",
+      "version": "1.0.5"
     },
     "https://www.ios-repo-updates.com/repository/yourepo/package/com.b4db1r3.swipeawaynowplaying/": {
       "checked_at": "2026-09-21T11:16:14.999264+00:00",
@@ -4190,6 +4197,95 @@
       "package": "weeb.lillie.youtubedislikesreturn",
       "target_path": "return-youtube-dislike-1-4-0-update/",
       "version": "1.4.0"
+    },
+    {
+      "action": "published",
+      "api": {
+        "initial_verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_075f511fc02bd046016b1f9aca7f2087d1ba7930a6872fd38d",
+          "usage": {
+            "input_tokens": 31259,
+            "input_tokens_details": {
+              "cache_write_tokens": 31256,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 31256
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 375,
+            "output_tokens_details": {
+              "reasoning_tokens": 235
+            },
+            "total_tokens": 31634
+          }
+        },
+        "repair": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0e92da28b1facb69016b1f9acf823887d197138c62f8bcb081",
+          "usage": {
+            "input_tokens": 31373,
+            "input_tokens_details": {
+              "cache_write_tokens": 31370,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 31370
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2572,
+            "output_tokens_details": {
+              "reasoning_tokens": 93
+            },
+            "total_tokens": 33945
+          }
+        },
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_000d0be56bf12c73016b1f9ae7a82487d1a299b5c9d9031c8a",
+          "usage": {
+            "input_tokens": 31518,
+            "input_tokens_details": {
+              "cache_write_tokens": 31515,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 31515
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 345,
+            "output_tokens_details": {
+              "reasoning_tokens": 235
+            },
+            "total_tokens": 31863
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0cf162bff02e47f3016b1f9ab2f0e487d18b261c20beba67a9",
+          "usage": {
+            "input_tokens": 29233,
+            "input_tokens_details": {
+              "cache_write_tokens": 29230,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 29230
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2317,
+            "output_tokens_details": {
+              "reasoning_tokens": 83
+            },
+            "total_tokens": 31550
+          }
+        }
+      },
+      "at": "2026-12-14T07:28:37+00:00",
+      "package": "com.0xkuj.speedads2k26",
+      "target_path": "speedads2k26-1-0-5-update/",
+      "version": "1.0.5"
     }
   ],
   "schema_version": 1
