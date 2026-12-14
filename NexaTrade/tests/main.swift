@@ -291,3 +291,15 @@ assert(AgentReviewParser.completedReviews(["data":[commentaryReview],"has_more":
 assert(AgentReviewParser.completedReviews(["data":[finalReview,finalReview],"has_more":false])==nil)
 assert(AgentReviewParser.completedReviews(["data":[finalReview],"has_more":true])==nil)
 print("Saved agent final answer parser tests passed")
+
+let baseFingerprint=CloudMarketFingerprint(midpoint:100,spread:0.01,range:0.20,positionID:nil,pnl:0,peak:0,bias:"WAIT",momentum:0)
+let quietFingerprint=CloudMarketFingerprint(midpoint:100.01,spread:0.01,range:0.20,positionID:nil,pnl:0,peak:0,bias:"WAIT",momentum:0.01)
+let movedFingerprint=CloudMarketFingerprint(midpoint:100.10,spread:0.01,range:0.20,positionID:nil,pnl:0,peak:0,bias:"WAIT",momentum:0.1)
+assert(!quietFingerprint.differs(from:baseFingerprint))
+assert(movedFingerprint.differs(from:baseFingerprint))
+let heldFingerprint=CloudMarketFingerprint(midpoint:100,spread:0.01,range:0.20,positionID:UUID(),pnl:0,peak:0,bias:"WAIT",momentum:0)
+assert(heldFingerprint.differs(from:baseFingerprint))
+let usageSample:[String:Any]=["input_tokens":5000,"input_tokens_details":["cached_tokens":1500],"output_tokens":900]
+assert(abs(LunaCostEstimate.usd(usageSample)!-0.000815)<1e-10)
+assert(LunaCostEstimate.usd(nil)==nil)
+print("Cloud deduplication and usage pricing tests passed")

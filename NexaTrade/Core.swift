@@ -414,3 +414,37 @@ enum AgentReviewParser {
         return reviews
     }
 }
+
+
+// Avoid paid duplicate decisions unless a price/spread/regime or position state
+// materially changes. Comparisons are in each instrument's own quote units.
+struct CloudMarketFingerprint {
+    let midpoint: Double
+    let spread: Double
+    let range: Double
+    let positionID: UUID?
+    let pnl: Double
+    let peak: Double
+    let bias: String
+    let momentum: Double
+    func differs(from old: CloudMarketFingerprint) -> Bool {
+        if positionID != old.positionID || bias != old.bias { return true }
+        let scale=max(range,old.range,1e-12)
+        if abs(midpoint-old.midpoint)>=scale*0.25 ||
+           abs(spread-old.spread)>=max(scale*0.08,old.spread*0.25) ||
+           abs(range-old.range)>=scale*0.25 ||
+           abs(momentum-old.momentum)>=scale*0.30 { return true }
+        if positionID != nil && (abs(pnl-old.pnl)>=0.01 || abs(peak-old.peak)>=0.01) { return true }
+        return false
+    }
+}
+enum LunaCostEstimate {
+    // Standard token pricing in USD; cache writes and billing adjustments not exposed.
+    static func usd(_ usage:[String:Any]?) -> Double? {
+        guard let usage=usage,let input=usage["input_tokens"] as? Int,
+              let output=usage["output_tokens"] as? Int,input>=0,output>=0 else { return nil }
+        let cached=(usage["input_tokens_details"] as? [String:Any])?["cached_tokens"] as? Int ?? 0
+        guard cached>=0,cached<=input else { return nil }
+        return (Double(input-cached)*0.10+Double(cached)*0.01+Double(output)*0.50)/1_000_000
+    }
+}
