@@ -93,7 +93,7 @@ private enum DemoCredentialStore {
     @Published var responsiveEntries = true
     @Published var quickExitMode = true
     @Published var smartLockEnabled = true
-    @Published var exposureCap = 50.0
+    @Published var exposureCap = Terminal.defaultAccountSize()==100000 ? 50000.0 : (Terminal.defaultAccountSize()==10000 ? 100.0:50.0)
     @Published var useAccountPreset = true
     private static func defaultSmallAccount() -> Bool {
         let defaults=UserDefaults.standard
@@ -101,7 +101,24 @@ private enum DemoCredentialStore {
         if let data=defaults.data(forKey:"nexatrade.paper.v1"), let previous=try? JSONDecoder().decode(PaperLedger.self,from:data), previous.position != nil { return false }
         return true
     }
-    @Published private(set) var smallAccount = Terminal.defaultSmallAccount()
+    private static func defaultAccountSize() -> Int {
+        let value=UserDefaults.standard.integer(forKey:"nexatrade.paper.accountSize")
+        return [100,10000,100000].contains(value) ? value : (defaultSmallAccount() ? 100:10000)
+    }
+    private static func ledgerKey(_ account:Int) -> String {
+        account==100000 ? "nexatrade.paper.100000" : (account==100 ? "nexatrade.paper.100":"nexatrade.paper.v1")
+    }
+    @Published private(set) var accountSize = Terminal.defaultAccountSize()
+    @Published var comparisonGoldUnits = 1.0
+    @Published var comparisonProfitFloor = 0.25
+    @Published var comparisonGiveback = 0.10
+    var comparisonAccount:Bool { accountSize==100000 }
+    private func goldUnits(_ epic:String) -> Double? {
+        guard comparisonAccount,["GOLD","XAUUSD"].contains(epic.uppercased()) else { return nil }
+        return comparisonGoldUnits
+    }
+    private func lockFloor(_ epic:String) -> Double? { goldUnits(epic)==nil ? nil:comparisonProfitFloor }
+    private func lockGiveback(_ epic:String) -> Double? { goldUnits(epic)==nil ? nil:comparisonGiveback }
     @Published var cashMode = true
     @Published var cashTarget = 5.0
     @Published var protectProfit = true
@@ -144,11 +161,11 @@ private enum DemoCredentialStore {
     @Published var resolution = "MINUTE"
     @Published var notes: [String] = []
     @Published var ledger: PaperLedger = {
-        let small=Terminal.defaultSmallAccount()
-        let key=small ? "nexatrade.paper.100" : "nexatrade.paper.v1"
+        let account=Terminal.defaultAccountSize()
+        let key=Terminal.ledgerKey(account)
         if let data = UserDefaults.standard.data(forKey:key),
            let old = try? JSONDecoder().decode(PaperLedger.self, from: data) { return old }
-        return PaperLedger(balance:small ? 100 : 10000)
+        return PaperLedger(balance:Double(account))
     }()
     private let base = "https://demo-api-capital.backend-capital.com/api/v1/"
     private var cst = ""
@@ -187,29 +204,29 @@ private enum DemoCredentialStore {
         if notes.count > 100 { notes.removeLast() }
     }
     func save() {
-        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: smallAccount ? "nexatrade.paper.100" : "nexatrade.paper.v1") }
+        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Self.ledgerKey(accountSize)) }
     }
-    var startingBalance: Double { smallAccount ? 100 : 10000 }
+    var startingBalance: Double { Double(accountSize) }
     var accountPreset: AccountRiskPreset { AccountRiskPreset(startingBalance:startingBalance,currentBalance:ledger.balance) }
     var effectiveExposure: Double { useAccountPreset ? min(exposureCap,accountPreset.exposure) : exposureCap }
     var plannedLossCap: Double { useAccountPreset ? accountPreset.plannedLoss : max(0,ledger.balance*0.01) }
     var profitActivation: Double {
-        if quickExitMode && smartLockEnabled { return Position.minimumQuickProfit }
+        if quickExitMode && smartLockEnabled { return selected.flatMap{lockFloor($0.epic)} ?? Position.minimumQuickProfit }
         return useAccountPreset ? accountPreset.activation : Position.minimumQuickProfit
     }
-    func switchPaperAccount(_ small: Bool) {
-        guard !armed, ledger.position==nil, small != smallAccount else { return }
+    func switchPaperAccount(_ account: Int) {
+        guard !armed,ledger.positions.isEmpty,account != accountSize,[100,10000,100000].contains(account) else { return }
         save()
-        let key=small ? "nexatrade.paper.100" : "nexatrade.paper.v1"
+        let key=Self.ledgerKey(account)
         if let data=UserDefaults.standard.data(forKey:key),
            let stored=try? JSONDecoder().decode(PaperLedger.self,from:data) { ledger=stored }
-        else { ledger=PaperLedger(balance:small ? 100 : 10000) }
-        smallAccount=small
-        UserDefaults.standard.set(small,forKey:"nexatrade.paper.small")
-        exposureCap=small ? 50 : 100
+        else { ledger=PaperLedger(balance:Double(account)) }
+        accountSize=account
+        UserDefaults.standard.set(account,forKey:"nexatrade.paper.accountSize")
+        exposureCap=account==100000 ? 50000 : (account==100 ? 50:100)
         useAccountPreset=true
         decision="Paper account switched"
-        if let p=ledger.position, authenticated { Task { await choose(Market(epic:p.epic,name:p.epic)) } }
+        if let p=ledger.position,authenticated { Task { await choose(Market(epic:p.epic,name:p.epic)) } }
     }
     func toggleBot() {
         if armed {
@@ -557,7 +574,7 @@ private enum DemoCredentialStore {
             } else { decision="Waiting for trend or measurable momentum"; return }
             agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
         }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic))
         guard let proposed=plan.position else { decision=plan.reason; return }
         let recent=Array(completed.suffix(10))
         let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
@@ -577,7 +594,7 @@ private enum DemoCredentialStore {
         } else {
             guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
         }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic)) {
             save()
             decision=long ? "BUY position opened" : "SELL position opened"
             log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
@@ -592,10 +609,10 @@ private enum DemoCredentialStore {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic))
         guard result.position != nil else { decision=result.reason; log(decision); return }
         guard ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions) else {
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic)) else {
             decision="Test entry blocked — quote or position changed"; log(decision); return
         }
         save()
@@ -627,7 +644,7 @@ private enum DemoCredentialStore {
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.positions.count<maxPositions else { return "No fresh quote or all slots occupied" }
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic))
         guard let p=plan.position else { return plan.reason }
         let spreadText=plan.spreadCost.formatted(.currency(code:"USD"))
         let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD"))
@@ -718,9 +735,9 @@ private enum DemoCredentialStore {
         }
         let direction=agentEnabled ? (secondarySignals[epic]?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil))
         guard let long=direction else { return }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now)
+        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic),now:now)
         guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { return }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now) {
+        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic),now:now) {
             save(); log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
         }
     }
@@ -879,7 +896,7 @@ private enum DemoCredentialStore {
                 let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
                     cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),
                     adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,
-                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now)
+                    exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,fixedUnits:goldUnits(q.epic),customLockFloor:lockFloor(q.epic),customLockGiveback:lockGiveback(q.epic),now:now)
                 guard let position=plan.position else { continue }
                 let strength=model.map{abs($0.probabilityUp-0.5)*2} ?? min(1,abs(move)/avgRange)
                 if let score=MarketRank.evaluate(quote:q,closes:closes,ranges:ranges,position:position,signalStrength:strength,now:now) {
@@ -1294,10 +1311,18 @@ struct Root: View {
                     Section("Quick profit engine") {
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
                         Text("Start enables native signals, responsive entries, smart lock and adaptive cooldown; timer OFF. Selected market is the default; scanner optional.").font(.caption)
+                        if vm.comparisonAccount {
+                            Section {
+                                Stepper("Gold units: \(vm.comparisonGoldUnits,specifier:"%.2f")",value:$vm.comparisonGoldUnits,in:0.1...2,step:0.1)
+                                Stepper("Gold lock at $\(vm.comparisonProfitFloor,specifier:"%.2f")",value:$vm.comparisonProfitFloor,in:0.05...2,step:0.05)
+                                Stepper("Gold giveback $\(vm.comparisonGiveback,specifier:"%.2f")",value:$vm.comparisonGiveback,in:0...0.50,step:0.05)
+                                Text("Comparison defaults: 1 simulated Gold unit, $0.25 profit activation, $0.10 peak giveback. Other instruments use normal sizing. Applies only to new positions; shared risk, spread and exposure checks remain.").font(.caption)
+                            }.disabled(vm.armed || !vm.ledger.positions.isEmpty)
+                        }
                         Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
                         if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
                         if vm.quickExitMode {
-                            Text((vm.smartLockEnabled ? "First-profit activation: " : "Activation ceiling: ")+vm.profitActivation.formatted(.currency(code:"USD"))+(vm.smartLockEnabled ? " · ratchet every higher executable tick, exit on first decline. Actual quote may be below peak or negative." : " · close on first qualifying quote.")).font(.caption)
+                            Text((vm.smartLockEnabled ? "First-profit activation: " : "Activation ceiling: ")+vm.profitActivation.formatted(.currency(code:"USD"))+(vm.smartLockEnabled ? " · ratchet higher executable quotes; comparison Gold uses configured giveback. Actual quote may be below peak or negative." : " · close on first qualifying quote.")).font(.caption)
                         } else {
                             Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
                             if vm.cashMode {
@@ -1318,7 +1343,7 @@ struct Root: View {
                         Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
                         Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
                         Text(vm.decision).font(.caption)
-                        Text("Smart lock arms on the first actual $0.01 profit, never waits for the account target. Instrument-aware entry still rejects trades where $0.01 exceeds two recent typical candle ranges including spread.").font(.caption)
+                        Text(vm.comparisonAccount ? "Gold comparison uses the configured cash activation and trailing giveback for new trades. Other markets retain first-cent logic." : "Smart lock arms on the first actual $0.01 profit. Instrument-aware entry rejects trades where $0.01 exceeds two recent candle ranges including spread.").font(.caption)
                         Text(vm.spreadSummary).font(.caption).foregroundStyle(.secondary)
                         Text(vm.entryPreview).font(.caption).foregroundStyle(.secondary)
                     }
@@ -1419,8 +1444,8 @@ struct Root: View {
                         Text("Optional device-only Keychain storage. Auto-connect never enables automated paper entries. No broker order endpoints exist in this build.").font(.caption)
                     }
                     Section("Paper account") {
-                        Picker("Starting balance",selection:Binding(get:{vm.smallAccount},set:{vm.switchPaperAccount($0)})){Text("$100 test").tag(true);Text("$10,000 legacy").tag(false)}.disabled(vm.armed || vm.ledger.position != nil)
-                        Text("Separate saved paper balances and histories. Pause and close any position before switching.").font(.caption)
+                        Picker("Starting balance",selection:Binding(get:{vm.accountSize},set:{vm.switchPaperAccount($0)})){Text("$100 test").tag(100);Text("$10,000 legacy").tag(10000);Text("$100,000 comparison").tag(100000)}.disabled(vm.armed || !vm.ledger.positions.isEmpty)
+                        Text("Separate saved paper balances and histories. Pause and close any position before switching. Comparison account simulates units, not real broker lots or leverage.").font(.caption)
                     }
                     Section("Appearance"){Picker("Theme",selection:$appearance){Text("System").tag(0);Text("Light").tag(1);Text("Dark").tag(2)}}
                     Section("Test limitations"){Text("Local simulated USD unit ledger; no contract multipliers, FX, financing, additional fees or broker execution. Do not treat results as broker account returns.")}
