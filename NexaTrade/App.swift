@@ -384,7 +384,7 @@ private enum DemoCredentialStore {
     }
     func choose(_ m: Market, keepArmed: Bool = false) async {
         guard authenticated else { return }
-        // Reconnect subscribes every open position, regardless of the displayed chart.
+        // Keep all open positions subscribed during reconnect; changing the chart pauses entries.
         stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"; suspended=false; armed=keepArmed
         let g=generation
         await loadHistory()
@@ -428,9 +428,16 @@ private enum DemoCredentialStore {
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 5_000_000_000)
                     guard !Task.isCancelled, let self=self, self.generation==g else { return }
-                    if Date().timeIntervalSince(self.lastTick ?? started)>30 {
-                        if self.armed && self.scannerEnabled && self.ledger.position==nil {
-                            self.status="No fresh quote — scanner searching alternatives"
+                    let now=Date()
+                    let open=self.ledger.positions
+                    let staleOpen=open.contains { p in
+                        let knownClosed = p.epic==self.selected?.epic ? (!self.marketTradeable && self.statusChecked != .distantPast && now.timeIntervalSince(self.statusChecked)<30) : (self.secondaryStatus[p.epic]?.0==false && now.timeIntervalSince(self.secondaryStatus[p.epic]?.1 ?? .distantPast)<30)
+                        return !knownClosed && now.timeIntervalSince(self.liveQuotes[p.epic]?.time ?? started)>30
+                    }
+                    let staleSelected=now.timeIntervalSince(self.lastTick ?? started)>30
+                    if staleOpen || (open.isEmpty && staleSelected) {
+                        if self.armed && self.scannerEnabled && open.isEmpty && self.liveQuotes.values.contains(where:{$0.valid(at:now)}) {
+                            self.status="Chart quote unavailable — scanning other live markets"
                             continue
                         }
                         self.armed=false
@@ -469,10 +476,12 @@ private enum DemoCredentialStore {
         spreadSamples.removeAll{q.time.timeIntervalSince($0.0)>120}
         spreadSamples.append((q.time,q.ask-q.bid))
         if spreadSamples.count>120 { spreadSamples.removeFirst(spreadSamples.count-120) }
+        if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
+            let g=generation; Task { await checkMarket(m,generation:g) }
+        }
         if let p=ledger.position(for:q.epic) {
-            // Local paper exits are driven by fresh executable-side quote, not the REST entry gate.
-            // Explicitly non-tradable markets are not treated as executable.
-            if !marketTradeable && statusChecked != .distantPast {
+            // Require confirmed tradability before simulated execution.
+            if !marketTradeable || Date().timeIntervalSince(statusChecked)>=30 {
                 exitStatus="Broker reports market not tradable — exit waiting"
             } else {
                 let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
@@ -485,9 +494,6 @@ private enum DemoCredentialStore {
                 if let peak=ledger.position(for:q.epic)?.peakProfit { exitStatus="Smart lock armed · peak "+peak.formatted(.currency(code:"USD")) }
                 else { exitStatus="Monitoring "+(p.long ? "BID":"ASK")+(p.quickExit == true ? " • waiting for minimum profit touch":" • target or stop not reached")+(timeExitEnabled ? " • timer on":" • no time limit") }
             }
-        }
-        if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
-            let g=generation; Task { await checkMarket(m,generation:g) }
         }
         let seconds: Double = resolution=="MINUTE_5" ? 300 : resolution=="MINUTE_15" ? 900 : 60
         let bucket=Date(timeIntervalSince1970:floor(q.time.timeIntervalSince1970/seconds)*seconds)
@@ -1000,7 +1006,7 @@ struct Root: View {
                                                     Text("Distance to target: "+max(0,p.long ? p.target-price : price-p.target).formatted())
                                                     ProgressView(value:min(1,max(0,p.pnl(price)/max(0.000001,p.pnl(p.target)))))
                                                 }
-                                                Text(vm.exitStatus).font(.caption)
+                                                Text(p.peakProfit != nil ? "Profit lock monitoring" : "Monitoring executable quote").font(.caption)
                                             } else { Text("Exit monitor waiting for fresh quote").font(.caption).foregroundStyle(.orange) }
                                             Text("Held: "+max(0,Int(ctx.date.timeIntervalSince(p.opened))).formatted()+" seconds").font(.caption)
                                         }
