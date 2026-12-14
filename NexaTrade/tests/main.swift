@@ -335,3 +335,8 @@ let aiReviewFixture:[String:Any]=["status":"completed","output":[["type":"messag
 assert(SignalAIResult.parse(aiReviewFixture)?.confidence==85)
 assert(SignalAIResult.parse(["status":"incomplete","output":[]])==nil)
 print("Indicator agreement, AI response validation and adverse-signal exit tests passed")
+
+assert(abs(TradeChartMath.combined([0.02,-0.01,0.03])!-0.04)<1e-9)
+assert(TradeChartMath.combined([0.02,nil])==nil)
+assert(TradeChartMath.combined([])==0)
+print("All-position P&L aggregation tests passed")

@@ -534,3 +534,12 @@ struct LiveExitTracker:Codable {
         return false
     }
 }
+
+
+enum TradeChartMath {
+    static func combined(_ values:[Double?])->Double? {
+        guard values.allSatisfy({$0?.isFinite == true}) else { return nil }
+        let total=values.compactMap{$0}.reduce(0,+)
+        return total.isFinite ? total:nil
+    }
+}

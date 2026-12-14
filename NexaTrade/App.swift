@@ -55,6 +55,15 @@ struct BrokerPositionRow:Identifiable {
     let observed:Date?
     let tradeable:Bool
 }
+struct BrokerHistoryRow:Identifiable {
+    let id:String
+    let instrument:String
+    let note:String
+    let timestamp:String
+    let amount:String
+    let currency:String
+    let state:String
+}
 struct BrokerMarketRules {
     let minimumSize:Double?
     let sizeIncrement:Double?
@@ -157,12 +166,14 @@ private enum DemoCredentialStore {
     @Published private(set) var brokerPositions:[BrokerPositionRow]=[]
     @Published private(set) var brokerRules:BrokerMarketRules?
     @Published private(set) var brokerSnapshotStatus="Not connected"
+    @Published private(set) var brokerHistory:[BrokerHistoryRow]=[]
+    @Published private(set) var historyStatus="Refresh to load last 7 days"
+    private var historyLoading=false
     private var activeAccountID=""
     private var refreshingBroker=false
     @Published private(set) var liveBusy=false
     @Published private(set) var liveOrderStatus="Live orders not armed"
     @Published var liveTicket:LiveTicket?
-    @Published var signalEntryOnly=false
     @Published var aiVerificationEnabled=false { didSet { if !aiVerificationEnabled { invalidateAI() } } }
     @Published var signalAPIKey=SignalKeyStore.load()
     @Published private(set) var aiReviewStatus="Optional · verify on demand"
@@ -202,7 +213,7 @@ private enum DemoCredentialStore {
     @Published var quote: Quote?
     @Published var status = "Disconnected"
     @Published var authenticated = false
-    @Published var armed = false
+    private let armed = false
     @Published var targetPercent = 0.5
     @Published var stopPercent = 0.25
     @Published var responsiveEntries = true
@@ -303,24 +314,6 @@ private enum DemoCredentialStore {
     var profitActivation: Double {
         if quickExitMode && smartLockEnabled { return Position.minimumQuickProfit }
         return accountPreset.activation
-    }
-    func toggleBot() {
-        guard !isLive else { decision="Use Signals for user-confirmed live entries"; return }
-        if armed {
-            armed=false; scanTask?.cancel(); scanTask=nil
-            scanStatus="Scanner paused"; decision="Paused — managing any open position"; return
-        }
-        guard authenticated else { decision="Connect Capital.com demo first"; return }
-        agentEnabled=true; responsiveEntries=true; quickExitMode=true; smartLockEnabled=true
-        protectProfit=true; timeExitEnabled=false; adaptiveCooldown=true
-        guard scannerEnabled || selected != nil else { decision="Select a market first (e.g. Gold)"; return }
-        signalEntryOnly=false
-        armed=true
-        decision=scannerEnabled ? "Bot active — scanning for suitable paper entry" : "Bot active — "+(selected?.name ?? "selected market")
-        scanStatus=scannerEnabled ? "Scanning markets" : "Selected market only"
-        log("One-tap Smart Profit Lock preset enabled")
-        if scannerEnabled { startScanner() }
-        if socket==nil,let m=selected { Task { await choose(m,keepArmed:true) } }
     }
     private func request(_ path: String, query: [URLQueryItem] = [], body: [String:Any]? = nil, method:String?=nil) async throws -> ([String:Any],HTTPURLResponse) {
         let verb=method ?? (body==nil ? "GET":"POST")
@@ -424,6 +417,28 @@ private enum DemoCredentialStore {
         guard let (q,bars,t)=signalInput(now:Date()),let last=bars.last else { return .waiting }
         return SignalAssessment.evaluate(t,quote:q,previousClose:last.close)
     }
+    func refreshBrokerHistory() async {
+        guard isLive,authenticated,!historyLoading,!liveBusy else { return }
+        historyLoading=true
+        let attempt=loginAttempt
+        defer { if loginAttempt==attempt { historyLoading=false } }
+        historyStatus="Loading last 7 days…"
+        let fmt=DateFormatter()
+        fmt.locale=Locale(identifier:"en_US_POSIX");fmt.timeZone=TimeZone(secondsFromGMT:0);fmt.dateFormat="yyyy-MM-dd'T'HH:mm:ss"
+        let now=Date()
+        do {
+            let (json,_)=try await request("history/transactions",query:[.init(name:"from",value:fmt.string(from:now.addingTimeInterval(-7*86400))),.init(name:"to",value:fmt.string(from:now)),.init(name:"type",value:"TRADE")])
+            guard loginAttempt==attempt,isLive else { return }
+            guard let rows=json["transactions"] as? [[String:Any]] else { throw APIError.invalid }
+            brokerHistory=rows.enumerated().compactMap { index,row in
+                guard row["transactionType"] as? String=="TRADE" else { return nil }
+                let ref=row["reference"] as? String ?? ""
+                let amount=(row["size"] as? String) ?? (row["size"] as? NSNumber)?.stringValue ?? "—"
+                return BrokerHistoryRow(id:ref+"-"+String(index),instrument:row["instrumentName"] as? String ?? "Trade",note:row["note"] as? String ?? "",timestamp:row["dateUtc"] as? String ?? row["date"] as? String ?? "",amount:amount,currency:row["currency"] as? String ?? "",state:row["status"] as? String ?? "")
+            }.sorted{$0.timestamp>$1.timestamp}
+            historyStatus="Last 7 days · "+String(brokerHistory.count)+" broker trade transactions"
+        } catch { if loginAttempt==attempt { brokerHistory=[];historyStatus="History unavailable · "+error.localizedDescription } }
+    }
     var currentSignal:TradeSignal { signalAssessment.side }
     var currentAIResult:SignalAIResult? {
         guard aiVerificationEnabled,let r=signalReview,let (q,bars,t)=signalInput(now:Date()),
@@ -495,7 +510,7 @@ private enum DemoCredentialStore {
     }
     func acceptPaperSignal(_ side:TradeSignal) {
         guard !isLive,side != .wait,currentSignal==side,signalCanEnter else { decision="Signal changed or AI verification required"; return }
-        armed=false; signalEntryOnly=true; scanTask?.cancel(); scanTask=nil
+        scanTask?.cancel(); scanTask=nil
         quickExitMode=true; smartLockEnabled=true; timeExitEnabled=false
         testEntry(long:side.long,managedSignal:true)
     }
@@ -524,7 +539,7 @@ private enum DemoCredentialStore {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds:3_000_000_000)
                 guard !Task.isCancelled,let self=self,self.loginAttempt==attempt,self.isLive,self.authenticated else { return }
-                if !self.suspended && !self.inBackground && !self.liveBusy && (self.managedLive != nil || !self.brokerPositions.isEmpty) {
+                if !self.suspended && !self.inBackground && !self.liveBusy && (self.managedLive != nil || !self.brokerPositions.isEmpty || Date().timeIntervalSince(self.brokerBalance?.checked ?? .distantPast)>7) {
                     await self.refreshBrokerAccount()
                 }
             }
@@ -778,8 +793,9 @@ private enum DemoCredentialStore {
         guard !liveBusy else { return }
         liveMonitor?.cancel(); liveMonitor=nil; liveTicket=nil; managedLive=nil; pendingLive=false
         loginAttempt=UUID(); connecting=false; pendingCredentials=nil
-        armed=false; endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
+        endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
         activeAccountID=""; brokerBalance=nil; brokerPositions=[]; brokerRules=nil; refreshingBroker=false; brokerSnapshotStatus="Not connected"
+        brokerHistory=[];historyLoading=false;historyStatus="Refresh to load last 7 days"
         discoveredMarkets=[]; discoveryAt = .distantPast; rankedMarkets=[]; scanChecked=0; scanEligible=0; scanStatus="Disconnected"
     }
     func date(_ s: String) -> Date? {
@@ -825,9 +841,7 @@ private enum DemoCredentialStore {
     }
     func choose(_ m: Market, keepArmed: Bool? = nil) async {
         guard authenticated, !suspended,!liveBusy else { return }
-        let desired = !isLive && (keepArmed ?? armed)
-        // Reconnecting or changing charts preserves the user's in-memory run intent.
-        stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"; armed=desired
+        stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"
         let g=generation
         await loadHistory()
         guard generation==g else { return }
@@ -840,8 +854,7 @@ private enum DemoCredentialStore {
             try await send(ws,destination:"marketData.subscribe",payload:["epics":Array(trackedEpics).sorted()])
             guard generation==g else { return }
             status="Waiting for live quotes"
-            if armed && scannerEnabled { startScanner() }
-            else if armed { scanStatus="Selected market only · "+m.name }
+            scanStatus="Selected market · "+m.name+" · manual entries"
             reader=Task { [weak self] in
                 guard let self=self else { return }
                 do {
@@ -921,13 +934,6 @@ private enum DemoCredentialStore {
         if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
             let g=generation; Task { await checkMarket(m,generation:g) }
         }
-        if !isLive && !ledger.positions(for:q.epic).isEmpty {
-            if !marketTradeable || Date().timeIntervalSince(statusChecked)>=30 {
-                exitStatus="Broker reports market not tradable — exit waiting"
-            } else {
-                managePositions(q)
-            }
-        }
         let seconds: Double = resolution=="MINUTE_5" ? 300 : resolution=="MINUTE_15" ? 900 : 60
         let bucket=Date(timeIntervalSince1970:floor(q.time.timeIntervalSince1970/seconds)*seconds)
         if let last=candles.last, last.time==bucket {
@@ -938,79 +944,14 @@ private enum DemoCredentialStore {
             candles.append(Candle(time:bucket,open:b,high:b,low:b,close:b))
             if candles.count>120 { candles.removeFirst() }
         }
-        guard !isLive else { decision="Live · signals require your confirmation"; return }
-        guard !signalEntryOnly else { decision="Signal-only entries · automatic exits active"; return }
-        guard armed else { decision="Paused — no new entries"; return }
-        guard ledger.positions.count<maxPositions else { decision="All position slots occupied"; return }
-        // The timed ranker runs independently of quotes; it never switches an open position.
-        guard marketTradeable, Date().timeIntervalSince(statusChecked)<30 else { decision="Waiting for tradable market confirmation"; return }
-        guard spreadSamples.count>=6 else { decision="Learning current instrument spread"; return }
-        guard candles.count>=21 else { decision="Waiting for 20 completed candles"; return }
-        if let last=ledger.trades.first(where:{$0.position.epic==q.epic})?.time {
-            let wait=effectiveCooldown
-            let remaining=max(0,Double(wait)-Date().timeIntervalSince(last))
-            if remaining>0 { decision="Re-entry cooldown · "+String(Int(ceil(remaining)))+"s remaining"; return }
+        if !isLive && !ledger.positions(for:q.epic).isEmpty {
+            if marketTradeable && Date().timeIntervalSince(statusChecked)<30 { managePositions(q) }
+            else { exitStatus="Waiting for tradable market confirmation" }
         }
-        let completed=Array(candles.dropLast())
-        let closed=completed.suffix(20).map { $0.close }
-        let fast=closed.suffix(5).reduce(0,+)/5
-        let slow=closed.reduce(0,+)/20
-        guard slow>0 else { decision="Invalid candle history"; return }
-        let long: Bool
-        let recentMove=q.bid-(closed.dropLast(2).last ?? q.bid)
-        let fallback=abs(recentMove)>max((q.ask-q.bid)*0.25,q.mid*0.00005) ? (recentMove>0) : nil
-        var usedResponsive=false
-        if agentEnabled {
-            if lastAgentCandle != completed.last?.time {
-                lastAgentCandle=completed.last?.time
-                agentSignal=LocalMarketAgent.analyze(completed.map{$0.close})
-            }
-            if let signal=agentSignal {
-                agentReport=String(format:"Up score %.1f%% · %d training samples · trend %.2f · momentum %.2f",signal.probabilityUp*100,signal.samples,signal.trend,signal.momentum)
-            } else { agentReport="Model warming up · responsive momentum available" }
-            if let direction=agentSignal?.direction { long=direction }
-            else if responsiveEntries, let direction=fallback { long=direction; usedResponsive=true }
-            else { decision="Waiting for measurable momentum"; return }
-        } else {
-            let momentum=(closed.last ?? slow)-(closed.dropLast(3).last ?? slow)
-            if abs(fast-slow)/slow>0.0005 && (fast>slow ? momentum>0:momentum<0) {
-                long=fast>slow
-            } else if responsiveEntries, let direction=fallback {
-                long=direction; usedResponsive=true
-            } else { decision="Waiting for trend or measurable momentum"; return }
-            agentReport=usedResponsive ? "Responsive paper momentum" : "Classic strategy selected"
-        }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
-        guard let proposed=plan.position else { decision=plan.reason; return }
-        let recent=Array(completed.suffix(10))
-        let avgRange=recent.reduce(0.0){$0+max(0,$1.high-$1.low)}/Double(recent.count)
-        guard avgRange>0 else { decision="No measurable market volatility"; return }
-        if quickExitMode {
-            // Require enough recent price movement to plausibly clear the spread.
-            guard q.ask-q.bid < avgRange else { decision="Quick mode: spread exceeds typical recent candle range"; return }
-            guard abs(proposed.effectiveTarget-proposed.entry)+(q.ask-q.bid)<=avgRange*2+1e-9 else { decision="Profit target too far for recent movement"; return }
-        } else if agentEnabled || usedResponsive {
-            let horizon=timeExitEnabled ? Double(maximumHoldMinutes)*60/seconds : 5.0
-            let movementBudget=avgRange*max(1,min(12,horizon))
-            let requiredMove=abs(proposed.target-proposed.entry)+(q.ask-q.bid)
-            guard requiredMove<=movementBudget else {
-                decision=String(format:"Target + spread %.4f exceeds recent movement budget %.4f",requiredMove,movementBudget)
-                return
-            }
-        } else {
-            guard q.ask-q.bid<avgRange*0.5 else { decision="Spread too wide for recent volatility"; return }
-        }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions) {
-            save()
-            decision=long ? "BUY position opened" : "SELL position opened"
-            log("Paper "+(long ? "BUY":"SELL")+(usedResponsive ? " · responsive momentum" : agentEnabled ? " · local ML agent":" · classic strategy"))
-            log("Estimated initial spread cost "+plan.spreadCost.formatted(.currency(code:"USD")))
-        } else { decision="Quote or position changed before entry" }
+        // Quote callbacks never create positions.
     }
-    // Explicit user-initiated paper test: bypasses direction and volatility signals,
-    // not quote freshness, broker tradability, position, spread or sizing checks.
-    func testEntry(long: Bool,managedSignal:Bool=false) {
-        guard !isLive else { decision="Live account is read-only"; return }
+    private func testEntry(long: Bool,managedSignal:Bool=false) {
+        guard !isLive,currentSignal != .wait,currentSignal.long==long,signalCanEnter else { decision="Fresh user-selected signal required"; return }
         guard authenticated, let q=quote, q.valid(at:Date()), marketTradeable,
               Date().timeIntervalSince(statusChecked)<30 else {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
@@ -1072,17 +1013,44 @@ private enum DemoCredentialStore {
             guard generation==g, trackedEpics.contains(epic) else { return }
             let snap=detail["snapshot"] as? [String:Any]
             secondaryStatus[epic]=(snap?["marketStatus"] as? String == "TRADEABLE",Date())
+            if (secondaryBars[epic]?.count ?? 0)<50 { await loadSecondaryExitHistory(epic,generation:g) }
         } catch {
             if generation==g { secondaryStatus[epic]=(false,Date()) }
         }
     }
+    private func loadSecondaryExitHistory(_ epic:String,generation g:UUID) async {
+        do {
+            let (json,_)=try await request("prices/"+epic,query:[.init(name:"resolution",value:resolution),.init(name:"max",value:"100")])
+            guard generation==g,trackedEpics.contains(epic) else { return }
+            let history=(json["prices"] as? [[String:Any]] ?? []).compactMap { p -> Candle? in
+                guard let t=p["snapshotTimeUTC"] as? String,let stamp=date(t),
+                      let o=(p["openPrice"] as? [String:Any])?["bid"] as? Double,
+                      let h=(p["highPrice"] as? [String:Any])?["bid"] as? Double,
+                      let l=(p["lowPrice"] as? [String:Any])?["bid"] as? Double,
+                      let c=(p["closePrice"] as? [String:Any])?["bid"] as? Double else { return nil }
+                return Candle(time:stamp,open:o,high:h,low:l,close:c)
+            }
+            var merged:[Date:Candle]=[:]
+            for b in history { merged[b.time]=b }
+            for b in secondaryBars[epic] ?? [] { merged[b.time]=b }
+            secondaryBars[epic]=Array(merged.values.sorted{$0.time<$1.time}.suffix(120))
+        } catch { if generation==g { log(epic+" · exit history unavailable") } }
+    }
+    private func exitAssessment(_ q:Quote,now:Date)->SignalAssessment {
+        let seconds:Double=resolution=="MINUTE_5" ? 300:resolution=="MINUTE_15" ? 900:60
+        let bars=(q.epic==selected?.epic ? candles:(secondaryBars[q.epic] ?? [])).filter{$0.time.addingTimeInterval(seconds)<=now}
+        guard q.valid(at:now),let last=bars.last,now.timeIntervalSince(last.time)<seconds*3,
+              let t=TechnicalIndicators.calculate(bars.map{TechnicalBar(high:$0.high,low:$0.low,close:$0.close)}) else { return .waiting }
+        return SignalAssessment.evaluate(t,quote:q,previousClose:last.close)
+    }
     private func managePositions(_ q:Quote) {
         guard !isLive else { return }
         let now=Date()
+        let analysis=exitAssessment(q,now:now)
         var changed=false
         for p in ledger.positions(for:q.epic) {
-            let timed=ExitPolicy.timeLimitReached(enabled:timeExitEnabled,opened:p.opened,minutes:maximumHoldMinutes)
-            let assessment=(p.signalManaged==true && q.epic==selected?.epic) ? signalAssessment:.waiting
+            let timed=false
+            let assessment=analysis
             let risk=max(0,-p.pnl(p.stop))
             let cut=SignalExitPolicy.invalidated(long:p.long,pnl:p.pnl(p.exitPrice(q)),plannedLoss:risk,assessment:assessment,held:now.timeIntervalSince(p.opened))
             if let t=ledger.evaluate(q,timeLimit:timed,positionID:p.id,signalExit:cut,now:now) {
@@ -1121,35 +1089,7 @@ private enum DemoCredentialStore {
             guard secondaryStatus[epic]?.0==true, now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30 else { return }
             managePositions(q)
         }
-        guard !signalEntryOnly,armed,scannerEnabled,ledger.positions.count<maxPositions,spreads.count>=6,bars.count>=21,
-              secondaryStatus[epic]?.0==true,now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30,
-              rankedMarkets.contains(where:{$0.market.epic==epic}) else { return }
-        let completed=Array(bars.dropLast())
-        guard let newest=completed.last,now.timeIntervalSince(newest.time)<seconds*3 else { return }
-        let closes=completed.map{$0.close}
-        let range=completed.suffix(10).reduce(0.0){$0+max(0,$1.high-$1.low)}/10
-        let risk=SpreadRisk(typicalSpread:SpreadRisk.median(spreads.dropLast().map{$0.1}),recentRange:range)
-        guard range>0,q.ask-q.bid<range,!risk.isSpike(q) else { return }
-        let history=ledger.trades.filter{$0.position.epic==epic}
-        let wait=adaptiveCooldown ? ReentryPolicy.delay(spread:q.ask-q.bid,candleRange:range,spike:risk.isSpike(q),consecutiveLosses:history.prefix(while:{$0.pnl<0}).count,lastWasLoss:(history.first?.pnl ?? 0)<0):cooldownSeconds
-        if let last=history.first,now.timeIntervalSince(last.time)<Double(wait) { return }
-        let move=q.bid-closes[closes.count-3]
-        let fallback:Bool?=abs(move)>max((q.ask-q.bid)*0.25,q.mid*0.00005) ? move>0:nil
-        let fast=closes.suffix(5).reduce(0,+)/5
-        let slow=closes.suffix(20).reduce(0,+)/20
-        guard slow>0 else { return }
-        let classic:Bool?=abs(fast-slow)/slow>0.0005 && (fast>slow ? move>0:move<0) ? fast>slow:nil
-        if secondarySignalTimes[epic] != newest.time {
-            secondarySignalTimes[epic]=newest.time
-            secondarySignals[epic]=LocalMarketAgent.analyze(closes)
-        }
-        let direction=agentEnabled ? (secondarySignals[epic]?.direction ?? (responsiveEntries ? fallback:nil)) : (classic ?? (responsiveEntries ? fallback:nil))
-        guard let long=direction else { return }
-        let plan=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now)
-        guard let p=plan.position,abs(p.effectiveTarget-p.entry)+(q.ask-q.bid)<=range*(quickExitMode ? 2 : 5)+1e-9 else { return }
-        if ledger.open(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,now:now) {
-            save(); log(epic+" · "+(long ? "BUY":"SELL")+" · parallel paper entry")
-        }
+        // Secondary quote callbacks manage existing positions only.
     }
     private func updateSubscriptions(_ g: UUID) async {
         guard generation==g, let ws=socket else { return }
@@ -1400,11 +1340,12 @@ private enum DemoCredentialStore {
 struct CandleChart: View {
     let candles:[Candle]
     var position: Position? = nil
+    var liveBid:Double? = nil
     var body: some View {
         Canvas { context,size in
             guard let ch=candles.map({$0.high}).max(), let cl=candles.map({$0.low}).min(), !candles.isEmpty else { return }
-            let high=max(ch,position?.effectiveTarget ?? ch,position?.stop ?? ch,position?.entry ?? ch)
-            let low=min(cl,position?.effectiveTarget ?? cl,position?.stop ?? cl,position?.entry ?? cl)
+            let high=max(ch,position?.effectiveTarget ?? ch,position?.stop ?? ch,position?.entry ?? ch,liveBid ?? ch)
+            let low=min(cl,position?.effectiveTarget ?? cl,position?.stop ?? cl,position?.entry ?? cl,liveBid ?? cl)
             let range=max(high-low,abs(high)*0.00001,0.000001)
             let plotWidth=max(1,size.width-72)
             let width=plotWidth/CGFloat(candles.count)
@@ -1432,6 +1373,14 @@ struct CandleChart: View {
                     context.draw(Text(label).font(.system(size:10,weight:.bold)).foregroundColor(color),at:CGPoint(x:18,y:y(price)-8))
                 }
             }
+            if let bid=liveBid {
+                let yy=y(bid)
+                var line=Path();line.move(to:CGPoint(x:0,y:yy));line.addLine(to:CGPoint(x:plotWidth,y:yy))
+                context.stroke(line,with:.color(.orange),lineWidth:1.5)
+                let rect=CGRect(x:plotWidth+1,y:max(0,min(size.height-18,yy-9)),width:70,height:18)
+                context.fill(Path(roundedRect:rect,cornerRadius:3),with:.color(.orange))
+                context.draw(Text(bid.formatted(.number.precision(.fractionLength(2...5)))).font(.system(size:9,weight:.bold)).foregroundColor(.black),at:CGPoint(x:rect.midX,y:rect.midY))
+            }
         }.frame(height:300)
         .overlay { if candles.isEmpty { Text("Connect to load real candles").foregroundStyle(.secondary) } }
     }
@@ -1450,7 +1399,6 @@ struct Root: View {
             homeTab
             marketsTab
             signalsTab
-            botTab
             portfolioTab
             settingsTab
         }
@@ -1597,6 +1545,7 @@ struct Root: View {
                     VStack(alignment:.leading,spacing:16) {
                         Text("NexaTrade AI").font(.largeTitle.bold())
                         modePicker
+                        NavigationLink("Exit manager & risk settings"){botTab}.font(.subheadline)
                         if vm.isLive {
                             brokerAccountPanel
                             livePositionPanel
@@ -1626,8 +1575,8 @@ struct Root: View {
                                 }
                             }
                         }
-                        Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
-                        Text("Pause blocks new entries; exits continue while connected. App switching retains run intent; iOS may suspend execution after a limited background window. Foreground resumes automatically; a fresh launch requires Start Bot.").font(.caption).foregroundStyle(.secondary)
+                        Text("Exit manager · "+(vm.ledger.positions.isEmpty ? "Waiting for your entry":"Monitoring positions")).font(.subheadline.bold()).foregroundStyle(.green)
+                        Text("Open trades only from Signals. Exit monitoring requires fresh quotes and active app execution.").font(.caption).foregroundStyle(.secondary)
                         }
                     }.padding()
                 }.navigationTitle("Overview").navigationBarTitleDisplayMode(.inline)
@@ -1784,11 +1733,47 @@ struct Root: View {
     }
 
     private var marketChart: some View {
-        let position: Position? = vm.isLive ? nil:vm.ledger.positions.first{$0.epic==vm.selected?.epic}
-        return VStack(alignment: .leading) {
-            CandleChart(candles: vm.candles, position: position)
-            marketChartTimes
+        TimelineView(.periodic(from:.now,by:1)) { ctx in
+            let rows=vm.ledger.positions.filter{$0.epic==vm.selected?.epic}
+            let position:Position? = !vm.isLive && rows.count==1 ? rows.first:nil
+            let bid=vm.quote.flatMap{$0.valid(at:ctx.date) && $0.epic==vm.selected?.epic ? $0.bid:nil}
+            VStack(alignment:.leading,spacing:8) {
+                chartPnL(now:ctx.date)
+                CandleChart(candles:vm.candles,position:position,liveBid:bid)
+                marketChartTimes
+                Text(bid==nil ? "Live price unavailable / stale":"Orange line · live bid").font(.caption2).foregroundStyle(bid==nil ? Color.secondary:Color.orange)
+                if rows.count>1 && !vm.isLive { Text("Multiple positions: individual SL/TP levels in Home / Exit manager.").font(.caption2).foregroundStyle(.secondary) }
+            }
         }
+    }
+    private func chartPnL(now:Date)->some View {
+        let epic=vm.selected?.epic
+        let count=vm.isLive ? vm.brokerPositions.count:vm.ledger.positions.count
+        let marketCount=vm.isLive ? vm.brokerPositions.filter{$0.epic==epic}.count:vm.ledger.positions.filter{$0.epic==epic}.count
+        let total:Double?
+        let market:Double?
+        if vm.isLive {
+            let fresh=vm.brokerBalance.map{now.timeIntervalSince($0.checked)>=0 && now.timeIntervalSince($0.checked)<=10} ?? false
+            total=fresh ? TradeChartMath.combined(vm.brokerPositions.map{$0.upl}):nil
+            market=fresh ? TradeChartMath.combined(vm.brokerPositions.filter{$0.epic==epic}.map{$0.upl}):nil
+        } else {
+            total=TradeChartMath.combined(vm.ledger.positions.map{p in vm.liveQuotes[p.epic].flatMap{$0.valid(at:now) ? p.pnl(p.exitPrice($0)):nil}})
+            market=TradeChartMath.combined(vm.ledger.positions.filter{$0.epic==epic}.map{p in vm.liveQuotes[p.epic].flatMap{$0.valid(at:now) ? p.pnl(p.exitPrice($0)):nil}})
+        }
+        let currency=vm.isLive ? (vm.brokerBalance?.currency ?? "USD"):"USD"
+        return HStack(spacing:10) {
+            pnlMetric("All open trades · "+String(count),value:total,currency:currency)
+            Divider()
+            pnlMetric("Selected market · "+String(marketCount),value:market,currency:currency)
+        }.padding(10).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:10))
+    }
+    private func pnlMetric(_ label:String,value:Double?,currency:String)->some View {
+        VStack(alignment:.leading,spacing:3) {
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+            Text(value.map{$0.formatted(.currency(code:currency).precision(.fractionLength(2...4)))} ?? "—")
+                .font(.headline.monospacedDigit()).foregroundStyle(value.map{$0>0 ? Color.green:$0<0 ? Color.red:Color.primary} ?? .secondary)
+            Text(value==nil ? "Waiting for fresh P&L":"Unrealized P&L").font(.caption2).foregroundStyle(.secondary)
+        }.frame(maxWidth:.infinity,alignment:.leading)
     }
 
     @ViewBuilder private var marketChartTimes: some View {
@@ -1880,98 +1865,34 @@ struct Root: View {
         }
     }
     private var botTab: some View {
-        NavigationStack {
-                Form {
-                    if vm.isLive { Section("Live mode"){Text("Open from Signals with your confirmation. Automatic exits monitor only confirmed NexaTrade deals.");Text(vm.liveOrderStatus);livePositionPanel} } else {
-                    Section("Quick profit engine") {
-                        Toggle("Signal-only manual entries",isOn:$vm.signalEntryOnly)
-                        Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
-                        Text("Start enables native signals, responsive entries, smart lock and adaptive cooldown; timer OFF. Selected market is the default; scanner optional.").font(.caption)
-                        Toggle("Minimum-profit target",isOn:$vm.quickExitMode)
-                        if vm.quickExitMode { Toggle("Smart Profit Lock",isOn:$vm.smartLockEnabled) }
-                        if vm.quickExitMode {
-                            Text((vm.smartLockEnabled ? "First-profit activation: " : "Activation ceiling: ")+vm.profitActivation.formatted(.currency(code:"USD"))+(vm.smartLockEnabled ? " · ratchet every higher executable tick, exit on first decline. Actual quote may be below peak or negative." : " · close on first qualifying quote.")).font(.caption)
-                        } else {
-                            Picker("Profit target",selection:$vm.cashMode) { Text("USD").tag(true); Text("Percent").tag(false) }.pickerStyle(.segmented)
-                            if vm.cashMode {
-                                Stepper("Profit: $\(vm.cashTarget,specifier:"%.0f")",value:$vm.cashTarget,in:1...100,step:1)
-                            } else {
-                                Stepper("Target: \(vm.targetPercent,specifier:"%.2f")%",value:$vm.targetPercent,in:0.05...20,step:0.05)
-                            }
-                            Toggle("Break-even / trailing protection",isOn:$vm.protectProfit)
-                            if vm.protectProfit { Stepper("Protection trigger: $\(vm.protectionTrigger,specifier:"%.0f")",value:$vm.protectionTrigger,in:1...100,step:1) }
-                        }
-                        Toggle("Adaptive re-entry cooldown",isOn:$vm.adaptiveCooldown)
-                        if vm.adaptiveCooldown {
-                            Text("Current cooldown: \(vm.effectiveCooldown) sec").font(.caption)
-                            Text("Automatically adjusts to spread, recent price range and consecutive losses. Fresh entry signal and risk checks still required.").font(.caption)
-                        } else {
-                            Stepper("Re-entry cooldown: \(vm.cooldownSeconds) sec",value:$vm.cooldownSeconds,in:5...120,step:5)
-                        }
-                        Toggle("Responsive paper entries",isOn:$vm.responsiveEntries)
-                        Text("Allows measurable short-term momentum when the classic or ML signal is uncertain. Still applies spread, movement and risk checks.").font(.caption).foregroundStyle(.secondary)
-                        Text(vm.decision).font(.caption)
-                        Text("Smart lock arms on the first actual $0.01 profit, never waits for the account target. Instrument-aware entry still rejects trades where $0.01 exceeds two recent typical candle ranges including spread.").font(.caption)
-                        Text(vm.spreadSummary).font(.caption).foregroundStyle(.secondary)
-                        Text(vm.entryPreview).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Section("Manual paper test") {
-                        HStack {
-                            Button("Test BUY"){vm.testEntry(long:true)}.buttonStyle(.bordered)
-                            Spacer()
-                            Button("Test SELL"){vm.testEntry(long:false)}.buttonStyle(.bordered)
-                        }.disabled(vm.quote==nil || vm.ledger.positions.count>=vm.maxPositions)
-                        Text("Opens one simulated position without waiting for a strategy signal, subject to shared risk and instrument limits. Does not pause automatic entries.").font(.caption)
-                    }
-                    Section("Native market analysis") {
-                        Toggle("On-device signal model",isOn:$vm.agentEnabled)
-                        Text(vm.agentReport).font(.caption)
-                        Text("Trains a small directional model on completed candles. Adapts size to spread and target. Scores are not calibrated probabilities or proof of profit.").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Section("Scanner and risk") {
-                        Stepper("Maximum open positions: \(vm.maxPositions)",value:$vm.maxPositions,in:1...PaperLedger.maximumSlots)
-                        Toggle("Allow simultaneous BUY and SELL",isOn:$vm.allowOppositePositions)
-                        Text("Paper hedging: opposing entries require an independent signal and five-second spacing. Same-side additions require favorable movement. Both directions consume gross exposure and planned-loss capacity; no leverage or risk offset.").font(.caption)
-                        Text("Default 4 · configurable 1–10. Every position is managed independently.").font(.caption)
-                        LabeledContent("Capital limit",value:"$100.00")
-                        Text("Fixed risk policy · no leverage · no larger account or risk override").font(.caption)
-                        Text("Effective exposure cap: "+vm.effectiveExposure.formatted(.currency(code:"USD"))).font(.caption)
-                        Text("Exposure remaining: "+max(0,vm.effectiveExposure-vm.ledger.reservedExposure).formatted(.currency(code:"USD"))).font(.caption)
-                        Text("Planned risk remaining: "+max(0,vm.plannedLossCap-vm.ledger.reservedRisk).formatted(.currency(code:"USD").precision(.fractionLength(4)))).font(.caption)
-                        Text("Planned loss cap: "+vm.plannedLossCap.formatted(.currency(code:"USD"))+" · activation ceiling: "+vm.profitActivation.formatted(.currency(code:"USD"))).font(.caption)
-                        Text("Preset uses 0.25% planned loss, 0.05% profit ceiling in non-lock quick mode (smart lock activates at one cent), and up to half of available starting capital as unleveraged exposure. Stop and spread checks may further reduce size or reject entry.").font(.caption)
-                        Picker("Trading market",selection:$vm.scannerEnabled) { Text("Selected market").tag(false); Text("Auto scanner").tag(true) }
-                            .onChange(of:vm.scannerEnabled){ _ in vm.refreshTradingMode() }
-                        if vm.scannerEnabled { Toggle("Discover markets automatically",isOn:$vm.automaticUniverse) }
-                        Text(vm.scannerEnabled ? "Scan multiple markets for opportunities." : "Select Gold or another market in Markets. The bot trades that instrument directly, without waiting for a scanner ranking. Existing positions on other markets remain monitored.").font(.caption)
-                        Text(vm.watchlist.isEmpty ? "No manual watchlist required when auto discovery is on." : "Watchlist: "+vm.watchlist.map{$0.name}.joined(separator:", ")).font(.caption)
-                        Text(vm.scanStatus).font(.subheadline.bold())
-                        Text("Checked "+String(vm.scanChecked)+" · Qualified "+String(vm.scanEligible)).font(.caption)
-                        ForEach(vm.rankedMarkets.prefix(5)){candidate in
-                            VStack(alignment:.leading,spacing:3) {
-                                HStack { Text(candidate.market.name).font(.subheadline.bold()); Spacer(); Text(candidate.rank.long ? "BUY bias":"SELL bias").font(.caption) }
-                                Text("Score "+candidate.rank.score.formatted(.number.precision(.fractionLength(2)))+" · Spread "+candidate.rank.relativeSpread.formatted(.percent.precision(.fractionLength(3)))+" · Cost "+candidate.rank.spreadCost.formatted(.currency(code:"USD"))).font(.caption2)
-                            }
-                        }
-                        Text("Ranks up to 16 broker-discovered and starred markets using snapshots and completed candles. Streams ranked candidates and all open positions concurrently; up to two distinct instruments per asset group. Scores are heuristic, not probabilities.").font(.caption)
-                        Stepper("Stop: \(vm.stopPercent,specifier:"%.2f")%",value:$vm.stopPercent,in:0.05...10,step:0.05)
-                        Text("Spread-aware stop validation is always on. Unsafe entries are skipped, never silently widened. Shared exposure and planned risk · no leverage. Actual losses can exceed planned risk.")
-                        Toggle("Optional time-based exit",isOn:$vm.timeExitEnabled)
-                        if vm.timeExitEnabled { Stepper("Maximum hold: \(vm.maximumHoldMinutes) min",value:$vm.maximumHoldMinutes,in:1...60) }
-                        Text(vm.timeExitEnabled ? "Warning: the timer can close a losing position. Stop-loss remains active." : "Timer disabled: positions remain open until profit, protective stop or manual close. No guaranteed recovery.").font(.caption)
-                        Text(vm.exitStatus).font(.caption)
-                        Text("Classic mode uses 5/20 moving-average, momentum and spread/volatility filters. Local ML is experimental.").font(.caption)
-                    }
-                    }
-                    Section("Decision log"){ ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)} }
-                }.navigationTitle("Bot")
-            }.tabItem{Label("Bot",systemImage:"cpu")}
+        Form {
+            Section("Exit manager") {
+                LabeledContent("Entry mode",value:"Manual signals only")
+                LabeledContent("Status",value:vm.authenticated ? "Connected":"Disconnected")
+                Text(vm.isLive ? vm.liveOrderStatus:vm.exitStatus).font(.caption)
+                Text("Every open position is monitored independently. Profit ratchet, adverse-signal exits and protective stops remain active. No automatic entries.").font(.caption)
+                if vm.isLive { livePositionPanel }
+                else { ForEach(vm.ledger.positions){p in compactPositionRow(p)} }
+            }
+            Section("Risk") {
+                LabeledContent("Starting capital",value:"$100.00")
+                if !vm.isLive {
+                    Stepper("Maximum open positions: \(vm.maxPositions)",value:$vm.maxPositions,in:1...PaperLedger.maximumSlots)
+                    Toggle("Allow simultaneous BUY and SELL",isOn:$vm.allowOppositePositions)
+                    LabeledContent("Exposure cap",value:vm.effectiveExposure.formatted(.currency(code:"USD")))
+                    LabeledContent("Planned loss cap",value:vm.plannedLossCap.formatted(.currency(code:"USD")))
+                }
+                Text("Stops are not guaranteed. App suspension or stale data can interrupt local exits.").font(.caption)
+            }
+            Section("Decision log"){ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)}}
+        }.navigationTitle("Exit manager")
     }
 
     private var portfolioTab: some View {
         NavigationStack {
                 List {
                     if vm.isLive {
+                        Section("Account summary"){brokerAccountPanel; TimelineView(.periodic(from:.now,by:1)){ctx in chartPnL(now:ctx.date)}}
                         Section("Live broker positions") {
                             Text(vm.brokerSnapshotStatus).font(.caption)
                             Button("Refresh positions"){Task{await vm.refreshBrokerAccount()}}.disabled(!vm.authenticated)
@@ -1980,7 +1901,25 @@ struct Root: View {
                             }
                             if vm.brokerPositions.isEmpty { Text("No positions returned in current snapshot").font(.caption) }
                         }
+                        Section("Previous trades · last 7 days") {
+                            Button("Refresh trade history"){Task{await vm.refreshBrokerHistory()}}.disabled(!vm.authenticated || vm.liveBusy)
+                            Text(vm.historyStatus).font(.caption)
+                            ForEach(vm.brokerHistory){r in
+                                VStack(alignment:.leading,spacing:4){
+                                    HStack{Text(r.instrument).font(.headline);Spacer();Text(r.amount+" "+r.currency).font(.subheadline.monospacedDigit())}
+                                    Text(r.note+" · "+r.state).font(.caption)
+                                    Text(r.timestamp+" UTC").font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }
+                            Text("Broker-reported trade transaction amounts; not a complete account statement.").font(.caption2)
+                        }
                     } else {
+                    Section("Account summary") {
+                        LabeledContent("Starting capital",value:"$100.00")
+                        LabeledContent("Balance",value:vm.ledger.balance.formatted(.currency(code:"USD")))
+                        liveEquityHeader
+                        TimelineView(.periodic(from:.now,by:1)){ctx in chartPnL(now:ctx.date)}
+                    }
                     Section("Realized paper results") {
                         Text(vm.ledger.balance-vm.startingBalance,format:.currency(code:"USD")).font(.title.bold())
                         Text("Closed trades: \(vm.ledger.trades.count) · Wins: \(vm.ledger.trades.filter{$0.pnl>0}.count)")
@@ -1999,7 +1938,7 @@ struct Root: View {
                         }
                     }
                     }
-                }.navigationTitle("Portfolio")
+                }.navigationTitle("Portfolio").task { if vm.isLive { await vm.refreshBrokerHistory() } }
             }.tabItem{Label("Portfolio",systemImage:"wallet.pass")}
     }
 
