@@ -298,3 +298,15 @@ let fixedCapitalDrawdown=AccountRiskPreset(startingBalance:100,currentBalance:80
 assert(abs(fixedCapitalDrawdown.exposure-40)<1e-9)
 assert(abs(fixedCapitalDrawdown.plannedLoss-0.20)<1e-9)
 print("Fixed $100 capital risk ceilings verified")
+
+let increasingBars=(1...80).map{ i in TechnicalBar(high:Double(i)+1,low:Double(i)-0.5,close:Double(i)) }
+let increasingIndicators=TechnicalIndicators.calculate(increasingBars)!
+assert(increasingIndicators.rsi==100)
+assert(increasingIndicators.ema9!>increasingIndicators.ema21!)
+assert(increasingIndicators.macd!>0 && increasingIndicators.macdSignal != nil)
+assert(abs(increasingIndicators.atr!-2)<1e-9)
+let flatBars=Array(repeating:TechnicalBar(high:101,low:99,close:100),count:80)
+let flatIndicators=TechnicalIndicators.calculate(flatBars)!
+assert(flatIndicators.rsi==50 && flatIndicators.macd==0 && flatIndicators.bollingerUpper==100 && flatIndicators.bollingerLower==100)
+assert(TechnicalIndicators.calculate(Array(flatBars.prefix(10)))?.rsi==nil)
+print("Completed-candle technical indicator tests passed")

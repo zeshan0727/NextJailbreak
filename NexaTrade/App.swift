@@ -27,20 +27,47 @@ enum APIError: LocalizedError {
         switch self { case .invalid: return "Unexpected broker response"; case .http(let code, let detail): return "Capital.com HTTP \(code) · \(detail)" }
     }
 }
+enum BrokerMode:String,CaseIterable,Identifiable {
+    case demo,live
+    var id:String { rawValue }
+    var label:String { self == .demo ? "Demo":"Live" }
+    var base:String { self == .demo ? "https://demo-api-capital.backend-capital.com/api/v1/":"https://api-capital.backend-capital.com/api/v1/" }
+}
+struct BrokerBalance {
+    let accountID:String
+    let currency:String
+    let balance:Double
+    let available:Double
+    let pnl:Double
+    let checked:Date
+}
+struct BrokerPositionRow:Identifiable {
+    let id:String
+    let epic:String
+    let direction:String
+    let size:Double
+    let level:Double?
+}
+struct BrokerMarketRules {
+    let minimumSize:Double?
+    let sizeIncrement:Double?
+    let minimumStop:Double?
+    let stopUnit:String?
+}
 private struct DemoCredentials: Codable {
     let identifier: String
     let key: String
     let password: String
 }
 private enum DemoCredentialStore {
-    private static var query: [String:Any] {
+    private static func query(_ mode:BrokerMode) -> [String:Any] {
         [kSecClass as String:kSecClassGenericPassword,
-         kSecAttrService as String:"uk.zeshanbarvi.nexatrade.capital.demo",
-         kSecAttrAccount as String:"demo-credentials-v1",
+         kSecAttrService as String:"uk.zeshanbarvi.nexatrade.capital."+mode.rawValue,
+         kSecAttrAccount as String:mode.rawValue+"-credentials-v1",
          kSecAttrSynchronizable as String:false]
     }
-    static func load() throws -> DemoCredentials? {
-        var q=query
+    static func load(_ mode:BrokerMode) throws -> DemoCredentials? {
+        var q=query(mode)
         q[kSecReturnData as String]=true
         q[kSecMatchLimit as String]=kSecMatchLimitOne
         var result: CFTypeRef?
@@ -51,23 +78,31 @@ private enum DemoCredentialStore {
         }
         return try JSONDecoder().decode(DemoCredentials.self,from:data)
     }
-    static func save(_ credentials: DemoCredentials) throws {
+    static func save(_ credentials: DemoCredentials,mode:BrokerMode) throws {
         let data=try JSONEncoder().encode(credentials)
         let attributes:[String:Any]=[kSecValueData as String:data,kSecAttrAccessible as String:kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
-        var status=SecItemUpdate(query as CFDictionary,attributes as CFDictionary)
+        var status=SecItemUpdate(query(mode) as CFDictionary,attributes as CFDictionary)
         if status==errSecItemNotFound {
-            var item=query
+            var item=query(mode)
             for (key,value) in attributes { item[key]=value }
             status=SecItemAdd(item as CFDictionary,nil)
         }
         guard status==errSecSuccess else { throw NSError(domain:"NexaTrade.Keychain",code:Int(status)) }
     }
-    static func remove() throws {
-        let status=SecItemDelete(query as CFDictionary)
+    static func remove(_ mode:BrokerMode) throws {
+        let status=SecItemDelete(query(mode) as CFDictionary)
         guard status==errSecSuccess || status==errSecItemNotFound else { throw NSError(domain:"NexaTrade.Keychain",code:Int(status)) }
     }
 }
 @MainActor final class Terminal: ObservableObject {
+    @Published private(set) var brokerMode:BrokerMode = .demo
+    @Published private(set) var brokerBalance:BrokerBalance?
+    @Published private(set) var brokerPositions:[BrokerPositionRow]=[]
+    @Published private(set) var brokerRules:BrokerMarketRules?
+    @Published private(set) var brokerSnapshotStatus="Not connected"
+    private var activeAccountID=""
+    private var refreshingBroker=false
+    var isLive:Bool { brokerMode == .live }
     @Published var identifier = ""
     @Published var apiKey = ""
     @Published var password = ""
@@ -79,7 +114,7 @@ private enum DemoCredentialStore {
     private var restoredAccount = false
     private var loginAttempt = UUID()
     private var pendingCredentials: DemoCredentials?
-    private let autoConnectPreference = "nexatrade.demo.autoConnect"
+    private var autoConnectPreference:String { "nexatrade."+brokerMode.rawValue+".autoConnect" }
     @Published var search = "Gold"
     @Published var markets: [Market] = []
     @Published var selected: Market?
@@ -142,7 +177,7 @@ private enum DemoCredentialStore {
            let old = try? JSONDecoder().decode(PaperLedger.self, from: data) { return old }
         return PaperLedger(balance:100)
     }()
-    private let base = "https://demo-api-capital.backend-capital.com/api/v1/"
+    private var base:String { brokerMode.base }
     private var cst = ""
     private var security = ""
     private var socket: URLSessionWebSocketTask?
@@ -190,6 +225,7 @@ private enum DemoCredentialStore {
         return accountPreset.activation
     }
     func toggleBot() {
+        guard !isLive else { decision="Live account is read-only in v1.0"; return }
         if armed {
             armed=false; scanTask?.cancel(); scanTask=nil
             scanStatus="Scanner paused"; decision="Paused — managing any open position"; return
@@ -206,6 +242,8 @@ private enum DemoCredentialStore {
         if socket==nil,let m=selected { Task { await choose(m,keepArmed:true) } }
     }
     private func request(_ path: String, query: [URLQueryItem] = [], body: [String:Any]? = nil) async throws -> ([String:Any],HTTPURLResponse) {
+        // No order endpoints: only login POST and read-only data requests are allowed.
+        guard body==nil || path=="session" else { throw APIError.invalid }
         guard var components = URLComponents(string: base + path) else { throw APIError.invalid }
         if !query.isEmpty { components.queryItems = query }
         guard let url = components.url else { throw APIError.invalid }
@@ -236,6 +274,55 @@ private enum DemoCredentialStore {
     var canConnect: Bool {
         !connecting && ((!identifier.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && !apiKey.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && !password.isEmpty) || (hasSavedAccount && apiKey.isEmpty && password.isEmpty))
     }
+    func switchBrokerMode(_ mode:BrokerMode) async {
+        guard mode != brokerMode,!connecting else { return }
+        guard ledger.positions.isEmpty else { decision="Close demo paper positions before switching"; return }
+        disconnect()
+        brokerMode=mode
+        selected=nil; candles=[]; markets=[]; watchlist=[]; quote=nil
+        identifier=""; apiKey=""; password=""; rememberAccount=false; autoConnect=false; hasSavedAccount=false
+        credentialStatus="Not saved"
+        decision=mode == .live ? "Live read-only · connect your Capital.com account":"Demo · $100 paper account"
+        do {
+            if let saved=try DemoCredentialStore.load(mode) {
+                identifier=saved.identifier; rememberAccount=true; hasSavedAccount=true
+                autoConnect=UserDefaults.standard.bool(forKey:autoConnectPreference)
+                credentialStatus="Saved in iOS Keychain"
+                await connect()
+            } else { status="Enter "+mode.label+" credentials in Settings" }
+        } catch { credentialStatus="Keychain unavailable" }
+    }
+    func refreshBrokerAccount() async {
+        guard isLive,authenticated,!refreshingBroker,!activeAccountID.isEmpty else { return }
+        refreshingBroker=true
+        let attempt=loginAttempt
+        defer { if loginAttempt==attempt { refreshingBroker=false } }
+        do {
+            let (json,_)=try await request("accounts")
+            guard loginAttempt==attempt,isLive,authenticated else { return }
+            guard let accounts=json["accounts"] as? [[String:Any]],
+                  let row=accounts.first(where:{$0["accountId"] as? String==activeAccountID}),
+                  let b=row["balance"] as? [String:Any],let balance=b["balance"] as? Double,
+                  let available=b["available"] as? Double,let pnl=b["profitLoss"] as? Double,
+                  let currency=row["currency"] as? String else { throw APIError.invalid }
+            brokerBalance=BrokerBalance(accountID:activeAccountID,currency:currency,balance:balance,available:available,pnl:pnl,checked:Date())
+            let (positions,_)=try await request("positions")
+            guard loginAttempt==attempt,isLive,authenticated else { return }
+            guard let rows=positions["positions"] as? [[String:Any]] else { throw APIError.invalid }
+            brokerPositions=rows.compactMap { row in
+                guard let p=row["position"] as? [String:Any],let m=row["market"] as? [String:Any],
+                      let id=p["dealId"] as? String,let epic=m["epic"] as? String,
+                      let side=p["direction"] as? String,let size=p["size"] as? Double else { return nil }
+                return BrokerPositionRow(id:id,epic:epic,direction:side,size:size,level:p["level"] as? Double)
+            }
+            guard brokerPositions.count==rows.count else { brokerPositions=[]; throw APIError.invalid }
+            brokerSnapshotStatus="Broker snapshot · "+Date().formatted(date:.omitted,time:.standard)
+        } catch {
+            guard loginAttempt==attempt else { return }
+            brokerSnapshotStatus="Refresh failed · "+error.localizedDescription
+            brokerPositions=[]; brokerBalance=nil
+        }
+    }
     func restoreAccount() async {
         guard !restoredAccount else { return }
         restoredAccount=true
@@ -244,7 +331,7 @@ private enum DemoCredentialStore {
         let retiredStatus=SecItemDelete(retiredKey as CFDictionary)
         if retiredStatus != errSecSuccess && retiredStatus != errSecItemNotFound { log("Retired OpenAI key could not be removed from Keychain") }
         do {
-            if let saved=try DemoCredentialStore.load() {
+            if let saved=try DemoCredentialStore.load(brokerMode) {
                 hasSavedAccount=true
                 rememberAccount=true
                 identifier=saved.identifier
@@ -272,7 +359,7 @@ private enum DemoCredentialStore {
         rememberAccount=false
         identifier=""; apiKey=""; password=""
         do {
-            try DemoCredentialStore.remove()
+            try DemoCredentialStore.remove(brokerMode)
             hasSavedAccount=false
             credentialStatus="Saved credentials removed"
         } catch {
@@ -288,33 +375,36 @@ private enum DemoCredentialStore {
             credentials=DemoCredentials(identifier:identifier.trimmingCharacters(in:.whitespacesAndNewlines),key:apiKey.trimmingCharacters(in:.whitespacesAndNewlines),password:password)
         } else {
             do {
-                guard let saved=try DemoCredentialStore.load(), rememberAccount else { status="Enter demo credentials"; return }
+                guard let saved=try DemoCredentialStore.load(brokerMode), rememberAccount else { status="Enter "+brokerMode.label+" credentials"; return }
                 credentials=saved
             } catch { status="Saved credentials unavailable"; return }
         }
-        guard !credentials.identifier.isEmpty,!credentials.key.isEmpty,!credentials.password.isEmpty else { status="Enter all three demo credential fields"; return }
+        guard !credentials.identifier.isEmpty,!credentials.key.isEmpty,!credentials.password.isEmpty else { status="Enter all three "+brokerMode.label+" credential fields"; return }
         disconnect()
         let attempt=UUID(); loginAttempt=attempt; connecting=true
         pendingCredentials=credentials
-        status="Connecting to Capital.com demo"
+        status="Connecting to Capital.com "+brokerMode.label
         defer {
             if loginAttempt==attempt { connecting=false; pendingCredentials=nil }
         }
         do {
-            let (_,http) = try await request("session", body:["identifier":credentials.identifier,"password":credentials.password,"encryptedPassword":false])
+            let (session,http) = try await request("session", body:["identifier":credentials.identifier,"password":credentials.password,"encryptedPassword":false])
             guard loginAttempt==attempt else { return }
             guard let a=http.value(forHTTPHeaderField:"CST"),let b=http.value(forHTTPHeaderField:"X-SECURITY-TOKEN") else { throw APIError.invalid }
             cst=a; security=b; authenticated=true; identifier=credentials.identifier
             if rememberAccount {
                 do {
-                    try DemoCredentialStore.save(credentials)
+                    try DemoCredentialStore.save(credentials,mode:brokerMode)
                     hasSavedAccount=true
                     credentialStatus="Saved in iOS Keychain"
                 } catch { credentialStatus="Keychain save failed — credentials not confirmed saved" }
             }
             password=""; apiKey=""
-            status="Demo authenticated"; log(status)
-            if let p=ledger.position { await choose(Market(epic:p.epic,name:p.epic)) }
+            activeAccountID=session["currentAccountId"] as? String ?? ""
+            status=brokerMode.label+" authenticated"; log(status)
+            if isLive { await refreshBrokerAccount() }
+            guard loginAttempt==attempt else { return }
+            if !isLive,let p=ledger.position { await choose(Market(epic:p.epic,name:p.epic)) }
             else if let m=selected { await choose(m) }
             else { await findMarkets() }
         } catch {
@@ -336,12 +426,14 @@ private enum DemoCredentialStore {
     func stopStream() {
         generation=UUID(); reconnectTask?.cancel(); reconnectTask=nil; scanTask?.cancel(); scanTask=nil; reader?.cancel(); pinger?.cancel(); watchdog?.cancel(); socket?.cancel(with:.goingAway,reason:nil)
         socket=nil; reader=nil; pinger=nil; watchdog=nil; quote=nil; lastTick=nil; lastQuote=nil; spreadSamples.removeAll(); liveQuotes.removeAll(); trackedEpics.removeAll(); secondaryBars.removeAll(); secondarySpreads.removeAll(); secondaryStatus.removeAll(); secondaryChecking.removeAll(); secondarySignals.removeAll(); secondarySignalTimes.removeAll()
-        if ledger.position != nil { exitStatus="Waiting for fresh broker quote" }
+        brokerRules=nil
+        if !isLive && ledger.position != nil { exitStatus="Waiting for fresh broker quote" }
         marketTradeable=false; statusChecked = .distantPast; checkingStatus=false
     }
     func disconnect() {
         loginAttempt=UUID(); connecting=false; pendingCredentials=nil
         armed=false; endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
+        activeAccountID=""; brokerBalance=nil; brokerPositions=[]; brokerRules=nil; refreshingBroker=false; brokerSnapshotStatus="Not connected"
         discoveredMarkets=[]; discoveryAt = .distantPast; rankedMarkets=[]; scanChecked=0; scanEligible=0; scanStatus="Disconnected"
     }
     func date(_ s: String) -> Date? {
@@ -375,6 +467,9 @@ private enum DemoCredentialStore {
         do {
             let (json,_) = try await request("markets/"+m.epic)
             guard generation==g else { return }
+            let rules=json["dealingRules"] as? [String:Any]
+            func rule(_ key:String)->Double? { (rules?[key] as? [String:Any])?["value"] as? Double }
+            brokerRules=BrokerMarketRules(minimumSize:rule("minDealSize"),sizeIncrement:rule("minSizeIncrement"),minimumStop:rule("minStopOrProfitDistance"),stopUnit:(rules?["minStopOrProfitDistance"] as? [String:Any])?["unit"] as? String)
             let snapshot=json["snapshot"] as? [String:Any]
             marketTradeable = snapshot?["marketStatus"] as? String == "TRADEABLE"
             statusChecked=Date()
@@ -382,7 +477,7 @@ private enum DemoCredentialStore {
     }
     func choose(_ m: Market, keepArmed: Bool? = nil) async {
         guard authenticated, !suspended else { return }
-        let desired=keepArmed ?? armed
+        let desired = !isLive && (keepArmed ?? armed)
         // Reconnecting or changing charts preserves the user's in-memory run intent.
         stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"; armed=desired
         let g=generation
@@ -393,7 +488,7 @@ private enum DemoCredentialStore {
         let ws=api.webSocketTask(with:URL(string:"wss://api-streaming-capital.backend-capital.com/connect")!)
         socket=ws; ws.resume()
         do {
-            trackedEpics=Set([m.epic]+ledger.positions.map{$0.epic})
+            trackedEpics=Set([m.epic]+(isLive ? []:ledger.positions.map{$0.epic}))
             try await send(ws,destination:"marketData.subscribe",payload:["epics":Array(trackedEpics).sorted()])
             guard generation==g else { return }
             status="Waiting for live quotes"
@@ -429,7 +524,7 @@ private enum DemoCredentialStore {
                     try? await Task.sleep(nanoseconds: 5_000_000_000)
                     guard !Task.isCancelled, let self=self, self.generation==g else { return }
                     let now=Date()
-                    let open=self.ledger.positions
+                    let open=self.isLive ? []:self.ledger.positions
                     let staleOpen=open.contains { p in
                         let knownClosed = p.epic==self.selected?.epic ? (!self.marketTradeable && self.statusChecked != .distantPast && now.timeIntervalSince(self.statusChecked)<30) : (self.secondaryStatus[p.epic]?.0==false && now.timeIntervalSince(self.secondaryStatus[p.epic]?.1 ?? .distantPast)<30)
                         return !knownClosed && now.timeIntervalSince(self.liveQuotes[p.epic]?.time ?? started)>30
@@ -478,7 +573,7 @@ private enum DemoCredentialStore {
         if Date().timeIntervalSince(statusChecked)>15, let m=selected, !checkingStatus {
             let g=generation; Task { await checkMarket(m,generation:g) }
         }
-        if !ledger.positions(for:q.epic).isEmpty {
+        if !isLive && !ledger.positions(for:q.epic).isEmpty {
             if !marketTradeable || Date().timeIntervalSince(statusChecked)>=30 {
                 exitStatus="Broker reports market not tradable — exit waiting"
             } else {
@@ -495,6 +590,7 @@ private enum DemoCredentialStore {
             candles.append(Candle(time:bucket,open:b,high:b,low:b,close:b))
             if candles.count>120 { candles.removeFirst() }
         }
+        guard !isLive else { decision="Live market monitoring · no order execution"; return }
         guard armed else { decision="Paused — no new entries"; return }
         guard ledger.positions.count<maxPositions else { decision="All position slots occupied"; return }
         // The timed ranker runs independently of quotes; it never switches an open position.
@@ -565,6 +661,7 @@ private enum DemoCredentialStore {
     // Explicit user-initiated paper test: bypasses direction and volatility signals,
     // not quote freshness, broker tradability, position, spread or sizing checks.
     func testEntry(long: Bool) {
+        guard !isLive else { decision="Live account is read-only"; return }
         guard authenticated, let q=quote, q.valid(at:Date()), marketTradeable,
               Date().timeIntervalSince(statusChecked)<30 else {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
@@ -633,6 +730,7 @@ private enum DemoCredentialStore {
         }
     }
     private func managePositions(_ q:Quote) {
+        guard !isLive else { return }
         let now=Date()
         var changed=false
         for p in ledger.positions(for:q.epic) {
@@ -646,6 +744,7 @@ private enum DemoCredentialStore {
         if changed { save() }
     }
     private func handleSecondary(_ q: Quote) {
+        guard !isLive else { return }
         let epic=q.epic
         let now=Date()
         if now.timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)>15 {
@@ -884,6 +983,7 @@ private enum DemoCredentialStore {
         else if watchlist.count<5 { watchlist.append(m) }
     }
     func manualClose(_ epic: String,positionID:UUID?=nil) {
+        guard !isLive else { return }
         guard let current=ledger.positions.first(where:{$0.epic==epic && (positionID==nil || $0.id==positionID)}) else { return }
         guard let q=liveQuotes[epic], (epic==selected?.epic ? marketTradeable && Date().timeIntervalSince(statusChecked)<30 : secondaryStatus[epic]?.0==true && Date().timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30),
               let t=ledger.evaluate(q,manual:true,positionID:current.id) else { log("Cannot close without a fresh quote or while market is reported closed"); return }
@@ -909,7 +1009,7 @@ private enum DemoCredentialStore {
     func suspend() {
         guard !inBackground else { return }
         inBackground=true
-        guard authenticated, armed || !ledger.positions.isEmpty else {
+        guard authenticated,!isLive, armed || !ledger.positions.isEmpty else {
             suspended=true; stopStream(); return
         }
         // Finite, OS-managed grace period only; no fabricated audio/location modes.
@@ -936,11 +1036,12 @@ private enum DemoCredentialStore {
         suspended=false
         guard authenticated else { return }
         let now=Date()
-        let staleOpen=ledger.positions.contains { liveQuotes[$0.epic]?.valid(at:now) != true }
+        if isLive { await refreshBrokerAccount() }
+        let staleOpen = !isLive && ledger.positions.contains { liveQuotes[$0.epic]?.valid(at:now) != true }
         let staleFeed=liveQuotes.values.allSatisfy { !$0.valid(at:now) }
         if wasSuspended || socket==nil || staleOpen || staleFeed {
             if let m=selected { await choose(m) }
-            else if let p=ledger.positions.first { await choose(Market(epic:p.epic,name:p.epic)) }
+            else if !isLive,let p=ledger.positions.first { await choose(Market(epic:p.epic,name:p.epic)) }
             else if armed { startScanner() }
         } else if armed && scanTask==nil { startScanner() }
     }
@@ -1098,11 +1199,37 @@ struct Root: View {
         }
     }
 
+    private var modePicker:some View {
+        Picker("Account",selection:Binding(get:{vm.brokerMode},set:{mode in Task { await vm.switchBrokerMode(mode) }})) {
+            Text("Demo").tag(BrokerMode.demo)
+            Text("Live").tag(BrokerMode.live)
+        }.pickerStyle(.segmented).disabled(vm.connecting || !vm.ledger.positions.isEmpty)
+    }
+    private var brokerAccountPanel:some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("LIVE ACCOUNT · READ ONLY").font(.caption.bold()).foregroundStyle(.orange)
+            if let b=vm.brokerBalance {
+                Text("Account ••••"+String(b.accountID.suffix(4))).font(.caption).foregroundStyle(.secondary)
+                HStack { metric("Broker balance",b.balance.formatted(.currency(code:b.currency))); metric("Available",b.available.formatted(.currency(code:b.currency))) }
+                HStack { metric("Broker P&L",b.pnl.formatted(.currency(code:b.currency))); metric("Open positions",String(vm.brokerPositions.count)) }
+                Text("As of "+b.checked.formatted(date:.omitted,time:.standard)).font(.caption2)
+            }
+            Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)
+            Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.buttonStyle(.bordered).disabled(!vm.authenticated)
+            Text("Live account monitoring only. No orders are placed or closed. The $100 Demo ledger is separate.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
     private var homeTab: some View {
         NavigationStack {
                 ScrollView {
                     VStack(alignment:.leading,spacing:16) {
                         Text("NexaTrade AI").font(.largeTitle.bold())
+                        modePicker
+                        if vm.isLive {
+                            brokerAccountPanel
+                            Text(vm.status).font(.caption)
+                            technicalPanel
+                        } else {
                         Text("PAPER ONLY · CAPITAL.COM").font(.caption.bold()).foregroundStyle(.green)
                         liveEquityHeader
                         HStack { metric("Balance",vm.ledger.balance.formatted(.currency(code:"USD"))); metric("Trades",String(vm.ledger.trades.count)) }
@@ -1128,6 +1255,7 @@ struct Root: View {
                         }
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
                         Text("Pause blocks new entries; exits continue while connected. App switching retains run intent; iOS may suspend execution after a limited background window. Foreground resumes automatically; a fresh launch requires Start Bot.").font(.caption).foregroundStyle(.secondary)
+                        }
                     }.padding()
                 }.navigationTitle("Overview").navigationBarTitleDisplayMode(.inline)
             }.tabItem { Label("Home",systemImage:"chart.line.uptrend.xyaxis") }
@@ -1142,6 +1270,14 @@ struct Root: View {
                     marketQuote
                     marketTimeframe
                     marketChart
+                    technicalPanel
+                    if let r=vm.brokerRules {
+                        VStack(alignment:.leading,spacing:4) {
+                            Text("Broker dealing rules").font(.headline)
+                            Text("Minimum size: "+indicatorText(r.minimumSize)+" · Increment: "+indicatorText(r.sizeIncrement)).font(.caption)
+                            Text("Minimum stop/target distance: "+indicatorText(r.minimumStop)+" "+(r.stopUnit ?? "")).font(.caption)
+                        }
+                    }
                     Text("Broker bid candles • virtual fills use bid/ask")
                         .font(.caption).foregroundStyle(.secondary)
                 }.padding()
@@ -1149,6 +1285,32 @@ struct Root: View {
         }.tabItem { Label("Markets", systemImage: "chart.bar.xaxis") }
     }
 
+    private func indicatorText(_ value:Double?,digits:Int=5)->String {
+        value.map{$0.formatted(.number.precision(.fractionLength(0...digits)))} ?? "—"
+    }
+    private var technicalPanel:some View {
+        let seconds:Double=vm.resolution=="MINUTE_5" ? 300 : vm.resolution=="MINUTE_15" ? 900:60
+        let now=Date()
+        let bars=vm.candles.filter{$0.time.addingTimeInterval(seconds)<=now}
+        let snapshot=TechnicalIndicators.calculate(bars.map{TechnicalBar(high:$0.high,low:$0.low,close:$0.close)})
+        return VStack(alignment:.leading,spacing:9) {
+            Text("Technical indicators").font(.headline)
+            Text("Completed "+(vm.resolution=="MINUTE_5" ? "5m":vm.resolution=="MINUTE_15" ? "15m":"1m")+" candles · "+String(bars.count)).font(.caption).foregroundStyle(.secondary)
+            if let last=bars.last {
+                Text("Last close "+last.time.addingTimeInterval(seconds).formatted(date:.abbreviated,time:.shortened)+(now.timeIntervalSince(last.time)>seconds*3 ? " · stale":"")).font(.caption2).foregroundStyle(.secondary)
+            }
+            HStack {
+                metric("RSI 14",indicatorText(snapshot?.rsi,digits:2))
+                Text(snapshot?.rsi.map{$0>=70 ? "Overbought":$0<=30 ? "Oversold":"Neutral"} ?? "Warming up")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let rsi=snapshot?.rsi { ProgressView(value:rsi,total:100).tint(rsi>=70 ? .orange:rsi<=30 ? .blue:.green) }
+            HStack { metric("EMA 9",indicatorText(snapshot?.ema9)); metric("EMA 21",indicatorText(snapshot?.ema21)); metric("EMA 50",indicatorText(snapshot?.ema50)) }
+            HStack { metric("MACD 12/26",indicatorText(snapshot?.macd)); metric("Signal 9",indicatorText(snapshot?.macdSignal)); metric("ATR 14",indicatorText(snapshot?.atr)) }
+            HStack { metric("BB upper",indicatorText(snapshot?.bollingerUpper)); metric("BB middle",indicatorText(snapshot?.bollingerMiddle)); metric("BB lower",indicatorText(snapshot?.bollingerLower)) }
+            Text("Indicators are informational, not guaranteed signals. Missing history displays —.").font(.caption2).foregroundStyle(.secondary)
+        }.padding(12).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:12))
+    }
     private var marketPickerButton: some View {
         Button {
             marketPicker = true
@@ -1249,7 +1411,7 @@ struct Root: View {
     }
 
     private var marketChart: some View {
-        let position: Position? = vm.ledger.positions.first{$0.epic==vm.selected?.epic}
+        let position: Position? = vm.isLive ? nil:vm.ledger.positions.first{$0.epic==vm.selected?.epic}
         return VStack(alignment: .leading) {
             CandleChart(candles: vm.candles, position: position)
             marketChartTimes
@@ -1269,6 +1431,7 @@ struct Root: View {
     private var botTab: some View {
         NavigationStack {
                 Form {
+                    if vm.isLive { Section("Live mode"){Text("Read-only account monitoring. Switch to Demo for automated paper trading.")} } else {
                     Section("Quick profit engine") {
                         Button(vm.armed ? "Pause Bot" : "Start Bot"){vm.toggleBot()}.buttonStyle(.borderedProminent).disabled(!vm.armed && !vm.authenticated)
                         Text("Start enables native signals, responsive entries, smart lock and adaptive cooldown; timer OFF. Selected market is the default; scanner optional.").font(.caption)
@@ -1347,6 +1510,7 @@ struct Root: View {
                         Text(vm.exitStatus).font(.caption)
                         Text("Classic mode uses 5/20 moving-average, momentum and spread/volatility filters. Local ML is experimental.").font(.caption)
                     }
+                    }
                     Section("Decision log"){ ForEach(Array(vm.notes.enumerated()),id:\.offset){item in Text(item.element).font(.caption)} }
                 }.navigationTitle("Bot")
             }.tabItem{Label("Bot",systemImage:"cpu")}
@@ -1355,6 +1519,16 @@ struct Root: View {
     private var portfolioTab: some View {
         NavigationStack {
                 List {
+                    if vm.isLive {
+                        Section("Live broker positions · read only") {
+                            Text(vm.brokerSnapshotStatus).font(.caption)
+                            Button("Refresh positions"){Task{await vm.refreshBrokerAccount()}}.disabled(!vm.authenticated)
+                            ForEach(vm.brokerPositions){p in
+                                VStack(alignment:.leading){Text(p.epic+" · "+p.direction).font(.headline); Text("Size "+indicatorText(p.size)+" · Entry "+indicatorText(p.level)).font(.caption)}
+                            }
+                            if vm.brokerPositions.isEmpty { Text("No positions returned in current snapshot").font(.caption) }
+                        }
+                    } else {
                     Section("Realized paper results") {
                         Text(vm.ledger.balance-vm.startingBalance,format:.currency(code:"USD")).font(.title.bold())
                         Text("Closed trades: \(vm.ledger.trades.count) · Wins: \(vm.ledger.trades.filter{$0.pnl>0}.count)")
@@ -1372,6 +1546,7 @@ struct Root: View {
                             }
                         }
                     }
+                    }
                 }.navigationTitle("Portfolio")
             }.tabItem{Label("Portfolio",systemImage:"wallet.pass")}
     }
@@ -1379,7 +1554,8 @@ struct Root: View {
     private var settingsTab: some View {
         NavigationStack {
                 Form {
-                    Section("Capital.com demo only"){
+                    Section("Account mode"){modePicker; Text("Close open paper positions before switching. Saved credentials are separate.").font(.caption)}
+                    Section("Capital.com "+vm.brokerMode.label){
                         TextField("Account identifier / email",text:$vm.identifier).textInputAutocapitalization(.never).autocorrectionDisabled()
                         SecureField("API key",text:$vm.apiKey)
                         SecureField("API key password",text:$vm.password)
@@ -1394,11 +1570,11 @@ struct Root: View {
                         Button("Disconnect",role:.destructive){vm.disconnect();vm.setAutoConnect(false)}
                         Button("Forget saved account",role:.destructive){vm.forgetAccount()}
                         Text(vm.status).font(.caption)
-                        Text("Optional device-only Keychain storage. Auto-connect never enables automated paper entries. No broker order endpoints exist in this build.").font(.caption)
+                        Text("Optional device-only Keychain storage per environment. Fresh launches default to Demo. Switching to a saved Live account reconnects read-only. No broker order endpoints exist.").font(.caption)
                     }
                     Section("Paper account") {
                         LabeledContent("Starting capital",value:"US$100.00")
-                        Text("Fixed $100 paper account. Existing balance and trade history are retained. Larger test accounts are no longer selectable.").font(.caption)
+                        Text("Fixed $100 Demo paper account. Existing balance and trade history are retained. Live broker balance is displayed separately.").font(.caption)
                     }
                     Section("Appearance"){Picker("Theme",selection:$appearance){Text("System").tag(0);Text("Light").tag(1);Text("Dark").tag(2)}}
                     Section("Test limitations"){Text("Local simulated USD unit ledger; no contract multipliers, FX, financing, additional fees or broker execution. Do not treat results as broker account returns.")}
@@ -1409,9 +1585,9 @@ struct Root: View {
     private var connectButtonTitle: String {
         if vm.connecting { return "Connecting…" }
         if vm.hasSavedAccount && vm.apiKey.isEmpty && vm.password.isEmpty {
-            return "Connect saved demo account"
+            return "Connect saved "+vm.brokerMode.label+" account"
         }
-        return "Connect demo"
+        return "Connect "+vm.brokerMode.label
     }
 
     private var winRateText: String {

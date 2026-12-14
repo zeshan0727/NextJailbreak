@@ -368,3 +368,66 @@ struct MarketRank {
         return MarketRank(epic:q.epic,score:score,relativeSpread:relative,rangeRatio:ratio,spreadCost:cost,momentum:move,long:p.long)
     }
 }
+
+
+// All technical indicators use completed, chronological broker bid candles.
+// They are informational and do not change the existing native bot strategy.
+struct TechnicalBar {
+    let high:Double
+    let low:Double
+    let close:Double
+}
+struct TechnicalSnapshot {
+    let rsi:Double?
+    let ema9:Double?
+    let ema21:Double?
+    let ema50:Double?
+    let macd:Double?
+    let macdSignal:Double?
+    let atr:Double?
+    let bollingerUpper:Double?
+    let bollingerMiddle:Double?
+    let bollingerLower:Double?
+}
+enum TechnicalIndicators {
+    static func emaSeries(_ values:[Double],period:Int)->[Double] {
+        guard period>0,values.count>=period else { return [] }
+        let seed=values.prefix(period).reduce(0,+)/Double(period)
+        let alpha=2.0/Double(period+1)
+        var out=[seed]
+        for value in values.dropFirst(period) {
+            out.append(alpha*value+(1-alpha)*out[out.count-1])
+        }
+        return out
+    }
+    static func wilder(_ values:[Double],period:Int)->Double? {
+        guard period>0,values.count>=period else { return nil }
+        var average=values.prefix(period).reduce(0,+)/Double(period)
+        for x in values.dropFirst(period) { average=(average*Double(period-1)+x)/Double(period) }
+        return average
+    }
+    static func calculate(_ bars:[TechnicalBar])->TechnicalSnapshot? {
+        guard !bars.isEmpty,bars.allSatisfy({$0.high.isFinite && $0.low.isFinite && $0.close.isFinite && $0.low>0 && $0.high >= $0.low && $0.close >= $0.low && $0.close <= $0.high}) else { return nil }
+        let closes=bars.map{$0.close}
+        var gains:[Double]=[],losses:[Double]=[],ranges:[Double]=[]
+        for i in 1..<bars.count {
+            let delta=closes[i]-closes[i-1]
+            gains.append(max(0,delta)); losses.append(max(0,-delta))
+            let b=bars[i],previous=closes[i-1]
+            ranges.append(max(b.high-b.low,abs(b.high-previous),abs(b.low-previous)))
+        }
+        var rsi:Double?
+        if let gain=wilder(gains,period:14),let loss=wilder(losses,period:14) {
+            rsi=loss==0 ? (gain==0 ? 50:100) : 100-100/(1+gain/loss)
+        }
+        let fast=emaSeries(closes,period:12),slow=emaSeries(closes,period:26)
+        let macd=zip(fast.suffix(slow.count),slow).map{$0.0-$0.1}
+        var middle:Double?,upper:Double?,lower:Double?
+        if closes.count>=20 {
+            let recent=Array(closes.suffix(20)),mean=recent.reduce(0,+)/20
+            let deviation=sqrt(recent.reduce(0.0){$0+pow($1-mean,2)}/20)
+            middle=mean;upper=mean+2*deviation;lower=mean-2*deviation
+        }
+        return TechnicalSnapshot(rsi:rsi,ema9:emaSeries(closes,period:9).last,ema21:emaSeries(closes,period:21).last,ema50:emaSeries(closes,period:50).last,macd:macd.last,macdSignal:emaSeries(macd,period:9).last,atr:wilder(ranges,period:14),bollingerUpper:upper,bollingerMiddle:middle,bollingerLower:lower)
+    }
+}
