@@ -157,7 +157,7 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, requestedExposure:Double? = nil, now: Date = Date()) -> EntryPlan {
         let slots=max(1,min(Self.maximumSlots,maxPositions))
         guard positions.count<slots else { return EntryPlan("All position slots occupied") }
         let same=positions(for:q.epic)
@@ -220,12 +220,23 @@ struct PaperLedger: Codable {
                 size=min(size,cash*0.45/spread)
             }
         }
+        if let requested=requestedExposure {
+            guard requested.isFinite,requested>=0.01 else { return EntryPlan("Enter a positive USD amount") }
+            guard requested<=availableExposure+1e-9,requested/entry*distance<=availableRisk+1e-9 else {
+                return EntryPlan("Requested amount exceeds remaining exposure or risk")
+            }
+            size=requested/entry
+        }
         guard size.isFinite,size>0 else { return EntryPlan("Insufficient virtual capital") }
         // Minimum positive P&L is a first-touch threshold, not a cap on the fill.
         let activationCeiling=quickExit && smartLock ? Position.minimumQuickProfit : profitActivation
         var activation=activationCeiling
         if quickExit && instrumentAwareProfit {
             guard let risk=spreadRisk, let adjusted=InstrumentProfitPolicy.activation(accountTarget:activationCeiling,size:size,spread:spread,range:risk.recentRange) else {
+                if requestedExposure != nil,let risk=spreadRisk,2*risk.recentRange-spread>0 {
+                    let needed=ceil(100*entry*activationCeiling/(2*risk.recentRange-spread))/100
+                    return EntryPlan("Amount too small for first-cent target · indicative minimum "+String(format:"$%.2f",needed),spreadCost:spread*size)
+                }
                 return EntryPlan("Even $0.01 profit requires excessive movement at this size",spreadCost:spread*size)
             }
             activation=adjusted
@@ -238,8 +249,8 @@ struct PaperLedger: Codable {
         p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=activation
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,allowOppositePositions:allowOppositePositions,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, allowStacking: Bool = false, allowOppositePositions: Bool = false, requestedExposure:Double? = nil, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,allowStacking:allowStacking,allowOppositePositions:allowOppositePositions,requestedExposure:requestedExposure,now:now)
         guard let p=result.position else { return false }
         store(p)
         return true
@@ -505,7 +516,7 @@ struct LiveRiskTicket {
 enum LiveRiskCheck {
     static func plan(balance:Double,available:Double,quote:Quote,long:Bool,minimumSize:Double,lotSize:Double,
                      leverage:Double,minimumStop:Double,stopUnit:String,decimals:Int,stopPercent:Double,
-                     spreadRisk:SpreadRisk)->LiveRiskTicket? {
+                     spreadRisk:SpreadRisk,requestedExposure:Double?=nil,sizeIncrement:Double?=nil,reservedExposure:Double=0,reservedRisk:Double=0)->LiveRiskTicket? {
         guard [balance,available,minimumSize,lotSize,leverage,minimumStop,stopPercent].allSatisfy({$0.isFinite}),
               balance>0,available>0,minimumSize>0,lotSize==1,leverage==1,minimumStop>=0,
               (0...8).contains(decimals),stopPercent>0,["POINTS","PERCENTAGE"].contains(stopUnit) else { return nil }
@@ -516,12 +527,25 @@ enum LiveRiskCheck {
         let stopDistance=max(entry*stopPercent/100,quote.ask-quote.bid+distance+tick,spreadRisk.minimumDistance(quote)+tick)
         let rawStop=entry+(long ? -stopDistance:stopDistance)
         let stop=long ? floor(rawStop/tick)*tick:ceil(rawStop/tick)*tick
-        let exposure=entry*minimumSize
-        let risk=abs(entry-stop)*minimumSize
+        guard reservedExposure.isFinite,reservedExposure>=0,reservedRisk.isFinite,reservedRisk>=0 else {return nil}
+        var size=minimumSize
+        if let requested=requestedExposure {
+            let exposureLimit=min(capital*0.25,capital*0.5-reservedExposure)
+            let riskLimit=min(capital*0.00125,capital*0.0025-reservedRisk)
+            guard requested.isFinite,requested>=0.01,requested<=exposureLimit+1e-9,riskLimit>0,
+                  let step=sizeIncrement,step.isFinite,step>0,entry.isFinite,entry>0,abs(entry-stop)>0 else { return nil }
+            let maximum=requested/entry
+            guard maximum>=minimumSize else { return nil }
+            let increments=floor((maximum-minimumSize)/step+1e-10)
+            size=minimumSize+increments*step
+            guard size.isFinite,size>=minimumSize,entry*size<=requested+1e-9,abs(entry-stop)*size<=riskLimit+1e-9 else {return nil}
+        }
+        let exposure=entry*size
+        let risk=abs(entry-stop)*size
         guard entry>0,stop>0,risk>0,exposure<=capital*0.5+1e-9,risk<=capital*0.0025+1e-9,
               spreadRisk.recentRange>0,quote.ask-quote.bid<spreadRisk.recentRange,
-              !spreadRisk.isSpike(quote),2*spreadRisk.recentRange-(quote.ask-quote.bid)>=0.01/minimumSize else { return nil }
-        return LiveRiskTicket(size:minimumSize,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk)
+              !spreadRisk.isSpike(quote),2*spreadRisk.recentRange-(quote.ask-quote.bid)>=0.01/size else { return nil }
+        return LiveRiskTicket(size:size,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk)
     }
 }
 struct LiveExitTracker:Codable {

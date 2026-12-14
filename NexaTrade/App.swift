@@ -80,6 +80,7 @@ struct LiveTicket:Identifiable {
     let epic:String
     let side:TradeSignal
     let risk:LiveRiskTicket
+    let requestedAmount:Double
     let created:Date
 }
 private struct ManagedLiveDeal:Codable {
@@ -219,10 +220,11 @@ private enum DemoCredentialStore {
         return URLSession(configuration:config)
     }()
     private var liveMonitor:Task<Void,Never>?
-    private var managedLive:ManagedLiveDeal?
+    private var managedLive:[ManagedLiveDeal]=[]
     private var pendingLive=false
     var liveUnresolved:Bool { pendingLive }
-    var liveManagedID:String? { managedLive?.id }
+    var liveManagedID:String? { managedLive.first?.id }
+    func managesLive(_ id:String)->Bool { managedLive.contains{$0.id==id} }
     private var liveStateKey:String { "nexatrade.live.managed."+activeAccountID }
     private var pendingStateKey:String { "nexatrade.live.pending."+activeAccountID }
     var isLive:Bool { brokerMode == .live }
@@ -262,8 +264,16 @@ private enum DemoCredentialStore {
     @Published var allowOppositePositions = UserDefaults.standard.object(forKey:"nexatrade.native.oppositePositions") as? Bool ?? true {
         didSet { UserDefaults.standard.set(allowOppositePositions,forKey:"nexatrade.native.oppositePositions") }
     }
-    @Published var maxPositions = max(1,min(PaperLedger.maximumSlots,UserDefaults.standard.object(forKey:"nexatrade.native.maxPositions") as? Int ?? 4)) {
-        didSet { UserDefaults.standard.set(maxPositions,forKey:"nexatrade.native.maxPositions") }
+    let maxPositions=2
+    @Published var tradeAmountUSD:Double = {
+        let value=UserDefaults.standard.object(forKey:"nexatrade.native.tradeAmountUSD") as? Double ?? 2
+        return value.isFinite && (0.01...25).contains(value) ? value:2
+    }() {
+        didSet { if validTradeAmount { UserDefaults.standard.set(tradeAmountUSD,forKey:"nexatrade.native.tradeAmountUSD") } }
+    }
+    var validTradeAmount:Bool { tradeAmountUSD.isFinite && (0.01...25).contains(tradeAmountUSD) }
+    var entrySlotsAvailable:Bool {
+        isLive ? brokerBalance != nil && brokerPositions.count<maxPositions && managedLive.count<maxPositions && !pendingLive:ledger.positions.count<maxPositions
     }
     @Published private(set) var liveQuotes: [String:Quote] = [:]
     private var trackedEpics = Set<String>()
@@ -384,7 +394,7 @@ private enum DemoCredentialStore {
     }
     func switchBrokerMode(_ mode:BrokerMode) async {
         guard mode != brokerMode,!connecting,!liveBusy else { return }
-        guard !isLive || (managedLive==nil && !pendingLive && brokerPositions.isEmpty && brokerBalance != nil) else { liveOrderStatus="Resolve live positions or uncertain requests before switching"; return }
+        guard !isLive || (managedLive.isEmpty && !pendingLive && brokerPositions.isEmpty && brokerBalance != nil) else { liveOrderStatus="Resolve live positions or uncertain requests before switching"; return }
         guard ledger.positions.isEmpty else { decision="Close demo paper positions before switching"; return }
         disconnect()
         brokerMode=mode
@@ -688,14 +698,18 @@ private enum DemoCredentialStore {
         guard !activeAccountID.isEmpty else { return }
         let d=UserDefaults.standard
         pendingLive=d.bool(forKey:pendingStateKey)
-        managedLive=d.data(forKey:liveStateKey).flatMap{try? JSONDecoder().decode(ManagedLiveDeal.self,from:$0)}
+        if let data=d.data(forKey:liveStateKey) {
+            if let deals=try? JSONDecoder().decode([ManagedLiveDeal].self,from:data) { managedLive=deals }
+            else if let old=try? JSONDecoder().decode(ManagedLiveDeal.self,from:data) { managedLive=[old] }
+            else { managedLive=[];pendingLive=true }
+        } else { managedLive=[] }
         liveOrderStatus=pendingLive ? "Uncertain prior order · review in Capital.com; new entries blocked":"Live ready for preflight"
     }
     private func persistLiveState() {
         guard !activeAccountID.isEmpty else { return }
         let d=UserDefaults.standard
         d.set(pendingLive,forKey:pendingStateKey)
-        if let deal=managedLive,let data=try? JSONEncoder().encode(deal) { d.set(data,forKey:liveStateKey) }
+        if !managedLive.isEmpty,let data=try? JSONEncoder().encode(managedLive) { d.set(data,forKey:liveStateKey) }
         else { d.removeObject(forKey:liveStateKey) }
         d.synchronize()
     }
@@ -706,43 +720,58 @@ private enum DemoCredentialStore {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds:3_000_000_000)
                 guard !Task.isCancelled,let self=self,self.loginAttempt==attempt,self.isLive,self.authenticated else { return }
-                if !self.suspended && !self.inBackground && !self.liveBusy && (self.managedLive != nil || !self.brokerPositions.isEmpty || Date().timeIntervalSince(self.brokerBalance?.checked ?? .distantPast)>7) {
+                if !self.suspended && !self.inBackground && !self.liveBusy && (!self.managedLive.isEmpty || !self.brokerPositions.isEmpty || Date().timeIntervalSince(self.brokerBalance?.checked ?? .distantPast)>7) {
                     await self.refreshBrokerAccount()
                 }
             }
         }
     }
     private func reconcileManagedLive() {
-        guard !pendingLive,var deal=managedLive else { return }
-        guard let p=brokerPositions.first(where:{$0.id==deal.id}) else {
-            managedLive=nil; persistLiveState(); liveOrderStatus="Managed deal no longer open · check broker history"; return
+        guard !pendingLive,!managedLive.isEmpty else { return }
+        let openIDs=Set(brokerPositions.map{$0.id})
+        managedLive.removeAll{!openIDs.contains($0.id)}
+        var exitID:String?
+        for index in managedLive.indices {
+            var deal=managedLive[index]
+            guard let p=brokerPositions.first(where:{$0.id==deal.id}),
+                  p.epic==deal.epic,p.direction==deal.direction,abs(p.size-deal.size)<1e-8,p.currency=="USD",p.contractSize==1,p.leverage==1 else {
+                liveOrderStatus="Managed deal changed externally · check broker"; continue
+            }
+            guard let pnl=p.upl,p.tradeable,let observed=p.observed,Date().timeIntervalSince(observed)>=(-3),Date().timeIntervalSince(observed)<=10 else {continue}
+            let protected=p.stopLevel.map{deal.direction=="BUY" ? $0>=deal.stop-1e-8:$0<=deal.stop+1e-8} ?? false
+            let assessment=selected?.epic==deal.epic ? signalAssessment:.waiting
+            let cut=SignalExitPolicy.invalidated(long:deal.direction=="BUY",pnl:pnl,plannedLoss:deal.tracker.plannedLoss,assessment:assessment,held:deal.opened.map{Date().timeIntervalSince($0)} ?? 0)
+            let exit=deal.tracker.shouldClose(pnl:pnl) || cut
+            managedLive[index]=deal
+            if (!protected || exit) && exitID==nil {exitID=deal.id}
         }
-        guard p.epic==deal.epic,p.direction==deal.direction,abs(p.size-deal.size)<1e-8,p.currency=="USD",p.contractSize==1,p.leverage==1 else {
-            liveOrderStatus="Managed deal changed externally · automatic exits paused"; return
-        }
-        guard let pnl=p.upl,p.tradeable,let observed=p.observed,Date().timeIntervalSince(observed)>=(-3),Date().timeIntervalSince(observed)<=10 else {
-            liveOrderStatus="Waiting for fresh broker P&L"; return
-        }
-        let protected=p.stopLevel.map{deal.direction=="BUY" ? $0>=deal.stop-1e-8:$0<=deal.stop+1e-8} ?? false
-        let assessment=selected?.epic==deal.epic ? signalAssessment:.waiting
-        let cut=SignalExitPolicy.invalidated(long:deal.direction=="BUY",pnl:pnl,plannedLoss:deal.tracker.plannedLoss,assessment:assessment,held:deal.opened.map{Date().timeIntervalSince($0)} ?? 0)
-        let exit=deal.tracker.shouldClose(pnl:pnl) || cut
-        managedLive=deal; persistLiveState()
-        if !protected || exit {
-            liveOrderStatus=protected ? (cut ? "Signal invalidated · exit requested":"Automatic exit requested") : "Broker stop missing or weakened · exit requested"
-            Task { await self.closeLiveDeal(deal.id,automatic:true) }
-        } else {
-            liveOrderStatus=deal.tracker.peak.map{"Profit lock · peak "+$0.formatted(.currency(code:"USD"))} ?? "Managing live deal · broker stop active"
-        }
+        persistLiveState()
+        if let id=exitID {
+            liveOrderStatus="Automatic exit requested"
+            Task { await self.closeLiveDeal(id,automatic:true) }
+        } else {liveOrderStatus="Managing "+String(managedLive.count)+" verified live trades"}
     }
     private func livePreflight(_ side:TradeSignal) async throws -> LiveTicket {
-        guard isLive,authenticated,!pendingLive,managedLive==nil,side != .wait,currentSignal==side,signalCanEnter,let market=selected else { throw APIError.http(0,"Fresh signal required; resolve any prior live deal") }
+        let requested=tradeAmountUSD
+        guard validTradeAmount else { throw APIError.http(0,"Enter a USD amount from $0.01 to $25") }
+        guard isLive,authenticated,!pendingLive,managedLive.count<maxPositions,!refreshingBroker,side != .wait,currentSignal==side,signalCanEnter,let market=selected else { throw APIError.http(0,"Fresh signal and free position slot required") }
         let attempt=loginAttempt,g=generation
         await refreshBrokerAccount()
-        guard loginAttempt==attempt,generation==g,let b=brokerBalance,b.currency=="USD",Date().timeIntervalSince(b.checked)<10,brokerPositions.isEmpty else { throw APIError.http(0,"USD account and no existing positions required for initial live test") }
+        guard loginAttempt==attempt,generation==g,let b=brokerBalance,b.currency=="USD",Date().timeIntervalSince(b.checked)<10,
+              brokerPositions.count<maxPositions,Set(brokerPositions.map{$0.id})==Set(managedLive.map{$0.id}) else { throw APIError.http(0,"Two-trade limit or unverified broker positions; refresh account") }
+        var reservedExposure=0.0,reservedRisk=0.0
+        for p in brokerPositions {
+            guard let deal=managedLive.first(where:{$0.id==p.id}),let level=p.level,let stop=p.stopLevel,
+                  p.currency=="USD",p.contractSize==1,p.leverage==1,p.epic==deal.epic,p.direction==deal.direction,
+                  abs(p.size-deal.size)<1e-8,level.isFinite,level>0,stop.isFinite,stop>0,
+                  (deal.direction=="BUY" ? stop>=deal.stop-1e-8:stop<=deal.stop+1e-8) else { throw APIError.http(0,"Existing position protection cannot be verified") }
+            reservedExposure+=level*p.size
+            reservedRisk+=max(deal.tracker.plannedLoss,abs(level-stop)*p.size)
+        }
         let (orders,_)=try await request("workingorders")
         guard let working=orders["workingOrders"] as? [[String:Any]],working.isEmpty else { throw APIError.http(0,"Existing working orders or unavailable order snapshot") }
         let (prefs,_)=try await request("accounts/preferences")
+        if brokerPositions.contains(where:{$0.epic==market.epic}),prefs["hedgingMode"] as? Bool != true { throw APIError.http(0,"Separate same-market deals require broker hedging mode") }
         let (detail,_)=try await request("markets/"+market.epic)
         guard loginAttempt==attempt,generation==g,currentSignal==side,signalCanEnter,let q=quote,q.epic==market.epic,q.valid(at:Date()) else { throw APIError.http(0,"Market or signal changed") }
         guard let instrument=detail["instrument"] as? [String:Any],instrument["epic"] as? String==market.epic,
@@ -750,16 +779,18 @@ private enum DemoCredentialStore {
               let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
               let leverage=(leverages[type] as? [String:Any])?["current"] as? Double,leverage==1,
               let rules=detail["dealingRules"] as? [String:Any],let minRule=rules["minDealSize"] as? [String:Any],minRule["unit"] as? String=="POINTS",
-              let minimum=minRule["value"] as? Double,let stopRule=rules["minStopOrProfitDistance"] as? [String:Any],
+              let minimum=minRule["value"] as? Double,let incrementRule=rules["minSizeIncrement"] as? [String:Any],let increment=incrementRule["value"] as? Double,let stopRule=rules["minStopOrProfitDistance"] as? [String:Any],
               let minStop=stopRule["value"] as? Double,let stopUnit=stopRule["unit"] as? String,
               let snap=detail["snapshot"] as? [String:Any],snap["marketStatus"] as? String=="TRADEABLE",
               let decimals=snap["decimalPlacesFactor"] as? Int,let delay=snap["delayTime"] as? Double,delay==0 else {
             throw APIError.http(0,"Verified USD contract, 1:1 leverage and broker stop rules required")
         }
-        guard let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk) else {
+        let entry=side.long ? q.ask:q.bid
+        guard requested>=minimum*entry else {throw APIError.http(0,"Amount below broker minimum exposure "+(minimum*entry).formatted(.currency(code:"USD")))}
+        guard requested==tradeAmountUSD,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk) else {
             throw APIError.http(0,"Minimum size or stop exceeds funded exposure/risk limit; or spread too wide")
         }
-        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,created:Date())
+        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,requestedAmount:requested,created:Date())
     }
     func prepareLiveSignal(_ side:TradeSignal) async {
         guard !liveBusy,!pendingLive else { return }
@@ -779,12 +810,12 @@ private enum DemoCredentialStore {
         throw APIError.invalid
     }
     func submitLiveTicket(_ ticket:LiveTicket) async {
-        guard !liveBusy,!pendingLive,isLive,ticket.account==activeAccountID,Date().timeIntervalSince(ticket.created)<20 else { liveOrderStatus="Ticket expired or account changed"; return }
+        guard !liveBusy,!pendingLive,isLive,ticket.account==activeAccountID,ticket.requestedAmount==tradeAmountUSD,Date().timeIntervalSince(ticket.created)<20 else { liveOrderStatus="Ticket expired or account changed"; return }
         liveBusy=true; liveTicket=nil
         defer { liveBusy=false }
         do {
             let checked=try await livePreflight(ticket.side)
-            guard checked.epic==ticket.epic,checked.account==ticket.account,checked.risk.size==ticket.risk.size,
+            guard checked.epic==ticket.epic,checked.account==ticket.account,checked.requestedAmount==ticket.requestedAmount,checked.risk.size==ticket.risk.size,
                   checked.risk.exposure<=ticket.risk.exposure+1e-8,checked.risk.plannedLoss<=ticket.risk.plannedLoss+1e-8,
                   abs(checked.risk.stop-ticket.risk.stop)<1e-8 else { throw APIError.http(0,"Quote or risk changed; review a fresh ticket") }
             pendingLive=true; persistLiveState()
@@ -796,7 +827,7 @@ private enum DemoCredentialStore {
             }
             guard confirmation["dealStatus"] as? String=="ACCEPTED",
                   let affected=confirmation["affectedDeals"] as? [[String:Any]],affected.count==1,
-                  affected[0]["status"] as? String=="OPENED",let id=affected[0]["dealId"] as? String,safeDealID(id) else { throw APIError.invalid }
+                  affected[0]["status"] as? String=="OPENED",let id=affected[0]["dealId"] as? String,safeDealID(id),!managesLive(id) else { throw APIError.invalid }
             let (actual,_)=try await request("positions/"+id)
             guard let p=actual["position"] as? [String:Any],let m=actual["market"] as? [String:Any],
                   p["dealId"] as? String==id,m["epic"] as? String==checked.epic,
@@ -808,7 +839,7 @@ private enum DemoCredentialStore {
                 liveOrderStatus="Order accepted but fill/stop verification failed · close or check Capital.com immediately"
                 await refreshBrokerAccount(); return
             }
-            managedLive=ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,opened:Date(),tracker:LiveExitTracker(plannedLoss:checked.risk.plannedLoss))
+            managedLive.append(ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,opened:Date(),tracker:LiveExitTracker(plannedLoss:checked.risk.plannedLoss)))
             pendingLive=false; persistLiveState()
             await refreshBrokerAccount()
             liveOrderStatus="Live trade confirmed · automatic profit/loss management"
@@ -818,7 +849,7 @@ private enum DemoCredentialStore {
     }
     func closeLiveDeal(_ id:String,automatic:Bool=false) async {
         guard isLive,authenticated,!liveBusy,safeDealID(id),brokerPositions.contains(where:{$0.id==id}) else { return }
-        if automatic { guard !pendingLive,managedLive?.id==id else { return } }
+        if automatic { guard !pendingLive,managesLive(id) else { return } }
         liveBusy=true
         defer { liveBusy=false }
         let wasPending=pendingLive
@@ -835,7 +866,7 @@ private enum DemoCredentialStore {
             guard confirmation["dealStatus"] as? String=="ACCEPTED" else { throw APIError.invalid }
             await refreshBrokerAccount()
             guard brokerBalance != nil,!brokerPositions.contains(where:{$0.id==id}) else { throw APIError.invalid }
-            if managedLive?.id==id { managedLive=nil }
+            managedLive.removeAll{$0.id==id}
             pendingLive=wasPending; persistLiveState()
             liveOrderStatus="Broker confirmed position closed"
         } catch {
@@ -960,7 +991,7 @@ private enum DemoCredentialStore {
         guard !liveBusy else { return }
         stopAIReview()
         stopChartReview()
-        liveMonitor?.cancel(); liveMonitor=nil; liveTicket=nil; managedLive=nil; pendingLive=false
+        liveMonitor?.cancel(); liveMonitor=nil; liveTicket=nil; managedLive=[]; pendingLive=false
         loginAttempt=UUID(); connecting=false; pendingCredentials=nil
         endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
         activeAccountID=""; brokerBalance=nil; brokerPositions=[]; brokerRules=nil; refreshingBroker=false; brokerSnapshotStatus="Not connected"
@@ -1121,12 +1152,13 @@ private enum DemoCredentialStore {
     }
     private func testEntry(long: Bool,managedSignal:Bool=false) {
         guard !isLive,currentSignal != .wait,currentSignal.long==long,signalCanEnter else { decision="Fresh user-selected signal required"; return }
+        guard validTradeAmount,entrySlotsAvailable else {decision="Invalid amount or two trades already open";return}
         guard authenticated, let q=quote, q.valid(at:Date()), marketTradeable,
               Date().timeIntervalSince(statusChecked)<30 else {
             decision="Test entry blocked — waiting for fresh tradable quote"; log(decision); return
         }
         let result=ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,requestedExposure:tradeAmountUSD)
         guard var position=result.position else { decision=result.reason; log(decision); return }
         if managedSignal { position.signalManaged=true }
         ledger.store(position)
@@ -1158,15 +1190,16 @@ private enum DemoCredentialStore {
     }
     var entryPreview: String {
         guard let q=quote, q.valid(at:Date()), ledger.positions.count<maxPositions else { return "No fresh quote or all slots occupied" }
-        let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
-            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions)
+        let side=currentSignal == .sell ? false:true
+        let plan=ledger.plan(q,long:side,targetPct:targetPercent/100,stopPct:stopPercent/100,
+            cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,requestedExposure:tradeAmountUSD)
         guard let p=plan.position else { return plan.reason }
         let spreadText=plan.spreadCost.formatted(.currency(code:"USD"))
         let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD"))
         let bufferText=abs(p.exitPrice(q)-p.stop).formatted(.number.precision(.fractionLength(2...8)))
         let activationText=p.profitActivation.formatted(.currency(code:"USD"))
         let moveText=abs(p.effectiveTarget-p.entry).formatted(.number.precision(.fractionLength(6)))
-        return ["Indicative BUY · spread "+spreadText,
+        return ["Indicative "+(side ? "BUY":"SELL")+" · spread "+spreadText,
                 "planned stop loss "+lossText,
                 "stop buffer "+bufferText,
                 "activation "+activationText,
@@ -1618,7 +1651,7 @@ struct Root: View {
         let exposure=ticket.risk.exposure.formatted(.currency(code:"USD"))
         let stop=ticket.risk.stop.formatted()
         let loss=ticket.risk.plannedLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))
-        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,"Size: "+size,"Estimated exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Slippage and fees can increase loss."].joined(separator:"\n")
+        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,"Requested amount: "+ticket.requestedAmount.formatted(.currency(code:"USD")),"Size: "+size,"Estimated exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Slippage and fees can increase loss."].joined(separator:"\n")
     }
     private var liveEquityHeader: some View {
         TimelineView(.periodic(from:.now,by:1)) { ctx in
@@ -1733,7 +1766,7 @@ struct Root: View {
             }
             Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)
             Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.buttonStyle(.bordered).disabled(!vm.authenticated)
-            Text("Live entries require your confirmation. One initial live position at a time; $100 capital ceiling, 1:1 leverage required. Automatic exits run only for NexaTrade-confirmed trades while the app is active.").font(.caption).foregroundStyle(.secondary)
+            Text("Live entries require your confirmation. Maximum two verified live positions; $100 capital ceiling, 1:1 leverage required. Automatic exits run only for NexaTrade-confirmed trades while the app is active.").font(.caption).foregroundStyle(.secondary)
         }
     }
     private var homeTab: some View {
@@ -2145,16 +2178,41 @@ struct Root: View {
                 Text(vm.aiReviewRunning ? (vm.aiBusy ? "Active · reviewing":"Active · every 3s when ready"):vm.aiReviewStatus).font(.caption).foregroundStyle(.secondary)
                 Text("Paid requests repeat until stopped. Pauses in background; resumes on return.").font(.caption2).foregroundStyle(.secondary)
             }
+            tradeAmountControl
             signalAction(local)
             Text(vm.isLive ? vm.liveOrderStatus:vm.decision).font(.caption).foregroundStyle(.secondary)
             Text("Scores measure evidence, not win probability. Entries require your tap; exits run locally.").font(.caption2).foregroundStyle(.secondary)
         }.padding(14).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:14))
     }
+    private var tradeAmountControl:some View {
+        VStack(alignment:.leading,spacing:6) {
+            HStack {
+                Text("Trade amount (USD)").font(.subheadline.bold())
+                Spacer()
+                TextField("2.00",value:$vm.tradeAmountUSD,format:.number.precision(.fractionLength(2)))
+                    .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width:86)
+                    .textFieldStyle(.roundedBorder)
+            }
+            HStack {
+                ForEach([1.0,2.0,5.0,10.0,25.0],id:\.self){amount in
+                    Button("$"+String(Int(amount))){vm.tradeAmountUSD=amount}
+                        .font(.caption.bold()).buttonStyle(.bordered)
+                        .tint(vm.tradeAmountUSD==amount ? .green:.secondary)
+                }
+                Spacer(minLength:0)
+            }
+            let count=vm.isLive ? vm.brokerPositions.count:vm.ledger.positions.count
+            Text(String(count)+"/2 open · Gross exposure, not margin or profit").font(.caption2).foregroundStyle(.secondary)
+            if !vm.entrySlotsAvailable { Text("No free verified position slot").font(.caption2).foregroundStyle(.orange) }
+            if !vm.validTradeAmount { Text("Enter $0.01–$25").font(.caption2).foregroundStyle(.orange) }
+            if !vm.isLive && vm.validTradeAmount && vm.entrySlotsAvailable { Text(vm.entryPreview).font(.caption2).foregroundStyle(.secondary) }
+        }
+    }
     private func signalAction(_ assessment:SignalAssessment)->some View {
         let side=assessment.side
-        let allowed=vm.signalCanEnter && !vm.liveBusy && !(vm.isLive && vm.liveUnresolved)
+        let allowed=vm.signalCanEnter && vm.validTradeAmount && vm.entrySlotsAvailable && !vm.liveBusy && !(vm.isLive && vm.liveUnresolved)
         return Button {
-            guard vm.signalCanEnter else { return }
+            guard vm.signalCanEnter,vm.validTradeAmount,vm.entrySlotsAvailable else { return }
             if vm.isLive {
                 Task { await vm.prepareLiveSignal(side); if vm.liveTicket != nil { showLiveConfirmation=true } }
             } else { vm.acceptPaperSignal(side) }
@@ -2169,7 +2227,7 @@ struct Root: View {
             Text(vm.liveOrderStatus).font(.caption).foregroundStyle(.secondary)
             ForEach(vm.brokerPositions){p in
                 HStack {
-                    VStack(alignment:.leading){Text(p.epic+" · "+p.direction).font(.subheadline.bold());Text("Size "+indicatorText(p.size)+" · "+(vm.liveManagedID==p.id ? "Managed":"External / unverified")).font(.caption)}
+                    VStack(alignment:.leading){Text(p.epic+" · "+p.direction).font(.subheadline.bold());Text("Size "+indicatorText(p.size)+" · "+(vm.managesLive(p.id) ? "Managed":"External / unverified")).font(.caption)}
                     Spacer()
                     if let pnl=p.upl { Text(pnl.formatted(.currency(code:p.currency ?? "USD"))).foregroundStyle(pnl>=0 ? Color.green:Color.red).font(.subheadline.bold()) }
                     Button { closeCandidate=p; showCloseConfirmation=true } label:{Image(systemName:"xmark.circle.fill").font(.title3).foregroundStyle(.red).frame(width:44,height:44)}.buttonStyle(.plain).disabled(vm.liveBusy)
@@ -2192,7 +2250,7 @@ struct Root: View {
             Section("Risk") {
                 LabeledContent("Starting capital",value:"$100.00")
                 if !vm.isLive {
-                    Stepper("Maximum open positions: \(vm.maxPositions)",value:$vm.maxPositions,in:1...PaperLedger.maximumSlots)
+                    LabeledContent("Maximum open positions",value:"2")
                     Toggle("Allow simultaneous BUY and SELL",isOn:$vm.allowOppositePositions)
                     LabeledContent("Exposure cap",value:vm.effectiveExposure.formatted(.currency(code:"USD")))
                     LabeledContent("Planned loss cap",value:vm.plannedLossCap.formatted(.currency(code:"USD")))

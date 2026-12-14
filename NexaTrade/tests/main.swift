@@ -351,3 +351,12 @@ assert(ChartReviewEnvelope.parse(chartFixture,sides:[true,false],bid:100,ask:100
 assert(ChartReviewEnvelope.parse(chartFixture,sides:[true,true],bid:100,ask:100.1,atr:1)==nil)
 assert(ChartReviewEnvelope.parse(chartFixture,sides:[true],bid:100,ask:100.1,atr:1)==nil)
 print("Chart review validation passed")
+
+let amountQuote=Quote(epic:"TEST",bid:9.99,ask:10,time:t)
+var amountLedger=PaperLedger(balance:100)
+assert(amountLedger.open(amountQuote,long:true,targetPct:0.01,stopPct:0.005,exposureCap:50,maxPlannedLoss:0.25,maxPositions:2,requestedExposure:2,now:t))
+assert(abs(amountLedger.positions[0].size*amountLedger.positions[0].entry-2)<1e-9)
+assert(amountLedger.open(Quote(epic:"OTHER",bid:9.99,ask:10,time:t),long:false,targetPct:0.01,stopPct:0.005,exposureCap:50,maxPlannedLoss:0.25,maxPositions:2,requestedExposure:1,now:t))
+assert(!amountLedger.open(Quote(epic:"THIRD",bid:9.99,ask:10,time:t),long:true,targetPct:0.01,stopPct:0.005,maxPositions:2,requestedExposure:1,now:t))
+assert(LiveRiskCheck.plan(balance:100,available:100,quote:signalQuote,long:true,minimumSize:1,lotSize:1,leverage:1,minimumStop:0.01,stopUnit:"POINTS",decimals:2,stopPercent:0.25,spreadRisk:liveTestRisk,requestedExposure:2,sizeIncrement:1)==nil)
+print("Requested exposure and two-position cap tests passed")
