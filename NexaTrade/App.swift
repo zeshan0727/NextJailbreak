@@ -617,11 +617,16 @@ private enum DemoCredentialStore {
         let plan=ledger.plan(q,long:true,targetPct:targetPercent/100,stopPct:stopPercent/100,
             cashTarget:quickExitMode ? nil : (cashMode ? cashTarget:nil),protection:quickExitMode ? nil : (protectProfit ? protectionTrigger:nil),adaptiveSize:true,quickExit:quickExitMode,smartLock:quickExitMode && smartLockEnabled,exposureCap:effectiveExposure,spreadRisk:spreadRisk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true)
         guard let p=plan.position else { return plan.reason }
-        return "Indicative BUY · spread "+plan.spreadCost.formatted(.currency(code:"USD")) +
-            " · planned stop loss "+abs(p.pnl(p.stop)).formatted(.currency(code:"USD")) +
-            " · stop buffer "+abs(p.exitPrice(q)-p.stop).formatted(.number.precision(.fractionLength(2...8))) +
-            " · activation "+p.profitActivation.formatted(.currency(code:"USD"))+
-            " · target move "+abs(p.effectiveTarget-p.entry).formatted(.number.precision(.fractionLength(6)))
+        let spreadText=plan.spreadCost.formatted(.currency(code:"USD"))
+        let lossText=abs(p.pnl(p.stop)).formatted(.currency(code:"USD"))
+        let bufferText=abs(p.exitPrice(q)-p.stop).formatted(.number.precision(.fractionLength(2...8)))
+        let activationText=p.profitActivation.formatted(.currency(code:"USD"))
+        let moveText=abs(p.effectiveTarget-p.entry).formatted(.number.precision(.fractionLength(6)))
+        return ["Indicative BUY · spread "+spreadText,
+                "planned stop loss "+lossText,
+                "stop buffer "+bufferText,
+                "activation "+activationText,
+                "target move "+moveText].joined(separator:" · ")
     }
     private func refreshSecondary(_ epic: String) async {
         let g=generation
