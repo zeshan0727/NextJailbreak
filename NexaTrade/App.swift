@@ -1836,38 +1836,59 @@ struct Root: View {
     }
     @ViewBuilder private var chartCloseControl:some View {
         if vm.isLive {
-            let rows=vm.brokerPositions.filter{$0.epic==vm.selected?.epic}
-            if rows.count==1,let row=rows.first {
-                Button { closeCandidate=row;showCloseConfirmation=true } label:{
-                    Label("Close",systemImage:"xmark.circle").font(.caption.bold())
-                }.buttonStyle(.bordered).tint(.red).disabled(vm.liveBusy || !vm.authenticated)
-            } else if !rows.isEmpty {
-                Menu {
-                    ForEach(rows){row in
-                        Button(role:.destructive){closeCandidate=row;showCloseConfirmation=true} label:{
-                            Text(row.direction+" · "+indicatorText(row.level)+" · "+indicatorText(row.size)+" units")
-                        }
-                    }
-                } label:{Label("Close ("+String(rows.count)+")",systemImage:"xmark.circle").font(.caption.bold())}
-                    .tint(.red).disabled(vm.liveBusy || !vm.authenticated)
-            }
+            liveChartCloseControl
         } else {
-            let rows=vm.ledger.positions.filter{$0.epic==vm.selected?.epic}
-            if rows.count==1,let p=rows.first {
-                Button {vm.manualClose(p.epic,positionID:p.id)} label:{
-                    Label("Close",systemImage:"xmark.circle").font(.caption.bold())
-                }.buttonStyle(.bordered).tint(.red).disabled(!vm.authenticated)
-            } else if !rows.isEmpty {
-                Menu {
-                    ForEach(rows){p in
-                        Button(role:.destructive){vm.manualClose(p.epic,positionID:p.id)} label:{
-                            Text((p.long ? "BUY":"SELL")+" · "+indicatorText(p.entry)+" · "+indicatorText(p.size)+" units")
-                        }
-                    }
-                } label:{Label("Close ("+String(rows.count)+")",systemImage:"xmark.circle").font(.caption.bold())}
-                    .tint(.red).disabled(!vm.authenticated)
-            }
+            paperChartCloseControl
         }
+    }
+    @ViewBuilder private var liveChartCloseControl:some View {
+        let rows=vm.brokerPositions.filter{$0.epic==vm.selected?.epic}
+        if rows.count==1,let row=rows.first {
+            Button("Close") { selectLiveChartClose(row) }
+                .font(.caption.bold()).buttonStyle(.bordered).tint(.red)
+                .disabled(vm.liveBusy || !vm.authenticated)
+        } else if !rows.isEmpty {
+            Menu {
+                ForEach(rows) { row in liveChartCloseItem(row) }
+            } label: {
+                chartCloseMenuLabel(rows.count)
+            }.tint(.red).disabled(vm.liveBusy || !vm.authenticated)
+        }
+    }
+    @ViewBuilder private var paperChartCloseControl:some View {
+        let rows=vm.ledger.positions.filter{$0.epic==vm.selected?.epic}
+        if rows.count==1,let p=rows.first {
+            Button("Close") { vm.manualClose(p.epic,positionID:p.id) }
+                .font(.caption.bold()).buttonStyle(.bordered).tint(.red)
+                .disabled(!vm.authenticated)
+        } else if !rows.isEmpty {
+            Menu {
+                ForEach(rows) { p in paperChartCloseItem(p) }
+            } label: {
+                chartCloseMenuLabel(rows.count)
+            }.tint(.red).disabled(!vm.authenticated)
+        }
+    }
+    private func selectLiveChartClose(_ row:BrokerPositionRow) {
+        closeCandidate=row
+        showCloseConfirmation=true
+    }
+    private func chartCloseMenuLabel(_ count:Int)->some View {
+        Label("Close ("+String(count)+")",systemImage:"xmark.circle")
+            .font(.caption.bold())
+    }
+    private func liveChartCloseItem(_ row:BrokerPositionRow)->some View {
+        let entry=indicatorText(row.level)
+        let units=indicatorText(row.size)
+        let label=[row.direction,entry,units+" units"].joined(separator:" · ")
+        return Button(label,role:.destructive) { selectLiveChartClose(row) }
+    }
+    private func paperChartCloseItem(_ p:Position)->some View {
+        let entry=indicatorText(p.entry)
+        let units=indicatorText(p.size)
+        let side=p.long ? "BUY":"SELL"
+        let label=[side,entry,units+" units"].joined(separator:" · ")
+        return Button(label,role:.destructive) { vm.manualClose(p.epic,positionID:p.id) }
     }
     private var marketPickerButton: some View {
         Button {
