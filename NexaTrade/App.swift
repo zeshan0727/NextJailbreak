@@ -16,6 +16,13 @@ struct Market: Identifiable {
     let name: String
     var id: String { epic }
 }
+struct EligibleMarketRow:Identifiable {
+    let market:Market
+    let eligible:Bool
+    let minimum:Double?
+    let reason:String
+    var id:String {market.epic}
+}
 struct RankedMarket: Identifiable {
     let market: Market
     let rank: MarketRank
@@ -242,6 +249,17 @@ private enum DemoCredentialStore {
     private var autoConnectPreference:String { "nexatrade."+brokerMode.rawValue+".autoConnect" }
     @Published var search = "Gold"
     @Published var markets: [Market] = []
+    @Published private(set) var eligibilityRows:[EligibleMarketRow]=[]
+    @Published private(set) var eligibilityStatus="Check markets for your chosen USD amount"
+    @Published private(set) var eligibilityRunning=false
+    @Published private(set) var eligibilityCheckedAt:Date?
+    private var eligibilityID=UUID()
+    private var eligibilityAmount:Double?
+    private var eligibilityMode:BrokerMode?
+    var eligibilityCurrent:Bool {eligibilityAmount==tradeAmountUSD && eligibilityMode==brokerMode}
+    func cancelEligibility() {
+        eligibilityID=UUID();eligibilityRunning=false
+    }
     @Published var selected: Market?
     @Published var candles: [Candle] = []
     @Published var quote: Quote?
@@ -968,6 +986,156 @@ private enum DemoCredentialStore {
             status=error.localizedDescription; log(status)
         }
     }
+    // Read-only screening; no signal is required and no order can be submitted here.
+    func scanEligibility() async {
+        guard authenticated,validTradeAmount,!eligibilityRunning,!liveBusy,!inBackground,!suspended else {return}
+        let id=UUID(),attempt=loginAttempt,mode=brokerMode,amount=tradeAmountUSD,frame=resolution,stop=stopPercent
+        eligibilityID=id;eligibilityRunning=true;eligibilityRows=[];eligibilityCheckedAt=nil
+        eligibilityAmount=amount;eligibilityMode=mode
+        defer {if eligibilityID==id {eligibilityRunning=false}}
+        func active()->Bool {
+            !Task.isCancelled && eligibilityID==id && loginAttempt==attempt && authenticated &&
+            brokerMode==mode && tradeAmountUSD==amount && resolution==frame && stopPercent==stop &&
+            !inBackground && !suspended && !liveBusy
+        }
+        var prefs:[String:Any]=[:]
+        var funding:BrokerBalance?
+        var reservedExposure=0.0,reservedRisk=0.0
+        if mode == .live {
+            guard !refreshingBroker,!pendingLive else {eligibilityStatus="Refresh account or resolve pending orders first";return}
+            await refreshBrokerAccount()
+            guard active(),let b=brokerBalance,b.currency=="USD",brokerPositions.count<maxPositions,
+                  Set(brokerPositions.map{$0.id})==Set(managedLive.map{$0.id}) else {
+                eligibilityStatus="Live account unavailable, unverified positions or two slots occupied";return
+            }
+            funding=b
+            for p in brokerPositions {
+                guard let deal=managedLive.first(where:{$0.id==p.id}),let level=p.level,let sl=p.stopLevel,
+                      p.currency=="USD",p.contractSize==1,p.leverage==1,p.epic==deal.epic,p.direction==deal.direction,
+                      abs(p.size-deal.size)<1e-8,level.isFinite,level>0,sl.isFinite,sl>0,
+                      (deal.direction=="BUY" ? sl>=deal.stop-1e-8:sl<=deal.stop+1e-8) else {
+                    eligibilityStatus="Cannot verify existing position protection";return
+                }
+                reservedExposure+=level*p.size
+                reservedRisk+=max(deal.tracker.plannedLoss,abs(level-sl)*p.size)
+            }
+            do {
+                let (orders,_)=try await request("workingorders")
+                guard active(),let rows=orders["workingOrders"] as? [[String:Any]],rows.isEmpty else {
+                    eligibilityStatus="Existing or unverified working orders";return
+                }
+                let (result,_)=try await request("accounts/preferences")
+                guard active() else {return}
+                prefs=result
+            } catch {if active(){eligibilityStatus="Cannot verify broker preferences · "+error.localizedDescription};return}
+        } else if ledger.positions.count>=maxPositions {
+            eligibilityStatus="Both paper position slots occupied";return
+        }
+        let terms=["EUR/USD","USD/JPY","GBP/USD","AUD/USD","NZD/USD","USD/CHF","USD/CAD","Natural Gas","Silver","Gold","Copper","Crude Oil","Apple","Ford","Vodafone","Bitcoin","Ethereum","XRP","Dogecoin"]
+        var candidates:[Market]=[]
+        var seen=Set<String>()
+        func add(_ m:Market) {
+            if safeDealID(m.epic),seen.insert(m.epic).inserted {candidates.append(m)}
+        }
+        if let m=selected {add(m)}
+        for m in watchlist {add(m)}
+        // Broker-returned EPICs, not an exact hard-coded symbol whitelist.
+        for term in terms {
+            guard active() else {return}
+            eligibilityStatus="Discovering "+term
+            do {
+                let (result,_)=try await request("markets",query:[.init(name:"searchTerm",value:term)])
+                guard active() else {return}
+                let rows=result["markets"] as? [[String:Any]] ?? []
+                let matched=rows.filter{($0["marketStatus"] as? String) == "TRADEABLE"}
+                for row in (matched.isEmpty ? rows:matched).prefix(2) {
+                    if let epic=row["epic"] as? String {add(Market(epic:epic,name:row["instrumentName"] as? String ?? epic))}
+                }
+            } catch {
+                if case APIError.http(429,_)=error {eligibilityStatus="Broker rate limit · try again later";return}
+            }
+            try? await Task.sleep(nanoseconds:250_000_000)
+        }
+        let list=Array(candidates.prefix(40))
+        let interval:Double=frame=="MINUTE_5" ? 300:frame=="MINUTE_15" ? 900:60
+        for (index,m) in list.enumerated() {
+            guard active() else {return}
+            eligibilityStatus="Checking "+String(index+1)+"/"+String(list.count)+" · "+m.name
+            do {
+                let (history,_)=try await request("prices/"+m.epic,query:[.init(name:"resolution",value:frame),.init(name:"max",value:"20")])
+                guard active() else {return}
+                let (detail,_)=try await request("markets/"+m.epic)
+                guard active() else {return}
+                let row=screenMarket(m,detail:detail,history:history,interval:interval,amount:amount,stop:stop,funding:funding,prefs:prefs,reservedExposure:reservedExposure,reservedRisk:reservedRisk)
+                eligibilityRows.append(row)
+            } catch {
+                if !active(){return}
+                eligibilityRows.append(EligibleMarketRow(market:m,eligible:false,minimum:nil,reason:"Broker data unavailable · "+error.localizedDescription))
+                if case APIError.http(429,_)=error {eligibilityStatus="Broker rate limit · partial results";eligibilityCheckedAt=Date();return}
+            }
+            try? await Task.sleep(nanoseconds:250_000_000)
+        }
+        guard active() else {return}
+        eligibilityCheckedAt=Date()
+        let count=eligibilityRows.filter{$0.eligible}.count
+        eligibilityStatus=list.isEmpty ? "No instruments returned by broker":String(count)+" of "+String(list.count)+" qualify · signals checked separately"
+    }
+    private func screenMarket(_ m:Market,detail:[String:Any],history:[String:Any],interval:Double,amount:Double,stop:Double,funding:BrokerBalance?,prefs:[String:Any],reservedExposure:Double,reservedRisk:Double)->EligibleMarketRow {
+        var minimum:Double?
+        func result(_ reason:String,_ eligible:Bool=false)->EligibleMarketRow {
+            EligibleMarketRow(market:m,eligible:eligible,minimum:minimum,reason:reason)
+        }
+        let now=Date()
+        guard let snap=detail["snapshot"] as? [String:Any],let instrument=detail["instrument"] as? [String:Any],
+              instrument["epic"] as? String==m.epic,
+              let bid=snap["bid"] as? Double,let ask=snap["offer"] as? Double,
+              let rules=detail["dealingRules"] as? [String:Any] else {return result("Incomplete dealing rules or quote")}
+        let minRule=rules["minDealSize"] as? [String:Any]
+        let minSize=minRule?["value"] as? Double
+        let lot=instrument["lotSize"] as? Double
+        if let size=minSize,size.isFinite,size>0,ask.isFinite,ask>0,lot==1,instrument["currency"] as? String=="USD",minRule?["unit"] as? String=="POINTS" {minimum=size*ask}
+        guard snap["marketStatus"] as? String=="TRADEABLE" else {return result("Market closed or not tradable")}
+        guard let timestamp=snap["updateTimeUTC"] as? String,let date=date(timestamp),snap["delayTime"] as? Double==0 else {return result("Fresh undelayed quote unavailable")}
+        let q=Quote(epic:m.epic,bid:bid,ask:ask,time:date)
+        guard q.valid(at:now) else {return result("Stale broker quote")}
+        // The existing paper math treats price*units as USD; non-USD quotes
+        // cannot be screened accurately until FX conversion is implemented.
+        guard instrument["currency"] as? String=="USD" else {return result("Non-USD quote · FX conversion not supported")}
+        let bars=(history["prices"] as? [[String:Any]] ?? []).compactMap { row -> (Date,Double)? in
+            guard let stamp=row["snapshotTimeUTC"] as? String,let d=self.date(stamp),d.addingTimeInterval(interval)<=now,
+                  let h=(row["highPrice"] as? [String:Any])?["bid"] as? Double,
+                  let l=(row["lowPrice"] as? [String:Any])?["bid"] as? Double,h.isFinite,l.isFinite,h>=l,l>0 else {return nil}
+            return (d,h-l)
+        }.sorted{$0.0<$1.0}
+        guard bars.count>=10,let last=bars.last,now.timeIntervalSince(last.0)<interval*3 else {return result("Not enough recent candles")}
+        let range=bars.suffix(10).map{$0.1}.reduce(0,+)/10
+        let risk=SpreadRisk(typicalSpread:nil,recentRange:range)
+        if let b=funding {
+            let capital=min(100,b.balance,b.available)
+            guard amount<=min(capital*0.25,capital*0.5-reservedExposure)+1e-9 else {return result("Amount exceeds funded exposure limit")}
+            guard lot==1,let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
+                  let leverage=(leverages[type] as? [String:Any])?["current"] as? Double,leverage==1 else {return result("1:1 leverage or unit contract not verified")}
+            if let minimum=minimum,amount<minimum {return result("Below broker minimum")}
+            guard let minSize=minSize,minRule?["unit"] as? String=="POINTS",
+                  let step=(rules["minSizeIncrement"] as? [String:Any])?["value"] as? Double,
+                  let sr=rules["minStopOrProfitDistance"] as? [String:Any],let minStop=sr["value"] as? Double,
+                  let unit=sr["unit"] as? String,let decimals=snap["decimalPlacesFactor"] as? Int else {return result("Broker quantity or stop rules missing")}
+            if brokerPositions.contains(where:{$0.epic==m.epic}),prefs["hedgingMode"] as? Bool != true {return result("Separate position requires hedging mode")}
+            let passes=[true,false].filter{long in
+                LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:long,minimumSize:minSize,lotSize:1,leverage:1,minimumStop:minStop,stopUnit:unit,decimals:decimals,stopPercent:stop,spreadRisk:risk,requestedExposure:amount,sizeIncrement:step,reservedExposure:reservedExposure,reservedRisk:reservedRisk) != nil
+            }
+            guard !passes.isEmpty else {return result("Minimum size, stop, spread or first-cent feasibility failed")}
+            return result(passes.count==2 ? "BUY / SELL screening passed":"Only "+(passes[0] ? "BUY":"SELL")+" screening passed",true)
+        }
+        // Demo fractional sizing is not a promise of a live broker order.
+        let plans=[true,false].map{long in
+            ledger.plan(q,long:long,targetPct:targetPercent/100,stopPct:stop/100,quickExit:true,smartLock:true,exposureCap:effectiveExposure,spreadRisk:risk,maxPlannedLoss:plannedLossCap,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:true,allowStacking:true,allowOppositePositions:allowOppositePositions,requestedExposure:amount,now:now)
+        }
+        let passed=plans.filter{$0.position != nil}
+        guard !passed.isEmpty else {return result(plans[0].reason)}
+        let warning=passed.contains{$0.reason.hasPrefix("Small paper trade")}
+        return result(warning ? "Paper only · $0.01 lock may take longer":"Paper sizing checks passed",true)
+    }
     func findMarkets() async {
         guard authenticated else { return }
         do {
@@ -989,6 +1157,7 @@ private enum DemoCredentialStore {
     }
     func disconnect() {
         guard !liveBusy else { return }
+        cancelEligibility();eligibilityRows=[];eligibilityCheckedAt=nil;eligibilityStatus="Connect to check markets"
         stopAIReview()
         stopChartReview()
         liveMonitor?.cancel(); liveMonitor=nil; liveTicket=nil; managedLive=[]; pendingLive=false
@@ -1622,6 +1791,7 @@ struct Root: View {
     @Environment(\.scenePhase) var phase
     @AppStorage("nexatrade.appearance") private var appearance=0
     @State private var marketPicker=false
+    @State private var eligibleOnly=true
     @State private var expandedTrades=Set<UUID>()
     @State private var showLiveConfirmation=false
     @State private var closeCandidate:BrokerPositionRow?
@@ -1950,11 +2120,15 @@ struct Root: View {
                     TextField("Search instrument", text: $vm.search)
                     Button("Search") { Task { await vm.findMarkets() } }
                 }
-                ForEach(Array(vm.markets.prefix(30))) { market in
-                    marketPickerRow(market)
+                eligibilitySection
+                Section("Manual search results") {
+                    ForEach(Array(vm.markets.prefix(30))) { market in
+                        marketPickerRow(market)
+                    }
                 }
             }
             .navigationTitle("Markets")
+            .task { if !vm.eligibilityCurrent || vm.eligibilityRows.isEmpty { await vm.scanEligibility() } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { marketPicker = false }
@@ -1963,6 +2137,50 @@ struct Root: View {
         }
     }
 
+    private var eligibilitySection:some View {
+        Section("Eligible markets · "+vm.tradeAmountUSD.formatted(.currency(code:"USD"))) {
+            HStack {
+                Button(vm.eligibilityRunning ? "Stop check":"Check markets") {
+                    if vm.eligibilityRunning {vm.cancelEligibility()}
+                    else {Task {await vm.scanEligibility()}}
+                }.disabled(!vm.authenticated || vm.liveBusy)
+                Spacer()
+                Text(vm.isLive ? "Live":"Demo").font(.caption)
+            }
+            Text(vm.eligibilityStatus).font(.caption).foregroundStyle(.secondary)
+            Toggle("Show eligible only",isOn:$eligibleOnly).font(.subheadline)
+            if !vm.eligibilityCurrent {
+                Text("Amount or account changed · check again").font(.caption).foregroundStyle(.orange)
+            } else {
+                if let checked=vm.eligibilityCheckedAt {Text("Screened "+checked.formatted(date:.omitted,time:.standard)+" · indicative, not an order approval").font(.caption2)}
+                ForEach(vm.eligibilityRows.filter{!eligibleOnly || $0.eligible}){row in
+                    eligibilityRow(row)
+                }
+                if !vm.eligibilityRunning && vm.eligibilityRows.allSatisfy({!$0.eligible}) && !vm.eligibilityRows.isEmpty {
+                    Text("No eligible instruments at this amount. Turn off the filter to see rejection reasons.").font(.caption).foregroundStyle(.orange)
+                }
+            }
+            Text("No automatic entries. Demo fractional sizing differs from live broker quantities. A fresh signal and entry preflight are still required.").font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+    private func eligibilityRow(_ row:EligibleMarketRow)->some View {
+        Button {
+            marketPicker=false
+            Task {await vm.choose(row.market)}
+        } label: {
+            VStack(alignment:.leading,spacing:4) {
+                HStack {
+                    Text(row.market.name).font(.subheadline.bold())
+                    Spacer()
+                    Image(systemName:row.eligible ? "checkmark.circle.fill":"minus.circle").foregroundStyle(row.eligible ? Color.green:Color.secondary)
+                }
+                if let minimum=row.minimum {
+                    Text("Broker minimum exposure approx. "+minimum.formatted(.currency(code:"USD"))).font(.caption2).foregroundStyle(.secondary)
+                }
+                Text(row.reason).font(.caption).foregroundStyle(row.eligible ? Color.green:Color.secondary)
+            }
+        }.buttonStyle(.plain)
+    }
     private func marketPickerRow(_ market: Market) -> some View {
         let starred = vm.watchlist.contains { $0.epic == market.epic }
         return HStack {
