@@ -270,6 +270,9 @@ struct RunObservation: Codable {
     @Published var externalKeepAlive = UserDefaults.standard.bool(forKey:"externalKeepAlive") {
         didSet { UserDefaults.standard.set(externalKeepAlive,forKey:"externalKeepAlive") }
     }
+    @Published var bulletEnabled = UserDefaults.standard.bool(forKey:"bulletEnabled") {
+        didSet { UserDefaults.standard.set(bulletEnabled,forKey:"bulletEnabled") }
+    }
     @Published var notifyStarted = (UserDefaults.standard.object(forKey:"notifyStarted") as? Bool) ?? (UserDefaults.standard.bool(forKey:"notifySuccess") || UserDefaults.standard.bool(forKey:"notifyFailure")) {
         didSet { UserDefaults.standard.set(notifyStarted,forKey:"notifyStarted") }
     }
@@ -358,6 +361,7 @@ struct RunObservation: Codable {
             guard let prior else { continue }
             let recent = run.updated_at >= prior.checkedAt.addingTimeInterval(-2)
             if run.status == "in_progress", !alreadyStarted, (old != nil || recent) {
+                if bulletEnabled { BulletBridge.emit(state:"started",name:run.name,number:run.run_number) }
                 if notifyStarted { await notify(run,repo:repo,identity:identity,state:"started") }
             }
             let newlyFinished = run.status == "completed" &&
@@ -366,6 +370,8 @@ struct RunObservation: Codable {
             changed = true
             let success = current == "success"
             let failed = ["failure","timed_out","startup_failure","action_required"].contains(current)
+            if success && bulletEnabled { BulletBridge.emit(state:"success",name:run.name,number:run.run_number) }
+            if failed && bulletEnabled { BulletBridge.emit(state:"failure",name:run.name,number:run.run_number) }
             if success && notifySuccess { await notify(run,repo:repo,identity:identity,state:"success") }
             if failed && notifyFailure { await notify(run,repo:repo,identity:identity,state:"failure") }
         }
@@ -798,13 +804,23 @@ struct SettingsView: View {
                 if !m.notificationStatus.isEmpty { Text(m.notificationStatus).font(.caption).foregroundStyle(.orange) }
                 Text("Alerts show the workflow, status, repository, build number, branch, and relevant job names when available. Started alerts are sent once per workflow attempt when first detected in progress. Checks resume on reopen; iOS cannot poll continuously while suspended.").font(.caption)
             }
+            Section("NexaBuild Bullet — RootHide") {
+                Toggle("Send status to tweak",isOn:$m.bulletEnabled)
+                Button("Test bullet in 5 seconds") {
+                    Task {
+                        try? await Task.sleep(nanoseconds:5_000_000_000)
+                        BulletBridge.emit(state:"started",name:"NexaBuild test",number:1)
+                    }
+                }
+                Text("Requires the companion RootHide tweak. Native iOS notifications can be disabled separately. Live events require the app to be running; backgrounding support is separate.").font(.caption)
+            }
             Section("Notification sounds") {
                 NavigationLink { ToneSettingsView() } label: { Label("Customize tones",systemImage:"waveform") }
                 Text("Choose and preview a different sound for each build status.").font(.caption)
             }
             Section("Appearance") { Picker("Theme",selection:$appearance) { ForEach(["System","Light","Dark"],id:\.self){Text($0)} } }
             Section("About") {
-                Text("NexaBuild 1.0.7 (8)")
+                Text("NexaBuild 1.0.8 (9)")
                 Text("Latest 100 runs per repository; up to 1,000 artifacts and releases per repository. Share downloaded files to a compatible installer.").font(.caption)
             }
         }.navigationTitle("Settings")

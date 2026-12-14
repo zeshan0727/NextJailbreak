@@ -35,12 +35,12 @@ jobs:
           test "$(find dist/Payload/NexaBuild.app -maxdepth 1 -name 'nexa_*.wav' | wc -l | tr -d ' ')" = 15
           codesign --force --sign - --timestamp=none dist/Payload/NexaBuild.app
           cd dist
-          zip -qry NexaBuild_1.0.7_8.ipa Payload
-          cp NexaBuild_1.0.7_8.ipa NexaBuild_1.0.7_8.tipa
-          shasum -a 256 NexaBuild_1.0.7_8.ipa NexaBuild_1.0.7_8.tipa > SHA256SUMS.txt
+          zip -qry NexaBuild_1.0.8_9.ipa Payload
+          cp NexaBuild_1.0.8_9.ipa NexaBuild_1.0.8_9.tipa
+          shasum -a 256 NexaBuild_1.0.8_9.ipa NexaBuild_1.0.8_9.tipa > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NexaBuild-1.0.7-candidate
+          name: NexaBuild-1.0.8-candidate
           path: |
             NexaBuild/dist/*.ipa
             NexaBuild/dist/*.tipa
