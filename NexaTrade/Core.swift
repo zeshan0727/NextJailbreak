@@ -52,6 +52,21 @@ struct AccountRiskPreset {
     var activation: Double { max(0.01,(capital*0.0005*100).rounded()/100) }
     var exposure: Double { capital*0.5 }
 }
+// Estimate an attainable activation using recent executable-price range.
+// A range is not a forecast or a guarantee of a fill.
+struct InstrumentProfitPolicy {
+    static func activation(accountTarget: Double, size: Double, spread: Double, range: Double) -> Double? {
+        guard accountTarget.isFinite, accountTarget>0,size.isFinite,size>0,spread.isFinite,spread>=0,range.isFinite,range>0 else { return nil }
+        // At most two typical candle ranges, including clearing the entry spread.
+        let movementBudget=2*range-spread
+        guard movementBudget>0 else { return nil }
+        let attainable=movementBudget*size
+        let minimum=Position.minimumQuickProfit
+        guard attainable>=minimum else { return nil }
+        // Retain the account ceiling; round down so we never exceed movement budget.
+        return max(minimum,min(accountTarget,floor(attainable*100+1e-9)/100))
+    }
+}
 struct Position: Codable, Identifiable {
     let id: UUID
     let epic: String
@@ -133,7 +148,7 @@ struct PaperLedger: Codable {
             self.position=position; self.reason=reason; self.spreadCost=spreadCost
         }
     }
-    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, now: Date = Date()) -> EntryPlan {
+    func plan(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, now: Date = Date()) -> EntryPlan {
         let slots=max(1,min(2,maxPositions))
         guard positions.count<slots else { return EntryPlan("All position slots occupied") }
         guard position(for:q.epic)==nil else { return EntryPlan("Instrument already has an open position") }
@@ -169,16 +184,23 @@ struct PaperLedger: Codable {
         }
         guard size.isFinite,size>0 else { return EntryPlan("Insufficient virtual capital") }
         // Minimum positive P&L is a first-touch threshold, not a cap on the fill.
-        let targetDistance=quickExit ? profitActivation/size : (cashTarget.map{$0/size} ?? entry*targetPct)
+        var activation=profitActivation
+        if quickExit && instrumentAwareProfit {
+            guard let risk=spreadRisk, let adjusted=InstrumentProfitPolicy.activation(accountTarget:profitActivation,size:size,spread:spread,range:risk.recentRange) else {
+                return EntryPlan("Even $0.01 profit requires excessive movement at this size",spreadCost:spread*size)
+            }
+            activation=adjusted
+        }
+        let targetDistance=quickExit ? activation/size : (cashTarget.map{$0/size} ?? entry*targetPct)
         guard targetDistance.isFinite,targetDistance>0,targetDistance<entry else { return EntryPlan("Target distance is outside supported range") }
         if !quickExit && spread>=targetDistance*0.5 { return EntryPlan("Spread cost too high for target",spreadCost:spread*size) }
         var p=Position(id:UUID(),epic:q.epic,long:long,entry:entry,size:size,target:entry+(long ? targetDistance:-targetDistance),
             stop:entry*(1+(long ? -stopPct:stopPct)),protection:protection,quickExit:quickExit,smartLock:smartLock,opened:now)
-        p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=profitActivation
+        p.openingBid=q.bid; p.openingAsk=q.ask; p.minimumProfit=activation
         return EntryPlan("Risk and spread checks passed",position:p,spreadCost:spread*size)
     }
-    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, now: Date = Date()) -> Bool {
-        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,now:now)
+    mutating func open(_ q: Quote, long: Bool, targetPct: Double, stopPct: Double, cashTarget: Double? = nil, protection: Double? = nil, adaptiveSize: Bool = false, quickExit: Bool = false, smartLock: Bool = false, exposureCap: Double? = nil, spreadRisk: SpreadRisk? = nil, maxPlannedLoss: Double? = nil, profitActivation: Double = Position.minimumQuickProfit, maxPositions: Int = 1, instrumentAwareProfit: Bool = false, now: Date = Date()) -> Bool {
+        let result=plan(q,long:long,targetPct:targetPct,stopPct:stopPct,cashTarget:cashTarget,protection:protection,adaptiveSize:adaptiveSize,quickExit:quickExit,smartLock:smartLock,exposureCap:exposureCap,spreadRisk:spreadRisk,maxPlannedLoss:maxPlannedLoss,profitActivation:profitActivation,maxPositions:maxPositions,instrumentAwareProfit:instrumentAwareProfit,now:now)
         guard let p=result.position else { return false }
         store(p)
         return true
@@ -301,8 +323,9 @@ struct MarketRank {
         let cost=spread*p.size
         let costRatio=cost/max(0.01,abs(p.pnl(p.stop)))
         let strength=max(0,min(1,signalStrength))
-        let volatility=min(1,meanRange/q.mid*1000)
-        let score=3*(1-ratio)+min(2,move)+strength+volatility-min(2,costRatio)-min(1,relative*1000)-min(2,required/(meanRange*5))
+        // Prefer adequate movement at low relative cost, not maximum volatility.
+        let volatilityPenalty=min(2,max(0,meanRange/q.mid*1000-1)*0.4)
+        let score=3*(1-ratio)+min(2,move)+strength-volatilityPenalty-min(2,costRatio)-min(1,relative*1000)-min(2,required/(meanRange*5))
         guard score.isFinite else { return nil }
         return MarketRank(epic:q.epic,score:score,relativeSpread:relative,rangeRatio:ratio,spreadCost:cost,momentum:move,long:p.long)
     }

@@ -47,3 +47,6 @@ Smart scanner discovers a curated set of eight broker search terms, accepts matc
 
 ## v0.5.0
 Two-position paper ledger with backwards-compatible saved history, one position per instrument and coarse asset-group exclusion (not statistical correlation). Combined exposure and risk caps split by configured slots; existing positions retained and reserved. Ranked scanner subscribes multiple markets using a shared WebSocket; secondary bars, spread samples, status and signal caches are independent. Exit and profit lock per epic, combined P&L and individual close controls. No live orders; broker quantity, fees and FX remain unmodeled. Tests added for independent exits, duplicate rejection and shared budgets.
+
+## v0.5.1
+Instrument-aware profit activation: cap at account target, estimate attainable P&L from two recent typical candle ranges minus opening spread multiplied by units; round down to cents, reject when below $0.01. Applied to new entries and ranking, not retroactively to open positions. Automatic universe expanded to 11 verified-symbol search terms plus watchlist, max 16 ranked; prioritize low relative spread and adequate movement, penalize excessive relative volatility. No forced timer, leverage, or wider stops. Paper-only simplified accounting. Two-range heuristic is not a time or profit forecast.
