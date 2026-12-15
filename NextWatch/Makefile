@@ -5,7 +5,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = NextWatch
 NextWatch_FILES = Tweak.m
 NextWatch_CFLAGS = -fobjc-arc -fblocks
-NextWatch_FRAMEWORKS = Foundation
+NextWatch_FRAMEWORKS = Foundation UIKit
 NextWatch_LDFLAGS = -Wl,-segalign,4000
 include $(THEOS_MAKE_PATH)/tweak.mk
 SUBPROJECTS += Monitor
