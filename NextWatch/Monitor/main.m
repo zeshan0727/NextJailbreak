@@ -27,7 +27,7 @@ static NSString *ProcessSnapshot(void) {
  }
  free(items);return out;
 }
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchSuite");}
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchFeature111");}
 @interface Monitor : UIViewController <CBCentralManagerDelegate>
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -73,7 +73,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.0 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.1 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
@@ -97,7 +97,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  if(error)[report appendFormat:@"\nDirectory error: %@ (%ld)\n",error.domain,(long)error.code];
  [report appendFormat:@"\n%@\n",ProcessSnapshot()];
  [report appendString:@"\nInjection checks (log file present):\n"];
- for(NSString *p in @[@"SpringBoard",@"Bridge",@"nanoregistryd",@"companionappd",@"watchpairingd",@"nanoprefsyncd"]){
+ for(NSString *p in @[@"Bridge"]){
   NSString *f=[p stringByAppendingString:@".log"];
   [report appendFormat:@"%@: %@\n",p,[files containsObject:f]?@"DETECTED":@"NOT OBSERVED"];
  }
