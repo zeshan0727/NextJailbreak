@@ -156,6 +156,12 @@ static const Target Targets[]={
  {"CBDiscovery","discoveredDevices","@16@0:8",11},
  {"CBDiscovery","needsBLEScan","B16@0:8",7},
 
+ {"EPDiscovererManager","centralManager:didDiscoverPeripheral:advertisementData:RSSI:","v48@0:8@16@24@32@40",18},
+ {"EPDiscovererManager","centralManagerDidUpdateState:","v24@0:8@16",8},
+ {"NRPairingStrategyNetworkRelayPairing","discovererBluetoothMayHaveFailed:","v24@0:8@16",8},
+ {"EPDiscoverer","centralManager:didDiscoverPeripheral:advertisementData:RSSI:","v48@0:8@16@24@32@40",18},
+ {"NRPairedDeviceRegistry","companionOOBDiscoverAndPairWithName:withOutOfBandPairingKey:withOptions:operationHasBegun:","v48@0:8@16@24@32@?40",18},
+
 };
 static NSString *ResultSummary(id value) {
     if(!value)return @"nil";
@@ -165,9 +171,9 @@ static NSString *ResultSummary(id value) {
 }
 static NSString *ScanServiceSummary(id value) {
     if(![value isKindOfClass:NSArray.class])return ResultSummary(value);
-    NSMutableArray *shortIDs=[NSMutableArray new];NSUInteger longCount=0;
-    for(id item in (NSArray *)value){if(![item isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)item UUIDString];if(uuid.length==4 || uuid.length==8)[shortIDs addObject:uuid];else longCount++;}
-    return [NSString stringWithFormat:@"%@ short services=%@ 128bit count=%lu",ResultSummary(value),[shortIDs componentsJoinedByString:@","],(unsigned long)longCount];
+    NSMutableArray *shortIDs=[NSMutableArray new];NSMutableArray *longIDs=[NSMutableArray new];NSUInteger longCount=0;
+    for(id item in (NSArray *)value){if(![item isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)item UUIDString];if(uuid.length==4 || uuid.length==8)[shortIDs addObject:uuid];else {longCount++;[longIDs addObject:uuid];}}
+    return [NSString stringWithFormat:@"%@ short services=%@ 128bit count=%lu serviceUUIDs=%@",ResultSummary(value),[shortIDs componentsJoinedByString:@","],(unsigned long)longCount,[[shortIDs arrayByAddingObjectsFromArray:longIDs] componentsJoinedByString:@","]];
 }
 static void HookTarget(const Target *t){
     Class cls=objc_getClass(t->cls); if(!cls)return;
@@ -302,10 +308,41 @@ static void ScanRegistry(void) {
     }
 }
 
+static void ScanDiscoveryClasses(void) {
+    if(![Process isEqualToString:@"nanoregistryd"])return;
+    const char *names[]={"EPDiscovererManager","EPDiscoverer","EPCentralManagerManager","NRPairingStrategyNetworkRelayPairing","EPSagaTransactionExtensiblePairing","NRExtensiblePairing","EPPeripheralObserver"};
+    for(unsigned i=0;i<sizeof(names)/sizeof(names[0]);i++){
+        Class cls=objc_getClass(names[i]);if(!cls)continue;
+        NSString *classKey=[NSString stringWithFormat:@"DISCOVERY CLASS %s",names[i]];
+        if(![RegistrySeen containsObject:classKey]){
+            [RegistrySeen addObject:classKey];Record(classKey);
+        }
+        unsigned n=0;Method *methods=class_copyMethodList(cls,&n);
+        for(unsigned j=0;j<n;j++){
+            const char *sel=sel_getName(method_getName(methods[j]));
+            const char *enc=method_getTypeEncoding(methods[j]);
+            if(!sel||!enc)continue;
+            NSString *name=[NSString stringWithUTF8String:sel],*lower=name.lowercaseString;
+            if(!([lower containsString:@"discover"]||[lower containsString:@"scan"]||[lower containsString:@"bluetooth"]||[lower containsString:@"centralmanager"]||[lower containsString:@"pairing"]||[lower containsString:@"timeout"]))continue;
+            NSString *key=[NSString stringWithFormat:@"EP %s.%s",names[i],sel];
+            if(![RegistrySeen containsObject:key]&&RegistrySeen.count<500){
+                [RegistrySeen addObject:key];Record([NSString stringWithFormat:@"DISCOVERY METHOD %@ ABI=%s",key,enc]);
+            }
+            // Observe selected callbacks only. Never inspect pairing keys, names, or payload contents.
+            int kind=-1;
+            if([name isEqualToString:@"centralManager:didDiscoverPeripheral:advertisementData:RSSI:"]&&strcmp(enc,"v48@0:8@16@24@32@40")==0)kind=18;
+            if(([name isEqualToString:@"centralManagerDidUpdateState:"]||[name isEqualToString:@"discovererBluetoothMayHaveFailed:"])&&strcmp(enc,"v24@0:8@16")==0)kind=8;
+            if(kind>=0){Target t={names[i],sel,enc,kind};HookTarget(&t);}
+        }
+        free(methods);
+    }
+}
+
 static void Scan(void){
     @autoreleasepool {
         for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);
         ScanRegistry();
+        ScanDiscoveryClasses();
 
         Record([NSString stringWithFormat:@"TRACE installed=%lu resolved=%lu registry-methods=%lu",(unsigned long)Installed.count,(unsigned long)Seen.count,(unsigned long)RegistrySeen.count]);
     }
@@ -337,21 +374,21 @@ static void InstallUI(void) {
 __attribute__((constructor)) static void Start(void) {
     @autoreleasepool {
         Process=NSProcessInfo.processInfo.processName;
-        NSSet *allowed=[NSSet setWithArray:@[@"Bridge"]];
+        NSSet *allowed=[NSSet setWithArray:@[@"Bridge",@"nanoregistryd"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchFeature112");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery113");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.1.2 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.1.3 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         BOOL bridge=[Process isEqualToString:@"Bridge"];
         BOOL registry=[Process isEqualToString:@"nanoregistryd"];
         if(!bridge && !registry)return;
         if(bridge)InstallFeatureTest();
         // Resolve already-loaded, ABI-checked targets early; defer UI and inventory to main queue.
-        if(registry){for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);}
+        if(registry){Record(@"DAEMON CHECK: observation only; native scan and authentication preserved");}
         dispatch_async(dispatch_get_main_queue(),^{Scan();if(bridge)InstallUI();});
         for(NSNumber *seconds in @[@0.05,@0.2,@0.5,@1,@2,@3,@5,@10,@20,@40,@60]){
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),dispatch_get_main_queue(),^{Scan();});
