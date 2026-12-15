@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <CoreBluetooth/CoreBluetooth.h>
 #import <objc/runtime.h>
 #import <substrate.h>
 #import <roothide.h>
@@ -121,6 +122,12 @@ static NSString *ResultSummary(id value) {
         return [NSString stringWithFormat:@"collection count=%lu",(unsigned long)[value count]];
     return [NSString stringWithFormat:@"present class=%@",NSStringFromClass([value class])];
 }
+static NSString *ScanServiceSummary(id value) {
+    if(![value isKindOfClass:NSArray.class])return ResultSummary(value);
+    NSMutableArray *shortIDs=[NSMutableArray new];NSUInteger longCount=0;
+    for(id item in (NSArray *)value){if(![item isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)item UUIDString];if(uuid.length==4 || uuid.length==8)[shortIDs addObject:uuid];else longCount++;}
+    return [NSString stringWithFormat:@"%@ short services=%@ 128bit count=%lu",ResultSummary(value),[shortIDs componentsJoinedByString:@","],(unsigned long)longCount];
+}
 static void HookTarget(const Target *t){
     Class cls=objc_getClass(t->cls); if(!cls)return;
     SEL sel=sel_registerName(t->sel);
@@ -192,11 +199,11 @@ static void HookTarget(const Target *t){
         ((void(*)(id,SEL,id,id,id))original)(obj,sel,diff,collection,props);
       });break; }
       case 13: { replacement=imp_implementationWithBlock(^(id obj,id services,id options){
-        Record([NSString stringWithFormat:@"SCAN %@ services=%@",key,ResultSummary(services)]);
+        Record([NSString stringWithFormat:@"SCAN %@ services=%@",key,ScanServiceSummary(services)]);
         ((void(*)(id,SEL,id,id))original)(obj,sel,services,options);
       });break; }
       case 14: { replacement=imp_implementationWithBlock(^(id obj,id services,id options,id completion){
-        Record([NSString stringWithFormat:@"SCAN %@ services=%@",key,ResultSummary(services)]);
+        Record([NSString stringWithFormat:@"SCAN %@ services=%@",key,ScanServiceSummary(services)]);
         ((void(*)(id,SEL,id,id,id))original)(obj,sel,services,options,completion);
       });break; }
       case 15: { replacement=imp_implementationWithBlock(^(id obj,id err){
@@ -290,12 +297,12 @@ __attribute__((constructor)) static void Start(void) {
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest9");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest10");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.8 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.9 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         BOOL bridge=[Process isEqualToString:@"Bridge"];
         BOOL registry=[Process isEqualToString:@"nanoregistryd"];
         if(!bridge && !registry)return;
