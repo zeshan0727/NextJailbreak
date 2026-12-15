@@ -1,0 +1,63 @@
+#import <UIKit/UIKit.h>
+#import <unistd.h>
+static NSString * const Directory=@"/var/mobile/Library/Logs/NextWatch";
+@interface Monitor : UIViewController
+@property(nonatomic,strong) UITextView *output;
+@property(nonatomic,strong) UILabel *status;
+@property(nonatomic,copy) NSString *report;
+@end
+@implementation Monitor
+- (void)viewDidLoad {
+ [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
+ UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 1";subtitle.textColor=UIColor.secondaryLabelColor;
+ self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
+ UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
+ NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Export"];
+ SEL selectors[]={@selector(refresh),@selector(mark),@selector(share)};
+ for(NSUInteger i=0;i<names.count;i++){
+  UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=[UIButtonConfiguration tintedButtonConfiguration];c.title=names[i];b.configuration=c;
+  [b addTarget:self action:selectors[i] forControlEvents:UIControlEventTouchUpInside];[actions addArrangedSubview:b];
+ }
+ self.output=[UITextView new];self.output.editable=NO;self.output.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];self.output.backgroundColor=UIColor.secondarySystemBackgroundColor;self.output.layer.cornerRadius=10;
+ UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,actions,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
+ UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
+ [NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:safe.topAnchor constant:14],[stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],[stack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14]]];
+ [self refresh];
+}
+- (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
+- (void)refresh {
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.0 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSError *error=nil;NSArray *files=[[NSFileManager.defaultManager contentsOfDirectoryAtPath:Directory error:&error] sortedArrayUsingSelector:@selector(compare:)];NSUInteger count=0;
+ for(NSString *name in files){
+  if(![name hasSuffix:@".log"])continue;
+  NSString *path=[Directory stringByAppendingPathComponent:name];
+  NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:NULL];
+  if(![attrs[NSFileType] isEqual:NSFileTypeRegular] || [attrs[NSFileSize] unsignedLongLongValue]>1024*1024)continue;
+  NSString *body=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];if(!body)continue;
+  [report appendFormat:@"\n===== %@ =====\n%@\n",name,body];count++;
+ }
+ if(error)[report appendFormat:@"\nDirectory error: %@ (%ld)\n",error.domain,(long)error.code];
+ if(!count)[report appendString:@"\nNo file logs yet. Open the Watch app and attempt pairing. If no logs appear, injection or sandbox restrictions may prevent file output. Collect sysdiagnose for unified logs.\n"];
+ self.report=report;self.status.text=[NSString stringWithFormat:@"%lu log files · local only",(unsigned long)count];self.output.text=report;
+}
+- (void)mark {
+ NSString *path=[Directory stringByAppendingPathComponent:@"test-markers.log"];NSString *line=[NSString stringWithFormat:@"%.3f USER starts pairing attempt\n",NSDate.date.timeIntervalSince1970];
+ if(![NSFileManager.defaultManager fileExistsAtPath:path]) [@"" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+ NSFileHandle *h=[NSFileHandle fileHandleForWritingAtPath:path];if(h){[h seekToEndOfFile];[h writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];[h closeFile];}
+ [self refresh];
+}
+- (void)share {
+ [self refresh];NSString *path=[NSTemporaryDirectory() stringByAppendingPathComponent:@"NextWatch-report.txt"];[self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+ UIActivityViewController *vc=[[UIActivityViewController alloc]initWithActivityItems:@[[NSURL fileURLWithPath:path]] applicationActivities:nil];vc.popoverPresentationController.sourceView=self.view;vc.popoverPresentationController.sourceRect=CGRectMake(self.view.bounds.size.width/2,100,1,1);[self presentViewController:vc animated:YES completion:nil];
+}
+@end
+@interface Delegate : UIResponder <UIApplicationDelegate>
+@property(nonatomic,strong) UIWindow *window;
+@end
+@implementation Delegate
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
+ self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];self.window.rootViewController=[Monitor new];[self.window makeKeyAndVisible];return YES;
+}
+@end
+int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass(Delegate.class));}}
