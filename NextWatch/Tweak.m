@@ -14,7 +14,6 @@
 static NSString *Directory;
 static NSString *Process;
 static NSMutableSet<NSString *> *Seen;
-static dispatch_queue_t Inventory;
 static os_log_t Channel;
 static void Record(NSString *message) {
     @autoreleasepool {
@@ -52,6 +51,28 @@ static const Target Targets[]={
  {"NRDeviceProperties","pairingProtocolVersion","Q16@0:8",6},
  {"NRDeviceMonitor","isConnected","B16@0:8",7},
  {"NRDeviceMonitor","isRegistered","B16@0:8",7},
+ {"COSBuddyWatchDiscoveryMonitor","startDiscoveryCoordinator","v16@0:8",0},
+ {"COSBuddyWatchDiscoveryMonitor","discoverWatchesOrShowSpinner","v16@0:8",0},
+ {"COSBuddyWatchDiscoveryMonitor","discoveryDidTimeout","v16@0:8",0},
+ {"COSBuddyWatchDiscoveryMonitor","discoveredWatchNearby:","v24@0:8@16",8},
+ {"COSWatchDiscoveryCoordinator","startDiscoveringWatchNearby","v16@0:8",0},
+ {"COSWatchDiscoveryCoordinator","stopDiscoveringWatchNearby","v16@0:8",0},
+ {"COSWatchDiscoveryCoordinator","_refreshWatchDiscoveryTimer","v16@0:8",0},
+ {"COSWatchDiscoveryCoordinator","_checkForDiscoveredUnpairedWatches:","v24@0:8@16",8},
+ {"COSWatchDiscoveryCoordinator","discoveredWatchNearby","B16@0:8",7},
+ {"COSWatchDiscoveryCoordinator","setDiscoveredWatchNearby:","v20@0:8B16",10},
+ {"COSManualPairingViewController","beginDiscovery","v16@0:8",0},
+ {"COSManualPairingViewController","endDiscovery","v16@0:8",0},
+ {"COSManualPairingViewController","updateDiscoveredDevices","B16@0:8",7},
+ {"COSSecurePairingViewController","beginDiscovery","v16@0:8",0},
+ {"COSSecurePairingViewController","endDiscovery","v16@0:8",0},
+ {"COSSecurePairingViewController","updateDiscoveredDevices","B16@0:8",7},
+ {"COSSecurePairingViewController","_discoveredNRDeviceForAdvertisedName:","@24@0:8@16",9},
+ {"COSPairingTypeSelectionViewController","discoveryOperationComplete","v16@0:8",0},
+ {"COSSetupController","setScannedDevice:","v24@0:8@16",8},
+ {"COSSetupController","displayCompanionTooOldPairingFailureAlertWithDismissalHandler:","v24@0:8@?16",3},
+ {"COSSetupController","displayWatchAppearsPairedOrOffAlert:","v24@0:8@?16",3},
+
 };
 static void HookTarget(const Target *t){
     Class cls=objc_getClass(t->cls); if(!cls)return;
@@ -103,13 +124,25 @@ static void HookTarget(const Target *t){
         BOOL value=((BOOL(*)(id,SEL))original)(obj,sel);
         Record([NSString stringWithFormat:@"VALUE %@ = %d",key,value]);return value;
       });break; }
+      case 8: { replacement=imp_implementationWithBlock(^(id obj,id arg){
+        Record([NSString stringWithFormat:@"EVENT %@ argPresent=%d",key,arg!=nil]);
+        ((void(*)(id,SEL,id))original)(obj,sel,arg);
+      });break; }
+      case 9: { replacement=imp_implementationWithBlock(^id(id obj,id arg){
+        id value=((id(*)(id,SEL,id))original)(obj,sel,arg);
+        Record([NSString stringWithFormat:@"VALUE %@ resultPresent=%d",key,value!=nil]);return value;
+      });break; }
+      case 10: { replacement=imp_implementationWithBlock(^(id obj,BOOL value){
+        Record([NSString stringWithFormat:@"EVENT %@ flag=%d",key,value]);
+        ((void(*)(id,SEL,BOOL))original)(obj,sel,value);
+      });break; }
     }
     if(replacement){MSHookMessageEx(cls,sel,replacement,&original);Record([@"HOOK " stringByAppendingString:key]);}
 }
 static void Scan(void){
     @autoreleasepool {
         for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);
-        Record([NSString stringWithFormat:@"TARGET SCAN tracked keys=%lu (includes UI inventory; targets=%lu)",(unsigned long)Seen.count,(unsigned long)(sizeof(Targets)/sizeof(Targets[0]))]);
+        Record([NSString stringWithFormat:@"TARGET SCAN resolved=%lu/%lu",(unsigned long)Seen.count,(unsigned long)(sizeof(Targets)/sizeof(Targets[0]))]);
     }
 }
 
@@ -126,6 +159,7 @@ static BOOL WatchAction(UIApplication *app,SEL cmd,SEL action,id target,id sende
     NSString *selector=action?NSStringFromSelector(action):@"(null)";
     if([name hasPrefix:@"COS"] || [selector.lowercaseString containsString:@"pair"] || [selector.lowercaseString containsString:@"setup"])
         Record([NSString stringWithFormat:@"ACTION %@.%@",name,selector]);
+    Scan(); // resolve newly loaded discovery classes before forwarding the user action
     return OriginalAction(app,cmd,action,target,sender,event);
 }
 static void InstallUI(void) {
@@ -133,46 +167,22 @@ static void InstallUI(void) {
     MSHookMessageEx(UIApplication.class,@selector(sendAction:to:from:forEvent:),(IMP)WatchAction,(IMP *)&OriginalAction);
     Record(@"UI TRACE installed (class and action names only)");
 }
-static void InventoryCOS(void) {
-    unsigned count=0, written=0;
-    Class *classes=objc_copyClassList(&count);
-    for(unsigned i=0;i<count && written<180;i++){
-        Class cls=classes[i]; NSString *cn=NSStringFromClass(cls);
-        if(![cn hasPrefix:@"COS"] || !([cn.lowercaseString containsString:@"pair"] || [cn.lowercaseString containsString:@"setup"] || [cn.lowercaseString containsString:@"discover"]))continue;
-        unsigned n=0; Method *methods=class_copyMethodList(cls,&n);
-        for(unsigned j=0;j<n && written<180;j++){
-            NSString *sn=NSStringFromSelector(method_getName(methods[j]));
-            NSString *lower=sn.lowercaseString;
-            if(!([lower containsString:@"pair"]||[lower containsString:@"scan"]||[lower containsString:@"discover"]||[lower containsString:@"setup"]||[lower containsString:@"error"]||[lower containsString:@"fail"]))continue;
-            NSString *key=[NSString stringWithFormat:@"%@.%@",cn,sn];
-            if([Seen containsObject:key])continue;
-            [Seen addObject:key];
-            Record([NSString stringWithFormat:@"UI METHOD %@ signature=%s",key,method_getTypeEncoding(methods[j])]);written++;
-        }
-        free(methods);
-    }
-    free(classes);
-    Record([NSString stringWithFormat:@"UI inventory new methods=%u",written]);
-}
-
 __attribute__((constructor)) static void Start(void) {
     @autoreleasepool {
         Process=NSProcessInfo.processInfo.processName;
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest4");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest5");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];
-        Inventory=dispatch_queue_create("com.nextsolution.nextwatch.inventory",DISPATCH_QUEUE_SERIAL);
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.3 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.4 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         if(![Process isEqualToString:@"Bridge"])return; // other processes heartbeat only
-        Scan();
-        dispatch_async(dispatch_get_main_queue(),^{InstallUI();});
+        dispatch_async(dispatch_get_main_queue(),^{Scan();InstallUI();});
         for(NSNumber *seconds in @[@0.05,@0.2,@0.5,@1,@2,@3,@5,@10,@20,@40,@60]){
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),Inventory,^{Scan(); if(seconds.doubleValue==5 || seconds.doubleValue==20) InventoryCOS();});
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),dispatch_get_main_queue(),^{Scan();});
         }
     }
 }
