@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <substrate.h>
+#import <roothide.h>
+#import <errno.h>
 #import <os/log.h>
 #import <fcntl.h>
 #import <unistd.h>
@@ -8,7 +10,7 @@
 #import <sys/file.h>
 #import <stdlib.h>
 #import <string.h>
-static NSString * const Directory=@"/var/mobile/Library/Logs/NextWatch";
+static NSString *Directory;
 static NSString *Process;
 static NSMutableSet<NSString *> *Seen;
 static dispatch_queue_t Inventory;
@@ -20,7 +22,7 @@ static void Record(NSString *message) {
         NSData *data=[line dataUsingEncoding:NSUTF8StringEncoding];
         NSString *path=[Directory stringByAppendingPathComponent:[Process stringByAppendingString:@".log"]];
         int fd=open(path.fileSystemRepresentation,O_WRONLY|O_CREAT|O_APPEND|O_NOFOLLOW|O_NONBLOCK,0644);
-        if(fd<0)return;
+        if(fd<0){int err=errno; static BOOL reported=NO; if(!reported){reported=YES;os_log_error(Channel,"file open failed errno=%d %{public}@",err,Process);}return;}
         struct stat st;
         if(flock(fd,LOCK_EX|LOCK_NB)==0) {
             if(fstat(fd,&st)==0 && S_ISREG(st.st_mode) && st.st_size+(off_t)data.length<=512*1024)
@@ -108,12 +110,17 @@ static void Scan(void) {
 __attribute__((constructor)) static void Start(void) {
     @autoreleasepool {
         Process=NSProcessInfo.processInfo.processName;
-        NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd"]];
+        NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatch");
+        NSError *directoryError=nil;
+        if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
+            os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];
         Inventory=dispatch_queue_create("com.nextsolution.nextwatch.inventory",DISPATCH_QUEUE_SERIAL);
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.0 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.1 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        if([Process isEqualToString:@"SpringBoard"])return; // heartbeat only
         for(NSNumber *seconds in @[@1,@8,@25]){
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),Inventory,^{Scan();});
         }
