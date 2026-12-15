@@ -1,6 +1,6 @@
 Package: com.nextsolution.nextwatch
 Name: NextWatch Diagnostics
-Version: 1.0.5
+Version: 1.0.6
 Architecture: iphoneos-arm64e
 Description: Local read-only Apple Watch pairing diagnostics for RootHide.
 Maintainer: Next Solution
