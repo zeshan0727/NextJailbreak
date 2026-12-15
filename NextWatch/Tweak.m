@@ -74,6 +74,24 @@ static const Target Targets[]={
  {"COSSetupController","setScannedDevice:","v24@0:8@16",8},
  {"COSSetupController","displayCompanionTooOldPairingFailureAlertWithDismissalHandler:","v24@0:8@?16",3},
  {"COSSetupController","displayWatchAppearsPairedOrOffAlert:","v24@0:8@?16",3},
+ {"NRPairedDeviceRegistry","beginDiscovery","v16@0:8",0},
+ {"NRPairedDeviceRegistry","endDiscovery","v16@0:8",0},
+ {"NRPairedDeviceRegistry","_getLocalDeviceCollection","@16@0:8",11},
+ {"NRPairedDeviceRegistry","sendDevicesUpdatedNotification","v16@0:8",0},
+ {"NRRegistry","_notifyDiffObserversWithDiff:deviceCollection:secureProperties:","v40@0:8@16@24@32",12},
+ {"CBCentralManager","scanForPeripheralsWithServices:options:","v32@0:8@16@24",13},
+ {"CBCentralManager","_scanForPeripheralsWithServices:options:","v32@0:8@16@24",13},
+ {"CBCentralManager","scanForPeripheralsWithServices:options:completion:","v40@0:8@16@24@?32",14},
+ {"CBCentralManager","stopScan","v16@0:8",0},
+ {"CBCentralManager","handlePeripheralDiscovered:","v24@0:8@16",8},
+ {"CBCentralManager","handleScanComplete:","v24@0:8@16",8},
+ {"CBCentralManager","handleScanFailedToStartWithError:","v24@0:8@16",15},
+ {"CBCentralManager","discoveredPeripherals","@16@0:8",11},
+ {"CBCentralManager","setIsScanning:","v20@0:8B16",10},
+ {"WPPairing","deviceDiscovered:","v24@0:8@16",8},
+ {"WPPairing","scanningStartedOfType:","v20@0:8C16",16},
+ {"WPPairing","scanningStoppedOfType:","v20@0:8C16",16},
+ {"WPPairing","scanningFailedToStart:ofType:","v28@0:8@16C24",17},
 
 };
 static NSString *ResultSummary(id value) {
@@ -148,6 +166,32 @@ static void HookTarget(const Target *t){
         id value=((id(*)(id,SEL))original)(obj,sel);
         Record([NSString stringWithFormat:@"REGISTRY %@ %@",key,ResultSummary(value)]);return value;
       });break; }
+      case 12: { replacement=imp_implementationWithBlock(^(id obj,id diff,id collection,id props){
+        Record([NSString stringWithFormat:@"REGISTRY DIFF %@ collection=%@",key,ResultSummary(collection)]);
+        ((void(*)(id,SEL,id,id,id))original)(obj,sel,diff,collection,props);
+      });break; }
+      case 13: { replacement=imp_implementationWithBlock(^(id obj,id services,id options){
+        Record([NSString stringWithFormat:@"SCAN %@ services=%@",key,ResultSummary(services)]);
+        ((void(*)(id,SEL,id,id))original)(obj,sel,services,options);
+      });break; }
+      case 14: { replacement=imp_implementationWithBlock(^(id obj,id services,id options,id completion){
+        Record([NSString stringWithFormat:@"SCAN %@ services=%@",key,ResultSummary(services)]);
+        ((void(*)(id,SEL,id,id,id))original)(obj,sel,services,options,completion);
+      });break; }
+      case 15: { replacement=imp_implementationWithBlock(^(id obj,id err){
+        if([err isKindOfClass:NSError.class]){NSError *e=err;Record([NSString stringWithFormat:@"SCAN FAILURE %@ domain=%@ code=%ld",key,e.domain,(long)e.code]);}
+        else Record([NSString stringWithFormat:@"SCAN FAILURE %@ objectPresent=%d",key,err!=nil]);
+        ((void(*)(id,SEL,id))original)(obj,sel,err);
+      });break; }
+      case 16: { replacement=imp_implementationWithBlock(^(id obj,unsigned char type){
+        Record([NSString stringWithFormat:@"SCAN %@ type=%u",key,(unsigned)type]);
+        ((void(*)(id,SEL,unsigned char))original)(obj,sel,type);
+      });break; }
+      case 17: { replacement=imp_implementationWithBlock(^(id obj,id err,unsigned char type){
+        if([err isKindOfClass:NSError.class]){NSError *e=err;Record([NSString stringWithFormat:@"SCAN FAILURE %@ type=%u domain=%@ code=%ld",key,(unsigned)type,e.domain,(long)e.code]);}
+        else Record([NSString stringWithFormat:@"SCAN FAILURE %@ type=%u objectPresent=%d",key,(unsigned)type,err!=nil]);
+        ((void(*)(id,SEL,id,unsigned char))original)(obj,sel,err,type);
+      });break; }
     }
     if(replacement){MSHookMessageEx(cls,sel,replacement,&original);[Installed addObject:key];Record([@"HOOK " stringByAppendingString:key]);}
 }
@@ -216,12 +260,12 @@ __attribute__((constructor)) static void Start(void) {
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest6");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest7");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.5 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.6 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         if(![Process isEqualToString:@"Bridge"])return; // other processes heartbeat only
         dispatch_async(dispatch_get_main_queue(),^{Scan();InstallUI();});
         for(NSNumber *seconds in @[@0.05,@0.2,@0.5,@1,@2,@3,@5,@10,@20,@40,@60]){
