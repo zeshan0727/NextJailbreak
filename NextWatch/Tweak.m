@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import <substrate.h>
 #import <roothide.h>
@@ -108,25 +109,70 @@ static void HookTarget(const Target *t){
 static void Scan(void){
     @autoreleasepool {
         for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);
-        Record([NSString stringWithFormat:@"TARGET SCAN observed=%lu/%lu",(unsigned long)Seen.count,(unsigned long)(sizeof(Targets)/sizeof(Targets[0]))]);
+        Record([NSString stringWithFormat:@"TARGET SCAN tracked keys=%lu (includes UI inventory; targets=%lu)",(unsigned long)Seen.count,(unsigned long)(sizeof(Targets)/sizeof(Targets[0]))]);
     }
 }
+
+static void (*OriginalAppear)(UIViewController *,SEL,BOOL);
+static BOOL (*OriginalAction)(UIApplication *,SEL,SEL,id,id,UIEvent *);
+static void WatchAppear(UIViewController *vc, SEL cmd, BOOL animated) {
+    OriginalAppear(vc,cmd,animated);
+    NSString *name=NSStringFromClass(vc.class);
+    if([name hasPrefix:@"COS"] || [name containsString:@"Pairing"] || [name containsString:@"Watch"])
+        Record([@"SCREEN " stringByAppendingString:name]);
+}
+static BOOL WatchAction(UIApplication *app,SEL cmd,SEL action,id target,id sender,UIEvent *event) {
+    NSString *name=target?NSStringFromClass([target class]):@"(responder chain)";
+    NSString *selector=action?NSStringFromSelector(action):@"(null)";
+    if([name hasPrefix:@"COS"] || [selector.lowercaseString containsString:@"pair"] || [selector.lowercaseString containsString:@"setup"])
+        Record([NSString stringWithFormat:@"ACTION %@.%@",name,selector]);
+    return OriginalAction(app,cmd,action,target,sender,event);
+}
+static void InstallUI(void) {
+    MSHookMessageEx(UIViewController.class,@selector(viewDidAppear:),(IMP)WatchAppear,(IMP *)&OriginalAppear);
+    MSHookMessageEx(UIApplication.class,@selector(sendAction:to:from:forEvent:),(IMP)WatchAction,(IMP *)&OriginalAction);
+    Record(@"UI TRACE installed (class and action names only)");
+}
+static void InventoryCOS(void) {
+    unsigned count=0, written=0;
+    Class *classes=objc_copyClassList(&count);
+    for(unsigned i=0;i<count && written<180;i++){
+        Class cls=classes[i]; NSString *cn=NSStringFromClass(cls);
+        if(![cn hasPrefix:@"COS"] || !([cn.lowercaseString containsString:@"pair"] || [cn.lowercaseString containsString:@"setup"] || [cn.lowercaseString containsString:@"discover"]))continue;
+        unsigned n=0; Method *methods=class_copyMethodList(cls,&n);
+        for(unsigned j=0;j<n && written<180;j++){
+            NSString *sn=NSStringFromSelector(method_getName(methods[j]));
+            NSString *lower=sn.lowercaseString;
+            if(!([lower containsString:@"pair"]||[lower containsString:@"scan"]||[lower containsString:@"discover"]||[lower containsString:@"setup"]||[lower containsString:@"error"]||[lower containsString:@"fail"]))continue;
+            NSString *key=[NSString stringWithFormat:@"%@.%@",cn,sn];
+            if([Seen containsObject:key])continue;
+            [Seen addObject:key];
+            Record([NSString stringWithFormat:@"UI METHOD %@ signature=%s",key,method_getTypeEncoding(methods[j])]);written++;
+        }
+        free(methods);
+    }
+    free(classes);
+    Record([NSString stringWithFormat:@"UI inventory new methods=%u",written]);
+}
+
 __attribute__((constructor)) static void Start(void) {
     @autoreleasepool {
         Process=NSProcessInfo.processInfo.processName;
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest3");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest4");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];
         Inventory=dispatch_queue_create("com.nextsolution.nextwatch.inventory",DISPATCH_QUEUE_SERIAL);
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.2 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.3 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         if(![Process isEqualToString:@"Bridge"])return; // other processes heartbeat only
-        for(NSNumber *seconds in @[@0.2,@1,@5,@15,@30,@60]){
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),Inventory,^{Scan();});
+        Scan();
+        dispatch_async(dispatch_get_main_queue(),^{InstallUI();});
+        for(NSNumber *seconds in @[@0.05,@0.2,@0.5,@1,@2,@3,@5,@10,@20,@40,@60]){
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),Inventory,^{Scan(); if(seconds.doubleValue==5 || seconds.doubleValue==20) InventoryCOS();});
         }
     }
 }
