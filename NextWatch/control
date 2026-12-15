@@ -1,8 +1,8 @@
 Package: com.nextsolution.nextwatch
 Name: NextWatch Diagnostics
-Version: 1.1.3
+Version: 1.1.4
 Architecture: iphoneos-arm64e
-Description: Verified scanner override and NanoRegistry discovery diagnostics for RootHide.
+Description: Native scanner preservation and controlled Bluetooth discovery comparison for RootHide.
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
