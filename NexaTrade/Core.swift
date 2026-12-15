@@ -262,7 +262,7 @@ struct PaperLedger: Codable {
         store(p)
         return true
     }
-    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, positionID: UUID? = nil, signalExit: Bool = false, now: Date = Date()) -> ClosedTrade? {
+    @discardableResult mutating func evaluate(_ q: Quote, manual: Bool = false, timeLimit: Bool = false, positionID: UUID? = nil, signalExit: Bool = false, aiExit:Bool=false, now: Date = Date()) -> ClosedTrade? {
         guard var p = positions.first(where:{$0.epic==q.epic && (positionID==nil || $0.id==positionID)}), q.valid(at: now) else { return nil }
         let price = p.exitPrice(q)
         if let trigger = p.protection, trigger > 0 {
@@ -292,7 +292,7 @@ struct PaperLedger: Codable {
         let hitTarget = p.quickExit != true && (p.long ? price >= p.target : price <= p.target)
         let hitStop = p.long ? price <= p.stop : price >= p.stop
         guard lockReversal || quickProfit || hitTarget || hitStop || manual || timeLimit || signalExit else { return nil }
-        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? "Manual" : signalExit ? "Signal invalidated" : "Time limit", time: now)
+        let trade = ClosedTrade(position: p, exit: price, reason: hitStop ? ((p.long ? p.stop >= p.entry : p.stop <= p.entry) ? "Profit protection" : "Stop-loss") : lockReversal ? "Smart Profit Lock" : quickProfit ? "Quick profit" : hitTarget ? "Take-profit" : manual ? (aiExit ? "AI CLOSE NOW":"Manual") : signalExit ? "Signal invalidated" : "Time limit", time: now)
         balance += trade.pnl
         trades.insert(trade, at: 0)
         remove(p.id)
@@ -599,5 +599,25 @@ struct ChartReviewEnvelope:Decodable {
             } else if r.price != nil {return nil}
         }
         return result.reviews.sorted{$0.slot<$1.slot}
+    }
+}
+
+ // Compare position identity, not its changing mark-to-market P&L.
+struct AIExitIdentity {
+    let id:String
+    let long:Bool
+    let entry:Double
+    let size:Double
+    func matches(_ other:AIExitIdentity)->Bool {
+        id==other.id && long==other.long && entry.isFinite && other.entry.isFinite &&
+        size.isFinite && other.size.isFinite && entry>0 && size>0 &&
+        abs(entry-other.entry)<=max(1e-10,abs(entry)*1e-10) &&
+        abs(size-other.size)<=max(1e-12,abs(size)*1e-10)
+    }
+    static func fresh(requested:Date,now:Date,originalMid:Double,currentMid:Double,originalATR:Double,currentATR:Double)->Bool {
+        let age=now.timeIntervalSince(requested)
+        return age>=0 && age<=15 && originalMid.isFinite && currentMid.isFinite &&
+               originalATR.isFinite && currentATR.isFinite && originalATR>0 && currentATR>0 &&
+               abs(currentMid-originalMid)<=min(originalATR,currentATR)*0.25
     }
 }

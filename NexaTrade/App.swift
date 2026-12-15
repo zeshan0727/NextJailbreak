@@ -119,6 +119,7 @@ private enum SignalKeyStore {
     }
 }
 private struct ChartReviewInput {
+    var identity:AIExitIdentity {AIExitIdentity(id:id,long:long,entry:entry,size:size)}
     let id:String
     let long:Bool
     let entry:Double
@@ -141,6 +142,19 @@ private struct ChartReviewSnapshot {
     let atr:Double
     let observed:Date
     let lines:[ChartReviewLine]
+}
+private struct AIExitAuthorization {
+    let loop:UUID
+    let generation:UUID
+    let account:String
+    let mode:BrokerMode
+    let epic:String
+    let frame:String
+    let candle:Date
+    let requested:Date
+    let mid:Double
+    let atr:Double
+    let position:AIExitIdentity
 }
 private struct SignalReview {
     let result:SignalAIResult
@@ -212,6 +226,7 @@ private enum DemoCredentialStore {
     @Published private(set) var aiReviewRunning=false
     @Published private(set) var chartReviewRunning=false
     @Published private(set) var chartReviewStatus="AI trade review"
+    @Published private(set) var lastAIExitStatus:String?
     private var chartReviewTask:Task<Void,Never>?
     private var chartReviewID=UUID()
     private var chartReviewSnapshot:ChartReviewSnapshot?
@@ -585,6 +600,7 @@ private enum DemoCredentialStore {
         guard !signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { chartReviewStatus="Add OpenAI key in Settings";return }
         guard chartReviewCount>0 else { chartReviewStatus="No open trades";return }
         stopAIReview()
+        lastAIExitStatus=nil
         let id=UUID();chartReviewID=id;chartReviewRunning=true;chartReviewStatus="Review active"
         chartReviewTask=Task { [weak self] in
             while !Task.isCancelled {
@@ -592,7 +608,7 @@ private enum DemoCredentialStore {
                 let started=Date()
                 if !self.inBackground && !self.suspended && !self.liveBusy {
                     if self.chartReviewCount==0 && self.authenticated && (!self.isLive || self.brokerBalance != nil) {
-                        self.stopChartReview();self.chartReviewStatus="No open trades";return
+                        self.stopChartReview();self.chartReviewStatus=self.lastAIExitStatus ?? "No open trades";return
                     }
                     await self.reviewChartPositions(loop:id)
                 }
@@ -609,7 +625,7 @@ private enum DemoCredentialStore {
         guard let (q,bars,t)=signalInput(now:now),let last=bars.last,let atr=t.atr,atr>0,
               let rsi=t.rsi,let fast=t.ema9,let slow=t.ema21,let ema50=t.ema50,let macd=t.macd,let signal=t.macdSignal,
               let rows=chartReviewInputs(now:now),!rows.isEmpty,rows.count<=10 else {chartReviewStatus="Waiting for fresh trade data";return}
-        let g=generation,frame=resolution
+        let g=generation,frame=resolution,account=activeAccountID,mode=brokerMode
         aiBusy=true;defer{aiBusy=false}
         let details:[[String:Any]]=rows.enumerated().map { i,p in
             var item:[String:Any]=["slot":i,"side":p.long ? "BUY":"SELL","entry":p.entry,"size":p.size,"pnl":p.pnl]
@@ -624,7 +640,7 @@ private enum DemoCredentialStore {
         do {
             let input=try JSONSerialization.data(withJSONObject:data)
             let format:[String:Any]=["type":"json_schema","name":"chart_review","strict":true,"schema":schema]
-            let body:[String:Any]=["model":"gpt-6-luna","store":false,"reasoning":["effort":"low"],"max_output_tokens":512,"instructions":"Advisory review of supplied open positions only. Exactly one review per slot. HOLD, CLOSE_NOW, or CLOSE_AT. CLOSE_AT is a plausible favorable future executable price within two ATR: above bid for BUY, below ask for SELL. Price null for HOLD or CLOSE_NOW. Never widen stops, override native protection, or claim certainty. No orders or external data.","input":String(decoding:input,as:UTF8.self),"text":["format":format]]
+            let body:[String:Any]=["model":"gpt-6-luna","store":false,"reasoning":["effort":"low"],"max_output_tokens":512,"instructions":"Review supplied open positions only. Exactly one review per slot. HOLD, CLOSE_NOW, or CLOSE_AT. CLOSE_NOW can trigger a market exit in the app; choose HOLD if evidence is insufficient. CLOSE_AT is advisory: a plausible favorable future executable price within two ATR, above bid for BUY, below ask for SELL. Price null for HOLD or CLOSE_NOW. Never widen stops, override native protection, or claim certainty. Do not invent external data or submit orders.","input":String(decoding:input,as:UTF8.self),"text":["format":format]]
             var req=URLRequest(url:URL(string:"https://api.openai.com/v1/responses")!)
             req.httpMethod="POST";req.setValue("Bearer "+key,forHTTPHeaderField:"Authorization");req.setValue("application/json",forHTTPHeaderField:"Content-Type")
             req.httpBody=try JSONSerialization.data(withJSONObject:body)
@@ -645,10 +661,47 @@ private enum DemoCredentialStore {
             }
             let lines=decisions.map{r in ChartReviewLine(id:rows[r.slot].id,long:rows[r.slot].long,entry:rows[r.slot].entry,decision:r)}
             chartReviewSnapshot=ChartReviewSnapshot(generation:g,epic:q.epic,frame:frame,candle:last.time,mid:q.mid,atr:atr,observed:now,lines:lines)
-            chartReviewStatus=currentChartReviews.isEmpty ? "Market changed · refreshing":"Review active"
+            let valid=currentChartReviews
+            chartReviewStatus=valid.isEmpty ? "Market changed · refreshing":"Review active"
+            // Only validated CLOSE_NOW actions. No HOLD or CLOSE_AT order mutation.
+            let exits=valid.filter{$0.decision.action == .close}
+            for line in exits {
+                guard let p=rows.first(where:{$0.id==line.id}) else {continue}
+                let auth=AIExitAuthorization(loop:loop,generation:g,account:account,mode:mode,epic:q.epic,frame:frame,candle:last.time,requested:now,mid:q.mid,atr:atr,position:p.identity)
+                guard aiExitStillValid(auth),!liveBusy else {continue}
+                if isLive {
+                    guard !pendingLive,managesLive(line.id) else {
+                        lastAIExitStatus="AI CLOSE NOW · external or uncertain deal requires manual close"
+                        continue
+                    }
+                    // Detach cancellation of the review loop from an already submitted
+                    // broker request. Stopping review still prevents any unsent exit.
+                    let execution=Task { await self.performLiveClose(line.id,automatic:true,ai:auth) }
+                    await execution.value
+                } else if let id=UUID(uuidString:line.id) {
+                    manualClose(q.epic,positionID:id,aiExit:true)
+                    if !ledger.positions.contains(where:{$0.id==id}) {
+                        lastAIExitStatus="AI closed paper trade"
+                    }
+                }
+                chartReviewSnapshot=nil
+                if let status=lastAIExitStatus {chartReviewStatus=status}
+                if Task.isCancelled || chartReviewID != loop || pendingLive {break}
+            }
         } catch {
             if chartReviewID==loop && !Task.isCancelled {stopChartReview();chartReviewStatus="AI stopped · network/API error"}
         }
+    }
+    private func aiExitStillValid(_ auth:AIExitAuthorization)->Bool {
+        let now=Date()
+        guard chartReviewRunning,chartReviewID==auth.loop,generation==auth.generation,
+              brokerMode==auth.mode,activeAccountID==auth.account,authenticated,!inBackground,!suspended,
+              resolution==auth.frame,selected?.epic==auth.epic,
+              let (q,bars,t)=signalInput(now:now),bars.last?.time==auth.candle,let atr=t.atr,
+              AIExitIdentity.fresh(requested:auth.requested,now:now,originalMid:auth.mid,currentMid:q.mid,originalATR:auth.atr,currentATR:atr),
+              let rows=chartReviewInputs(now:now),let p=rows.first(where:{$0.id==auth.position.id}),
+              auth.position.matches(p.identity) else {return false}
+        return true
     }
     func saveSignalKey() {
         let key=signalAPIKey.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -866,29 +919,50 @@ private enum DemoCredentialStore {
         }
     }
     func closeLiveDeal(_ id:String,automatic:Bool=false) async {
+        await performLiveClose(id,automatic:automatic,ai:nil)
+    }
+    private func performLiveClose(_ id:String,automatic:Bool,ai:AIExitAuthorization?) async {
         guard isLive,authenticated,!liveBusy,safeDealID(id),brokerPositions.contains(where:{$0.id==id}) else { return }
         if automatic { guard !pendingLive,managesLive(id) else { return } }
+        if let ai=ai {
+            guard !refreshingBroker,ai.position.id==id,aiExitStillValid(ai) else {return}
+            lastAIExitStatus="AI CLOSE NOW · submitting"
+        }
         liveBusy=true
         defer { liveBusy=false }
         let wasPending=pendingLive
         do {
             let (detail,_)=try await request("positions/"+id)
             guard let p=detail["position"] as? [String:Any],p["dealId"] as? String==id else { throw APIError.invalid }
+            if let ai=ai {
+                guard aiExitStillValid(ai),!pendingLive,managesLive(id),
+                      let m=detail["market"] as? [String:Any],m["epic"] as? String==ai.epic,
+                      m["marketStatus"] as? String=="TRADEABLE",let side=p["direction"] as? String,["BUY","SELL"].contains(side),
+                      let entry=p["level"] as? Double,let size=p["size"] as? Double,
+                      p["currency"] as? String=="USD",p["contractSize"] as? Double==1,p["leverage"] as? Double==1,
+                      ai.position.matches(AIExitIdentity(id:id,long:side=="BUY",entry:entry,size:size)) else {
+                    lastAIExitStatus="AI exit skipped · position or market changed";return
+                }
+            }
             pendingLive=true; persistLiveState()
             let (reply,_)=try await request("positions/"+id,method:"DELETE")
             guard let reference=reply["dealReference"] as? String else { throw APIError.invalid }
             let confirmation=try await confirmedDeal(reference)
             if confirmation["dealStatus"] as? String=="REJECTED" {
-                pendingLive=wasPending; persistLiveState(); liveOrderStatus="Broker rejected close"; return
+                pendingLive=wasPending; persistLiveState(); liveOrderStatus="Broker rejected close"
+                if ai != nil {lastAIExitStatus="AI exit rejected by broker"}
+                return
             }
             guard confirmation["dealStatus"] as? String=="ACCEPTED" else { throw APIError.invalid }
             await refreshBrokerAccount()
             guard brokerBalance != nil,!brokerPositions.contains(where:{$0.id==id}) else { throw APIError.invalid }
             managedLive.removeAll{$0.id==id}
             pendingLive=wasPending; persistLiveState()
-            liveOrderStatus="Broker confirmed position closed"
+            liveOrderStatus=ai == nil ? "Broker confirmed position closed":"AI CLOSE NOW · broker confirmed closed"
+            if ai != nil {lastAIExitStatus=liveOrderStatus;log(liveOrderStatus)}
         } catch {
             liveOrderStatus=error.localizedDescription+(pendingLive ? " · outcome uncertain; check broker before retrying":"")
+            if ai != nil {lastAIExitStatus=pendingLive ? "AI exit uncertain · check Capital.com":"AI exit failed · "+error.localizedDescription}
         }
     }
     func restoreAccount() async {
@@ -1645,12 +1719,12 @@ private enum DemoCredentialStore {
         if let i=watchlist.firstIndex(where:{$0.epic==m.epic}) { watchlist.remove(at:i) }
         else if watchlist.count<5 { watchlist.append(m) }
     }
-    func manualClose(_ epic: String,positionID:UUID?=nil) {
+    func manualClose(_ epic: String,positionID:UUID?=nil,aiExit:Bool=false) {
         guard !isLive else { return }
         guard let current=ledger.positions.first(where:{$0.epic==epic && (positionID==nil || $0.id==positionID)}) else { return }
         guard let q=liveQuotes[epic], (epic==selected?.epic ? marketTradeable && Date().timeIntervalSince(statusChecked)<30 : secondaryStatus[epic]?.0==true && Date().timeIntervalSince(secondaryStatus[epic]?.1 ?? .distantPast)<30),
-              let t=ledger.evaluate(q,manual:true,positionID:current.id) else { log("Cannot close without a fresh quote or while market is reported closed"); return }
-        save(); exitStatus="Closed: "+t.reason; log("Manual exit • "+t.pnl.formatted(.currency(code:"USD")))
+              let t=ledger.evaluate(q,manual:true,positionID:current.id,aiExit:aiExit) else { log("Cannot close without a fresh quote or while market is reported closed"); return }
+        save(); exitStatus="Closed: "+t.reason; log((aiExit ? "AI CLOSE NOW • ":"Manual exit • ")+t.pnl.formatted(.currency(code:"USD")))
     }
     private func scheduleReconnect() {
         guard authenticated,!suspended,reconnectTask==nil else { return }
@@ -1938,7 +2012,7 @@ struct Root: View {
             }
             Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)
             Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.buttonStyle(.bordered).disabled(!vm.authenticated)
-            Text("Live entries require your confirmation. Maximum two verified live positions; $100 capital ceiling, 1:1 leverage required. Automatic exits run only for NexaTrade-confirmed trades while the app is active.").font(.caption).foregroundStyle(.secondary)
+            Text("Live entries require your confirmation. Maximum two verified live positions; $100 capital ceiling, 1:1 leverage required. Automatic exits, including AI CLOSE NOW during chart review, run only for NexaTrade-confirmed trades while the app is active.").font(.caption).foregroundStyle(.secondary)
         }
     }
     private var homeTab: some View {
@@ -2299,7 +2373,9 @@ struct Root: View {
                     }
                 }
             }
-            if vm.chartReviewRunning {Text("Advisory · paid review every 3s when ready").font(.caption2).foregroundStyle(.secondary)}
+            Text(vm.chartReviewRunning ? "Auto-close active · every 3s when ready":"CLOSE NOW auto-closes verified trades during review")
+                .font(.caption2).foregroundStyle(vm.chartReviewRunning ? Color.orange:Color.secondary)
+            if let status=vm.lastAIExitStatus {Text(status).font(.caption2).foregroundStyle(.secondary)}
         }.padding(.horizontal,8).padding(.vertical,4)
             .background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:8))
     }
