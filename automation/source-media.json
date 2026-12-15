@@ -2142,7 +2142,29 @@
         "dependency": "ellekit >= 1.2",
         "testing_note": "Upstream release notes report Refresh All success on iPad 7 / iPadOS 18.3.2 / Dopamine rootless and iPhone 11 Pro / iOS 26.0.1 / Dopamine RootHide; they do not guarantee every account, device or future Apple server state."
       }
+    },
+    "project.blacktop.ipsw": {
+      "credit_label": "blacktop — official ipsw project logo",
+      "source_page_url": "https://github.com/blacktop/ipsw/blob/v3.1.762/www/static/img/logo/ipsw.svg",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/blacktop/ipsw/v3.1.762/www/static/img/logo/ipsw.svg",
+        "alt": "Official ipsw project logo showing a white package cube with music-note symbols showing a white package cube with music-note symbols",
+        "local_path": "assets/articles/source-media/ipsw-3-1-762-official-logo.svg",
+        "git_blob_sha": "52ace5fee8478683b13d67937eaf5662d1767f59",
+        "width": 512,
+        "height": 512
+      },
+      "screenshots": [],
+      "retrieval_note": "Retrieved unchanged from the official blacktop/ipsw v3.1.762 source tag and visually inspected as the project logo.",
+      "latest_project_state": {
+        "latest_stable_tag": "v3.1.762",
+        "latest_stable_release_date": "2026-12-14T15:58:09Z",
+        "stable_commit": "92be5e7",
+        "newer_prerelease_commit": "3d13429",
+        "newer_prerelease_date": "2026-12-15T08:23:57Z"
+      }
     }
   },
-  "updated_at": "2026-12-15T17:55:54+03:00"
+  "updated_at": "2026-12-15T23:55:02+03:00"
 }
