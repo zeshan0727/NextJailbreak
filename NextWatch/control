@@ -1,6 +1,6 @@
 Package: com.nextsolution.nextwatch
 Name: NextWatch Diagnostics
-Version: 1.1.1
+Version: 1.1.2
 Architecture: iphoneos-arm64e
 Description: Bridge-only UI feature experiment and pairing diagnostics for RootHide.
 Maintainer: Next Solution
