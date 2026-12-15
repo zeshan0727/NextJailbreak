@@ -15,7 +15,29 @@ jobs:
         with:
           sparse-checkout: NextWatch
       - name: Install build tools
-        run: brew install dpkg ldid xz zstd
+        timeout-minutes: 8
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+          HOMEBREW_NO_ANALYTICS: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          for tool in dpkg-deb ldid xz zstd; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "Already available: $tool ($(command -v "$tool"))"
+            else
+              package="$tool"
+              if [[ "$tool" == dpkg-deb ]]; then package=dpkg; fi
+              missing+=("$package")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            printf 'Installing missing tools: %s\n' "${missing[*]}"
+            brew install "${missing[@]}"
+          fi
+          for tool in dpkg-deb ldid xz zstd; do command -v "$tool"; done
       - name: Setup RootHide Theos
         shell: bash
         run: |
