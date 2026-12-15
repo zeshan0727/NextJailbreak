@@ -41,30 +41,39 @@ static void Record(NSString *message) {
 typedef bool (*FeatureQuery)(const char *,const char *);
 static FeatureQuery OriginalFeatureQuery;
 static __thread bool InFeatureTrace;
+static __thread bool SelfTest;
 static unsigned DynamicQueries;
+static unsigned SelfTestHits;
 static bool QueryFeature(const char *domain,const char *feature) {
     bool native=OriginalFeatureQuery(domain,feature);
-    if(!domain || !feature || strcmp(domain,"Bridge")!=0) return native;
-    if(strcmp(feature,"ScanDynamicHelp")==0) {
-        if(!InFeatureTrace && __atomic_fetch_add(&DynamicQueries,1,__ATOMIC_RELAXED)<24) {
-            InFeatureTrace=true;
-            Record([NSString stringWithFormat:@"FEATURE Bridge.ScanDynamicHelp native=%d returned=0 (UI-only experiment)",native]);
-            InFeatureTrace=false;
-        }
+    if(!domain || !feature || strcmp(domain,"Bridge")!=0 || strcmp(feature,"SuppressUHPConfusion")!=0) return native;
+    if(SelfTest) {
+        SelfTestHits++;
         return false;
     }
-    return native;
+    if(!InFeatureTrace && __atomic_fetch_add(&DynamicQueries,1,__ATOMIC_RELAXED)<24) {
+        InFeatureTrace=true;
+        Dl_info caller={0};
+        void *address=__builtin_return_address(0);
+        BOOL known=dladdr(address,&caller)!=0;
+        NSString *image=known && caller.dli_fname ? [[NSString stringWithUTF8String:caller.dli_fname] lastPathComponent] : @"unknown";
+        Record([NSString stringWithFormat:@"ACTUAL FEATURE QUERY Bridge.SuppressUHPConfusion native=%d returned=0 caller=%@",native,image]);
+        InFeatureTrace=false;
+    }
+    return false;
 }
 static void InstallFeatureTest(void) {
     void *symbol=dlsym(RTLD_DEFAULT,"_os_feature_enabled_impl");
     if(!symbol){Record(@"FEATURE TEST UNAVAILABLE: _os_feature_enabled_impl not resolved");return;}
     MSHookFunction(symbol,(void *)QueryFeature,(void **)&OriginalFeatureQuery);
-    if(OriginalFeatureQuery) {
-        bool native=OriginalFeatureQuery("Bridge","ScanDynamicHelp");
-        Record([NSString stringWithFormat:@"FEATURE TEST installed; native ScanDynamicHelp=%d; only actual Bridge.ScanDynamicHelp queries overridden",native]);
-    } else {
-        Record(@"FEATURE TEST FAILED: original function unavailable");
-    }
+    if(!OriginalFeatureQuery){Record(@"FEATURE TEST FAILED: original function unavailable");return;}
+    bool native=OriginalFeatureQuery("Bridge","SuppressUHPConfusion");
+    Record([NSString stringWithFormat:@"FEATURE TEST installed; native SuppressUHPConfusion=%d; UI-only override",native]);
+    FeatureQuery volatile entry=(FeatureQuery)symbol;
+    SelfTest=true;
+    bool observed=entry("Bridge","SuppressUHPConfusion");
+    SelfTest=false;
+    Record([NSString stringWithFormat:@"FEATURE SELFTEST %@ native=%d effective=%d hookHits=%u (synthetic check, not pairing)",SelfTestHits==1&&!observed?@"PASS":@"FAIL",native,observed,SelfTestHits]);
 }
 
 // Test 3: exact observed method signatures; preserve all original arguments/results.
@@ -309,6 +318,8 @@ static void WatchAppear(UIViewController *vc, SEL cmd, BOOL animated) {
     NSString *name=NSStringFromClass(vc.class);
     if([name hasPrefix:@"COS"] || [name containsString:@"Pairing"] || [name containsString:@"Watch"])
         Record([@"SCREEN " stringByAppendingString:name]);
+    if([name isEqualToString:@"COSScanWatchViewController"])Record(@"SCANNER CHECK: NATIVE CAMERA CONTROLLER APPEARED");
+    if([name isEqualToString:@"COSScanWatchDynamicHelpViewController"] || [name isEqualToString:@"COSAppleWatchPairingDiscoveryNoWatchViewController"])Record(@"SCANNER CHECK: DISCOVERY UI STILL PRESENT");
 }
 static BOOL WatchAction(UIApplication *app,SEL cmd,SEL action,id target,id sender,UIEvent *event) {
     NSString *name=target?NSStringFromClass([target class]):@"(responder chain)";
@@ -329,12 +340,12 @@ __attribute__((constructor)) static void Start(void) {
         NSSet *allowed=[NSSet setWithArray:@[@"Bridge"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchFeature111");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchFeature112");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.1.1 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.1.2 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         BOOL bridge=[Process isEqualToString:@"Bridge"];
         BOOL registry=[Process isEqualToString:@"nanoregistryd"];
         if(!bridge && !registry)return;
