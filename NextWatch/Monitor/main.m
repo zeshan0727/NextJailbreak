@@ -27,7 +27,7 @@ static NSString *ProcessSnapshot(void) {
  }
  free(items);return out;
 }
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery113");}
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery114");}
 @interface Monitor : UIViewController <CBCentralManagerDelegate>
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -48,12 +48,14 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 @property(nonatomic,strong) NSMutableArray<NSString *> *phaseLabels;
 @property(nonatomic,strong) NSMutableString *suiteLog;
 @property(nonatomic,strong) UIButton *baselineButton;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NSDictionary *> *baselinePhases;
+@property(nonatomic,strong) NSMutableSet<NSUUID *> *otherLongServiceDevices;
 @end
 @implementation Monitor
 - (void)viewDidLoad {
  [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
  UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Full diagnostic suite";subtitle.textColor=UIColor.secondaryLabelColor;
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide · Native UUID comparison";subtitle.textColor=UIColor.secondaryLabelColor;
  self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
  UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
  NSArray *names=@[@"Refresh",@"Mark test",@"3. Copy log"];
@@ -64,8 +66,8 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  }
  UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:@"Export to file" forState:UIControlStateNormal];[save addTarget:self action:@selector(saveLog) forControlEvents:UIControlEventTouchUpInside];
  self.output=[UITextView new];self.output.editable=NO;self.output.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];self.output.backgroundColor=UIColor.secondarySystemBackgroundColor;self.output.layer.cornerRadius=10;
- self.scanButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.scanButton setTitle:@"2. Watch ON · full Bluetooth test" forState:UIControlStateNormal];[self.scanButton addTarget:self action:@selector(beginBLE) forControlEvents:UIControlEventTouchUpInside];
- self.baselineButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.baselineButton setTitle:@"1. Watch OFF · baseline scan" forState:UIControlStateNormal];[self.baselineButton addTarget:self action:@selector(beginBaseline) forControlEvents:UIControlEventTouchUpInside];
+ self.scanButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.scanButton setTitle:@"2. Watch ON · comparison" forState:UIControlStateNormal];[self.scanButton addTarget:self action:@selector(beginBLE) forControlEvents:UIControlEventTouchUpInside];
+ self.baselineButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.baselineButton setTitle:@"1. Watch OFF · baseline" forState:UIControlStateNormal];[self.baselineButton addTarget:self action:@selector(beginBaseline) forControlEvents:UIControlEventTouchUpInside];
  UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,self.baselineButton,self.scanButton,actions,save,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
  UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
  [NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:safe.topAnchor constant:14],[stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],[stack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14]]];
@@ -73,7 +75,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.3 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.4 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
@@ -86,9 +88,9 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  if(probeError)[report appendFormat:@"Probe error: %@ (%ld) %@\n",probeError.domain,(long)probeError.code,probeError.localizedDescription];
  if(wrote)[NSFileManager.defaultManager removeItemAtPath:probe error:NULL];
  NSString *bridge=[NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:@"Bridge.log"] encoding:NSUTF8StringEncoding error:NULL]?:@"";
- NSRange last=[bridge rangeOfString:@"LOADED NextWatch 1.1.3" options:NSBackwardsSearch];
+ NSRange last=[bridge rangeOfString:@"LOADED NextWatch 1.1.4" options:NSBackwardsSearch];
  NSString *session=last.location==NSNotFound?@"":[bridge substringFromIndex:last.location];
- NSArray *checks=@[@"LOADED NextWatch 1.1.3",@"FEATURE TEST installed",@"FEATURE SELFTEST PASS",@"ACTUAL FEATURE QUERY Bridge.SuppressUHPConfusion",@"SCANNER CHECK: NATIVE CAMERA CONTROLLER APPEARED"];
+ NSArray *checks=@[@"LOADED NextWatch 1.1.4",@"FEATURE TEST installed",@"FEATURE SELFTEST PASS",@"ACTUAL FEATURE QUERY Bridge.SuppressUHPConfusion",@"SCANNER CHECK: NATIVE CAMERA CONTROLLER APPEARED"];
  NSArray *labels=@[@"Tweak injection",@"Feature hook installed",@"Hook self-test",@"Real feature query intercepted",@"Native camera controller appeared"];
  [report appendString:@"\n===== LATEST BRIDGE SESSION CHECKS =====\n"];
  for(NSUInteger i=0;i<checks.count;i++){
@@ -98,7 +100,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  if([session containsString:@"FEATURE SELFTEST FAIL"])[report appendString:@"Hook self-test explicitly FAILED\n"];
  if([session containsString:@"SCANNER CHECK: DISCOVERY UI STILL PRESENT"])[report appendString:@"Discovery UI observed; camera success not implied.\n"];
  NSString *daemon=[NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:@"nanoregistryd.log"] encoding:NSUTF8StringEncoding error:NULL]?:@"";
- NSRange dlast=[daemon rangeOfString:@"LOADED NextWatch 1.1.3" options:NSBackwardsSearch];
+ NSRange dlast=[daemon rangeOfString:@"LOADED NextWatch 1.1.4" options:NSBackwardsSearch];
  NSString *ds=dlast.location==NSNotFound?@"":[daemon substringFromIndex:dlast.location];
  [report appendString:@"\n===== DISCOVERY SESSION CHECKS =====\n"];
  NSArray *dm=@[@"DAEMON CHECK:",@"DISCOVERY CLASS EPDiscovererManager",@"SCAN CBCentralManager.scanForPeripheralsWithServices:",@"DISCOVERY CALLBACK EPDiscovererManager.centralManager:didDiscoverPeripheral:advertisementData:RSSI:"];
@@ -131,27 +133,10 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 - (void)startSuite:(BOOL)baseline {
  if(self.scanRequested)return;
  self.baselineMode=baseline;self.phase=0;
- self.filters=[NSMutableArray arrayWithObject:@[]];self.phaseLabels=[NSMutableArray arrayWithObject:@"Unfiltered"];
- if(!baseline){
-  [self.filters addObject:@[[CBUUID UUIDWithString:@"FE25"]]];[self.phaseLabels addObject:@"FE25"];
-  // Reproduce only observed standard short service filters, never invent a service or connect.
-  NSMutableSet *seen=[NSMutableSet setWithObject:@"FE25"];
-  for(NSString *file in @[@"Bridge.log",@"nanoregistryd.log"]){
-   NSString *body=[NSString stringWithContentsOfFile:[Directory() stringByAppendingPathComponent:file] encoding:NSUTF8StringEncoding error:NULL];
-   for(NSString *line in [body componentsSeparatedByString:@"\n"]){
-    NSRange a=[line rangeOfString:@"short services="],b=[line rangeOfString:@" 128bit count="];
-    if(a.location==NSNotFound||b.location==NSNotFound||NSMaxRange(a)>b.location||![line hasSuffix:@"128bit count=0"])continue;
-    NSString *ids=[line substringWithRange:NSMakeRange(NSMaxRange(a),b.location-NSMaxRange(a))];
-    if(!ids.length||[seen containsObject:ids]||self.filters.count>=4)continue;
-    NSMutableArray *uuids=[NSMutableArray new];BOOL valid=YES;
-    for(NSString *v in [ids componentsSeparatedByString:@","]){
-     if((v.length!=4&&v.length!=8)||[v rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789ABCDEFabcdef"] invertedSet]].location!=NSNotFound){valid=NO;break;}
-     [uuids addObject:[CBUUID UUIDWithString:v]];
-    }
-    if(valid&&uuids.count){[seen addObject:ids];[self.filters addObject:uuids];[self.phaseLabels addObject:[@"Native filter " stringByAppendingString:ids]];}
-   }
-  }
- }
+ // Same independent, passive scan phases with Watch off and on; never modify native pairing.
+ self.filters=[NSMutableArray arrayWithArray:@[@[],@[[CBUUID UUIDWithString:@"9AA4730F-B25C-4CC3-B821-C931559FC196"]],@[[CBUUID UUIDWithString:@"FE25"]]]];
+ self.phaseLabels=[NSMutableArray arrayWithArray:@[@"Unfiltered",@"Native 128-bit Watch service",@"FE25"]];
+ if(baseline){self.baselineDevices=nil;self.baselineApple=nil;[self.baselinePhases removeAllObjects];self.baselinePhases=[NSMutableDictionary new];}
  self.suiteLog=[NSMutableString stringWithFormat:@"\n%.3f BLE SUITE %@ (baseline in memory=%@)\n",NSDate.date.timeIntervalSince1970,baseline?@"WATCH OFF":@"WATCH ON",self.baselineDevices?@"YES":@"NO"];
  self.scanRequested=YES;self.scanButton.enabled=NO;self.baselineButton.enabled=NO;
  [self resetPhase];
@@ -160,7 +145,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  self.ble=[[CBCentralManager alloc]initWithDelegate:self queue:dispatch_get_main_queue() options:@{CBCentralManagerOptionShowPowerAlertKey:@NO}];
 }
 - (void)resetPhase {
- self.callbacks=0;self.bleSeen=[NSMutableSet new];self.bleApple=[NSMutableSet new];self.bleServices=[NSMutableDictionary new];
+ self.callbacks=0;self.bleSeen=[NSMutableSet new];self.bleApple=[NSMutableSet new];self.bleServices=[NSMutableDictionary new];self.otherLongServiceDevices=[NSMutableSet new];
 }
 - (void)startPhase {
  [self.scanTimer invalidate];
@@ -189,7 +174,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
   id values=advertisementData[key];if([values isKindOfClass:NSArray.class])[services addObjectsFromArray:values];
  }
  id serviceData=advertisementData[CBAdvertisementDataServiceDataKey];if([serviceData isKindOfClass:NSDictionary.class])[services addObjectsFromArray:[serviceData allKeys]];
- for(id value in services){if(![value isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)value UUIDString];if(uuid.length!=4 && uuid.length!=8)continue; // omit arbitrary 128-bit identifiers
+ for(id value in services){if(![value isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)value UUIDString];if(uuid.length!=4 && uuid.length!=8 && [uuid caseInsensitiveCompare:@"9AA4730F-B25C-4CC3-B821-C931559FC196"]!=NSOrderedSame){[self.otherLongServiceDevices addObject:identifier];continue;}
   NSMutableSet *set=self.bleServices[uuid];if(!set){set=[NSMutableSet new];self.bleServices[uuid]=set;}[set addObject:identifier];
  }
  self.status.text=[NSString stringWithFormat:@"%@ · %lu devices · %lu Apple candidates",self.phaseLabels[self.phase],(unsigned long)self.bleSeen.count,(unsigned long)self.bleApple.count];
@@ -203,13 +188,21 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 }
 - (void)recordPhase:(NSString *)reason {
  NSMutableString *log=[NSMutableString stringWithFormat:@"%.3f INDEPENDENT BLE %@\nBluetooth state=%ld\nUnique peripherals=%lu\nCallbacks=%lu\nApple manufacturer candidates=%lu\nFE25 advertised candidates=%lu\n",NSDate.date.timeIntervalSince1970,reason,(long)self.ble.state,(unsigned long)self.bleSeen.count,(unsigned long)self.callbacks,(unsigned long)self.bleApple.count,(unsigned long)[self.bleServices[@"FE25"] count]];
- for(NSString *uuid in [[self.bleServices allKeys] sortedArrayUsingSelector:@selector(compare:)])[log appendFormat:@"Advertised short service %@ count=%lu\n",uuid,(unsigned long)[self.bleServices[uuid] count]];
- [log appendFormat:@"Phase: %@\n",self.phaseLabels[self.phase]];
- if(self.baselineMode){self.baselineDevices=[self.bleSeen copy];self.baselineApple=[self.bleApple copy];}
- else if(self.baselineDevices){
-  NSMutableSet *newDevices=[self.bleSeen mutableCopy];[newDevices minusSet:self.baselineDevices];
-  NSMutableSet *newApple=[self.bleApple mutableCopy];[newApple minusSet:self.baselineApple];
-  [log appendFormat:@"Not in baseline: %lu devices; %lu Apple candidates (not proof of Watch identity)\n",(unsigned long)newDevices.count,(unsigned long)newApple.count];
+ [log appendFormat:@"Known native service advertised candidates=%lu\nOther 128-bit service candidates=%lu\n",(unsigned long)[self.bleServices[@"9AA4730F-B25C-4CC3-B821-C931559FC196"] count],(unsigned long)self.otherLongServiceDevices.count];
+ for(NSString *uuid in [[self.bleServices allKeys] sortedArrayUsingSelector:@selector(compare:)])[log appendFormat:@"Advertised service %@ count=%lu\n",uuid,(unsigned long)[self.bleServices[uuid] count]];
+ NSString *phaseName=self.phaseLabels[self.phase];
+ [log appendFormat:@"Phase: %@\n",phaseName];
+ if(self.baselineMode && [reason isEqualToString:@"25-second scan complete"]){
+   self.baselinePhases[phaseName]=@{@"devices":[self.bleSeen copy],@"apple":[self.bleApple copy],@"long":[self.otherLongServiceDevices copy]};
+   if(self.phase==0){self.baselineDevices=[self.bleSeen copy];self.baselineApple=[self.bleApple copy];}
+ }else if(!self.baselineMode){
+   NSDictionary *base=self.baselinePhases[phaseName];
+   if(base){
+     NSMutableSet *newDevices=[self.bleSeen mutableCopy];[newDevices minusSet:base[@"devices"]];
+     NSMutableSet *newApple=[self.bleApple mutableCopy];[newApple minusSet:base[@"apple"]];
+     NSMutableSet *newLong=[self.otherLongServiceDevices mutableCopy];[newLong minusSet:base[@"long"]];
+     [log appendFormat:@"Matched OFF baseline: %lu devices; %lu Apple candidates\nNew ON observations: %lu devices; %lu Apple candidates; %lu other-long-service candidates (not Watch identity)\n",(unsigned long)[base[@"devices"] count],(unsigned long)[base[@"apple"] count],(unsigned long)newDevices.count,(unsigned long)newApple.count,(unsigned long)newLong.count];
+   }else [log appendString:@"No completed matching OFF phase in memory. Repeat baseline without closing monitor.\n"];
  }
  [self.suiteLog appendString:log];
 }
@@ -217,13 +210,13 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  if(!self.scanRequested)return;
  if(self.phase<self.filters.count)[self recordPhase:reason];
  self.scanRequested=NO;[self.scanTimer invalidate];self.scanTimer=nil;[self.ble stopScan];
- [self.suiteLog appendFormat:@"Suite result: %@\nOnly aggregate counts and short service UUIDs; no device IDs, names or raw payloads saved.\n",reason];
+ [self.suiteLog appendFormat:@"Suite result: %@\nOnly aggregate counts, short service UUIDs and the known native scan UUID; no device IDs, names or raw payloads saved.\n",reason];
  NSString *log=self.suiteLog;
  NSString *path=[Directory() stringByAppendingPathComponent:@"independent-ble.log"];
  NSString *old=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL]?:@"";
  NSError *error=nil;BOOL ok=[[old stringByAppendingString:log] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error];
  self.ble=nil;self.scanButton.enabled=YES;self.baselineButton.enabled=YES;[self refresh];
- self.status.text=ok?(self.baselineMode?@"Baseline saved. Turn Watch on and enter pairing mode.":@"Suite saved. Copy log after native pairing attempt."):@"Bluetooth report could not be saved.";
+ self.status.text=ok?(self.baselineMode?@"Baseline ended. Turn Watch on, enter pairing mode, and tap 2 without closing NextWatch.":@"Comparison saved. Tap 3. Copy log."):@"Bluetooth report could not be saved.";
 }
 - (void)viewWillDisappear:(BOOL)animated {[super viewWillDisappear:animated];if(self.scanRequested)[self finishBLE:@"Scan interrupted by leaving monitor"];}
 
