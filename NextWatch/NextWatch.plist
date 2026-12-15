@@ -1,1 +1,1 @@
-{ Filter = { Executables = ("nanoregistryd", "companionappd", "Bridge", "watchpairingd", "nanoprefsyncd"); }; }
+{ Filter = { Executables = ("nanoregistryd", "companionappd", "Bridge", "watchpairingd", "nanoprefsyncd", "SpringBoard"); }; }
