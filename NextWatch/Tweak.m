@@ -14,6 +14,8 @@
 static NSString *Directory;
 static NSString *Process;
 static NSMutableSet<NSString *> *Seen;
+static NSMutableSet<NSString *> *RegistrySeen;
+static NSMutableSet<NSString *> *Installed;
 static os_log_t Channel;
 static void Record(NSString *message) {
     @autoreleasepool {
@@ -74,6 +76,12 @@ static const Target Targets[]={
  {"COSSetupController","displayWatchAppearsPairedOrOffAlert:","v24@0:8@?16",3},
 
 };
+static NSString *ResultSummary(id value) {
+    if(!value)return @"nil";
+    if([value isKindOfClass:NSArray.class] || [value isKindOfClass:NSSet.class] || [value isKindOfClass:NSDictionary.class] || [value isKindOfClass:NSOrderedSet.class])
+        return [NSString stringWithFormat:@"collection count=%lu",(unsigned long)[value count]];
+    return [NSString stringWithFormat:@"present class=%@",NSStringFromClass([value class])];
+}
 static void HookTarget(const Target *t){
     Class cls=objc_getClass(t->cls); if(!cls)return;
     SEL sel=sel_registerName(t->sel);
@@ -130,19 +138,54 @@ static void HookTarget(const Target *t){
       });break; }
       case 9: { replacement=imp_implementationWithBlock(^id(id obj,id arg){
         id value=((id(*)(id,SEL,id))original)(obj,sel,arg);
-        Record([NSString stringWithFormat:@"VALUE %@ resultPresent=%d",key,value!=nil]);return value;
+        Record([NSString stringWithFormat:@"VALUE %@ %@",key,ResultSummary(value)]);return value;
       });break; }
       case 10: { replacement=imp_implementationWithBlock(^(id obj,BOOL value){
         Record([NSString stringWithFormat:@"EVENT %@ flag=%d",key,value]);
         ((void(*)(id,SEL,BOOL))original)(obj,sel,value);
       });break; }
+      case 11: { replacement=imp_implementationWithBlock(^id(id obj){
+        id value=((id(*)(id,SEL))original)(obj,sel);
+        Record([NSString stringWithFormat:@"REGISTRY %@ %@",key,ResultSummary(value)]);return value;
+      });break; }
     }
-    if(replacement){MSHookMessageEx(cls,sel,replacement,&original);Record([@"HOOK " stringByAppendingString:key]);}
+    if(replacement){MSHookMessageEx(cls,sel,replacement,&original);[Installed addObject:key];Record([@"HOOK " stringByAppendingString:key]);}
 }
+static void ScanRegistry(void) {
+    // Read-only inventory. Only hook explicitly named getters with verified return/argument encodings.
+    const char *classes[]={"NRPairedDeviceRegistry","NRDeviceRegistry","NRRegistry","NRDeviceManager","NRDeviceDiscovery","NRDeviceDiscoveryManager","NRDeviceDiscoveryClient","NRDeviceDiscoveryMonitor","CBCentralManager","WPPairing"};
+    NSSet *objectGetters=[NSSet setWithArray:@[@"getDevices",@"getAllDevices",@"getPairedDevices",@"getUnpairedDevices",@"getDiscoveredDevices",@"getDiscoveredUnpairedDevices",@"devices",@"allDevices",@"pairedDevices",@"unpairedDevices",@"discoveredDevices",@"discoveredUnpairedDevices",@"getActivePairedDevice",@"activePairedDevice"]];
+    NSSet *predicates=[NSSet setWithArray:@[@"getDevicesMatching:",@"getDevicesWithPredicate:",@"devicesMatchingPredicate:"]];
+    NSSet *boolGetters=[NSSet setWithArray:@[@"isScanning",@"isBluetoothEnabled",@"isBluetoothPoweredOn",@"bluetoothEnabled",@"bluetoothPoweredOn",@"isDiscoveryActive"]];
+    for(unsigned i=0;i<sizeof(classes)/sizeof(classes[0]);i++){
+        Class cls=objc_getClass(classes[i]);if(!cls)continue;
+        unsigned n=0;Method *methods=class_copyMethodList(cls,&n);
+        for(unsigned j=0;j<n;j++){
+            Method m=methods[j];const char *sel=sel_getName(method_getName(m));const char *enc=method_getTypeEncoding(m);
+            if(!sel || !enc)continue;
+            NSString *name=[NSString stringWithUTF8String:sel],*lower=name.lowercaseString;
+            NSString *key=[NSString stringWithFormat:@"%s.%s",classes[i],sel];
+            if(![RegistrySeen containsObject:key] && RegistrySeen.count<220 &&
+               ([lower containsString:@"discover"]||[lower containsString:@"device"]||[lower containsString:@"bluetooth"]||[lower containsString:@"scan"]||[lower isEqualToString:@"state"])){
+                [RegistrySeen addObject:key];
+                Record([NSString stringWithFormat:@"REGISTRY METHOD %@ ABI=%s",key,enc]);
+            }
+            int kind=-1;
+            if([objectGetters containsObject:name] && strcmp(enc,"@16@0:8")==0)kind=11;
+            if([predicates containsObject:name] && (strcmp(enc,"@24@0:8@16")==0 || strcmp(enc,"@24@0:8@?16")==0))kind=9;
+            if([boolGetters containsObject:name] && strcmp(enc,"B16@0:8")==0)kind=7;
+            if(strcmp(classes[i],"CBCentralManager")==0 && [name isEqualToString:@"state"] && strcmp(enc,"q16@0:8")==0)kind=5;
+            if(kind>=0){Target t={classes[i],sel,enc,kind};HookTarget(&t);}
+        }
+        free(methods);
+    }
+}
+
 static void Scan(void){
     @autoreleasepool {
         for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);
-        Record([NSString stringWithFormat:@"TARGET SCAN resolved=%lu/%lu",(unsigned long)Seen.count,(unsigned long)(sizeof(Targets)/sizeof(Targets[0]))]);
+        ScanRegistry();
+        Record([NSString stringWithFormat:@"TRACE installed=%lu resolved=%lu registry-methods=%lu",(unsigned long)Installed.count,(unsigned long)Seen.count,(unsigned long)RegistrySeen.count]);
     }
 }
 
@@ -173,12 +216,12 @@ __attribute__((constructor)) static void Start(void) {
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest5");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest6");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
-        Seen=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.4 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.5 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         if(![Process isEqualToString:@"Bridge"])return; // other processes heartbeat only
         dispatch_async(dispatch_get_main_queue(),^{Scan();InstallUI();});
         for(NSNumber *seconds in @[@0.05,@0.2,@0.5,@1,@2,@3,@5,@10,@20,@40,@60]){
