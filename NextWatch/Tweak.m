@@ -70,38 +70,38 @@ static void HookTarget(const Target *t){
     IMP replacement=NULL;
     __block IMP original=NULL;
     switch(t->kind){
-      case 0: replacement=imp_implementationWithBlock(^(id obj){
+      case 0: { replacement=imp_implementationWithBlock(^(id obj){
         Record([@"EVENT " stringByAppendingString:key]);
         ((void(*)(id,SEL))original)(obj,sel);
-      });break;
-      case 1: replacement=imp_implementationWithBlock(^(id obj,id rssi,BOOL duplicates,long long mode){
+      });break; }
+      case 1: { replacement=imp_implementationWithBlock(^(id obj,id rssi,BOOL duplicates,long long mode){
         Record([@"EVENT " stringByAppendingString:key]);
         ((void(*)(id,SEL,id,BOOL,long long))original)(obj,sel,rssi,duplicates,mode);
-      });break;
-      case 2: replacement=imp_implementationWithBlock(^(id obj,id rssi,BOOL duplicates){
+      });break; }
+      case 2: { replacement=imp_implementationWithBlock(^(id obj,id rssi,BOOL duplicates){
         Record([@"EVENT " stringByAppendingString:key]);
         ((void(*)(id,SEL,id,BOOL))original)(obj,sel,rssi,duplicates);
-      });break;
-      case 3: replacement=imp_implementationWithBlock(^(id obj,id completion){
+      });break; }
+      case 3: { replacement=imp_implementationWithBlock(^(id obj,id completion){
         Record([@"EVENT " stringByAppendingString:key]);
         ((void(*)(id,SEL,id))original)(obj,sel,completion);
-      });break;
-      case 4: replacement=imp_implementationWithBlock(^(id obj,id device,id completion,id result){
+      });break; }
+      case 4: { replacement=imp_implementationWithBlock(^(id obj,id device,id completion,id result){
         Record([@"EVENT " stringByAppendingString:key]);
         ((void(*)(id,SEL,id,id,id))original)(obj,sel,device,completion,result);
-      });break;
-      case 5: replacement=imp_implementationWithBlock(^long long(id obj){
+      });break; }
+      case 5: { replacement=imp_implementationWithBlock(^long long(id obj){
         long long value=((long long(*)(id,SEL))original)(obj,sel);
         Record([NSString stringWithFormat:@"VALUE %@ = %lld",key,value]);return value;
-      });break;
-      case 6: replacement=imp_implementationWithBlock(^unsigned long long(id obj){
+      });break; }
+      case 6: { replacement=imp_implementationWithBlock(^unsigned long long(id obj){
         unsigned long long value=((unsigned long long(*)(id,SEL))original)(obj,sel);
         Record([NSString stringWithFormat:@"VALUE %@ = %llu",key,value]);return value;
-      });break;
-      case 7: replacement=imp_implementationWithBlock(^BOOL(id obj){
+      });break; }
+      case 7: { replacement=imp_implementationWithBlock(^BOOL(id obj){
         BOOL value=((BOOL(*)(id,SEL))original)(obj,sel);
         Record([NSString stringWithFormat:@"VALUE %@ = %d",key,value]);return value;
-      });break;
+      });break; }
     }
     if(replacement){MSHookMessageEx(cls,sel,replacement,&original);Record([@"HOOK " stringByAppendingString:key]);}
 }
