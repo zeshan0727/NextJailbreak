@@ -2,7 +2,31 @@
 #import <unistd.h>
 #import <roothide.h>
 #import <errno.h>
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest6");}
+#import <sys/sysctl.h>
+#import <sys/proc.h>
+#import <stdlib.h>
+#import <string.h>
+static NSString *ProcessSnapshot(void) {
+ int mib[4]={CTL_KERN,KERN_PROC,KERN_PROC_ALL,0};
+ size_t size=0;
+ if(sysctl(mib,4,NULL,&size,NULL,0)!=0)return [NSString stringWithFormat:@"Process query unavailable errno=%d\n",errno];
+ if(size==0 || size>32*1024*1024)return @"Process query returned unexpected size\n";
+ size+=size/4+4096;
+ struct kinfo_proc *items=malloc(size);
+ if(!items)return @"Process query allocation failed\n";
+ if(sysctl(mib,4,items,&size,NULL,0)!=0){int e=errno;free(items);return [NSString stringWithFormat:@"Process query unavailable errno=%d\n",e];}
+ NSMutableString *out=[NSMutableString stringWithString:@"Process snapshot (visible to monitor):\n"];
+ NSArray *names=@[@"nanoregistryd",@"companionappd",@"watchpairingd",@"nanoprefsyncd",@"bluetoothd",@"sharingd",@"rapportd",@"Bridge"];
+ for(NSString *name in names){
+ BOOL found=NO;
+ for(size_t i=0;i<size/sizeof(struct kinfo_proc);i++){
+ if(strncmp(items[i].kp_proc.p_comm,name.UTF8String,sizeof(items[i].kp_proc.p_comm))==0){found=YES;break;}
+ }
+ [out appendFormat:@"%@: %@\n",name,found?@"RUNNING":@"NOT VISIBLE"];
+ }
+ free(items);return out;
+}
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest7");}
 @interface Monitor : UIViewController
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -12,7 +36,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 - (void)viewDidLoad {
  [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
  UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 6";subtitle.textColor=UIColor.secondaryLabelColor;
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 7";subtitle.textColor=UIColor.secondaryLabelColor;
  self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
  UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
  NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Copy log"];
@@ -30,7 +54,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.5 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.6 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
@@ -52,6 +76,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
   [report appendFormat:@"\n===== %@ =====\n%@\n",name,body];count++;
  }
  if(error)[report appendFormat:@"\nDirectory error: %@ (%ld)\n",error.domain,(long)error.code];
+ [report appendFormat:@"\n%@\n",ProcessSnapshot()];
  [report appendString:@"\nInjection checks (log file present):\n"];
  for(NSString *p in @[@"SpringBoard",@"Bridge",@"nanoregistryd",@"companionappd",@"watchpairingd",@"nanoprefsyncd"]){
   NSString *f=[p stringByAppendingString:@".log"];
