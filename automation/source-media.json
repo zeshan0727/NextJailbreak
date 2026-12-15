@@ -737,23 +737,16 @@
       "screenshots": []
     },
     "com.besiktasliseba.macstatusbaranddock": {
-      "credit_label": "BesiktasliSeba — official MacStatusBar&Dock developer package depiction",
-      "source_page_url": "https://besiktasliseba.github.io/repo/depictions/com.besiktasliseba.macstatusbaranddock/",
+      "credit_label": "BesiktasliSeba — official MacStatusBar&Dock project screenshot",
+      "source_page_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/blob/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
       "official_source": true,
       "hero": {
-        "url": "https://besiktasliseba.github.io/repo/depictions/com.besiktasliseba.macstatusbaranddock/screenshots/0-settings-window.jpg",
-        "alt": "Official MacStatusBar&Dock screenshot showing Settings in a Mac-style window with a menu bar and Dock on an iPad",
-        "local_path": "assets/articles/source-media/macstatusbar-dock-1-3-5-official-settings.jpg",
-        "git_blob_sha": "938abef9a1d77dd53b06e2b2ea23055bf7cb04c1"
+        "url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
+        "alt": "Official MacStatusBar&Dock screenshot showing three tiled iPad windows, the Clock Window menu, a Mac-style menu bar and Dock",
+        "local_path": "assets/articles/source-media/macstatusbar-dock-1-8-9-14-official-window-tiling.jpg",
+        "git_blob_sha": "d73a6f11f3756d0ff572407ab560697290949927"
       },
-      "screenshots": [
-        {
-          "url": "https://besiktasliseba.github.io/repo/depictions/com.besiktasliseba.macstatusbaranddock/screenshots/4-force-quit.jpg",
-          "alt": "Official MacStatusBar&Dock screenshot showing multiple iPad app windows and the Force Quit Applications panel",
-          "local_path": "assets/articles/source-media/macstatusbar-dock-1-3-5-official-force-quit.jpg",
-          "git_blob_sha": "3b440e1b5770bd838eed1dc14e664f4ba8c14374"
-        }
-      ]
+      "screenshots": []
     },
     "com.zqbb.hello.keyboard.ai": {
       "credit_label": "HelloKeyboardAI official Havoc listing",
@@ -2151,5 +2144,5 @@
       }
     }
   },
-  "updated_at": "2026-12-06T06:00:00+03:00"
+  "updated_at": "2026-12-15T17:55:54+03:00"
 }
