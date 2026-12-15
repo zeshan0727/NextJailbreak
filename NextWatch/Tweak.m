@@ -32,79 +32,83 @@ static void Record(NSString *message) {
         close(fd);
     }
 }
-static BOOL Relevant(NSString *name) {
-    NSString *s=name.lowercaseString;
-    return [s hasPrefix:@"nr"] || [s hasPrefix:@"nps"] || [s hasPrefix:@"bp"] ||
-    [s containsString:@"nanoregistry"] || [s containsString:@"watchpair"] ||
-    [s containsString:@"companionpair"] || [s containsString:@"pairing"];
-}
-static BOOL VoidReturn(Method m) {
-    char *t=method_copyReturnType(m);
-    BOOL ok=t && strcmp(t,"v")==0; free(t); return ok;
-}
-static BOOL ObjectArg(Method m) {
-    char *t=method_copyArgumentType(m,2);
-    BOOL ok=t && t[0]=='@' && t[1]!='?'; free(t); return ok;
-}
-static void Hook(Class cls, Method m, NSString *key) {
-    SEL sel=method_getName(m);
-    NSString *name=NSStringFromSelector(sel);
-    static NSSet *zero,*one;
-    static dispatch_once_t once;
-    dispatch_once(&once,^{
-        zero=[NSSet setWithArray:@[@"startPairing",@"stopPairing",@"cancelPairing",@"beginPairing",@"pairingDidFinish",@"pairingDidComplete",@"pairingDidFail",@"pairingDidCancel"]];
-        one=[NSSet setWithArray:@[@"pairingDidFailWithError:",@"pairingFailedWithError:",@"pairingDidCompleteWithError:",@"pairingDidFinishWithError:"]];
-    });
-    if(!VoidReturn(m))return;
-    unsigned count=method_getNumberOfArguments(m);
-    if(count==2 && [zero containsObject:name]) {
-        __block void (*original)(id,SEL)=NULL;
-        IMP replacement=imp_implementationWithBlock(^(id obj){
-            Record([@"EVENT enter " stringByAppendingString:key]);
-            if(original)original(obj,sel);
-            Record([@"EVENT return " stringByAppendingString:key]);
-        });
-        MSHookMessageEx(cls,sel,replacement,(IMP *)&original);
-        Record([@"HOOK " stringByAppendingString:key]);
-    } else if(count==3 && [one containsObject:name] && ObjectArg(m)) {
-        __block void (*original)(id,SEL,id)=NULL;
-        IMP replacement=imp_implementationWithBlock(^(id obj,id value){
-            // Only NSError domain/code, never userInfo, pairing keys, or device identifiers.
-            if([value isKindOfClass:NSError.class]) {
-                NSError *e=value;
-                Record([NSString stringWithFormat:@"EVENT %@ error-domain=%@ code=%ld",key,e.domain,(long)e.code]);
-            } else Record([@"EVENT " stringByAppendingString:key]);
-            if(original)original(obj,sel,value);
-        });
-        MSHookMessageEx(cls,sel,replacement,(IMP *)&original);
-        Record([@"HOOK " stringByAppendingString:key]);
+// Test 3: exact observed method signatures; preserve all original arguments/results.
+typedef struct { const char *cls; const char *sel; const char *encoding; int kind; } Target;
+static const Target Targets[]={
+ {"WPPairing","startProximityPairingServiceScanning","v16@0:8",0},
+ {"WPPairing","stopProximityPairingServiceScanning","v16@0:8",0},
+ {"WPPairing","startProximityPairingServiceScanningWithRSSI:duplicates:scanMode:","v36@0:8@16B24q28",1},
+ {"WPPairing","startProximityPairingServiceScanningWithRSSI:duplicates:","v28@0:8@16B24",2},
+ {"NRDevicePairingManager","prepareForPairingWithCompletion:","v24@0:8@?16",3},
+ {"NRDevicePairingManager","startPairingDevice:withCompletion:resultBlock:","v40@0:8@16@?24@?32",4},
+ {"NRDevicePairingManager","cancelPairing","v16@0:8",0},
+ {"NRSystemVersionRequest","sendVersionRequestToCompanion","v16@0:8",0},
+ {"NRPairingCompatibilityVersionInfo","pairingCompatibilityVersion","q16@0:8",5},
+ {"NRPairingCompatibilityVersionInfo","minPairingCompatibilityVersion","q16@0:8",5},
+ {"NRPairingCompatibilityVersionInfo","maxPairingCompatibilityVersion","q16@0:8",5},
+ {"NRPairingCompatibilityVersionInfo","minPairingCompatibilityVersionWithChipID","q16@0:8",5},
+ {"NRWatchPairingExtendedMetadata","pairingVersion","q16@0:8",5},
+ {"NRDeviceProperties","pairingProtocolVersion","Q16@0:8",6},
+ {"NRDeviceMonitor","isConnected","B16@0:8",7},
+ {"NRDeviceMonitor","isRegistered","B16@0:8",7},
+};
+static void HookTarget(const Target *t){
+    Class cls=objc_getClass(t->cls); if(!cls)return;
+    SEL sel=sel_registerName(t->sel);
+    Method m=class_getInstanceMethod(cls,sel); if(!m)return;
+    NSString *key=[NSString stringWithFormat:@"%s.%s",t->cls,t->sel];
+    if([Seen containsObject:key])return;
+    [Seen addObject:key];
+    const char *encoding=method_getTypeEncoding(m);
+    if(!encoding || strcmp(encoding,t->encoding)!=0){
+        Record([NSString stringWithFormat:@"SKIP %@ ABI mismatch",key]); return;
     }
+    // Do not hook inherited methods or touch callback payloads.
+    unsigned n=0; Method *own=class_copyMethodList(cls,&n); BOOL found=NO;
+    for(unsigned i=0;i<n;i++)if(method_getName(own[i])==sel){found=YES;break;}
+    free(own); if(!found){Record([@"SKIP inherited " stringByAppendingString:key]);return;}
+    IMP replacement=NULL;
+    __block IMP original=NULL;
+    switch(t->kind){
+      case 0: replacement=imp_implementationWithBlock(^(id obj){
+        Record([@"EVENT " stringByAppendingString:key]);
+        ((void(*)(id,SEL))original)(obj,sel);
+      });break;
+      case 1: replacement=imp_implementationWithBlock(^(id obj,id rssi,BOOL duplicates,long long mode){
+        Record([@"EVENT " stringByAppendingString:key]);
+        ((void(*)(id,SEL,id,BOOL,long long))original)(obj,sel,rssi,duplicates,mode);
+      });break;
+      case 2: replacement=imp_implementationWithBlock(^(id obj,id rssi,BOOL duplicates){
+        Record([@"EVENT " stringByAppendingString:key]);
+        ((void(*)(id,SEL,id,BOOL))original)(obj,sel,rssi,duplicates);
+      });break;
+      case 3: replacement=imp_implementationWithBlock(^(id obj,id completion){
+        Record([@"EVENT " stringByAppendingString:key]);
+        ((void(*)(id,SEL,id))original)(obj,sel,completion);
+      });break;
+      case 4: replacement=imp_implementationWithBlock(^(id obj,id device,id completion,id result){
+        Record([@"EVENT " stringByAppendingString:key]);
+        ((void(*)(id,SEL,id,id,id))original)(obj,sel,device,completion,result);
+      });break;
+      case 5: replacement=imp_implementationWithBlock(^long long(id obj){
+        long long value=((long long(*)(id,SEL))original)(obj,sel);
+        Record([NSString stringWithFormat:@"VALUE %@ = %lld",key,value]);return value;
+      });break;
+      case 6: replacement=imp_implementationWithBlock(^unsigned long long(id obj){
+        unsigned long long value=((unsigned long long(*)(id,SEL))original)(obj,sel);
+        Record([NSString stringWithFormat:@"VALUE %@ = %llu",key,value]);return value;
+      });break;
+      case 7: replacement=imp_implementationWithBlock(^BOOL(id obj){
+        BOOL value=((BOOL(*)(id,SEL))original)(obj,sel);
+        Record([NSString stringWithFormat:@"VALUE %@ = %d",key,value]);return value;
+      });break;
+    }
+    if(replacement){MSHookMessageEx(cls,sel,replacement,&original);Record([@"HOOK " stringByAppendingString:key]);}
 }
-static void Scan(void) {
+static void Scan(void){
     @autoreleasepool {
-        unsigned count=0,classes=0,methods=0;
-        Class *list=objc_copyClassList(&count);
-        for(unsigned i=0;i<count;i++){
-            Class cls=list[i];
-            NSString *cn=NSStringFromClass(cls);
-            if(!Relevant(cn))continue;
-            classes++;
-            unsigned n=0; Method *ms=class_copyMethodList(cls,&n);
-            for(unsigned j=0;j<n;j++){
-                Method m=ms[j]; NSString *sel=NSStringFromSelector(method_getName(m));
-                NSString *s=sel.lowercaseString;
-                if(!([s containsString:@"pair"]||[s containsString:@"compatib"]||[s containsString:@"version"]||[s containsString:@"register"]||[s containsString:@"connect"]))continue;
-                NSString *key=[NSString stringWithFormat:@"%@.%@",cn,sel];
-                if([Seen containsObject:key])continue;
-                [Seen addObject:key];
-                if(methods<300)Record([NSString stringWithFormat:@"METHOD %@ signature=%s",key,method_getTypeEncoding(m)]);
-                methods++;
-                Hook(cls,m,key);
-            }
-            free(ms);
-        }
-        free(list);
-        Record([NSString stringWithFormat:@"INVENTORY classes=%u new-methods=%u (first 300 logged per scan)",classes,methods]);
+        for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);
+        Record([NSString stringWithFormat:@"TARGET SCAN observed=%lu/%lu",(unsigned long)Seen.count,(unsigned long)(sizeof(Targets)/sizeof(Targets[0]))]);
     }
 }
 __attribute__((constructor)) static void Start(void) {
@@ -113,15 +117,15 @@ __attribute__((constructor)) static void Start(void) {
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatch");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest3");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];
         Inventory=dispatch_queue_create("com.nextsolution.nextwatch.inventory",DISPATCH_QUEUE_SERIAL);
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.1 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
-        if([Process isEqualToString:@"SpringBoard"])return; // heartbeat only
-        for(NSNumber *seconds in @[@1,@8,@25]){
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.2 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        if(![Process isEqualToString:@"Bridge"])return; // other processes heartbeat only
+        for(NSNumber *seconds in @[@0.2,@1,@5,@15,@30,@60]){
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),Inventory,^{Scan();});
         }
     }
