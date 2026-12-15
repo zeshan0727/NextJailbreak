@@ -92,6 +92,27 @@ static const Target Targets[]={
  {"WPPairing","scanningStartedOfType:","v20@0:8C16",16},
  {"WPPairing","scanningStoppedOfType:","v20@0:8C16",16},
  {"WPPairing","scanningFailedToStart:ofType:","v28@0:8@16C24",17},
+ {"NRPairingDaemon","xpcBeginDiscoveryWithBlock:","v24@0:8@?16",3},
+ {"NRPairingDaemon","xpcEndDiscoveryWithBlock:","v24@0:8@?16",3},
+ {"NRPairingDaemon","initBluetoothWithBlock:","v24@0:8@?16",3},
+ {"NRPairingDaemon","_beginDiscoveryForDeviceID:","v24@0:8@16",8},
+ {"NRPairingDaemon","proxyWillBeginDiscovering:","v24@0:8@16",8},
+ {"NRPairingDaemon","proxyWillEndDiscovering:","v24@0:8@16",8},
+ {"NRPairingDaemon","isBluetoothPoweredOn","B16@0:8",7},
+ {"NRPairingDaemon","bluetoothIsScanning","B16@0:8",7},
+ {"NRPairingDaemon","setBluetoothIsScanning:","v20@0:8B16",10},
+ {"NRPairingDaemon","centralManager:didDiscoverPeripheral:advertisementData:RSSI:","v48@0:8@16@24@32@40",18},
+ {"NRPairingDaemon","createDeviceFromBluetoothDiscoveryWithAdvertisementData:withBluetoothPeer:withRSSI:withBlock:","v48@0:8@16@24@32@?40",18},
+ {"NRPairingDaemon","pairingVersionFromAdvertisedName:","q24@0:8@16",19},
+ {"NRPairingDaemon","minPairingCompatibilityVersion","q16@0:8",5},
+ {"NRPairingDaemon","maxPairingCompatibilityVersion","q16@0:8",5},
+ {"NRPairingProxy","xpcBeginDiscoveryWithBlock:","v24@0:8@?16",3},
+ {"NRPairingProxy","xpcEndDiscoveryWithBlock:","v24@0:8@?16",3},
+ {"NRDevicePairingManager","startDiscoveryWithCompletion:","v24@0:8@?16",3},
+ {"NRDevicePairingManager","cancelDiscovery","v16@0:8",0},
+ {"CBDiscovery","bluetoothState","q16@0:8",5},
+ {"CBDiscovery","discoveredDevices","@16@0:8",11},
+ {"CBDiscovery","needsBLEScan","B16@0:8",7},
 
 };
 static NSString *ResultSummary(id value) {
@@ -192,6 +213,14 @@ static void HookTarget(const Target *t){
         else Record([NSString stringWithFormat:@"SCAN FAILURE %@ type=%u objectPresent=%d",key,(unsigned)type,err!=nil]);
         ((void(*)(id,SEL,id,unsigned char))original)(obj,sel,err,type);
       });break; }
+      case 18: { replacement=imp_implementationWithBlock(^(id obj,id a,id b,id c,id d){
+        Record([NSString stringWithFormat:@"DISCOVERY CALLBACK %@ argsPresent=%d%d%d%d",key,a!=nil,b!=nil,c!=nil,d!=nil]);
+        ((void(*)(id,SEL,id,id,id,id))original)(obj,sel,a,b,c,d);
+      });break; }
+      case 19: { replacement=imp_implementationWithBlock(^long long(id obj,id arg){
+        long long value=((long long(*)(id,SEL,id))original)(obj,sel,arg);
+        Record([NSString stringWithFormat:@"VERSION %@ = %lld",key,value]);return value;
+      });break; }
     }
     if(replacement){MSHookMessageEx(cls,sel,replacement,&original);[Installed addObject:key];Record([@"HOOK " stringByAppendingString:key]);}
 }
@@ -225,33 +254,11 @@ static void ScanRegistry(void) {
     }
 }
 
-static void DaemonInventory(void) {
-    unsigned count=0; Class *classes=objc_copyClassList(&count);
-    unsigned added=0;
-    for(unsigned i=0;i<count && added<180 && RegistrySeen.count<400;i++){
-        Class cls=classes[i];NSString *cn=NSStringFromClass(cls),*lower=cn.lowercaseString;
-        if(!([cn hasPrefix:@"NR"]||[cn hasPrefix:@"WP"]||[cn hasPrefix:@"CB"]||[cn hasPrefix:@"BT"]))continue;
-        if(!([lower containsString:@"discover"]||[lower containsString:@"pair"]||[lower containsString:@"registry"]||[lower containsString:@"bluetooth"]||[lower containsString:@"scan"]))continue;
-        unsigned n=0;Method *methods=class_copyMethodList(cls,&n);
-        for(unsigned j=0;j<n && added<180 && RegistrySeen.count<400;j++){
-            Method m=methods[j];NSString *sn=NSStringFromSelector(method_getName(m)),*sl=sn.lowercaseString;
-            if(!([sl containsString:@"discover"]||[sl containsString:@"scan"]||[sl containsString:@"compatib"]||[sl containsString:@"support"]||[sl containsString:@"advertis"]||[sl containsString:@"bluetooth"]||[sl containsString:@"producttype"]))continue;
-            NSString *key=[NSString stringWithFormat:@"%@.%@",cn,sn];
-            if([RegistrySeen containsObject:key])continue;
-            [RegistrySeen addObject:key];added++;
-            Record([NSString stringWithFormat:@"DAEMON METHOD %@ ABI=%s",key,method_getTypeEncoding(m)]);
-        }
-        free(methods);
-    }
-    free(classes);
-    Record([NSString stringWithFormat:@"DAEMON INVENTORY new=%u",added]);
-}
-
 static void Scan(void){
     @autoreleasepool {
         for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);
         ScanRegistry();
-        if([Process isEqualToString:@"nanoregistryd"])DaemonInventory();
+
         Record([NSString stringWithFormat:@"TRACE installed=%lu resolved=%lu registry-methods=%lu",(unsigned long)Installed.count,(unsigned long)Seen.count,(unsigned long)RegistrySeen.count]);
     }
 }
@@ -283,15 +290,17 @@ __attribute__((constructor)) static void Start(void) {
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest8");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest9");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.7 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.8 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         BOOL bridge=[Process isEqualToString:@"Bridge"];
         BOOL registry=[Process isEqualToString:@"nanoregistryd"];
         if(!bridge && !registry)return;
+        // Resolve already-loaded, ABI-checked targets early; defer UI and inventory to main queue.
+        if(registry){for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);}
         dispatch_async(dispatch_get_main_queue(),^{Scan();if(bridge)InstallUI();});
         for(NSNumber *seconds in @[@0.05,@0.2,@0.5,@1,@2,@3,@5,@10,@20,@40,@60]){
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),dispatch_get_main_queue(),^{Scan();});
