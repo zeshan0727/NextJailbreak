@@ -1,0 +1,54 @@
+name: NextWatch RootHide Test 1
+on:
+  push:
+    branches: ['build/nextwatch-roothide-1.0.0']
+    paths: ['NextWatch/**', '.github/workflows/nextwatch-roothide.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: NextWatch
+      - name: Install build tools
+        run: brew install dpkg ldid xz zstd
+      - name: Setup RootHide Theos
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/theos"
+          git -C "$RUNNER_TEMP/theos" remote add origin https://github.com/roothide/theos.git
+          git -C "$RUNNER_TEMP/theos" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/theos" submodule update --init --recursive --depth 1
+      - name: Build and validate DEB
+        shell: bash
+        run: |
+          set -euo pipefail
+          export THEOS="$RUNNER_TEMP/theos"
+          export THEOS_PACKAGE_SCHEME=roothide
+          cd NextWatch
+          chmod +x layout/DEBIAN/postinst
+          plutil -lint Monitor/Resources/Info.plist Monitor/entitlements.plist
+          make clean package FINALPACKAGE=1
+          D="$(find packages -name '*.deb' -print -quit)"
+          test -n "$D"
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$D" Version)" = 1.0.0
+          X="$(mktemp -d)"
+          dpkg-deb -x "$D" "$X"
+          find "$X" -name NextWatch.dylib | grep -q .
+          find "$X" -name NextWatchMonitor.app | grep -q .
+          mkdir -p "$RUNNER_TEMP/output"
+          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.0.0_RootHide.deb"
+          cd "$RUNNER_TEMP/output"
+          shasum -a 256 *.deb > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextWatch-1.0.0-RootHide
+          path: ${{ runner.temp }}/output/*
+          if-no-files-found: error
