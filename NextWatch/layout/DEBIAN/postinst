@@ -1,6 +1,9 @@
 #!/bin/sh
-mkdir -p /var/mobile/Library/Logs/NextWatch
-chown mobile:mobile /var/mobile/Library/Logs/NextWatch
-chmod 0755 /var/mobile/Library/Logs/NextWatch
+if command -v jbroot >/dev/null 2>&1; then
+  d="$(jbroot /var/mobile/Library/Logs/NextWatch)"
+  if [ -n "$d" ]; then
+    mkdir -p "$d" && chown mobile:mobile "$d" && chmod 0755 "$d" || echo "NextWatch: log directory setup failed"
+  fi
+fi
 if command -v uicache >/dev/null 2>&1; then uicache -a || true; fi
 exit 0
