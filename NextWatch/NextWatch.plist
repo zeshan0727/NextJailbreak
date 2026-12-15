@@ -1,1 +1,1 @@
-{ Filter = { Executables = ("Bridge"); }; }
+{ Filter = { Executables = ("Bridge", "nanoregistryd"); }; }
