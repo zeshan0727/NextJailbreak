@@ -4,11 +4,14 @@ on:
     branches: ['build/nextwatch-roothide-1.1.4']
     paths: ['NextWatch/**', '.github/workflows/nextwatch-roothide.yml']
   workflow_dispatch:
+concurrency:
+  group: nextwatch-1.1.4-build
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
