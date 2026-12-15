@@ -27,7 +27,7 @@ static NSString *ProcessSnapshot(void) {
  }
  free(items);return out;
 }
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest10");}
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchSuite");}
 @interface Monitor : UIViewController <CBCentralManagerDelegate>
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -40,15 +40,23 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 @property(nonatomic,strong) NSTimer *scanTimer;
 @property(nonatomic) BOOL scanRequested;
 @property(nonatomic) NSUInteger callbacks;
+@property(nonatomic) BOOL baselineMode;
+@property(nonatomic) NSUInteger phase;
+@property(nonatomic,strong) NSSet<NSUUID *> *baselineDevices;
+@property(nonatomic,strong) NSSet<NSUUID *> *baselineApple;
+@property(nonatomic,strong) NSMutableArray<NSArray<CBUUID *> *> *filters;
+@property(nonatomic,strong) NSMutableArray<NSString *> *phaseLabels;
+@property(nonatomic,strong) NSMutableString *suiteLog;
+@property(nonatomic,strong) UIButton *baselineButton;
 @end
 @implementation Monitor
 - (void)viewDidLoad {
  [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
  UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 10";subtitle.textColor=UIColor.secondaryLabelColor;
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Full diagnostic suite";subtitle.textColor=UIColor.secondaryLabelColor;
  self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
  UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
- NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Copy log"];
+ NSArray *names=@[@"Refresh",@"Mark test",@"3. Copy log"];
  SEL selectors[]={@selector(refresh),@selector(mark),@selector(copyLog)};
  for(NSUInteger i=0;i<names.count;i++){
   UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=[UIButtonConfiguration tintedButtonConfiguration];c.title=names[i];b.configuration=c;
@@ -56,15 +64,16 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  }
  UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:@"Export to file" forState:UIControlStateNormal];[save addTarget:self action:@selector(saveLog) forControlEvents:UIControlEventTouchUpInside];
  self.output=[UITextView new];self.output.editable=NO;self.output.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];self.output.backgroundColor=UIColor.secondarySystemBackgroundColor;self.output.layer.cornerRadius=10;
- self.scanButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.scanButton setTitle:@"Bluetooth test · 25 sec" forState:UIControlStateNormal];[self.scanButton addTarget:self action:@selector(beginBLE) forControlEvents:UIControlEventTouchUpInside];
- UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,actions,self.scanButton,save,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
+ self.scanButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.scanButton setTitle:@"2. Watch ON · full Bluetooth test" forState:UIControlStateNormal];[self.scanButton addTarget:self action:@selector(beginBLE) forControlEvents:UIControlEventTouchUpInside];
+ self.baselineButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.baselineButton setTitle:@"1. Watch OFF · baseline scan" forState:UIControlStateNormal];[self.baselineButton addTarget:self action:@selector(beginBaseline) forControlEvents:UIControlEventTouchUpInside];
+ UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,self.baselineButton,self.scanButton,actions,save,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
  UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
  [NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:safe.topAnchor constant:14],[stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],[stack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14]]];
  [self refresh];
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.9 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.0 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
@@ -96,22 +105,54 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  self.report=report;self.status.text=[NSString stringWithFormat:@"%lu log files · local only",(unsigned long)count];self.output.text=report;
 }
 
-- (void)beginBLE {
+- (void)beginBaseline { [self startSuite:YES]; }
+- (void)beginBLE { [self startSuite:NO]; }
+- (void)startSuite:(BOOL)baseline {
  if(self.scanRequested)return;
- self.scanRequested=YES;self.scanButton.enabled=NO;self.callbacks=0;
- self.bleSeen=[NSMutableSet new];self.bleApple=[NSMutableSet new];self.bleServices=[NSMutableDictionary new];
+ self.baselineMode=baseline;self.phase=0;
+ self.filters=[NSMutableArray arrayWithObject:@[]];self.phaseLabels=[NSMutableArray arrayWithObject:@"Unfiltered"];
+ if(!baseline){
+  [self.filters addObject:@[[CBUUID UUIDWithString:@"FE25"]]];[self.phaseLabels addObject:@"FE25"];
+  // Reproduce only observed standard short service filters, never invent a service or connect.
+  NSMutableSet *seen=[NSMutableSet setWithObject:@"FE25"];
+  for(NSString *file in @[@"Bridge.log",@"nanoregistryd.log"]){
+   NSString *body=[NSString stringWithContentsOfFile:[Directory() stringByAppendingPathComponent:file] encoding:NSUTF8StringEncoding error:NULL];
+   for(NSString *line in [body componentsSeparatedByString:@"\n"]){
+    NSRange a=[line rangeOfString:@"short services="],b=[line rangeOfString:@" 128bit count="];
+    if(a.location==NSNotFound||b.location==NSNotFound||NSMaxRange(a)>b.location||![line hasSuffix:@"128bit count=0"])continue;
+    NSString *ids=[line substringWithRange:NSMakeRange(NSMaxRange(a),b.location-NSMaxRange(a))];
+    if(!ids.length||[seen containsObject:ids]||self.filters.count>=4)continue;
+    NSMutableArray *uuids=[NSMutableArray new];BOOL valid=YES;
+    for(NSString *v in [ids componentsSeparatedByString:@","]){
+     if((v.length!=4&&v.length!=8)||[v rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789ABCDEFabcdef"] invertedSet]].location!=NSNotFound){valid=NO;break;}
+     [uuids addObject:[CBUUID UUIDWithString:v]];
+    }
+    if(valid&&uuids.count){[seen addObject:ids];[self.filters addObject:uuids];[self.phaseLabels addObject:[@"Native filter " stringByAppendingString:ids]];}
+   }
+  }
+ }
+ self.suiteLog=[NSMutableString stringWithFormat:@"\n%.3f BLE SUITE %@ (baseline in memory=%@)\n",NSDate.date.timeIntervalSince1970,baseline?@"WATCH OFF":@"WATCH ON",self.baselineDevices?@"YES":@"NO"];
+ self.scanRequested=YES;self.scanButton.enabled=NO;self.baselineButton.enabled=NO;
+ [self resetPhase];
  self.status.text=@"Waiting for Bluetooth… keep NextWatch open.";
  self.scanTimer=[NSTimer scheduledTimerWithTimeInterval:35 target:self selector:@selector(scanExpired:) userInfo:nil repeats:NO];
  self.ble=[[CBCentralManager alloc]initWithDelegate:self queue:dispatch_get_main_queue() options:@{CBCentralManagerOptionShowPowerAlertKey:@NO}];
+}
+- (void)resetPhase {
+ self.callbacks=0;self.bleSeen=[NSMutableSet new];self.bleApple=[NSMutableSet new];self.bleServices=[NSMutableDictionary new];
+}
+- (void)startPhase {
+ [self.scanTimer invalidate];
+ NSArray *filter=self.filters[self.phase];
+ [self.ble scanForPeripheralsWithServices:filter.count?filter:nil options:@{CBCentralManagerScanOptionAllowDuplicatesKey:@YES}];
+ self.status.text=[NSString stringWithFormat:@"Phase %lu/%lu: %@ · stay on this screen",(unsigned long)(self.phase+1),(unsigned long)self.filters.count,self.phaseLabels[self.phase]];
+ self.scanTimer=[NSTimer scheduledTimerWithTimeInterval:25 target:self selector:@selector(scanExpired:) userInfo:nil repeats:NO];
 }
 - (void)centralManagerDidUpdateState:(CBCentralManager *)central {
  if(!self.scanRequested || central!=self.ble)return;
  if(central.state==CBManagerStatePoweredOn){
   if(central.isScanning)return;
-  [self.scanTimer invalidate];
-  [central scanForPeripheralsWithServices:nil options:@{CBCentralManagerScanOptionAllowDuplicatesKey:@YES}];
-  self.status.text=@"Scanning nearby BLE devices for 25 seconds. Stay on this screen.";
-  self.scanTimer=[NSTimer scheduledTimerWithTimeInterval:25 target:self selector:@selector(scanExpired:) userInfo:nil repeats:NO];
+  [self startPhase];
  }else if(central.state!=CBManagerStateUnknown && central.state!=CBManagerStateResetting){
   [self finishBLE:[NSString stringWithFormat:@"Bluetooth unavailable state=%ld",(long)central.state]];
  }
@@ -130,22 +171,38 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  for(id value in services){if(![value isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)value UUIDString];if(uuid.length!=4 && uuid.length!=8)continue; // omit arbitrary 128-bit identifiers
   NSMutableSet *set=self.bleServices[uuid];if(!set){set=[NSMutableSet new];self.bleServices[uuid]=set;}[set addObject:identifier];
  }
- self.status.text=[NSString stringWithFormat:@"Scanning… %lu BLE devices, %lu Apple manufacturer candidates",(unsigned long)self.bleSeen.count,(unsigned long)self.bleApple.count];
+ self.status.text=[NSString stringWithFormat:@"%@ · %lu devices · %lu Apple candidates",self.phaseLabels[self.phase],(unsigned long)self.bleSeen.count,(unsigned long)self.bleApple.count];
 }
 - (void)scanExpired:(NSTimer *)timer {
- [self finishBLE:self.ble.isScanning?@"25-second scan complete":@"Scan did not start or stopped early"];
+ if(!self.ble.isScanning){[self finishBLE:@"Scan did not start or stopped early"];return;}
+ [self recordPhase:@"25-second scan complete"];
+ [self.ble stopScan];
+ if(++self.phase<self.filters.count){[self resetPhase];[self startPhase];}
+ else [self finishBLE:@"All phases complete"];
+}
+- (void)recordPhase:(NSString *)reason {
+ NSMutableString *log=[NSMutableString stringWithFormat:@"%.3f INDEPENDENT BLE %@\nBluetooth state=%ld\nUnique peripherals=%lu\nCallbacks=%lu\nApple manufacturer candidates=%lu\nFE25 advertised candidates=%lu\n",NSDate.date.timeIntervalSince1970,reason,(long)self.ble.state,(unsigned long)self.bleSeen.count,(unsigned long)self.callbacks,(unsigned long)self.bleApple.count,(unsigned long)[self.bleServices[@"FE25"] count]];
+ for(NSString *uuid in [[self.bleServices allKeys] sortedArrayUsingSelector:@selector(compare:)])[log appendFormat:@"Advertised short service %@ count=%lu\n",uuid,(unsigned long)[self.bleServices[uuid] count]];
+ [log appendFormat:@"Phase: %@\n",self.phaseLabels[self.phase]];
+ if(self.baselineMode){self.baselineDevices=[self.bleSeen copy];self.baselineApple=[self.bleApple copy];}
+ else if(self.baselineDevices){
+  NSMutableSet *newDevices=[self.bleSeen mutableCopy];[newDevices minusSet:self.baselineDevices];
+  NSMutableSet *newApple=[self.bleApple mutableCopy];[newApple minusSet:self.baselineApple];
+  [log appendFormat:@"Not in baseline: %lu devices; %lu Apple candidates (not proof of Watch identity)\n",(unsigned long)newDevices.count,(unsigned long)newApple.count];
+ }
+ [self.suiteLog appendString:log];
 }
 - (void)finishBLE:(NSString *)reason {
  if(!self.scanRequested)return;
+ if(self.phase<self.filters.count)[self recordPhase:reason];
  self.scanRequested=NO;[self.scanTimer invalidate];self.scanTimer=nil;[self.ble stopScan];
- NSMutableString *log=[NSMutableString stringWithFormat:@"%.3f INDEPENDENT BLE %@\nBluetooth state=%ld\nUnique peripherals=%lu\nCallbacks=%lu\nApple manufacturer candidates=%lu\nFE25 advertised candidates=%lu\n",NSDate.date.timeIntervalSince1970,reason,(long)self.ble.state,(unsigned long)self.bleSeen.count,(unsigned long)self.callbacks,(unsigned long)self.bleApple.count,(unsigned long)[self.bleServices[@"FE25"] count]];
- for(NSString *uuid in [[self.bleServices allKeys] sortedArrayUsingSelector:@selector(compare:)])[log appendFormat:@"Advertised short service %@ count=%lu\n",uuid,(unsigned long)[self.bleServices[uuid] count]];
- [log appendString:@"Only aggregate counts and short service UUIDs; no names, device identifiers or payloads saved.\n"];
+ [self.suiteLog appendFormat:@"Suite result: %@\nOnly aggregate counts and short service UUIDs; no device IDs, names or raw payloads saved.\n",reason];
+ NSString *log=self.suiteLog;
  NSString *path=[Directory() stringByAppendingPathComponent:@"independent-ble.log"];
  NSString *old=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL]?:@"";
  NSError *error=nil;BOOL ok=[[old stringByAppendingString:log] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error];
- self.ble=nil;self.scanButton.enabled=YES;[self refresh];
- self.status.text=ok?@"Bluetooth test recorded. Now open the Watch app.":@"Bluetooth report could not be saved.";
+ self.ble=nil;self.scanButton.enabled=YES;self.baselineButton.enabled=YES;[self refresh];
+ self.status.text=ok?(self.baselineMode?@"Baseline saved. Turn Watch on and enter pairing mode.":@"Suite saved. Copy log after native pairing attempt."):@"Bluetooth report could not be saved.";
 }
 - (void)viewWillDisappear:(BOOL)animated {[super viewWillDisappear:animated];if(self.scanRequested)[self finishBLE:@"Scan interrupted by leaving monitor"];}
 
