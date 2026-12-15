@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
 #import <unistd.h>
-static NSString * const Directory=@"/var/mobile/Library/Logs/NextWatch";
+#import <roothide.h>
+#import <errno.h>
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatch");}
 @interface Monitor : UIViewController
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -10,7 +12,7 @@ static NSString * const Directory=@"/var/mobile/Library/Logs/NextWatch";
 - (void)viewDidLoad {
  [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
  UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 1";subtitle.textColor=UIColor.secondaryLabelColor;
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 2";subtitle.textColor=UIColor.secondaryLabelColor;
  self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
  UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
  NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Export"];
@@ -27,22 +29,38 @@ static NSString * const Directory=@"/var/mobile/Library/Logs/NextWatch";
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.0 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
- NSError *error=nil;NSArray *files=[[NSFileManager.defaultManager contentsOfDirectoryAtPath:Directory error:&error] sortedArrayUsingSelector:@selector(compare:)];NSUInteger count=0;
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.1 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSString *dir=Directory();
+ NSError *setup=nil;
+ BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
+ [report appendFormat:@"\nResolved path: %@\nDirectory creation: %@\n",dir,made?@"PASS":@"FAIL"];
+ if(setup)[report appendFormat:@"Setup error: %@ (%ld) %@\n",setup.domain,(long)setup.code,setup.localizedDescription];
+ NSError *probeError=nil;
+ NSString *probe=[dir stringByAppendingPathComponent:@"monitor-probe.txt"];
+ BOOL wrote=[@"NextWatch write probe" writeToFile:probe atomically:YES encoding:NSUTF8StringEncoding error:&probeError];
+ [report appendFormat:@"App write probe: %@\n",wrote?@"PASS":@"FAIL"];
+ if(probeError)[report appendFormat:@"Probe error: %@ (%ld) %@\n",probeError.domain,(long)probeError.code,probeError.localizedDescription];
+ if(wrote)[NSFileManager.defaultManager removeItemAtPath:probe error:NULL];
+ NSError *error=nil;NSArray *files=[[NSFileManager.defaultManager contentsOfDirectoryAtPath:Directory() error:&error] sortedArrayUsingSelector:@selector(compare:)];NSUInteger count=0;
  for(NSString *name in files){
   if(![name hasSuffix:@".log"])continue;
-  NSString *path=[Directory stringByAppendingPathComponent:name];
+  NSString *path=[Directory() stringByAppendingPathComponent:name];
   NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:NULL];
   if(![attrs[NSFileType] isEqual:NSFileTypeRegular] || [attrs[NSFileSize] unsignedLongLongValue]>1024*1024)continue;
   NSString *body=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];if(!body)continue;
   [report appendFormat:@"\n===== %@ =====\n%@\n",name,body];count++;
  }
  if(error)[report appendFormat:@"\nDirectory error: %@ (%ld)\n",error.domain,(long)error.code];
+ [report appendString:@"\nInjection checks (log file present):\n"];
+ for(NSString *p in @[@"SpringBoard",@"Bridge",@"nanoregistryd",@"companionappd",@"watchpairingd",@"nanoprefsyncd"]){
+  NSString *f=[p stringByAppendingString:@".log"];
+  [report appendFormat:@"%@: %@\n",p,[files containsObject:f]?@"DETECTED":@"NOT OBSERVED"];
+ }
  if(!count)[report appendString:@"\nNo file logs yet. Open the Watch app and attempt pairing. If no logs appear, injection or sandbox restrictions may prevent file output. Collect sysdiagnose for unified logs.\n"];
  self.report=report;self.status.text=[NSString stringWithFormat:@"%lu log files · local only",(unsigned long)count];self.output.text=report;
 }
 - (void)mark {
- NSString *path=[Directory stringByAppendingPathComponent:@"test-markers.log"];NSString *line=[NSString stringWithFormat:@"%.3f USER starts pairing attempt\n",NSDate.date.timeIntervalSince1970];
+ NSString *path=[Directory() stringByAppendingPathComponent:@"test-markers.log"];NSString *line=[NSString stringWithFormat:@"%.3f USER starts pairing attempt\n",NSDate.date.timeIntervalSince1970];
  if(![NSFileManager.defaultManager fileExistsAtPath:path]) [@"" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
  NSFileHandle *h=[NSFileHandle fileHandleForWritingAtPath:path];if(h){[h seekToEndOfFile];[h writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];[h closeFile];}
  [self refresh];
