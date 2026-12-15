@@ -3234,33 +3234,35 @@
           "source_url": "https://raw.githubusercontent.com/claration/Feather/v1.x/Images/Sign.png"
         }
       ],
-      "article_sha256": "75c06abeca2b026de16e37d0bcdb64f081dc2dc95a677d7f47e60bf75e8c98d3",
+      "article_sha256": "73672e93d6f65af552a9b53b7edf8debb8a730be81bf7d5f813b1f80039d2d2b",
       "category": {
-        "id": "comparison",
-        "label": "IPA Installer Comparison"
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
       },
-      "compat": "LiveContainer nightly 20261108: iOS/iPadOS 15+, multitasking 16+, and not every guest app is compatible; Feather 2.9.0: iOS deployment target 16.0 with a valid signing certificate and provisioning profile; neither core workflow requires a jailbreak",
-      "description": "Compare the project-recommended LiveContainer nightly 20261108 with Feather 2.9.0 by release stability, app model, certificates, App IDs, extensions, notifications, JIT and isolation.",
+      "compat": "LiveContainer nightly 20261214: iOS/iPadOS 15+, multitasking 16+, and not every guest app is compatible; Feather 2.10.1: iOS deployment target 16.0 with a valid signing certificate and provisioning profile; neither core workflow requires a jailbreak",
+      "description": "Compare LiveContainer nightly 20261214 with Feather 2.10.1 by app model, iOS support, signing, App IDs, JIT, extensions, notifications and current fixes.",
       "developer": "LiveContainer contributors and Samara (Feather)",
       "entry_type": "comparison",
       "href": "livecontainer-vs-feather-ipa-installer-comparison/",
       "image": "assets/articles/source-media/livecontainer-3-8-0-official-interface.png",
-      "media_credit": "Official LiveContainer release artwork, verified unchanged at nightly commit 9d6ea09",
-      "media_source_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/9d6ea09b05afa2c8fc537c372795a294db631311/screenshots/release.png",
-      "modified_at": "2026-11-12T08:55:39Z",
+      "media_credit": "Official LiveContainer release artwork, byte-for-byte matched to nightly commit 5c4900e",
+      "media_source_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/5c4900e1f20d802c043646f55c93c66dcd131db0/screenshots/release.png",
+      "modified_at": "2026-12-15T12:00:00+03:00",
       "name": "LiveContainer vs Feather",
       "package": "comparison.livecontainer-feather",
       "published_at": "2026-10-08T13:03:11Z",
-      "release": "LiveContainer nightly 20261108 (2026-11-08) and Feather 2.9.0 (2026-07-05)",
+      "release": "LiveContainer nightly 20261214 (2026-12-14) and Feather 2.10.1 (2026-12-09)",
       "selection_pool": "roundup-comparison",
       "slug": "livecontainer-vs-feather-ipa-installer-comparison",
       "source_name": "Official LiveContainer and Feather releases, documentation and source assets",
       "source_page_url": "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
       "source_url": "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
       "source_visual_origin": "official-project-release-artwork",
-      "source_visual_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/9d6ea09b05afa2c8fc537c372795a294db631311/screenshots/release.png",
-      "title": "LiveContainer Nightly vs Feather 2.9.0: Which IPA Workflow Fits?",
-      "version": "LiveContainer nightly 20261108 commit 9d6ea09 vs Feather 2.9.0"
+      "source_visual_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/5c4900e1f20d802c043646f55c93c66dcd131db0/screenshots/release.png",
+      "title": "LiveContainer Nightly 20261214 vs Feather 2.10.1: Which IPA Workflow Fits?",
+      "version": "LiveContainer nightly 20261214 commit 5c4900e vs Feather 2.10.1",
+      "action": "update",
+      "candidate_fingerprint": "comparison.livecontainer-nightly-20261214-feather-2.10.1-2026-12-15"
     },
     {
       "category": {
