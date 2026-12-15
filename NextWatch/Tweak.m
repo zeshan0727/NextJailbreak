@@ -12,6 +12,8 @@
 #import <sys/file.h>
 #import <stdlib.h>
 #import <string.h>
+#import <dlfcn.h>
+#import <stdbool.h>
 static NSString *Directory;
 static NSString *Process;
 static NSMutableSet<NSString *> *Seen;
@@ -35,6 +37,36 @@ static void Record(NSString *message) {
         close(fd);
     }
 }
+
+typedef bool (*FeatureQuery)(const char *,const char *);
+static FeatureQuery OriginalFeatureQuery;
+static __thread bool InFeatureTrace;
+static unsigned DynamicQueries;
+static bool QueryFeature(const char *domain,const char *feature) {
+    bool native=OriginalFeatureQuery(domain,feature);
+    if(!domain || !feature || strcmp(domain,"Bridge")!=0) return native;
+    if(strcmp(feature,"ScanDynamicHelp")==0) {
+        if(!InFeatureTrace && __atomic_fetch_add(&DynamicQueries,1,__ATOMIC_RELAXED)<24) {
+            InFeatureTrace=true;
+            Record([NSString stringWithFormat:@"FEATURE Bridge.ScanDynamicHelp native=%d returned=0 (UI-only experiment)",native]);
+            InFeatureTrace=false;
+        }
+        return false;
+    }
+    return native;
+}
+static void InstallFeatureTest(void) {
+    void *symbol=dlsym(RTLD_DEFAULT,"_os_feature_enabled_impl");
+    if(!symbol){Record(@"FEATURE TEST UNAVAILABLE: _os_feature_enabled_impl not resolved");return;}
+    MSHookFunction(symbol,(void *)QueryFeature,(void **)&OriginalFeatureQuery);
+    if(OriginalFeatureQuery) {
+        bool native=OriginalFeatureQuery("Bridge","ScanDynamicHelp");
+        Record([NSString stringWithFormat:@"FEATURE TEST installed; native ScanDynamicHelp=%d; only actual Bridge.ScanDynamicHelp queries overridden",native]);
+    } else {
+        Record(@"FEATURE TEST FAILED: original function unavailable");
+    }
+}
+
 // Test 3: exact observed method signatures; preserve all original arguments/results.
 typedef struct { const char *cls; const char *sel; const char *encoding; int kind; } Target;
 static const Target Targets[]={
@@ -294,18 +326,19 @@ static void InstallUI(void) {
 __attribute__((constructor)) static void Start(void) {
     @autoreleasepool {
         Process=NSProcessInfo.processInfo.processName;
-        NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
+        NSSet *allowed=[NSSet setWithArray:@[@"Bridge"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchSuite");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchFeature111");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.1.0 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.1.1 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
         BOOL bridge=[Process isEqualToString:@"Bridge"];
         BOOL registry=[Process isEqualToString:@"nanoregistryd"];
         if(!bridge && !registry)return;
+        if(bridge)InstallFeatureTest();
         // Resolve already-loaded, ABI-checked targets early; defer UI and inventory to main queue.
         if(registry){for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);}
         dispatch_async(dispatch_get_main_queue(),^{Scan();if(bridge)InstallUI();});
