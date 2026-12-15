@@ -1,7 +1,7 @@
-name: NextWatch RootHide Test 8
+name: NextWatch RootHide Test 9
 on:
   push:
-    branches: ['build/nextwatch-roothide-1.0.7']
+    branches: ['build/nextwatch-roothide-1.0.8']
     paths: ['NextWatch/**', '.github/workflows/nextwatch-roothide.yml']
   workflow_dispatch:
 permissions:
@@ -38,17 +38,17 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           test -n "$D"
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$D" Version)" = 1.0.7
+          test "$(dpkg-deb -f "$D" Version)" = 1.0.8
           X="$(mktemp -d)"
           dpkg-deb -x "$D" "$X"
           find "$X" -name NextWatch.dylib | grep -q .
           find "$X" -name NextWatchMonitor.app | grep -q .
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.0.7_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.0.8_RootHide.deb"
           cd "$RUNNER_TEMP/output"
           shasum -a 256 *.deb > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NextWatch-1.0.7-RootHide
+          name: NextWatch-1.0.8-RootHide
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error
