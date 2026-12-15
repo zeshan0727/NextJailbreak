@@ -2,7 +2,7 @@
 #import <unistd.h>
 #import <roothide.h>
 #import <errno.h>
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest5");}
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest6");}
 @interface Monitor : UIViewController
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -12,7 +12,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 - (void)viewDidLoad {
  [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
  UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 5";subtitle.textColor=UIColor.secondaryLabelColor;
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 6";subtitle.textColor=UIColor.secondaryLabelColor;
  self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
  UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
  NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Copy log"];
@@ -30,7 +30,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.4 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.5 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
