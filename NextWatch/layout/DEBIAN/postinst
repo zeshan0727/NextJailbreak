@@ -1,0 +1,6 @@
+#!/bin/sh
+mkdir -p /var/mobile/Library/Logs/NextWatch
+chown mobile:mobile /var/mobile/Library/Logs/NextWatch
+chmod 0755 /var/mobile/Library/Logs/NextWatch
+if command -v uicache >/dev/null 2>&1; then uicache -a || true; fi
+exit 0
