@@ -2,7 +2,7 @@
 #import <unistd.h>
 #import <roothide.h>
 #import <errno.h>
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest3");}
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest4");}
 @interface Monitor : UIViewController
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -12,24 +12,25 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 - (void)viewDidLoad {
  [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
  UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 3";subtitle.textColor=UIColor.secondaryLabelColor;
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 4";subtitle.textColor=UIColor.secondaryLabelColor;
  self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
  UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
- NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Export"];
- SEL selectors[]={@selector(refresh),@selector(mark),@selector(share)};
+ NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Copy log"];
+ SEL selectors[]={@selector(refresh),@selector(mark),@selector(copyLog)};
  for(NSUInteger i=0;i<names.count;i++){
   UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=[UIButtonConfiguration tintedButtonConfiguration];c.title=names[i];b.configuration=c;
   [b addTarget:self action:selectors[i] forControlEvents:UIControlEventTouchUpInside];[actions addArrangedSubview:b];
  }
+ UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:@"Export to file" forState:UIControlStateNormal];[save addTarget:self action:@selector(saveLog) forControlEvents:UIControlEventTouchUpInside];
  self.output=[UITextView new];self.output.editable=NO;self.output.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];self.output.backgroundColor=UIColor.secondarySystemBackgroundColor;self.output.layer.cornerRadius=10;
- UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,actions,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
+ UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,actions,save,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
  UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
  [NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:safe.topAnchor constant:14],[stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],[stack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14]]];
  [self refresh];
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.2 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.3 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
@@ -65,9 +66,15 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  NSFileHandle *h=[NSFileHandle fileHandleForWritingAtPath:path];if(h){[h seekToEndOfFile];[h writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];[h closeFile];}
  [self refresh];
 }
-- (void)share {
- [self refresh];NSString *path=[NSTemporaryDirectory() stringByAppendingPathComponent:@"NextWatch-report.txt"];[self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
- UIActivityViewController *vc=[[UIActivityViewController alloc]initWithActivityItems:@[[NSURL fileURLWithPath:path]] applicationActivities:nil];vc.popoverPresentationController.sourceView=self.view;vc.popoverPresentationController.sourceRect=CGRectMake(self.view.bounds.size.width/2,100,1,1);[self presentViewController:vc animated:YES completion:nil];
+- (void)copyLog {
+ [self refresh]; if(!self.report.length)return;
+ UIPasteboard.generalPasteboard.string=self.report;
+ self.status.text=@"Full log copied. Paste it into ChatGPT.";
+}
+- (void)saveLog {
+ [self refresh]; NSString *path=[Directory() stringByAppendingPathComponent:@"NextWatch-report.txt"]; NSError *error=nil;
+ BOOL ok=[self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error];
+ self.status.text=ok?@"Report saved. Find NextWatch-report.txt in the log directory shown below.":[NSString stringWithFormat:@"Save failed: %@",error.localizedDescription];
 }
 @end
 @interface Delegate : UIResponder <UIApplicationDelegate>
