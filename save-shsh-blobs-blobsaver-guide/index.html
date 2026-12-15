@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f5f6">
+  <title>How to Save SHSH Blobs with blobsaver 3.6.0 | Next Jailbreak</title><meta name="description" content="Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore."><meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://nextjailbreak.com/save-shsh-blobs-blobsaver-guide/"><link rel="alternate" type="application/rss+xml" title="Next Jailbreak articles" href="/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/brand/next-jailbreak-mark.svg">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/community-comments.css">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Next Jailbreak"><meta property="og:url" content="https://nextjailbreak.com/save-shsh-blobs-blobsaver-guide/">
+  <meta property="og:title" content="How to Save SHSH Blobs with blobsaver 3.6.0 | Next Jailbreak"><meta property="og:description" content="Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore."><meta property="og:image" content="https://nextjailbreak.com/assets/articles/source-media/blobsaver-3-6-0-official-macos-interface-social.jpg"><meta property="og:image:secure_url" content="https://nextjailbreak.com/assets/articles/source-media/blobsaver-3-6-0-official-macos-interface-social.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="900"><meta property="og:image:alt" content="Official blobsaver interface showing ECID, device identifier, APNonce and save-location fields">
+  <meta property="article:published_time" content="2026-12-15T06:03:37+03:00"><meta property="article:modified_time" content="2026-12-15T06:03:37+03:00">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@nextjailbreak"><meta name="twitter:title" content="How to Save SHSH Blobs with blobsaver 3.6.0 | Next Jailbreak"><meta name="twitter:description" content="Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore."><meta name="twitter:image" content="https://nextjailbreak.com/assets/articles/source-media/blobsaver-3-6-0-official-macos-interface-social.jpg"><meta name="twitter:image:alt" content="Official blobsaver interface showing ECID, device identifier, APNonce and save-location fields">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Save SHSH Blobs with blobsaver 3.6.0","description":"Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore.","datePublished":"2026-12-15T06:03:37+03:00","dateModified":"2026-12-15T06:03:37+03:00","author":{"@type":"Person","name":"Zeeshan Barvi"},"publisher":{"@type":"Organization","name":"Next Jailbreak","url":"https://nextjailbreak.com"},"mainEntityOfPage":"https://nextjailbreak.com/save-shsh-blobs-blobsaver-guide/","articleSection":"Evergreen Jailbreak Guide","image":"https://nextjailbreak.com/assets/articles/source-media/blobsaver-3-6-0-official-macos-interface.png","about":["blobsaver 3.6.0","SHSH blobs","ECID","APNonce","generator","FutureRestore","SEP","baseband"],"citation":["https://github.com/airsquared/blobsaver/releases/tag/v3.6.0","https://github.com/airsquared/blobsaver/blob/v3.6.0/README.md","https://github.com/airsquared/blobsaver/wiki/Getting-the-required-information","https://github.com/airsquared/blobsaver/wiki/Apnonces-and-Generators","https://github.com/airsquared/blobsaver/wiki/Errors-reading-from-device","https://github.com/futurerestore/futurerestore/blob/main/README.md"]},{"@type":"SoftwareApplication","name":"blobsaver","softwareVersion":"3.6.0","applicationCategory":"DeveloperApplication","operatingSystem":"Windows; macOS 11 or later; Linux","downloadUrl":"https://github.com/airsquared/blobsaver/releases/tag/v3.6.0","releaseNotes":"https://github.com/airsquared/blobsaver/releases/tag/v3.6.0","image":"https://nextjailbreak.com/assets/articles/source-media/blobsaver-3-6-0-official-macos-interface.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://nextjailbreak.com/"},{"@type":"ListItem","position":2,"name":"Jailbreak Guides","item":"https://nextjailbreak.com/tutorials/#jailbreak-guides"},{"@type":"ListItem","position":3,"name":"Save SHSH blobs with blobsaver","item":"https://nextjailbreak.com/save-shsh-blobs-blobsaver-guide/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can blobsaver save blobs after Apple stops signing an iOS version?","acceptedAnswer":{"@type":"Answer","text":"No. A device-specific signing ticket must be requested while Apple is still issuing tickets for that firmware and request type."}},{"@type":"Question","name":"Do saved SHSH blobs guarantee that FutureRestore can downgrade an iPhone?","acceptedAnswer":{"@type":"Answer","text":"No. The ticket must match the device and nonce conditions, and a usable restore also depends on compatible SEP, baseband and other restore components plus a supported FutureRestore path."}},{"@type":"Question","name":"Do A12 and newer devices need an APNonce?","acceptedAnswer":{"@type":"Answer","text":"Yes. blobsaver's official documentation says an APNonce is required when saving tickets for A12 and newer devices; FutureRestore additionally requires a valid APNonce and generator pair."}},{"@type":"Question","name":"What is the latest stable blobsaver release?","acceptedAnswer":{"@type":"Answer","text":"The latest tagged stable release is blobsaver 3.6.0, published October 26, 2023. Its changelog adds the iPhone 15 family and requires macOS 11 or later."}}]}]}</script>
+  <!-- google-analytics-auto:start -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-7GJ4N0HV92');</script>
+  <!-- google-analytics-auto:end -->
+  <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+</head><body>
+  <div class="topline"><div class="topline-inner"><span>iPhone jailbreak guides, tweak reviews and practical fixes</span><span class="topline-status"><i aria-hidden="true"></i> blobsaver 3.6.0 and FutureRestore requirements verified</span></div></div>
+  <header class="site-header"><div class="nav-shell"><a class="brand" href="/" aria-label="Next Jailbreak home"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><nav aria-label="Primary navigation"><ul class="nav-links"><li><a href="/">Blog</a></li><li><a href="/tutorials/#verified-articles">Tweaks</a></li><li><a href="/tutorials/#jailbreak-guides" aria-current="page">Jailbreak</a></li><li><a href="/videos/">Videos</a></li><li><a href="https://repo.nextjailbreak.com/">Repo</a></li></ul></nav></div></header>
+  <main class="container article-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tutorials/#jailbreak-guides">Jailbreak guides</a><span aria-hidden="true">/</span><span>Save SHSH blobs</span></nav>
+  <article><header class="article-hero"><span class="article-kicker">Evergreen guide · blobsaver 3.6.0 · ECID, APNonce and restore limits</span><h1>How to Save SHSH Blobs with blobsaver 3.6.0</h1><p class="article-summary">blobsaver can request device-specific SHSH tickets while Apple is still signing a firmware. The useful part is not only clicking Go: you must capture the correct device identity and nonce data, keep the files safely, and understand that a saved ticket is not a guaranteed downgrade.</p><p class="article-footnote">By Zeeshan Barvi · Published December 15, 2026 · Verified against blobsaver 3.6.0, its official wiki and the current FutureRestore README</p></header>
+  <div class="article-layout"><div class="article-content">
+    <div class="info-box"><strong>Quick answer:</strong> use the official blobsaver 3.6.0 release, connect and trust the exact iPhone or iPad, use <strong>Read from device</strong> for ECID/identifier/board data, read the APNonce on A12 and newer hardware, choose a local folder, keep <strong>All Signed Versions</strong> selected, then click <strong>Go</strong>. Archive the resulting files in two places. Do not treat a successful save as proof that the firmware is jailbreakable or restorable.</div>
+
+    <h2>What blobsaver 3.6.0 supports</h2>
+    <p>The latest tagged stable release is <strong>blobsaver 3.6.0</strong>, published October 26, 2023. Its official release provides Windows, Intel Mac, Apple Silicon Mac and Linux packages. The changelog adds iPhone 15, iPhone 15 Plus, iPhone 15 Pro and iPhone 15 Pro Max, and raises the minimum Mac version to macOS 11 Big Sur.</p>
+    <p>The source repository has newer commits, but there is no newer tagged stable release. If your device is missing from the 3.6.0 picker, do not select a similar-looking model or copy someone else's board configuration. That creates a ticket request for the wrong hardware. Check the official project before considering an untagged build.</p>
+    <table><thead><tr><th>Item</th><th>Required?</th><th>Why it matters</th></tr></thead><tbody>
+      <tr><td>Exact ECID</td><td>Yes</td><td>The ticket is device-specific. Do not reuse another phone's ECID.</td></tr>
+      <tr><td>ProductType and board configuration</td><td>Yes</td><td>A marketing name such as “iPhone 14 Pro Max” is not precise enough for a TSS request.</td></tr>
+      <tr><td>APNonce and generator</td><td>A12 and newer</td><td>Nonce entanglement makes the pair device-specific; FutureRestore warns that an APNonce without a matching generator is insufficient.</td></tr>
+      <tr><td>Currently signed firmware</td><td>Yes, when requesting</td><td>blobsaver cannot recreate a ticket after Apple stops issuing it.</td></tr>
+      <tr><td>Jailbreak</td><td>Not required just to read supported-device data</td><td>Saving a ticket and having a jailbreak are separate questions.</td></tr>
+    </tbody></table>
+
+    <figure class="article-visual authentic-media"><img src="/assets/articles/source-media/blobsaver-3-6-0-official-macos-interface.png" alt="Official blobsaver macOS interface with fields for ECID, device identifier, board configuration, APNonce, generator and save location" width="1584" height="1380" loading="eager"><figcaption>Official blobsaver project screenshot. It shows the ECID, identifier, board configuration, APNonce, generator and local save-location fields used by this guide. Source: <a href="https://github.com/airsquared/blobsaver/blob/71ccb0e48355108b3cc7124ba749a7b7c5297c01/.github/screenshots/screenshot-macos.png" rel="noopener noreferrer">airsquared/blobsaver</a>. The screenshot is interface evidence, not proof that a particular device or firmware can restore.</figcaption></figure>
+
+    <h2>Before connecting the device</h2>
+    <ol>
+      <li><strong>Record the exact model and current build.</strong> Use our <a href="/check-iphone-model-ios-build-jailbreak-compatibility/">iPhone model and iOS build guide</a>; do not post a serial number or IMEI.</li>
+      <li><strong>Check signing separately.</strong> Our <a href="/check-ios-signing-status-tsschecker-guide/">TSSChecker guide</a> explains why a signed response is only a snapshot of Apple's ticket service.</li>
+      <li><strong>Use the official download.</strong> Get 3.6.0 from the project's GitHub release. Do not use a rehosted EXE, DMG or package.</li>
+      <li><strong>Use a direct USB connection.</strong> Unlock the device and accept the Trust prompt. Avoid a questionable cable or hub during nonce reading.</li>
+      <li><strong>Choose two storage locations.</strong> One can be the computer; the second should be a separate encrypted backup or drive.</li>
+    </ol>
+
+    <h2>Step-by-step: save SHSH blobs</h2>
+    <h3>1. Read ECID and device identifiers</h3>
+    <p>Open blobsaver and click the top <strong>Read from device</strong> button. The project's wiki says this automatically fills the ECID, device identifier and board configuration. Check that the identifier matches the device you actually connected. Never “fix” a mismatch by selecting a nearby model.</p>
+    <h3>2. Read APNonce on A12 and newer</h3>
+    <p>Enable <strong>Specify APNonce</strong>, then use the <strong>Read from device</strong> button beside the APNonce field. The official documentation requires an APNonce for A12 and newer devices. The device may reboot into recovery while blobsaver collects the nonce/generator pair; let the process finish and do not disconnect it.</p>
+    <p>Keep the APNonce and generator together with the saved ticket. FutureRestore's current README says A12 and newer users need a valid APNonce/generator pair; an APNonce alone is not enough.</p>
+    <h3>3. Select signed versions and the save folder</h3>
+    <p>Leave <strong>All Signed Versions</strong> selected for a normal run. Pick a folder whose name identifies the device without exposing the owner—for example, ProductType plus a private device label. “Include Betas” is optional; beta tickets are not automatically more useful, and a beta signing lane does not prove a future restore path.</p>
+    <h3>4. Save the device and run the request</h3>
+    <p>Use <strong>Save Device</strong> if you want blobsaver to retain this profile, then click <strong>Go</strong>. A successful run should create ticket files in the chosen local folder. Cloud services shown by the app are optional; keep your own local copy even if an upload succeeds.</p>
+    <h3>5. Verify the result before closing</h3>
+    <ul>
+      <li>Confirm the output folder contains new <code>.shsh</code> or <code>.shsh2</code> files and that they are not empty.</li>
+      <li>Match the filename/folder to the exact ProductType and firmware you requested.</li>
+      <li>For A12 and newer, open a copy as text and confirm a <code>generator</code> value is present; do not edit the original ticket.</li>
+      <li>Copy the entire folder to a second location and preserve the APNonce/generator notes with it.</li>
+      <li>Do not upload a personal ticket to a public issue or comment. It contains device-specific identifiers.</li>
+    </ul>
+
+    <h2>Why a saved blob may still be unusable</h2>
+    <p>An SHSH ticket is one input to a restore, not a reusable signature bypass. FutureRestore says an unsigned restore requires the ticket and recreation of its exact conditions, including ECID, APNonce and Board ID. Its Prometheus path also requires a jailbreak or exploit capable of setting the nonce.</p>
+    <p>Even with a valid ticket, a destination firmware must work with compatible <strong>SEP</strong>, <strong>baseband</strong> and other restore components. Newer firmware generations can add more dependencies. Therefore:</p>
+    <ul>
+      <li>“Blob saved” does not mean “downgrade available.”</li>
+      <li>“Firmware signed” does not mean “jailbreak available.”</li>
+      <li>“Same iOS version” does not make one device's ticket valid for another device.</li>
+      <li>A package claiming iOS compatibility does not establish a working jailbreak environment for that device.</li>
+    </ul>
+    <p>If staying on a jailbreakable firmware is the goal, also follow the <a href="/stop-automatic-ios-updates-jailbreak-guide/">automatic-update blocking checklist</a>. Saving tickets does not stop an iPhone from updating.</p>
+
+    <h2>Troubleshooting read-from-device failures</h2>
+    <table><thead><tr><th>Problem</th><th>Safe response</th></tr></thead><tbody>
+      <tr><td>Windows cannot read the phone</td><td>Install or repair Apple's iOS device drivers, reconnect directly, unlock the phone and accept Trust.</td></tr>
+      <tr><td>Unknown error on an older Mac</td><td>The project says Read from device is unsupported on macOS 10.14 Mojave and older; 3.6.0 requires macOS 11 or later.</td></tr>
+      <tr><td>Linux native-library error</td><td>Check the official Linux guide for libimobiledevice, libirecovery, libplist and libusb requirements.</td></tr>
+      <tr><td>Device remains in recovery mode</td><td>Use <strong>Help → Exit Recovery Mode</strong>. The project also documents <code>irecovery -n</code> or <code>futurerestore --exit-recovery</code> as recovery-exit options.</td></tr>
+      <tr><td>Model is missing from the picker</td><td>Stop. Do not substitute another device identifier. Stable 3.6.0's release notes only extend listed support through the iPhone 15 family.</td></tr>
+      <tr><td>Save succeeds but no restore path is known</td><td>Keep the ticket. Do not attempt FutureRestore until the exact device, target, nonce, SEP and baseband path is documented and supported.</td></tr>
+    </tbody></table>
+
+    <h2>Primary sources</h2>
+    <ul>
+      <li><a href="https://github.com/airsquared/blobsaver/releases/tag/v3.6.0" rel="noopener noreferrer">blobsaver 3.6.0 official release and platform downloads</a></li>
+      <li><a href="https://github.com/airsquared/blobsaver/blob/v3.6.0/README.md" rel="noopener noreferrer">blobsaver 3.6.0 README and feature list</a></li>
+      <li><a href="https://github.com/airsquared/blobsaver/wiki/Getting-the-required-information" rel="noopener noreferrer">Official ECID, identifier, board and APNonce instructions</a></li>
+      <li><a href="https://github.com/airsquared/blobsaver/wiki/Apnonces-and-Generators" rel="noopener noreferrer">Official A12-and-newer APNonce requirement</a></li>
+      <li><a href="https://github.com/airsquared/blobsaver/wiki/Errors-reading-from-device" rel="noopener noreferrer">Official USB, driver and recovery-mode troubleshooting</a></li>
+      <li><a href="https://github.com/futurerestore/futurerestore/blob/main/README.md" rel="noopener noreferrer">FutureRestore requirements for tickets, ECID, APNonce, board ID, SEP and baseband</a></li>
+    </ul>
+    <p class="article-footnote">Sources checked December 15, 2026 (Asia/Qatar). Next Jailbreak verified the official release metadata, tagged README, project wiki, screenshot asset and current FutureRestore documentation. We did not connect a personal device, request a ticket or perform a restore.</p>
+
+    <h2>Frequently asked questions</h2>
+    <h3>Can blobsaver save tickets after Apple stops signing?</h3><p>No. Save while the exact firmware/request lane is still signed.</p>
+    <h3>Do A12 and newer devices need an APNonce?</h3><p>Yes. Keep the APNonce and matching generator with the ticket.</p>
+    <h3>Does a successful save guarantee a downgrade?</h3><p>No. Device identity, nonce recreation, SEP, baseband and a supported restore path must still align.</p>
+    <h3>What if my device is newer than the stable picker?</h3><p>Do not substitute another model. Check the official project for a newer tagged release or documented support.</p>
+  </div><aside class="article-sidebar">
+    <div class="sidebar-card"><span class="eyebrow">Current stable</span><h2>blobsaver 3.6.0</h2><p>Released October 26, 2023</p><p>Windows, macOS and Linux</p><p>macOS 11+ documented</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Device data</span><h2>Save together</h2><p>ECID</p><p>ProductType and board</p><p>APNonce and generator</p><p>Ticket files</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Not guaranteed</span><h2>Restore limits</h2><p>SEP compatibility</p><p>Baseband compatibility</p><p>Nonce-setting path</p><p>Jailbreak availability</p></div>
+  </aside></div></article>
+  <!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_START --><section class="container nj-comments" data-nj-comments data-comments-api="https://comments.nextjailbreak.com" aria-labelledby="community-comments-title"><div class="nj-comments-head"><div><h2 id="community-comments-title">Community comments</h2><p>Share only the ProductType, computer OS, blobsaver version and sanitized error. Do not post an ECID, serial number, IMEI, APNonce/generator pair or personal SHSH ticket.</p></div><span class="nj-comments-count"><strong data-comment-count>0</strong> comments</span></div><form class="nj-comment-form" data-comment-form><label>Your name<input type="text" name="name" minlength="2" maxlength="60" autocomplete="name" required></label><label class="nj-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="comment-body">Comment<textarea name="body" minlength="2" maxlength="2000" placeholder="Share a useful result or ask a question…" required></textarea></label><div class="nj-comment-actions"><span class="nj-comment-status" data-comment-status>Loading comments…</span><button type="submit">Post comment</button></div></form><div class="nj-comment-list" data-comment-list></div></section><!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_END -->
+  </main>
+  <footer class="site-footer"><div class="footer-shell"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><p>Jailbreak news, useful tweak information, practical guides, and original videos.</p></div><div class="footer-column"><strong>Read</strong><a href="/#latest">Latest articles</a><a href="/tutorials/#verified-articles">Tweaks</a><a href="/tutorials/#jailbreak-guides">Jailbreak</a></div><div class="footer-column"><strong>Legal</strong><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></div><div class="footer-bottom"><div class="container"><span>© 2026 Next Jailbreak</span></div></div></footer>
+  <script src="/assets/community-comments.js" defer></script>
+  <script defer src="/assets/adsterra.js?v=20260910-1" data-ns-monetag-loader="1"></script>
+  <script defer src="/assets/site-runtime.js" data-ns-site-runtime="1"></script>
+</body></html>

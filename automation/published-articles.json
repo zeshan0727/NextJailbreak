@@ -1,6 +1,53 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.blobsaver-3.6.0-shsh-ecid-apnonce-2026-12-15",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "blobsaver 3.6.0 provides Windows, Intel Mac, Apple Silicon Mac and Linux packages; macOS 11 or later is required. The tagged changelog adds iPhone 15/Plus/Pro/Max. A12 and newer devices require APNonce data, and FutureRestore additionally requires a valid APNonce/generator pair plus a compatible restore path. Saving a ticket does not prove jailbreak or restore availability.",
+      "description": "Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore.",
+      "developer": "airsquared",
+      "entry_type": "evergreen-guide",
+      "href": "save-shsh-blobs-blobsaver-guide/",
+      "image": "assets/articles/source-media/blobsaver-3-6-0-official-macos-interface.png",
+      "media_alt": "Official blobsaver macOS interface with ECID, identifier, board configuration, APNonce, generator and save-location fields",
+      "media_credit": "airsquared — official blobsaver macOS interface screenshot",
+      "media_git_blob_sha": "58b5ccf69027a3d73a6a9538dc7cf40c38b6433a",
+      "media_retrieval_status": "Downloaded and visually inspected the official repository screenshot pinned to commit 71ccb0e48355108b3cc7124ba749a7b7c5297c01; exact source PNG embedded in the article. A cropped JPEG derivative of the same screenshot is used for social previews.",
+      "media_sha256": "5164931d88a69a9a52fa7137c9dfbd431bd2b5ba8a31ddc5d83d0a06c5948a81",
+      "media_source_url": "https://raw.githubusercontent.com/airsquared/blobsaver/71ccb0e48355108b3cc7124ba749a7b7c5297c01/.github/screenshots/screenshot-macos.png",
+      "modified_at": "2026-12-15T06:03:37+03:00",
+      "name": "blobsaver",
+      "package": "guide.blobsaver.shsh-saving",
+      "published_at": "2026-12-15T06:03:37+03:00",
+      "quality_target": 9,
+      "release": "blobsaver 3.6.0 — latest tagged stable release, published October 26, 2023",
+      "route": "save-shsh-blobs-blobsaver-guide/",
+      "run_id": "scheduled-2026-12-15T03:00:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "source_name": "airsquared/blobsaver 3.6.0 release and wiki; FutureRestore README",
+      "source_page_url": "https://github.com/airsquared/blobsaver/releases/tag/v3.6.0",
+      "source_url": "https://github.com/airsquared/blobsaver/releases/tag/v3.6.0",
+      "source_visual_origin": "official-project-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/airsquared/blobsaver/71ccb0e48355108b3cc7124ba749a7b7c5297c01/.github/screenshots/screenshot-macos.png",
+      "social_image": "assets/articles/source-media/blobsaver-3-6-0-official-macos-interface-social.jpg",
+      "social_media_sha256": "ce245e4efcf6231b9f4c1c8b354799e202c36406410d227ca028a0acd890da41",
+      "sources": [
+        "https://github.com/airsquared/blobsaver/releases/tag/v3.6.0",
+        "https://github.com/airsquared/blobsaver/blob/v3.6.0/README.md",
+        "https://github.com/airsquared/blobsaver/wiki/Getting-the-required-information",
+        "https://github.com/airsquared/blobsaver/wiki/Apnonces-and-Generators",
+        "https://github.com/airsquared/blobsaver/wiki/Errors-reading-from-device",
+        "https://github.com/futurerestore/futurerestore/blob/main/README.md"
+      ],
+      "title": "How to Save SHSH Blobs with blobsaver 3.6.0",
+      "version": "blobsaver 3.6.0"
+    },
+    {
       "category": {
         "id": "system-utilities",
         "label": "System & Utilities"
@@ -13856,8 +13903,18 @@
       "published_at": "2026-12-14T23:56:19+03:00",
       "run_id": "scheduled-2026-12-14T21:00:00Z",
       "version": "iOS 27.3 stable 24C69 / no verified public jailbreak"
+    },
+    {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.blobsaver-3.6.0-shsh-ecid-apnonce-2026-12-15",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "save-shsh-blobs-blobsaver-guide/",
+      "package": "guide.blobsaver.shsh-saving",
+      "published_at": "2026-12-15T06:03:37+03:00",
+      "run_id": "scheduled-2026-12-15T03:00:00Z",
+      "version": "blobsaver 3.6.0 / SHSH saving guide"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-14T23:56:19+03:00"
+  "updated_at": "2026-12-15T06:03:37+03:00"
 }
