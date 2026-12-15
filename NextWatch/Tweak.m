@@ -225,10 +225,33 @@ static void ScanRegistry(void) {
     }
 }
 
+static void DaemonInventory(void) {
+    unsigned count=0; Class *classes=objc_copyClassList(&count);
+    unsigned added=0;
+    for(unsigned i=0;i<count && added<180 && RegistrySeen.count<400;i++){
+        Class cls=classes[i];NSString *cn=NSStringFromClass(cls),*lower=cn.lowercaseString;
+        if(!([cn hasPrefix:@"NR"]||[cn hasPrefix:@"WP"]||[cn hasPrefix:@"CB"]||[cn hasPrefix:@"BT"]))continue;
+        if(!([lower containsString:@"discover"]||[lower containsString:@"pair"]||[lower containsString:@"registry"]||[lower containsString:@"bluetooth"]||[lower containsString:@"scan"]))continue;
+        unsigned n=0;Method *methods=class_copyMethodList(cls,&n);
+        for(unsigned j=0;j<n && added<180 && RegistrySeen.count<400;j++){
+            Method m=methods[j];NSString *sn=NSStringFromSelector(method_getName(m)),*sl=sn.lowercaseString;
+            if(!([sl containsString:@"discover"]||[sl containsString:@"scan"]||[sl containsString:@"compatib"]||[sl containsString:@"support"]||[sl containsString:@"advertis"]||[sl containsString:@"bluetooth"]||[sl containsString:@"producttype"]))continue;
+            NSString *key=[NSString stringWithFormat:@"%@.%@",cn,sn];
+            if([RegistrySeen containsObject:key])continue;
+            [RegistrySeen addObject:key];added++;
+            Record([NSString stringWithFormat:@"DAEMON METHOD %@ ABI=%s",key,method_getTypeEncoding(m)]);
+        }
+        free(methods);
+    }
+    free(classes);
+    Record([NSString stringWithFormat:@"DAEMON INVENTORY new=%u",added]);
+}
+
 static void Scan(void){
     @autoreleasepool {
         for(unsigned i=0;i<sizeof(Targets)/sizeof(Targets[0]);i++)HookTarget(&Targets[i]);
         ScanRegistry();
+        if([Process isEqualToString:@"nanoregistryd"])DaemonInventory();
         Record([NSString stringWithFormat:@"TRACE installed=%lu resolved=%lu registry-methods=%lu",(unsigned long)Installed.count,(unsigned long)Seen.count,(unsigned long)RegistrySeen.count]);
     }
 }
@@ -260,14 +283,16 @@ __attribute__((constructor)) static void Start(void) {
         NSSet *allowed=[NSSet setWithArray:@[@"nanoregistryd",@"companionappd",@"Bridge",@"watchpairingd",@"nanoprefsyncd",@"SpringBoard"]];
         if(![allowed containsObject:Process])return;
         Channel=os_log_create("com.nextsolution.nextwatch","pairing");
-        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest7");
+        Directory=jbroot(@"/var/mobile/Library/Logs/NextWatchTest8");
         NSError *directoryError=nil;
         if(![NSFileManager.defaultManager createDirectoryAtPath:Directory withIntermediateDirectories:YES attributes:nil error:&directoryError])
             os_log_error(Channel,"directory setup failed %{public}@ %ld",directoryError.domain,(long)directoryError.code);
         Seen=[NSMutableSet new];RegistrySeen=[NSMutableSet new];Installed=[NSMutableSet new];
-        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.6 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
-        if(![Process isEqualToString:@"Bridge"])return; // other processes heartbeat only
-        dispatch_async(dispatch_get_main_queue(),^{Scan();InstallUI();});
+        Record([NSString stringWithFormat:@"LOADED NextWatch 1.0.7 euid=%u OS=%@",geteuid(),NSProcessInfo.processInfo.operatingSystemVersionString]);
+        BOOL bridge=[Process isEqualToString:@"Bridge"];
+        BOOL registry=[Process isEqualToString:@"nanoregistryd"];
+        if(!bridge && !registry)return;
+        dispatch_async(dispatch_get_main_queue(),^{Scan();if(bridge)InstallUI();});
         for(NSNumber *seconds in @[@0.05,@0.2,@0.5,@1,@2,@3,@5,@10,@20,@40,@60]){
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(seconds.doubleValue*NSEC_PER_SEC)),dispatch_get_main_queue(),^{Scan();});
         }
