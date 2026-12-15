@@ -27,7 +27,7 @@ static NSString *ProcessSnapshot(void) {
  }
  free(items);return out;
 }
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchFeature112");}
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery113");}
 @interface Monitor : UIViewController <CBCentralManagerDelegate>
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
@@ -73,7 +73,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.2 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.3 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
@@ -86,9 +86,9 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  if(probeError)[report appendFormat:@"Probe error: %@ (%ld) %@\n",probeError.domain,(long)probeError.code,probeError.localizedDescription];
  if(wrote)[NSFileManager.defaultManager removeItemAtPath:probe error:NULL];
  NSString *bridge=[NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:@"Bridge.log"] encoding:NSUTF8StringEncoding error:NULL]?:@"";
- NSRange last=[bridge rangeOfString:@"LOADED NextWatch 1.1.2" options:NSBackwardsSearch];
+ NSRange last=[bridge rangeOfString:@"LOADED NextWatch 1.1.3" options:NSBackwardsSearch];
  NSString *session=last.location==NSNotFound?@"":[bridge substringFromIndex:last.location];
- NSArray *checks=@[@"LOADED NextWatch 1.1.2",@"FEATURE TEST installed",@"FEATURE SELFTEST PASS",@"ACTUAL FEATURE QUERY Bridge.SuppressUHPConfusion",@"SCANNER CHECK: NATIVE CAMERA CONTROLLER APPEARED"];
+ NSArray *checks=@[@"LOADED NextWatch 1.1.3",@"FEATURE TEST installed",@"FEATURE SELFTEST PASS",@"ACTUAL FEATURE QUERY Bridge.SuppressUHPConfusion",@"SCANNER CHECK: NATIVE CAMERA CONTROLLER APPEARED"];
  NSArray *labels=@[@"Tweak injection",@"Feature hook installed",@"Hook self-test",@"Real feature query intercepted",@"Native camera controller appeared"];
  [report appendString:@"\n===== LATEST BRIDGE SESSION CHECKS =====\n"];
  for(NSUInteger i=0;i<checks.count;i++){
@@ -97,6 +97,15 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  }
  if([session containsString:@"FEATURE SELFTEST FAIL"])[report appendString:@"Hook self-test explicitly FAILED\n"];
  if([session containsString:@"SCANNER CHECK: DISCOVERY UI STILL PRESENT"])[report appendString:@"Discovery UI observed; camera success not implied.\n"];
+ NSString *daemon=[NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:@"nanoregistryd.log"] encoding:NSUTF8StringEncoding error:NULL]?:@"";
+ NSRange dlast=[daemon rangeOfString:@"LOADED NextWatch 1.1.3" options:NSBackwardsSearch];
+ NSString *ds=dlast.location==NSNotFound?@"":[daemon substringFromIndex:dlast.location];
+ [report appendString:@"\n===== DISCOVERY SESSION CHECKS =====\n"];
+ NSArray *dm=@[@"DAEMON CHECK:",@"DISCOVERY CLASS EPDiscovererManager",@"SCAN CBCentralManager.scanForPeripheralsWithServices:",@"DISCOVERY CALLBACK EPDiscovererManager.centralManager:didDiscoverPeripheral:advertisementData:RSSI:"];
+ NSArray *dl=@[@"NanoRegistry injection",@"EP discovery manager resolved",@"Native BLE scan observed",@"EP discovery delegate callback"];
+ for(NSUInteger i=0;i<dm.count;i++)[report appendFormat:@"%@: %@\n",dl[i],[ds containsString:dm[i]]?@"OBSERVED":@"NOT OBSERVED"];
+ [report appendFormat:@"Pairing request from Bridge: %@\n",[session containsString:@"DISCOVERY CALLBACK NRPairedDeviceRegistry.companionOOBDiscoverAndPairWithName:"]?@"OBSERVED":@"NOT OBSERVED"];
+ [report appendString:@"Callbacks do not prove Watch identity or completed pairing. No compatibility values or scan parameters changed by this build.\n"];
  NSError *error=nil;NSArray *files=[[NSFileManager.defaultManager contentsOfDirectoryAtPath:Directory() error:&error] sortedArrayUsingSelector:@selector(compare:)];NSUInteger count=0;
  for(NSString *name in files){
   if(![name hasSuffix:@".log"])continue;
@@ -109,7 +118,7 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  if(error)[report appendFormat:@"\nDirectory error: %@ (%ld)\n",error.domain,(long)error.code];
  [report appendFormat:@"\n%@\n",ProcessSnapshot()];
  [report appendString:@"\nInjection checks (log file present):\n"];
- for(NSString *p in @[@"Bridge"]){
+ for(NSString *p in @[@"Bridge",@"nanoregistryd"]){
   NSString *f=[p stringByAppendingString:@".log"];
   [report appendFormat:@"%@: %@\n",p,[files containsObject:f]?@"DETECTED":@"NOT OBSERVED"];
  }
