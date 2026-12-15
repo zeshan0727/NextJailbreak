@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import <CoreBluetooth/CoreBluetooth.h>
 #import <unistd.h>
 #import <roothide.h>
 #import <errno.h>
@@ -26,17 +27,25 @@ static NSString *ProcessSnapshot(void) {
  }
  free(items);return out;
 }
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest9");}
-@interface Monitor : UIViewController
+static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchTest10");}
+@interface Monitor : UIViewController <CBCentralManagerDelegate>
 @property(nonatomic,strong) UITextView *output;
 @property(nonatomic,strong) UILabel *status;
 @property(nonatomic,copy) NSString *report;
+@property(nonatomic,strong) CBCentralManager *ble;
+@property(nonatomic,strong) NSMutableSet<NSUUID *> *bleSeen;
+@property(nonatomic,strong) NSMutableSet<NSUUID *> *bleApple;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NSMutableSet<NSUUID *> *> *bleServices;
+@property(nonatomic,strong) UIButton *scanButton;
+@property(nonatomic,strong) NSTimer *scanTimer;
+@property(nonatomic) BOOL scanRequested;
+@property(nonatomic) NSUInteger callbacks;
 @end
 @implementation Monitor
 - (void)viewDidLoad {
  [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
  UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 9";subtitle.textColor=UIColor.secondaryLabelColor;
+ UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide diagnostics · Test 10";subtitle.textColor=UIColor.secondaryLabelColor;
  self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
  UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
  NSArray *names=@[@"1. Refresh",@"2. Mark test",@"3. Copy log"];
@@ -47,14 +56,15 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  }
  UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:@"Export to file" forState:UIControlStateNormal];[save addTarget:self action:@selector(saveLog) forControlEvents:UIControlEventTouchUpInside];
  self.output=[UITextView new];self.output.editable=NO;self.output.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];self.output.backgroundColor=UIColor.secondarySystemBackgroundColor;self.output.layer.cornerRadius=10;
- UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,actions,save,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
+ self.scanButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.scanButton setTitle:@"Bluetooth test · 25 sec" forState:UIControlStateNormal];[self.scanButton addTarget:self action:@selector(beginBLE) forControlEvents:UIControlEventTouchUpInside];
+ UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,actions,self.scanButton,save,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
  UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
  [NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:safe.topAnchor constant:14],[stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],[stack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14]]];
  [self refresh];
 }
 - (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.8 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
+ NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.0.9 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
  NSString *dir=Directory();
  NSError *setup=nil;
  BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
@@ -85,6 +95,60 @@ static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWa
  if(!count)[report appendString:@"\nNo file logs yet. Open the Watch app and attempt pairing. If no logs appear, injection or sandbox restrictions may prevent file output. Collect sysdiagnose for unified logs.\n"];
  self.report=report;self.status.text=[NSString stringWithFormat:@"%lu log files · local only",(unsigned long)count];self.output.text=report;
 }
+
+- (void)beginBLE {
+ if(self.scanRequested)return;
+ self.scanRequested=YES;self.scanButton.enabled=NO;self.callbacks=0;
+ self.bleSeen=[NSMutableSet new];self.bleApple=[NSMutableSet new];self.bleServices=[NSMutableDictionary new];
+ self.status.text=@"Waiting for Bluetooth… keep NextWatch open.";
+ self.scanTimer=[NSTimer scheduledTimerWithTimeInterval:35 target:self selector:@selector(scanExpired:) userInfo:nil repeats:NO];
+ self.ble=[[CBCentralManager alloc]initWithDelegate:self queue:dispatch_get_main_queue() options:@{CBCentralManagerOptionShowPowerAlertKey:@NO}];
+}
+- (void)centralManagerDidUpdateState:(CBCentralManager *)central {
+ if(!self.scanRequested || central!=self.ble)return;
+ if(central.state==CBManagerStatePoweredOn){
+  if(central.isScanning)return;
+  [self.scanTimer invalidate];
+  [central scanForPeripheralsWithServices:nil options:@{CBCentralManagerScanOptionAllowDuplicatesKey:@YES}];
+  self.status.text=@"Scanning nearby BLE devices for 25 seconds. Stay on this screen.";
+  self.scanTimer=[NSTimer scheduledTimerWithTimeInterval:25 target:self selector:@selector(scanExpired:) userInfo:nil repeats:NO];
+ }else if(central.state!=CBManagerStateUnknown && central.state!=CBManagerStateResetting){
+  [self finishBLE:[NSString stringWithFormat:@"Bluetooth unavailable state=%ld",(long)central.state]];
+ }
+}
+- (void)centralManager:(CBCentralManager *)central didDiscoverPeripheral:(CBPeripheral *)peripheral advertisementData:(NSDictionary<NSString *,id> *)advertisementData RSSI:(NSNumber *)RSSI {
+ if(!self.scanRequested || central!=self.ble)return;
+ NSUUID *identifier=peripheral.identifier;if(!identifier)return;
+ self.callbacks++;[self.bleSeen addObject:identifier];
+ NSData *manufacturer=advertisementData[CBAdvertisementDataManufacturerDataKey];
+ if([manufacturer isKindOfClass:NSData.class] && manufacturer.length>=2){const uint8_t *b=manufacturer.bytes;if(b[0]==0x4c && b[1]==0x00)[self.bleApple addObject:identifier];}
+ NSMutableArray *services=[NSMutableArray new];
+ for(NSString *key in @[CBAdvertisementDataServiceUUIDsKey,CBAdvertisementDataOverflowServiceUUIDsKey,CBAdvertisementDataSolicitedServiceUUIDsKey]){
+  id values=advertisementData[key];if([values isKindOfClass:NSArray.class])[services addObjectsFromArray:values];
+ }
+ id serviceData=advertisementData[CBAdvertisementDataServiceDataKey];if([serviceData isKindOfClass:NSDictionary.class])[services addObjectsFromArray:[serviceData allKeys]];
+ for(id value in services){if(![value isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)value UUIDString];if(uuid.length!=4 && uuid.length!=8)continue; // omit arbitrary 128-bit identifiers
+  NSMutableSet *set=self.bleServices[uuid];if(!set){set=[NSMutableSet new];self.bleServices[uuid]=set;}[set addObject:identifier];
+ }
+ self.status.text=[NSString stringWithFormat:@"Scanning… %lu BLE devices, %lu Apple manufacturer candidates",(unsigned long)self.bleSeen.count,(unsigned long)self.bleApple.count];
+}
+- (void)scanExpired:(NSTimer *)timer {
+ [self finishBLE:self.ble.isScanning?@"25-second scan complete":@"Scan did not start or stopped early"];
+}
+- (void)finishBLE:(NSString *)reason {
+ if(!self.scanRequested)return;
+ self.scanRequested=NO;[self.scanTimer invalidate];self.scanTimer=nil;[self.ble stopScan];
+ NSMutableString *log=[NSMutableString stringWithFormat:@"%.3f INDEPENDENT BLE %@\nBluetooth state=%ld\nUnique peripherals=%lu\nCallbacks=%lu\nApple manufacturer candidates=%lu\nFE25 advertised candidates=%lu\n",NSDate.date.timeIntervalSince1970,reason,(long)self.ble.state,(unsigned long)self.bleSeen.count,(unsigned long)self.callbacks,(unsigned long)self.bleApple.count,(unsigned long)[self.bleServices[@"FE25"] count]];
+ for(NSString *uuid in [[self.bleServices allKeys] sortedArrayUsingSelector:@selector(compare:)])[log appendFormat:@"Advertised short service %@ count=%lu\n",uuid,(unsigned long)[self.bleServices[uuid] count]];
+ [log appendString:@"Only aggregate counts and short service UUIDs; no names, device identifiers or payloads saved.\n"];
+ NSString *path=[Directory() stringByAppendingPathComponent:@"independent-ble.log"];
+ NSString *old=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL]?:@"";
+ NSError *error=nil;BOOL ok=[[old stringByAppendingString:log] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error];
+ self.ble=nil;self.scanButton.enabled=YES;[self refresh];
+ self.status.text=ok?@"Bluetooth test recorded. Now open the Watch app.":@"Bluetooth report could not be saved.";
+}
+- (void)viewWillDisappear:(BOOL)animated {[super viewWillDisappear:animated];if(self.scanRequested)[self finishBLE:@"Scan interrupted by leaving monitor"];}
+
 - (void)mark {
  NSString *path=[Directory() stringByAppendingPathComponent:@"test-markers.log"];NSString *line=[NSString stringWithFormat:@"%.3f USER starts pairing attempt\n",NSDate.date.timeIntervalSince1970];
  if(![NSFileManager.defaultManager fileExistsAtPath:path]) [@"" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
