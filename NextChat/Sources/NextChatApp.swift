@@ -138,6 +138,12 @@ private final class LocalDownloadBridge: NSObject, WKScriptMessageHandler {
     }
 }
 final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    private let pageStages = NSMapTable<WKWebView, NSString>.weakToStrongObjects()
+    var pageStage: String { (pageStages.object(forKey: web) as String?) ?? "No navigation yet" }
+    private func stage(_ label: String, in view: WKWebView) {
+        pageStages.setObject(label as NSString, forKey: view)
+        if view === web { objectWillChange.send() }
+    }
     @Published var loginHelp = false
     @Published var externalURL: URL?
     @Published var downloadDiagnostic = "No downloads yet."
@@ -210,6 +216,7 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         view.scrollView.keyboardDismissMode = .interactive
         view.isOpaque = false
         let controller = view.configuration.userContentController
+        controller.addUserScript(WKUserScript(source: PageProbe.install, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
         controller.add(LocalDownloadBridge(self), contentWorld: .defaultClient, name: "nextLocalFile")
         controller.addUserScript(WKUserScript(source: Self.localDownloadScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
         controller.addUserScript(WKUserScript(source: Self.detachedDownloadScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
@@ -834,6 +841,9 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     }
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
         let http = response.response as? HTTPURLResponse
+        if response.isForMainFrame, let status = http?.statusCode, chatPage(response.response.url), !authPage(response.response.url) {
+            stage("HTTP \(status)", in: webView)
+        }
         let disposition = http?.value(forHTTPHeaderField: "Content-Disposition")?.lowercased() ?? ""
         let attachment = disposition.contains("attachment") || disposition.contains("filename=") || disposition.contains("filename*=")
         let route = isFileView(webView)
@@ -896,16 +906,24 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         if webView === popup { closePopup() }
         else if isFileView(webView), !downloadViews.values.contains(where: { $0 === webView }) { releaseFileView(webView) }
     }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        stage("Starting navigation", in: webView)
+    }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        let previous = (pageStages.object(forKey: webView) as String?) ?? ""
+        stage(previous.hasPrefix("HTTP ") ? previous + " · committed" : "Committed", in: webView)
         if webView === popup { popupHost = webView.url?.host ?? "Official sign-in" }
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        let previous = (pageStages.object(forKey: webView) as String?) ?? ""
+        stage(previous.hasPrefix("HTTP ") ? previous.replacingOccurrences(of: "committed", with: "finished") : "Finished", in: webView)
         if webView === web && authPage(webView.url) { discardOtherTabs() }
         if (webView === web || webView === popup), authPage(webView.url), webView.url?.path.lowercased().contains("error") == true {
             loginHelp = true
         }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        stage("WebKit process stopped", in: webView)
         if liveViews.contains(where: { $0 === webView }) && webView !== web {
             stoppedViews.insert(ObjectIdentifier(webView))
         } else if webView === web || webView === popup {
@@ -927,6 +945,7 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         if e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled { return }
         // A delegate policy cancellation (e.g. Google OAuth handoff) is not a network failure.
         if (e.domain == WKError.errorDomain || e.domain == "WebKitErrorDomain") && e.code == 102 { return }
+        self.stage("Navigation failed · \(stage) · code \(e.code)", in: view)
         let failed = e.userInfo[NSURLErrorFailingURLErrorKey] as? URL
         let host = (failed ?? view.url)?.host ?? "unknown"
         diagnostic = "Navigation \(stage) • \(e.domain) code \(e.code) • host \(host)"
@@ -1590,6 +1609,9 @@ struct SettingsView: View {
                     NavigationLink {
                         destination("Connection") {
                 Section("Connection") {
+                    NavigationLink { PageCheckView(browser: browser) } label: {
+                        Label("Page diagnostics", systemImage: "stethoscope")
+                    }
                     LabeledContent("Network", value: browser.online ? "Available" : "Offline")
                     Picker("Chat mode", selection: $launchBrowserMode) {
                         Text("Direct").tag(false)
@@ -1603,7 +1625,7 @@ struct SettingsView: View {
                     ShareLink(item: browser.downloadDiagnostic) { Label("Share download diagnostics", systemImage: "square.and.arrow.up") }
                     ShareLink(item: browser.diagnostic) { Label("Share login diagnostics", systemImage: "square.and.arrow.up") }
                     Button("Open in Safari") { browser.safariLogin() }
-                    ShareLink(item: "Next Chat 1.0.0 (19)\niOS \(UIDevice.current.systemVersion)\nNetwork: \(browser.online ? "available" : "offline")\nNo account or session information included.") { Label("Share diagnostics", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: "Next Chat 1.0.0 (20)\niOS \(UIDevice.current.systemVersion)\nNetwork: \(browser.online ? "available" : "offline")\nNo account or session information included.") { Label("Share diagnostics", systemImage: "square.and.arrow.up") }
                 }
 
                         }
@@ -1611,7 +1633,7 @@ struct SettingsView: View {
                     NavigationLink {
                         destination("About") {
                 Section("About") {
-                    LabeledContent("Version", value: "1.0.0 (19)")
+                    LabeledContent("Version", value: "1.0.0 (20)")
                     Text("Unofficial companion. Conversations and authentication are provided by the ChatGPT website. Safari sessions are separate. No additional API subscription is used. Local bookmarks and downloads are stored on this device.")
                     Link("OpenAI privacy policy", destination: URL(string: "https://openai.com/policies/privacy-policy/")!)
                 }
@@ -1624,7 +1646,7 @@ struct SettingsView: View {
         }
     }
 }
-enum Panel: String, Identifiable { case settings, downloads, prompts, bookmarks, browserMode, externalBrowser; var id: String { rawValue } }
+enum Panel: String, Identifiable { case settings, pageCheck, downloads, prompts, bookmarks, browserMode, externalBrowser; var id: String { rawValue } }
 struct RootView: View {
     @StateObject private var browser = Browser()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1755,6 +1777,7 @@ struct RootView: View {
                     Button { panel = .prompts } label: { Label("Prompt tools", systemImage: "text.bubble") }
                     Button { browser.web.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
                     Button { browser.safari() } label: { Label("Open in Safari", systemImage: "safari") }
+                    Button { panel = .pageCheck } label: { Label("Page diagnostics", systemImage: "stethoscope") }
                     Button { panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
                 } label: { Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44) }.accessibilityLabel("More")
 
@@ -1863,6 +1886,12 @@ struct RootView: View {
         .sheet(item: $panel) { sheet in
             switch sheet {
             case .settings: SettingsView(browser: browser)
+            case .pageCheck:
+                NavigationStack {
+                    PageCheckView(browser: browser).toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { panel = nil } }
+                    }
+                }
             case .downloads: DownloadsView(browser: browser)
             case .prompts: PromptTools()
             case .browserMode: SafariSurface(start: homeURL).ignoresSafeArea()
