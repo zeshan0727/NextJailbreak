@@ -356,23 +356,29 @@ Icon: https://nextjailbreak.com/icons/nextaura/notification-glow.png
 Name: Notify Glow
 
 Package: com.nextsolution.nextaura.notification-island
-Version: 1.0.4
+Name: Notify Island
+Version: 1.0.18
 Architecture: iphoneos-arm64e
+Description: Custom Dynamic Island notifications with five shapes, separate Compact and Expanded controls, swipe-down dismissal in compact view, live replies for supported app actions and adjustable appearance. By Next Jailbreak.
 Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.island (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_notification_island_1.0.4_RootHide.deb
-Size: 1384
-MD5sum: ae337e453926a4453463da196c832a7d
-SHA1: 812120893a7ed93e809a2f7a0a00afdd4f1069fb
-SHA256: ca14eb350d923e5635e7687e7ba84bece489d9133d0692b18eb4855db97183e9
+Author: Next Jailbreak
 Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
+Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.runtime.island
+Replaces: com.nextsolution.nextaura.runtime.island
+Provides: com.nextsolution.nextaura.runtime.island (= 1.0.4)
 Priority: optional
 Homepage: https://nextjailbreak.com/
-Description: Notification Island with app icons, privacy, exact-app Open, Dismiss, live preview and layout controls.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/notification-island.png
-Name: Notify Island
+Icon: https://nextjailbreak.com/icons/notify-island.png
+Depiction: https://nextjailbreak.com/depictions/notify-island.html
+Sileodepiction: https://nextjailbreak.com/depictions/notify-island.json
+Tag: role::cydia
+Installed-Size: 621
+Filename: ./debfiles/NotifyIsland_1.0.18_RootHide.deb
+Size: 108724
+MD5sum: a509716efe08d770ce43efdd48e392a9
+SHA1: d14a44d64cf6d78dfd5d7b7ca0ca2061986206d8
+SHA256: 9b4c4a229f2479a9ec58906ecdcc66c6c9c4c7bdcf3b7bcd5f4635ca2bdd2a25
 
 Package: com.nextsolution.nextaura.notifications
 Version: 1.0.4
@@ -677,412 +683,20 @@ Tag: role::cydia
 Author: Next Jailbreak - zeshan0727
 Name: Aura Preferences Runtime
 
-Package: com.nextsolution.dailyledger.smsimport
-Version: 1.1.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Filename: ./debfiles/DailyLedgerSMSImport-1.1.0-roothide.deb
-Size: 17988
-MD5sum: 3ecb94061123f739f8ae42f7dd39be7f
-SHA1: 34ccacbba36fd834c07d05c964d15658bbbf5f4f
-SHA256: 4f10d6f12704cb3a42fc7815963d10697009b8694e39f28be506b73c91d7529e
-Section: Utilities
-Priority: optional
-Description: Automatically imports matching QAR bank SMS into a selected Daily Ledger account. Includes editable matching preferences, recent-message recovery, and importer status. Requires RootHide Bootstrap 2.0 or later and Daily Ledger 1.3.0 or later.
-Author: Next Jailbreak
-Name: Daily Ledger SMS Import
-
-Package: com.nextsolution.dailyledger.smsimport
-Version: 1.1.1
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Filename: ./debfiles/DailyLedgerSMSImport-1.1.1-roothide.deb
-Size: 18256
-MD5sum: 04c256fa30824a088a46df5ad11ca461
-SHA1: e29ef993a635e5243fff225eb7242267e34f3017
-SHA256: 06fcde433b129b388b5bca13d56164f5720902203b9f81c5ac2c8a513fa44cd5
-Section: Utilities
-Priority: optional
-Description: Automatically imports matching QAR bank SMS into a selected Daily Ledger account. Adds the RootHide container-access entitlements required for SMS database and TrollStore app data access. Includes editable matching preferences, recent-message recovery, and importer status. Requires RootHide Bootstrap 2.0 or later and Daily Ledger 1.3.0 or later.
-Author: Next Jailbreak
-Name: Daily Ledger SMS Import
-
-Package: com.nextsolution.dailyledger.smsimport
-Version: 1.1.2
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Filename: ./debfiles/DailyLedgerSMSImport-1.1.2-roothide.deb
-Size: 18684
-MD5sum: 9e2e4bb21bfdd36894d8805c3b8731ea
-SHA1: 79165315dee846ba0792944ca31c80905ad627c4
-SHA256: 45f1489af33ec28ec69a7463af6786b2d9fd8c31411eaa8a738e75d020389095
-Section: Utilities
-Priority: optional
-Description: Automatically imports QAR bank SMS containing the exact configured marker, including **6760, into a selected Daily Ledger account. Includes RootHide container entitlements, attributed-message decoding, recent-message recovery, importer status, and one vibration after a successful import. Requires RootHide Bootstrap 2.0 or later and Daily Ledger 1.3.2 or later.
-Author: Next Jailbreak
-Name: Daily Ledger SMS Import
-
-Package: com.nextsolution.dailyledger.smsimport
-Version: 1.1.3
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Filename: ./debfiles/DailyLedgerSMSImport-1.1.3-roothide.deb
-Size: 18716
-MD5sum: c9b58e8a9431cf091b84240346f018fd
-SHA1: 7d9298f2602421dfc2ea818118f9c3646d44b586
-SHA256: b2a1fed9e703cef27de761525591ec0dce49a6b5981b4ea2278fd468f7a24843
-Section: Utilities
-Priority: optional
-Description: Automatically imports QAR bank SMS containing the exact configured marker, including **6760, into a selected Daily Ledger account. Runs in the RootHide mobile foreground domain and includes attributed-message decoding, recovery, status, and one vibration after a successful import. Requires RootHide Bootstrap 2.0 or later and Daily Ledger 1.3.2 or later.
-Author: Next Jailbreak
-Name: Daily Ledger SMS Import
-
-Package: com.nextsolution.dailyledger.smsimport
-Version: 1.2.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), mobilesubstrate
-Filename: ./debfiles/DailyLedgerSMSImport-1.2.0-roothide.deb
-Size: 17792
-MD5sum: db68ce0dc3ce533447184a16e4ff29be
-SHA1: 34582003d07b9e0bca711012903ab66907f2745a
-SHA256: a0009aee2d4005f2c2288f30df35682dc94c08918d82c50b1f16dd88402ff8a6
-Section: Tweaks
-Priority: optional
-Description: RootHide SpringBoard tweak that automatically imports QAR bank SMS containing the exact configured marker, including **6760, into Daily Ledger. Includes attributed-message decoding, recovery, status, and one vibration after a successful import. Requires RootHide Bootstrap 2.0 or later and Daily Ledger 1.3.2 or later.
-Author: Next Jailbreak
-Name: Daily Ledger SMS Import
-
-Package: com.nextsolution.dailyledger.smsimport
-Version: 1.3.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/DailyLedgerSMSImport-1.3.0-roothide.deb
-Size: 21724
-MD5sum: 8a87828850d303421ca9eb6ef8458d09
-SHA1: 7d1fe7201d0305bf58aafbd0737f10da2f441d57
-SHA256: 2d532d79a1e1910d7223b46f1285ac1a04ed3c832eb571eeeb1c2536e0447af2
-Section: Tweaks
-Priority: optional
-Description: RootHide SpringBoard tweak that automatically imports QAR bank SMS containing the exact configured marker, including **6760, into Daily Ledger. Includes attributed-message decoding, recovery, status, and one vibration after a successful import. Requires RootHide Bootstrap 2.0 or later and Daily Ledger 1.3.2 or later.
-Author: Next Jailbreak
-Name: Daily Ledger SMS Import
-
 Package: com.nextsolution.lockglyphtime
-Version: 1.0.0
+Version: 1.1.4
 Architecture: iphoneos-arm64e
 Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 532
+Installed-Size: 620
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.0_RootHide.deb
-Size: 54622
-MD5sum: 4ae6688ea3d610b3b9d7b075b40d47a6
-SHA1: 807c7b9bd560cc9542cbd0db88b5f1c8319dd50e
-SHA256: 1fbb75b99c25962de10c5982b62e55b85b0f88839ab603e60dd297c0eefd71dd
+Filename: ./debfiles/NextLock_1.1.4_RootHide.deb
+Size: 99766
+MD5sum: 6c29e40f27bf6fe65b3f48591e676945
+SHA1: 1040daa54c0e05d6d98e575a4fadd8ab8502edd7
+SHA256: 276ee4cc2ae667f4e8e884341d5efdb6d1632958aea0f15489da69822ca09450
 Section: Tweaks
 Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.0
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 532
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.0_Rootless.deb
-Size: 54560
-MD5sum: 4404635dd92f36d35efe377da30147aa
-SHA1: b4f0d275058fe8d1f74ab4884a5db81ee0a9b5fc
-SHA256: 29605c714355477c6fdacfbe90bac06f9b91d241a66f1c2ab1474e930c1ad22b
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.1
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.1_RootHide.deb
-Size: 54126
-MD5sum: 40ef71c102ba4ca57f92020e2d41d67b
-SHA1: 39bbf1ece4cdc0c548ab0da056819aae276dbb20
-SHA256: 8ef667eb560c134d074652c499d351363bed30c2a8815c3dccffd60271264e60
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.1
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.1_Rootless.deb
-Size: 54046
-MD5sum: 838603a221e5e40b17f424b5fd092732
-SHA1: 2cd3b34b2a1a49dc5ef8d809dac88741cd0a86dd
-SHA256: 53a7eea48a36b06fa0b529e53fc6ec3fde2e73a96d47350ee684f5d33fe2aa48
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.2
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.2_Rootless.deb
-Size: 56164
-MD5sum: db30aab07c5066cc0cb79321b1032991
-SHA1: 3704668317de86426f2bb4f91f3a679b4a304851
-SHA256: bd8d6b5555654ad4b579b58168c63d8c39799846490ecfe7c5c5b0329ce9bb2f
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.2 fixes live clock refresh so customized time updates automatically without respring.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.2
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.2_RootHide.deb
-Size: 56226
-MD5sum: 60770164a5bba6b46ec3778830cc6149
-SHA1: e723107f8b8285d5999dc3c6f3a347a54179c8a6
-SHA256: 8c3b2a24dfedaa91a2d44a9dacf2f8c112474e2582f7b6b0b1408b4be2e0333b
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.2 fixes live clock refresh so customized time updates automatically without respring.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.3
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.3_Rootless.deb
-Size: 58012
-MD5sum: 99526a896893d5b7b6ca047594a77405
-SHA1: 8246af99cc8e34afb0c3ab5d2ff858474c350117
-SHA256: 369c915cf48bae2087ea32714cddf36e69c85676b643a1545ab5c521fcd3495e
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.3 follows Apple's native Lock Screen clock text updates directly, with the timer retained as a fallback.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.3
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.3_RootHide.deb
-Size: 57950
-MD5sum: fd7ce490c2e5300d37ae1c57890186f3
-SHA1: a08d5a961a89a5bbcbdc94d6a65bd97a03473e67
-SHA256: 0b31981ae213933561a94de7d8d4e9fd139257d8b6f309734eb6199f1687372e
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.3 follows Apple's native Lock Screen clock text updates directly, with the timer retained as a fallback.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.4
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.4_Rootless.deb
-Size: 58162
-MD5sum: d1407cb2b544885c6279782056879746
-SHA1: 75106bd58f4502bec80a58360fb6f6b8985cfea6
-SHA256: fc7355239c645804fd83c1ebfc7f3d3098fbbce4e2c3c4d5d8eb0840774b1e46
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.4 adds an independent expandable Custom Photo frame-size control up to 180pt.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.4_RootHide.deb
-Size: 58058
-MD5sum: b99f0088bbc0228e716acacb6dd32919
-SHA1: 448a48b09e704a5eeaf6460b91a7c608946e2be3
-SHA256: 9e437fda714b932aa633fa7047c1b65de953dbcce793c660bbfbc68318cb1da0
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.4 adds an independent expandable Custom Photo frame-size control up to 180pt.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.5
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.5_Rootless.deb
-Size: 58450
-MD5sum: 7f0167049208d6bdaeed25e763abad89
-SHA1: 8577b598208399bcad49149dc7902ce1aa08d7fc
-SHA256: cefe2d706c1f995ffb900d95941bb121ab878e08ee42362dcfcce7f2c8893984
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.5 adds independent Custom Photo width and height controls up to 600pt.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.0.5
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 528
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.0.5_RootHide.deb
-Size: 58410
-MD5sum: 1a8c1b97e53a86e2d0c4cec1e770ce63
-SHA1: 8e1371a01412180432cb4fc67dc4b8f072834041
-SHA256: 676222e5a73e0d02d5e3b19ecf8d75681b1d04d5336d6c6cbd96e6995bf37a1b
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite for time, date, fonts, colors, positioning, shadows, SF Symbols and custom photos with transparent sticker support. Version 1.0.5 adds independent Custom Photo width and height controls up to 600pt.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.1.2
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 572
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.1.2_Rootless.deb
-Size: 96196
-MD5sum: 0c9d463b5b8bc5e87ac5d5ce68441acf
-SHA1: ed6598e623243c025daa8347265efb5a45e266b2
-SHA256: e6e44346da51337bbab937539f362ed6df5bf2bb9eafe1ee5b4ef94d22aea695
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite. Version 1.1.2 adds fast live license refresh, a polished preference icon, and device model/iOS metadata in activation requests.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.1.2
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 572
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.1.2_RootHide.deb
-Size: 95938
-MD5sum: f27d2c8e9ad6dc0f46f8f24448caa297
-SHA1: c0a75a4c7920173c313b946f3b729965e235d9bb
-SHA256: 778e50330d095e11d6cc72d17ee0123f41ee52a37d1cbe34c2137d3fc24577f1
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite. Version 1.1.2 adds fast live license refresh, a polished preference icon, and device model/iOS metadata in activation requests.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.1.3
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 572
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.1.3_Rootless.deb
-Size: 95942
-MD5sum: e347fba309fcac0069e834f8afcfaea9
-SHA1: 4fb9c76a443d117db305551049d2c75bc77ab6f5
-SHA256: b03b77183f4ba3c135b71dfdcf842e3b3e9e11b351f6b1a40950073296de9d5a
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite. Version 1.1.3 moves the paid Activation section to the bottom of Settings while keeping fast live license checks, polished preference icon, and device model/iOS metadata in activation requests.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.1.3
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 572
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.1.3_RootHide.deb
-Size: 96044
-MD5sum: f91af0fe26193bf4dccbc05381416fca
-SHA1: 7c1a155e4ebcdb834413595ebd1a3c6d3ddeb5d4
-SHA256: 3286fa216bd3b53bb342d9db89d00896fa1a81749c89752984769269b074f131
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite. Version 1.1.3 moves the paid Activation section to the bottom of Settings while keeping fast live license checks, polished preference icon, and device model/iOS metadata in activation requests.
+Description: Next Jailbreak lock-screen customization suite. Version 1.1.4 adds four simultaneous custom-photo/sticker frames, each with its own image, width, height, anchor, placement and X/Y position controls.
 Author: Next Jailbreak - Zeeshan Barvi
 Depiction: https://nextjailbreak.com/depictions/nextlock.html
 Icon: https://nextjailbreak.com/NextLockIcon.png
@@ -1108,153 +722,6 @@ Depiction: https://nextjailbreak.com/depictions/nextlock.html
 Icon: https://nextjailbreak.com/NextLockIcon.png
 Name: NextLock
 Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.lockglyphtime
-Version: 1.1.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 620
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.1.4_RootHide.deb
-Size: 99766
-MD5sum: 6c29e40f27bf6fe65b3f48591e676945
-SHA1: 1040daa54c0e05d6d98e575a4fadd8ab8502edd7
-SHA256: 276ee4cc2ae667f4e8e884341d5efdb6d1632958aea0f15489da69822ca09450
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite. Version 1.1.4 adds four simultaneous custom-photo/sticker frames, each with its own image, width, height, anchor, placement and X/Y position controls.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
-Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
-
-Package: com.nextsolution.nextaura.runtime.preferences
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_preferences_1.0.4_RootHide.deb
-Size: 48612
-MD5sum: 29c3880fcffbb6d1ab051c2aa8b17c81
-SHA1: 17272545f25eedac7f0c28c38b9d8c57e46271e6
-SHA256: 20e5842163974ac2c75db979f77743daa990bbf8ecdaa86f37c76e27fd38629c
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Internal native category Preferences controller shared by modular tweaks.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: Aura Preferences Runtime
-
-Package: com.nextsolution.nextdiagnostics.runtime
-Version: 1.0.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 15.0), mobilesubstrate
-Filename: ./debfiles/NextDiagnosticsRuntime_1.0.0_RootHide.deb
-Size: 12300
-MD5sum: 3c95f134a353451eb090057c7c63bf13
-SHA1: be7ad1b73459382abf0ce024eb58e8049680998f
-SHA256: e479b09420fb6eccdf5cb696287db48da29ab488d06255ee070656e628ed8e46
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Shared RootHide diagnostic runtime for Next Jailbreak tweaks. It remains idle until Next Log starts a focused capture, then reports process injection and loaded tweak dylibs.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: Next Diagnostics Runtime
-
-Package: com.nextsolution.nextledger
-Version: 1.3.41
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 7692
-Depends: firmware (>= 16.0)
-Filename: ./debfiles/NextLedger_1.3.41_iphoneos-arm64e.deb
-Size: 1781314
-MD5sum: 5512444e1c641a02acd8148ee38ea14a
-SHA1: 911f87bd756010516c41bc5afd9ba4114c8a0497
-SHA256: 9ea4ab68c2b78a6b95ca6da76ba29581b3dbe9c1d0ef2a6f632b18055a7aa2a3
-Section: Applications
-Priority: optional
-Homepage: https://nextjailbreak.com/applications/
-Description: Fast personal finance ledger with account balances, historical closing-balance cards, reports, budgets, transaction search, backup and AI-assisted insights.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextledger.html
-Icon: https://nextjailbreak.com/CydiaIcon.png
-Name: Next Ledger
-
-Package: com.nextsolution.nextquickreminder
-Version: 1.0.6
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 536
-Depends: mobilesubstrate, preferenceloader
-Conflicts: com.nextsolution.nextquickreminder.beta
-Filename: ./debfiles/NextQuickReminder_1.0.6_RootHide.deb
-Size: 72338
-MD5sum: 921b557d40652dbea432329a9b75b7c2
-SHA1: 009171757f4e2de6459c1bdb075d62e8b6bb2e19
-SHA256: b6ede421085e700734a875501055b40408ace077bc6ad2e6587a174edb563ff8
-Section: Tweaks
-Description: RootHide quick reminder card with reliable multi-trigger access, Lock Screen support, background saving, in-panel Quick Access settings, and restored keyboard input.
-Author: Next Jailbreak - Zeeshan Barvi
-Name: Next Quick Reminder
-
-Package: com.nextsolution.nextquickreminder
-Version: 1.0.7
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 584
-Depends: mobilesubstrate, preferenceloader
-Conflicts: com.nextsolution.nextquickreminder.beta
-Filename: ./debfiles/NextQuickReminder_1.0.7_RootHide.deb
-Size: 82140
-MD5sum: 38ac8d72c47aaf32e921b4d4520bb41d
-SHA1: b574651997fbf006470e69c680bd8ee6840affdd
-SHA256: ef52cfb47f8145ee4e6d2934b2709250ca4f29b63706701941a60942a390a425
-Section: Tweaks
-Description: RootHide quick reminder with reliable multi-trigger access, keyboard input, background saving, and an iOS 16.0 Lock Screen due-reminder live-card fallback with Completed and Extend controls.
-Author: Next Jailbreak - Zeeshan Barvi
-Name: Next Quick Reminder
-
-Package: com.nextsolution.nextquickreminder
-Version: 1.0.8
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 584
-Depends: mobilesubstrate, preferenceloader
-Conflicts: com.nextsolution.nextquickreminder.beta
-Filename: ./debfiles/NextQuickReminder_1.0.8_RootHide.deb
-Size: 83366
-MD5sum: 44d27eb1060805a0cf7a145e741e9b08
-SHA1: 22b81342d175efa6c6c444791a86666a4b1e3ce9
-SHA256: 0c0c99784dc7e2cb26ba69839eb5f724933fb218d856004b4006e4017a0f3229
-Section: Tweaks
-Description: RootHide quick reminder with reliable multi-trigger access, keyboard input, background saving, and iOS 16 Dynamic Island integration through Apple SpringBoard System Aperture instead of a separate reminder window.
-Author: Next Jailbreak - Zeeshan Barvi
-Name: Next Quick Reminder
-
-Package: com.nextsolution.nextquickreminder
-Version: 1.0.9
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 584
-Depends: mobilesubstrate, preferenceloader
-Conflicts: com.nextsolution.nextquickreminder.beta
-Filename: ./debfiles/NextQuickReminder_1.0.9_RootHide.deb
-Size: 84734
-MD5sum: 1c7a52a693048ab365c1458f3b107c0e
-SHA1: 84beeb45bdadcc037c40fabbbb69dd455261eefd
-SHA256: 877108756ebe2af45a950380f19b3b7d9a9c5dcab4a9b2aa55c3a08fc98b90c5
-Section: Tweaks
-Description: RootHide quick reminder with multi-trigger access, reliable keyboard input, background saving, and iOS 16 Dynamic Island presentation attached to SpringBoard System Aperture. Version 1.0.9 adds persistent Dismiss so the same reminder occurrence does not return after lock/unlock.
-Author: Next Jailbreak - Zeeshan Barvi
-Name: Next Quick Reminder
 
 Package: com.nextsolution.nextaura.cc-module-backgrounds
 Version: 1.0.19
@@ -1296,56 +763,6 @@ Description: Rounded Module Glass runtime with value-sized Volume artwork matchi
 Tag: role::cydia
 Author: Next Jailbreak - zeshan0727
 Name: Module Glass Runtime
-
-Package: com.nextsolution.nextaura.notification-island
-Name: Notify Island
-Version: 1.0.17
-Architecture: iphoneos-arm64e
-Description: Custom Dynamic Island notifications with five shapes, independent Compact and Expanded controls, live replies for supported app actions, adjustable appearance and randomized previews. By Next Jailbreak.
-Maintainer: Next Jailbreak
-Author: Next Jailbreak
-Section: Tweaks
-Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.runtime.island
-Replaces: com.nextsolution.nextaura.runtime.island
-Provides: com.nextsolution.nextaura.runtime.island (= 1.0.4)
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Icon: https://nextjailbreak.com/icons/notify-island.png
-Depiction: https://nextjailbreak.com/depictions/notify-island.html
-Sileodepiction: https://nextjailbreak.com/depictions/notify-island.json
-Tag: role::cydia
-Installed-Size: 587
-Filename: ./debfiles/NotifyIsland_1.0.17_RootHide.deb
-Size: 87820
-MD5sum: 8b28056436261fe3156fe28f76839ddf
-SHA1: f1de607f6ed42a1e1da94985652c5a946caae94e
-SHA256: 57b40dfe78fcec0097f78a00dd2124bf757eee1160d54356cc01bff76c472192
-
-Package: com.nextsolution.nextaura.notification-island
-Name: Notify Island
-Version: 1.0.18
-Architecture: iphoneos-arm64e
-Description: Custom Dynamic Island notifications with five shapes, separate Compact and Expanded controls, swipe-down dismissal in compact view, live replies for supported app actions and adjustable appearance. By Next Jailbreak.
-Maintainer: Next Jailbreak
-Author: Next Jailbreak
-Section: Tweaks
-Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.runtime.island
-Replaces: com.nextsolution.nextaura.runtime.island
-Provides: com.nextsolution.nextaura.runtime.island (= 1.0.4)
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Icon: https://nextjailbreak.com/icons/notify-island.png
-Depiction: https://nextjailbreak.com/depictions/notify-island.html
-Sileodepiction: https://nextjailbreak.com/depictions/notify-island.json
-Tag: role::cydia
-Installed-Size: 621
-Filename: ./debfiles/NotifyIsland_1.0.18_RootHide.deb
-Size: 108724
-MD5sum: a509716efe08d770ce43efdd48e392a9
-SHA1: d14a44d64cf6d78dfd5d7b7ca0ca2061986206d8
-SHA256: 9b4c4a229f2479a9ec58906ecdcc66c6c9c4c7bdcf3b7bcd5f4635ca2bdd2a25
 
 Package: com.nextjailbreak.nextsummary
 Version: 0.1.4
@@ -1400,4 +817,36 @@ Size: 168524
 MD5sum: 78a304e117ac012ac587ef531cdacf92
 SHA1: 0c65851bf47a5e3bf02ce99aab3d5a8e95863813
 SHA256: dc2ebe526f769005e6742a7c44317fbdc3118b9f0df036833478c43d5f7d8f13
+
+Package: com.nextsolution.quickfloatfolders
+Name: QuickFloat Folders
+Description: Three favorite app folders in a draggable floating launcher.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 1.1.6
+Installed-Size: 1776
+Filename: ./debfiles/QuickFloatFolders_1.1.6_RootHide.deb
+Size: 1097006
+MD5sum: 1ab1bc4c8a0a827936ba0a99a5688803
+SHA1: 5511db925b2842358e1ad042aa1b2541b47ab554
+SHA256: 7b3783616d96d30093af1b5403ba99cbcdf9c441d65be6fe5fce694237b0f8b8
+
+Package: com.nextsolution.nexalens
+Name: Nexa Lens (Test 5)
+Description: User-triggered local OCR and AI text assistant.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0)
+Architecture: iphoneos-arm64e
+Version: 0.1.5
+Installed-Size: 628
+Filename: ./debfiles/NexaLens_0.1.5_RootHide.deb
+Size: 48236
+MD5sum: 9c144f7fbdc92f20184770f8ce4ca86b
+SHA1: 5948a574985db4ec18584b99d053437c3904f82e
+SHA256: 7b7e5c39fb7a82c336f1830970e201efc5a2c7750836fc7952b34c1de60ea519
 
