@@ -107,3 +107,7 @@ Read-only market eligibility screening in market picker. Discovers broker-return
 
 ## v1.1.1
 Explicitly started chart AI review can close the exact reviewed position automatically on a fresh validated CLOSE_NOW response, in Demo and Live. Live exits restricted to app-verified deals, with account/mode/quote/candle/position identity checks, direct broker verification before DELETE, serialized submission and existing pending/confirmation handling. Stop review cancels unsent exits, not a broker request already in flight. CLOSE_AT remains advisory; stops, profit lock and manual entry confirmation are unchanged. Only active app with fresh data; no background guarantee. Real-money execution not tested; unit tests cover identity, freshness and paper close history.
+
+
+## v1.1.2
+Small live accounts: display fresh available funding and the per-trade exposure ceiling, indicative broker minimum for verified unit USD contracts, and direct access to read-only market eligibility including rejection reasons. Local rule failures no longer masquerade as HTTP 0; preflight and screening distinguish missing contract/leverage information, configured leverage, sizing and remaining funded exposure. $100 remains a ceiling, not a deposit minimum. Existing 1:1, risk, position, signal, and user confirmation requirements remain unchanged. Broker eligibility is not guaranteed. Build/device validation required.

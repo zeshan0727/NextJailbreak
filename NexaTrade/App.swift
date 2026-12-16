@@ -31,7 +31,7 @@ struct RankedMarket: Identifiable {
 enum APIError: LocalizedError {
     case invalid, http(Int,String)
     var errorDescription: String? {
-        switch self { case .invalid: return "Unexpected broker response"; case .http(let code, let detail): return "Capital.com HTTP \(code) · \(detail)" }
+        switch self { case .invalid: return "Unexpected broker response"; case .http(let code, let detail): return code == 0 ? "Trade blocked · "+detail : "Capital.com HTTP \(code) · \(detail)" }
     }
 }
 enum BrokerMode:String,CaseIterable,Identifiable {
@@ -73,6 +73,7 @@ struct BrokerHistoryRow:Identifiable {
 }
 struct BrokerMarketRules {
     let minimumSize:Double?
+    let minimumSizeUnit:String?
     let sizeIncrement:Double?
     let minimumStop:Double?
     let stopUnit:String?
@@ -305,6 +306,16 @@ private enum DemoCredentialStore {
         didSet { if validTradeAmount { UserDefaults.standard.set(tradeAmountUSD,forKey:"nexatrade.native.tradeAmountUSD") } }
     }
     var validTradeAmount:Bool { tradeAmountUSD.isFinite && (0.01...25).contains(tradeAmountUSD) }
+    // Upper bound only. Remaining exposure and loss limits are verified in preflight.
+    var fundedTradeCeiling:Double? {
+        guard let b=brokerBalance,b.currency=="USD",b.balance.isFinite,b.available.isFinite,Date().timeIntervalSince(b.checked)<=10 else {return nil}
+        return max(0,min(100,b.balance,b.available))*0.25
+    }
+    var indicativeMinimumExposure:Double? {
+        guard let r=brokerRules,r.currency=="USD",r.lotSize==1,r.minimumSizeUnit=="POINTS",let minimum=r.minimumSize,minimum.isFinite,minimum>0,let q=quote,q.epic==selected?.epic,q.valid(at:Date()),Date().timeIntervalSince(statusChecked)<30 else {return nil}
+        let value=minimum*q.ask
+        return value.isFinite ? value:nil
+    }
     var entrySlotsAvailable:Bool {
         isLive ? brokerBalance != nil && brokerPositions.count<maxPositions && managedLive.count<maxPositions && !pendingLive:ledger.positions.count<maxPositions
     }
@@ -845,17 +856,19 @@ private enum DemoCredentialStore {
         if brokerPositions.contains(where:{$0.epic==market.epic}),prefs["hedgingMode"] as? Bool != true { throw APIError.http(0,"Separate same-market deals require broker hedging mode") }
         let (detail,_)=try await request("markets/"+market.epic)
         guard loginAttempt==attempt,generation==g,currentSignal==side,signalCanEnter,let q=quote,q.epic==market.epic,q.valid(at:Date()) else { throw APIError.http(0,"Market or signal changed") }
-        guard let instrument=detail["instrument"] as? [String:Any],instrument["epic"] as? String==market.epic,
-              instrument["currency"] as? String=="USD",let lot=instrument["lotSize"] as? Double,
-              let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
-              let leverage=(leverages[type] as? [String:Any])?["current"] as? Double,leverage==1,
-              let rules=detail["dealingRules"] as? [String:Any],let minRule=rules["minDealSize"] as? [String:Any],minRule["unit"] as? String=="POINTS",
+        guard let instrument=detail["instrument"] as? [String:Any],instrument["epic"] as? String==market.epic else {throw APIError.http(0,"Broker contract details unavailable")}
+        guard instrument["currency"] as? String=="USD" else {throw APIError.http(0,"Contract currency is not verified USD")}
+        guard let lot=instrument["lotSize"] as? Double,lot==1 else {throw APIError.http(0,"Unit contract size not verified")}
+        guard let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
+              let leverage=(leverages[type] as? [String:Any])?["current"] as? Double else {throw APIError.http(0,"Broker leverage unavailable for this instrument")}
+        guard leverage==1 else {throw APIError.http(0,"Broker leverage is "+leverage.formatted()+"x; app requires 1:1")}
+        guard let rules=detail["dealingRules"] as? [String:Any],let minRule=rules["minDealSize"] as? [String:Any],minRule["unit"] as? String=="POINTS",
               let minimum=minRule["value"] as? Double,let incrementRule=rules["minSizeIncrement"] as? [String:Any],let increment=incrementRule["value"] as? Double,let stopRule=rules["minStopOrProfitDistance"] as? [String:Any],
-              let minStop=stopRule["value"] as? Double,let stopUnit=stopRule["unit"] as? String,
-              let snap=detail["snapshot"] as? [String:Any],snap["marketStatus"] as? String=="TRADEABLE",
-              let decimals=snap["decimalPlacesFactor"] as? Int,let delay=snap["delayTime"] as? Double,delay==0 else {
-            throw APIError.http(0,"Verified USD contract, 1:1 leverage and broker stop rules required")
-        }
+              let minStop=stopRule["value"] as? Double,let stopUnit=stopRule["unit"] as? String else {throw APIError.http(0,"Broker quantity, increment or stop rules unavailable")}
+        guard let snap=detail["snapshot"] as? [String:Any],snap["marketStatus"] as? String=="TRADEABLE",
+              let decimals=snap["decimalPlacesFactor"] as? Int,let delay=snap["delayTime"] as? Double,delay==0 else {throw APIError.http(0,"Market not tradable or fresh undelayed quote unavailable")}
+        let fundedLimit=max(0,min(min(100,b.balance,b.available)*0.25,min(100,b.balance,b.available)*0.5-reservedExposure))
+        guard requested<=fundedLimit+1e-9 else {throw APIError.http(0,"Amount exceeds funded exposure limit "+fundedLimit.formatted(.currency(code:"USD")))}
         let entry=side.long ? q.ask:q.bid
         guard requested>=minimum*entry else {throw APIError.http(0,"Amount below broker minimum exposure "+(minimum*entry).formatted(.currency(code:"USD")))}
         guard requested==tradeAmountUSD,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk) else {
@@ -1186,9 +1199,12 @@ private enum DemoCredentialStore {
         let risk=SpreadRisk(typicalSpread:nil,recentRange:range)
         if let b=funding {
             let capital=min(100,b.balance,b.available)
-            guard amount<=min(capital*0.25,capital*0.5-reservedExposure)+1e-9 else {return result("Amount exceeds funded exposure limit")}
-            guard lot==1,let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
-                  let leverage=(leverages[type] as? [String:Any])?["current"] as? Double,leverage==1 else {return result("1:1 leverage or unit contract not verified")}
+            let limit=max(0,min(capital*0.25,capital*0.5-reservedExposure))
+            guard amount<=limit+1e-9 else {return result("Amount exceeds funded exposure limit "+limit.formatted(.currency(code:"USD")))}
+            guard lot==1 else {return result("Unit contract size not verified")}
+            guard let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
+                  let leverage=(leverages[type] as? [String:Any])?["current"] as? Double else {return result("Broker leverage unavailable")}
+            guard leverage==1 else {return result("Broker leverage "+leverage.formatted()+"x; app requires 1:1")}
             if let minimum=minimum,amount<minimum {return result("Below broker minimum")}
             guard let minSize=minSize,minRule?["unit"] as? String=="POINTS",
                   let step=(rules["minSizeIncrement"] as? [String:Any])?["value"] as? Double,
@@ -1276,7 +1292,7 @@ private enum DemoCredentialStore {
             func rule(_ key:String)->Double? { (rules?[key] as? [String:Any])?["value"] as? Double }
             let instrument=json["instrument"] as? [String:Any]
             let snapshotData=json["snapshot"] as? [String:Any]
-            brokerRules=BrokerMarketRules(minimumSize:rule("minDealSize"),sizeIncrement:rule("minSizeIncrement"),minimumStop:rule("minStopOrProfitDistance"),stopUnit:(rules?["minStopOrProfitDistance"] as? [String:Any])?["unit"] as? String,lotSize:instrument?["lotSize"] as? Double,currency:instrument?["currency"] as? String,instrumentType:instrument?["type"] as? String,decimals:snapshotData?["decimalPlacesFactor"] as? Int)
+            brokerRules=BrokerMarketRules(minimumSize:rule("minDealSize"),minimumSizeUnit:(rules?["minDealSize"] as? [String:Any])?["unit"] as? String,sizeIncrement:rule("minSizeIncrement"),minimumStop:rule("minStopOrProfitDistance"),stopUnit:(rules?["minStopOrProfitDistance"] as? [String:Any])?["unit"] as? String,lotSize:instrument?["lotSize"] as? Double,currency:instrument?["currency"] as? String,instrumentType:instrument?["type"] as? String,decimals:snapshotData?["decimalPlacesFactor"] as? Int)
             let snapshot=json["snapshot"] as? [String:Any]
             marketTradeable = snapshot?["marketStatus"] as? String == "TRADEABLE"
             statusChecked=Date()
@@ -1865,7 +1881,7 @@ struct Root: View {
     @Environment(\.scenePhase) var phase
     @AppStorage("nexatrade.appearance") private var appearance=0
     @State private var marketPicker=false
-    @State private var eligibleOnly=true
+    @State private var eligibleOnly=false
     @State private var expandedTrades=Set<UUID>()
     @State private var showLiveConfirmation=false
     @State private var closeCandidate:BrokerPositionRow?
@@ -2475,6 +2491,18 @@ struct Root: View {
                 Text("Paid requests repeat until stopped. Pauses in background; resumes on return.").font(.caption2).foregroundStyle(.secondary)
             }
             tradeAmountControl
+            if vm.isLive {
+                if let b=vm.brokerBalance,let ceiling=vm.fundedTradeCeiling {
+                    Text("Available: "+b.available.formatted(.currency(code:b.currency))+" · per-trade ceiling: "+ceiling.formatted(.currency(code:"USD"))).font(.caption).foregroundStyle(.secondary)
+                } else {Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)}
+                if let minimum=vm.indicativeMinimumExposure {
+                    Text("Approx. broker minimum exposure: "+minimum.formatted(.currency(code:"USD"))).font(.caption)
+                        .foregroundStyle(minimum>vm.tradeAmountUSD ? Color.orange:Color.secondary)
+                }
+                Button("Check affordable markets"){eligibleOnly=false;marketPicker=true}
+                    .buttonStyle(.bordered).disabled(!vm.authenticated || !vm.validTradeAmount || vm.liveBusy)
+                if local.side == .wait {Text("No entry signal yet. Market eligibility can be checked independently.").font(.caption2).foregroundStyle(.secondary)}
+            }
             signalAction(local)
             Text(vm.isLive ? vm.liveOrderStatus:vm.decision).font(.caption).foregroundStyle(.secondary)
             Text("Scores measure evidence, not win probability. Entries require your tap; exits run locally.").font(.caption2).foregroundStyle(.secondary)
@@ -2501,6 +2529,7 @@ struct Root: View {
             Text(String(count)+"/2 open · Gross exposure, not margin or profit").font(.caption2).foregroundStyle(.secondary)
             if !vm.entrySlotsAvailable { Text("No free verified position slot").font(.caption2).foregroundStyle(.orange) }
             if !vm.validTradeAmount { Text("Enter $0.01–$25").font(.caption2).foregroundStyle(.orange) }
+            if vm.isLive,let limit=vm.fundedTradeCeiling,vm.tradeAmountUSD>limit+1e-9 {Text("Amount exceeds funded ceiling").font(.caption2).foregroundStyle(.orange)}
             if !vm.isLive && vm.validTradeAmount && vm.entrySlotsAvailable { Text(vm.entryPreview).font(.caption2).foregroundStyle(.secondary) }
         }
     }
