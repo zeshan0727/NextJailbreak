@@ -1,72 +1,64 @@
-name: Build Next Chat Diagnostics
+name: Build Next Chat API Native
 on:
   workflow_dispatch:
   push:
-    branches: [agent/next-chat-diagnostics]
-    paths: ['NextChat/**', '.github/workflows/build-next-chat.yml']
+    branches: [agent/next-chat-api]
+    paths: ['NextChatAPI/**', '.github/workflows/build-next-chat.yml']
 permissions:
   contents: read
 concurrency:
-  group: next-chat-build24-publication
+  group: next-chat-api-native
   cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Test compatibility helpers
-        run: node NextChat/Tests/check-compatibility.cjs
-      - name: Install build tools
+      - name: Test GitHub tool validation
+        run: |
+          swiftc NextChatAPI/Sources/Services.swift NextChatAPI/Tests/main.swift -o "$RUNNER_TEMP/api-checks"
+          "$RUNNER_TEMP/api-checks"
+      - name: Generate native project and icon
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-          python3 -m venv "$RUNNER_TEMP/nextchat-venv"
-          "$RUNNER_TEMP/nextchat-venv/bin/pip" install Pillow
-      - name: Generate Xcode project and icon
-        working-directory: NextChat
-        run: |
-          "$RUNNER_TEMP/nextchat-venv/bin/python" generate_icon.py
+          cd NextChatAPI
+          python3 generate_icon.py
           xcodegen generate
-      - name: Compile app and widget for iOS 16
-        working-directory: NextChat
+      - name: Build iOS 16 native application
+        working-directory: NextChatAPI
         run: |
           set -o pipefail
-          xcodebuild -project NextChat.xcodeproj -scheme NextChat -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee "$RUNNER_TEMP/nextchat-build.log"
-      - name: Verify, sign and package Build 24
-        working-directory: NextChat
+          xcodebuild -project NextChatAPI.xcodeproj -scheme NextChatAPI -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee "$RUNNER_TEMP/nextchat-api-build.log"
+      - name: Verify and package IPA
+        working-directory: NextChatAPI
         run: |
           set -euo pipefail
-          APP="$PWD/build/Build/Products/Release-iphoneos/NextChat.app"
-          WIDGET="$APP/PlugIns/NextChatWidgets.appex"
-          test -s "$APP/NextChat"
-          test -d "$WIDGET"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.nextsolution.chat
-          for INFO in "$APP/Info.plist" "$WIDGET/Info.plist"; do
-            /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.0.0' "$INFO"
-            /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 24' "$INFO"
-          done
-          codesign --force --sign - --timestamp=none --generate-entitlement-der "$WIDGET"
+          APP="$PWD/build/Build/Products/Release-iphoneos/NextChatAPI.app"
+          test -s "$APP/NextChatAPI"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.nextsolution.chatapi
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")" = 16.0
           codesign --force --sign - --timestamp=none --generate-entitlement-der "$APP"
           codesign --verify --deep --strict "$APP"
-          mkdir -p "$RUNNER_TEMP/nextchat-build24/Payload"
-          ditto "$APP" "$RUNNER_TEMP/nextchat-build24/Payload/NextChat.app"
-          cd "$RUNNER_TEMP/nextchat-build24"
-          zip -qry "$RUNNER_TEMP/NextChat_1.0.0_Build24.ipa" Payload
-          unzip -tqq "$RUNNER_TEMP/NextChat_1.0.0_Build24.ipa"
+          mkdir -p "$RUNNER_TEMP/api-payload/Payload"
+          ditto "$APP" "$RUNNER_TEMP/api-payload/Payload/NextChatAPI.app"
+          cd "$RUNNER_TEMP/api-payload"
+          zip -qry "$RUNNER_TEMP/NextChatAPI_1.0.0_Build1.ipa" Payload
+          unzip -tqq "$RUNNER_TEMP/NextChatAPI_1.0.0_Build1.ipa"
           cd "$RUNNER_TEMP"
-          shasum -a 256 NextChat_1.0.0_Build24.ipa > NextChat_1.0.0_Build24.ipa.sha256
-      - name: Upload test package
+          shasum -a 256 NextChatAPI_1.0.0_Build1.ipa > NextChatAPI_1.0.0_Build1.ipa.sha256
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: NextChat-Advanced-Build24
+          name: NextChatAPI-Native-Build1
           path: |
-            ${{ runner.temp }}/NextChat_1.0.0_Build24.ipa
-            ${{ runner.temp }}/NextChat_1.0.0_Build24.ipa.sha256
+            ${{ runner.temp }}/NextChatAPI_1.0.0_Build1.ipa
+            ${{ runner.temp }}/NextChatAPI_1.0.0_Build1.ipa.sha256
           if-no-files-found: error
-      - name: Upload compile log
+      - name: Upload compiler log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NextChat-compile-log
-          path: ${{ runner.temp }}/nextchat-build.log
+          name: NextChatAPI-compile-log
+          path: ${{ runner.temp }}/nextchat-api-build.log
           if-no-files-found: ignore
