@@ -1,0 +1,8 @@
+#import <Foundation/Foundation.h>
+#import <Security/Security.h>
+#define DOMAIN CFSTR("com.nextsolution.nexalens")
+static inline id NLGet(NSString *key,id fallback){CFPreferencesAppSynchronize(DOMAIN);return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key,DOMAIN)) ?: fallback;}
+static inline void NLSet(NSString *key,id v){CFPreferencesSetAppValue((__bridge CFStringRef)key,(__bridge CFPropertyListRef)v,DOMAIN);CFPreferencesAppSynchronize(DOMAIN);}
+static inline NSMutableDictionary *NLQuery(void){return [@{(__bridge id)kSecClass:(__bridge id)kSecClassGenericPassword,(__bridge id)kSecAttrService:@"com.nextsolution.nexalens.api",(__bridge id)kSecAttrAccount:@"api-key",(__bridge id)kSecAttrAccessGroup:@"com.nextsolution.nexalens.shared"} mutableCopy];}
+static inline NSString *NLKey(OSStatus *status){NSMutableDictionary *q=NLQuery();q[(__bridge id)kSecReturnData]=@YES;q[(__bridge id)kSecMatchLimit]=(__bridge id)kSecMatchLimitOne;CFTypeRef r=NULL;OSStatus s=SecItemCopyMatching((__bridge CFDictionaryRef)q,&r);if(status)*status=s;NSData *d=CFBridgingRelease(r);return s==errSecSuccess?[[NSString alloc]initWithData:d encoding:NSUTF8StringEncoding]:nil;}
+static inline OSStatus NLSave(NSString *k){NSMutableDictionary *q=NLQuery();if(!k.length)return SecItemDelete((__bridge CFDictionaryRef)q);NSDictionary *a=@{(__bridge id)kSecValueData:[k dataUsingEncoding:NSUTF8StringEncoding],(__bridge id)kSecAttrAccessible:(__bridge id)kSecAttrAccessibleWhenUnlockedThisDeviceOnly};OSStatus s=SecItemUpdate((__bridge CFDictionaryRef)q,(__bridge CFDictionaryRef)a);if(s==errSecItemNotFound){[q addEntriesFromDictionary:a];s=SecItemAdd((__bridge CFDictionaryRef)q,NULL);}return s;}

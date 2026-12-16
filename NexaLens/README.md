@@ -1,0 +1,2 @@
+# Nexa Lens 0.1.0 Test 1
+RootHide iOS 16. SpringBoard-only prototype. Use Settings app Test floating terminal first. Read uses normal screenshot symbol if available; no capture protection bypass. On-device Vision OCR. Explicit preview and send of text only. No background capture. Shared Keychain access is experimental; no plaintext fallback. Shake and battery hooks experimental on SpringBoard surfaces. Volume-down hold deferred. Test on non-sensitive content. Device behavior unverified.
