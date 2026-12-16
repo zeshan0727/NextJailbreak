@@ -59,7 +59,7 @@ static inline NSString* NLError(NSDictionary*r){
   return [NSString stringWithFormat:@"API failed (HTTP %ld).",(long)c];
  }
  if([k isEqualToString:@"launch"])return [NSString stringWithFormat:@"API helper launch failed (%ld).",(long)c];
- if([k isEqualToString:@"caller"])return @"API helper could not verify its caller.";
+ if([k isEqualToString:@"caller"])return [NSString stringWithFormat:@"API helper could not verify its caller (code %ld).",(long)c];
  if([k isEqualToString:@"transport"])return [NSString stringWithFormat:@"API helper communication failed (%ld).",(long)c];
  if([k isEqualToString:@"cancelled"])return @"Cancelled.";
  if([k isEqualToString:@"input"])return @"Text could not be submitted.";

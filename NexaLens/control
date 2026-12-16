@@ -1,6 +1,6 @@
 Package: com.nextsolution.nexalens
-Name: Nexa Lens (Test 4)
-Version: 0.1.4
+Name: Nexa Lens (Test 5)
+Version: 0.1.5
 Architecture: iphoneos-arm64e
 Description: User-triggered local OCR and AI text assistant.
 Maintainer: Next Solution
