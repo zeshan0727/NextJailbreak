@@ -1,8 +1,8 @@
 import SwiftUI
 import WebKit
 
-// Keep only fixed diagnostic categories. The page gets no native message handler.
-// No messages, titles, raw errors, stacks, URLs, storage or network requests are exported.
+// Standard report includes only fixed categories. Detailed engine messages are optional
+// local review only, never included in the normal share report. No stacks or page data.
 enum PageProbe {
     static let install = #"""
     (function () {
@@ -29,13 +29,14 @@ enum PageProbe {
         'URLPattern': typeof window.URLPattern,
         'Intl.Segmenter': typeof Intl.Segmenter,
         'requestIdleCallback': typeof window.requestIdleCallback,
+        'cancelIdleCallback': typeof window.cancelIdleCallback,
         'showPopover': typeof HTMLElement.prototype.showPopover,
         'startViewTransition': typeof document.startViewTransition,
         'ResizeObserver': typeof window.ResizeObserver,
         'TextDecoderStream': typeof window.TextDecoderStream,
         'replaceChildren': typeof Element.prototype.replaceChildren
       };
-      var names = Object.keys(features), patched = [], patchFailed = [], sites = [];
+      var names = Object.keys(features), patched = [], patchFailed = [], sites = [], details = [];
       var compatibility = /*COMPAT_MODE*/true;
       // Only install missing, small standard APIs. Never replace existing implementations.
       function install(target, key, name, fn) {
@@ -98,6 +99,69 @@ enum PageProbe {
       install(URL,'canParse','URL.canParse',function canParse(url) { return parseURL(arguments) !== null; });
       install(URL,'parse','URL.parse',function parse(url) { return parseURL(arguments); });
 
+      // Use native controllers and native abort reasons. Weak references avoid retaining
+      // abandoned composite signals. Event-based approximation cannot intercept a
+      // source listener which prevents all subsequent listeners from firing.
+      if (typeof AbortSignal === 'function' && typeof AbortController === 'function' &&
+          typeof WeakRef === 'function' && typeof FinalizationRegistry === 'function') {
+        var abortedGet = Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted');
+        var reasonGet = Object.getOwnPropertyDescriptor(AbortSignal.prototype,'reason');
+        if (abortedGet && reasonGet && typeof reasonGet.get === 'function') {
+          var keepController = new WeakMap();
+          function detach(entries) {
+            entries.forEach(function(entry) {
+              var input = entry.source.deref();
+              if (input) EventTarget.prototype.removeEventListener.call(input,'abort',entry.handler,true);
+            });
+            entries.length = 0;
+          }
+          var finalizer = new FinalizationRegistry(detach);
+          function handlerFor(sourceRef, controllerRef, entries, token) {
+            return function fire() {
+              var input = sourceRef.deref(), controller = controllerRef.deref();
+              if (!controller) { detach(entries); finalizer.unregister(token); return; }
+              if (input && abortedGet.get.call(input)) {
+                detach(entries); finalizer.unregister(token);
+                controller.abort(reasonGet.get.call(input));
+                keepController.delete(controller.signal);
+              }
+            };
+          }
+          install(AbortSignal,'any','AbortSignal.any',function any(signals) {
+            if (signals == null || typeof signals[Symbol.iterator] !== 'function') throw new TypeError('Invalid signal sequence');
+            var inputs = Array.from(signals), controller = new AbortController();
+            // Validate every argument first, including when an earlier signal is aborted.
+            inputs.forEach(function(input) { abortedGet.get.call(input); });
+            for (var input of inputs) {
+              if (abortedGet.get.call(input)) {
+                controller.abort(reasonGet.get.call(input)); return controller.signal;
+              }
+            }
+            if (!inputs.length) return controller.signal;
+            var entries = [], token = {}, ref = new WeakRef(controller);
+            keepController.set(controller.signal,controller);
+            finalizer.register(controller.signal,entries,token);
+            new Set(inputs).forEach(function(input) {
+              var sourceRef = new WeakRef(input), handler = handlerFor(sourceRef,ref,entries,token);
+              entries.push({source:sourceRef,handler:handler});
+              EventTarget.prototype.addEventListener.call(input,'abort',handler,true);
+            });
+            return controller.signal;
+          });
+        }
+      }
+      if (typeof window.requestIdleCallback === 'undefined' && typeof window.cancelIdleCallback === 'undefined') {
+        // Timer-based idle approximation, with cancellation and a bounded work budget.
+        install(window,'requestIdleCallback','requestIdleCallback',function requestIdleCallback(callback, options) {
+          if (typeof callback !== 'function') throw new TypeError('Idle callback must be callable');
+          var begin = performance.now(), limit = options && options.timeout !== undefined ? Number(options.timeout) >>> 0 : Infinity;
+          return setTimeout(function() {
+            var deadline = performance.now() + 8, timedOut = performance.now()-begin >= limit;
+            callback({didTimeout:timedOut,timeRemaining:function() { return timedOut ? 0 : Math.max(0,deadline-performance.now()); }});
+          },1);
+        });
+        install(window,'cancelIdleCallback','cancelIdleCallback',function cancelIdleCallback(id) { clearTimeout(id); });
+      }
       var syntaxMissing = [];
       [
         ['RegExp lookbehind','(?<=a)b',''],
@@ -113,14 +177,29 @@ enum PageProbe {
         if (sites.length >= 8 || !e || !(e.lineno > 0) || !(e.colno >= 0)) return;
         var origin = 'unknown';
         try {
-          var host = new URL(e.filename).hostname;
-          origin = host === 'chatgpt.com' ? 'site' : /(^|\.)(oaistatic\.com|openai\.com)$/.test(host) ? 'official asset' : 'other';
+          var source = new URL(e.filename), host = source.hostname;
+          origin = host === 'chatgpt.com' && source.pathname === location.pathname ? 'document' :
+            host === 'chatgpt.com' ? 'site script' : /(^|\.)(oaistatic\.com|openai\.com)$/.test(host) ? 'official asset' : 'other';
         } catch (_) {}
         var item = {origin:origin,line:Math.min(e.lineno,999999),column:Math.min(e.colno,999999)};
         if (!sites.some(function(x){return x.origin===item.origin && x.line===item.line && x.column===item.column;})) sites.push(item);
       }
       function record(code) {
         if (events.length < 16 && allowed() && events.indexOf(code) === -1) events.push(code);
+      }
+      function collectDetail(kind,error,fallback,event) {
+        if (!allowed() || details.length >= 6) return;
+        try {
+          var type = error && error.name;
+          if (['TypeError','SyntaxError','ReferenceError','RangeError'].indexOf(type) < 0) return;
+          var message = typeof fallback === 'string' && fallback ? fallback : error && error.message;
+          if (typeof message !== 'string' || !message.trim()) return;
+          // Prefer native engine text without resource URLs, stacks or DOM content.
+          var item = {type:kind+' '+type,message:message.slice(0,700),
+            line:event && Number.isInteger(event.lineno) ? Math.max(0,Math.min(999999,event.lineno)) : 0,
+            column:event && Number.isInteger(event.colno) ? Math.max(0,Math.min(999999,event.colno)) : 0};
+          if (!details.some(function(x){return x.type===item.type && x.message===item.message && x.line===item.line && x.column===item.column;})) details.push(item);
+        } catch (_) {}
       }
       function classify(kind, error, fallback) {
         try {
@@ -153,11 +232,11 @@ enum PageProbe {
         if (tag === 'SCRIPT') return record('script failed');
         if (tag === 'LINK') return record('link failed');
         if (event.target === window) {
-          classify('JS', event.error, event.message); sourceSite(event);
+          classify('JS', event.error, event.message); sourceSite(event); collectDetail('JS',event.error,event.message,event);
         }
       }, true);
       window.addEventListener('unhandledrejection', function (e) {
-        if (allowed()) classify('Promise', e.reason);
+        if (allowed()) { classify('Promise', e.reason); collectDetail('Promise',e.reason,null,null); }
       });
       document.addEventListener('securitypolicyviolation', function (e) {
         if (e.disposition === 'enforce') record('CSP blocked resource');
@@ -170,7 +249,7 @@ enum PageProbe {
             node.closest('[inert]') || getComputedStyle(node).pointerEvents === 'none') return 'disabled';
         return 'present';
       }
-      Object.defineProperty(window, '__nc21PageCheck', {value:function () {
+      Object.defineProperty(window, '__nc22PageCheck', {value:function () {
         if (!allowed()) return null;
         return {
           age:Math.max(0,Math.floor((Date.now()-started)/1000)),
@@ -182,7 +261,7 @@ enum PageProbe {
           missing:names.filter(function(n){return features[n] === 'undefined' && patched.indexOf(n) === -1;}),
           compatibility:compatibility, patched:patched.slice(), patchFailed:patchFailed.slice(),
           syntaxMissing:syntaxMissing.slice(), sites:sites.slice(),
-          events:events.slice()
+          events:events.slice(), details:details.slice()
         };
       }});
     })();
@@ -190,8 +269,8 @@ enum PageProbe {
     static func script(compatibilityEnabled: Bool) -> String {
         install.replacingOccurrences(of: "/*COMPAT_MODE*/true", with: compatibilityEnabled ? "true" : "false")
     }
-    static let read = "typeof window.__nc21PageCheck === 'function' ? window.__nc21PageCheck() : null"
-    static let features = Set(["toSorted","toReversed","toSpliced","findLast","Object.groupBy","Map.groupBy","withResolvers","Promise.try","structuredClone","AbortSignal.any","URL.canParse","URL.parse","URLPattern","Intl.Segmenter","requestIdleCallback","showPopover","startViewTransition","ResizeObserver","TextDecoderStream","replaceChildren"])
+    static let read = "typeof window.__nc22PageCheck === 'function' ? window.__nc22PageCheck() : null"
+    static let features = Set(["toSorted","toReversed","toSpliced","findLast","Object.groupBy","Map.groupBy","withResolvers","Promise.try","structuredClone","AbortSignal.any","URL.canParse","URL.parse","URLPattern","Intl.Segmenter","requestIdleCallback","cancelIdleCallback","showPopover","startViewTransition","ResizeObserver","TextDecoderStream","replaceChildren"])
     static let allowed: Set<String> = {
         var values: Set<String> = ["script failed","link failed","CSP blocked resource","unclassified"]
         let reasons = features.union(["groupBy","canParse","cancelIdleCallback","hidePopover","togglePopover","setHTMLUnsafe","getHTML","getSetCookie","isWellFormed","toWellFormed","findLastIndex","regexp group","regexp flag","unexpected end","import syntax","unexpected token","regexp","module","syntax","missing function","missing global","network","hydration","security","opaque script","other"])
@@ -202,6 +281,20 @@ enum PageProbe {
         }
         return values
     }()
+
+    // Never append this to the regular report. Explicitly reveal/review on device only.
+    static func reviewDetails(_ result: Any?) -> String {
+        guard let data = result as? [String:Any] else { return "No exact errors captured." }
+        let types = Set(["JS TypeError","JS SyntaxError","JS ReferenceError","JS RangeError","Promise TypeError","Promise SyntaxError","Promise ReferenceError","Promise RangeError"])
+        let rows = (data["details"] as? [[String:Any]] ?? []).prefix(6).compactMap { item -> String? in
+            guard let type = item["type"] as? String, types.contains(type),
+                  let message = item["message"] as? String, !message.isEmpty,
+                  let line = item["line"] as? Int, let column = item["column"] as? Int,
+                  (0...999999).contains(line), (0...999999).contains(column) else { return nil }
+            return "\(type) · line \(line), column \(column)\n" + String(message.prefix(700))
+        }
+        return rows.isEmpty ? "No exact errors captured." : rows.joined(separator: "\n\n")
+    }
 
     static func format(_ result: Any?) -> String {
         guard let data = result as? [String:Any] else {
@@ -223,7 +316,7 @@ enum PageProbe {
         let syntaxTests = Set(["RegExp lookbehind","RegExp Unicode sets","RegExp match indices","RegExp named groups","RegExp modifiers"])
         let syntaxMissing = (data["syntaxMissing"] as? [String] ?? []).prefix(5).filter { syntaxTests.contains($0) }
         let sites = (data["sites"] as? [[String:Any]] ?? []).prefix(8).compactMap { item -> String? in
-            guard let origin = item["origin"] as? String, ["site","official asset","other","unknown"].contains(origin),
+            guard let origin = item["origin"] as? String, ["document","site script","official asset","other","unknown"].contains(origin),
                   let line = item["line"] as? Int, let column = item["column"] as? Int,
                   (1...999999).contains(line), (0...999999).contains(column) else { return nil }
             return "\(origin) line \(line), column \(column)"
@@ -245,13 +338,19 @@ struct PageCheckView: View {
     @State private var sample = "Checking page…"
     @State private var request = UUID()
     @State private var copied = false
+    @State private var localDetails = "No exact errors captured."
+    @State private var showDetails = false
+    @State private var detailsCopied = false
     @AppStorage("nc21CompatibilityEnabled") private var compatibilityEnabled = true
     private var report: String {
-        "Next Chat 1.0.0 (21) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample
+        "Next Chat 1.0.0 (22) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample
     }
 
     private func refresh() {
         copied = false
+        showDetails = false
+        detailsCopied = false
+        localDetails = "No exact errors captured."
         let id = UUID()
         request = id
         let view = browser.web
@@ -271,6 +370,7 @@ struct PageCheckView: View {
                 sample = "Page check failed · code \((error as NSError).code)"
             } else {
                 sample = PageProbe.format(value)
+                localDetails = PageProbe.reviewDetails(value)
             }
         }
     }
@@ -292,6 +392,21 @@ struct PageCheckView: View {
             } footer: {
                 Text("Restart Next Chat completely to apply a change. Existing sign-in data is kept.")
             }
+            Section {
+                DisclosureGroup(isExpanded: $showDetails) {
+                    Text(localDetails).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+                    Button {
+                        UIPasteboard.general.setItems([["public.utf8-plain-text": localDetails]], options: [.localOnly: true])
+                        detailsCopied = true
+                    } label: {
+                        Label(detailsCopied ? "Copied" : "Copy reviewed errors", systemImage: detailsCopied ? "checkmark" : "doc.on.doc")
+                    }.disabled(localDetails == "No exact errors captured.")
+                } label: {
+                    Label("Exact JavaScript errors", systemImage: "exclamationmark.triangle")
+                }
+            } footer: {
+                Text("Local review only. Exact error text can contain private website data. Inspect it before choosing to copy or share. The normal report never includes this text.")
+            }
             Section("Current tab") {
                 Text(report).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
             }
@@ -303,6 +418,6 @@ struct PageCheckView: View {
         .navigationTitle("Page diagnostics")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { refresh() }
-        .onDisappear { request = UUID() }
+        .onDisappear { request = UUID(); localDetails = "No exact errors captured."; showDetails = false }
     }
 }

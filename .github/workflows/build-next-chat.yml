@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: next-chat-build21-publication
+  group: next-chat-build22-publication
   cancel-in-progress: true
 jobs:
   build:
@@ -32,7 +32,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project NextChat.xcodeproj -scheme NextChat -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee "$RUNNER_TEMP/nextchat-build.log"
-      - name: Verify, sign and package Build 21
+      - name: Verify, sign and package Build 22
         working-directory: NextChat
         run: |
           set -euo pipefail
@@ -43,25 +43,25 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.nextsolution.chat
           for INFO in "$APP/Info.plist" "$WIDGET/Info.plist"; do
             /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.0.0' "$INFO"
-            /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 21' "$INFO"
+            /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 22' "$INFO"
           done
           codesign --force --sign - --timestamp=none --generate-entitlement-der "$WIDGET"
           codesign --force --sign - --timestamp=none --generate-entitlement-der "$APP"
           codesign --verify --deep --strict "$APP"
-          mkdir -p "$RUNNER_TEMP/nextchat-build21/Payload"
-          ditto "$APP" "$RUNNER_TEMP/nextchat-build21/Payload/NextChat.app"
-          cd "$RUNNER_TEMP/nextchat-build21"
-          zip -qry "$RUNNER_TEMP/NextChat_1.0.0_Build21.ipa" Payload
-          unzip -tqq "$RUNNER_TEMP/NextChat_1.0.0_Build21.ipa"
+          mkdir -p "$RUNNER_TEMP/nextchat-build22/Payload"
+          ditto "$APP" "$RUNNER_TEMP/nextchat-build22/Payload/NextChat.app"
+          cd "$RUNNER_TEMP/nextchat-build22"
+          zip -qry "$RUNNER_TEMP/NextChat_1.0.0_Build22.ipa" Payload
+          unzip -tqq "$RUNNER_TEMP/NextChat_1.0.0_Build22.ipa"
           cd "$RUNNER_TEMP"
-          shasum -a 256 NextChat_1.0.0_Build21.ipa > NextChat_1.0.0_Build21.ipa.sha256
+          shasum -a 256 NextChat_1.0.0_Build22.ipa > NextChat_1.0.0_Build22.ipa.sha256
       - name: Upload test package
         uses: actions/upload-artifact@v4
         with:
-          name: NextChat-Advanced-Build21
+          name: NextChat-Advanced-Build22
           path: |
-            ${{ runner.temp }}/NextChat_1.0.0_Build21.ipa
-            ${{ runner.temp }}/NextChat_1.0.0_Build21.ipa.sha256
+            ${{ runner.temp }}/NextChat_1.0.0_Build22.ipa
+            ${{ runner.temp }}/NextChat_1.0.0_Build22.ipa.sha256
           if-no-files-found: error
       - name: Upload compile log
         if: always()

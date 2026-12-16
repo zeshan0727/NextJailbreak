@@ -2,16 +2,29 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const raw=fs.readFileSync(require('path').join(__dirname,'../Sources/PageCheck.swift'),'utf8'),src=raw.split('#"""')[1].split('"""#')[0];
 function setup(enabled=true,origin='https://chatgpt.com',pathname='/') {
  const handlers={},doc={scripts:[1,2],readyState:'complete',addEventListener:(k,f)=>handlers[k]=f,querySelector:s=>s.includes('composer-submit')?{disabled:true,getClientRects:()=>[1]}:null};
- const ctx={location:{origin,pathname},document:doc,addEventListener:doc.addEventListener,NativeURL:URL,HTMLElement:class{},Element:class{}};
+ const ctx={location:{origin,pathname},document:doc,addEventListener:doc.addEventListener,NativeURL:URL,AbortController,AbortSignal,EventTarget,Event,performance,setTimeout,clearTimeout,HTMLElement:class{},Element:class{}};
  ctx.window=ctx;vm.createContext(ctx);
  vm.runInContext(`class URL extends NativeURL { constructor(...args){try{super(...args)}catch(e){throw new TypeError('Invalid URL')}} }; window.URL=URL; Object.groupBy=undefined; Map.groupBy=undefined; Promise.withResolvers=undefined; Promise.try=undefined; URL.canParse=undefined; URL.parse=undefined;`,ctx);
  vm.runInContext(src.replace('/*COMPAT_MODE*/true',String(enabled)),ctx);return {ctx,handlers};
 }
 (async()=>{
+ const previous = Object.getOwnPropertyDescriptor(AbortSignal,'any');
+ // Exercise the compatibility implementation even when Node already provides the API.
+ Object.defineProperty(AbortSignal,'any',{value:undefined,writable:true,configurable:true});
  const {ctx,handlers}=setup();
+ ctx.compatAbortAny = AbortSignal.any;
+ if(previous) Object.defineProperty(AbortSignal,'any',previous); else delete AbortSignal.any;
+ // Preserve the tested function in the VM rather than changing Node's native helper.
+
  const run=s=>vm.runInContext(s,ctx);
- assert.equal(ctx.__nc21PageCheck().patched.length,6);
- assert.equal(ctx.__nc21PageCheck().send,'disabled');
+ assert.equal(ctx.__nc22PageCheck().patched.length,9);
+ assert.equal(ctx.__nc22PageCheck().send,'disabled');
+ assert(run(`(()=>{const a=new AbortController(),b=new AbortController(),c=compatAbortAny([a.signal,b.signal,a.signal]);a.signal.dispatchEvent(new Event('abort'));if(c.aborted)return false;b.abort('test reason');return c.aborted && c.reason==='test reason' && !a.signal.aborted})()`));
+ assert(run(`(()=>{const a=new AbortController();a.abort('first');return compatAbortAny([a.signal]).reason==='first' && !compatAbortAny([]).aborted})()`));
+ assert.throws(()=>run(`compatAbortAny([new AbortController().signal,{}])`));
+ assert.equal(await run(`new Promise(resolve=>requestIdleCallback(d=>resolve(d.didTimeout),{timeout:0}))`),true);
+ assert.equal(await run(`new Promise(resolve=>{let fired=false;const id=requestIdleCallback(()=>{fired=true});cancelIdleCallback(id);setTimeout(()=>resolve(fired),20)})`),false);
+
  assert(run(`(()=>{const x=Object.groupBy([1,2,3],x=>x%2?'__proto__':'even');return Object.getPrototypeOf(x)===null && x.__proto__.join()==='1,3' && x.even[0]===2})()`));
  assert(run(`(()=>{const key=Symbol(),x=Object.groupBy([42],()=>key);return x[key][0]===42 && Object.keys(x).length===0})()`));
  assert(run(`(()=>{const key={},x=Map.groupBy([1,2,3],x=>x<3?key:NaN);return x.get(key).join()==='1,2' && x.get(NaN)[0]===3})()`));
@@ -27,14 +40,16 @@ function setup(enabled=true,origin='https://chatgpt.com',pathname='/') {
  handlers.unhandledrejection({reason:{name:'TypeError',message:'PRIVATE.toSorted is not a function'}});
  handlers.error({target:{tagName:'SCRIPT',src:'PRIVATE'}});
  handlers.securitypolicyviolation({disposition:'enforce'});
- const data=ctx.__nc21PageCheck();
+ const data=ctx.__nc22PageCheck();
  assert(data.events.includes('JS SyntaxError regexp group'));
  assert(data.events.includes('Promise TypeError toSorted'));
  assert(data.events.includes('script failed'));
  assert(data.sites[0].origin==='official asset');
- assert(!JSON.stringify(data).includes('PRIVATE'));
- ctx.location.pathname='/auth/login';assert.strictEqual(ctx.__nc21PageCheck(),null);
- const control=setup(false);assert.equal(control.ctx.__nc21PageCheck().patched.length,0);
- for(const [origin,path] of [['https://example.com','/'],['https://chatgpt.com','/auth/login'],['http://chatgpt.com','/']])assert(!setup(true,origin,path).ctx.__nc21PageCheck);
- console.log('PASS: six polyfills, symbols and __proto__, subclassed promises, rejection, URL edge cases, regex failure and privacy, control mode and scope');
+ const {details,...safeData}=data; assert(!JSON.stringify(safeData).includes('PRIVATE'));
+ assert(details.some(d=>d.message.includes('PRIVATE')));
+ assert(!JSON.stringify(details).includes('oaistatic.com'));
+ ctx.location.pathname='/auth/login';assert.strictEqual(ctx.__nc22PageCheck(),null);
+ const control=setup(false);assert.equal(control.ctx.__nc22PageCheck().patched.length,0);
+ for(const [origin,path] of [['https://example.com','/'],['https://chatgpt.com','/auth/login'],['http://chatgpt.com','/']])assert(!setup(true,origin,path).ctx.__nc22PageCheck);
+ console.log('PASS: nine compatibility helpers, abort propagation and validation, idle cancellation, regex failure, separate review-only messages, control mode and scope');
 })().catch(e=>{console.error(e);process.exitCode=1});
