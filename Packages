@@ -850,3 +850,67 @@ MD5sum: 9c144f7fbdc92f20184770f8ce4ca86b
 SHA1: 5948a574985db4ec18584b99d053437c3904f82e
 SHA256: 7b7e5c39fb7a82c336f1830970e201efc5a2c7750836fc7952b34c1de60ea519
 
+Package: com.nextsolution.processguard
+Name: Process Guard (Live Monitor)
+Description: SpringBoard floating process alert with dedicated Home Screen configuration app. Read-only live CPU monitoring and automatic independent alerts.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 0.1.2
+Installed-Size: 464
+Filename: ./debfiles/ProcessGuard_0.1.2_Live_RootHide.deb
+Size: 54226
+MD5sum: 02b9177102767a3ae685a632bc712adc
+SHA1: c20907e5d67a8159b7df5cbe3fa3f26d864d11db
+SHA256: 488fa4a43e902866e57d5e914251d13f54f76d87ec9aca4be05dcf69d8443d43
+
+Package: com.nextsolution.nexabuildbullet
+Name: NexaBuild Bullet
+Description: Compact SpringBoard workflow status overlay with standalone test settings.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 0.1.2
+Installed-Size: 1388
+Filename: ./debfiles/NexaBuildBullet_0.1.2_RootHide.deb
+Size: 682620
+MD5sum: 8af1bbce5d23d8957a37a0024b42fd9b
+SHA1: 2e5fbc5bbb96883c9f51d8e5edfc4ab3b22e3b85
+SHA256: 4a41bbca55e998cb7ef412aebe3983307aa86a55fc75a3a1356c19bb10eef9c8
+
+Package: uk.zeshanbarvi.nexafloatingremote
+Name: NexaPlay Floating Remote
+Description: Floating Chromecast and TV remote companion for NexaPlay 1.5.23 or later.
+Maintainer: NEXT
+Author: NEXT
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 16.0)
+Architecture: iphoneos-arm64e
+Version: 1.0.3
+Installed-Size: 128
+Filename: ./debfiles/NexaFloatingRemote_1.0.3_RootHide.deb
+Size: 21440
+MD5sum: 384846ca15e01a0bd653cf31a4f3a75f
+SHA1: 06ad7ee78db6b8e266ba5a435158dd18a18ae01e
+SHA256: 978c8a69d0eb59ee4354d69accf351f1161b4f0ceb1b88709242ff5c48ba5efd
+
+Package: com.nextsolution.medtrack.floating
+Name: MedTrack Floating Pills
+Description: Opt-in MedTrack notification pills with sensor-based floating and native dose actions.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 1.1.2
+Installed-Size: 148
+Filename: ./debfiles/MedTrackFloating-1.1.2-roothide.deb
+Size: 32108
+MD5sum: 2e40f5ca4f5683f69b232a4a8b5630f1
+SHA1: 7a89fe15b2a253782d09c848cd278b50bacd7623
+SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
+
