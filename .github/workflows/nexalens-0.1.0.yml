@@ -1,4 +1,4 @@
-name: Nexa Lens 0.1.3 RootHide
+name: Nexa Lens 0.1.4 RootHide
 on:
   push:
     branches: ['build/nexalens-0.1.0']
@@ -33,30 +33,33 @@ jobs:
           cd NexaLens
           chmod +x layout/DEBIAN/postinst
           python3 SettingsApp/icon.py
-          plutil -lint SettingsApp/Resources/Info.plist SettingsApp/entitlements.plist
+          plutil -lint SettingsApp/Resources/Info.plist SettingsApp/entitlements.plist Worker/entitlements.plist
           make clean package FINALPACKAGE=1
           D="$(find packages -name '*.deb' -print -quit)"
           test -n "$D"
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$D" Version)" = 0.1.3
+          test "$(dpkg-deb -f "$D" Version)" = 0.1.4
           dpkg-deb -x "$D" "$RUNNER_TEMP/extracted"
           find "$RUNNER_TEMP/extracted" -name NexaLens.dylib | grep -q .
           find "$RUNNER_TEMP/extracted" -name NexaLensSettings.app | grep -q .
+          W="$(find "$RUNNER_TEMP/extracted" -name NexaLensAPIWorker -type f -print -quit)"
+          test -n "$W"
+          ldid -e "$W" | grep -q com.nextsolution.nexalens.shared
           mkdir -p "$RUNNER_TEMP/out"
-          cp "$D" "$RUNNER_TEMP/out/NexaLens_0.1.3_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/out/NexaLens_0.1.4_RootHide.deb"
           cd "$RUNNER_TEMP/out"
           shasum -a 256 *.deb > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NexaLens-0.1.3-RootHide
+          name: NexaLens-0.1.4-RootHide
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
       - name: Publish verified test DEB
         run: |
-          mkdir -p NexaLens/releases/0.1.3
-          cp "$RUNNER_TEMP/out/"* NexaLens/releases/0.1.3/
+          mkdir -p NexaLens/releases/0.1.4
+          cp "$RUNNER_TEMP/out/"* NexaLens/releases/0.1.4/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f NexaLens/releases/0.1.3/
-          git commit -m 'Publish Nexa Lens Test 3 [skip ci]'
+          git add -f NexaLens/releases/0.1.4/
+          git commit -m 'Publish Nexa Lens Test 4 [skip ci]'
           git push origin HEAD:build/nexalens-0.1.0
