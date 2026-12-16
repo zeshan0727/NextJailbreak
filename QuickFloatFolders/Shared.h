@@ -54,6 +54,7 @@ static inline NSArray *QFControlCatalog(void) {
  QFControl(@"flashlight",@"Flashlight",@"flashlight.on.fill",YES),QFControl(@"wifi",@"Wi-Fi",@"wifi",YES),
  QFControl(@"bluetooth",@"Bluetooth",@"antenna.radiowaves.left.and.right",YES),QFControl(@"rotation",@"Rotation Lock",@"lock.rotation",YES),
  QFControl(@"lowpower",@"Low Power Mode",@"battery.25",YES),QFControl(@"airplane",@"Airplane Mode",@"airplane",YES),
+ QFControl(@"nexalens",@"Nexa Lens",@"text.viewfinder",YES),QFControl(@"nexaremote",@"Nexa Remote",@"appletvremote.gen4",YES),
  QFControl(@"controlcenter",@"Open Control Center",@"switch.2",YES)
  ] mutableCopy];
  NSMutableSet *seen=[NSMutableSet set]; NSMutableArray *roots=[@[@"/System/Library/ControlCenter/Bundles",@"/Library/ControlCenter/Bundles",@"/var/jb/Library/ControlCenter/Bundles"] mutableCopy];

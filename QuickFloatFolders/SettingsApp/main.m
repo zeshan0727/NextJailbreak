@@ -1,4 +1,5 @@
 #import "../Shared.h"
+#import "NexaKeychain.h"
 #import <QuartzCore/QuartzCore.h>
 @interface QFControlPicker : UITableViewController <UISearchResultsUpdating>
 @property(nonatomic,strong) NSArray *catalog;
@@ -27,20 +28,21 @@
 - (void)viewDidLoad { [super viewDidLoad]; self.title=self.folder<0?@"QuickFloat Folders":@"Edit Folder"; self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeAutomatic;
  if(self.folder>=0) { self.navigationItem.rightBarButtonItem=self.editButtonItem; }
 }
-- (void)buildHero { if(self.folder>=0)return; CGFloat width=MAX(280,self.tableView.bounds.size.width); UIView *host=[[UIView alloc]initWithFrame:CGRectMake(0,0,width,158)];UIView *card=[[UIView alloc]initWithFrame:CGRectMake(16,4,width-32,146)];card.layer.cornerRadius=25;card.clipsToBounds=YES;[host addSubview:card]; CAGradientLayer *gradient=[CAGradientLayer layer];gradient.frame=card.bounds;gradient.colors=@[(id)[UIColor colorWithRed:.20 green:.43 blue:1 alpha:1].CGColor,(id)QFAccent(self.config).CGColor,(id)[UIColor colorWithRed:1 green:.40 blue:.65 alpha:1].CGColor];gradient.startPoint=CGPointMake(0,0);gradient.endPoint=CGPointMake(1,1);[card.layer addSublayer:gradient];UIImageView *icon=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"AppIcon60"]?:[UIImage systemImageNamed:@"square.grid.2x2.fill"]];icon.frame=CGRectMake(16,24,66,66);icon.tintColor=UIColor.whiteColor;icon.layer.cornerRadius=16;icon.clipsToBounds=YES;[card addSubview:icon];UILabel *title=[[UILabel alloc]initWithFrame:CGRectMake(96,22,card.bounds.size.width-110,30)];title.text=@"QuickFloat";title.textColor=UIColor.whiteColor;title.font=[UIFont systemFontOfSize:25 weight:UIFontWeightBold];[card addSubview:title];UILabel *sub=[[UILabel alloc]initWithFrame:CGRectMake(96,53,card.bounds.size.width-110,44)];sub.numberOfLines=2;sub.text=@"Your apps. Your controls.\nAlways within reach.";sub.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];sub.textColor=UIColor.whiteColor;[card addSubview:sub];UILabel *ver=[[UILabel alloc]initWithFrame:CGRectMake(16,112,card.bounds.size.width-32,22)];ver.text=@"v1.1.6  •  RootHide";ver.textColor=UIColor.whiteColor;ver.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];[card addSubview:ver];self.tableView.tableHeaderView=host;self.view.tintColor=QFAccent(self.config); }
+- (void)buildHero { if(self.folder>=0)return; CGFloat width=MAX(280,self.tableView.bounds.size.width); UIView *host=[[UIView alloc]initWithFrame:CGRectMake(0,0,width,158)];UIView *card=[[UIView alloc]initWithFrame:CGRectMake(16,4,width-32,146)];card.layer.cornerRadius=25;card.clipsToBounds=YES;[host addSubview:card]; CAGradientLayer *gradient=[CAGradientLayer layer];gradient.frame=card.bounds;gradient.colors=@[(id)[UIColor colorWithRed:.20 green:.43 blue:1 alpha:1].CGColor,(id)QFAccent(self.config).CGColor,(id)[UIColor colorWithRed:1 green:.40 blue:.65 alpha:1].CGColor];gradient.startPoint=CGPointMake(0,0);gradient.endPoint=CGPointMake(1,1);[card.layer addSublayer:gradient];UIImageView *icon=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"AppIcon60"]?:[UIImage systemImageNamed:@"square.grid.2x2.fill"]];icon.frame=CGRectMake(16,24,66,66);icon.tintColor=UIColor.whiteColor;icon.layer.cornerRadius=16;icon.clipsToBounds=YES;[card addSubview:icon];UILabel *title=[[UILabel alloc]initWithFrame:CGRectMake(96,22,card.bounds.size.width-110,30)];title.text=@"QuickFloat";title.textColor=UIColor.whiteColor;title.font=[UIFont systemFontOfSize:25 weight:UIFontWeightBold];[card addSubview:title];UILabel *sub=[[UILabel alloc]initWithFrame:CGRectMake(96,53,card.bounds.size.width-110,44)];sub.numberOfLines=2;sub.text=@"Your apps. Your controls.\nAlways within reach.";sub.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];sub.textColor=UIColor.whiteColor;[card addSubview:sub];UILabel *ver=[[UILabel alloc]initWithFrame:CGRectMake(16,112,card.bounds.size.width-32,22)];ver.text=@"v1.1.7  •  RootHide";ver.textColor=UIColor.whiteColor;ver.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];[card addSubview:ver];self.tableView.tableHeaderView=host;self.view.tintColor=QFAccent(self.config); }
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; self.config=QFRead(); [self buildHero]; if(self.folder>=0)self.title=self.config[@"folders"][self.folder][@"name"]; [self.tableView reloadData]; }
 - (void)save { if(!QFWrite(self.config)) { UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Could not save" message:@"The shared preferences file is not writable." preferredStyle:UIAlertControllerStyleAlert]; [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]]; [self presentViewController:a animated:YES completion:nil]; } }
 - (NSArray *)selected { return self.config[@"folders"][self.folder][@"apps"]; }
 - (void)replaceFolderKey:(NSString *)key value:(id)value { NSMutableArray *folders=[self.config[@"folders"] mutableCopy]; NSMutableDictionary *f=[folders[self.folder] mutableCopy]; f[key]=value; folders[self.folder]=f; self.config[@"folders"]=folders; [self save]; }
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return self.folder<0?4:2; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return self.folder<0?5:2; }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return self.folder<0?(s==0?2:s==1?3:s==2?7:1):(s==0?1:self.selected.count+1); }
-- (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s { return self.folder<0?@[@"General",@"Favorite folders",@"Appearance & behavior",@"Control Center"][s]:@[@"Folder name",@"Favorite apps"][s]; }
+- (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s { return self.folder<0?@[@"General",@"Favorite folders",@"Appearance & behavior",@"Control Center",@"Nexa Lens"][s]:@[@"Folder name",@"Favorite apps"][s]; }
 - (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s { if(self.folder<0&&s==1)return @"Tap or swipe inward on the sidebar to open QuickFloat directly. Tabs replace the round launcher. Drag the title bar to move, drag the corner to resize, or swipe the top handle down to collapse into the edge."; if(self.folder<0&&s==2)return @"Both sidebars can be positioned independently: hold for a moment, then drag up or down and release. Tap or swipe inward to open. Only the visible strips and a 2-point margin accept touches. Reset Layout resets both positions and widget size."; return nil; }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
  UITableViewCell *c=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil]; c.selectionStyle=UITableViewCellSelectionStyleDefault;
  if(self.folder<0) {
  if(i.section==0) { NSString *key=i.row?@"haptic":@"enabled"; c.textLabel.text=i.row?@"Haptic feedback":@"Enable tweak"; UISwitch *sw=[UISwitch new]; sw.on=[self.config[key] boolValue]; sw.accessibilityIdentifier=key; [sw addTarget:self action:@selector(toggle:) forControlEvents:UIControlEventValueChanged]; c.accessoryView=sw; c.selectionStyle=UITableViewCellSelectionStyleNone; }
  if(i.section==1) { c.textLabel.text=self.config[@"folders"][i.row][@"name"]; c.detailTextLabel.text=[NSString stringWithFormat:@"Tab %ld",(long)i.row+1]; c.accessoryType=UITableViewCellAccessoryDisclosureIndicator; c.imageView.image=[UIImage systemImageNamed:@"folder.fill"]; }
+ if(i.section==4){c.textLabel.text=@"API key and model";c.detailTextLabel.text=NLKey(NULL).length?@"Saved":@"Not set";c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;}
  if(i.section==3){c.textLabel.text=@"Choose CC controls";c.detailTextLabel.text=[NSString stringWithFormat:@"%lu selected",(unsigned long)[self.config[@"controls"] count]];c.imageView.image=[UIImage systemImageNamed:@"switch.2"];c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;}
  if(i.section==2 && i.row>=5){NSArray *keys=@[@"theme",@"accent"];NSArray *titles=@[@"Folder theme",@"Accent color"];NSArray *icons=@[@"square.stack",@"paintpalette"];NSInteger j=i.row-5;c.textLabel.text=titles[j];c.detailTextLabel.text=self.config[keys[j]];c.imageView.image=[UIImage systemImageNamed:icons[j]];c.imageView.tintColor=QFAccent(self.config);c.accessoryType=UITableViewCellAccessoryDisclosureIndicator;}
 
@@ -60,6 +62,25 @@
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)i {
  [t deselectRowAtIndexPath:i animated:YES];
  if(self.folder<0) {
+ if(i.section==4){
+  UIAlertController*a=[UIAlertController alertControllerWithTitle:@"Nexa Lens API" message:@"Stored securely in the shared Keychain. Leave key blank to keep the existing key." preferredStyle:UIAlertControllerStyleAlert];
+  [a addTextFieldWithConfigurationHandler:^(UITextField*f){f.placeholder=@"OpenAI API key";f.secureTextEntry=YES;f.autocorrectionType=UITextAutocorrectionTypeNo;f.autocapitalizationType=UITextAutocapitalizationTypeNone;}];
+  [a addTextFieldWithConfigurationHandler:^(UITextField*f){f.placeholder=@"Model";f.text=NLModel()?:@"gpt-4o-mini";f.autocapitalizationType=UITextAutocapitalizationTypeNone;f.autocorrectionType=UITextAutocorrectionTypeNo;}];
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+  [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction*x){
+   NSString*k=[a.textFields[0].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+   NSString*m=[a.textFields[1].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+   OSStatus e=errSecSuccess;
+   if(!m.length||m.length>120||[m rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location!=NSNotFound)e=errSecParam;
+   else if(k.length){e=NLSave(k);if(e==errSecSuccess&&![NLKey(NULL) isEqualToString:k])e=errSecDecode;}
+   if(e==errSecSuccess){e=NLSaveModel(m);if(e==errSecSuccess&&![NLModel() isEqualToString:m])e=errSecDecode;}
+   NSString*message=e==errSecSuccess?@"Configuration saved.": [NSString stringWithFormat:@"Could not save configuration (%d).",(int)e];
+   UIAlertController*result=[UIAlertController alertControllerWithTitle:@"Nexa Lens" message:message preferredStyle:UIAlertControllerStyleAlert];
+   [result addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+   [self presentViewController:result animated:YES completion:nil];[t reloadData];
+  }]];
+  [self presentViewController:a animated:YES completion:nil];return;
+ }
  if(i.section==3){[self.navigationController pushViewController:[[QFControlPicker alloc]initWithStyle:UITableViewStyleInsetGrouped] animated:YES];return;}
  if(i.section==1) [self.navigationController pushViewController:[[QFSettings alloc] initWithFolder:i.row] animated:YES];
  if(i.section==2) {

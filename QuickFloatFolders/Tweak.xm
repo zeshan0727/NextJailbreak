@@ -292,6 +292,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 }
 - (void)controlTapped:(UIButton *)b {
  NSString *key=b.accessibilityIdentifier; BOOL ok=NO; [self feedback];
+ if([key isEqual:@"nexalens"]||[key isEqual:@"nexaremote"]){[self closeFolder];dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{if(self.locked)return;notify_post([key isEqual:@"nexalens"]?"com.nextsolution.nexalens.show":"uk.zeshanbarvi.nexafloatingremote.open.quickfloat");});return;}
  @try {
  if([key isEqual:@"wifi"])ok=[self toggleObject:QFGet(NSClassFromString(@"SBWiFiManager"),@"sharedInstance") getter:@"wiFiEnabled" setter:@"setWiFiEnabled:"];
  else if([key isEqual:@"bluetooth"])ok=[self toggleObject:QFGet(NSClassFromString(@"BluetoothManager"),@"sharedInstance") getter:@"enabled" setter:@"setEnabled:"];
@@ -458,7 +459,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 static QFController *QFC;
 static void QFStart(void) {
  if(QFC)return;
- QFC=[QFController new]; QFC.config=QFRead(); QFC.normalized=CGPointMake(.90,.62);QFC.repositionSide=-1;QFC.leftEdgeY=.62;QFC.rightEdgeY=.62;
+ QFC=[QFController new]; NSMutableDictionary *initial=QFRead(); if(![initial[@"quickFloatToolMigration117"] boolValue]){NSMutableArray *items=[initial[@"controls"] mutableCopy]?:[NSMutableArray new]; for(NSString *key in @[@"nexalens",@"nexaremote"])if(![items containsObject:key])[items addObject:key];initial[@"controls"]=items;initial[@"quickFloatToolMigration117"]=@YES;QFWrite(initial);} QFC.config=QFRead(); QFC.normalized=CGPointMake(.90,.62);QFC.repositionSide=-1;QFC.leftEdgeY=.62;QFC.rightEdgeY=.62;
  NSArray *widgetFrame=[[NSUserDefaults standardUserDefaults] arrayForKey:@"QFWidgetFrame110"];if(widgetFrame.count==4){CGRect r=CGRectMake([widgetFrame[0] doubleValue],[widgetFrame[1] doubleValue],[widgetFrame[2] doubleValue],[widgetFrame[3] doubleValue]);if(isfinite(r.origin.x)&&isfinite(r.origin.y)&&isfinite(r.size.width)&&isfinite(r.size.height)&&r.size.width>=200&&r.size.height>=200){QFC.desiredWidgetFrame=r;QFC.widgetHasPosition=YES;}}
  NSArray *pos=[[NSUserDefaults standardUserDefaults] arrayForKey:@"QFPosition"]; if(pos.count==2)QFC.normalized=CGPointMake([pos[0] doubleValue],[pos[1] doubleValue]);
  QFC.tucked=[[NSUserDefaults standardUserDefaults] boolForKey:@"QFTucked"]; QFC.side=[[NSUserDefaults standardUserDefaults] integerForKey:@"QFSide"];
