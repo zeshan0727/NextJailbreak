@@ -39,6 +39,7 @@ enum PageProbe {
       };
       var names = Object.keys(features), patched = [], patchFailed = [], sites = [], details = [];
       var compatibility = /*COMPAT_MODE*/true;
+      var syntaxTarget = null;
       // Only install missing, small standard APIs. Never replace existing implementations.
       function install(target, key, name, fn) {
         if (!compatibility || typeof target[key] !== 'undefined') return;
@@ -219,6 +220,118 @@ enum PageProbe {
         var item = {origin:origin,line:Math.min(e.lineno,999999),column:Math.min(e.colno,999999)};
         if (!sites.some(function(x){return x.origin===item.origin && x.line===item.line && x.column===item.column;})) sites.push(item);
       }
+      function scriptKind(type) {
+        type = String(type || '').trim().toLowerCase().split(';')[0];
+        if (type === 'module') return 'module';
+        if (type === 'importmap') return 'import map';
+        if (type === 'application/json' || type === 'application/ld+json') return 'JSON data';
+        if (!type || /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/.test(type)) return 'classic';
+        return 'other';
+      }
+      function moduleStats() {
+        var maps = 0, modules = 0;
+        for (var script of Array.from(document.scripts)) {
+          var kind = scriptKind(script.type);
+          if (kind === 'import map') maps++;
+          if (kind === 'module') modules++;
+        }
+        var support = false;
+        try { support = Boolean(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap')); } catch (_) {}
+        return {maps:maps,modules:modules,nativeImportMap:support};
+      }
+      function syntaxMarkers(text, line) {
+        var result = [];
+        if (/\bstatic\s*\{/.test(text)) result.push('class static block');
+        if (/\b(?:from|import)\s*["'][^"']+["']\s*with\s*\{/.test(text)) result.push('import attributes');
+        if (/\b(?:from|import)\s*["'][^"']+["']\s*assert\s*\{/.test(text)) result.push('import assertions');
+        if (/\bimport\(\s*["'][^"']+["']\s*,\s*\{/.test(text)) result.push('dynamic import options');
+        if (/\bimport\s*\{/.test(text)) result.push('named import');
+        if (/\bexport\s*\{/.test(text)) result.push('named export');
+        if (/\(\?<[=!]/.test(text)) result.push('regexp lookbehind');
+        if (/^\s*\{\s*"/.test(text)) result.push('JSON-like start');
+        if (/^\s*\{/.test(line)) result.push('line starts with brace');
+        return result;
+      }
+      function candidate(script, line, column, attribution) {
+        if (!script) return null;
+        var kind = scriptKind(script.type), external = Boolean(script.src);
+        var text = !external && (kind === 'classic' || kind === 'module') ? String(script.textContent || '') : '';
+        // Only fixed marker labels leave the standard report; never collect JSON payloads.
+        return {kind:kind,external:external,markers:syntaxMarkers(text,''),attribution:attribution};
+      }
+      function rememberSyntax(event) {
+        if (syntaxTarget || !allowed() || !event.error || event.error.name !== 'SyntaxError') return;
+        try {
+          var source = new URL(event.filename,location.href), here = new URL(location.href);
+          if (source.protocol !== 'https:') return;
+          var documentSource = source.origin === here.origin && source.pathname === here.pathname;
+          var exact = document.currentScript;
+          var guess = exact || (documentSource && document.readyState === 'loading' ? document.scripts[document.scripts.length-1] : null);
+          syntaxTarget = {url:source.href,documentSource:documentSource,line:event.lineno || 0,column:event.colno || 0,
+            candidate:candidate(guess,event.lineno,event.colno,exact ? 'current script' : 'last parser script')};
+        } catch (_) {}
+      }
+      function inspectHTML(text, line, column) {
+        var scripts = /<script\b((?:"[^"]*"|'[^']*'|[^'"<>])*)>([\s\S]*?)<\/script\s*>/gi, m;
+        var count = 0, found = null;
+        while ((m = scripts.exec(text))) {
+          count++;
+          var open = 8+m[1].length, start = 1 + (text.slice(0,m.index+open).match(/\n/g)||[]).length;
+          var lines = m[2].split('\n'), end = start+lines.length-1;
+          if (line < start || line > end) continue;
+          var type = /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[1]);
+          var kind = scriptKind(type && (type[1] || type[2] || type[3]));
+          var isExecutable = kind === 'classic' || kind === 'module';
+          var row = lines[line-start] || '';
+          // Only show fragments of executable scripts in the separate local review.
+          // The fresh response can vary from the original navigation.
+          var at = Math.max(0,(column||1)-1);
+          var snippet = isExecutable ? row.slice(Math.max(0,at-100),Math.max(0,at-100)+240) : '';
+          found = {status:'matched document script',kind:kind,start:start,end:end,
+            markers:isExecutable ? syntaxMarkers(m[2],row) : [],snippet:snippet};
+        }
+        return found ? Object.assign(found,{count:count}) : {status:'no matching script line',count:count};
+      }
+      async function readLimited(response) {
+        if (!response.body || typeof response.body.getReader !== 'function') throw Error('unreadable');
+        var reader=response.body.getReader(),decoder=new TextDecoder(),size=0,parts=[];
+        try {
+          while (true) {
+            var step=await reader.read();
+            if (step.done) break;
+            size+=step.value.byteLength;
+            if(size>3000000){await reader.cancel();throw Error('too large');}
+            parts.push(decoder.decode(step.value,{stream:true}));
+          }
+          parts.push(decoder.decode());return parts.join('');
+        } finally { reader.releaseLock(); }
+      }
+      Object.defineProperty(window,'__nc24InspectSyntax',{value:async function(){
+        if (!allowed() || !syntaxTarget) return {status:'no captured syntax error'};
+        var target=syntaxTarget, source=new URL(target.url), here=new URL(location.href);
+        // User explicitly taps Inspect. Same-origin GET only, no redirects, no data sent elsewhere.
+        if(source.origin!==here.origin) return {status:'external source cannot be inspected'};
+        if(!target.documentSource && !/\.(?:js|mjs)$/i.test(source.pathname)) return {status:'source is not a script file'};
+        if(target.documentSource && source.pathname!==here.pathname) return {status:'page changed'};
+        if(!target.line) return {status:'engine supplied no source line'};
+        var controller=new AbortController(), timer=setTimeout(function(){controller.abort();},8000);
+        try {
+          var response=await fetch(source.href,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',
+            headers:{Accept:target.documentSource?'text/html':'text/javascript,application/javascript'},signal:controller.signal});
+          if(!response.ok) return {status:'source fetch failed',http:response.status};
+          var type=response.headers.get('content-type')||'';
+          if(target.documentSource && !/text\/html/i.test(type) || !target.documentSource && !/(?:java|ecma)script/i.test(type))
+            return {status:'unexpected response type'};
+          var text=await readLimited(response);
+          if(!allowed() || syntaxTarget!==target || new URL(location.href).pathname!==here.pathname) return {status:'page changed'};
+          if(target.documentSource) return inspectHTML(text,target.line,target.column);
+          var lines=text.split('\n'), line=lines[target.line-1];
+          if(line===undefined) return {status:'no matching script line'};
+          var at=Math.max(0,(target.column||1)-1);
+          return {status:'matched script file',kind:'script file',start:target.line,end:target.line,markers:syntaxMarkers(text,line),snippet:line.slice(Math.max(0,at-100),Math.max(0,at-100)+240)};
+        } catch (_) {return {status:'source inspection unavailable'};}
+        finally {clearTimeout(timer);}
+      }});
       function record(code) {
         if (events.length < 16 && allowed() && events.indexOf(code) === -1) events.push(code);
       }
@@ -267,7 +380,7 @@ enum PageProbe {
         if (tag === 'SCRIPT') return record('script failed');
         if (tag === 'LINK') return record('link failed');
         if (event.target === window) {
-          classify('JS', event.error, event.message); sourceSite(event); collectDetail('JS',event.error,event.message,event);
+          classify('JS', event.error, event.message); sourceSite(event); collectDetail('JS',event.error,event.message,event); rememberSyntax(event);
         }
       }, true);
       window.addEventListener('unhandledrejection', function (e) {
@@ -284,9 +397,10 @@ enum PageProbe {
             node.closest('[inert]') || getComputedStyle(node).pointerEvents === 'none') return 'disabled';
         return 'present';
       }
-      Object.defineProperty(window, '__nc23PageCheck', {value:function () {
+      Object.defineProperty(window, '__nc24PageCheck', {value:function () {
         if (!allowed()) return null;
         return {
+          moduleStats:moduleStats(), syntaxCandidate:syntaxTarget ? syntaxTarget.candidate : null,
           age:Math.max(0,Math.floor((Date.now()-started)/1000)),
           ready:document.readyState,
           scripts:document.scripts.length,
@@ -304,7 +418,7 @@ enum PageProbe {
     static func script(compatibilityEnabled: Bool) -> String {
         install.replacingOccurrences(of: "/*COMPAT_MODE*/true", with: compatibilityEnabled ? "true" : "false")
     }
-    static let read = "typeof window.__nc23PageCheck === 'function' ? window.__nc23PageCheck() : null"
+    static let read = "typeof window.__nc24PageCheck === 'function' ? window.__nc24PageCheck() : null"
     static let features = Set(["toSorted","toReversed","toSpliced","findLast","Object.groupBy","Map.groupBy","withResolvers","Promise.try","structuredClone","AbortSignal.any","URL.canParse","URL.parse","URLPattern","Intl.Segmenter","requestIdleCallback","cancelIdleCallback","showPopover","startViewTransition","ResizeObserver","TextDecoderStream","replaceChildren","checkVisibility"])
     static let allowed: Set<String> = {
         var values: Set<String> = ["script failed","link failed","CSP blocked resource","unclassified"]
@@ -331,6 +445,26 @@ enum PageProbe {
         return rows.isEmpty ? "No exact errors captured." : rows.joined(separator: "\n\n")
     }
 
+    static let markerNames = Set(["class static block","import attributes","import assertions","dynamic import options","named import","named export","regexp lookbehind","JSON-like start","line starts with brace"])
+    static let scriptKinds = Set(["classic","module","import map","JSON data","other","script file"])
+    static func markers(_ result: [String:Any]) -> String {
+        let values = (result["markers"] as? [String] ?? []).prefix(9).filter { markerNames.contains($0) }
+        return values.isEmpty ? "None detected" : values.joined(separator: ", ")
+    }
+    static func formatSource(_ result: Any?) -> (String,String) {
+        guard let data = result as? [String:Any], let status = data["status"] as? String,
+              ["no captured syntax error","external source cannot be inspected","source is not a script file","page changed","engine supplied no source line","source fetch failed","unexpected response type","matched document script","matched script file","no matching script line","source inspection unavailable"].contains(status) else {
+            return ("Inspection unavailable.","")
+        }
+        var lines = ["Source inspection · " + status]
+        if let statusCode = data["http"] as? Int, (100...599).contains(statusCode) { lines.append("HTTP \(statusCode)") }
+        if let count = data["count"] as? Int, (0...9999).contains(count) { lines.append("Fresh response script tags \(count)") }
+        if let kind = data["kind"] as? String, scriptKinds.contains(kind) { lines.append("Script type " + kind) }
+        if let start = data["start"] as? Int, let end = data["end"] as? Int, (1...999999).contains(start), (start...999999).contains(end) { lines.append("Lines \(start)–\(end)") }
+        if data["markers"] != nil { lines.append("Syntax markers " + markers(data)) }
+        let snippet = String((data["snippet"] as? String ?? "").prefix(240))
+        return (lines.joined(separator:"\n"), snippet)
+    }
     static func format(_ result: Any?) -> String {
         guard let data = result as? [String:Any] else {
             return "No page sample. Open ChatGPT in Direct mode and wait for the page to load."
@@ -357,8 +491,19 @@ enum PageProbe {
             return "\(origin) line \(line), column \(column)"
         }
         let mode = (data["compatibility"] as? Bool ?? false) ? "ON" : "OFF"
+        var moduleSummary = "Module support unavailable"
+        if let m = data["moduleStats"] as? [String:Any], let maps = m["maps"] as? Int, let modules = m["modules"] as? Int,
+           (0...9999).contains(maps), (0...9999).contains(modules) {
+            moduleSummary = "Import maps native \((m["nativeImportMap"] as? Bool ?? false) ? "yes" : "no") · \(maps) map tags · \(modules) module tags"
+        }
+        var candidateSummary = ""
+        if let c = data["syntaxCandidate"] as? [String:Any], let kind = c["kind"] as? String, scriptKinds.contains(kind),
+           let attribution = c["attribution"] as? String, ["current script","last parser script"].contains(attribution) {
+            candidateSummary = "\nSyntax candidate (\(attribution)): \(kind) · markers " + markers(c)
+        }
         return [
             "Document \(ready) · \(count("age"))s · \(count("scripts")) script tags",
+            moduleSummary + candidateSummary,
             "Composer \(pick("composer")) · Send \(pick("send")) · Model \(pick("model"))",
             "Compatibility \(mode)\nAdded: " + (patched.isEmpty ? "None" : patched.joined(separator: ", ")) + (patchFailed.isEmpty ? "" : "\nInstall failed: " + patchFailed.joined(separator: ", ")),
             "Page errors\n" + (events.isEmpty ? "None captured" : events.joined(separator: "\n")) + (sites.isEmpty ? "" : "\n" + sites.joined(separator: "\n")),
@@ -374,11 +519,49 @@ struct PageCheckView: View {
     @State private var request = UUID()
     @State private var copied = false
     @State private var localDetails = "No exact errors captured."
+    @State private var sourceSummary = ""
+    @State private var sourceSnippet = ""
+    @State private var inspecting = false
+    @State private var sourceRequest = UUID()
     @State private var showDetails = false
     @State private var detailsCopied = false
     @AppStorage("nc21CompatibilityEnabled") private var compatibilityEnabled = true
     private var report: String {
-        "Next Chat 1.0.0 (23) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample
+        "Next Chat 1.0.0 (24) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample + (sourceSummary.isEmpty ? "" : "\n\n" + sourceSummary)
+    }
+
+    private var reviewedText: String {
+        localDetails + (sourceSnippet.isEmpty ? "" : "\n\nCandidate source fragment (fresh response; review):\n" + sourceSnippet)
+    }
+
+    private func inspectSource() {
+        let view = browser.web
+        guard view.url?.scheme == "https", view.url?.host == "chatgpt.com" else { sourceSummary = "No ChatGPT page available."; return }
+        let id = UUID()
+        sourceRequest = id
+        inspecting = true
+        sourceSummary = ""
+        sourceSnippet = ""
+        detailsCopied = false
+        copied = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+            if sourceRequest == id { sourceRequest = UUID(); inspecting = false; sourceSummary = "Source inspection timed out." }
+        }
+        view.callAsyncJavaScript("return typeof window.__nc24InspectSyntax === 'function' ? await window.__nc24InspectSyntax() : null",
+                                 arguments: [:], in: nil, contentWorld: .page) { [weak view] result in
+            guard sourceRequest == id else { return }
+            sourceRequest = UUID()
+            inspecting = false
+            guard let view = view, view === browser.web else { sourceSummary = "Tab changed."; return }
+            switch result {
+            case .success(let value):
+                let inspection = PageProbe.formatSource(value)
+                sourceSummary = inspection.0
+                sourceSnippet = inspection.1
+            case .failure(let error):
+                sourceSummary = "Source inspection failed · code \((error as NSError).code)"
+            }
+        }
     }
 
     private func refresh() {
@@ -386,6 +569,7 @@ struct PageCheckView: View {
         showDetails = false
         detailsCopied = false
         localDetails = "No exact errors captured."
+        sourceRequest = UUID(); inspecting = false; sourceSummary = ""; sourceSnippet = ""
         let id = UUID()
         request = id
         let view = browser.web
@@ -429,30 +613,38 @@ struct PageCheckView: View {
             }
             Section {
                 DisclosureGroup(isExpanded: $showDetails) {
-                    Text(localDetails).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+                    Text(reviewedText).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
                     Button {
-                        UIPasteboard.general.setItems([["public.utf8-plain-text": localDetails]], options: [.localOnly: true])
+                        UIPasteboard.general.setItems([["public.utf8-plain-text": reviewedText]], options: [.localOnly: true])
                         detailsCopied = true
                     } label: {
                         Label(detailsCopied ? "Copied" : "Copy reviewed errors", systemImage: detailsCopied ? "checkmark" : "doc.on.doc")
-                    }.disabled(localDetails == "No exact errors captured.")
+                    }.disabled(localDetails == "No exact errors captured." && sourceSnippet.isEmpty)
                 } label: {
                     Label("Exact JavaScript errors", systemImage: "exclamationmark.triangle")
                 }
             } footer: {
                 Text("Local review only. Exact error text can contain private website data. Inspect it before choosing to copy or share. The normal report never includes this text.")
             }
+            Section {
+                Button { inspectSource() } label: {
+                    if inspecting { ProgressView() }
+                    else { Label("Inspect failing script", systemImage: "magnifyingglass") }
+                }.disabled(inspecting)
+            } footer: {
+                Text("Makes one same-site read-only request for the failing source when tapped. A fresh response may differ. Only fixed labels enter the standard report; any source fragment requires local review above.")
+            }
             Section("Current tab") {
                 Text(report).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
             }
             Section {
-                Text("Build 23 adds checkVisibility for the exact missing function found in Build 22. It approximates CSS visibility on old WebKit. Content-visibility:auto skipping cannot be measured exactly. Some script failures may remain.")
+                Text("Build 24 inspects the remaining syntax error and import-map support. It preserves the previous compatibility fixes. No external loader or security-policy changes are included.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .navigationTitle("Page diagnostics")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { refresh() }
-        .onDisappear { request = UUID(); localDetails = "No exact errors captured."; showDetails = false }
+        .onDisappear { request = UUID(); sourceRequest = UUID(); sourceSnippet = ""; localDetails = "No exact errors captured."; showDetails = false }
     }
 }
