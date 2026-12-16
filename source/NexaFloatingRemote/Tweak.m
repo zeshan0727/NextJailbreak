@@ -73,6 +73,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 @property(nonatomic) BOOL locked;
 @property(nonatomic) BOOL polling;
 @property(nonatomic) BOOL quickFloatPending;
+@property(nonatomic) CFTimeInterval quickFloatDeadline;
 @property(nonatomic) BOOL moving;
 @property(nonatomic) BOOL minimizing;
 @property(nonatomic) BOOL expanded;
@@ -114,7 +115,13 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
             NFRController *self=weakSelf;
             if(!self || [self deviceLocked])return;
             self.quickFloatPending=YES;
+            self.quickFloatDeadline=CACurrentMediaTime()+20;
             self.dismissedSession=nil;
+            [self request:@"/reconnect" method:@"POST" completion:^(NSDictionary *result) {
+                if(!result || (![result[@"started"] boolValue] && ![result[@"connected"] boolValue]))
+                    self.quickFloatDeadline=0;
+                [self poll];
+            }];
             [self poll];
         });
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged)
@@ -279,12 +286,18 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
         self.locked = [self deviceLocked];
         if (self.locked || ![result[@"connected"] boolValue]) {
             NFRHealth(self.locked ? 2 : result ? 5 : self.requestFailure ?: 4);
+            if(self.quickFloatPending&&!self.locked&&self.quickFloatDeadline>CACurrentMediaTime()){[self hide];return;}
             BOOL requested=self.quickFloatPending;self.quickFloatPending=NO;
             self.status = nil;
             [self hide];
             if(requested&&!self.locked){
-                UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Nexa Remote" message:@"Connect a TV or Chromecast in NexaPlay first." preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+                UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Nexa Remote" message:@"Could not reconnect to the saved TV. Open NexaPlay, check the TV and Wi-Fi, and pair if needed." preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction actionWithTitle:@"Open NexaPlay" style:UIAlertActionStyleDefault handler:^(UIAlertAction*a){
+                    Class cls=NSClassFromString(@"LSApplicationWorkspace");SEL shared=NSSelectorFromString(@"defaultWorkspace"),open=NSSelectorFromString(@"openApplicationWithBundleID:");
+                    id workspace=[cls respondsToSelector:shared]?((id(*)(id,SEL))objc_msgSend)(cls,shared):nil;
+                    if([workspace respondsToSelector:open])((BOOL(*)(id,SEL,id))objc_msgSend)(workspace,open,BundleID);
+                }]];
+                [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
                 UIViewController *host=UIApplication.sharedApplication.keyWindow.rootViewController;
                 while(host.presentedViewController)host=host.presentedViewController;
                 if(host)[host presentViewController:alert animated:YES completion:nil];
