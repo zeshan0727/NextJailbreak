@@ -547,18 +547,25 @@ struct PageCheckView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
             if sourceRequest == id { sourceRequest = UUID(); inspecting = false; sourceSummary = "Source inspection timed out." }
         }
-        view.callAsyncJavaScript("return typeof window.__nc24InspectSyntax === 'function' ? await window.__nc24InspectSyntax() : null",
-                                 arguments: [:], in: nil, contentWorld: .page) { [weak view] result in
+        Task { @MainActor [weak view] in
             guard sourceRequest == id else { return }
-            sourceRequest = UUID()
-            inspecting = false
-            guard let view = view, view === browser.web else { sourceSummary = "Tab changed."; return }
-            switch result {
-            case .success(let value):
+            guard let view = view, view === browser.web else {
+                sourceRequest = UUID(); inspecting = false; sourceSummary = "Tab changed."; return
+            }
+            do {
+                let value = try await view.callAsyncJavaScript("return typeof window.__nc24InspectSyntax === 'function' ? await window.__nc24InspectSyntax() : null",
+                                                               arguments: [:], in: nil, contentWorld: .page)
+                guard sourceRequest == id else { return }
+                sourceRequest = UUID()
+                inspecting = false
+                guard view === browser.web else { sourceSummary = "Tab changed."; return }
                 let inspection = PageProbe.formatSource(value)
                 sourceSummary = inspection.0
                 sourceSnippet = inspection.1
-            case .failure(let error):
+            } catch {
+                guard sourceRequest == id else { return }
+                sourceRequest = UUID()
+                inspecting = false
                 sourceSummary = "Source inspection failed · code \((error as NSError).code)"
             }
         }
