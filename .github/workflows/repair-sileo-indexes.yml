@@ -52,23 +52,20 @@ jobs:
           p.write_text('\n'.join(out)+'\n')
           PY
 
-      - name: Revalidate Module Glass install chain
+      - name: Validate indexed packages
         shell: bash
         run: |
           set -euo pipefail
-          for f in \
-            debfiles/NextAura_cc_module_backgrounds_1.0.18_RootHide.deb \
-            debfiles/NextAura_Runtime_ccbackgrounds_1.0.14_RootHide.deb \
-            debfiles/NextAura_Runtime_preferences_1.0.5_RootHide.deb; do
-            test -f "$f"
-            dpkg-deb -f "$f" Package Version Architecture Depends
-          done
-          grep -q '^Package: com.nextsolution.nextaura.cc-module-backgrounds$' Packages
-          grep -q '^Version: 1.0.18$' Packages
-          grep -q '^Package: com.nextsolution.nextaura.runtime.ccbackgrounds$' Packages
-          grep -q '^Version: 1.0.14$' Packages
-          grep -q '^Package: com.nextsolution.nextaura.runtime.preferences$' Packages
-          grep -q '^Version: 1.0.5$' Packages
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for stanza in Path('Packages').read_text().strip().split('\n\n'):
+              fields = dict(line.split(': ', 1) for line in stanza.splitlines() if ': ' in line and not line.startswith(' '))
+              p = Path(fields['Filename'])
+              assert p.is_file(), p
+              assert int(fields['Size']) == p.stat().st_size, p
+              assert hashlib.sha256(p.read_bytes()).hexdigest() == fields['SHA256'], p
+          PY
 
       - name: Publish repaired indexes
         shell: bash
@@ -78,6 +75,6 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add Packages.gz Packages.bz2 Packages.xz Packages.zst Release
           git diff --cached --check
-          git commit -m "Repair Sileo indexes for Module Glass 1.0.18" || exit 0
+          git commit -m "Repair and validate Sileo indexes" || exit 0
           git pull --rebase origin main
           git push origin main
