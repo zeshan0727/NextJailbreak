@@ -52,7 +52,7 @@ NSArray *titles=@[@[@"Read",@"Explain",@"Summarize"],@[@"Translate",@"Copy",@"Cl
 %end
 %group Battery
 %hook _UIStatusBarBatteryItemView
--(void)didMoveToWindow{%orig;if(!self.window)return;for(UIGestureRecognizer*g in self.gestureRecognizers)if([g.name isEqualToString:@"NexaLensBattery"])return;UITapGestureRecognizer*g=[[UITapGestureRecognizer alloc]initWithTarget:[NLPanel shared] action:@selector(battery:)];g.name=@"NexaLensBattery";g.numberOfTapsRequired=2;g.cancelsTouchesInView=NO;self.userInteractionEnabled=YES;[self addGestureRecognizer:g];}
+-(void)didMoveToWindow{%orig;UIView *view=(UIView *)(id)self;if(!view.window)return;for(UIGestureRecognizer*g in view.gestureRecognizers)if([g.name isEqualToString:@"NexaLensBattery"])return;UITapGestureRecognizer*g=[[UITapGestureRecognizer alloc]initWithTarget:[NLPanel shared] action:@selector(battery:)];g.name=@"NexaLensBattery";g.numberOfTapsRequired=2;g.cancelsTouchesInView=NO;view.userInteractionEnabled=YES;[view addGestureRecognizer:g];}
 %end
 %end
 %ctor{@autoreleasepool{%init;if(NSClassFromString(@"_UIStatusBarBatteryItemView")){%init(Battery);}int t;notify_register_dispatch("com.nextsolution.nexalens.show",&t,dispatch_get_main_queue(),^(int n){[[NLPanel shared] toggle];});notify_register_dispatch("com.apple.springboard.lockstate",&t,dispatch_get_main_queue(),^(int n){if(!unlocked())[[NLPanel shared] close];});notify_register_dispatch("com.nextsolution.nexalens.changed",&t,dispatch_get_main_queue(),^(int n){if(![NLGet(@"Enabled",@YES) boolValue])[[NLPanel shared] close];});}}
