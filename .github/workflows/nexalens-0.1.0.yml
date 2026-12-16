@@ -1,0 +1,54 @@
+name: Nexa Lens 0.1.0 RootHide
+on:
+  push:
+    branches: ['build/nexalens-0.1.0']
+    paths: ['NexaLens/source.tar.gz.b64']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: NexaLens
+      - run: brew install dpkg ldid xz zstd
+      - name: Set up RootHide Theos
+        run: |
+          git init "$RUNNER_TEMP/theos"
+          git -C "$RUNNER_TEMP/theos" remote add origin https://github.com/roothide/theos.git
+          git -C "$RUNNER_TEMP/theos" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/theos" submodule update --init --recursive --depth 1
+      - name: Build
+        run: |
+          set -euo pipefail
+          export THEOS="$RUNNER_TEMP/theos"
+          export THEOS_PACKAGE_SCHEME=roothide
+          mkdir "$RUNNER_TEMP/src" "$RUNNER_TEMP/out"
+          base64 -D -i NexaLens/source.tar.gz.b64 | tar -xz -C "$RUNNER_TEMP/src"
+          cd "$RUNNER_TEMP/src"
+          make clean package FINALPACKAGE=1
+          D="$(find packages -name '*.deb' -print -quit)"
+          test -n "$D"
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
+          dpkg-deb -x "$D" "$RUNNER_TEMP/extracted"
+          find "$RUNNER_TEMP/extracted" -name NexaLens.dylib | grep -q .
+          find "$RUNNER_TEMP/extracted" -name NexaLensSettings.app | grep -q .
+          cp "$D" "$RUNNER_TEMP/out/NexaLens_0.1.0_RootHide.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexaLens-0.1.0-RootHide
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+      - name: Publish test binary to isolated branch
+        run: |
+          mkdir -p NexaLens/releases/0.1.0
+          cp "$RUNNER_TEMP/out/"*.deb NexaLens/releases/0.1.0/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f NexaLens/releases/0.1.0/
+          git commit -m 'Publish Nexa Lens development test [skip ci]'
+          git push origin HEAD:build/nexalens-0.1.0
