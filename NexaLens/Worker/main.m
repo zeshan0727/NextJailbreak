@@ -6,6 +6,33 @@
 #import <string.h>
 #import <errno.h>
 #import <stdlib.h>
+#import <sys/socket.h>
+#import <sys/un.h>
+#import <mach/message.h>
+// On a socket pair created by SpringBoard, verify the kernel-supplied peer audit
+// token and its code-signing identity. Fail closed when verification is unavailable.
+static NSInteger NLPeerCheck(void){
+ audit_token_t token={0};socklen_t size=sizeof(token);
+ if(getsockopt(STDIN_FILENO,SOL_LOCAL,LOCAL_PEERTOKEN,&token,&size)!=0||size!=sizeof(token))return 6;
+ typedef pid_t(*AuditPid)(audit_token_t);
+ AuditPid pidfn=(AuditPid)dlsym(RTLD_DEFAULT,"audit_token_to_pid");
+ if(!pidfn){void*h=dlopen("/usr/lib/libbsm.0.dylib",RTLD_LAZY|RTLD_LOCAL);if(h)pidfn=(AuditPid)dlsym(h,"audit_token_to_pid");}
+ if(!pidfn)return 7;
+ pid_t parent=getppid();
+ if(parent<=1||pidfn(token)!=parent)return 8;
+ typedef CFTypeRef(*CreateTask)(CFAllocatorRef,audit_token_t);
+ typedef CFStringRef(*CopyIdentifier)(CFTypeRef,CFErrorRef*);
+ CreateTask create=(CreateTask)dlsym(RTLD_DEFAULT,"SecTaskCreateWithAuditToken");
+ CopyIdentifier copy=(CopyIdentifier)dlsym(RTLD_DEFAULT,"SecTaskCopySigningIdentifier");
+ if(!create||!copy)return 9;
+ CFTypeRef task=create(kCFAllocatorDefault,token);
+ if(!task)return 10;
+ CFErrorRef error=NULL;CFStringRef ident=copy(task,&error);CFRelease(task);
+ if(error)CFRelease(error);
+ if(!ident)return 11;
+ BOOL matched=CFEqual(ident,CFSTR("com.apple.springboard"));CFRelease(ident);
+ return matched?0:12;
+}
 // Accept only the canonical SpringBoard executable; never trust a process name.
 static NSInteger NLParentCheck(void){
  typedef int(*PidPath)(int,void*,uint32_t);
@@ -28,7 +55,7 @@ static int NLOutput(NSDictionary*reply){
  while(remain){ssize_t n=write(STDOUT_FILENO,p,remain);if(n<0&&errno==EINTR)continue;if(n<=0)return 1;p+=n;remain-=(NSUInteger)n;}return 0;
 }
 int main(int argc,char**argv){@autoreleasepool{
- NSInteger caller=NLParentCheck();if(caller)return NLOutput(NLReply(@"caller",caller));
+ NSInteger caller=NLParentCheck();if(caller)caller=NLPeerCheck();if(caller)return NLOutput(NLReply(@"caller",caller));
  NSMutableData*data=[NSMutableData data];uint8_t buf[4096];
  while(1){ssize_t n=read(STDIN_FILENO,buf,sizeof(buf));if(n<0&&errno==EINTR)continue;if(n<0)return NLOutput(NLReply(@"transport",errno));if(!n)break;
   if(data.length+(NSUInteger)n>120000)return NLOutput(NLReply(@"input",1));[data appendBytes:buf length:(NSUInteger)n];}
