@@ -1,9 +1,12 @@
-name: Nexa Lens 0.1.1 RootHide
+name: Nexa Lens 0.1.2 RootHide
 on:
   push:
     branches: ['build/nexalens-0.1.0']
     paths: ['NexaLens/**', '.github/workflows/nexalens-0.1.0.yml']
   workflow_dispatch:
+concurrency:
+  group: nexalens-rootHide-build
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -35,25 +38,25 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           test -n "$D"
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$D" Version)" = 0.1.1
+          test "$(dpkg-deb -f "$D" Version)" = 0.1.2
           dpkg-deb -x "$D" "$RUNNER_TEMP/extracted"
           find "$RUNNER_TEMP/extracted" -name NexaLens.dylib | grep -q .
           find "$RUNNER_TEMP/extracted" -name NexaLensSettings.app | grep -q .
           mkdir -p "$RUNNER_TEMP/out"
-          cp "$D" "$RUNNER_TEMP/out/NexaLens_0.1.1_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/out/NexaLens_0.1.2_RootHide.deb"
           cd "$RUNNER_TEMP/out"
           shasum -a 256 *.deb > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NexaLens-0.1.1-RootHide
+          name: NexaLens-0.1.2-RootHide
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
       - name: Publish verified test DEB
         run: |
-          mkdir -p NexaLens/releases/0.1.1
-          cp "$RUNNER_TEMP/out/"* NexaLens/releases/0.1.1/
+          mkdir -p NexaLens/releases/0.1.2
+          cp "$RUNNER_TEMP/out/"* NexaLens/releases/0.1.2/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f NexaLens/releases/0.1.1/
+          git add -f NexaLens/releases/0.1.2/
           git commit -m 'Publish Nexa Lens Test 2 [skip ci]'
           git push origin HEAD:build/nexalens-0.1.0
