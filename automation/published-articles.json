@@ -1,6 +1,41 @@
 {
   "entries": [
     {
+      "additional_media": [],
+      "candidate_fingerprint": "evergreen-guide.dopamine-3.0.13-ellekit-safe-mode-recovery-2026-12-16",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "compat": "Dopamine 3.0.13 documents arm64e iOS 15.0–17.3.1, A12/A13 iOS 15.0–18.7.1 and 26.0–26.0.1, and arm64 iOS 15.0–18.7.1. This recovery flow assumes a previously working standard rootless Dopamine environment; it does not apply to RootHide or expand device and firmware support.",
+      "description": "Recover Dopamine 3.0.13 from Safe Mode or a bad-tweak crash loop. Learn ElleKit’s Dismiss/Exit choices, disabled-injection recovery and unsupported setups.",
+      "developer": "opa334",
+      "entry_type": "evergreen-guide",
+      "href": "dopamine-bad-tweak-crash-loop-recovery-guide/",
+      "image": "assets/articles/source-media/dopamine-3-0-13-official-app-icon.png",
+      "media_alt": "Official green Dopamine 3.0.13 jailbreak app icon",
+      "media_credit": "opa334 — exact official Dopamine app icon from the 3.0.13 source tag",
+      "media_git_blob_sha": "8c1f831d43aee23aec3079608400467b9c6985fc",
+      "media_retrieval_status": "Reused the exact official 192×192 Dopamine app icon from the 3.0.13 source tag, already hash-verified and stored locally; embedded in article HTML and social-preview metadata. ElleKit publishes the Safe Mode interface source but no official screenshot asset.",
+      "media_sha256": "f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6",
+      "media_source_url": "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
+      "modified_at": "2026-12-16T06:04:50+03:00",
+      "name": "Dopamine bad-tweak recovery",
+      "package": "guide.dopamine.crash-loop-recovery",
+      "published_at": "2026-10-06T00:55:26Z",
+      "release": "Dopamine 3.0.13 — November 3, 2026; guide revised December 16, 2026",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "dopamine-bad-tweak-crash-loop-recovery-guide",
+      "source_name": "Official Dopamine 3.0.13 release and source plus current ElleKit Safe Mode interface source",
+      "source_page_url": "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
+      "source_url": "https://github.com/tealbathingsuit/ellekit/blob/1017a0d09606ea49ba8bc4d6cccc530d372e640e/sb/tweak.swift",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/opa334/Dopamine/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
+      "title": "How to Recover Dopamine From a Bad Tweak or SpringBoard Crash Loop",
+      "version": "Dopamine 3.0.13 / guide revision 2026-12-16",
+      "action": "update"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "jailbreak-development.ipsw-3.1.762-direct-dyld-extraction-2026-12-15",
       "category": {
@@ -3453,41 +3488,6 @@
       "source_visual_url": "https://media.havoc.app/6ae936fff03c5b354b670358",
       "title": "Stackr vs PrimalFolderPro vs LegacyFolder26: Which Folder Tweak Fits?",
       "version": "Stackr 1.0.1 / PrimalFolderPro 1.0.1 / LegacyFolder26 1.1.0"
-    },
-    {
-      "additional_media": [],
-      "article_sha256": "9f72b321fbf5cd927c1f402378d723828b1402958632899f076d6c45cab77bfb",
-      "candidate_fingerprint": "evergreen-guide.dopamine-3.0.13-bad-tweak-crash-loop-zebra-2026-11-09",
-      "category": {
-        "id": "evergreen-jailbreak-guide",
-        "label": "Evergreen Jailbreak Guide"
-      },
-      "compat": "Dopamine 3.0.13 documents arm64e iOS 15.0–17.3.1, A12/A13 iOS 15.0–18.7.1 and 26.0–26.0.1, and arm64 iOS 15.0–18.7.1. This recovery flow assumes a previously working standard rootless Dopamine environment; it does not apply to RootHide or expand device and firmware support.",
-      "description": "Recover Dopamine 3.0.13 after Safe Mode, a bad tweak, SpringBoard crash loop or Watchdog Timeout; distinguish the iOS 17.6+ Zebra fix before removing packages.",
-      "developer": "opa334",
-      "entry_type": "evergreen-guide",
-      "href": "dopamine-bad-tweak-crash-loop-recovery-guide/",
-      "image": "assets/articles/source-media/dopamine-3-0-13-official-app-icon.png",
-      "media_alt": "Official green Dopamine 3.0.13 jailbreak app icon",
-      "media_credit": "opa334 — exact official Dopamine app icon from the 3.0.13 source tag",
-      "media_git_blob_sha": "8c1f831d43aee23aec3079608400467b9c6985fc",
-      "media_retrieval_status": "Reused the exact official 192×192 Dopamine app icon from the 3.0.13 source tag, already hash-verified and stored locally; embedded in article and social metadata.",
-      "media_sha256": "f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6",
-      "media_source_url": "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
-      "modified_at": "2026-11-09T03:03:30Z",
-      "name": "Dopamine bad-tweak recovery",
-      "package": "guide.dopamine.crash-loop-recovery",
-      "published_at": "2026-10-06T00:55:26Z",
-      "release": "Dopamine 3.0.13 — November 3, 2026; guide revised November 9, 2026",
-      "selection_pool": "scheduled-evergreen-jailbreak-guide",
-      "slug": "dopamine-bad-tweak-crash-loop-recovery-guide",
-      "source_name": "Official Dopamine 3.0.13 release, settings, environment manager, system hook and watchdog source",
-      "source_page_url": "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
-      "source_url": "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/UI/Settings/DOSettingsController.m",
-      "source_visual_origin": "official-repository-asset",
-      "source_visual_url": "https://raw.githubusercontent.com/opa334/Dopamine/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
-      "title": "How to Recover Dopamine From a Bad Tweak or SpringBoard Crash Loop",
-      "version": "Dopamine 3.0.13 / guide revision 2026-11-09"
     },
     {
       "article_sha256": "31db7a8e196f2b45d7adb8c7c809d8f6dd0f37e83d59f23a77e64aa8fb5506f8",

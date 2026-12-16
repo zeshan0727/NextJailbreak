@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Recover Dopamine From a Bad Tweak or SpringBoard Crash Loop</title>
+      <link>https://nextjailbreak.com/dopamine-bad-tweak-crash-loop-recovery-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/dopamine-bad-tweak-crash-loop-recovery-guide/</guid>
+      <pubDate>Wed, 16 Dec 2026 03:04:50 GMT</pubDate>
+      <description>Recover Dopamine 3.0.13 from Safe Mode or a bad-tweak crash loop. Learn ElleKit’s Dismiss/Exit choices, disabled-injection recovery and unsupported setups.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+
+    <item>
       <title>ipsw 3.1.762 Adds Direct Dylib Extraction from IPSWs and URLs</title>
       <link>https://nextjailbreak.com/ipsw-3-1-762-dyld-extraction-firmware-research/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/ipsw-3-1-762-dyld-extraction-firmware-research/</guid>

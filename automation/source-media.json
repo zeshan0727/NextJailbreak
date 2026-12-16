@@ -1004,7 +1004,8 @@
         "git_blob_sha": "8c1f831d43aee23aec3079608400467b9c6985fc",
         "sha256": "f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6"
       },
-      "screenshots": []
+      "screenshots": [],
+      "retrieval_note": "Reused the exact official 192×192 Dopamine app icon already retrieved and hash-verified from the 3.0.13 source tag. Rechecked December 16, 2026: ElleKit publishes its Safe Mode interface source, but no official Safe Mode screenshot asset was available, so no interface image was fabricated."
     },
     "com.snail.always120.global": {
       "credit_label": "Snail — official Always120 Havoc listing",
