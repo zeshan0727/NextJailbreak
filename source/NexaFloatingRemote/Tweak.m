@@ -72,6 +72,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
 @property(nonatomic,copy) NSString *panelSignature;
 @property(nonatomic) BOOL locked;
 @property(nonatomic) BOOL polling;
+@property(nonatomic) BOOL quickFloatPending;
 @property(nonatomic) BOOL moving;
 @property(nonatomic) BOOL minimizing;
 @property(nonatomic) BOOL expanded;
@@ -107,6 +108,14 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
         int refreshToken = -1;
         notify_register_dispatch(NFRRefreshName, &refreshToken, dispatch_get_main_queue(), ^(int token) {
             [weakSelf poll];
+        });
+        int quickFloatToken = -1;
+        notify_register_dispatch("uk.zeshanbarvi.nexafloatingremote.open.quickfloat", &quickFloatToken, dispatch_get_main_queue(), ^(int token) {
+            NFRController *self=weakSelf;
+            if(!self || [self deviceLocked])return;
+            self.quickFloatPending=YES;
+            self.dismissedSession=nil;
+            [self poll];
         });
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged)
             name:UIDeviceOrientationDidChangeNotification object:nil];
@@ -270,8 +279,16 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
         self.locked = [self deviceLocked];
         if (self.locked || ![result[@"connected"] boolValue]) {
             NFRHealth(self.locked ? 2 : result ? 5 : self.requestFailure ?: 4);
+            BOOL requested=self.quickFloatPending;self.quickFloatPending=NO;
             self.status = nil;
             [self hide];
+            if(requested&&!self.locked){
+                UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Nexa Remote" message:@"Connect a TV or Chromecast in NexaPlay first." preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+                UIViewController *host=UIApplication.sharedApplication.keyWindow.rootViewController;
+                while(host.presentedViewController)host=host.presentedViewController;
+                if(host)[host presentViewController:alert animated:YES completion:nil];
+            }
             if (self.locked) { self.window = nil; self.bubble = nil; self.handle = nil; }
             return;
         }
@@ -295,6 +312,7 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
         self.prefs = prefs;
         if ([self.target isEqualToString:@"tv"] && ![result[@"tvConnected"] boolValue]) self.target = @"cast";
         if ([self.target isEqualToString:@"cast"] && ![result[@"castConnected"] boolValue]) self.target = @"tv";
+        if(self.quickFloatPending){self.quickFloatPending=NO;self.dismissedSession=nil;self.expanded=YES;self.panelSignature=nil;self.lastAction=CACurrentMediaTime();}
         if ([session isEqualToString:self.dismissedSession]) { NFRHealth(7); [self hide]; return; }
         [self show];
     }];
