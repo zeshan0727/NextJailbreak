@@ -1,0 +1,40 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const raw=fs.readFileSync(require('path').join(__dirname,'../Sources/PageCheck.swift'),'utf8'),src=raw.split('#"""')[1].split('"""#')[0];
+function setup(enabled=true,origin='https://chatgpt.com',pathname='/') {
+ const handlers={},doc={scripts:[1,2],readyState:'complete',addEventListener:(k,f)=>handlers[k]=f,querySelector:s=>s.includes('composer-submit')?{disabled:true,getClientRects:()=>[1]}:null};
+ const ctx={location:{origin,pathname},document:doc,addEventListener:doc.addEventListener,NativeURL:URL,HTMLElement:class{},Element:class{}};
+ ctx.window=ctx;vm.createContext(ctx);
+ vm.runInContext(`class URL extends NativeURL { constructor(...args){try{super(...args)}catch(e){throw new TypeError('Invalid URL')}} }; window.URL=URL; Object.groupBy=undefined; Map.groupBy=undefined; Promise.withResolvers=undefined; Promise.try=undefined; URL.canParse=undefined; URL.parse=undefined;`,ctx);
+ vm.runInContext(src.replace('/*COMPAT_MODE*/true',String(enabled)),ctx);return {ctx,handlers};
+}
+(async()=>{
+ const {ctx,handlers}=setup();
+ const run=s=>vm.runInContext(s,ctx);
+ assert.equal(ctx.__nc21PageCheck().patched.length,6);
+ assert.equal(ctx.__nc21PageCheck().send,'disabled');
+ assert(run(`(()=>{const x=Object.groupBy([1,2,3],x=>x%2?'__proto__':'even');return Object.getPrototypeOf(x)===null && x.__proto__.join()==='1,3' && x.even[0]===2})()`));
+ assert(run(`(()=>{const key=Symbol(),x=Object.groupBy([42],()=>key);return x[key][0]===42 && Object.keys(x).length===0})()`));
+ assert(run(`(()=>{const key={},x=Map.groupBy([1,2,3],x=>x<3?key:NaN);return x.get(key).join()==='1,2' && x.get(NaN)[0]===3})()`));
+ assert.equal(await run(`(()=>{class P extends Promise{}; const x=P.withResolvers(); if(!(x.promise instanceof P))throw Error();x.resolve(7);return x.promise})()`),7);
+ assert.equal(await run(`Promise.try((a,b)=>a+b,2,3)`),5);
+ await assert.rejects(run(`Promise.try(()=>{throw Error('test')})`),/test/);
+ assert.equal(run(`URL.parse('/a','https://example.com').href`),'https://example.com/a');
+ assert.equal(run(`URL.canParse('bad url')`),false);
+ assert.equal(run(`URL.parse('bad url')`),null);
+ assert.throws(()=>run(`URL.canParse(Symbol())`),/symbol/i);
+ assert.throws(()=>run(`URL.canParse()`),/required/i);
+ handlers.error({target:run("window"),error:{name:'SyntaxError'},message:'Invalid regular expression: invalid group specifier name PRIVATE',filename:'https://cdn.oaistatic.com/PRIVATE',lineno:8,colno:12});
+ handlers.unhandledrejection({reason:{name:'TypeError',message:'PRIVATE.toSorted is not a function'}});
+ handlers.error({target:{tagName:'SCRIPT',src:'PRIVATE'}});
+ handlers.securitypolicyviolation({disposition:'enforce'});
+ const data=ctx.__nc21PageCheck();
+ assert(data.events.includes('JS SyntaxError regexp group'));
+ assert(data.events.includes('Promise TypeError toSorted'));
+ assert(data.events.includes('script failed'));
+ assert(data.sites[0].origin==='official asset');
+ assert(!JSON.stringify(data).includes('PRIVATE'));
+ ctx.location.pathname='/auth/login';assert.strictEqual(ctx.__nc21PageCheck(),null);
+ const control=setup(false);assert.equal(control.ctx.__nc21PageCheck().patched.length,0);
+ for(const [origin,path] of [['https://example.com','/'],['https://chatgpt.com','/auth/login'],['http://chatgpt.com','/']])assert(!setup(true,origin,path).ctx.__nc21PageCheck);
+ console.log('PASS: six polyfills, symbols and __proto__, subclassed promises, rejection, URL edge cases, regex failure and privacy, control mode and scope');
+})().catch(e=>{console.error(e);process.exitCode=1});

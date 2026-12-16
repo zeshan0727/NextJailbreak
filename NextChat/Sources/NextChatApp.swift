@@ -216,7 +216,7 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         view.scrollView.keyboardDismissMode = .interactive
         view.isOpaque = false
         let controller = view.configuration.userContentController
-        controller.addUserScript(WKUserScript(source: PageProbe.install, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
+        controller.addUserScript(WKUserScript(source: PageProbe.script(compatibilityEnabled: UserDefaults.standard.object(forKey: "nc21CompatibilityEnabled") as? Bool ?? true), injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
         controller.add(LocalDownloadBridge(self), contentWorld: .defaultClient, name: "nextLocalFile")
         controller.addUserScript(WKUserScript(source: Self.localDownloadScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
         controller.addUserScript(WKUserScript(source: Self.detachedDownloadScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
@@ -1625,7 +1625,7 @@ struct SettingsView: View {
                     ShareLink(item: browser.downloadDiagnostic) { Label("Share download diagnostics", systemImage: "square.and.arrow.up") }
                     ShareLink(item: browser.diagnostic) { Label("Share login diagnostics", systemImage: "square.and.arrow.up") }
                     Button("Open in Safari") { browser.safariLogin() }
-                    ShareLink(item: "Next Chat 1.0.0 (20)\niOS \(UIDevice.current.systemVersion)\nNetwork: \(browser.online ? "available" : "offline")\nNo account or session information included.") { Label("Share diagnostics", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: "Next Chat 1.0.0 (21)\niOS \(UIDevice.current.systemVersion)\nNetwork: \(browser.online ? "available" : "offline")\nNo account or session information included.") { Label("Share diagnostics", systemImage: "square.and.arrow.up") }
                 }
 
                         }
@@ -1633,7 +1633,7 @@ struct SettingsView: View {
                     NavigationLink {
                         destination("About") {
                 Section("About") {
-                    LabeledContent("Version", value: "1.0.0 (20)")
+                    LabeledContent("Version", value: "1.0.0 (21)")
                     Text("Unofficial companion. Conversations and authentication are provided by the ChatGPT website. Safari sessions are separate. No additional API subscription is used. Local bookmarks and downloads are stored on this device.")
                     Link("OpenAI privacy policy", destination: URL(string: "https://openai.com/policies/privacy-policy/")!)
                 }

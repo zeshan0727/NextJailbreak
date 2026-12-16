@@ -35,7 +35,90 @@ enum PageProbe {
         'TextDecoderStream': typeof window.TextDecoderStream,
         'replaceChildren': typeof Element.prototype.replaceChildren
       };
-      var names = Object.keys(features);
+      var names = Object.keys(features), patched = [], patchFailed = [], sites = [];
+      var compatibility = /*COMPAT_MODE*/true;
+      // Only install missing, small standard APIs. Never replace existing implementations.
+      function install(target, key, name, fn) {
+        if (!compatibility || typeof target[key] !== 'undefined') return;
+        try {
+          Object.defineProperty(target, key, {value:fn,writable:true,configurable:true,enumerable:false});
+          patched.push(name);
+        } catch (_) { patchFailed.push(name); }
+      }
+      function group(items, callback, objectKeys) {
+        if (items == null || typeof callback !== 'function') throw new TypeError('Invalid groupBy arguments');
+        var result = objectKeys ? Object.create(null) : new Map(), index = 0;
+        for (var value of items) {
+          if (index >= Number.MAX_SAFE_INTEGER) throw new TypeError('Invalid groupBy index');
+          var key = callback(value, index++);
+          if (objectKeys) {
+            // Computed property performs ToPropertyKey (including Symbol and string-hint conversion).
+            key = Reflect.ownKeys({[key]:0})[0];
+            if (!Object.prototype.hasOwnProperty.call(result,key)) result[key] = [];
+            result[key].push(value);
+          } else {
+            if (!result.has(key)) result.set(key, []);
+            result.get(key).push(value);
+          }
+        }
+        return result;
+      }
+      install(Object,'groupBy','Object.groupBy',function groupBy(items, callback) { return group(items,callback,true); });
+      install(Map,'groupBy','Map.groupBy',function groupBy(items, callback) { return group(items,callback,false); });
+      install(Promise,'withResolvers','withResolvers',function withResolvers() {
+        var resolve, reject;
+        var promise = new this(function (r,j) {
+          if (resolve !== undefined || reject !== undefined) throw new TypeError('Promise capability already initialized');
+          resolve = r; reject = j;
+        });
+        if (typeof resolve !== 'function' || typeof reject !== 'function') throw new TypeError('Invalid promise capability');
+        return {promise:promise, resolve:resolve, reject:reject};
+      });
+      install(Promise,'try','Promise.try',function promiseTry(callback) {
+        var receiver = this, args = Array.prototype.slice.call(arguments,1), resolve, reject;
+        var promise = new receiver(function(r,j) {
+          if (resolve !== undefined || reject !== undefined) throw new TypeError('Promise capability already initialized');
+          resolve=r; reject=j;
+        });
+        if (typeof resolve !== 'function' || typeof reject !== 'function') throw new TypeError('Invalid promise capability');
+        var value;
+        try { value = Reflect.apply(callback,undefined,args); } catch(e) { reject(e); return promise; }
+        resolve(value); return promise;
+      });
+      function domString(value) {
+        if (typeof value === 'symbol') throw new TypeError('Cannot convert symbol to string');
+        return String(value);
+      }
+      function parseURL(args) {
+        if (!args.length) throw new TypeError('URL required');
+        var input = domString(args[0]), base = args[1] === undefined ? undefined : domString(args[1]);
+        try { return base === undefined ? new URL(input) : new URL(input,base); }
+        catch(e) { if (e instanceof TypeError) return null; throw e; }
+      }
+      install(URL,'canParse','URL.canParse',function canParse(url) { return parseURL(arguments) !== null; });
+      install(URL,'parse','URL.parse',function parse(url) { return parseURL(arguments); });
+
+      var syntaxMissing = [];
+      [
+        ['RegExp lookbehind','(?<=a)b',''],
+        ['RegExp Unicode sets','[a&&a]','v'],
+        ['RegExp match indices','a','d'],
+        ['RegExp named groups','(?<x>a)',''],
+        ['RegExp modifiers','(?i:a)','']
+      ].forEach(function(test) {
+        try { new RegExp(test[1],test[2]); } catch (_) { syntaxMissing.push(test[0]); }
+      });
+      var extraNames = ['groupBy','withResolvers','canParse','requestIdleCallback','cancelIdleCallback','URLPattern','showPopover','hidePopover','togglePopover','startViewTransition','structuredClone','replaceChildren','setHTMLUnsafe','getHTML','getSetCookie','isWellFormed','toWellFormed','findLastIndex'];
+      function sourceSite(e) {
+        if (sites.length >= 8 || !e || !(e.lineno > 0) || !(e.colno >= 0)) return;
+        var origin = 'unknown';
+        try {
+          var host = new URL(e.filename).hostname;
+          origin = host === 'chatgpt.com' ? 'site' : /(^|\.)(oaistatic\.com|openai\.com)$/.test(host) ? 'official asset' : 'other';
+        } catch (_) {}
+        var item = {origin:origin,line:Math.min(e.lineno,999999),column:Math.min(e.colno,999999)};
+        if (!sites.some(function(x){return x.origin===item.origin && x.line===item.line && x.column===item.column;})) sites.push(item);
+      }
       function record(code) {
         if (events.length < 16 && allowed() && events.indexOf(code) === -1) events.push(code);
       }
@@ -44,8 +127,13 @@ enum PageProbe {
           var m = (typeof fallback === 'string' && fallback) ||
             (typeof error === 'string' ? error : (error && error.message)) || '';
           m = typeof m === 'string' ? m.slice(0, 512) : '';
-          var feature = names.find(function (n) { return m.indexOf(n) !== -1; });
-          var reason = feature || (/regular expression|regexp/i.test(m) ? 'regexp' :
+          var feature = names.concat(extraNames).find(function (n) { return m.indexOf(n) !== -1; });
+          var reason = feature || (/lookbehind|group specifier|invalid group|invalid capture group/i.test(m) ? 'regexp group' :
+            /(?:invalid|unsupported).*(?:flag)|(?:flag).*(?:invalid|unsupported)/i.test(m) ? 'regexp flag' :
+            /regular expression|regexp/i.test(m) ? 'regexp' :
+            /unexpected (?:end|eof)|unterminated/i.test(m) ? 'unexpected end' :
+            /unexpected (?:token|identifier).{0,12}(?:\bwith\b|\bassert\b)/i.test(m) ? 'import syntax' :
+            /unexpected token/i.test(m) ? 'unexpected token' :
             /module script|dynamically imported|importing a module|chunkload|loading chunk/i.test(m) ? 'module' :
             /unexpected token|syntaxerror|unexpected identifier/i.test(m) ? 'syntax' :
             /is not a function/i.test(m) ? 'missing function' :
@@ -64,7 +152,9 @@ enum PageProbe {
         var tag = event.target && event.target.tagName;
         if (tag === 'SCRIPT') return record('script failed');
         if (tag === 'LINK') return record('link failed');
-        if (event.target === window) classify('JS', event.error, event.message);
+        if (event.target === window) {
+          classify('JS', event.error, event.message); sourceSite(event);
+        }
       }, true);
       window.addEventListener('unhandledrejection', function (e) {
         if (allowed()) classify('Promise', e.reason);
@@ -80,7 +170,7 @@ enum PageProbe {
             node.closest('[inert]') || getComputedStyle(node).pointerEvents === 'none') return 'disabled';
         return 'present';
       }
-      Object.defineProperty(window, '__nc20PageCheck', {value:function () {
+      Object.defineProperty(window, '__nc21PageCheck', {value:function () {
         if (!allowed()) return null;
         return {
           age:Math.max(0,Math.floor((Date.now()-started)/1000)),
@@ -89,17 +179,22 @@ enum PageProbe {
           composer:state('#prompt-textarea,textarea[name="prompt-textarea"],form [contenteditable="true"],main textarea'),
           send:state('#composer-submit-button,[data-testid="send-button"],[data-testid*="composer-send"],button[aria-label="Send prompt" i]'),
           model:state('[data-testid*="model-switcher"],[data-testid*="model-selector"],button[aria-label*="model" i]'),
-          missing:names.filter(function(n){return features[n] === 'undefined';}),
+          missing:names.filter(function(n){return features[n] === 'undefined' && patched.indexOf(n) === -1;}),
+          compatibility:compatibility, patched:patched.slice(), patchFailed:patchFailed.slice(),
+          syntaxMissing:syntaxMissing.slice(), sites:sites.slice(),
           events:events.slice()
         };
       }});
     })();
     """#
-    static let read = "typeof window.__nc20PageCheck === 'function' ? window.__nc20PageCheck() : null"
+    static func script(compatibilityEnabled: Bool) -> String {
+        install.replacingOccurrences(of: "/*COMPAT_MODE*/true", with: compatibilityEnabled ? "true" : "false")
+    }
+    static let read = "typeof window.__nc21PageCheck === 'function' ? window.__nc21PageCheck() : null"
     static let features = Set(["toSorted","toReversed","toSpliced","findLast","Object.groupBy","Map.groupBy","withResolvers","Promise.try","structuredClone","AbortSignal.any","URL.canParse","URL.parse","URLPattern","Intl.Segmenter","requestIdleCallback","showPopover","startViewTransition","ResizeObserver","TextDecoderStream","replaceChildren"])
     static let allowed: Set<String> = {
         var values: Set<String> = ["script failed","link failed","CSP blocked resource","unclassified"]
-        let reasons = features.union(["regexp","module","syntax","missing function","missing global","network","hydration","security","opaque script","other"])
+        let reasons = features.union(["groupBy","canParse","cancelIdleCallback","hidePopover","togglePopover","setHTMLUnsafe","getHTML","getSetCookie","isWellFormed","toWellFormed","findLastIndex","regexp group","regexp flag","unexpected end","import syntax","unexpected token","regexp","module","syntax","missing function","missing global","network","hydration","security","opaque script","other"])
         for source in ["JS","Promise"] {
             for type in ["TypeError","SyntaxError","ReferenceError","RangeError","SecurityError","AbortError","error"] {
                 for reason in reasons { values.insert("\(source) \(type) \(reason)") }
@@ -123,10 +218,23 @@ enum PageProbe {
         let events = (data["events"] as? [String] ?? []).prefix(16).filter { allowed.contains($0) }
         let missing = (data["missing"] as? [String] ?? []).prefix(features.count).filter { features.contains($0) }
         let ready = pick("ready", ["loading","interactive","complete"])
+        let patched = (data["patched"] as? [String] ?? []).prefix(20).filter { features.contains($0) }
+        let patchFailed = (data["patchFailed"] as? [String] ?? []).prefix(20).filter { features.contains($0) }
+        let syntaxTests = Set(["RegExp lookbehind","RegExp Unicode sets","RegExp match indices","RegExp named groups","RegExp modifiers"])
+        let syntaxMissing = (data["syntaxMissing"] as? [String] ?? []).prefix(5).filter { syntaxTests.contains($0) }
+        let sites = (data["sites"] as? [[String:Any]] ?? []).prefix(8).compactMap { item -> String? in
+            guard let origin = item["origin"] as? String, ["site","official asset","other","unknown"].contains(origin),
+                  let line = item["line"] as? Int, let column = item["column"] as? Int,
+                  (1...999999).contains(line), (0...999999).contains(column) else { return nil }
+            return "\(origin) line \(line), column \(column)"
+        }
+        let mode = (data["compatibility"] as? Bool ?? false) ? "ON" : "OFF"
         return [
             "Document \(ready) · \(count("age"))s · \(count("scripts")) script tags",
             "Composer \(pick("composer")) · Send \(pick("send")) · Model \(pick("model"))",
-            "Page errors\n" + (events.isEmpty ? "None captured" : events.joined(separator: "\n")),
+            "Compatibility \(mode)\nAdded: " + (patched.isEmpty ? "None" : patched.joined(separator: ", ")) + (patchFailed.isEmpty ? "" : "\nInstall failed: " + patchFailed.joined(separator: ", ")),
+            "Page errors\n" + (events.isEmpty ? "None captured" : events.joined(separator: "\n")) + (sites.isEmpty ? "" : "\n" + sites.joined(separator: "\n")),
+            "Unsupported regex features\n" + (syntaxMissing.isEmpty ? "None detected" : syntaxMissing.joined(separator: ", ")),
             "Unavailable APIs\n" + (missing.isEmpty ? "None detected" : missing.joined(separator: ", "))
         ].joined(separator: "\n\n")
     }
@@ -137,8 +245,9 @@ struct PageCheckView: View {
     @State private var sample = "Checking page…"
     @State private var request = UUID()
     @State private var copied = false
+    @AppStorage("nc21CompatibilityEnabled") private var compatibilityEnabled = true
     private var report: String {
-        "Next Chat 1.0.0 (20) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample
+        "Next Chat 1.0.0 (21) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample
     }
 
     private func refresh() {
@@ -177,6 +286,11 @@ struct PageCheckView: View {
                 ShareLink(item: report) { Label("Share report", systemImage: "square.and.arrow.up") }
             } footer: {
                 Text("Use Direct mode. Wait 15 seconds after opening ChatGPT, then refresh. The report excludes chats, URLs and account details.")
+            }
+            Section {
+                Toggle("Compatibility fixes", isOn: $compatibilityEnabled)
+            } footer: {
+                Text("Restart Next Chat completely to apply a change. Existing sign-in data is kept.")
             }
             Section("Current tab") {
                 Text(report).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
