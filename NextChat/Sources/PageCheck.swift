@@ -34,7 +34,8 @@ enum PageProbe {
         'startViewTransition': typeof document.startViewTransition,
         'ResizeObserver': typeof window.ResizeObserver,
         'TextDecoderStream': typeof window.TextDecoderStream,
-        'replaceChildren': typeof Element.prototype.replaceChildren
+        'replaceChildren': typeof Element.prototype.replaceChildren,
+        'checkVisibility': typeof Element.prototype.checkVisibility
       };
       var names = Object.keys(features), patched = [], patchFailed = [], sites = [], details = [];
       var compatibility = /*COMPAT_MODE*/true;
@@ -162,6 +163,40 @@ enum PageProbe {
         });
         install(window,'cancelIdleCallback','cancelIdleCallback',function cancelIdleCallback(id) { clearTimeout(id); });
       }
+      // ChatGPT explicitly calls element.checkVisibility({visibilityProperty:true}).
+      // Match the useful CSSOM visibility checks without forcing controls to be visible.
+      // Native skipped content-visibility:auto state is not exposed on iOS 16.
+      var elementRects = Element.prototype.getClientRects;
+      function composedParent(element) {
+        if (element.assignedSlot) return element.assignedSlot;
+        if (element.parentElement) return element.parentElement;
+        var root = element.getRootNode();
+        return root && root.host ? root.host : null;
+      }
+      install(Element.prototype,'checkVisibility','checkVisibility',function checkVisibility(options) {
+        // Calling the native method supplies the Element receiver brand check.
+        var rects = elementRects.call(this);
+        if (options != null && typeof options !== 'object' && typeof options !== 'function')
+          throw new TypeError('Invalid CheckVisibilityOptions');
+        options = options || {};
+        var checkVisibilityCSS = Boolean(options.checkVisibilityCSS) || Boolean(options.visibilityProperty);
+        var checkOpacity = Boolean(options.checkOpacity) || Boolean(options.opacityProperty);
+        if (!this.isConnected || !rects.length) return false;
+        var view = this.ownerDocument && this.ownerDocument.defaultView;
+        if (!view) return false;
+        var style = view.getComputedStyle(this);
+        if (style.display === 'none' || style.display === 'contents') return false;
+        if (checkVisibilityCSS && (style.visibility === 'hidden' || style.visibility === 'collapse')) return false;
+        // Check opacity and non-rendered content through the composed ancestor tree.
+        // A visible descendant may explicitly override an ancestor's visibility:hidden.
+        for (var el = this; el; el = composedParent(el)) {
+          var current = el === this ? style : view.getComputedStyle(el);
+          if (current.display === 'none' || current.contentVisibility === 'hidden') return false;
+          if (checkOpacity && Number(current.opacity) === 0) return false;
+        }
+        return true;
+      });
+
       var syntaxMissing = [];
       [
         ['RegExp lookbehind','(?<=a)b',''],
@@ -249,7 +284,7 @@ enum PageProbe {
             node.closest('[inert]') || getComputedStyle(node).pointerEvents === 'none') return 'disabled';
         return 'present';
       }
-      Object.defineProperty(window, '__nc22PageCheck', {value:function () {
+      Object.defineProperty(window, '__nc23PageCheck', {value:function () {
         if (!allowed()) return null;
         return {
           age:Math.max(0,Math.floor((Date.now()-started)/1000)),
@@ -269,8 +304,8 @@ enum PageProbe {
     static func script(compatibilityEnabled: Bool) -> String {
         install.replacingOccurrences(of: "/*COMPAT_MODE*/true", with: compatibilityEnabled ? "true" : "false")
     }
-    static let read = "typeof window.__nc22PageCheck === 'function' ? window.__nc22PageCheck() : null"
-    static let features = Set(["toSorted","toReversed","toSpliced","findLast","Object.groupBy","Map.groupBy","withResolvers","Promise.try","structuredClone","AbortSignal.any","URL.canParse","URL.parse","URLPattern","Intl.Segmenter","requestIdleCallback","cancelIdleCallback","showPopover","startViewTransition","ResizeObserver","TextDecoderStream","replaceChildren"])
+    static let read = "typeof window.__nc23PageCheck === 'function' ? window.__nc23PageCheck() : null"
+    static let features = Set(["toSorted","toReversed","toSpliced","findLast","Object.groupBy","Map.groupBy","withResolvers","Promise.try","structuredClone","AbortSignal.any","URL.canParse","URL.parse","URLPattern","Intl.Segmenter","requestIdleCallback","cancelIdleCallback","showPopover","startViewTransition","ResizeObserver","TextDecoderStream","replaceChildren","checkVisibility"])
     static let allowed: Set<String> = {
         var values: Set<String> = ["script failed","link failed","CSP blocked resource","unclassified"]
         let reasons = features.union(["groupBy","canParse","cancelIdleCallback","hidePopover","togglePopover","setHTMLUnsafe","getHTML","getSetCookie","isWellFormed","toWellFormed","findLastIndex","regexp group","regexp flag","unexpected end","import syntax","unexpected token","regexp","module","syntax","missing function","missing global","network","hydration","security","opaque script","other"])
@@ -343,7 +378,7 @@ struct PageCheckView: View {
     @State private var detailsCopied = false
     @AppStorage("nc21CompatibilityEnabled") private var compatibilityEnabled = true
     private var report: String {
-        "Next Chat 1.0.0 (22) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample
+        "Next Chat 1.0.0 (23) · iOS \(UIDevice.current.systemVersion)\nNetwork \(browser.online ? "available" : "offline") · \(browser.pageStage)\n\n" + sample
     }
 
     private func refresh() {
@@ -411,7 +446,7 @@ struct PageCheckView: View {
                 Text(report).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
             }
             Section {
-                Text("A missing control can mean the page layout changed. Missing APIs only matter if the page tries to use them. Some script failures are hidden by WebKit.")
+                Text("Build 23 adds checkVisibility for the exact missing function found in Build 22. It approximates CSS visibility on old WebKit. Content-visibility:auto skipping cannot be measured exactly. Some script failures may remain.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
