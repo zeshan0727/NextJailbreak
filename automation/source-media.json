@@ -1633,8 +1633,8 @@
         "https://fouadraheb.com/apt/package/com.fouadraheb.regram"
       ],
       "official_source": true,
-      "retrieval_status": "Re-fetched the current official Rocket banner and Reels action-menu screenshot on 2026-12-02; both remain byte-for-byte identical. Retrieved and visually inspected the exact official Regram Profile Analyzer interface image from Fouad Raheb's live project site.",
-      "verified_at": "2026-12-02T09:08:13Z",
+      "retrieval_status": "Rechecked December 16, 2026. Rocket’s current official package page still links the same Reels action-menu screenshot URL, which was visually inspected again; retained the previously hash-verified exact Rocket banner and screenshot. Regram’s direct official image endpoint was inaccessible to the current verifier, so retained the previously retrieved and hash-verified official Profile Analyzer screenshot instead of fabricating or substituting media.",
+      "verified_at": "2026-12-16T12:04:41+03:00",
       "hero": {
         "url": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
         "source_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
