@@ -1,2 +1,4 @@
-# Nexa Lens 0.1.2 Test 2 (revised)
+# Nexa Lens 0.1.3 Test 3
 RootHide iOS 16. SpringBoard-only. Tap Read AI once to hide the panel briefly, request a normal UIKit screen image, run Vision OCR locally, and submit only extracted text to the configured OpenAI model. Explain, Summarize, and Translate are direct text API actions. Screenshots are neither saved nor uploaded; no screenshot clipboard import. Device screenshot restrictions and lock state are checked first; no lower-level compositor or protection bypass. If permission or normal capture is unavailable, fail closed and report the reason. API key storage uses the existing shared Keychain path. Device behavior and Keychain access still require testing on the user's iPhone. Test with non-sensitive Notes text. Volume-down hold remains deferred. Do not install superseded 0.1.1.
+
+Test 3 addresses iOS 16 SpringBoard ANE device-open and TextRecognition prediction failures observed in Test 2. CPU-only Vision fast recognition revision 2, with revision 1 fallback when supported. Logs only phase markers, error/status codes and line counts. Actual device results still require testing.
