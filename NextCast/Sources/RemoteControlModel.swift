@@ -150,6 +150,15 @@ final class RemoteControlModel: NSObject, ObservableObject, @preconcurrency URLS
         connect()
     }
 
+    /// One explicit QuickFloat request; never interrupt pairing or a live session.
+    func reconnectSavedTVForFloatingRemote() -> Bool {
+        guard !connected, !pairing, !androidPINRequired,
+              brand != .cast, validatedHost(address) != nil else { return false }
+        if brand == .android && !hasSavedAndroidTVPairing { return false }
+        connect()
+        return true
+    }
+
     private func validatedHost(_ text: String) -> String? {
         let host = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // Only local IP literals are accepted; they are user supplied,

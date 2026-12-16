@@ -211,6 +211,12 @@ final class FloatingRemoteBridge: ObservableObject {
             ])
             return
         }
+        if request[0] == "POST", request[1] == "/reconnect" {
+            let started = remote?.reconnectSavedTVForFloatingRemote() ?? false
+            reply(connection, id: id, code: 200, object: ["ok": true, "started": started,
+                  "connected": tvConnected || castConnected])
+            return
+        }
         let parts = request[1].split(separator: "/")
         if request[0] == "POST", parts.count == 3, parts[0] == "command",
            let command = RemoteCommand(rawValue: String(parts[2])),

@@ -182,8 +182,8 @@ jobs:
           info = plistlib.loads((app / "Info.plist").read_bytes())
           assert info["CFBundleIdentifier"] == "uk.zeshanbarvi.nextcast"
           assert info["CFBundleDisplayName"] == "NexaPlay"
-          assert info["CFBundleShortVersionString"] == "1.5.24"
-          assert info["CFBundleVersion"] == "48"
+          assert info["CFBundleShortVersionString"] == "1.5.25"
+          assert info["CFBundleVersion"] == "49"
           assert (app / "Assets.car").is_file(), "Missing compiled assets"
           assert (app / "NextCast").is_file(), "Missing executable"
           print("Verified NexaPlay identity, version, bundle ID and icon assets")
@@ -197,17 +197,17 @@ jobs:
           mkdir -p dist/Payload
           ditto "$APP" dist/Payload/NextCast.app
           codesign --force --deep --sign - --timestamp=none dist/Payload/NextCast.app
-          (cd dist && zip -qry "../NextCast-1.5.24.tipa" Payload)
-          cp NextCast-1.5.24.tipa NextCast-1.5.24.ipa
-          ls -lh NextCast-1.5.24.tipa NextCast-1.5.24.ipa
+          (cd dist && zip -qry "../NextCast-1.5.25.tipa" Payload)
+          cp NextCast-1.5.25.tipa NextCast-1.5.25.ipa
+          ls -lh NextCast-1.5.25.tipa NextCast-1.5.25.ipa
 
       - name: Upload TIPA and build log
         uses: actions/upload-artifact@v4
         with:
-          name: NextCast-iOS16-V1-5-24-IPA-TIPA
+          name: NextCast-iOS16-V1-5-25-IPA-TIPA
           path: |
-            NextCast-1.5.24.tipa
-            NextCast-1.5.24.ipa
+            NextCast-1.5.25.tipa
+            NextCast-1.5.25.ipa
             NextCast/nextcast-build.log
           if-no-files-found: error
           retention-days: 30
