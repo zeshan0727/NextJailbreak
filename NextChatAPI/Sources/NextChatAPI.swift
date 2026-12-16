@@ -50,7 +50,7 @@ struct ChatView:View {
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment:.leading,spacing:20) {
+                    LazyVStack(alignment:.leading,spacing:20) {
                         if model.current?.messages.isEmpty != false {
                             VStack(alignment:.leading,spacing:14) {
                                 Image(systemName:"sparkle.magnifyingglass").font(.system(size:35,weight:.light)).foregroundStyle(accent)
@@ -74,6 +74,12 @@ struct ChatView:View {
                                     Button("Dismiss",role:.destructive){model.dismiss(p)}.buttonStyle(.bordered)
                                 }.disabled(model.running)
                             }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(accent.opacity(0.09),in:RoundedRectangle(cornerRadius:16))
+                        }
+                        ForEach(model.offers) { artifact in
+                            ArtifactCard(artifact:artifact)
+                        }
+                        if !model.downloaded.isEmpty {
+                            NavigationLink { DownloadsView() } label:{ Label("Open downloads",systemImage:"tray.and.arrow.down").font(.subheadline) }
                         }
                         Color.clear.frame(height:1).id("bottom")
                     }.padding(16)
@@ -121,7 +127,7 @@ struct MessageRow:View {
         VStack(alignment:.leading,spacing:8) {
             if message.role != "user" {
                 HStack(spacing:6){Image(systemName:"sparkle").foregroundStyle(accent);Text("Next Chat").font(.caption.weight(.semibold))}
-                Text(message.text).font(.body).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
+                Text((try? AttributedString(markdown:message.text,options:.init(interpretedSyntax:.inlineOnlyPreservingWhitespace))) ?? AttributedString(message.text)).font(.body).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
                 HStack(spacing:18) {
                     Button{UIPasteboard.general.string=message.text}label:{Image(systemName:"doc.on.doc")}
                     ShareLink(item:message.text){Image(systemName:"square.and.arrow.up")}
@@ -147,6 +153,12 @@ struct ProjectsView:View {
     var filtered:[Conversation] { model.chats.filter{search.isEmpty || ($0.title+" "+$0.project).localizedCaseInsensitiveContains(search)}.sorted{$0.date>$1.date} }
     var body:some View {
         List {
+            Section {
+                NavigationLink { DownloadsView() } label:{Label("GitHub builds & downloads",systemImage:"tray.and.arrow.down")}
+                if !model.legacyLinks.isEmpty {
+                    NavigationLink { LegacyArchiveView() } label:{Label("Original saved conversations",systemImage:"archivebox")}
+                }
+            }
             ForEach(Array(Set(filtered.map{$0.project})).sorted(),id:\.self){name in
                 Section(name) {
                     ForEach(filtered.filter{$0.project==name}){c in
@@ -174,6 +186,7 @@ struct SettingsView:View {
     @State private var git=""
     @State private var testing=false
     @State private var saved=""
+    @State private var historyPicker=false
     var body:some View {
         Form {
             Section("OpenAI API") {
@@ -192,11 +205,19 @@ struct SettingsView:View {
                 Button("Save GitHub token"){save(git,name:"github");git=""}.disabled(git.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                 if model.hasGit {Button("Remove GitHub token",role:.destructive){save("",name:"github")}}
                 TextField("owner/repository",text:$model.prefs.repository).textInputAutocapitalization(.never).autocorrectionDisabled()
-                TextField("Development branch",text:$model.prefs.branch).textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("Write / development branch",text:$model.prefs.branch).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button("Test repository connection"){testing=true;Task{await model.testGit();testing=false}}.disabled(testing || !model.hasGit)
                 Toggle("Enable Work tools",isOn:$model.prefs.useWork)
                 Toggle("Enable web search",isOn:$model.prefs.useWeb)
-                Text("Use an expiring token limited to the selected repository. Work reads source files and sends relevant contents to the model. File writes and workflow dispatch require review. Writes to main/master are blocked.").font(.caption).foregroundStyle(.secondary)
+                Text("Use an expiring token limited to the selected repository. Work can read builds, files and artifacts across all branches of this repository. File writes and workflow dispatch remain scoped to the selected development branch and require review. Writes to main/master are blocked.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section("History migration") {
+                Button {historyPicker=true} label:{Label("Import ChatGPT history",systemImage:"square.and.arrow.down")}
+                Button {model.exportHistory()} label:{Label("Export local conversation backup",systemImage:"square.and.arrow.up")}
+                if let url=model.exportURL{ShareLink(item:url){Label("Save or share prepared backup",systemImage:"doc")}}
+                if !model.importSummary.isEmpty{Text(model.importSummary).font(.caption).foregroundStyle(.secondary)}
+                Text("Extract your ChatGPT data export in Files, select conversations.json or every conversations-*.json file. Existing local conversations are preserved; duplicate imports are skipped. Imported text stays on this device until you continue a chat. Media, old generated files and alternate regeneration branches are not included.").font(.caption).foregroundStyle(.secondary)
+                if !model.legacyLinks.isEmpty{NavigationLink{LegacyArchiveView()}label:{Label("Original saved links",systemImage:"archivebox")}}
             }
             Section("Usage on this device") {
                 LabeledContent("Input tokens",value:model.inputTokens.formatted())
@@ -204,8 +225,11 @@ struct SettingsView:View {
                 Text("Recorded from completed API responses. This is not your account balance or a precise cost estimate.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Status"){if testing {ProgressView()};if !saved.isEmpty {Text(saved)};Text(model.status.isEmpty ? "No connection test yet.":model.status)}
-            Section("About"){LabeledContent("Version",value:"1.0.0 · Build 1");Text("Native API client · iOS 16+").foregroundStyle(.secondary);Text("Keys are stored in the device Keychain. Conversation history is local. OpenAI requests use api.openai.com and GitHub requests use api.github.com over HTTPS.").font(.caption).foregroundStyle(.secondary)}
+            Section("About"){LabeledContent("Version",value:"1.0.0 · Build 25");Text("Native API client · iOS 16+").foregroundStyle(.secondary);Text("Keys are stored in the device Keychain. Conversation history is local. OpenAI requests use api.openai.com and GitHub requests use api.github.com over HTTPS.").font(.caption).foregroundStyle(.secondary)}
         }.navigationTitle("Settings").disabled(model.running)
+        .fileImporter(isPresented:$historyPicker,allowedContentTypes:[.json],allowsMultipleSelection:true){ result in
+            switch result{case .success(let urls):model.importHistory(urls);case .failure(let error):model.error=error.localizedDescription}
+        }
     }
     func save(_ value:String,name:String){
         let ok=Vault.save(value.trimmingCharacters(in:.whitespacesAndNewlines),name:name)
@@ -231,5 +255,67 @@ struct ProposalReview:View {
             .toolbar{ToolbarItem(placement:.cancellationAction){Button("Close"){dismiss()}}}
             .confirmationDialog("Apply this exact GitHub action?",isPresented:$confirm,titleVisibility:.visible){Button("Approve and send",role:.destructive){model.approve(proposal);dismiss()};Button("Cancel",role:.cancel){}}
         }
+    }
+}
+
+struct ArtifactCard:View {
+    @EnvironmentObject var model:ChatModel
+    let artifact:ArtifactOffer
+    var body:some View {
+        VStack(alignment:.leading,spacing:8) {
+            Label(artifact.name,systemImage:"shippingbox").font(.subheadline.weight(.semibold))
+            Text("Run "+artifact.runID+" · "+ByteCountFormatter.string(fromByteCount:artifact.bytes,countStyle:.file)).font(.caption).foregroundStyle(.secondary)
+            HStack{
+                Button{model.download(artifact)}label:{Label("Download",systemImage:"arrow.down.circle")}.buttonStyle(.borderedProminent).disabled(model.running)
+                Button{UIPasteboard.general.string=artifact.url}label:{Label("Copy link",systemImage:"link")}.buttonStyle(.bordered)
+                ShareLink(item:artifact.url){Image(systemName:"square.and.arrow.up")}
+            }
+        }.padding(12).frame(maxWidth:.infinity,alignment:.leading).background(Color(uiColor:.secondarySystemBackground),in:RoundedRectangle(cornerRadius:12))
+    }
+}
+struct DownloadsView:View {
+    @EnvironmentObject var model:ChatModel
+    @State private var run=""
+    var body:some View {
+        List {
+            Section("Find build by run ID"){
+                TextField("GitHub Actions run ID",text:$run).keyboardType(.numberPad)
+                Button("Check build"){model.inspectRun(run)}.disabled(model.running || run.isEmpty)
+                Text("Looks up any branch of your configured repository without using OpenAI tokens.").font(.caption).foregroundStyle(.secondary)
+                if !model.status.isEmpty{Text(model.status).font(.caption).foregroundStyle(.secondary)}
+            }
+            if !model.offers.isEmpty{
+                Section("Available artifacts"){ForEach(model.offers){ArtifactCard(artifact:$0)}}
+            }
+            Section("On this device"){
+                if model.downloaded.isEmpty {Text("No downloaded packages yet.").foregroundStyle(.secondary)}
+                ForEach(model.downloaded,id:\.self){url in
+                    HStack {
+                        VStack(alignment:.leading,spacing:4){
+                            Text(url.lastPathComponent).font(.subheadline).lineLimit(2)
+                            if let size=(try? url.resourceValues(forKeys:[.fileSizeKey]))?.fileSize {Text(ByteCountFormatter.string(fromByteCount:Int64(size),countStyle:.file)).font(.caption).foregroundStyle(.secondary)}
+                        }
+                        Spacer()
+                        ShareLink(item:url){Image(systemName:"square.and.arrow.up")}.accessibilityLabel("Share package")
+                    }
+                }
+            }
+        }.navigationTitle("Builds & downloads").onAppear{model.refreshDownloads()}
+    }
+}
+struct LegacyArchiveView:View {
+    @EnvironmentObject var model:ChatModel
+    var body:some View {
+        List {
+            Section{
+                Text("These are preserved links and titles from the previous Next Chat app. Its actual messages are in your ChatGPT account. Import your ChatGPT history to continue them natively.").font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("Saved references"){
+                if model.legacyLinks.isEmpty{Text("No original links found.")}
+                ForEach(model.legacyLinks){link in
+                    HStack{VStack(alignment:.leading){Text(link.title);Text(link.url.absoluteString).font(.caption).foregroundStyle(.secondary).lineLimit(1)};Spacer();Button{UIPasteboard.general.string=link.url.absoluteString}label:{Image(systemName:"doc.on.doc")}.buttonStyle(.borderless);ShareLink(item:link.url)}
+                }
+            }
+        }.navigationTitle("Original conversations")
     }
 }

@@ -12,13 +12,22 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Test GitHub tool validation
+      - name: Test history migration and GitHub artifacts
         run: |
-          swiftc NextChatAPI/Sources/Services.swift NextChatAPI/Tests/main.swift -o "$RUNNER_TEMP/api-checks"
-          "$RUNNER_TEMP/api-checks"
+          python3 - <<'PY'
+          import zipfile, os
+          p=os.path.join(os.environ['RUNNER_TEMP'],'package-test.zip')
+          with zipfile.ZipFile(p,'w') as z:
+              z.writestr('nested/Example.deb','test package',compress_type=zipfile.ZIP_DEFLATED)
+              z.writestr('Release.ipa','stored package',compress_type=zipfile.ZIP_STORED)
+              z.writestr('../bad.deb','blocked',compress_type=zipfile.ZIP_DEFLATED)
+              z.writestr('README.txt','not a package',compress_type=zipfile.ZIP_DEFLATED)
+          PY
+          swiftc NextChatAPI/Sources/Services.swift NextChatAPI/Sources/HistoryImporter.swift NextChatAPI/Sources/ArtifactZip.swift NextChatAPI/Tests/main.swift -o "$RUNNER_TEMP/api-checks"
+          "$RUNNER_TEMP/api-checks" "$RUNNER_TEMP/package-test.zip"
       - name: Generate native project and icon
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
@@ -30,30 +39,49 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project NextChatAPI.xcodeproj -scheme NextChatAPI -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee "$RUNNER_TEMP/nextchat-api-build.log"
-      - name: Verify and package IPA
+      - name: Verify and sign original-app update and migration test
         working-directory: NextChatAPI
         run: |
           set -euo pipefail
           APP="$PWD/build/Build/Products/Release-iphoneos/NextChatAPI.app"
           test -s "$APP/NextChatAPI"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.nextsolution.chatapi
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = 25
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.nextsolution.chat
           test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")" = 16.0
-          codesign --force --sign - --timestamp=none --generate-entitlement-der "$APP"
-          codesign --verify --deep --strict "$APP"
-          mkdir -p "$RUNNER_TEMP/api-payload/Payload"
-          ditto "$APP" "$RUNNER_TEMP/api-payload/Payload/NextChatAPI.app"
-          cd "$RUNNER_TEMP/api-payload"
-          zip -qry "$RUNNER_TEMP/NextChatAPI_1.0.0_Build1.ipa" Payload
-          unzip -tqq "$RUNNER_TEMP/NextChatAPI_1.0.0_Build1.ipa"
-          cd "$RUNNER_TEMP"
-          shasum -a 256 NextChatAPI_1.0.0_Build1.ipa > NextChatAPI_1.0.0_Build1.ipa.sha256
-      - name: Upload installer
+          package() {
+            ID="$1"
+            DISPLAY="$2"
+            NAME="$3"
+            STAGE="$RUNNER_TEMP/$NAME"
+            mkdir -p "$STAGE/Payload"
+            TARGET="$STAGE/Payload/NextChatAPI.app"
+            ditto "$APP" "$TARGET"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $ID" "$TARGET/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $DISPLAY" "$TARGET/Info.plist"
+            codesign --force --sign - --timestamp=none --generate-entitlement-der "$TARGET"
+            codesign --verify --deep --strict "$TARGET"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$TARGET/Info.plist")" = "$ID"
+            (cd "$STAGE"; zip -qry "$RUNNER_TEMP/$NAME.ipa" Payload)
+            unzip -tqq "$RUNNER_TEMP/$NAME.ipa"
+            (cd "$RUNNER_TEMP"; shasum -a 256 "$NAME.ipa" > "$NAME.ipa.sha256")
+          }
+          package com.nextsolution.chat "Next Chat" "NextChat_1.0.0_Build25"
+          package com.nextsolution.chatapi "Next Chat API" "NextChatAPI_1.0.0_Build25_MigrationTest"
+      - name: Upload original Next Chat update
         uses: actions/upload-artifact@v4
         with:
-          name: NextChatAPI-Native-Build1
+          name: NextChat-Native-Build25-Original
           path: |
-            ${{ runner.temp }}/NextChatAPI_1.0.0_Build1.ipa
-            ${{ runner.temp }}/NextChatAPI_1.0.0_Build1.ipa.sha256
+            ${{ runner.temp }}/NextChat_1.0.0_Build25.ipa
+            ${{ runner.temp }}/NextChat_1.0.0_Build25.ipa.sha256
+          if-no-files-found: error
+      - name: Upload migration test update
+        uses: actions/upload-artifact@v4
+        with:
+          name: NextChatAPI-Build25-MigrationTest
+          path: |
+            ${{ runner.temp }}/NextChatAPI_1.0.0_Build25_MigrationTest.ipa
+            ${{ runner.temp }}/NextChatAPI_1.0.0_Build25_MigrationTest.ipa.sha256
           if-no-files-found: error
       - name: Upload compiler log
         if: always()
