@@ -24,7 +24,7 @@ enum HistoryImportError:LocalizedError {
     case format,recordTooLarge,invalidArchive
     var errorDescription:String? {
         switch self {
-        case .format:return "Select the extracted conversations.json (or conversations-*.json) from your ChatGPT data export."
+        case .format:return "Select your ChatGPT data export ZIP or conversations.json (including conversations-*.json)."
         case .recordTooLarge:return "One conversation is larger than this importer's 24 MB record limit."
         case .invalidArchive:return "The conversation JSON is incomplete or malformed."
         }

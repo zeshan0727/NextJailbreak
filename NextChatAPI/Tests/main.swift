@@ -55,3 +55,15 @@ if CommandLine.arguments.count>1 {
     assert(!FileManager.default.fileExists(atPath:temp.appendingPathComponent("bad.deb").path))
 }
 print("History migration, storage host, and ZIP checks passed")
+
+if CommandLine.arguments.count>2 {
+    let zip=URL(fileURLWithPath:CommandLine.arguments[2])
+    let inputs=try HistoryArchive.inputs(zip,staging:temp.appendingPathComponent("history"))
+    assert(inputs.count==2)
+    var count=0
+    for u in inputs {try HistoryImporter.read(u){record in if HistoryImporter.convert(record) != nil {count+=1}}}
+    assert(count==2)
+    let direct=try HistoryArchive.inputs(export,staging:temp.appendingPathComponent("unused"))
+    assert(direct==[export])
+    print("Direct ZIP history import checks passed")
+}

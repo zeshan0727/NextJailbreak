@@ -25,9 +25,17 @@ jobs:
               z.writestr('Release.ipa','stored package',compress_type=zipfile.ZIP_STORED)
               z.writestr('../bad.deb','blocked',compress_type=zipfile.ZIP_DEFLATED)
               z.writestr('README.txt','not a package',compress_type=zipfile.ZIP_DEFLATED)
+          import json
+          h=os.path.join(os.environ['RUNNER_TEMP'],'history-test.zip')
+          with zipfile.ZipFile(h,'w') as z:
+              for idx in range(2):
+                  rec=[{'id':str(idx),'title':'Fixture','messages':[{'role':'user','text':'Hello { \"world\" }'}]}]
+                  z.writestr(('nested/' if idx else '')+f'conversations-{idx}.json',json.dumps(rec),compress_type=zipfile.ZIP_DEFLATED if idx else zipfile.ZIP_STORED)
+              z.writestr('account.json','private unrelated metadata')
+              z.writestr('image.png','ignore')
           PY
-          swiftc NextChatAPI/Sources/Services.swift NextChatAPI/Sources/HistoryImporter.swift NextChatAPI/Sources/ArtifactZip.swift NextChatAPI/Tests/main.swift -o "$RUNNER_TEMP/api-checks"
-          "$RUNNER_TEMP/api-checks" "$RUNNER_TEMP/package-test.zip"
+          swiftc NextChatAPI/Sources/Services.swift NextChatAPI/Sources/HistoryImporter.swift NextChatAPI/Sources/ArtifactZip.swift NextChatAPI/Sources/HistoryArchive.swift NextChatAPI/Tests/main.swift -o "$RUNNER_TEMP/api-checks"
+          "$RUNNER_TEMP/api-checks" "$RUNNER_TEMP/package-test.zip" "$RUNNER_TEMP/history-test.zip"
       - name: Generate native project and icon
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
@@ -45,7 +53,7 @@ jobs:
           set -euo pipefail
           APP="$PWD/build/Build/Products/Release-iphoneos/NextChatAPI.app"
           test -s "$APP/NextChatAPI"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = 25
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = 26
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.nextsolution.chat
           test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")" = 16.0
           package() {
@@ -65,23 +73,23 @@ jobs:
             unzip -tqq "$RUNNER_TEMP/$NAME.ipa"
             (cd "$RUNNER_TEMP"; shasum -a 256 "$NAME.ipa" > "$NAME.ipa.sha256")
           }
-          package com.nextsolution.chat "Next Chat" "NextChat_1.0.0_Build25"
-          package com.nextsolution.chatapi "Next Chat API" "NextChatAPI_1.0.0_Build25_MigrationTest"
+          package com.nextsolution.chat "Next Chat" "NextChat_1.0.0_Build26"
+          package com.nextsolution.chatapi "Next Chat API" "NextChatAPI_1.0.0_Build26_MigrationTest"
       - name: Upload original Next Chat update
         uses: actions/upload-artifact@v4
         with:
-          name: NextChat-Native-Build25-Original
+          name: NextChat-Native-Build26-Original
           path: |
-            ${{ runner.temp }}/NextChat_1.0.0_Build25.ipa
-            ${{ runner.temp }}/NextChat_1.0.0_Build25.ipa.sha256
+            ${{ runner.temp }}/NextChat_1.0.0_Build26.ipa
+            ${{ runner.temp }}/NextChat_1.0.0_Build26.ipa.sha256
           if-no-files-found: error
       - name: Upload migration test update
         uses: actions/upload-artifact@v4
         with:
-          name: NextChatAPI-Build25-MigrationTest
+          name: NextChatAPI-Build26-MigrationTest
           path: |
-            ${{ runner.temp }}/NextChatAPI_1.0.0_Build25_MigrationTest.ipa
-            ${{ runner.temp }}/NextChatAPI_1.0.0_Build25_MigrationTest.ipa.sha256
+            ${{ runner.temp }}/NextChatAPI_1.0.0_Build26_MigrationTest.ipa
+            ${{ runner.temp }}/NextChatAPI_1.0.0_Build26_MigrationTest.ipa.sha256
           if-no-files-found: error
       - name: Upload compiler log
         if: always()

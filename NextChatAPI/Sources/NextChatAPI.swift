@@ -115,8 +115,11 @@ struct ChatView:View {
         .toolbar {
             ToolbarItem(placement:.navigationBarTrailing){Button{model.newChat(project:model.current?.project ?? "Personal")} label:{Image(systemName:"square.and.pencil")}.disabled(model.running).accessibilityLabel("New conversation")}
         }
-        .fileImporter(isPresented:$importing,allowedContentTypes:[.plainText,.sourceCode,.commaSeparatedText,.json,.text],allowsMultipleSelection:false){result in
-            switch result {case .success(let urls):if let u=urls.first {model.attach(u)};case .failure(let error):model.error=error.localizedDescription}
+        .sheet(isPresented:$importing) {
+            NativeFilePicker(multiple:false,onPick:{urls in
+                importing=false
+                if let url=urls.first {DispatchQueue.main.async{model.attach(url)}}
+            },onCancel:{importing=false})
         }
         .sheet(item:$review){p in ProposalReview(proposal:p)}
     }
@@ -216,7 +219,7 @@ struct SettingsView:View {
                 Button {model.exportHistory()} label:{Label("Export local conversation backup",systemImage:"square.and.arrow.up")}
                 if let url=model.exportURL{ShareLink(item:url){Label("Save or share prepared backup",systemImage:"doc")}}
                 if !model.importSummary.isEmpty{Text(model.importSummary).font(.caption).foregroundStyle(.secondary)}
-                Text("Extract your ChatGPT data export in Files, select conversations.json or every conversations-*.json file. Existing local conversations are preserved; duplicate imports are skipped. Imported text stays on this device until you continue a chat. Media, old generated files and alternate regeneration branches are not included.").font(.caption).foregroundStyle(.secondary)
+                Text("Select your ChatGPT data export ZIP directly, or choose conversations.json / conversations-*.json. All parsing happens on this device. Existing local conversations are preserved; duplicate imports are skipped. Imported text stays on this device until you continue a chat. Media, old generated files and alternate regeneration branches are not included.").font(.caption).foregroundStyle(.secondary)
                 if !model.legacyLinks.isEmpty{NavigationLink{LegacyArchiveView()}label:{Label("Original saved links",systemImage:"archivebox")}}
             }
             Section("Usage on this device") {
@@ -225,10 +228,13 @@ struct SettingsView:View {
                 Text("Recorded from completed API responses. This is not your account balance or a precise cost estimate.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Status"){if testing {ProgressView()};if !saved.isEmpty {Text(saved)};Text(model.status.isEmpty ? "No connection test yet.":model.status)}
-            Section("About"){LabeledContent("Version",value:"1.0.0 · Build 25");Text("Native API client · iOS 16+").foregroundStyle(.secondary);Text("Keys are stored in the device Keychain. Conversation history is local. OpenAI requests use api.openai.com and GitHub requests use api.github.com over HTTPS.").font(.caption).foregroundStyle(.secondary)}
+            Section("About"){LabeledContent("Version",value:"1.0.0 · Build 26");Text("Native API client · iOS 16+").foregroundStyle(.secondary);Text("Keys are stored in the device Keychain. Conversation history is local. OpenAI requests use api.openai.com and GitHub requests use api.github.com over HTTPS.").font(.caption).foregroundStyle(.secondary)}
         }.navigationTitle("Settings").disabled(model.running)
-        .fileImporter(isPresented:$historyPicker,allowedContentTypes:[.json],allowsMultipleSelection:true){ result in
-            switch result{case .success(let urls):model.importHistory(urls);case .failure(let error):model.error=error.localizedDescription}
+        .sheet(isPresented:$historyPicker) {
+            NativeFilePicker(multiple:true,onPick:{urls in
+                historyPicker=false
+                DispatchQueue.main.async{model.importHistory(urls)}
+            },onCancel:{historyPicker=false})
         }
     }
     func save(_ value:String,name:String){

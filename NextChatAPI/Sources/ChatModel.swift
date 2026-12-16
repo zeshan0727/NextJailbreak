@@ -143,7 +143,7 @@ struct Preferences:Codable {
     }
     func importHistory(_ urls:[URL]) {
         guard !running,!urls.isEmpty,storageReady else {if !storageReady{error="Local history must be recovered before importing."};return}
-        running=true;status="Importing history on this device…";importSummary="";error=""
+        running=true;status="Selected "+String(urls.count)+" file(s). Importing locally…";importSummary="";error=""
         let known=Set(chats.compactMap{$0.sourceID})
         let staging=support.appendingPathComponent("Import-"+UUID().uuidString,isDirectory:true)
         task=Task {
@@ -155,14 +155,19 @@ struct Preferences:Codable {
                     for url in urls {
                         let access=url.startAccessingSecurityScopedResource()
                         defer{if access {url.stopAccessingSecurityScopedResource()}}
-                        try HistoryImporter.read(url){record in
-                            try Task.checkCancellation()
-                            guard let parsed=HistoryImporter.convert(record) else{report.skipped+=1;return}
-                            guard seen.insert(parsed.sourceID).inserted else{report.duplicates+=1;return}
-                            var c=Conversation();c.sourceID=parsed.sourceID;c.title=parsed.title;c.project=parsed.project;c.date=parsed.date
-                            c.messages=parsed.messages.map{ChatMessage(role:$0.role,text:$0.text,date:$0.date)}
-                            try JSONEncoder().encode(c).write(to:staging.appendingPathComponent(c.id.uuidString+".json"),options:[.atomic,.completeFileProtection])
-                            c.messages=[];entries.append(c);report.imported+=1
+                        let zipStage=staging.appendingPathComponent("Archive-"+UUID().uuidString,isDirectory:true)
+                        defer{try? FileManager.default.removeItem(at:zipStage)}
+                        let inputs=try HistoryArchive.inputs(url,staging:zipStage)
+                        for input in inputs {
+                            try HistoryImporter.read(input){record in
+                                try Task.checkCancellation()
+                                guard let parsed=HistoryImporter.convert(record) else{report.skipped+=1;return}
+                                guard seen.insert(parsed.sourceID).inserted else{report.duplicates+=1;return}
+                                var c=Conversation();c.sourceID=parsed.sourceID;c.title=parsed.title;c.project=parsed.project;c.date=parsed.date
+                                c.messages=parsed.messages.map{ChatMessage(role:$0.role,text:$0.text,date:$0.date)}
+                                try JSONEncoder().encode(c).write(to:staging.appendingPathComponent(c.id.uuidString+".json"),options:[.atomic,.completeFileProtection])
+                                c.messages=[];entries.append(c);report.imported+=1
+                            }
                         }
                     }
                     return (entries,report)
