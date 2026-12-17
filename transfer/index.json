@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T14:00:28Z",
+  "updatedAt": "2026-12-17T05:27:35.418478+00:00",
   "files": [
+    {
+      "id": "nexa-floating-remote-106-roothide",
+      "name": "NexaPlay Floating Remote 1.0.6 — RootHide",
+      "fileName": "NexaFloatingRemote_1.0.6_RootHide.deb",
+      "type": "deb",
+      "platform": "RootHide · iOS 16+",
+      "version": "1.0.6",
+      "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.6/NexaFloatingRemote_1.0.6_RootHide.deb",
+      "sha256": "0763017203015303ff9c3295f007ac44f74a68fa522593e29b41fbd506f147c1",
+      "sizeBytes": 22548,
+      "notes": "Quick Float Folders shortcut opens remote and requests reconnection to paired TV. Scene-aware alert fix. NexaPlay companion with reconnect endpoint required; on-device validation pending. Source: 5ffa9e6e0eecc8d3d8d6c34430ebab3ac1934dd4"
+    },
     {
       "id": "nextcast-1.5.25",
       "name": "NexaPlay 1.5.25 — iOS Media Hub, Chromecast and Downloads",
