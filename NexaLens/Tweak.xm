@@ -114,6 +114,8 @@ static NSString* NLRecognizeCPU(UIImage* image,NSError**lastError){
 @property(nonatomic,strong) UIButton *autoHUDButton;
 @property(nonatomic,copy) NSString *autoApp;
 @property(nonatomic,copy) NSString *autoHeader;
+@property(nonatomic,strong) NSData *autoHeaderInk;
+@property(nonatomic) CGFloat autoHeaderWidth;
 @property(nonatomic,strong) NSMutableSet<NSString*> *autoSeen;
 @property(nonatomic,strong) NSDate *autoDeadline;
 @property(nonatomic) NSUInteger autoCount;
@@ -123,6 +125,7 @@ static NSString* NLRecognizeCPU(UIImage* image,NSError**lastError){
 -(BOOL)autoValid:(NSUInteger)token;
 -(void)autoStatus:(NSString*)status;
 -(void)autoCapture:(NSUInteger)token completion:(void(^)(NLChatFrame *))done;
+-(void)autoCapture:(NSUInteger)token attempt:(NSUInteger)attempt completion:(void(^)(NLChatFrame *))done;
 -(void)autoLater:(NSUInteger)token;
 -(void)autoPoll:(NSUInteger)token;
 -(void)autoReply:(NLChatFrame*)frame token:(NSUInteger)token;
@@ -140,7 +143,7 @@ static NSString* NLRecognizeCPU(UIImage* image,NSError**lastError){
 self.window=scene?[[NLWindow alloc]initWithWindowScene:scene]:[[NLWindow alloc]initWithFrame:s];self.window.frame=s;self.window.windowLevel=UIWindowLevelAlert+20;UIViewController*vc=[UIViewController new];vc.view.backgroundColor=UIColor.clearColor;self.window.rootViewController=vc;CGFloat w=MIN(s.size.width-24,390),h=MIN(s.size.height*.57,490);self.panel=[[UIView alloc]initWithFrame:CGRectMake((s.size.width-w)/2,s.size.height*.22,w,h)];self.panel.backgroundColor=[UIColor colorWithRed:.055 green:.065 blue:.09 alpha:.98];self.panel.layer.cornerRadius=17;self.panel.layer.borderWidth=1;self.panel.layer.borderColor=[self green].CGColor;[vc.view addSubview:self.panel];
 UIStackView*stack=[UIStackView new];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=8;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.panel addSubview:stack];[NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:self.panel.topAnchor constant:10],[stack.bottomAnchor constraintEqualToAnchor:self.panel.bottomAnchor constant:-10],[stack.leadingAnchor constraintEqualToAnchor:self.panel.leadingAnchor constant:10],[stack.trailingAnchor constraintEqualToAnchor:self.panel.trailingAnchor constant:-10]]];
 UILabel*title=[UILabel new];title.text=@"> NEXA LENS";title.textColor=[self green];title.font=[UIFont monospacedSystemFontOfSize:15 weight:UIFontWeightBold];title.userInteractionEnabled=YES;[title addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)]];UIButton*close=[self button:@"×" action:@selector(close)];[close.widthAnchor constraintEqualToConstant:42].active=YES;UIStackView*bar=[[UIStackView alloc]initWithArrangedSubviews:@[title,close]];[bar.heightAnchor constraintEqualToConstant:36].active=YES;[stack addArrangedSubview:bar];
-self.output=[UITextView new];self.output.editable=NO;self.output.backgroundColor=[UIColor colorWithWhite:.09 alpha:1];self.output.textColor=UIColor.whiteColor;self.output.font=[UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightRegular];self.output.text=@"> Test 8. Auto Chat: open a chat with the English keyboard visible and an empty composer. Only text is sent to AI.";self.output.layer.cornerRadius=8;[stack addArrangedSubview:self.output];
+self.output=[UITextView new];self.output.editable=NO;self.output.backgroundColor=[UIColor colorWithWhite:.09 alpha:1];self.output.textColor=UIColor.whiteColor;self.output.font=[UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightRegular];self.output.text=@"> Test 9. Auto Chat: open a chat with the English keyboard visible and an empty composer. Only text is sent to AI.";self.output.layer.cornerRadius=8;[stack addArrangedSubview:self.output];
 NSArray *titles=@[@[@"Read AI",@"Explain",@"Summarize"],@[@"Translate",@"Copy",@"Clear"],@[@"Draft Reply",@"Auto Chat",@"Resize"]];NSArray *actions=@[@[@"read",@"explain",@"summarize"],@[@"translate",@"copyText",@"clear"],@[@"draftReply",@"startAuto",@"resize"]];for(NSUInteger i=0;i<titles.count;i++){UIStackView*r=[UIStackView new];r.distribution=UIStackViewDistributionFillEqually;r.spacing=6;[r.heightAnchor constraintEqualToConstant:35].active=YES;for(NSUInteger j=0;j<[titles[i] count];j++)[r addArrangedSubview:[self button:titles[i][j] action:NSSelectorFromString(actions[i][j])]];[stack addArrangedSubview:r];}self.window.hidden=YES;}
 -(void)toggle{if(self.autoActive){[self autoStopButton];return;}if(!unlocked()||![NLGet(@"Enabled",@YES) boolValue])return;if(!self.window)[self build];if(!self.window.hidden){[self close];return;}self.window.hidden=NO;[[[UIImpactFeedbackGenerator alloc]initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];}
 -(void)close{if(self.autoActive)[self stopAuto:@"Session closed"];self.generation++;[self.apiJob cancel];self.apiJob=nil;self.busy=NO;self.window.hidden=YES;self.recognized=nil;self.output.text=@"> Ready. Read AI sends only extracted text.";}
@@ -231,7 +234,7 @@ NSArray *titles=@[@[@"Read AI",@"Explain",@"Summarize"],@[@"Translate",@"Copy",@
  if(!self.autoActive)return;
  self.autoActive=NO;self.generation++;[self.apiJob cancel];self.apiJob=nil;self.busy=NO;
  self.autoHUD.hidden=YES;self.autoHUD=nil;self.autoHUDButton=nil;
- self.autoHeader=nil;self.autoApp=nil;self.autoSeen=nil;self.autoDeadline=nil;
+ self.autoHeader=nil;self.autoHeaderInk=nil;self.autoHeaderWidth=0;self.autoApp=nil;self.autoSeen=nil;self.autoDeadline=nil;
  self.window.hidden=!unlocked();
  self.output.text=[NSString stringWithFormat:@"> Auto Chat stopped: %@\nAny unsent text remains in the composer. No send retry.",reason?:@"Stopped"];
 }
@@ -249,10 +252,10 @@ NSArray *titles=@[@[@"Read AI",@"Explain",@"Summarize"],@[@"Translate",@"Copy",@
  if(self.autoActive){[self autoStopButton];return;}
  if(![self canRead])return;
  NSString *app=NLFrontApp();
- if(!NLChatApp(app)){self.output.text=@"> Auto Chat Test 8: open a WhatsApp or WhatsApp Business conversation with the keyboard visible and an empty composer.";return;}
+ if(!NLChatApp(app)){self.output.text=@"> Auto Chat Test 9: open a WhatsApp or WhatsApp Business conversation with the keyboard visible and an empty composer.";return;}
  if(!NLNormalScreenshotsAllowed()||!NLHIDReady()){self.output.text=@"> Auto Chat: screen permission or NextAgent input engine unavailable.";return;}
  self.autoActive=YES;self.busy=YES;NSUInteger token=++self.generation;
- self.autoApp=app;self.autoSeen=[NSMutableSet new];self.autoHeader=nil;self.autoCount=0;
+ self.autoApp=app;self.autoSeen=[NSMutableSet new];self.autoHeader=nil;self.autoHeaderInk=nil;self.autoHeaderWidth=0;self.autoCount=0;
  self.autoDeadline=[NSDate dateWithTimeIntervalSinceNow:15*60];
  self.window.hidden=YES;
  UIWindowScene *scene=self.window.windowScene;
@@ -271,9 +274,12 @@ NSArray *titles=@[@[@"Read AI",@"Explain",@"Summarize"],@[@"Translate",@"Copy",@
  [self autoPoll:token];
 }
 -(void)autoCapture:(NSUInteger)token completion:(void(^)(NLChatFrame *))done{
+ [self autoCapture:token attempt:0 completion:done];
+}
+-(void)autoCapture:(NSUInteger)token attempt:(NSUInteger)attempt completion:(void(^)(NLChatFrame *))done{
  if(![self autoValid:token])return;
  self.autoHUD.hidden=YES;
- dispatch_after(dispatch_time(DISPATCH_TIME_NOW,220*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+ dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
   if(![self autoValid:token])return;
   NSString *failure=nil;UIImage *image=NLNormalScreenImage(&failure);
   self.autoHUD.hidden=NO;
@@ -284,8 +290,21 @@ NSArray *titles=@[@[@"Read AI",@"Explain",@"Summarize"],@[@"Translate",@"Copy",@
     dispatch_async(dispatch_get_main_queue(),^{
      if(![self autoValid:token])return;
      if(!frame){[self stopAuto:@"Chat layout, keyboard or composer could not be verified"];return;}
-     if(!self.autoHeader.length)self.autoHeader=frame.header;
-     if(![self.autoHeader isEqualToString:frame.header]){[self stopAuto:@"Conversation header changed"];return;}
+     // Bind only to the stable contact title, not the presence/status row.
+     if(!self.autoHeader.length&&frame.header.length){
+      self.autoHeader=NLTitleKey(frame.header);
+      self.autoHeaderInk=frame.headerInk;
+      self.autoHeaderWidth=frame.headerWidth;
+     }
+     if(!NLTitleMatches(self.autoHeader,self.autoHeaderInk,self.autoHeaderWidth,frame)){
+      // The title is not reliable in this frame. Retry without typing or sending.
+      // A persistent difference is not safe to ignore in an automatic sender.
+      if(attempt>=4){[self stopAuto:@"Unable to confirm original chat after five reads"];return;}
+      [self autoStatus:@"Checking chat"];
+      dispatch_after(dispatch_time(DISPATCH_TIME_NOW,850*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+       [self autoCapture:token attempt:attempt+1 completion:done];
+      });return;
+     }
      done(frame);
     });
    }

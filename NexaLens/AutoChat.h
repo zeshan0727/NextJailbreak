@@ -300,6 +300,8 @@ static BOOL NLChatApp(NSString *s){
 @end
 @interface NLChatFrame:NSObject
 @property(nonatomic,copy) NSString *header;
+@property(nonatomic,strong) NSData *headerInk;
+@property(nonatomic) CGFloat headerWidth;
 @property(nonatomic,copy) NSString *message;
 @property(nonatomic,copy) NSString *stamp;
 @property(nonatomic,copy) NSString *fingerprint;
@@ -405,22 +407,86 @@ static BOOL NLSendChanged(NSData *before,NSData *after){
  // A changed center glyph is mandatory; the surrounding circle is found separately.
  return changed>=14&&bright>=8;
 }
+// Identify the primary conversation title, never the live presence/subtitle.
+// The normalized name and local glyph fingerprint are held in RAM for this session.
+static BOOL NLTransientHeader(NSString *s){
+ NSString *t=NLTrim(s).lowercaseString;
+ if([t hasPrefix:@"auto"]&&[t containsString:@"stop"])return YES;
+ for(NSString *prefix in @[@"online",@"typing",@"recording audio",@"last seen",@"tap here for contact",@"tap for contact",@"tap to view contact",@"view contact",@"business account",@"connecting",@"updating",@"contact info"]){
+  if([t isEqualToString:prefix]||[t hasPrefix:[prefix stringByAppendingString:@" "]]||[t hasPrefix:[prefix stringByAppendingString:@"."]]||[t hasPrefix:[prefix stringByAppendingString:@"…"]])return YES;
+ }
+ return NO;
+}
+static NSString *NLTitleKey(NSString *s){
+ NSString *folded=[NLTrim(s) stringByFoldingWithOptions:NSCaseInsensitiveSearch|NSWidthInsensitiveSearch locale:[NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]];
+ // Ignore whitespace/layout only; preserve names' letters, accents, digits and punctuation.
+ return [[folded componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] componentsJoinedByString:@""];
+}
+static NSData *NLTitleInk(UIImage *image,CGRect box){
+ if(image.imageOrientation!=UIImageOrientationUp||!image.CGImage)return nil;
+ size_t iw=CGImageGetWidth(image.CGImage),ih=CGImageGetHeight(image.CGImage);
+ CGRect crop=CGRectIntersection(CGRectMake(0,0,iw,ih),CGRectIntegral(CGRectMake(box.origin.x*iw,box.origin.y*ih,box.size.width*iw,box.size.height*ih)));
+ if(CGRectIsEmpty(crop)||crop.size.width<12||crop.size.height<6)return nil;
+ CGImageRef part=CGImageCreateWithImageInRect(image.CGImage,crop);if(!part)return nil;
+ const size_t w=96,h=20;
+ NSMutableData *bytes=[NSMutableData dataWithLength:w*h];
+ CGColorSpaceRef gray=CGColorSpaceCreateDeviceGray();
+ CGContextRef ctx=CGBitmapContextCreate(bytes.mutableBytes,w,h,8,w,gray,kCGImageAlphaNone);
+ CGColorSpaceRelease(gray);
+ if(!ctx){CGImageRelease(part);return nil;}
+ CGContextSetInterpolationQuality(ctx,kCGInterpolationMedium);
+ CGContextDrawImage(ctx,CGRectMake(0,0,w,h),part);
+ CGContextRelease(ctx);CGImageRelease(part);
+ return bytes;
+}
+static BOOL NLOneTitleEdit(NSString *a,NSString *b){
+ if(a.length<8||b.length<8||labs((long)a.length-(long)b.length)>1)return NO;
+ NSUInteger i=0,j=0,edits=0;
+ while(i<a.length&&j<b.length){
+  if([a characterAtIndex:i]==[b characterAtIndex:j]){i++;j++;continue;}
+  if(++edits>1)return NO;
+  if(a.length>=b.length)i++;
+  if(b.length>=a.length)j++;
+ }
+ return edits+(a.length-i)+(b.length-j)<=1;
+}
+static BOOL NLTitleMatches(NSString *anchor,NSData *ink,CGFloat width,NLChatFrame *frame){
+ if(!anchor.length||!frame.header.length)return NO;
+ NSString *key=NLTitleKey(frame.header);
+ if([anchor isEqualToString:key])return YES;
+ // Tolerate one OCR character error only for a long name and a closely matching
+ // local title image. Do not treat unrelated names or actual chat switches as equal.
+ if(!NLOneTitleEdit(anchor,key)||ink.length!=1920||frame.headerInk.length!=1920||width<=0||
+    fabs(frame.headerWidth-width)/width>.06)return NO;
+ const uint8_t *a=(const uint8_t*)ink.bytes,*b=(const uint8_t*)frame.headerInk.bytes;
+ int different=0,foreground=0;
+ for(NSUInteger n=0;n<1920;n++){
+  BOOL aa=a[n]<150,bb=b[n]<150;
+  different+=(aa!=bb);foreground+=(aa||bb);
+ }
+ return foreground>80&&different<foreground*.12;
+}
 static NLChatFrame *NLAnalyzeChat(UIImage *image){
  NSArray<NLChatLine*> *lines=NLChatLines(image);
  if(!lines.count)return nil;
  double spaceY=0;BOOL hasReturn=NO;
- NSMutableArray *title=[NSMutableArray new];
+ NLChatLine *title=nil;double titleScore=-1;
  for(NLChatLine *l in lines){
   double x=CGRectGetMidX(l.box),y=CGRectGetMidY(l.box);
   NSString *t=l.text.lowercaseString;
   if([t isEqualToString:@"space"]&&x>.25&&x<.75&&y>.65)spaceY=y;
   if(([t isEqualToString:@"return"]||[t isEqualToString:@"send"])&&x>.72&&y>.65)hasReturn=YES;
-  if(y>.065&&y<.143&&x>.22&&x<.75&&l.box.size.width>.035&&l.confidence>=.5)[title addObject:l.text];
+  if(y>.055&&y<.143&&x>.21&&x<.82&&CGRectGetMinX(l.box)>.11&&l.box.size.width>.035&&
+     l.box.size.height>.009&&l.confidence>=.5&&!NLTransientHeader(l.text)){
+   // Contact title is normally bigger and above the secondary status line.
+   double score=l.box.size.height*4-y*.45;
+   if(score>titleScore){titleScore=score;title=l;}
+  }
  }
- if(!spaceY||!hasReturn||!title.count)return nil;
+ if(!spaceY||!hasReturn)return nil;
  CGPoint send=CGPointZero;NSData *icon=nil;
  if(!NLFindComposer(image,spaceY,&send,&icon))return nil;
- NLChatFrame *frame=[NLChatFrame new];frame.header=[title componentsJoinedByString:@"|"];frame.send=send;frame.icon=icon;frame.direction=-1;
+ NLChatFrame *frame=[NLChatFrame new];if(title){frame.header=title.text;frame.headerInk=NLTitleInk(image,title.box);frame.headerWidth=title.box.size.width;}frame.send=send;frame.icon=icon;frame.direction=-1;
  NSMutableArray *composer=[NSMutableArray new];
  for(NLChatLine *l in lines){
   double y=CGRectGetMidY(l.box);

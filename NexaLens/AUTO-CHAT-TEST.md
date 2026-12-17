@@ -1,4 +1,4 @@
-# Nexa Lens Test 8 — Auto Chat
+# Nexa Lens Test 9 — Auto Chat
 Experimental RootHide iOS 16 workflow. In WhatsApp or WhatsApp Business, open a single conversation, leave the English keyboard visible and composer empty, then open Nexa Lens via Quick Float Folders and select Auto Chat. Use a light composer theme for this test. No WhatsApp API, application hooks, screenshot upload, or clipboard changes are used.
 
 - Capture is in memory only; Vision extracts text and bounding boxes. Require a readable chat header, keyboard labels, white composer, and a round right-side control.
@@ -9,3 +9,5 @@ Experimental RootHide iOS 16 workflow. In WhatsApp or WhatsApp Business, open a 
 - Use with a test conversation first; on-device OCR and HID behavior need physical-device testing. The first version supports the English keyboard and light composer; other layouts are not assumed safe. The screen-only method cannot provide definitive recipient/message IDs or guarantee recognition for all chats. If a stop occurs after typing, inspect the unsent composer before restarting.
 
 Suggested tests: latest incoming (reply once); latest outgoing (no reply); identical screen (no duplicate); switch chat during AI wait (stop); lock during typing (stop); manually populate composer (stop); unsupported layout (stop); API failure (stop); no confirmed outgoing message (stop without retry).
+
+Test 9 fixes false conversation-header changes: primary title only, changing presence labels ignored, whitespace/case normalized, and possible single-character OCR errors on long names checked against the local glyph image. A mismatched or missing title is retried up to five readings before stopping; no input is sent while it is uncertain. Test with online/typing/last-seen changes and actual chat switches. No title or title image is uploaded.
