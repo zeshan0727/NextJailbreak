@@ -240,6 +240,7 @@ private enum DemoCredentialStore {
     @Published private(set) var lastAIExitStatus:String?
     private var chartReviewTask:Task<Void,Never>?
     private var chartReviewID=UUID()
+    private var liveProfitControlEpoch=UUID()
     private var chartReviewSnapshot:ChartReviewSnapshot?
     private var aiReviewTask:Task<Void,Never>?
     private var aiLoopID=UUID()
@@ -652,7 +653,24 @@ private enum DemoCredentialStore {
             return r.long ? price>q.bid:price<q.ask
         }
     }
+    private func liveAIControlsProfit(for epic:String)->Bool {
+        isLive && LiveExitControl.aiControlsProfit(reviewRunning:chartReviewRunning,reviewedEpic:selected?.epic,positionEpic:epic)
+    }
+    private func resetLiveProfitControl(for epic:String?) {
+        guard isLive else {return}
+        liveProfitControlEpoch=UUID()
+        guard let epic=epic else {return}
+        var changed=false
+        for i in managedLive.indices where managedLive[i].epic==epic {
+            if managedLive[i].tracker.peak != nil {
+                managedLive[i].tracker.peak=nil
+                changed=true
+            }
+        }
+        if changed {persistLiveState()}
+    }
     func stopChartReview() {
+        if chartReviewRunning {resetLiveProfitControl(for:selected?.epic)}
         chartReviewID=UUID();chartReviewTask?.cancel();chartReviewTask=nil
         chartReviewRunning=false;chartReviewSnapshot=nil;chartReviewStatus="AI review stopped"
     }
@@ -663,6 +681,7 @@ private enum DemoCredentialStore {
         stopAIReview()
         lastAIExitStatus=nil
         let id=UUID();chartReviewID=id;chartReviewRunning=true;chartReviewStatus="Review active"
+        resetLiveProfitControl(for:selected?.epic)
         chartReviewTask=Task { [weak self] in
             while !Task.isCancelled {
                 guard let self=self,self.chartReviewID==id,self.chartReviewRunning else { return }
@@ -862,7 +881,7 @@ private enum DemoCredentialStore {
         guard !pendingLive,!managedLive.isEmpty else { return }
         let openIDs=Set(brokerPositions.map{$0.id})
         managedLive.removeAll{!openIDs.contains($0.id)}
-        var exitID:String?
+        var exitRequest:(id:String,reason:LiveLocalExitReason)?
         for index in managedLive.indices {
             var deal=managedLive[index]
             guard let p=brokerPositions.first(where:{$0.id==deal.id}),
@@ -873,15 +892,24 @@ private enum DemoCredentialStore {
             let protected=p.stopLevel.map{deal.direction=="BUY" ? $0>=deal.stop-1e-8:$0<=deal.stop+1e-8} ?? false
             let assessment=selected?.epic==deal.epic ? signalAssessment:.waiting
             let cut=SignalExitPolicy.invalidated(long:deal.direction=="BUY",pnl:pnl,plannedLoss:deal.tracker.plannedLoss,assessment:assessment,held:deal.opened.map{Date().timeIntervalSince($0)} ?? 0)
-            let exit=deal.tracker.shouldClose(pnl:pnl) || cut
+            let reason=deal.tracker.exitReason(pnl:pnl,protected:protected,adverseSignal:cut,aiOwnsProfit:liveAIControlsProfit(for:deal.epic))
             managedLive[index]=deal
-            if (!protected || exit) && exitID==nil {exitID=deal.id}
+            if let reason=reason {
+                // Protective exits take precedence over profit-only requests.
+                if exitRequest==nil || (exitRequest?.reason == .profitRatchet && reason != .profitRatchet) {
+                    exitRequest=(deal.id,reason)
+                }
+            }
         }
         persistLiveState()
-        if let id=exitID {
-            liveOrderStatus="Automatic exit requested"
-            Task { await self.closeLiveDeal(id,automatic:true) }
-        } else {liveOrderStatus="Managing "+String(managedLive.count)+" verified live trades"}
+        if let exit=exitRequest {
+            let epoch=liveProfitControlEpoch
+            liveOrderStatus=exit.reason.rawValue+" · exit requested"
+            Task { await self.performLiveClose(exit.id,automatic:true,ai:nil,localReason:exit.reason,profitEpoch:epoch) }
+        } else {
+            let reviewed=managedLive.filter{liveAIControlsProfit(for:$0.epic)}.count
+            liveOrderStatus=reviewed>0 ? "AI profit control · "+String(reviewed)+" reviewed · loss protection active":"Managing "+String(managedLive.count)+" verified live trades"
+        }
     }
     private func livePreflight(_ side:TradeSignal) async throws -> LiveTicket {
         let requested=tradeAmountUSD,marginMode=usesMarginAmount,riskPercent=effectiveLiveRiskPercent
@@ -1007,12 +1035,19 @@ private enum DemoCredentialStore {
             liveOrderStatus=error.localizedDescription+(pendingLive ? " · outcome uncertain; do not retry. Check Capital.com.":"")
         }
     }
-    func closeLiveDeal(_ id:String,automatic:Bool=false) async {
-        await performLiveClose(id,automatic:automatic,ai:nil)
+    func closeLiveDeal(_ id:String) async {
+        await performLiveClose(id,automatic:false,ai:nil)
     }
-    private func performLiveClose(_ id:String,automatic:Bool,ai:AIExitAuthorization?) async {
+    private func localExitStillAllowed(_ id:String,reason:LiveLocalExitReason,epoch:UUID?)->Bool {
+        guard let deal=managedLive.first(where:{$0.id==id}) else {return false}
+        return LiveExitControl.allowsLocalSubmission(reason:reason,aiOwnsProfit:liveAIControlsProfit(for:deal.epic),scheduledEpoch:epoch,currentEpoch:liveProfitControlEpoch)
+    }
+    private func performLiveClose(_ id:String,automatic:Bool,ai:AIExitAuthorization?,localReason:LiveLocalExitReason?=nil,profitEpoch:UUID?=nil) async {
         guard isLive,authenticated,!liveBusy,safeDealID(id),brokerPositions.contains(where:{$0.id==id}) else { return }
-        if automatic { guard !pendingLive,managesLive(id) else { return } }
+        if automatic {
+            guard !pendingLive,managesLive(id),ai != nil || localReason != nil else { return }
+            if let reason=localReason, !localExitStillAllowed(id,reason:reason,epoch:profitEpoch) {return}
+        }
         if let ai=ai {
             guard !refreshingBroker,ai.position.id==id,aiExitStillValid(ai) else {return}
             lastAIExitStatus="AI CLOSE NOW · submitting"
@@ -1033,6 +1068,10 @@ private enum DemoCredentialStore {
                     lastAIExitStatus="AI exit skipped · position or market changed";return
                 }
             }
+            if let reason=localReason, !localExitStillAllowed(id,reason:reason,epoch:profitEpoch) {
+                liveOrderStatus="Queued local profit exit cancelled · review mode changed"
+                return
+            }
             pendingLive=true; persistLiveState()
             let (reply,_)=try await request("positions/"+id,method:"DELETE")
             guard let reference=reply["dealReference"] as? String else { throw APIError.invalid }
@@ -1047,8 +1086,13 @@ private enum DemoCredentialStore {
             guard brokerBalance != nil,!brokerPositions.contains(where:{$0.id==id}) else { throw APIError.invalid }
             managedLive.removeAll{$0.id==id}
             pendingLive=wasPending; persistLiveState()
-            liveOrderStatus=ai == nil ? "Broker confirmed position closed":"AI CLOSE NOW · broker confirmed closed"
-            if ai != nil {lastAIExitStatus=liveOrderStatus;log(liveOrderStatus)}
+            if ai != nil {
+                liveOrderStatus="AI CLOSE NOW · broker confirmed closed"
+                lastAIExitStatus=liveOrderStatus;log(liveOrderStatus)
+            } else if let reason=localReason {
+                liveOrderStatus=reason.rawValue+" · broker confirmed closed"
+                log(liveOrderStatus)
+            } else {liveOrderStatus="Broker confirmed position closed"}
         } catch {
             liveOrderStatus=error.localizedDescription+(pendingLive ? " · outcome uncertain; check broker before retrying":"")
             if ai != nil {lastAIExitStatus=pendingLive ? "AI exit uncertain · check Capital.com":"AI exit failed · "+error.localizedDescription}
@@ -1399,6 +1443,11 @@ private enum DemoCredentialStore {
     }
     func choose(_ m: Market, keepArmed: Bool? = nil) async {
         guard authenticated, !suspended,!liveBusy else { return }
+        if chartReviewRunning,selected?.epic != m.epic {
+            resetLiveProfitControl(for:selected?.epic)
+            resetLiveProfitControl(for:m.epic)
+            chartReviewSnapshot=nil
+        }
         stopStream(); selected=m; selectedAt=Date(); candles=[]; lastAgentCandle=nil; agentSignal=nil; agentReport="Loading market history"; status="Loading broker market"
         let g=generation
         await loadHistory()
@@ -2115,7 +2164,7 @@ struct Root: View {
             }
             Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)
             Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.buttonStyle(.bordered).disabled(!vm.authenticated)
-            Text("Live entries require your confirmation. Two verified positions maximum; $100 funded-capital ceiling. Optional margin mode uses broker leverage and bounded planned-loss presets without changing broker settings. Automatic exits, including AI CLOSE NOW during chart review, run only for verified trades while the app is active.").font(.caption).foregroundStyle(.secondary)
+            Text("Live entries submit on your BUY/SELL tap. Two verified positions maximum; $100 funded-capital ceiling. AI review controls profit exits for the reviewed market; protective exits remain active. Optional margin mode uses broker leverage without changing broker settings.").font(.caption).foregroundStyle(.secondary)
         }
     }
     private var homeTab: some View {
@@ -2480,7 +2529,7 @@ struct Root: View {
                     }
                 }
             }
-            Text(vm.chartReviewRunning ? "Auto-close active · every 3s when ready":"CLOSE NOW auto-closes verified trades during review")
+            Text(vm.chartReviewRunning ? (vm.isLive ? "AI profit exits active · local $0.01 lock paused · loss protection active":"Auto-close active · every 3s when ready"):"CLOSE NOW auto-closes verified trades during review")
                 .font(.caption2).foregroundStyle(vm.chartReviewRunning ? Color.orange:Color.secondary)
             if let status=vm.lastAIExitStatus {Text(status).font(.caption2).foregroundStyle(.secondary)}
         }.padding(.horizontal,8).padding(.vertical,4)
@@ -2690,7 +2739,7 @@ struct Root: View {
                 LabeledContent("Entry mode",value:"Manual signals only")
                 LabeledContent("Status",value:vm.authenticated ? "Connected":"Disconnected")
                 Text(vm.isLive ? vm.liveOrderStatus:vm.exitStatus).font(.caption)
-                Text("Every open position is monitored independently. Profit ratchet, adverse-signal exits and protective stops remain active. No automatic entries.").font(.caption)
+                Text("Every open position is monitored independently. Active Live AI review replaces the local profit ratchet for the reviewed market; loss and stop protection remain active. Stopping review restores the local profit lock. No automatic entries.").font(.caption)
                 if vm.isLive { livePositionPanel }
                 else { ForEach(vm.ledger.positions){p in compactPositionRow(p)} }
             }

@@ -481,3 +481,32 @@ guard let tightRisk=observedGoldPlan(1,reserved:0.0158) else {
 }
 assert(!tightRisk.acceptsFill(level:3682.15,stop:tightRisk.stop,size:0.01,long:true,allowMarketMovement:true))
 print("Bounded live fill movement, funded/risk limits and strict stop verification tests passed")
+
+
+// AI review takes exclusive ownership of discretionary profit exits for the
+// reviewed live market. Protective exits never depend on an AI answer.
+var reviewedTrack=LiveExitTracker(plannedLoss:0.10)
+assert(reviewedTrack.exitReason(pnl:0.01)==nil)
+assert(reviewedTrack.peak != nil)
+assert(reviewedTrack.exitReason(pnl:0.009,aiOwnsProfit:true)==nil)
+assert(reviewedTrack.peak==nil)
+for pnl in [0.01,0.021,0.019,0.10,0.08,0.001,0.0] {
+    assert(reviewedTrack.exitReason(pnl:pnl,aiOwnsProfit:true)==nil)
+    assert(reviewedTrack.peak==nil)
+}
+assert(reviewedTrack.exitReason(pnl:-0.10,aiOwnsProfit:true) == .plannedLoss)
+assert(reviewedTrack.exitReason(pnl:0.05,protected:false,aiOwnsProfit:true) == .protectiveStop)
+assert(reviewedTrack.exitReason(pnl:-0.05,adverseSignal:true,aiOwnsProfit:true) == .adverseSignal)
+assert(reviewedTrack.exitReason(pnl:0.025)==nil) // fresh baseline on stopping AI review
+assert(reviewedTrack.exitReason(pnl:0.024) == .profitRatchet)
+assert(LiveExitControl.aiControlsProfit(reviewRunning:true,reviewedEpic:"GOLD",positionEpic:"GOLD"))
+assert(!LiveExitControl.aiControlsProfit(reviewRunning:true,reviewedEpic:"GOLD",positionEpic:"EURUSD"))
+assert(!LiveExitControl.aiControlsProfit(reviewRunning:false,reviewedEpic:"GOLD",positionEpic:"GOLD"))
+let reviewEpoch=UUID(), changedEpoch=UUID()
+assert(LiveExitControl.allowsLocalSubmission(reason:.profitRatchet,aiOwnsProfit:false,scheduledEpoch:reviewEpoch,currentEpoch:reviewEpoch))
+assert(!LiveExitControl.allowsLocalSubmission(reason:.profitRatchet,aiOwnsProfit:true,scheduledEpoch:reviewEpoch,currentEpoch:reviewEpoch))
+assert(!LiveExitControl.allowsLocalSubmission(reason:.profitRatchet,aiOwnsProfit:false,scheduledEpoch:reviewEpoch,currentEpoch:changedEpoch))
+for reason in [LiveLocalExitReason.protectiveStop,.plannedLoss,.adverseSignal] {
+    assert(LiveExitControl.allowsLocalSubmission(reason:reason,aiOwnsProfit:true,scheduledEpoch:reviewEpoch,currentEpoch:changedEpoch))
+}
+print("AI profit ownership, local fallback, protective exits and queued exit cancellation tests passed")

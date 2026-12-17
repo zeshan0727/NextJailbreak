@@ -627,17 +627,43 @@ enum LiveRiskCheck {
         return LiveRiskTicket(size:size,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk,margin:margin,leverage:leverage,marginRate:rate,fundedLimit:requestedExposure ?? margin,plannedLossLimit:limits.perOrder)
     }
 }
+enum LiveLocalExitReason:String {
+    case protectiveStop="Protective stop missing or changed"
+    case plannedLoss="Planned-loss protection"
+    case adverseSignal="Adverse-signal loss protection"
+    case profitRatchet="Local profit lock"
+}
+enum LiveExitControl {
+    // AI chart review owns discretionary profit exits only for its market.
+    // It does not give AI authority to bypass loss or broker-stop protection.
+    static func aiControlsProfit(reviewRunning:Bool,reviewedEpic:String?,positionEpic:String)->Bool {
+        reviewRunning && reviewedEpic==positionEpic
+    }
+    // Recheck at dispatch and after broker verification. A queued profit lock
+    // cannot fire if review was started/stopped/switched while it was waiting.
+    static func allowsLocalSubmission(reason:LiveLocalExitReason,aiOwnsProfit:Bool,scheduledEpoch:UUID?,currentEpoch:UUID)->Bool {
+        if reason != .profitRatchet {return true}
+        return !aiOwnsProfit && scheduledEpoch==currentEpoch
+    }
+}
 struct LiveExitTracker:Codable {
     var peak:Double? = nil
     let plannedLoss:Double
-    mutating func shouldClose(pnl:Double)->Bool {
-        guard pnl.isFinite else { return false }
-        if pnl <= -plannedLoss { return true }
+    mutating func exitReason(pnl:Double,protected:Bool=true,adverseSignal:Bool=false,aiOwnsProfit:Bool=false)->LiveLocalExitReason? {
+        if aiOwnsProfit {peak=nil}
+        if !protected {return .protectiveStop}
+        guard pnl.isFinite else {return nil}
+        if pnl <= -plannedLoss {return .plannedLoss}
+        if adverseSignal {return .adverseSignal}
+        guard !aiOwnsProfit else {return nil}
         if let old=peak {
-            if pnl<old-1e-9 { return true }
+            if pnl<old-1e-9 {return .profitRatchet}
             peak=max(old,pnl)
-        } else if pnl>=0.01-1e-9 { peak=pnl }
-        return false
+        } else if pnl>=0.01-1e-9 {peak=pnl}
+        return nil
+    }
+    mutating func shouldClose(pnl:Double)->Bool {
+        exitReason(pnl:pnl) != nil
     }
 }
 
