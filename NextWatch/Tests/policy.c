@@ -359,9 +359,54 @@ static void tracing(void) {
     puts("PASS trace eligibility: integer-class signatures only, no floats, structs or formatters, bounded arguments");
 }
 
+
+static void scanFilterTest(void) {
+    const uint64_t t=1000,tag=t+50000;
+    NWWindow w={tag,500000,NWCameraRequest,0};
+    const uint64_t now=tag+100,wall=500100;
+    assert(NWRelaxScan(true,true,false,w,now,wall,true,true)==NWRelaxApply);
+    assert(NWRelaxScan(false,true,false,w,now,wall,true,true)==NWRelaxOff);
+    assert(NWRelaxScan(true,false,false,w,now,wall,true,true)==NWRelaxOff);
+    assert(NWRelaxScan(true,true,true,w,now,wall,true,true)==NWRelaxHeld);
+    assert(NWRelaxScan(true,true,false,w,now,wall,false,true)==NWRelaxFilter);
+    assert(NWRelaxScan(true,true,false,w,now,wall,true,false)==NWRelaxOwner);
+    w.kind=NWPreview; assert(NWRelaxScan(true,true,false,w,now,wall,true,true)==NWRelaxWindow);
+    w.kind=NWManual; assert(NWRelaxScan(true,true,false,w,now,wall,true,true)==NWRelaxWindow);
+    w.kind=NWCameraRequest; w.closed=1; assert(NWRelaxScan(true,true,false,w,now,wall,true,true)==NWRelaxWindow);
+    w.closed=0; assert(NWRelaxScan(true,true,false,w,tag+NWRequestMS+1,500000+NWRequestMS+1,true,true)==NWRelaxWindow);
+
+    // 1.1.9 physical log shape with the widened scan: broadcasts arrive, none carry the ID.
+    NWEvidence e={0}; NWStatus s[NWStageCount];
+    NWConsume(&e,0,t,"DAEMON_LIVE");
+    NWConsume(&e,0,t+40000,"BRIDGE_LIVE");
+    NWConsume(&e,0,t+41000,"FEATURE_QUERY");
+    NWConsume(&e,tag-100,tag-100,"CAMERA_VISIBLE");
+    NWConsume(&e,tag,tag,"CAMERA_REQUEST");
+    NWConsume(&e,tag,tag+2,"REQUEST_RETURNED");
+    NWConsume(&e,tag,tag+80,"EP_DIRECT_BEGIN");
+    NWConsume(&e,tag,tag+120,"SCAN_FILTER_RELAXED");
+    NWConsume(&e,tag,tag+121,"BT_POWERED");
+    NWConsume(&e,tag,tag+122,"SCAN_ACTIVE");
+    NWConsume(&e,tag,tag+150,"CB_PACKET_UNFILTERED");
+    NWStages(&e,s);
+    assert(e.relaxed && e.rawAny && !e.raw && !e.advMatch);
+    assert(s[NWScan]==NWPass && s[NWCallback]==NWNotObserved && s[NWCandidate]==NWNotObserved);
+    // A matched broadcast is not a candidate until the native code builds a matched device.
+    NWConsume(&e,tag,tag+900,"WATCH_ADV_MATCH");
+    NWConsume(&e,tag,tag+905,"CENTRAL_RESULT");
+    NWConsume(&e,tag,tag+906,"EP_RESULT");
+    NWStages(&e,s);
+    assert(e.advMatch && e.advMatchAt==tag+900 && s[NWCallback]==NWPass && s[NWCandidate]==NWNotObserved);
+    for (int n=NWHandshake;n<NWStageCount;n++) assert(s[n]==NWNotReached);
+    // A new request clears the previous attempt's scan test flags.
+    NWConsume(&e,tag+100000,tag+100000,"CAMERA_REQUEST");
+    assert(!e.relaxed && !e.rawAny && !e.advMatch && !e.advMatchAt);
+    puts("PASS scan filter test gates, widened-scan evidence, no candidate from a broadcast alone");
+}
+
 int main(void) {
     startup(); startupReplay(); delayedReplay();
     gates(); timeoutReplay("EP_DIRECT_BEGIN"); timeoutReplay("EP_RELAY_BEGIN"); evidence();
-    replay118(); discoveryLifecycle(); pathVerdict(); tracing();
+    replay118(); discoveryLifecycle(); pathVerdict(); tracing(); scanFilterTest();
     return 0;
 }

@@ -34,10 +34,13 @@ static NSMutableSet<NSString *> *TraceInstalled;
 static NSObject *TraceLock;
 static void Reload(void) {
     NWSettings s=NWGetSettings();
-    __atomic_store_n(&Mode,(unsigned)(s.enabled | (s.experiment<<1) | (s.trace<<2)),__ATOMIC_RELEASE);
+    __atomic_store_n(&Mode,(unsigned)(s.enabled | (s.experiment<<1) | (s.trace<<2) | (s.filter<<3)),__ATOMIC_RELEASE);
 }
 static BOOL Enabled(void) {
     return Supported && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&1);
+}
+static bool FilterSwitch(void) {
+    return !Bridge && Supported && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&9u)==9u;
 }
 
 static void Append(const char *line,int count) {
@@ -329,7 +332,14 @@ static BOOL IsWatchUUID(id item) {
         [[(CBUUID *)item UUIDString] isEqualToString:[NSString stringWithUTF8String:WatchUUID]];
 }
 static char OwnerKey,ScanKey;
-@interface NWScanRecord : NSObject
+@interface NWScanRecord : NSObject {
+@public
+    // Counts only. No addresses, names or advertisement payloads are kept.
+    uint32_t total,apple,fe25,matched,fields,types[256];
+    uint64_t firstAt,matchAt;
+}
+@property(atomic) BOOL relaxed;
+@property(atomic) BOOL summarized;
 @property(nonatomic) uint64_t tick;
 @property(atomic) BOOL stopped;
 @property(atomic) BOOL raw;
@@ -394,10 +404,120 @@ static void ScanShape(uint64_t tick,id services,id options) {
     }
     RecordDetail(tick,"SCAN_OPTIONS",shown?keys:"none");
 }
-// Passive observation. Every original service and scan option is forwarded.
-// A different native transport may use a different filter. We only report its shape.
+static NWScanRecord *LastRelaxed;
+static bool CentralHookReady;
+static void FieldNames(unsigned fields,char *out,size_t cap) {
+    snprintf(out,cap,"%s%s%s%s",fields&NWFieldServices?"services,":"",fields&NWFieldOverflow?"overflow,":"",
+             fields&NWFieldSolicited?"solicited,":"",fields&NWFieldServiceData?"servicedata,":"");
+    size_t n=strlen(out);
+    if (n && out[n-1]==',') out[n-1]=0;
+    if (!*out) snprintf(out,cap,"none");
+}
+// Written once per widened scan, when it stops or the transaction ends.
+static void AdvSummary(NWScanRecord *r) {
+    if (!r || !r.relaxed) return;
+    uint32_t total,apple,fe25,matched,fields,types[256];
+    uint64_t firstAt,matchAt;
+    @synchronized(r) {
+        if (r.summarized) return;
+        r.summarized=YES;
+        total=r->total; apple=r->apple; fe25=r->fe25; matched=r->matched; fields=r->fields;
+        firstAt=r->firstAt; matchAt=r->matchAt;
+        memcpy(types,r->types,sizeof(types));
+    }
+    char names[64],detail[200];
+    FieldNames(fields,names,sizeof(names));
+    snprintf(detail,sizeof(detail),"total=%u apple=%u fe25=%u match=%u fields=%s",
+             total,apple,fe25,matched,names);
+    RecordDetail(r.tick,"ADV_SUMMARY",detail);
+    if (firstAt>=r.tick && total) {
+        char match[32]="none";
+        if (matched && matchAt>=r.tick) snprintf(match,sizeof(match),"%llums",(unsigned long long)(matchAt-r.tick));
+        snprintf(detail,sizeof(detail),"first=%llums match=%s",(unsigned long long)(firstAt-r.tick),match);
+        RecordDetail(r.tick,"ADV_TIMING",detail);
+    }
+    // Apple manufacturer-data type byte histogram, the 16 most frequent types.
+    char list[220]={0};
+    size_t used=0;
+    bool taken[256]={0};
+    for (int k=0;k<16;k++) {
+        int best=-1;
+        for (int i=0;i<256;i++) if (!taken[i] && types[i] && (best<0 || types[i]>types[best])) best=i;
+        if (best<0) break;
+        taken[best]=true;
+        int n=snprintf(list+used,sizeof(list)-used,"%s%02X:%u",used?",":"",best,types[best]);
+        if (n<0 || (size_t)n>=sizeof(list)-used) break;
+        used+=(size_t)n;
+    }
+    RecordDetail(r.tick,"ADV_APPLE_TYPES",used?list:"none");
+}
+static unsigned WatchFields(id adv) {
+    if (![adv isKindOfClass:NSDictionary.class]) return 0;
+    NSDictionary *d=adv;
+    unsigned fields=0;
+    NSArray *lists[3]={d[CBAdvertisementDataServiceUUIDsKey],d[CBAdvertisementDataOverflowServiceUUIDsKey],
+                       d[CBAdvertisementDataSolicitedServiceUUIDsKey]};
+    const unsigned bits[3]={NWFieldServices,NWFieldOverflow,NWFieldSolicited};
+    for (int i=0;i<3;i++) {
+        if (![lists[i] isKindOfClass:NSArray.class]) continue;
+        for (id item in lists[i]) if (IsWatchUUID(item)) { fields|=bits[i]; break; }
+    }
+    NSDictionary *data=d[CBAdvertisementDataServiceDataKey];
+    if ([data isKindOfClass:NSDictionary.class])
+        for (id key in data) if (IsWatchUUID(key)) { fields|=NWFieldServiceData; break; }
+    return fields;
+}
+static bool HasFE25(NSDictionary *d) {
+    CBUUID *fe25=[CBUUID UUIDWithString:@"FE25"];
+    NSArray *list=d[CBAdvertisementDataServiceUUIDsKey];
+    if ([list isKindOfClass:NSArray.class] && [list containsObject:fe25]) return true;
+    NSDictionary *data=d[CBAdvertisementDataServiceDataKey];
+    return [data isKindOfClass:NSDictionary.class] && data[fe25]!=nil;
+}
+// The widened scan delivers every nearby advertisement. EP receives only those that
+// carry the Watch pairing service, exactly as the native filter would have allowed.
+// Returns NO when the result must not be delivered.
+static BOOL ObserveAdvert(id central,id peripheral,id adv,const char *event) {
+    NWScanRecord *r=Tracked(central);
+    if (!r || !r.relaxed) return YES;
+    const unsigned fields=WatchFields(adv);
+    // Count once, at the central's own delegate.
+    if (!strcmp(event,"CENTRAL_RESULT") && [adv isKindOfClass:NSDictionary.class]) {
+        NSDictionary *d=adv;
+        NSData *mfr=d[CBAdvertisementDataManufacturerDataKey];
+        const bool fe25=HasFE25(d);
+        bool first=false,firstMatch=false;
+        @synchronized(r) {
+            first=!r->total;
+            r->total++;
+            if (!r->firstAt) r->firstAt=NWTick();
+            if ([mfr isKindOfClass:NSData.class] && mfr.length>=3) {
+                const uint8_t *b=mfr.bytes;
+                if (b[0]==0x4C && b[1]==0x00) { r->apple++; r->types[b[2]]++; }
+            }
+            if (fe25) r->fe25++;
+            if (fields) {
+                firstMatch=!r->matched;
+                r->matched++;
+                r->fields|=fields;
+                if (!r->matchAt) r->matchAt=NWTick();
+            }
+        }
+        if (first) Record(r.tick,"ADV_FIRST");
+        if (firstMatch) {
+            char names[64];
+            FieldNames(fields,names,sizeof(names));
+            RecordDetail(r.tick,"WATCH_ADV_MATCH",names);
+        }
+    }
+    return fields!=0;
+}
+// Passive observation. Every original service and scan option is forwarded, except
+// in the 1.2.0 scan filter test, which widens only the camera pairing scan.
 static NWScanRecord *ObserveScan(CBCentralManager *central,id services,id options) {
     if (!Enabled() || Bridge) return nil;
+    NWScanRecord *old=objc_getAssociatedObject(central,&ScanKey);
+    if (old && old.relaxed) AdvSummary(old);
     objc_setAssociatedObject(central,&ScanKey,nil,OBJC_ASSOCIATION_RETAIN);
     NWWindow w=NWCurrent();
     if (!w.tick || w.closed || w.kind==NWPreview ||
@@ -409,6 +529,18 @@ static NWScanRecord *ObserveScan(CBCentralManager *central,id services,id option
     ScanShape(w.tick,services,options);
     NWScanRecord *r=[NWScanRecord new];
     r.tick=w.tick;
+    if (FilterSwitch()) {
+        const bool owner=IsClass(central.delegate,"EPCentralManagerManager") &&
+                         __atomic_load_n(&CentralHookReady,__ATOMIC_ACQUIRE);
+        NWRelaxChoice choice=NWRelaxScan(true,true,TraceHold,w,NWTick(),NWWall(),exact,owner);
+        static const char *const reasons[]={"applied","off","safety_hold","not_camera_request",
+                                            "different_filter","owner_unconfirmed"};
+        if (choice==NWRelaxApply) {
+            r.relaxed=YES;
+            LastRelaxed=r;
+            Record(w.tick,"SCAN_FILTER_RELAXED");
+        } else RecordDetail(w.tick,"SCAN_FILTER_NATIVE",reasons[choice]);
+    }
     objc_setAssociatedObject(central,&ScanKey,r,OBJC_ASSOCIATION_RETAIN);
     CBManagerState state=central.state;
     if (state==CBManagerStatePoweredOn) Record(w.tick,"BT_POWERED");
@@ -452,8 +584,8 @@ static const Target UITargets[]={
     {"COSSetupController","displayWatchAppearsPairedOrOffAlert:","v24@0:8@?16",Alert,"PAIRED_OR_OFF_ALERT"},
     {"NRPairedDeviceRegistry","getPairedDevices","@16@0:8",RegistryList,NULL},
     {"NRPairedDeviceRegistry","getSetupCompletedDevices","@16@0:8",RegistryList,NULL},
-    {"NRPairedDeviceRegistry","getActivePairedDevice","@16@0:8",RegistryList,NULL},
-    {"NRDevice","isConnected","B16@0:8",Connection,NULL}
+    {"NRPairedDeviceRegistry","getActivePairedDevice","@16@0:8",RegistryList,NULL}
+    // NRDevice.isConnected does not exist on iOS 16.0. Removed in 1.2.0.
 };
 static const Target DaemonTargets[]={
     {"EPCentralManagerManager","centralManagerDidUpdateState:","v24@0:8@16",Power,NULL},
@@ -497,12 +629,16 @@ static bool TraceOn(void) {
     return !Bridge && Supported && !TraceHold && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&5u)==5u;
 }
 // The open request window, re-read at most every 200 ms so hot methods stay cheap.
+// Cleanup after the transaction end belongs to the same attempt for a short grace period.
+static uint64_t GraceTag,GraceUntil;
 static uint64_t AttemptTag(void) {
     const uint64_t now=NWTick();
     const uint64_t stamp=__atomic_load_n(&AttemptStamp,__ATOMIC_ACQUIRE);
     if (stamp && now>=stamp && now-stamp<200) return __atomic_load_n(&AttemptValue,__ATOMIC_ACQUIRE);
     NWWindow w=NWCurrent();
     uint64_t tag=(w.tick && !w.closed && w.kind!=NWPreview && NWFresh(w,now,NWWall(),NWRequestMS))?w.tick:0;
+    const uint64_t grace=__atomic_load_n(&GraceTag,__ATOMIC_ACQUIRE);
+    if (!tag && grace && w.tick==grace && now<__atomic_load_n(&GraceUntil,__ATOMIC_ACQUIRE)) tag=grace;
     __atomic_store_n(&AttemptValue,tag,__ATOMIC_RELEASE);
     __atomic_store_n(&AttemptStamp,now?now:1,__ATOMIC_RELEASE);
     return tag;
@@ -798,7 +934,8 @@ static HookResult HookTarget(const Target *t) {
                             }
                         } else if (t->kind==Packet) {
                             NWScanRecord *r=Tracked(obj);
-                            if (r && arg && !r.packet) { r.packet=YES; Record(r.tick,"CB_PACKET"); }
+                            // On a widened scan any nearby device reaches this layer.
+                            if (r && arg && !r.packet) { r.packet=YES; Record(r.tick,r.relaxed?"CB_PACKET_UNFILTERED":"CB_PACKET"); }
                         } else if (t->kind==ScanError) {
                             NWScanRecord *r=Tracked(obj);
                             if (r && arg) {
@@ -848,7 +985,10 @@ static HookResult HookTarget(const Target *t) {
             replacement=imp_implementationWithBlock(^(id obj,id services,id options){
                 NWScanRecord *r=nil;
                 NW_TRY(r=ObserveScan(obj,services,options);)
-                ((void(*)(id,SEL,id,id))original)(obj,sel,services,options);
+                const BOOL widen=r && r.relaxed;
+                // A crash during the widened scan holds the test off on the next launch.
+                NW_TRY(if (widen) TraceGuardArm(100000);)
+                ((void(*)(id,SEL,id,id))original)(obj,sel,widen?nil:services,options);
                 NW_TRY(ReportActive(obj,r);)
             }); break;
         case ScanFlag:
@@ -858,7 +998,7 @@ static HookResult HookTarget(const Target *t) {
                     NWScanRecord *r=Tracked(obj);
                     if (r && scanning) ReportActive(obj,r);
                     if (r && !scanning && ![(CBCentralManager *)obj isScanning]) {
-                        r.stopped=YES; Record(r.tick,"SCAN_STOPPED");
+                        r.stopped=YES; Record(r.tick,"SCAN_STOPPED"); AdvSummary(r);
                     }
                 )
             }); break;
@@ -877,10 +1017,19 @@ static HookResult HookTarget(const Target *t) {
                             NSNumber *owner=objc_getAssociatedObject(obj,&TransactionKey);
                             tick=owner.unsignedLongLongValue;
                             if (tick) {
-                                // Counts are written while the attempt window is still open.
-                                TraceSummary(tick);
+                                NWScanRecord *last=LastRelaxed;
+                                if (last && last.tick==tick) AdvSummary(last);
+                                __atomic_store_n(&GraceUntil,NWTick()+3000,__ATOMIC_RELEASE);
+                                __atomic_store_n(&GraceTag,tick,__ATOMIC_RELEASE);
+                                __atomic_store_n(&AttemptStamp,0,__ATOMIC_RELEASE);
                                 NWCloseWindow(tick);
-                                if (TraceOn()) TraceGuardArm(2000);
+                                if (TraceOn()) {
+                                    TraceGuardArm(6000);
+                                    // Cleanup calls after the end are still counted for 3 s.
+                                    const uint64_t ended=tick;
+                                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)3200*NSEC_PER_MSEC),
+                                                   dispatch_get_main_queue(),^{ TraceSummary(ended); });
+                                }
                             } else Record(0,"UNSCOPED_TRANSACTION_END");
                         } else {
                             NWWindow active=NWCurrent();
@@ -898,7 +1047,7 @@ static HookResult HookTarget(const Target *t) {
                 ((void(*)(id,SEL))original)(obj,sel);
                 NW_TRY(
                     if (r && !r.stopped && ![(CBCentralManager *)obj isScanning]) {
-                        r.stopped=YES; Record(r.tick,"SCAN_STOPPED");
+                        r.stopped=YES; Record(r.tick,"SCAN_STOPPED"); AdvSummary(r);
                     }
                     if (tick && t->kind==Marker && !strcmp(t->code,"EP_TRANSACTION_ENDED")) Record(tick,t->code);
                 )
@@ -924,7 +1073,12 @@ static HookResult HookTarget(const Target *t) {
         }
         case Discovery:
             replacement=imp_implementationWithBlock(^(id obj,id a,id b,id c,id d){
-                NW_TRY(ObserveResult(a,b,t->code);)
+                BOOL deliver=YES;
+                NW_TRY(
+                    deliver=ObserveAdvert(a,b,c,t->code);
+                    if (deliver) ObserveResult(a,b,t->code);
+                )
+                if (!deliver) return;
                 ((void(*)(id,SEL,id,id,id,id))original)(obj,sel,a,b,c,d);
             }); break;
     }
@@ -937,6 +1091,7 @@ static HookResult HookTarget(const Target *t) {
         if (!strcmp(t->code,"EP_TRANSACTION_ENDED")) EndReady=true;
     }
     if (t->kind==Discovery && !strcmp(t->code,"EP_RESULT")) __atomic_store_n(&ResultReady,true,__ATOMIC_RELEASE);
+    if (t->kind==Discovery && !strcmp(t->code,"CENTRAL_RESULT")) __atomic_store_n(&CentralHookReady,true,__ATOMIC_RELEASE);
     if (t->kind==Outcome && !strcmp(t->code,"EP_SUCCESS")) __atomic_store_n(&OutcomeReady,true,__ATOMIC_RELEASE);
     if (t->kind==Connection) __atomic_store_n(&ConnectionReady,true,__ATOMIC_RELEASE);
     if (t->kind==Screen) Record(0,"CAMERA_OBSERVER");

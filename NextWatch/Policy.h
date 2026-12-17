@@ -157,6 +157,24 @@ static inline bool NWTraceClass(const char *name) {
     return false;
 }
 
+// 1.2.0 scan filter test. Only the EP central's own camera-pairing scan that asks for
+// exactly the Watch pairing service is widened, and only while that request is open.
+// Results are filtered in-process by the same service UUID before EP sees them.
+typedef enum {
+    NWRelaxApply, NWRelaxOff, NWRelaxHeld, NWRelaxWindow, NWRelaxFilter, NWRelaxOwner
+} NWRelaxChoice;
+static inline NWRelaxChoice NWRelaxScan(bool daemon,bool on,bool held,NWWindow w,uint64_t now,
+                                        uint64_t wall,bool exactFilter,bool ownerReady) {
+    if (!daemon || !on) return NWRelaxOff;
+    if (held) return NWRelaxHeld;
+    if (w.closed || w.kind!=NWCameraRequest || !NWFresh(w,now,wall,NWRequestMS)) return NWRelaxWindow;
+    if (!exactFilter) return NWRelaxFilter;
+    if (!ownerReady) return NWRelaxOwner;
+    return NWRelaxApply;
+}
+// Advertisement fields that can carry a 128-bit service UUID.
+enum { NWFieldServices=1u, NWFieldOverflow=2u, NWFieldSolicited=4u, NWFieldServiceData=8u };
+
 // Whether the response change and the transaction that actually ran agree.
 typedef enum {
     NWPathUnknown, NWPathNativeDirect, NWPathNativeRelay,
@@ -203,6 +221,9 @@ typedef struct {
     bool connectTried,scanUnfiltered,traceSummary;
     uint64_t rawAt,centralAt,routeAt,callbackAt,candidateAt,connectAt;
     unsigned traceFirst;
+    // 1.2.0 scan filter test.
+    bool relaxed,rawAny,advMatch;
+    uint64_t advMatchAt;
 } NWEvidence;
 static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char *code) {
 #define IS(x) (strcmp(code, #x)==0)
@@ -288,6 +309,9 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (IS(CENTRAL_RESULT)) { e->central=true; if (!e->centralAt) e->centralAt=ms; }
     if (IS(DAEMON_RESULT)) { e->routeOther=true; if (!e->routeAt) e->routeAt=ms; }
     if (IS(SCAN_UNFILTERED)) e->scanUnfiltered=true;
+    if (IS(SCAN_FILTER_RELAXED)) e->relaxed=true;
+    if (IS(CB_PACKET_UNFILTERED)) e->rawAny=true;
+    if (IS(WATCH_ADV_MATCH)) { e->advMatch=true; if (!e->advMatchAt) e->advMatchAt=ms; }
     if (IS(CB_CONNECT)) { e->connectTried=true; if (!e->connectAt) e->connectAt=ms; }
     if (IS(TRACE_FIRST)) e->traceFirst++;
     if (IS(TRACE_SUMMARY)) e->traceSummary=true;
