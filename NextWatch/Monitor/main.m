@@ -88,6 +88,8 @@ static NSString *Summary(NWEvidence e) {
     else if (e.scanFailed) outcome=@"CoreBluetooth rejected the scan.";
     else if (e.callback && e.candidate) outcome=@"Native discovery and a Watch match were observed. Pairing is unconfirmed.";
     else if (e.callback) outcome=@"EP received a peripheral. No Watch match confirmed.";
+    else if (e.epDeviceDisplayable && !e.transaction) outcome=@"EP listed the Watch candidate as displayable, but no native pairing transaction was observed.";
+    else if (e.epDeviceDisplayable) outcome=@"EP listed the Watch candidate as displayable, but the pairing transaction did not use it.";
     else if (e.gattConnected) outcome=[NSString stringWithFormat:@"Connected to the Watch candidate and listed %u Bluetooth services. EP recorded no discovery callback.",e.gattServices];
     else if (e.gattStarted) outcome=@"Tried to connect to the Watch candidate. See the connection probe for the result.";
     else if (e.candidateAdv) outcome=@"A Watch candidate broadcast was selected but no connection was attempted.";
@@ -128,13 +130,14 @@ typedef struct {
     NSString *camera,*nameState,*nameSummary,*nameShape;
     NSMutableArray<NSString *> *near;
     NSString *candidate,*gattDone;
+    NSMutableArray<NSString *> *epDevice;
     NSMutableArray<NSString *> *camOptions,*versions,*gatt;
     unsigned idle;
 } NWDetails;
 static NWDetails Details(NSString *log,NWEvidence e) {
     NWDetails d={[NSMutableArray array],[NSMutableArray array],[NSMutableArray array],[NSMutableArray array],
                  nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,[NSMutableArray array],
-                 nil,nil,[NSMutableArray array],[NSMutableArray array],[NSMutableArray array],0};
+                 nil,nil,[NSMutableArray array],[NSMutableArray array],[NSMutableArray array],[NSMutableArray array],0};
     NSArray<NSString *> *lines=[log componentsSeparatedByString:@"\n"];
     NSInteger daemonLive=-1,bridgeLive=-1;
     for (NSInteger i=0;i<(NSInteger)lines.count;i++) {
@@ -180,6 +183,14 @@ static NWDetails Details(NSString *log,NWEvidence e) {
         if (!strcmp(code,"GATT_PROBE_START") || !strcmp(code,"GATT_CONNECTING") || !strcmp(code,"GATT_CONNECTED") ||
             !strcmp(code,"GATT_PROBE_SKIPPED"))
             [d.gatt addObject:[NSString stringWithFormat:@"%s · %@",code,Since(ms,e.startAt)]];
+        if (!strcmp(code,"EP_DEVICE_APPEARED") || !strcmp(code,"EP_DEVICE_DISPLAYABLE"))
+            [d.epDevice addObject:[NSString stringWithFormat:@"%s · %@",code,Since(ms,e.startAt)]];
+        if (!strcmp(code,"EP_DEVICE_CLASS") || !strcmp(code,"EP_DEVICE_PROP") || !strcmp(code,"EP_DEVICE_NIL"))
+            [d.epDevice addObject:[NSString stringWithFormat:@"%s %@",code,detail]];
+        if (!strncmp(code,"GATT_",5) && strcmp(code,"GATT_DONE") && strcmp(code,"GATT_PROBE_START") &&
+            strcmp(code,"GATT_CONNECTING") && strcmp(code,"GATT_CONNECTED") && strcmp(code,"GATT_PROBE_SKIPPED") &&
+            strcmp(code,"GATT_SERVICES") && strcmp(code,"GATT_SERVICE") && strcmp(code,"GATT_CHAR") && strcmp(code,"GATT_CHAR_FAILED"))
+            [d.gatt addObject:[NSString stringWithFormat:@"%s %@",code,detail]];
         if (!strcmp(code,"GATT_SERVICES") || !strcmp(code,"GATT_SERVICE") || !strcmp(code,"GATT_CHAR") || !strcmp(code,"GATT_CHAR_FAILED"))
             [d.gatt addObject:[NSString stringWithFormat:@"%s %@",code,detail]];
         if (!strcmp(code,"ADV_TIMING")) d.advTiming=detail;
@@ -225,6 +236,8 @@ static NSString *Lifecycle(NSString *log,NWEvidence e) {
     [out appendFormat:@"Watch connection probe\nCandidate broadcast · %@\n%@\nResult · %@\n\n",
         d.candidate?:@"Not selected",d.gatt.count?[d.gatt componentsJoinedByString:@"\n"]:@"No probe steps recorded",
         d.gattDone?:@"Not recorded"];
+    [out appendFormat:@"EP device collection\n%@\n\n",
+        d.epDevice.count?[d.epDevice componentsJoinedByString:@"\n"]:@"No device recorded"];
     [out appendString:@"Native methods executed (first call this attempt)\n"];
     if (e.daemon.traceHold) [out appendString:@"Trace held for this launch after an interrupted run.\n"];
     else if (!e.daemon.traceArmed) [out appendString:@"Trace not installed in this daemon launch.\n"];
@@ -290,7 +303,7 @@ static UIColor *StatusColor(NWStatus s) {
     NSArray<NSString *> *titles=StageTitles();
     NSMutableArray<NSNumber *> *items=[NSMutableArray array];
     NSMutableString *report=[NSMutableString stringWithFormat:
-        @"NextWatch %@ • Watch Connection Probe\n%@\nCaptured %@\nMaster %@ • Relay experiment %@ • Discovery trace %@ • Scan filter test %@\n%@\n\n",
+        @"NextWatch %@ • EP Device View\n%@\nCaptured %@\nMaster %@ • Relay experiment %@ • Discovery trace %@ • Scan filter test %@\n%@\n\n",
         NW_VERSION,NSProcessInfo.processInfo.operatingSystemVersionString,NSDate.date,
         settings.enabled?@"on":@"off",settings.experiment?@"on":@"off",settings.trace?@"on":@"off",
         settings.filter?@"on":@"off",self.summary];
@@ -332,7 +345,7 @@ static UIColor *StatusColor(NWStatus s) {
     return section==0?4:section==1?4:(NSInteger)self.stages.count;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    if (!section) return [NSString stringWithFormat:@"Watch Connection Probe  ·  %@",NW_VERSION];
+    if (!section) return [NSString stringWithFormat:@"EP Device View  ·  %@",NW_VERSION];
     return section==1?@"Diagnostic report":@"Latest pairing attempt";
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -376,7 +389,7 @@ static UIColor *StatusColor(NWStatus s) {
     [self.tableView reloadData];
 }
 - (void)saveLog:(NSIndexPath *)index {
-    NSString *path=NWPath(@"NextWatch-1.2.2-report.txt");
+    NSString *path=NWPath(@"NextWatch-1.2.3-report.txt");
     if (!self.ready || ![self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL]) {
         self.notice=@"Couldn’t export. Copy Entire Log is still available.";
         [self.tableView reloadData]; return;
@@ -405,12 +418,12 @@ static UIColor *StatusColor(NWStatus s) {
 }
 - (void)clearLogs {
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Clear NextWatch logs?"
-        message:@"This removes the local 1.2.2 report and attempt history. Your settings and Watch data stay intact."
+        message:@"This removes the local 1.2.3 report and attempt history. Your settings and Watch data stay intact."
         preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Clear Logs" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action){
         BOOL ok=self.ready;
-        if (ok) for (NSString *item in @[@"window",@"events.log",@"pairing.name",@"NextWatch-1.2.2-report.txt"]) {
+        if (ok) for (NSString *item in @[@"window",@"events.log",@"pairing.name",@"NextWatch-1.2.3-report.txt"]) {
             if (unlink(NWPath(item).fileSystemRepresentation)!=0 && errno!=ENOENT) ok=NO;
         }
         self.notice=ok ? @"Local logs cleared." : @"Some log files could not be cleared.";

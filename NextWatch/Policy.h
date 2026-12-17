@@ -239,6 +239,9 @@ typedef struct {
     bool candidateAdv,candidateForwarded,gattStarted,gattConnected,gattDone;
     unsigned gattServices;
     uint64_t watchAdvAt,gattConnectedAt;
+    // 1.2.3 EP device collection.
+    bool epDeviceAppeared,epDeviceDisplayable;
+    uint64_t epDeviceAt;
 } NWEvidence;
 static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char *code) {
 #define IS(x) (strcmp(code, #x)==0)
@@ -337,6 +340,8 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (IS(GATT_CONNECTED)) { e->gattConnected=true; if (!e->gattConnectedAt) e->gattConnectedAt=ms; }
     if (IS(GATT_SERVICE)) e->gattServices++;
     if (IS(GATT_DONE)) e->gattDone=true;
+    if (IS(EP_DEVICE_APPEARED)) { e->epDeviceAppeared=true; if (!e->epDeviceAt) e->epDeviceAt=ms; }
+    if (IS(EP_DEVICE_DISPLAYABLE)) e->epDeviceDisplayable=true;
     if (IS(CB_CONNECT)) { e->connectTried=true; if (!e->connectAt) e->connectAt=ms; }
     if (IS(TRACE_FIRST)) e->traceFirst++;
     if (IS(TRACE_SUMMARY)) e->traceSummary=true;

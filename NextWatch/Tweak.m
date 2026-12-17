@@ -646,6 +646,8 @@ static void FE25Header(NSDictionary *d,char *out,size_t cap) {
 @property(nonatomic) uint64_t tick;
 @property(nonatomic) NSInteger pending;
 @property(nonatomic) BOOL finished;
+@property(nonatomic) BOOL relisting;
+@property(nonatomic) BOOL listed;
 @end
 static NWProbe *ActiveProbe;
 @implementation NWProbe
@@ -674,7 +676,7 @@ static NWProbe *ActiveProbe;
     self.central=[[CBCentralManager alloc] initWithDelegate:self queue:dispatch_get_main_queue()
                     options:@{CBCentralManagerOptionShowPowerAlertKey:@NO}];
     __weak NWProbe *weak=self;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)20*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)30*NSEC_PER_SEC),dispatch_get_main_queue(),^{
         [weak finish:"timeout" error:nil];
     });
 }
@@ -703,6 +705,18 @@ static NWProbe *ActiveProbe;
     if (error) { [self finish:"services_failed" error:error]; return; }
     NSArray<CBService *> *services=peripheral.services;
     char detail[120];
+    if (self.relisting) {
+        // Second listing after the connection has been open for 8 s.
+        snprintf(detail,sizeof(detail),"count=%lu",(unsigned long)services.count);
+        RecordDetail(self.tick,"GATT_SERVICES_AGAIN",detail);
+        for (CBService *service in services) {
+            char uuid[48];
+            NWToken(service.UUID.UUIDString.UTF8String,uuid,sizeof(uuid));
+            RecordDetail(self.tick,"GATT_SERVICE_AGAIN",uuid);
+        }
+        [self finish:"done" error:nil];
+        return;
+    }
     snprintf(detail,sizeof(detail),"count=%lu",(unsigned long)services.count);
     RecordDetail(self.tick,"GATT_SERVICES",detail);
     if (!services.count) { [self finish:"no_services" error:nil]; return; }
@@ -732,7 +746,62 @@ static NWProbe *ActiveProbe;
             RecordDetail(self.tick,"GATT_CHAR",detail);
         }
     }
-    if (--self.pending<=0) [self finish:"done" error:nil];
+    if (--self.pending<=0 && !self.listed) { self.listed=YES; [self afterListing:peripheral]; }
+}
+// Read only the model number and manufacturer strings (never the device name), watch
+// for a Service Changed indication, then list the services once more.
+- (void)afterListing:(CBPeripheral *)peripheral {
+    for (CBService *service in peripheral.services) {
+        for (CBCharacteristic *c in service.characteristics) {
+            NSString *u=c.UUID.UUIDString;
+            if (([u isEqualToString:@"2A24"] || [u isEqualToString:@"2A29"]) && (c.properties & CBCharacteristicPropertyRead))
+                [peripheral readValueForCharacteristic:c];
+            if ([u isEqualToString:@"2A05"] && (c.properties & CBCharacteristicPropertyIndicate))
+                [peripheral setNotifyValue:YES forCharacteristic:c];
+        }
+    }
+    __weak NWProbe *weak=self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)8*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        NWProbe *me=weak;
+        if (!me || me.finished || me.peripheral.state!=CBPeripheralStateConnected) return;
+        me.relisting=YES;
+        [me.peripheral discoverServices:nil];
+    });
+}
+- (void)peripheral:(CBPeripheral *)peripheral didUpdateValueForCharacteristic:(CBCharacteristic *)c error:(NSError *)error {
+    if (self.finished) return;
+    NSString *u=c.UUID.UUIDString;
+    char detail[120];
+    if ([u isEqualToString:@"2A05"]) {
+        snprintf(detail,sizeof(detail),"length=%lu",(unsigned long)c.value.length);
+        RecordDetail(self.tick,"GATT_SERVICE_CHANGED",detail);
+        return;
+    }
+    if (![u isEqualToString:@"2A24"] && ![u isEqualToString:@"2A29"]) return;
+    if (error) {
+        char domain[64];
+        NWToken(error.domain.UTF8String,domain,sizeof(domain));
+        snprintf(detail,sizeof(detail),"%s NSError:%s:%ld",[u isEqualToString:@"2A24"]?"model":"manufacturer",domain,(long)error.code);
+        RecordDetail(self.tick,"GATT_INFO_FAILED",detail);
+        return;
+    }
+    NSString *text=[[NSString alloc] initWithData:c.value?:[NSData data] encoding:NSUTF8StringEncoding];
+    char value[40];
+    NWToken(text.length<=32?text.UTF8String:"too_long",value,sizeof(value));
+    snprintf(detail,sizeof(detail),"%s=%s",[u isEqualToString:@"2A24"]?"model":"manufacturer",value);
+    RecordDetail(self.tick,"GATT_INFO",detail);
+}
+- (void)peripheral:(CBPeripheral *)peripheral didUpdateNotificationStateForCharacteristic:(CBCharacteristic *)c error:(NSError *)error {
+    if (self.finished) return;
+    char detail[120];
+    snprintf(detail,sizeof(detail),"service_changed_notify=%d error=%ld",c.isNotifying,(long)error.code);
+    RecordDetail(self.tick,"GATT_NOTIFY",detail);
+}
+- (void)peripheral:(CBPeripheral *)peripheral didModifyServices:(NSArray<CBService *> *)invalidated {
+    if (self.finished) return;
+    char detail[60];
+    snprintf(detail,sizeof(detail),"invalidated=%lu",(unsigned long)invalidated.count);
+    RecordDetail(self.tick,"GATT_SERVICES_MODIFIED",detail);
 }
 @end
 static void StartProbe(NSUUID *target,uint64_t tick) {
@@ -918,7 +987,7 @@ static void ObserveResult(id central,id peripheral,const char *event) {
 typedef enum {
     Screen, ScreenExit, Manual, CameraRequest, ManualRequest, DeviceArg, DeviceResult, RegistryList,
     Alert, Connection, Power, Scan, ScanFlag, Stop, ScanError, Packet, Discovery, Outcome, Marker,
-    Create, Note
+    Create, Note, DeviceSeen
 } Kind;
 typedef struct {
     const char *cls,*sel,*encoding;
@@ -961,7 +1030,10 @@ static const Target DaemonTargets[]={
     // 1.1.9: delegate registration, connection attempts and the daemon's own state callback.
     {"CBCentralManager","initWithDelegate:queue:options:","@40@0:8@16@24@32",Create,"CB_CENTRAL_CREATED"},
     {"CBCentralManager","connectPeripheral:options:","v32@0:8@16@24",Note,"CB_CONNECT"},
-    {"NRPairingDaemon","centralManagerDidUpdateState:","v24@0:8@16",Power,NULL}
+    {"NRPairingDaemon","centralManagerDidUpdateState:","v24@0:8@16",Power,NULL},
+    // 1.2.3: how EP's device collection describes what it found.
+    {"EPDiscovererManager","collection:deviceDidAppear:","v32@0:8@16@24",DeviceSeen,"EP_DEVICE_APPEARED"},
+    {"EPDiscovererManager","collection:deviceDidBecomeDisplayable:","v32@0:8@16@24",DeviceSeen,"EP_DEVICE_DISPLAYABLE"}
 };
 
 // ---------------------------------------------------------------------------------
@@ -1189,6 +1261,63 @@ static const char *HookResultName(unsigned r) {
     return r<6?names[r]:"unknown";
 }
 // ---------------------------------------------------------------------------------
+// 1.2.3: describe an EP device object by its declared properties. Numbers and flags are
+// logged as values; strings and data only as lengths; collections as counts.
+static void DescribeDevice(uint64_t tick,id device) {
+    if (!device) { Record(tick,"EP_DEVICE_NIL"); return; }
+    char cls[96];
+    NWToken(object_getClassName(device),cls,sizeof(cls));
+    RecordDetail(tick,"EP_DEVICE_CLASS",cls);
+    unsigned logged=0;
+    for (Class c=object_getClass(device);c && c!=NSObject.class && logged<48;c=class_getSuperclass(c)) {
+        unsigned count=0;
+        objc_property_t *props=class_copyPropertyList(c,&count);
+        for (unsigned i=0;props && i<count && logged<48;i++) {
+            const char *pname=property_getName(props[i]);
+            const char *attrs=property_getAttributes(props[i]);
+            if (!pname || !attrs || attrs[0]!='T') continue;
+            char *getter=property_copyAttributeValue(props[i],"G");
+            SEL sel=sel_registerName(getter?getter:pname);
+            free(getter);
+            if (![device respondsToSelector:sel]) continue;
+            char value[96]={0};
+            const char type=attrs[1];
+            @try {
+                switch (type) {
+                    case 'B': snprintf(value,sizeof(value),"%d",((BOOL(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 'c': snprintf(value,sizeof(value),"%d",((char(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 'C': snprintf(value,sizeof(value),"%u",((unsigned char(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 's': snprintf(value,sizeof(value),"%d",((short(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 'S': snprintf(value,sizeof(value),"%u",((unsigned short(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 'i': snprintf(value,sizeof(value),"%d",((int(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 'I': snprintf(value,sizeof(value),"%u",((unsigned(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 'l': case 'q': snprintf(value,sizeof(value),"%lld",((long long(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case 'L': case 'Q': snprintf(value,sizeof(value),"%llu",((unsigned long long(*)(id,SEL))objc_msgSend)(device,sel)); break;
+                    case '@': {
+                        id v=((id(*)(id,SEL))objc_msgSend)(device,sel);
+                        if (!v) snprintf(value,sizeof(value),"nil");
+                        else if ([v isKindOfClass:NSString.class]) snprintf(value,sizeof(value),"string(len=%lu)",(unsigned long)[(NSString *)v length]);
+                        else if ([v isKindOfClass:NSData.class]) snprintf(value,sizeof(value),"data(len=%lu)",(unsigned long)[(NSData *)v length]);
+                        else if ([v isKindOfClass:NSNumber.class]) snprintf(value,sizeof(value),"number(%lld)",[(NSNumber *)v longLongValue]);
+                        else if ([v isKindOfClass:NSUUID.class]) snprintf(value,sizeof(value),"uuid");
+                        else if ([v respondsToSelector:@selector(count)] && ([v isKindOfClass:NSArray.class] ||
+                                 [v isKindOfClass:NSSet.class] || [v isKindOfClass:NSDictionary.class]))
+                            snprintf(value,sizeof(value),"%s(count=%lu)",object_getClassName(v),(unsigned long)[v count]);
+                        else NWToken(object_getClassName(v),value,sizeof(value));
+                        break;
+                    }
+                    default: continue;
+                }
+            } @catch (__unused NSException *ex) { snprintf(value,sizeof(value),"exception"); }
+            char name[80],line[220];
+            NWToken(pname,name,sizeof(name));
+            snprintf(line,sizeof(line),"%s=%s",name,value);
+            RecordDetail(tick,"EP_DEVICE_PROP",line);
+            logged++;
+        }
+        free(props);
+    }
+}
 // Guard only our code. Original calls and their exceptions stay outside.
 #define NW_TRY(...) @try { __VA_ARGS__ } @catch (__unused NSException *ex) { Record(0,"OBSERVER_ERROR"); }
 static NSMutableDictionary<NSString *,NSNumber *> *HookResults;
@@ -1426,6 +1555,25 @@ static HookResult HookTarget(const Target *t) {
                     }
                 )
                 ((void(*)(id,SEL,id,id))original)(obj,sel,a,b);
+            }); break;
+        }
+        case DeviceSeen: {
+            __block uint64_t described=0;
+            replacement=imp_implementationWithBlock(^(id obj,id collection,id device){
+                ((void(*)(id,SEL,id,id))original)(obj,sel,collection,device);
+                NW_TRY(
+                    if (Enabled() && !Bridge) {
+                        NWWindow w=NWCurrent();
+                        if (w.tick && !w.closed && w.kind==NWCameraRequest) {
+                            Record(w.tick,t->code);
+                            // One full description per attempt, at the first appearance.
+                            if (described!=w.tick && !strcmp(t->code,"EP_DEVICE_APPEARED")) {
+                                described=w.tick;
+                                DescribeDevice(w.tick,device);
+                            }
+                        }
+                    }
+                )
             }); break;
         }
         case Discovery:

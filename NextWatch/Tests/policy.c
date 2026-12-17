@@ -469,9 +469,32 @@ static void connectionProbe(void) {
     puts("PASS Watch candidate, connection probe evidence kept apart from native discovery and pairing");
 }
 
+
+static void epDeviceView(void) {
+    const uint64_t tag=120000;
+    NWEvidence e={0}; NWStatus s[NWStageCount];
+    NWConsume(&e,0,1,"BRIDGE_LIVE");
+    NWConsume(&e,tag,tag,"CAMERA_REQUEST");
+    NWConsume(&e,tag,tag+2,"REQUEST_RETURNED");
+    NWConsume(&e,tag,tag+80,"EP_DIRECT_BEGIN");
+    NWConsume(&e,tag,tag+122,"SCAN_ACTIVE");
+    NWConsume(&e,tag,tag+900,"CANDIDATE_SELECTED");
+    NWConsume(&e,tag,tag+903,"EP_RESULT");
+    NWConsume(&e,tag,tag+910,"EP_DEVICE_APPEARED");
+    NWConsume(&e,tag,tag+2410,"EP_DEVICE_DISPLAYABLE");
+    NWStages(&e,s);
+    // EP holding a device in its collection is not a Watch match or a handshake.
+    assert(e.epDeviceAppeared && e.epDeviceDisplayable && e.epDeviceAt==tag+910);
+    assert(s[NWCallback]==NWPass && s[NWCandidate]==NWNotObserved);
+    for (int n=NWHandshake;n<NWStageCount;n++) assert(s[n]==NWNotReached);
+    NWConsume(&e,tag+90000,tag+90000,"CAMERA_REQUEST");
+    assert(!e.epDeviceAppeared && !e.epDeviceDisplayable && !e.epDeviceAt);
+    puts("PASS EP device collection evidence, no Watch match or pairing inferred");
+}
+
 int main(void) {
     startup(); startupReplay(); delayedReplay();
     gates(); timeoutReplay("EP_DIRECT_BEGIN"); timeoutReplay("EP_RELAY_BEGIN"); evidence();
-    replay118(); discoveryLifecycle(); pathVerdict(); tracing(); scanFilterTest(); identification(); connectionProbe();
+    replay118(); discoveryLifecycle(); pathVerdict(); tracing(); scanFilterTest(); identification(); connectionProbe(); epDeviceView();
     return 0;
 }
