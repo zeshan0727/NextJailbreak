@@ -10,7 +10,7 @@ typedef struct {
     uint32_t kind, closed;
 } NWWindow;
 enum { NWManual = 0, NWCameraRequest = 1, NWPreview = 2 };
-enum { NWStartupMS = 5000, NWRecoveryMS = 15000, NWPreviewMS = 120000, NWRequestMS = 90000, NWObserveMS = 900000 };
+enum { NWRecoveryMS = 15000, NWPreviewMS = 120000, NWRequestMS = 90000, NWObserveMS = 900000 };
 static inline bool NWFresh(NWWindow w, uint64_t now, uint64_t wall, uint64_t max) {
     if (!w.tick || !w.wall || now < w.tick || wall < w.wall) return false;
     uint64_t a = now - w.tick, b = wall - w.wall;
@@ -33,16 +33,21 @@ static inline NWChoice NWChoose(const char *domain,const char *key,bool native,
     return engine ? NWSelect : NWNoEngine;
 }
 
-// The daemon reads the option before Bridge starts. Launch time is local to
-// this process and cannot be constructed from the monitor's pairing window.
+// The first read can precede Bridge or follow its launch by a few milliseconds.
+// An existing attempt uses the separate, time-limited camera policy above.
+// A closed window from a previous daemon is not an active attempt.
+static inline bool NWBeforeAttempt(bool consumed,NWWindow w,uint64_t started,uint64_t now) {
+    if (consumed || !started || now<started) return false;
+    return !w.tick || (w.closed && w.tick<started);
+}
 typedef enum {
     NWBootSkip, NWBootNativeOn, NWBootDisabled, NWBootNoABI, NWBootHeld, NWBootSelected
 } NWBootChoice;
-static inline NWBootChoice NWAtLaunch(const char *domain,const char *key,bool native,
+static inline NWBootChoice NWFirstRelay(const char *domain,const char *key,bool native,
         bool daemon,bool supported,bool master,bool experiment,bool abi,bool held,
-        uint64_t started,uint64_t now) {
+        bool consumed,NWWindow w,uint64_t started,uint64_t now) {
     if (!daemon || !supported || !master || !NWRelayKey(domain,key) ||
-        !started || now<started || now-started>NWStartupMS) return NWBootSkip;
+        !NWBeforeAttempt(consumed,w,started,now)) return NWBootSkip;
     if (native) return NWBootNativeOn;
     if (!experiment) return NWBootDisabled;
     if (held) return NWBootHeld;
@@ -58,8 +63,8 @@ static inline bool NWTransactionMethod(const char *name,const char *encoding,uns
     return true;
 }
 typedef struct {
-    uint64_t started,firstQuery,verified;
-    NWBootChoice first,last;
+    uint64_t started,firstQuery,verified,bridgeAt,bridgeAtQuery;
+    NWBootChoice first;
     bool recovery;
 } NWBootReport;
 
@@ -101,21 +106,22 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (IS(BOOT_ABI_VERIFIED)) { e->boot.verified=ms; return; }
     if (IS(BOOT_SAFETY_HOLD)) { e->boot.recovery=true; return; }
     NWBootChoice choice=NWBootSkip;
-    if (IS(BOOT_RELAY_OFF_TO_ON)) choice=NWBootSelected;
-    if (IS(BOOT_RELAY_ALREADY_ON)) choice=NWBootNativeOn;
-    if (IS(BOOT_RELAY_OFF_ABI_MISSING)) choice=NWBootNoABI;
-    if (IS(BOOT_RELAY_OFF_HELD)) choice=NWBootHeld;
-    if (IS(BOOT_RELAY_OFF_DISABLED)) choice=NWBootDisabled;
+    if (IS(FIRST_RELAY_OFF_TO_ON)) choice=NWBootSelected;
+    if (IS(FIRST_RELAY_ALREADY_ON)) choice=NWBootNativeOn;
+    if (IS(FIRST_RELAY_OFF_ABI_MISSING)) choice=NWBootNoABI;
+    if (IS(FIRST_RELAY_OFF_HELD)) choice=NWBootHeld;
+    if (IS(FIRST_RELAY_OFF_DISABLED)) choice=NWBootDisabled;
     if (choice!=NWBootSkip) {
         if (!e->boot.firstQuery) {
             e->boot.firstQuery=ms;
+            e->boot.bridgeAtQuery=e->boot.bridgeAt;
             e->boot.first=choice;
         }
-        e->boot.last=choice;
         return;
     }
     if (IS(BRIDGE_LIVE)) {
         NWBootReport boot=e->boot;
+        boot.bridgeAt=ms;
         *e=(NWEvidence){.live=true,.boot=boot};
         return;
     }

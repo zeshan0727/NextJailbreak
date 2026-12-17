@@ -24,7 +24,7 @@ static bool DirectReady, RelayReady, EndReady, RelayObserver, RelayEngine;
 static char TransactionKey;
 static int EngineDescriptor=-1;
 static uint64_t DaemonStart;
-static bool LaunchABI,RecoveryLaunch;
+static bool LaunchABI,RecoveryLaunch,FirstReadConsumed;
 static unsigned LaunchProbes,LaunchGuard; // 0 idle, 1 reserving, 2 armed, 3 held
 static NSMutableSet<NSString *> *Installed;
 static void Reload(void) {
@@ -94,23 +94,9 @@ static bool CheckLaunchABI(void) {
 static bool HoldRelay(void) {
     return !Bridge && (RecoveryLaunch || __atomic_load_n(&LaunchGuard,__ATOMIC_ACQUIRE)==3);
 }
-static bool ReserveStartup(void) {
-    unsigned expected=0;
-    if (!__atomic_compare_exchange_n(&LaunchGuard,&expected,1,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
-        return expected==2;
-    int fd=NWOpen(@"startup.pending",O_CREAT|O_EXCL|O_WRONLY);
-    if (fd>=0) close(fd);
-    __atomic_store_n(&LaunchGuard,fd>=0?2u:3u,__ATOMIC_RELEASE);
-    return fd>=0;
-}
-static void PrepareStartup(void) {
-    DaemonStart=NWTick();
-    struct stat st;
-    RecoveryLaunch=lstat(NWPath(@"startup.pending").fileSystemRepresentation,&st)==0 || errno!=ENOENT;
-    if (RecoveryLaunch) Record(0,"BOOT_SAFETY_HOLD");
-    if (Enabled() && !RecoveryLaunch) CheckLaunchABI();
-    // An interrupted startup leaves a marker. The next daemon then stays
-    // native for its entire lifetime, including any later camera request.
+// Measure the recovery interval from the actual override, even if the daemon
+// has been idle for minutes. A recovery launch stays held for its lifetime.
+static void ScheduleGuardRelease(void) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)NWRecoveryMS*NSEC_PER_MSEC),
                    dispatch_get_main_queue(),^{
         if (RecoveryLaunch || __atomic_load_n(&LaunchGuard,__ATOMIC_ACQUIRE)==2) {
@@ -123,28 +109,46 @@ static void PrepareStartup(void) {
         }
     });
 }
-static bool HandleStartup(const char *domain,const char *key,bool native,NWSettings s,bool experiment,
-                          bool *result) {
-    uint64_t now=NWTick();
-    if (Bridge || !DaemonStart || now<DaemonStart || now-DaemonStart>NWStartupMS) return false;
+static bool ReserveStartup(void) {
+    unsigned expected=0;
+    if (!__atomic_compare_exchange_n(&LaunchGuard,&expected,1,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+        return expected==2;
+    int fd=NWOpen(@"startup.pending",O_CREAT|O_EXCL|O_WRONLY);
+    if (fd>=0) close(fd);
+    __atomic_store_n(&LaunchGuard,fd>=0?2u:3u,__ATOMIC_RELEASE);
+    if (fd>=0) ScheduleGuardRelease();
+    return fd>=0;
+}
+static void PrepareStartup(void) {
+    DaemonStart=NWTick();
+    struct stat st;
+    RecoveryLaunch=lstat(NWPath(@"startup.pending").fileSystemRepresentation,&st)==0 || errno!=ENOENT;
+    if (RecoveryLaunch) Record(0,"BOOT_SAFETY_HOLD");
+    if (Enabled() && !RecoveryLaunch) CheckLaunchABI();
+    if (RecoveryLaunch) ScheduleGuardRelease();
+}
+static bool HandleFirstRelay(const char *domain,const char *key,bool native,NWSettings s,
+                             bool experiment,NWWindow w,bool *result) {
+    if (Bridge || !NWRelayKey(domain,key)) return false;
+    const uint64_t now=NWTick();
+    const bool consumed=__atomic_exchange_n(&FirstReadConsumed,true,__ATOMIC_ACQ_REL);
+    if (!NWBeforeAttempt(consumed,w,DaemonStart,now)) return false;
     bool ready=__atomic_load_n(&LaunchABI,__ATOMIC_ACQUIRE) ||
                __atomic_load_n(&RelayEngine,__ATOMIC_ACQUIRE);
     if (!native && !ready && !HoldRelay() && s.enabled && experiment) ready=CheckLaunchABI();
-    NWBootChoice decision=NWAtLaunch(domain,key,native,!Bridge,Supported,Enabled() && s.enabled,
-        experiment,ready,HoldRelay(),DaemonStart,now);
+    NWBootChoice decision=NWFirstRelay(domain,key,native,!Bridge,Supported,Enabled() && s.enabled,
+        experiment,ready,HoldRelay(),consumed,w,DaemonStart,now);
     if (decision==NWBootSelected && !ReserveStartup()) decision=NWBootHeld;
     const char *event=NULL;
     switch (decision) {
         case NWBootSkip: return false;
-        case NWBootSelected: event="BOOT_RELAY_OFF_TO_ON"; break;
-        case NWBootNativeOn: event="BOOT_RELAY_ALREADY_ON"; break;
-        case NWBootDisabled: event="BOOT_RELAY_OFF_DISABLED"; break;
-        case NWBootNoABI: event="BOOT_RELAY_OFF_ABI_MISSING"; break;
-        case NWBootHeld: event="BOOT_RELAY_OFF_HELD"; break;
+        case NWBootSelected: event="FIRST_RELAY_OFF_TO_ON"; break;
+        case NWBootNativeOn: event="FIRST_RELAY_ALREADY_ON"; break;
+        case NWBootDisabled: event="FIRST_RELAY_OFF_DISABLED"; break;
+        case NWBootNoABI: event="FIRST_RELAY_OFF_ABI_MISSING"; break;
+        case NWBootHeld: event="FIRST_RELAY_OFF_HELD"; break;
     }
-    static unsigned last=0;
-    if (__atomic_exchange_n(&last,(unsigned)decision,__ATOMIC_ACQ_REL)!=(unsigned)decision)
-        Record(0,event);
+    Record(0,event);
     *result=native || decision==NWBootSelected;
     return true;
 }
@@ -171,8 +175,8 @@ static bool RelayQuery(const char *domain,const char *key,bool native) {
     NWSettings s=NWGetSettings();
     bool experiment=s.experiment && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&2);
     bool effective=native;
-    if (HandleStartup(domain,key,native,s,experiment,&effective)) return effective;
     NWWindow w=NWCurrent();
+    if (HandleFirstRelay(domain,key,native,s,experiment,w,&effective)) return effective;
     NWChoice choice=NWChoose(domain,key,native,Supported,Enabled() && s.enabled,
         experiment,EnginePresent(),w,NWTick(),NWWall());
     const bool preview=w.kind==NWPreview;
@@ -529,6 +533,9 @@ static void HookTarget(const Target *t) {
         case Stop:
         case Marker:
             replacement=imp_implementationWithBlock(^(id obj){
+                // A native route or completion permanently ends pre-pairing eligibility,
+                // including when the shared attempt file has been cleared or expired.
+                if (t->kind==Marker) __atomic_store_n(&FirstReadConsumed,true,__ATOMIC_RELEASE);
                 NWScanRecord *r=nil;
                 uint64_t tick=0;
                 NW_TRY(
