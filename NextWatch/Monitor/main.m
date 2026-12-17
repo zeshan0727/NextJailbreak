@@ -128,7 +128,7 @@ typedef struct {
     NSString *camera,*nameState,*nameSummary,*nameShape;
     NSMutableArray<NSString *> *near;
     NSString *candidate,*gattDone;
-    NSMutableArray<NSString *> *options,*versions,*gatt;
+    NSMutableArray<NSString *> *camOptions,*versions,*gatt;
     unsigned idle;
 } NWDetails;
 static NWDetails Details(NSString *log,NWEvidence e) {
@@ -154,7 +154,7 @@ static NWDetails Details(NSString *log,NWEvidence e) {
         if (!detail.length) detail=@"-";
         if (!strcmp(code,"HOOK_PROBLEM") && current) [d.problems addObject:[NSString stringWithFormat:@"%s · %@",process,detail]];
         if (!daemon && e.attempt && tag==e.attempt && !strcmp(code,"CAMERA_ARGS")) d.camera=detail;
-        if (!daemon && e.attempt && tag==e.attempt && !strcmp(code,"CAMERA_OPTION")) [d.options addObject:detail];
+        if (!daemon && e.attempt && tag==e.attempt && !strcmp(code,"CAMERA_OPTION")) [d.camOptions addObject:detail];
         if (!daemon && e.attempt && tag==e.attempt && !strcmp(code,"PHONE_PAIRING_VERSION")) [d.versions addObject:detail];
         if (!daemon && e.attempt && tag==e.attempt && !strncmp(code,"PHONE_VERSION_",14)) [d.versions addObject:[NSString stringWithUTF8String:code]];
         if (!daemon && e.attempt && tag==e.attempt && !strcmp(code,"PAIRING_NAME_UNAVAILABLE")) d.camera=@"Pairing name unavailable";
@@ -220,7 +220,7 @@ static NSString *Lifecycle(NSString *log,NWEvidence e) {
         d.nameShape?:(e.nameMatch?@"Seen":@"Not seen"),d.nameSummary?:@"Not recorded",
         d.near.count?[d.near componentsJoinedByString:@"\n"]:@"None recorded"];
     [out appendFormat:@"Pairing versions\nWatch (camera code options) · %@\niPhone (NanoRegistry) · %@\n\n",
-        d.options.count?[d.options componentsJoinedByString:@", "]:@"Not recorded",
+        d.camOptions.count?[d.camOptions componentsJoinedByString:@", "]:@"Not recorded",
         d.versions.count?[d.versions componentsJoinedByString:@", "]:@"Not recorded"];
     [out appendFormat:@"Watch connection probe\nCandidate broadcast · %@\n%@\nResult · %@\n\n",
         d.candidate?:@"Not selected",d.gatt.count?[d.gatt componentsJoinedByString:@"\n"]:@"No probe steps recorded",
