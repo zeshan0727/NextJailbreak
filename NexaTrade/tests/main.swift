@@ -466,8 +466,18 @@ assert(!oneTapGold.acceptsFill(level:3683.5,stop:oneTapGold.stop,size:0.01,long:
 assert(!oneTapGold.acceptsFill(level:3682.15,stop:oneTapGold.stop-0.1,size:0.01,long:true,allowMarketMovement:true))
 assert(!oneTapGold.acceptsFill(level:3682.15,stop:oneTapGold.stop,size:0.02,long:true,allowMarketMovement:true))
 assert(!oneTapGold.acceptsFill(level:3682.15,stop:oneTapGold.stop,size:0.01,long:true,allowMarketMovement:false))
-let tightFunding=observedGoldPlan(1,requested:1.841)!
+guard let tightFunding=observedGoldPlan(1,requested:1.841) else {
+    fatalError("Exact minimum Gold margin must be feasible despite floating-point rounding")
+}
+assert(abs(tightFunding.margin-1.841)<1e-9)
+assert(observedGoldPlan(1,requested:1.840999)==nil)
 assert(!tightFunding.acceptsFill(level:3682.15,stop:tightFunding.stop,size:0.01,long:true,allowMarketMovement:true))
-let tightRisk=observedGoldPlan(1,reserved:0.0158)!
+guard let nearFunding=observedGoldPlan(1,requested:1.84103) else {
+    fatalError("Gold minimum order must fit the slightly larger margin budget")
+}
+assert(!nearFunding.acceptsFill(level:3682.15,stop:nearFunding.stop,size:0.01,long:true,allowMarketMovement:true))
+guard let tightRisk=observedGoldPlan(1,reserved:0.0158) else {
+    fatalError("Gold minimum order must fit the remaining 0.0922 planned loss")
+}
 assert(!tightRisk.acceptsFill(level:3682.15,stop:tightRisk.stop,size:0.01,long:true,allowMarketMovement:true))
 print("Bounded live fill movement, funded/risk limits and strict stop verification tests passed")

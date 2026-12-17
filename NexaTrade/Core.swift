@@ -610,8 +610,11 @@ enum LiveRiskCheck {
                   let step=sizeIncrement,step.isFinite,step>0,entry.isFinite,entry>0,abs(entry-stop)>0 else {return nil}
             let byFunding=requested/(entry*rate)
             let maximum=marginRate == nil ? byFunding:min(byFunding,riskLimit/abs(entry-stop),maximumSize ?? 0)
-            guard maximum.isFinite,maximum>=minimumSize else {return nil}
-            let increments=floor((maximum-minimumSize)/step+1e-10)
+            guard maximum.isFinite,maximum>=0 else {return nil}
+            // Division can round an exact broker-minimum budget just below
+            // minimumSize. Start at the minimum, then independently enforce
+            // the original cash, risk and broker quantity bounds below.
+            let increments=floor(max(0,maximum-minimumSize)/step+1e-10)
             size=minimumSize+increments*step
             guard size.isFinite,size>=minimumSize,(marginRate==nil || size<=(maximumSize ?? 0)+1e-9),entry*size*rate<=requested+1e-9,abs(entry-stop)*size<=riskLimit+1e-9 else {return nil}
         }
