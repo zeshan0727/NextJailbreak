@@ -14,8 +14,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.zeshanbarvi.nexatrade
         PRODUCT_NAME: NexaTrade
-        MARKETING_VERSION: 1.1.2
-        CURRENT_PROJECT_VERSION: 48
+        MARKETING_VERSION: 1.1.3
+        CURRENT_PROJECT_VERSION: 49
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: NexaTrade AI
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

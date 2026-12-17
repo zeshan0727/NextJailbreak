@@ -387,3 +387,42 @@ assert(aiExitLedger.open(amountQuote,long:true,targetPct:0.01,stopPct:0.005,requ
 let aiClosed=aiExitLedger.evaluate(amountQuote,manual:true,positionID:aiExitLedger.positions[0].id,aiExit:true,now:t)
 assert(aiClosed?.reason=="AI CLOSE NOW" && aiExitLedger.positions.isEmpty)
 print("AI close identity, freshness and paper exit tests passed")
+
+
+// Margin sizing must be explicitly enabled and never reduces full-notional stop risk.
+let marginQuote=Quote(epic:"MARGIN-TEST",bid:9.9999,ask:10,time:t)
+let marginSpread=SpreadRisk(typicalSpread:0.0001,recentRange:0.04)
+assert(LiveRiskCheck.verifiedMarginRate(leverage:20,factor:1,unit:"PERCENTAGE")==0.05)
+assert(LiveRiskCheck.verifiedMarginRate(leverage:20,factor:10,unit:"PERCENTAGE")==0.1)
+assert(LiveRiskCheck.verifiedMarginRate(leverage:20,factor:nil,unit:"PERCENTAGE")==nil)
+assert(LiveRiskCheck.verifiedMarginRate(leverage:20,factor:5,unit:"POINTS")==nil)
+assert(LiveRiskCheck.verifiedMarginRate(leverage:0,factor:5,unit:"PERCENTAGE")==nil)
+assert(LiveRiskCheck.leverageMatches(actual:10,configured:20,rate:0.1))
+assert(!LiveRiskCheck.leverageMatches(actual:5,configured:20,rate:0.1))
+assert(!LiveRiskCheck.leverageMatches(actual:30,configured:20,rate:0.1))
+func marginTest(_ requested:Double=1,leverage:Double=10,rate:Double?=0.1,maxSize:Double?=100,balance:Double=10,available:Double=10,reserved:Double=0,reservedRisk:Double=0)->LiveRiskTicket? {
+    LiveRiskCheck.plan(balance:balance,available:available,quote:marginQuote,long:true,minimumSize:0.3,lotSize:1,leverage:leverage,minimumStop:0.0001,stopUnit:"POINTS",decimals:4,stopPercent:0.01,spreadRisk:marginSpread,requestedExposure:requested,sizeIncrement:0.1,reservedExposure:reserved,reservedRisk:reservedRisk,marginRate:rate,maximumSize:maxSize)
+}
+let marginTicket=marginTest()
+assert(marginTicket != nil)
+assert(abs(marginTicket!.margin-1)<1e-7)
+assert(abs(marginTicket!.exposure-10)<1e-7)
+assert(marginTicket!.plannedLoss<=0.0125 && marginTicket!.plannedLoss>0)
+assert(marginTest(rate:nil)==nil) // leverage not permitted in fully funded mode
+assert(marginTest(rate:0.05)==nil) // underestimates the broker margin
+assert(marginTest(maxSize:nil)==nil)
+assert(marginTest(maxSize:0.2)==nil)
+assert(marginTest(maxSize:0.5)!.size<=0.5+1e-9)
+assert(marginTest(0.2)==nil) // minimum quantity does not fit
+assert(marginTest(3)==nil) // per-trade ceiling on $10
+assert(marginTest(reserved:4.1)==nil) // aggregate margin ceiling
+assert(marginTest(reservedRisk:0.024)==nil) // aggregate planned loss cannot be bypassed
+assert(marginTest(30,balance:1000,available:1000)==nil) // strict $100 funded-capital ceiling
+
+// $40 minimum notional can fit margin but still fails the unchanged planned-loss limit.
+let goldLike=Quote(epic:"GOLD-LIKE",bid:3999.9,ask:4000,time:t)
+let goldSpread=SpreadRisk(typicalSpread:0.1,recentRange:2)
+assert(abs(4000*0.01/20-2)<1e-9)
+assert(LiveRiskCheck.minimumPlannedLoss(quote:goldLike,long:true,minimumSize:0.01,minimumStop:0.1,stopUnit:"POINTS",decimals:2,stopPercent:0.25,spreadRisk:goldSpread)!>0.0125)
+assert(LiveRiskCheck.plan(balance:10,available:10,quote:goldLike,long:true,minimumSize:0.01,lotSize:1,leverage:100,minimumStop:0.1,stopUnit:"POINTS",decimals:2,stopPercent:0.25,spreadRisk:goldSpread,requestedExposure:1,sizeIncrement:0.01,marginRate:0.01,maximumSize:10)==nil)
+print("Explicit margin opt-in, conservative broker rate, quantity, funding, and full-notional risk tests passed")

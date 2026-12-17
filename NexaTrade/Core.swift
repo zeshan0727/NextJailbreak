@@ -519,40 +519,77 @@ struct LiveRiskTicket {
     let stop:Double
     let exposure:Double
     let plannedLoss:Double
+    let margin:Double
+    let leverage:Double
+    let marginRate:Double
 }
 enum LiveRiskCheck {
-    static func plan(balance:Double,available:Double,quote:Quote,long:Bool,minimumSize:Double,lotSize:Double,
-                     leverage:Double,minimumStop:Double,stopUnit:String,decimals:Int,stopPercent:Double,
-                     spreadRisk:SpreadRisk,requestedExposure:Double?=nil,sizeIncrement:Double?=nil,reservedExposure:Double=0,reservedRisk:Double=0)->LiveRiskTicket? {
-        guard [balance,available,minimumSize,lotSize,leverage,minimumStop,stopPercent].allSatisfy({$0.isFinite}),
-              balance>0,available>0,minimumSize>0,lotSize==1,leverage==1,minimumStop>=0,
-              (0...8).contains(decimals),stopPercent>0,["POINTS","PERCENTAGE"].contains(stopUnit) else { return nil }
-        let capital=min(100,balance,available)
+    // Use the stricter of the verified market percentage and account leverage.
+    // No guessed margin factors or automatic account preference changes.
+    static func verifiedMarginRate(leverage:Double,factor:Double?,unit:String?)->Double? {
+        guard leverage.isFinite,leverage>=1,let factor=factor,factor.isFinite,factor>0,factor<=100,unit=="PERCENTAGE" else {return nil}
+        let rate=max(1/leverage,factor/100)
+        return rate.isFinite && rate>0 && rate<=1 ? rate:nil
+    }
+    static func leverageMatches(actual:Double,configured:Double,rate:Double)->Bool {
+        actual.isFinite && configured.isFinite && rate.isFinite && actual>=1 && actual<=configured && rate>0 && rate<=1 && 1/actual<=rate+1e-10
+    }
+    private static func stopPrice(quote:Quote,long:Bool,minimumStop:Double,stopUnit:String,decimals:Int,stopPercent:Double,spreadRisk:SpreadRisk)->Double? {
+        guard [quote.bid,quote.ask,minimumStop,stopPercent,spreadRisk.recentRange].allSatisfy({$0.isFinite}),
+              quote.bid>0,quote.ask>=quote.bid,minimumStop>=0,stopPercent>0,
+              (0...8).contains(decimals),["POINTS","PERCENTAGE"].contains(stopUnit) else {return nil}
         let entry=long ? quote.ask:quote.bid
         let tick=pow(10.0,-Double(decimals))
         let distance=stopUnit=="PERCENTAGE" ? entry*minimumStop/100:minimumStop
         let stopDistance=max(entry*stopPercent/100,quote.ask-quote.bid+distance+tick,spreadRisk.minimumDistance(quote)+tick)
         let rawStop=entry+(long ? -stopDistance:stopDistance)
         let stop=long ? floor(rawStop/tick)*tick:ceil(rawStop/tick)*tick
+        return stop.isFinite && stop>0 ? stop:nil
+    }
+    static func minimumPlannedLoss(quote:Quote,long:Bool,minimumSize:Double,minimumStop:Double,stopUnit:String,decimals:Int,stopPercent:Double,spreadRisk:SpreadRisk)->Double? {
+        guard minimumSize.isFinite,minimumSize>0,let stop=stopPrice(quote:quote,long:long,minimumStop:minimumStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk) else {return nil}
+        let loss=abs((long ? quote.ask:quote.bid)-stop)*minimumSize
+        return loss.isFinite ? loss:nil
+    }
+    static func plan(balance:Double,available:Double,quote:Quote,long:Bool,minimumSize:Double,lotSize:Double,
+                     leverage:Double,minimumStop:Double,stopUnit:String,decimals:Int,stopPercent:Double,
+                     spreadRisk:SpreadRisk,requestedExposure:Double?=nil,sizeIncrement:Double?=nil,reservedExposure:Double=0,reservedRisk:Double=0,marginRate:Double?=nil,maximumSize:Double?=nil)->LiveRiskTicket? {
+        guard [balance,available,minimumSize,lotSize,leverage].allSatisfy({$0.isFinite}),
+              balance>0,available>0,minimumSize>0,lotSize==1,leverage>=1,
+              let stop=stopPrice(quote:quote,long:long,minimumStop:minimumStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk) else {return nil}
+        let rate:Double
+        if let verified=marginRate {
+            guard requestedExposure != nil,verified.isFinite,verified>0,verified>=1/leverage,verified<=1,let maxSize=maximumSize,maxSize.isFinite,maxSize>=minimumSize else {return nil}
+            rate=verified
+        } else {
+            guard leverage==1 else {return nil}
+            rate=1
+        }
+        let capital=min(100,balance,available)
+        let entry=long ? quote.ask:quote.bid
         guard reservedExposure.isFinite,reservedExposure>=0,reservedRisk.isFinite,reservedRisk>=0 else {return nil}
         var size=minimumSize
         if let requested=requestedExposure {
-            let exposureLimit=min(capital*0.25,capital*0.5-reservedExposure)
+            // In margin mode these limits apply to funded margin, not notional.
+            // Risk always uses full price movement times full quantity.
+            let fundedLimit=min(capital*0.25,capital*0.5-reservedExposure)
             let riskLimit=min(capital*0.00125,capital*0.0025-reservedRisk)
-            guard requested.isFinite,requested>=0.01,requested<=exposureLimit+1e-9,riskLimit>0,
-                  let step=sizeIncrement,step.isFinite,step>0,entry.isFinite,entry>0,abs(entry-stop)>0 else { return nil }
-            let maximum=requested/entry
-            guard maximum>=minimumSize else { return nil }
+            guard requested.isFinite,requested>=0.01,requested<=fundedLimit+1e-9,riskLimit>0,
+                  let step=sizeIncrement,step.isFinite,step>0,entry.isFinite,entry>0,abs(entry-stop)>0 else {return nil}
+            let byFunding=requested/(entry*rate)
+            let maximum=marginRate == nil ? byFunding:min(byFunding,riskLimit/abs(entry-stop),maximumSize ?? 0)
+            guard maximum.isFinite,maximum>=minimumSize else {return nil}
             let increments=floor((maximum-minimumSize)/step+1e-10)
             size=minimumSize+increments*step
-            guard size.isFinite,size>=minimumSize,entry*size<=requested+1e-9,abs(entry-stop)*size<=riskLimit+1e-9 else {return nil}
+            guard size.isFinite,size>=minimumSize,(marginRate==nil || size<=(maximumSize ?? 0)+1e-9),entry*size*rate<=requested+1e-9,abs(entry-stop)*size<=riskLimit+1e-9 else {return nil}
         }
         let exposure=entry*size
+        let margin=exposure*rate
         let risk=abs(entry-stop)*size
-        guard entry>0,stop>0,risk>0,exposure<=capital*0.5+1e-9,risk<=capital*0.0025+1e-9,
+        guard entry>0,risk.isFinite,risk>0,exposure.isFinite,margin.isFinite,margin<=capital*0.5+1e-9,risk<=capital*0.0025+1e-9,
               spreadRisk.recentRange>0,quote.ask-quote.bid<spreadRisk.recentRange,
-              !spreadRisk.isSpike(quote),2*spreadRisk.recentRange-(quote.ask-quote.bid)>=0.01/size else { return nil }
-        return LiveRiskTicket(size:size,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk)
+              !spreadRisk.isSpike(quote),2*spreadRisk.recentRange-(quote.ask-quote.bid)>=0.01/size else {return nil}
+        return LiveRiskTicket(size:size,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk,margin:margin,leverage:leverage,marginRate:rate)
     }
 }
 struct LiveExitTracker:Codable {

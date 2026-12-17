@@ -21,6 +21,8 @@ struct EligibleMarketRow:Identifiable {
     let eligible:Bool
     let minimum:Double?
     let reason:String
+    var minimumMargin:Double?=nil
+    var configuredLeverage:Double?=nil
     var id:String {market.epic}
 }
 struct RankedMarket: Identifiable {
@@ -89,6 +91,7 @@ struct LiveTicket:Identifiable {
     let side:TradeSignal
     let risk:LiveRiskTicket
     let requestedAmount:Double
+    let marginMode:Bool
     let created:Date
 }
 private struct ManagedLiveDeal:Codable {
@@ -99,6 +102,15 @@ private struct ManagedLiveDeal:Codable {
     let stop:Double
     var opened:Date? = nil
     var tracker:LiveExitTracker
+    // Before margin mode, all verified positions were 1:1. Optional fields preserve old records.
+    var leverage:Double?=nil
+    var marginRate:Double?=nil
+    var verifiedMarginRate:Double {marginRate ?? 1}
+    func matchesLeverage(_ actual:Double?)->Bool {
+        guard let actual=actual else {return false}
+        let expected=leverage ?? 1
+        return actual==expected && LiveRiskCheck.leverageMatches(actual:actual,configured:expected,rate:verifiedMarginRate)
+    }
 }
 private enum SignalKeyStore {
     private static let query:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"uk.zeshanbarvi.nexatrade.signalverification",kSecAttrAccount as String:"openai-key-v1",kSecAttrSynchronizable as String:false]
@@ -272,7 +284,8 @@ private enum DemoCredentialStore {
     private var eligibilityID=UUID()
     private var eligibilityAmount:Double?
     private var eligibilityMode:BrokerMode?
-    var eligibilityCurrent:Bool {eligibilityAmount==tradeAmountUSD && eligibilityMode==brokerMode}
+    private var eligibilityMarginMode:Bool?
+    var eligibilityCurrent:Bool {eligibilityAmount==tradeAmountUSD && eligibilityMode==brokerMode && eligibilityMarginMode==usesMarginAmount}
     func cancelEligibility() {
         eligibilityID=UUID();eligibilityRunning=false
     }
@@ -299,6 +312,20 @@ private enum DemoCredentialStore {
         didSet { UserDefaults.standard.set(allowOppositePositions,forKey:"nexatrade.native.oppositePositions") }
     }
     let maxPositions=2
+    @Published private(set) var leveragedMarginEnabled=UserDefaults.standard.bool(forKey:"nexatrade.native.leveragedMargin")
+    var usesMarginAmount:Bool {isLive && leveragedMarginEnabled}
+    var canChangeMarginMode:Bool {
+        guard isLive,authenticated,let b=brokerBalance,Date().timeIntervalSince(b.checked)<=10 else {return false}
+        return brokerPositions.isEmpty && managedLive.isEmpty && !pendingLive && !liveBusy && liveTicket==nil
+    }
+    func setLeveragedMargin(_ enabled:Bool) {
+        guard canChangeMarginMode else {return}
+        leveragedMarginEnabled=enabled
+        UserDefaults.standard.set(enabled,forKey:"nexatrade.native.leveragedMargin")
+        cancelEligibility();eligibilityRows=[];eligibilityCheckedAt=nil
+        eligibilityStatus="Amount mode changed · check markets again"
+        liveOrderStatus=enabled ? "Margin mode · broker leverage is read-only":"Fully funded mode · 1:1 required"
+    }
     @Published var tradeAmountUSD:Double = {
         let value=UserDefaults.standard.object(forKey:"nexatrade.native.tradeAmountUSD") as? Double ?? 2
         return value.isFinite && (0.01...25).contains(value) ? value:2
@@ -816,7 +843,7 @@ private enum DemoCredentialStore {
         for index in managedLive.indices {
             var deal=managedLive[index]
             guard let p=brokerPositions.first(where:{$0.id==deal.id}),
-                  p.epic==deal.epic,p.direction==deal.direction,abs(p.size-deal.size)<1e-8,p.currency=="USD",p.contractSize==1,p.leverage==1 else {
+                  p.epic==deal.epic,p.direction==deal.direction,abs(p.size-deal.size)<1e-8,p.currency=="USD",p.contractSize==1,deal.matchesLeverage(p.leverage) else {
                 liveOrderStatus="Managed deal changed externally · check broker"; continue
             }
             guard let pnl=p.upl,p.tradeable,let observed=p.observed,Date().timeIntervalSince(observed)>=(-3),Date().timeIntervalSince(observed)<=10 else {continue}
@@ -834,7 +861,7 @@ private enum DemoCredentialStore {
         } else {liveOrderStatus="Managing "+String(managedLive.count)+" verified live trades"}
     }
     private func livePreflight(_ side:TradeSignal) async throws -> LiveTicket {
-        let requested=tradeAmountUSD
+        let requested=tradeAmountUSD,marginMode=usesMarginAmount
         guard validTradeAmount else { throw APIError.http(0,"Enter a USD amount from $0.01 to $25") }
         guard isLive,authenticated,!pendingLive,managedLive.count<maxPositions,!refreshingBroker,side != .wait,currentSignal==side,signalCanEnter,let market=selected else { throw APIError.http(0,"Fresh signal and free position slot required") }
         let attempt=loginAttempt,g=generation
@@ -844,10 +871,10 @@ private enum DemoCredentialStore {
         var reservedExposure=0.0,reservedRisk=0.0
         for p in brokerPositions {
             guard let deal=managedLive.first(where:{$0.id==p.id}),let level=p.level,let stop=p.stopLevel,
-                  p.currency=="USD",p.contractSize==1,p.leverage==1,p.epic==deal.epic,p.direction==deal.direction,
+                  p.currency=="USD",p.contractSize==1,deal.matchesLeverage(p.leverage),p.epic==deal.epic,p.direction==deal.direction,
                   abs(p.size-deal.size)<1e-8,level.isFinite,level>0,stop.isFinite,stop>0,
                   (deal.direction=="BUY" ? stop>=deal.stop-1e-8:stop<=deal.stop+1e-8) else { throw APIError.http(0,"Existing position protection cannot be verified") }
-            reservedExposure+=level*p.size
+            reservedExposure+=level*p.size*deal.verifiedMarginRate
             reservedRisk+=max(deal.tracker.plannedLoss,abs(level-stop)*p.size)
         }
         let (orders,_)=try await request("workingorders")
@@ -861,20 +888,38 @@ private enum DemoCredentialStore {
         guard let lot=instrument["lotSize"] as? Double,lot==1 else {throw APIError.http(0,"Unit contract size not verified")}
         guard let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
               let leverage=(leverages[type] as? [String:Any])?["current"] as? Double else {throw APIError.http(0,"Broker leverage unavailable for this instrument")}
-        guard leverage==1 else {throw APIError.http(0,"Broker leverage is "+leverage.formatted()+"x; app requires 1:1")}
+        let marginRate:Double?
+        if marginMode {
+            guard let rate=LiveRiskCheck.verifiedMarginRate(leverage:leverage,factor:instrument["marginFactor"] as? Double,unit:instrument["marginFactorUnit"] as? String) else {
+                throw APIError.http(0,"Broker margin percentage or leverage is not verified")
+            }
+            marginRate=rate
+        } else {
+            guard leverage==1 else {throw APIError.http(0,"Broker leverage is "+leverage.formatted()+"x; fully funded mode requires 1:1")}
+            marginRate=nil
+        }
         guard let rules=detail["dealingRules"] as? [String:Any],let minRule=rules["minDealSize"] as? [String:Any],minRule["unit"] as? String=="POINTS",
               let minimum=minRule["value"] as? Double,let incrementRule=rules["minSizeIncrement"] as? [String:Any],let increment=incrementRule["value"] as? Double,let stopRule=rules["minStopOrProfitDistance"] as? [String:Any],
               let minStop=stopRule["value"] as? Double,let stopUnit=stopRule["unit"] as? String else {throw APIError.http(0,"Broker quantity, increment or stop rules unavailable")}
+        let maxRule=rules["maxDealSize"] as? [String:Any]
+        let maxSize=maxRule?["value"] as? Double
+        if marginMode {guard maxRule?["unit"] as? String=="POINTS",incrementRule["unit"] as? String=="POINTS",let maxSize=maxSize,maxSize.isFinite,maxSize>=minimum else {throw APIError.http(0,"Broker maximum size or quantity increments unverified")}}
         guard let snap=detail["snapshot"] as? [String:Any],snap["marketStatus"] as? String=="TRADEABLE",
               let decimals=snap["decimalPlacesFactor"] as? Int,let delay=snap["delayTime"] as? Double,delay==0 else {throw APIError.http(0,"Market not tradable or fresh undelayed quote unavailable")}
         let fundedLimit=max(0,min(min(100,b.balance,b.available)*0.25,min(100,b.balance,b.available)*0.5-reservedExposure))
-        guard requested<=fundedLimit+1e-9 else {throw APIError.http(0,"Amount exceeds funded exposure limit "+fundedLimit.formatted(.currency(code:"USD")))}
+        guard requested<=fundedLimit+1e-9 else {throw APIError.http(0,"Amount exceeds funded "+(marginMode ? "margin":"exposure")+" limit "+fundedLimit.formatted(.currency(code:"USD")))}
         let entry=side.long ? q.ask:q.bid
-        guard requested>=minimum*entry else {throw APIError.http(0,"Amount below broker minimum exposure "+(minimum*entry).formatted(.currency(code:"USD")))}
-        guard requested==tradeAmountUSD,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk) else {
-            throw APIError.http(0,"Minimum size or stop exceeds funded exposure/risk limit; or spread too wide")
+        let minimumFunded=minimum*entry*(marginRate ?? 1)
+        guard requested+1e-9>=minimumFunded else {throw APIError.http(0,"Amount below broker minimum "+(marginMode ? "estimated margin ":"exposure ")+minimumFunded.formatted(.currency(code:"USD").precision(.fractionLength(2...4))))}
+        let capital=min(100,b.balance,b.available)
+        let lossLimit=min(capital*0.00125,capital*0.0025-reservedRisk)
+        if let minLoss=LiveRiskCheck.minimumPlannedLoss(quote:q,long:side.long,minimumSize:minimum,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk),minLoss>lossLimit+1e-9 {
+            throw APIError.http(0,"Minimum order planned loss "+minLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))+" exceeds limit "+max(0,lossLimit).formatted(.currency(code:"USD").precision(.fractionLength(4))))
         }
-        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,requestedAmount:requested,created:Date())
+        guard requested==tradeAmountUSD,marginMode==usesMarginAmount,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize) else {
+            throw APIError.http(0,"Minimum size, stop, spread or first-cent feasibility fails risk checks")
+        }
+        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,requestedAmount:requested,marginMode:marginMode,created:Date())
     }
     func prepareLiveSignal(_ side:TradeSignal) async {
         guard !liveBusy,!pendingLive else { return }
@@ -894,12 +939,13 @@ private enum DemoCredentialStore {
         throw APIError.invalid
     }
     func submitLiveTicket(_ ticket:LiveTicket) async {
-        guard !liveBusy,!pendingLive,isLive,ticket.account==activeAccountID,ticket.requestedAmount==tradeAmountUSD,Date().timeIntervalSince(ticket.created)<20 else { liveOrderStatus="Ticket expired or account changed"; return }
+        guard !liveBusy,!pendingLive,isLive,ticket.account==activeAccountID,ticket.requestedAmount==tradeAmountUSD,ticket.marginMode==usesMarginAmount,Date().timeIntervalSince(ticket.created)<20 else { liveOrderStatus="Ticket expired or account changed"; return }
         liveBusy=true; liveTicket=nil
         defer { liveBusy=false }
         do {
             let checked=try await livePreflight(ticket.side)
-            guard checked.epic==ticket.epic,checked.account==ticket.account,checked.requestedAmount==ticket.requestedAmount,checked.risk.size==ticket.risk.size,
+            guard checked.epic==ticket.epic,checked.account==ticket.account,checked.requestedAmount==ticket.requestedAmount,checked.risk.size==ticket.risk.size,checked.marginMode==ticket.marginMode,
+                  checked.risk.leverage==ticket.risk.leverage,checked.risk.marginRate==ticket.risk.marginRate,checked.risk.margin<=ticket.risk.margin+1e-9,
                   checked.risk.exposure<=ticket.risk.exposure+1e-8,checked.risk.plannedLoss<=ticket.risk.plannedLoss+1e-8,
                   abs(checked.risk.stop-ticket.risk.stop)<1e-8 else { throw APIError.http(0,"Quote or risk changed; review a fresh ticket") }
             pendingLive=true; persistLiveState()
@@ -916,14 +962,15 @@ private enum DemoCredentialStore {
             guard let p=actual["position"] as? [String:Any],let m=actual["market"] as? [String:Any],
                   p["dealId"] as? String==id,m["epic"] as? String==checked.epic,
                   p["direction"] as? String==checked.side.rawValue,let size=p["size"] as? Double,abs(size-checked.risk.size)<1e-8,
-                  p["currency"] as? String=="USD",p["contractSize"] as? Double==1,p["leverage"] as? Double==1,
-                  let level=p["level"] as? Double,let stop=p["stopLevel"] as? Double,
+                  p["currency"] as? String=="USD",p["contractSize"] as? Double==1,let actualLeverage=p["leverage"] as? Double,
+                  LiveRiskCheck.leverageMatches(actual:actualLeverage,configured:checked.risk.leverage,rate:checked.risk.marginRate),
+                  let level=p["level"] as? Double,let stop=p["stopLevel"] as? Double,level.isFinite,level>0,stop.isFinite,stop>0,
                   (checked.side.long ? stop>=checked.risk.stop-1e-8:stop<=checked.risk.stop+1e-8),
-                  abs(level-stop)*size<=checked.risk.plannedLoss+1e-8,level*size<=checked.risk.exposure+1e-8 else {
+                  abs(level-stop)*size<=checked.risk.plannedLoss+1e-8,level*size<=checked.risk.exposure+1e-8,level*size*checked.risk.marginRate<=checked.risk.margin+1e-8 else {
                 liveOrderStatus="Order accepted but fill/stop verification failed · close or check Capital.com immediately"
                 await refreshBrokerAccount(); return
             }
-            managedLive.append(ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,opened:Date(),tracker:LiveExitTracker(plannedLoss:checked.risk.plannedLoss)))
+            managedLive.append(ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,opened:Date(),tracker:LiveExitTracker(plannedLoss:checked.risk.plannedLoss),leverage:actualLeverage,marginRate:checked.risk.marginRate))
             pendingLive=false; persistLiveState()
             await refreshBrokerAccount()
             liveOrderStatus="Live trade confirmed · automatic profit/loss management"
@@ -948,11 +995,11 @@ private enum DemoCredentialStore {
             let (detail,_)=try await request("positions/"+id)
             guard let p=detail["position"] as? [String:Any],p["dealId"] as? String==id else { throw APIError.invalid }
             if let ai=ai {
-                guard aiExitStillValid(ai),!pendingLive,managesLive(id),
+                guard aiExitStillValid(ai),!pendingLive,let deal=managedLive.first(where:{$0.id==id}),
                       let m=detail["market"] as? [String:Any],m["epic"] as? String==ai.epic,
                       m["marketStatus"] as? String=="TRADEABLE",let side=p["direction"] as? String,["BUY","SELL"].contains(side),
                       let entry=p["level"] as? Double,let size=p["size"] as? Double,
-                      p["currency"] as? String=="USD",p["contractSize"] as? Double==1,p["leverage"] as? Double==1,
+                      p["currency"] as? String=="USD",p["contractSize"] as? Double==1,deal.matchesLeverage(p["leverage"] as? Double),
                       ai.position.matches(AIExitIdentity(id:id,long:side=="BUY",entry:entry,size:size)) else {
                     lastAIExitStatus="AI exit skipped · position or market changed";return
                 }
@@ -1076,13 +1123,13 @@ private enum DemoCredentialStore {
     // Read-only screening; no signal is required and no order can be submitted here.
     func scanEligibility() async {
         guard authenticated,validTradeAmount,!eligibilityRunning,!liveBusy,!inBackground,!suspended else {return}
-        let id=UUID(),attempt=loginAttempt,mode=brokerMode,amount=tradeAmountUSD,frame=resolution,stop=stopPercent
+        let id=UUID(),attempt=loginAttempt,mode=brokerMode,amount=tradeAmountUSD,frame=resolution,stop=stopPercent,marginMode=usesMarginAmount
         eligibilityID=id;eligibilityRunning=true;eligibilityRows=[];eligibilityCheckedAt=nil
-        eligibilityAmount=amount;eligibilityMode=mode
+        eligibilityAmount=amount;eligibilityMode=mode;eligibilityMarginMode=marginMode
         defer {if eligibilityID==id {eligibilityRunning=false}}
         func active()->Bool {
             !Task.isCancelled && eligibilityID==id && loginAttempt==attempt && authenticated &&
-            brokerMode==mode && tradeAmountUSD==amount && resolution==frame && stopPercent==stop &&
+            brokerMode==mode && tradeAmountUSD==amount && resolution==frame && stopPercent==stop && usesMarginAmount==marginMode &&
             !inBackground && !suspended && !liveBusy
         }
         var prefs:[String:Any]=[:]
@@ -1098,12 +1145,12 @@ private enum DemoCredentialStore {
             funding=b
             for p in brokerPositions {
                 guard let deal=managedLive.first(where:{$0.id==p.id}),let level=p.level,let sl=p.stopLevel,
-                      p.currency=="USD",p.contractSize==1,p.leverage==1,p.epic==deal.epic,p.direction==deal.direction,
+                      p.currency=="USD",p.contractSize==1,deal.matchesLeverage(p.leverage),p.epic==deal.epic,p.direction==deal.direction,
                       abs(p.size-deal.size)<1e-8,level.isFinite,level>0,sl.isFinite,sl>0,
                       (deal.direction=="BUY" ? sl>=deal.stop-1e-8:sl<=deal.stop+1e-8) else {
                     eligibilityStatus="Cannot verify existing position protection";return
                 }
-                reservedExposure+=level*p.size
+                reservedExposure+=level*p.size*deal.verifiedMarginRate
                 reservedRisk+=max(deal.tracker.plannedLoss,abs(level-sl)*p.size)
             }
             do {
@@ -1153,7 +1200,7 @@ private enum DemoCredentialStore {
                 guard active() else {return}
                 let (detail,_)=try await request("markets/"+m.epic)
                 guard active() else {return}
-                let row=screenMarket(m,detail:detail,history:history,interval:interval,amount:amount,stop:stop,funding:funding,prefs:prefs,reservedExposure:reservedExposure,reservedRisk:reservedRisk)
+                let row=screenMarket(m,detail:detail,history:history,interval:interval,amount:amount,stop:stop,funding:funding,prefs:prefs,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginMode:marginMode)
                 eligibilityRows.append(row)
             } catch {
                 if !active(){return}
@@ -1167,10 +1214,12 @@ private enum DemoCredentialStore {
         let count=eligibilityRows.filter{$0.eligible}.count
         eligibilityStatus=list.isEmpty ? "No instruments returned by broker":String(count)+" of "+String(list.count)+" qualify · signals checked separately"
     }
-    private func screenMarket(_ m:Market,detail:[String:Any],history:[String:Any],interval:Double,amount:Double,stop:Double,funding:BrokerBalance?,prefs:[String:Any],reservedExposure:Double,reservedRisk:Double)->EligibleMarketRow {
+    private func screenMarket(_ m:Market,detail:[String:Any],history:[String:Any],interval:Double,amount:Double,stop:Double,funding:BrokerBalance?,prefs:[String:Any],reservedExposure:Double,reservedRisk:Double,marginMode:Bool)->EligibleMarketRow {
         var minimum:Double?
+        var minimumMargin:Double?
+        var configuredLeverage:Double?
         func result(_ reason:String,_ eligible:Bool=false)->EligibleMarketRow {
-            EligibleMarketRow(market:m,eligible:eligible,minimum:minimum,reason:reason)
+            EligibleMarketRow(market:m,eligible:eligible,minimum:minimum,reason:reason,minimumMargin:minimumMargin,configuredLeverage:configuredLeverage)
         }
         let now=Date()
         guard let snap=detail["snapshot"] as? [String:Any],let instrument=detail["instrument"] as? [String:Any],
@@ -1200,19 +1249,39 @@ private enum DemoCredentialStore {
         if let b=funding {
             let capital=min(100,b.balance,b.available)
             let limit=max(0,min(capital*0.25,capital*0.5-reservedExposure))
-            guard amount<=limit+1e-9 else {return result("Amount exceeds funded exposure limit "+limit.formatted(.currency(code:"USD")))}
             guard lot==1 else {return result("Unit contract size not verified")}
             guard let type=instrument["type"] as? String,let leverages=prefs["leverages"] as? [String:Any],
                   let leverage=(leverages[type] as? [String:Any])?["current"] as? Double else {return result("Broker leverage unavailable")}
-            guard leverage==1 else {return result("Broker leverage "+leverage.formatted()+"x; app requires 1:1")}
-            if let minimum=minimum,amount<minimum {return result("Below broker minimum")}
-            guard let minSize=minSize,minRule?["unit"] as? String=="POINTS",
+            configuredLeverage=leverage
+            let marginRate:Double?
+            if marginMode {
+                guard let rate=LiveRiskCheck.verifiedMarginRate(leverage:leverage,factor:instrument["marginFactor"] as? Double,unit:instrument["marginFactorUnit"] as? String) else {return result("Broker margin percentage unavailable")}
+                marginRate=rate
+                minimumMargin=minimum.map{$0*rate}
+            } else {
+                guard leverage==1 else {return result("Broker leverage "+leverage.formatted()+"x; fully funded mode requires 1:1")}
+                marginRate=nil
+            }
+            guard amount<=limit+1e-9 else {return result("Amount exceeds funded "+(marginMode ? "margin":"exposure")+" limit "+limit.formatted(.currency(code:"USD")))}
+            guard let minSize=minSize,minSize.isFinite,minSize>0,minRule?["unit"] as? String=="POINTS",
                   let step=(rules["minSizeIncrement"] as? [String:Any])?["value"] as? Double,
                   let sr=rules["minStopOrProfitDistance"] as? [String:Any],let minStop=sr["value"] as? Double,
                   let unit=sr["unit"] as? String,let decimals=snap["decimalPlacesFactor"] as? Int else {return result("Broker quantity or stop rules missing")}
+            let maxRule=rules["maxDealSize"] as? [String:Any]
+            let maxSize=maxRule?["value"] as? Double
+            if marginMode {guard maxRule?["unit"] as? String=="POINTS",(rules["minSizeIncrement"] as? [String:Any])?["unit"] as? String=="POINTS",let maxSize=maxSize,maxSize.isFinite,maxSize>=minSize else {return result("Broker maximum size or quantity increments unverified")}}
+            let fundedMinimum=minSize*q.bid*(marginRate ?? 1)
+            guard amount+1e-9>=fundedMinimum else {return result("Below minimum "+(marginMode ? "estimated margin":"exposure")+" "+fundedMinimum.formatted(.currency(code:"USD").precision(.fractionLength(2...4))))}
             if brokerPositions.contains(where:{$0.epic==m.epic}),prefs["hedgingMode"] as? Bool != true {return result("Separate position requires hedging mode")}
+            let lossLimit=min(capital*0.00125,capital*0.0025-reservedRisk)
+            let losses=[true,false].compactMap{long in
+                LiveRiskCheck.minimumPlannedLoss(quote:q,long:long,minimumSize:minSize,minimumStop:minStop,stopUnit:unit,decimals:decimals,stopPercent:stop,spreadRisk:risk)
+            }
+            if let lowest=losses.min(),lowest>lossLimit+1e-9 {
+                return result("Minimum planned loss "+lowest.formatted(.currency(code:"USD").precision(.fractionLength(4)))+" exceeds limit "+max(0,lossLimit).formatted(.currency(code:"USD").precision(.fractionLength(4))))
+            }
             let passes=[true,false].filter{long in
-                LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:long,minimumSize:minSize,lotSize:1,leverage:1,minimumStop:minStop,stopUnit:unit,decimals:decimals,stopPercent:stop,spreadRisk:risk,requestedExposure:amount,sizeIncrement:step,reservedExposure:reservedExposure,reservedRisk:reservedRisk) != nil
+                LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:long,minimumSize:minSize,lotSize:1,leverage:leverage,minimumStop:minStop,stopUnit:unit,decimals:decimals,stopPercent:stop,spreadRisk:risk,requestedExposure:amount,sizeIncrement:step,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize) != nil
             }
             guard !passes.isEmpty else {return result("Minimum size, stop, spread or first-cent feasibility failed")}
             return result(passes.count==2 ? "BUY / SELL screening passed":"Only "+(passes[0] ? "BUY":"SELL")+" screening passed",true)
@@ -1913,7 +1982,9 @@ struct Root: View {
         let exposure=ticket.risk.exposure.formatted(.currency(code:"USD"))
         let stop=ticket.risk.stop.formatted()
         let loss=ticket.risk.plannedLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))
-        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,"Requested amount: "+ticket.requestedAmount.formatted(.currency(code:"USD")),"Size: "+size,"Estimated exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Slippage and fees can increase loss."].joined(separator:"\n")
+        let margin=ticket.risk.margin.formatted(.currency(code:"USD").precision(.fractionLength(2...4)))
+        let amountLabel=ticket.marginMode ? "Margin budget: ":"Exposure budget: "
+        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,amountLabel+ticket.requestedAmount.formatted(.currency(code:"USD")),"Configured leverage: "+ticket.risk.leverage.formatted()+"x","Size: "+size,"Estimated margin: "+margin,"Full exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Margin is not maximum loss. Slippage and fees can increase loss."].joined(separator:"\n")
     }
     private var liveEquityHeader: some View {
         TimelineView(.periodic(from:.now,by:1)) { ctx in
@@ -2028,7 +2099,7 @@ struct Root: View {
             }
             Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)
             Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.buttonStyle(.bordered).disabled(!vm.authenticated)
-            Text("Live entries require your confirmation. Maximum two verified live positions; $100 capital ceiling, 1:1 leverage required. Automatic exits, including AI CLOSE NOW during chart review, run only for NexaTrade-confirmed trades while the app is active.").font(.caption).foregroundStyle(.secondary)
+            Text("Live entries require your confirmation. Two verified positions maximum; $100 funded-capital ceiling. Optional margin mode uses broker leverage without changing it. Automatic exits, including AI CLOSE NOW during chart review, run only for verified trades while the app is active.").font(.caption).foregroundStyle(.secondary)
         }
     }
     private var homeTab: some View {
@@ -2228,7 +2299,7 @@ struct Root: View {
     }
 
     private var eligibilitySection:some View {
-        Section("Eligible markets · "+vm.tradeAmountUSD.formatted(.currency(code:"USD"))) {
+        Section("Eligible markets · "+vm.tradeAmountUSD.formatted(.currency(code:"USD"))+(vm.usesMarginAmount ? " margin":" exposure")) {
             HStack {
                 Button(vm.eligibilityRunning ? "Stop check":"Check markets") {
                     if vm.eligibilityRunning {vm.cancelEligibility()}
@@ -2267,6 +2338,10 @@ struct Root: View {
                 if let minimum=row.minimum {
                     Text("Broker minimum exposure approx. "+minimum.formatted(.currency(code:"USD"))).font(.caption2).foregroundStyle(.secondary)
                 }
+                if let margin=row.minimumMargin {
+                    Text("Estimated minimum margin "+margin.formatted(.currency(code:"USD").precision(.fractionLength(2...4)))).font(.caption2).foregroundStyle(.secondary)
+                }
+                if let lev=row.configuredLeverage {Text("Broker configured leverage "+lev.formatted()+"x").font(.caption2).foregroundStyle(.secondary)}
                 Text(row.reason).font(.caption).foregroundStyle(row.eligible ? Color.green:Color.secondary)
             }
         }.buttonStyle(.plain)
@@ -2493,11 +2568,15 @@ struct Root: View {
             tradeAmountControl
             if vm.isLive {
                 if let b=vm.brokerBalance,let ceiling=vm.fundedTradeCeiling {
-                    Text("Available: "+b.available.formatted(.currency(code:b.currency))+" · per-trade ceiling: "+ceiling.formatted(.currency(code:"USD"))).font(.caption).foregroundStyle(.secondary)
+                    Text("Available: "+b.available.formatted(.currency(code:b.currency))+" · "+(vm.usesMarginAmount ? "margin":"exposure")+" ceiling: "+ceiling.formatted(.currency(code:"USD"))).font(.caption).foregroundStyle(.secondary)
                 } else {Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)}
                 if let minimum=vm.indicativeMinimumExposure {
                     Text("Approx. broker minimum exposure: "+minimum.formatted(.currency(code:"USD"))).font(.caption)
-                        .foregroundStyle(minimum>vm.tradeAmountUSD ? Color.orange:Color.secondary)
+                        .foregroundStyle(!vm.usesMarginAmount && minimum>vm.tradeAmountUSD ? Color.orange:Color.secondary)
+                }
+                if vm.usesMarginAmount,vm.eligibilityCurrent,let row=vm.eligibilityRows.first(where:{$0.id==vm.selected?.epic}),let margin=row.minimumMargin {
+                    Text("Last screening · min. margin "+margin.formatted(.currency(code:"USD").precision(.fractionLength(2...4)))).font(.caption).foregroundStyle(.secondary)
+                    Text(row.reason).font(.caption2).foregroundStyle(row.eligible ? Color.green:Color.orange)
                 }
                 Button("Check affordable markets"){eligibleOnly=false;marketPicker=true}
                     .buttonStyle(.bordered).disabled(!vm.authenticated || !vm.validTradeAmount || vm.liveBusy)
@@ -2510,8 +2589,17 @@ struct Root: View {
     }
     private var tradeAmountControl:some View {
         VStack(alignment:.leading,spacing:6) {
+            if vm.isLive {
+                Toggle("Leveraged margin",isOn:Binding(get:{vm.leveragedMarginEnabled},set:{vm.setLeveragedMargin($0)}))
+                    .font(.subheadline.bold()).disabled(!vm.canChangeMarginMode)
+                if vm.usesMarginAmount {Text("Uses configured broker leverage. Exposure can exceed margin; losses are based on full exposure.").font(.caption2).foregroundStyle(.orange)}
+                if !vm.canChangeMarginMode {
+                    Text("Mode can change only with a fresh account snapshot and no open or pending orders.").font(.caption2).foregroundStyle(.secondary)
+                    Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.font(.caption).buttonStyle(.bordered).disabled(!vm.authenticated || vm.liveBusy)
+                }
+            }
             HStack {
-                Text("Trade amount (USD)").font(.subheadline.bold())
+                Text(vm.usesMarginAmount ? "Margin budget (USD)":"Trade exposure (USD)").font(.subheadline.bold())
                 Spacer()
                 TextField("2.00",value:$vm.tradeAmountUSD,format:.number.precision(.fractionLength(2)))
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width:86)
@@ -2526,7 +2614,7 @@ struct Root: View {
                 Spacer(minLength:0)
             }
             let count=vm.isLive ? vm.brokerPositions.count:vm.ledger.positions.count
-            Text(String(count)+"/2 open · Gross exposure, not margin or profit").font(.caption2).foregroundStyle(.secondary)
+            Text(String(count)+"/2 open · "+(vm.usesMarginAmount ? "Margin budget, not maximum loss":"Gross exposure, not margin or profit")).font(.caption2).foregroundStyle(.secondary)
             if !vm.entrySlotsAvailable { Text("No free verified position slot").font(.caption2).foregroundStyle(.orange) }
             if !vm.validTradeAmount { Text("Enter $0.01–$25").font(.caption2).foregroundStyle(.orange) }
             if vm.isLive,let limit=vm.fundedTradeCeiling,vm.tradeAmountUSD>limit+1e-9 {Text("Amount exceeds funded ceiling").font(.caption2).foregroundStyle(.orange)}
