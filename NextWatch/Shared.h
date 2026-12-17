@@ -13,7 +13,7 @@
 #include "Policy.h"
 
 #define NW_NOTIFY "com.nextsolution.nextwatch.120.settings"
-#define NW_VERSION @"1.2.1 (23)"
+#define NW_VERSION @"1.2.2 (24)"
 static inline NSString *NWDirectory(void) {
     return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery120");
 }

@@ -13,6 +13,7 @@
 #import <stdlib.h>
 #import <string.h>
 #import <dlfcn.h>
+#import <objc/message.h>
 #import <stdbool.h>
 #import <sys/sysctl.h>
 #import <pthread.h>
@@ -326,6 +327,44 @@ static uint64_t Begin(const char *code,uint32_t kind) {
     return w.tick;
 }
 
+// 1.2.2: the iPhone's own NanoRegistry pairing versions, read through zero-argument
+// integer getters whose names contain "ersion". Read-only.
+static bool IntegerGetter(Method m) {
+    if (!m || method_getNumberOfArguments(m)!=2) return false;
+    char rt[8]={0};
+    method_getReturnType(m,rt,sizeof(rt));
+    return rt[1]==0 && strchr("qQlLiIsScCB",rt[0])!=NULL;
+}
+static void LogVersions(uint64_t tick,id target,Class lookup,const char *prefix) {
+    unsigned count=0;
+    Method *methods=class_copyMethodList(lookup,&count);
+    for (unsigned i=0;methods && i<count && i<120;i++) {
+        SEL sel=method_getName(methods[i]);
+        const char *name=sel_getName(sel);
+        if (!strstr(name,"ersion") || !IntegerGetter(methods[i]) || name[0]=='.' || name[0]=='_') continue;
+        static const char *const verbs[]={"set","reset","increment","bump","update","clear","save","write","remove",NULL};
+        bool mutating=false;
+        for (const char *const *v=verbs;*v;v++) if (!strncmp(name,*v,strlen(*v))) mutating=true;
+        if (mutating) continue;
+        long long value=((long long(*)(id,SEL))objc_msgSend)(target,sel);
+        char token[96],line[160];
+        NWToken(name,token,sizeof(token));
+        snprintf(line,sizeof(line),"%s%s=%lld",prefix,token,value);
+        RecordDetail(tick,"PHONE_PAIRING_VERSION",line);
+    }
+    free(methods);
+}
+static void PhoneVersions(uint64_t tick) {
+    Class cls=objc_lookUpClass("NRPairingCompatibilityVersionInfo");
+    if (!cls) { Record(tick,"PHONE_VERSION_CLASS_MISSING"); return; }
+    LogVersions(tick,cls,object_getClass(cls),"class.");
+    SEL system=sel_registerName("systemVersions");
+    if ([cls respondsToSelector:system]) {
+        id info=((id(*)(id,SEL))objc_msgSend)(cls,system);
+        if (info) LogVersions(tick,info,object_getClass(info),"system.");
+        else Record(tick,"PHONE_VERSION_INFO_NIL");
+    } else Record(tick,"PHONE_VERSION_INFO_MISSING");
+}
 // 1.2.1: describe the camera code handed to NanoRegistry and keep a fingerprint of its
 // pairing name for this attempt. The name, key and option values are never written.
 static void CameraArgs(uint64_t tick,id name,id key,id options) {
@@ -349,6 +388,18 @@ static void CameraArgs(uint64_t tick,id name,id key,id options) {
              [key isKindOfClass:NSData.class]?(unsigned long)[(NSData *)key length]:0UL,
              key?object_getClassName(key):"nil",shown?keys:"none");
     RecordDetail(tick,"CAMERA_ARGS",detail);
+    // Short numeric or boolean option values only, such as the Watch's pairing version.
+    if ([options isKindOfClass:NSDictionary.class]) {
+        for (id k in [(NSDictionary *)options allKeys]) {
+            id v=((NSDictionary *)options)[k];
+            if (![k isKindOfClass:NSString.class] || ![v isKindOfClass:NSNumber.class]) continue;
+            char one[48],line[96];
+            NWToken([(NSString *)k UTF8String],one,sizeof(one));
+            snprintf(line,sizeof(line),"%s=%lld",one,[(NSNumber *)v longLongValue]);
+            RecordDetail(tick,"CAMERA_OPTION",line);
+        }
+    }
+    PhoneVersions(tick);
     NWPairingName p={tick,len?NWHash(utf):0,(uint32_t)len};
     if (!len || !NWWrite(@"pairing.name",&p,sizeof(p))) Record(tick,"PAIRING_NAME_UNAVAILABLE");
 }
@@ -369,6 +420,11 @@ static char OwnerKey,ScanKey;
     NSMutableDictionary<NSString *,NSNumber *> *nearCount,*nearRSSI;
     NSString *nameShape;
     int nameRSSI;
+    // 1.2.2 Watch candidate: the strongest connectable FE25 broadcaster.
+    NSUUID *candidateID;
+    int candidateRSSI;
+    uint32_t candidateSeen;
+    BOOL probed,candidateForwarded;
 }
 @property(atomic) BOOL relaxed;
 @property(atomic) BOOL summarized;
@@ -569,6 +625,126 @@ static void NearSummary(NWScanRecord *r) {
     }
     if (!shapes.count) Record(r.tick,"NEAR_ADV_NONE");
 }
+// First three bytes of the FE25 service data (a header) for the Watch candidate only.
+static void FE25Header(NSDictionary *d,char *out,size_t cap) {
+    snprintf(out,cap,"none");
+    NSDictionary *data=d[CBAdvertisementDataServiceDataKey];
+    if (![data isKindOfClass:NSDictionary.class]) return;
+    NSData *v=data[[CBUUID UUIDWithString:@"FE25"]];
+    if (![v isKindOfClass:NSData.class] || !v.length) return;
+    const uint8_t *b=v.bytes;
+    if (v.length>=3) snprintf(out,cap,"%02X%02X%02X",b[0],b[1],b[2]);
+    else if (v.length==2) snprintf(out,cap,"%02X%02X",b[0],b[1]);
+    else snprintf(out,cap,"%02X",b[0]);
+}
+// 1.2.2 connection probe. A separate central in nanoregistryd connects to the Watch
+// candidate and lists its GATT services and characteristics. No values are read.
+@interface NWProbe : NSObject <CBCentralManagerDelegate,CBPeripheralDelegate>
+@property(nonatomic,strong) CBCentralManager *central;
+@property(nonatomic,strong) CBPeripheral *peripheral;
+@property(nonatomic,strong) NSUUID *target;
+@property(nonatomic) uint64_t tick;
+@property(nonatomic) NSInteger pending;
+@property(nonatomic) BOOL finished;
+@end
+static NWProbe *ActiveProbe;
+@implementation NWProbe
+- (void)finish:(const char *)reason error:(NSError *)error {
+    if (self.finished) return;
+    self.finished=YES;
+    char detail[160];
+    if (error) {
+        char domain[64];
+        NWToken(error.domain.UTF8String,domain,sizeof(domain));
+        snprintf(detail,sizeof(detail),"%s NSError:%s:%ld",reason,domain,(long)error.code);
+    } else snprintf(detail,sizeof(detail),"%s",reason);
+    RecordDetail(self.tick,"GATT_DONE",detail);
+    if (self.peripheral && self.peripheral.state!=CBPeripheralStateDisconnected)
+        [self.central cancelPeripheralConnection:self.peripheral];
+    NWProbe *me=self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)2*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        me.peripheral.delegate=nil;
+        me.central.delegate=nil;
+        if (ActiveProbe==me) ActiveProbe=nil;
+    });
+}
+- (void)startWithTarget:(NSUUID *)target tick:(uint64_t)tick {
+    self.target=target; self.tick=tick;
+    Record(tick,"GATT_PROBE_START");
+    self.central=[[CBCentralManager alloc] initWithDelegate:self queue:dispatch_get_main_queue()
+                    options:@{CBCentralManagerOptionShowPowerAlertKey:@NO}];
+    __weak NWProbe *weak=self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)20*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        [weak finish:"timeout" error:nil];
+    });
+}
+- (void)centralManagerDidUpdateState:(CBCentralManager *)central {
+    if (self.finished || self.peripheral || central.state!=CBManagerStatePoweredOn) return;
+    NSArray<CBPeripheral *> *list=[central retrievePeripheralsWithIdentifiers:@[self.target]];
+    if (!list.count) { [self finish:"not_retrievable" error:nil]; return; }
+    self.peripheral=list.firstObject;
+    self.peripheral.delegate=self;
+    Record(self.tick,"GATT_CONNECTING");
+    [central connectPeripheral:self.peripheral options:nil];
+}
+- (void)centralManager:(CBCentralManager *)central didConnectPeripheral:(CBPeripheral *)peripheral {
+    if (self.finished) return;
+    Record(self.tick,"GATT_CONNECTED");
+    [peripheral discoverServices:nil];
+}
+- (void)centralManager:(CBCentralManager *)central didFailToConnectPeripheral:(CBPeripheral *)peripheral error:(NSError *)error {
+    [self finish:"connect_failed" error:error];
+}
+- (void)centralManager:(CBCentralManager *)central didDisconnectPeripheral:(CBPeripheral *)peripheral error:(NSError *)error {
+    [self finish:"disconnected" error:error];
+}
+- (void)peripheral:(CBPeripheral *)peripheral didDiscoverServices:(NSError *)error {
+    if (self.finished) return;
+    if (error) { [self finish:"services_failed" error:error]; return; }
+    NSArray<CBService *> *services=peripheral.services;
+    char detail[120];
+    snprintf(detail,sizeof(detail),"count=%lu",(unsigned long)services.count);
+    RecordDetail(self.tick,"GATT_SERVICES",detail);
+    if (!services.count) { [self finish:"no_services" error:nil]; return; }
+    self.pending=(NSInteger)services.count;
+    for (CBService *service in services) {
+        char uuid[48];
+        NWToken(service.UUID.UUIDString.UTF8String,uuid,sizeof(uuid));
+        snprintf(detail,sizeof(detail),"%s primary=%d",uuid,service.isPrimary);
+        RecordDetail(self.tick,"GATT_SERVICE",detail);
+        [peripheral discoverCharacteristics:nil forService:service];
+    }
+}
+- (void)peripheral:(CBPeripheral *)peripheral didDiscoverCharacteristicsForService:(CBService *)service error:(NSError *)error {
+    if (self.finished) return;
+    char svc[48],detail[200];
+    NWToken(service.UUID.UUIDString.UTF8String,svc,sizeof(svc));
+    if (error) {
+        char domain[64];
+        NWToken(error.domain.UTF8String,domain,sizeof(domain));
+        snprintf(detail,sizeof(detail),"service=%s NSError:%s:%ld",svc,domain,(long)error.code);
+        RecordDetail(self.tick,"GATT_CHAR_FAILED",detail);
+    } else {
+        for (CBCharacteristic *c in service.characteristics) {
+            char uuid[48];
+            NWToken(c.UUID.UUIDString.UTF8String,uuid,sizeof(uuid));
+            snprintf(detail,sizeof(detail),"service=%s char=%s props=0x%02lX",svc,uuid,(unsigned long)c.properties);
+            RecordDetail(self.tick,"GATT_CHAR",detail);
+        }
+    }
+    if (--self.pending<=0) [self finish:"done" error:nil];
+}
+@end
+static void StartProbe(NSUUID *target,uint64_t tick) {
+    dispatch_async(dispatch_get_main_queue(),^{
+        if (ActiveProbe && !ActiveProbe.finished) return;
+        // The probe stays inside the open camera request.
+        NWWindow w=NWCurrent();
+        if (w.tick!=tick || w.closed) { Record(tick,"GATT_PROBE_SKIPPED"); return; }
+        ActiveProbe=[NWProbe new];
+        [ActiveProbe startWithTarget:target tick:tick];
+    });
+}
 static unsigned WatchFields(id adv) {
     if (![adv isKindOfClass:NSDictionary.class]) return 0;
     NSDictionary *d=adv;
@@ -609,7 +785,11 @@ static BOOL ObserveAdvert(id central,id peripheral,id adv,id rssi,const char *ev
         const int level=[rssi isKindOfClass:NSNumber.class]?[(NSNumber *)rssi intValue]:127;
         const bool near=level<0 && level>=-50;
         NSString *shape=(near || byName)?AdvShape(d,byName):nil;
-        bool first=false,firstMatch=false,firstName=false,firstForward=false;
+        bool first=false,firstMatch=false,firstName=false,firstForward=false,selected=false;
+        NSNumber *connectable=d[CBAdvertisementDataIsConnectable];
+        NSUUID *ident=[peripheral isKindOfClass:CBPeripheral.class]?[(CBPeripheral *)peripheral identifier]:nil;
+        const bool candidate=ident && fe25 && level<0 && level>=-45 &&
+                             [connectable isKindOfClass:NSNumber.class] && connectable.boolValue;
         @synchronized(r) {
             first=!r->total;
             r->total++;
@@ -631,6 +811,17 @@ static BOOL ObserveAdvert(id central,id peripheral,id adv,id rssi,const char *ev
                 if (!r->nameShape || level>r->nameRSSI) { r->nameShape=shape; r->nameRSSI=level; }
                 if (!fields) { firstForward=!r->forwarded; r->forwarded++; }
             }
+            if (candidate) {
+                if ([ident isEqual:r->candidateID]) {
+                    r->candidateSeen++;
+                    if (level>r->candidateRSSI) r->candidateRSSI=level;
+                } else if (!r->candidateID || (!r->probed && level>r->candidateRSSI+6)) {
+                    r->candidateID=ident; r->candidateRSSI=level; r->candidateSeen=1;
+                }
+                if (r->candidateSeen>=20 && !r->probed && [ident isEqual:r->candidateID]) {
+                    r->probed=YES; selected=true;
+                }
+            }
             if (near && shape) {
                 if (!r->nearCount) { r->nearCount=[NSMutableDictionary new]; r->nearRSSI=[NSMutableDictionary new]; }
                 NSNumber *count=r->nearCount[shape];
@@ -649,8 +840,26 @@ static BOOL ObserveAdvert(id central,id peripheral,id adv,id rssi,const char *ev
         }
         if (firstName) RecordDetail(r.tick,"NAME_MATCH",[NSString stringWithFormat:@"rssi=%d %@",level,shape].UTF8String);
         if (firstForward) Record(r.tick,"FORWARD_BY_NAME");
+        if (selected) {
+            char header[16];
+            FE25Header(d,header,sizeof(header));
+            RecordDetail(r.tick,"CANDIDATE_SELECTED",[NSString stringWithFormat:@"rssi=%d fe25_header=%s %@",
+                         level,header,AdvShape(d,false)].UTF8String);
+            StartProbe(ident,r.tick);
+        }
     }
-    return fields!=0 || byName;
+    // The selected candidate is the genuine Watch peripheral. EP may receive it too.
+    bool forwardCandidate=false,firstCandidate=false;
+    if ([peripheral isKindOfClass:CBPeripheral.class]) {
+        @synchronized(r) {
+            if (r->probed && [[(CBPeripheral *)peripheral identifier] isEqual:r->candidateID]) {
+                forwardCandidate=true;
+                if (!r->candidateForwarded && !strcmp(event,"CENTRAL_RESULT")) { r->candidateForwarded=YES; firstCandidate=true; }
+            }
+        }
+    }
+    if (firstCandidate) Record(r.tick,"FORWARD_CANDIDATE");
+    return fields!=0 || byName || forwardCandidate;
 }
 // Passive observation. Every original service and scan option is forwarded, except
 // in the 1.2.0 scan filter test, which widens only the camera pairing scan.
@@ -1211,7 +1420,9 @@ static HookResult HookTarget(const Target *t) {
                 NW_TRY(
                     if (Enabled() && !Bridge) {
                         uint64_t tick=NWCurrent().tick;
-                        if (tick && tick!=noted) { noted=tick; Record(tick,t->code); }
+                        if (tick && tick!=noted && ![[(CBCentralManager *)obj delegate] isKindOfClass:NWProbe.class]) {
+                            noted=tick; Record(tick,t->code);
+                        }
                     }
                 )
                 ((void(*)(id,SEL,id,id))original)(obj,sel,a,b);

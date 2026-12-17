@@ -439,9 +439,39 @@ static void identification(void) {
     puts("PASS pairing-name fingerprint, name-matched broadcast evidence, no pairing inferred");
 }
 
+
+static void connectionProbe(void) {
+    const uint64_t tag=90000;
+    NWEvidence e={0}; NWStatus s[NWStageCount];
+    NWConsume(&e,0,1,"BRIDGE_LIVE");
+    NWConsume(&e,0,2,"FEATURE_QUERY");
+    NWConsume(&e,tag-40,tag-40,"CAMERA_VISIBLE");
+    NWConsume(&e,tag,tag,"CAMERA_REQUEST");
+    NWConsume(&e,tag,tag+2,"REQUEST_RETURNED");
+    NWConsume(&e,tag,tag+80,"EP_DIRECT_BEGIN");
+    NWConsume(&e,tag,tag+120,"SCAN_FILTER_RELAXED");
+    NWConsume(&e,tag,tag+122,"SCAN_ACTIVE");
+    NWConsume(&e,tag,tag+900,"CANDIDATE_SELECTED");
+    NWConsume(&e,tag,tag+901,"GATT_PROBE_START");
+    NWConsume(&e,tag,tag+902,"FORWARD_CANDIDATE");
+    NWConsume(&e,tag,tag+1300,"GATT_CONNECTED");
+    NWConsume(&e,tag,tag+1400,"GATT_SERVICE");
+    NWConsume(&e,tag,tag+1401,"GATT_SERVICE");
+    NWConsume(&e,tag,tag+1500,"GATT_DONE");
+    NWStages(&e,s);
+    assert(e.candidateAdv && e.candidateForwarded && e.gattStarted && e.gattConnected && e.gattDone);
+    assert(e.gattServices==2 && e.watchAdvAt==tag+900 && e.gattConnectedAt==tag+1300);
+    // Our own connection is never native discovery, a candidate match or pairing.
+    assert(!e.connectTried && s[NWCallback]==NWNotObserved && s[NWCandidate]==NWNotObserved);
+    for (int n=NWHandshake;n<NWStageCount;n++) assert(s[n]==NWNotReached);
+    NWConsume(&e,tag+90000,tag+90000,"CAMERA_REQUEST");
+    assert(!e.candidateAdv && !e.gattConnected && !e.gattServices);
+    puts("PASS Watch candidate, connection probe evidence kept apart from native discovery and pairing");
+}
+
 int main(void) {
     startup(); startupReplay(); delayedReplay();
     gates(); timeoutReplay("EP_DIRECT_BEGIN"); timeoutReplay("EP_RELAY_BEGIN"); evidence();
-    replay118(); discoveryLifecycle(); pathVerdict(); tracing(); scanFilterTest(); identification();
+    replay118(); discoveryLifecycle(); pathVerdict(); tracing(); scanFilterTest(); identification(); connectionProbe();
     return 0;
 }
