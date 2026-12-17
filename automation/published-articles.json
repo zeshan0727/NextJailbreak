@@ -2,6 +2,36 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "original-research.nextwatch-watchos-26-ios-16-pairing-2026-12-17",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "manual-original-research",
+      "compat": "Tested only on iPhone 14 Pro Max iOS 16.0 (20A362) with RootHide and ElleKit, and Apple Watch Ultra 2 (Watch7,5) on watchOS 26. Pairing was not achieved. iOS 17 and 18 were not tested.",
+      "description": "Can a watchOS 26 Apple Watch pair with iOS 16, 17 or 18? Original tests on a RootHide iPhone show why it fails, with Bluetooth logs and diagrams.",
+      "developer": "Next Jailbreak original research (NextWatch test builds)",
+      "entry_type": "development",
+      "href": "watchos-26-ios-16-apple-watch-pairing-research/",
+      "image": "assets/articles/editorial/nextwatch-watchos26-hero.png",
+      "media_alt": "Diagram comparing what iOS 16 pairing expects with what an Apple Watch Ultra 2 on watchOS 26 broadcasts",
+      "media_credit": "Original Next Jailbreak diagram built from NextWatch device logs",
+      "modified_at": "2026-12-17T22:20:39+03:00",
+      "name": "NextWatch watchOS 26 pairing research",
+      "package": "research.nextwatch.watchos26-ios16",
+      "published_at": "2026-12-17T22:20:39+03:00",
+      "release": "NextWatch test builds 1.1.8 to 1.2.3, December 17, 2026",
+      "selection_pool": "manual-original-research",
+      "slug": "watchos-26-ios-16-apple-watch-pairing-research",
+      "source_name": "NextWatch on-device logs; Apple Accessory Proximity Triggered Pairing Specification",
+      "source_page_url": "https://github.com/zeshan0727/NextJailbreak/tree/build/nextwatch-roothide-1.2.3/NextWatch",
+      "source_url": "https://developer.apple.com/download/files/Accessory-Proximity-Triggered-Pairing-Specification.pdf",
+      "source_visual_origin": "original-diagram",
+      "title": "Why watchOS 26 Won’t Pair With iOS 16: NextWatch Bluetooth Research",
+      "version": "Research as of 2026-12-17"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "jailbreak-development.terminus-ios-27-kernel-read-write-2026-12-17",
       "category": {
         "id": "current-jailbreak-development",
@@ -13986,8 +14016,18 @@
       "published_at": "2026-12-15T23:55:02+03:00",
       "run_id": "scheduled-2026-12-15T20:55:02Z",
       "version": "3.1.762 stable / prerelease 3d13429"
+    },
+    {
+      "action": "publish",
+      "candidate_fingerprint": "original-research.nextwatch-watchos-26-ios-16-pairing-2026-12-17",
+      "channel": "manual-original-research",
+      "href": "watchos-26-ios-16-apple-watch-pairing-research/",
+      "package": "research.nextwatch.watchos26-ios16",
+      "published_at": "2026-12-17T22:20:39+03:00",
+      "run_id": "manual-2026-12-17T22:20:39+03:00",
+      "version": "1.1.8-1.2.3"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-15T23:55:02+03:00"
+  "updated_at": "2026-12-17T22:20:39+03:00"
 }

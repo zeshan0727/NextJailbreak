@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f5f6">
+  <title>watchOS 26 With iOS 16: Why Apple Watch Won’t Pair | Next Jailbreak</title>
+  <meta name="description" content="Can a watchOS 26 Apple Watch pair with iOS 16, 17 or 18? Original tests on a RootHide iPhone show why it fails, with Bluetooth logs and diagrams.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://nextjailbreak.com/watchos-26-ios-16-apple-watch-pairing-research/">
+  <link rel="alternate" type="application/rss+xml" title="Next Jailbreak articles" href="/feed.xml">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/next-jailbreak-mark.svg">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/community-comments.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Next Jailbreak">
+  <meta property="og:url" content="https://nextjailbreak.com/watchos-26-ios-16-apple-watch-pairing-research/">
+  <meta property="og:title" content="watchOS 26 With iOS 16: Why Apple Watch Won’t Pair | Next Jailbreak">
+  <meta property="og:description" content="Can a watchOS 26 Apple Watch pair with iOS 16, 17 or 18? Original tests on a RootHide iPhone show why it fails, with Bluetooth logs and diagrams.">
+  <meta property="og:image" content="https://nextjailbreak.com/assets/articles/editorial/nextwatch-watchos26-hero.png">
+  <meta property="og:image:secure_url" content="https://nextjailbreak.com/assets/articles/editorial/nextwatch-watchos26-hero.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta property="og:image:alt" content="Diagram comparing what iOS 16 pairing expects with what an Apple Watch Ultra 2 on watchOS 26 broadcasts">
+  <meta property="article:published_time" content="2026-12-17T22:20:39+03:00">
+  <meta property="article:modified_time" content="2026-12-17T22:20:39+03:00">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@nextjailbreak">
+  <meta name="twitter:title" content="watchOS 26 With iOS 16: Why Apple Watch Won’t Pair | Next Jailbreak">
+  <meta name="twitter:description" content="Can a watchOS 26 Apple Watch pair with iOS 16, 17 or 18? Original tests on a RootHide iPhone show why it fails, with Bluetooth logs and diagrams.">
+  <meta name="twitter:image" content="https://nextjailbreak.com/assets/articles/editorial/nextwatch-watchos26-hero.png">
+  <meta name="twitter:image:alt" content="Diagram comparing what iOS 16 pairing expects with what an Apple Watch Ultra 2 on watchOS 26 broadcasts">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Why watchOS 26 Won’t Pair With iOS 16: NextWatch Bluetooth Research","description":"Can a watchOS 26 Apple Watch pair with iOS 16, 17 or 18? Original tests on a RootHide iPhone show why it fails, with Bluetooth logs and diagrams.","datePublished":"2026-12-17T22:20:39+03:00","dateModified":"2026-12-17T22:20:39+03:00","author":{"@type":"Person","name":"Zeeshan Barvi"},"publisher":{"@type":"Organization","name":"Next Jailbreak","url":"https://nextjailbreak.com"},"mainEntityOfPage":"https://nextjailbreak.com/watchos-26-ios-16-apple-watch-pairing-research/","articleSection":"Current Jailbreak Development","image":"https://nextjailbreak.com/assets/articles/editorial/nextwatch-watchos26-hero.png","keywords":["watchOS 26","iOS 16","iOS 17","iOS 18","Apple Watch pairing","Apple Watch Ultra 2","RootHide","Legizmo","FE25","Bluetooth"],"about":[{"@type":"Thing","name":"watchOS 26"},{"@type":"Thing","name":"Apple Watch pairing"}],"citation":["https://developer.apple.com/download/files/Accessory-Proximity-Triggered-Pairing-Specification.pdf","https://www.patreon.com/posts/legizmos-pairing-78789894","https://theapplewiki.com/wiki/Apple_Watch_Ultra_2","https://lists.apple.com/archives/bluetooth-dev/2014/Sep/msg00002.html","https://arxiv.org/abs/1904.10600"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Next Jailbreak","item":"https://nextjailbreak.com/"},{"@type":"ListItem","position":2,"name":"Jailbreak","item":"https://nextjailbreak.com/tutorials/#jailbreak-guides"},{"@type":"ListItem","position":3,"name":"watchOS 26 pairing research","item":"https://nextjailbreak.com/watchos-26-ios-16-apple-watch-pairing-research/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can an iPhone on iOS 16 pair with an Apple Watch on watchOS 26?","acceptedAnswer":{"@type":"Answer","text":"Not natively. watchOS 26 requires an iPhone 11 or later running iOS 26. In NextWatch’s tests the Watch never broadcast the pairing signal iOS 16 scans for, so iOS 16 never started pairing."}},{"@type":"Question","name":"Can iOS 17 or iOS 18 pair with a watchOS 26 Apple Watch?","acceptedAnswer":{"@type":"Answer","text":"Not officially. watchOS 26 needs iOS 26. NextWatch only tested iOS 16.0, so these results don’t show how iOS 17 or iOS 18 handle the Watch’s FE25 setup broadcast. On a jailbroken iOS 17 or 18 device, check Legizmo’s current support list first."}},{"@type":"Question","name":"Did NextWatch get watchOS 26 to pair with iOS 16?","acceptedAnswer":{"@type":"Answer","text":"No. The builds confirmed that iOS 16 can see, connect to and identify the Watch, but the two sides share no pairing protocol. No pairing step ran in any test."}},{"@type":"Question","name":"Does Legizmo support watchOS 26?","acceptedAnswer":{"@type":"Answer","text":"Legizmo Moonstone covers watchOS 6 through 11.x. In June 2025 the developer said watchOS 26 support was expected for iOS 14 and newer in Legizmo Napili 7.0. Check Chariz for the current release before buying."}},{"@type":"Question","name":"Is NextWatch available to install?","acceptedAnswer":{"@type":"Answer","text":"NextWatch was a diagnostic test tweak, not a pairing solution, and it is not listed in the Next Jailbreak repo. The source of each test build is on GitHub for reference."}}]}]}</script>
+  <!-- google-analytics-auto:start -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7GJ4N0HV92');
+</script>
+<!-- google-analytics-auto:end -->
+  <style>.nw-figure img{width:min(980px,100%);height:auto;margin:auto;border-radius:22px}.article-note,.nw-callout{margin:0 0 1.5rem;padding:1rem 1.15rem;border:1px solid #f0c9b3;border-radius:16px;background:#fff6f0}.nw-callout{border-color:#bfe3dc;background:#effaf8}.table-wrap{overflow-x:auto;margin:1rem 0 1.5rem}.article-content table{width:100%;border-collapse:collapse}.article-content th,.article-content td{border:1px solid rgba(148,163,184,.45);padding:.65rem .75rem;text-align:left;vertical-align:top;font-size:.95rem}.article-content th{background:rgba(148,163,184,.14)}.article-content code{font-size:.88em;overflow-wrap:anywhere}.article-layout>*{min-width:0}.article-content td{overflow-wrap:anywhere}.status-yes{color:#177245;font-weight:700}.status-no{color:#a83232;font-weight:700}.status-test{color:#9a6400;font-weight:700}.button-stack{display:grid;gap:.5rem}.nw-refs li{margin:.35rem 0}.nw-faq h3{margin-bottom:.25rem}</style>
+  <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+</head>
+<body>
+  <div class="topline"><div class="topline-inner"><span>Jailbreaks · Tweaks · Apps · Guides</span><span class="topline-status"><i aria-hidden="true"></i> Original on-device research</span></div></div>
+  <header class="site-header"><div class="nav-shell"><a class="brand" href="/" aria-label="Next Jailbreak home"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><nav aria-label="Primary navigation"><ul class="nav-links"><li><a href="/">Blog</a></li><li><a href="/tutorials/#verified-articles">Cydia Tweaks</a></li><li><a href="/tutorials/#jailbreak-guides" aria-current="page">Jailbreak</a></li><li><a href="/videos/">Videos</a></li><li><a href="https://repo.nextjailbreak.com/">Repo</a></li></ul></nav></div></header>
+  <main class="container article-main">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tutorials/#jailbreak-guides">Jailbreak</a><span aria-hidden="true">/</span><span>watchOS 26 pairing research</span></nav>
+    <article>
+      <header class="article-hero">
+        <span class="article-kicker">Original research · iOS 16.0 RootHide · watchOS 26 · Pairing not achieved</span>
+        <h1>Why watchOS 26 Won’t Pair With iOS 16: NextWatch Bluetooth Research</h1>
+        <p class="article-summary">Over six test builds, NextWatch instrumented iOS 16’s own Apple Watch pairing code on a jailbroken iPhone 14 Pro Max and recorded what an Apple Watch Ultra 2 on watchOS 26 actually sends. The iPhone side works: Bluetooth, scanning and even a direct connection. The Watch simply no longer speaks the pairing protocol iOS 16 understands.</p>
+        <p class="article-footnote">By Zeeshan Barvi · Published December 17, 2026 · All tests run on December 17, 2026</p>
+      </header>
+      <figure class="article-visual nw-figure"><a href="/assets/articles/editorial/nextwatch-watchos26-hero.svg"><img src="/assets/articles/editorial/nextwatch-watchos26-hero.svg" alt="Diagram: iOS 16 pairing expects service 9AA4730F and the camera-code name; the watchOS 26 Watch sends FE25 service data and offers only Apple GATT services" width="1600" height="900" fetchpriority="high"></a><figcaption>Original Next Jailbreak diagram summarising NextWatch builds 1.1.8 to 1.2.3. Tap any diagram to open it full size.</figcaption></figure>
+      <div class="article-layout">
+        <div class="article-content">
+          <div class="article-note"><strong>Status:</strong> research results, not a pairing tweak. NextWatch does not pair an Apple Watch on watchOS 26 with an iPhone on iOS 16, and no build is offered for that purpose.</div>
+
+          <h2>Quick answer: can watchOS 26 pair with iOS 16, 17 or 18?</h2>
+          <p><strong>No, not natively.</strong> Apple requires an iPhone 11 or later on iOS 26 for watchOS 26. On a jailbroken iPhone 14 Pro Max running iOS 16.0, NextWatch got the pairing camera, Bluetooth scanning and even a direct connection to an Apple Watch Ultra 2 working, but the Watch never sent the pairing signal iOS 16 looks for, so pairing never started. iOS 17 and iOS 18 were not tested here; officially they are also unsupported.</p>
+
+          <h2>What NextWatch is and how it was tested</h2>
+          <p>NextWatch is a RootHide tweak that loads into only two processes: <strong>Bridge</strong>, the Watch app, and <strong>nanoregistryd</strong>, the daemon that pairs and manages Apple Watches. Its first job was to bring back the native pairing camera, which iOS 16.0 hides from a watchOS 26 Watch. That was solved by returning 0 instead of 1 for one feature flag the Watch app checks, <code>Bridge.SuppressUHPConfusion</code>. The camera view <code>COSScanWatchViewController</code> then appears normally.</p>
+          <p>Each later build added instrumentation around Apple’s own pairing code, the Extensible Pairing (EP) classes inside nanoregistryd, and wrote fixed event codes with timestamps to a local log. Three rules applied throughout:</p>
+          <ul>
+            <li>No fake Watch, no invented Bluetooth callbacks and no simulated pairing success. A stage only counts with evidence from Apple’s own code.</li>
+            <li>Logs record class and method names, UUIDs, lengths, counts and signal strength. They omit device names, pairing codes, keys, Bluetooth addresses and payload bytes.</li>
+            <li>Every test was one normal camera-pairing attempt, ending when iOS gave up after about 60 seconds.</li>
+          </ul>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Test setup</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>iPhone</td><td>iPhone 14 Pro Max, iOS 16.0 (20A362)</td></tr>
+              <tr><td>Jailbreak and injection</td><td>RootHide with ElleKit</td></tr>
+              <tr><td>Watch</td><td>Apple Watch Ultra 2, model <code>Watch7,5</code>, on watchOS 26</td></tr>
+              <tr><td>Test builds</td><td>NextWatch 1.1.8 to 1.2.3, all run on December 17, 2026</td></tr>
+            </tbody>
+          </table></div>
+
+          <h2>Six builds at a glance</h2>
+          <figure class="article-visual nw-figure"><a href="/assets/articles/editorial/nextwatch-build-timeline.svg"><img src="/assets/articles/editorial/nextwatch-build-timeline.svg" alt="Timeline of NextWatch builds 1.1.8 to 1.2.3 and what each test found" width="1600" height="900" loading="lazy"></a><figcaption>Original Next Jailbreak diagram built from the NextWatch test logs.</figcaption></figure>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Build</th><th>Question</th><th>Answer from the log</th></tr></thead>
+            <tbody>
+              <tr><td>1.1.8</td><td>Does answering ON to the first Network Relay feature query help?</td><td class="status-no">iOS switched to the Network Relay route, then no Bluetooth activity was seen at all.</td></tr>
+              <tr><td>1.1.9</td><td>Does native discovery start, and what runs?</td><td class="status-test">Scanning started 0.13 s after the camera request. No packet arrived in 60 s. 17 of 96 traced EP methods ran.</td></tr>
+              <tr><td>1.2.0</td><td>Is iOS filtering out the Watch?</td><td class="status-no">With the filter removed, 11,021 broadcasts arrived. None carried the iOS 16 pairing UUID.</td></tr>
+              <tr><td>1.2.1</td><td>Which broadcast is the Watch?</td><td class="status-test">No broadcast used the camera code’s name. The strongest nearby device (−28 dBm) sent FE25 service data.</td></tr>
+              <tr><td>1.2.2</td><td>What does the Watch offer after connecting?</td><td class="status-test">Connected in under 0.7 s. Five GATT services, none of them the iOS 16 pairing UUID. iOS 16 listed the device but never paired.</td></tr>
+              <tr><td>1.2.3</td><td>Is it really the Watch, and how does iOS 16 see it?</td><td class="status-yes">Model <code>Watch7,5</code> confirmed. iOS 16 created a device record with no name and no out-of-band pairing.</td></tr>
+            </tbody>
+          </table></div>
+
+          <h2>1. The iPhone side works</h2>
+          <p>Every direct-Bluetooth test showed the same healthy start. The pairing daemon’s Bluetooth central reported <strong>powered on</strong>, EP created its central manager, and scanning began about 0.13 seconds after the camera request. The scan asked for exactly one service, <code>9AA4730F-B25C-4CC3-B821-C931559FC196</code>, with the options <code>kCBMsgArgIsPrivilegedDaemon</code> and <code>kCBScanOptionAllowDuplicates</code>.</p>
+          <p>In build 1.1.9, nothing was delivered to any layer for 60 seconds, not even the lowest CoreBluetooth handler. The “Bluetooth may have failed” warning that appears about 10 seconds in is not a radio fault. The trace shows EP’s own timer firing (<code>cancelDiscoveryCounter</code>, then <code>notifyDelegateOfPossibleBluetoothFailure</code>) because nothing matching had been found. At 60 seconds the transaction cancels itself with <code>cancelWithError:</code>.</p>
+          <p>Build 1.1.8 tested the other route. Answering ON to the first <code>NanoRegistry networkrelay_pairing</code> query 0.390 seconds after the daemon launched made iOS enter the Network Relay transaction instead of direct Bluetooth, but no Bluetooth state, scan or callback was observed on that route. Later builds left the relay answer unchanged.</p>
+
+          <h2>2. What the Watch actually broadcasts</h2>
+          <p>Build 1.2.0 removed the service filter from the camera-pairing scan only, and passed results to Apple’s pairing code only if they carried the pairing UUID anywhere: the service list, the overflow or solicited lists, or service data. Across four runs, each scan heard 10,205 to 11,572 broadcasts. <strong>None</strong> carried the UUID.</p>
+          <figure class="article-visual nw-figure"><a href="/assets/articles/editorial/nextwatch-broadcast-funnel.svg"><img src="/assets/articles/editorial/nextwatch-broadcast-funnel.svg" alt="Bar chart: 11,572 broadcasts, 4,414 from Apple devices, 1,661 with FE25 data, 1,445 from the Watch, 0 with the iOS 16 pairing UUID" width="1600" height="900" loading="lazy"></a><figcaption>Counts from the 1.2.3 run, with all four widened-scan runs on the right.</figcaption></figure>
+          <p>Build 1.2.1 read the shape of the camera code that Bridge passes to the daemon: an <strong>8-character pairing name</strong>, a <strong>32-byte out-of-band key</strong>, and the options <code>gizmoPairingVersion</code> and <code>isAltAccountGizmo</code>. Only a fingerprint of the name was shared between processes. No broadcast carried that name.</p>
+          <p>With the Watch resting on the iPhone, one connectable device stood out at up to −28 dBm and sent most of the FE25 traffic. Its broadcast structure was identical in every later run:</p>
+          <ul>
+            <li>Connectable, with no local name and no service UUID list</li>
+            <li>Service data under the 16-bit UUID <code>FE25</code>, 13 bytes long, first byte <code>0x06</code></li>
+            <li>Apple manufacturer data (company <code>0x004C</code>) with one entry of type <code>0x10</code>, 5 bytes long, a type that <a href="https://arxiv.org/abs/1904.10600" rel="noopener noreferrer">published Continuity research</a> associates with Apple’s Nearby messages</li>
+          </ul>
+          <figure class="article-visual nw-figure"><a href="/assets/articles/editorial/nextwatch-advertisement-anatomy.svg"><img src="/assets/articles/editorial/nextwatch-advertisement-anatomy.svg" alt="Comparison of what iOS 16 pairing looks for against the FE25 broadcast the Watch actually sends" width="1600" height="900" loading="lazy"></a><figcaption>Structure only. NextWatch recorded field types and lengths, not payload bytes.</figcaption></figure>
+          <p>Apple documents FE25 in its <a href="https://developer.apple.com/download/files/Accessory-Proximity-Triggered-Pairing-Specification.pdf" rel="noopener noreferrer">Accessory Proximity Triggered Pairing specification</a> as the UUID of its ProximityPairing service. In that layout the byte after the UUID is an advertising subtype; the specification defines <code>0x30</code> for accessory setup and leaves other values reserved or defined elsewhere. The Watch’s subtype is <code>0x06</code>, which that document does not describe. Our reading, not confirmed by Apple: watchOS 26 announces Watch setup through Apple’s FE25 proximity scheme rather than the advertisement iOS 16 scans for.</p>
+
+          <h2>3. Connecting to the Watch: the GATT map</h2>
+          <p>Build 1.2.2 picked the strongest connectable FE25 broadcaster after 20 sightings, then connected to it from a separate central inside nanoregistryd. The connection opened in under 0.7 seconds. Build 1.2.3 read only the Model Number and Manufacturer Name: <code>Watch7,5</code> and “Apple Inc.” — <a href="https://theapplewiki.com/wiki/Apple_Watch_Ultra_2" rel="noopener noreferrer"><code>Watch7,5</code> is the Apple Watch Ultra 2</a>. It also subscribed to Service Changed and listed the services again 8 seconds later. Both listings were identical and no change was announced.</p>
+          <figure class="article-visual nw-figure"><a href="/assets/articles/editorial/nextwatch-gatt-map.svg"><img src="/assets/articles/editorial/nextwatch-gatt-map.svg" alt="GATT map of the Watch: Generic Access, Generic Attribute, Device Information and two Apple services; the iOS 16 pairing UUID is absent" width="1600" height="940" loading="lazy"></a><figcaption>Characteristic properties as reported by CoreBluetooth. Only model and manufacturer values were read.</figcaption></figure>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Service</th><th>Characteristic</th><th>Properties</th></tr></thead>
+            <tbody>
+              <tr><td><code>1800</code> Generic Access</td><td><code>2A00</code> Device Name, <code>2A01</code> Appearance</td><td>Read</td></tr>
+              <tr><td><code>1801</code> Generic Attribute</td><td><code>2A05</code> Service Changed</td><td>Indicate</td></tr>
+              <tr><td><code>180A</code> Device Information</td><td><code>2A29</code> Manufacturer, <code>2A24</code> Model Number</td><td>Read</td></tr>
+              <tr><td><code>D0611E78-BBB4-4591-A5F8-487910AE4366</code></td><td><code>8667556C-9A37-4C91-84ED-54EE27D90049</code></td><td>Write, notify, extended properties (<code>0x98</code>)</td></tr>
+              <tr><td><code>9FA480E0-4967-4542-9390-D343DC5D04AE</code></td><td><code>AF0BADB1-5B99-43CD-917A-A77BC549E3CC</code></td><td>Write, notify, extended properties (<code>0x98</code>)</td></tr>
+            </tbody>
+          </table></div>
+          <p>The first Apple service is not new: developers <a href="https://lists.apple.com/archives/bluetooth-dev/2014/Sep/msg00002.html" rel="noopener noreferrer">noticed <code>D0611E78-…</code> on iOS 8 devices in 2014</a>. The second is also Apple-specific; we found no public documentation of its purpose. Both characteristics accept writes and send notifications, the shape of a two-way message channel. <code>9AA4730F-…</code> did not appear as a GATT service either.</p>
+
+          <h2>4. Pairing version numbers</h2>
+          <p>Build 1.2.2 logged the numeric camera-code options in Bridge and read the iPhone’s own pairing range from <code>NRPairingCompatibilityVersionInfo</code> through read-only getters.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Side</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>Watch (camera code)</td><td><code>gizmoPairingVersion</code> = 26, <code>isAltAccountGizmo</code> = 0</td></tr>
+              <tr><td>iPhone minimum</td><td><code>minPairingCompatibilityVersion</code> = 1, <code>minPairingCompatibilityVersionWithChipID</code> = 1</td></tr>
+              <tr><td>iPhone maximum</td><td><code>maxPairingCompatibilityVersion</code> = 99</td></tr>
+              <tr><td>iPhone current</td><td><code>pairingCompatibilityVersion</code> = 0, <code>minQuickSwitchCompatibilityVersion</code> = 6</td></tr>
+            </tbody>
+          </table></div>
+          <p>A maximum of 99 and a current value of 0 look unusual for a stock iOS 16. The test iPhone previously had pairing-compatibility tweaks, which were removed before these tests, and leftovers can’t be ruled out. Either way, the iPhone’s range did not exclude version 26, and no attempt got far enough for a version check to matter.</p>
+
+          <h2>5. How iOS 16 saw the Watch</h2>
+          <p>In builds 1.2.2 and 1.2.3, NextWatch also passed the Watch’s real FE25 broadcast to EP’s discovery code — the genuine peripheral, unchanged. For the first time, iOS 16’s pairing code created a device record: it appeared 1.06 seconds after the camera request and became displayable and proximate at 2.48 seconds. The 10-second warning no longer appeared.</p>
+          <figure class="article-visual nw-figure"><a href="/assets/articles/editorial/nextwatch-ep-device-view.svg"><img src="/assets/articles/editorial/nextwatch-ep-device-view.svg" alt="EPDevice properties as iOS 16 recorded them, the pairing methods that never ran, and the pairing version numbers" width="1600" height="900" loading="lazy"></a><figcaption>Property values as logged by NextWatch 1.2.3. Strings were logged as lengths only; nil means no value.</figcaption></figure>
+          <p>The record was an <code>EPDevice</code> with <code>name</code>, <code>displayableName</code> and <code>btAddress</code> all empty, <code>oob</code> and <code>enableOOBPairing</code> both 0, <code>pairingPhase</code> 0 and an RSSI of −43 dBm. The pairing steps that follow a match never ran: <code>createDeviceFromPairingRequest:…</code>, <code>sendXPCBTPairRequestMessage:withCompletion:</code>, <code>getPairedPairingIDForBluetoothID:completion:</code> and <code>notifyPasscode:</code> recorded zero calls, and the transaction cancelled at 60 seconds.</p>
+          <p>Our interpretation: camera pairing on iOS 16 waits for a device that matches the camera code, and this device carries no name or out-of-band data to match. Forcing a match would not help, because the Watch offers no <code>9AA4730F-…</code> service to continue on.</p>
+
+          <h2>What it would take</h2>
+          <div class="nw-callout"><strong>Bottom line:</strong> this is not a version check. iOS 16 and watchOS 26 use different pairing advertisements and different GATT exchanges.</div>
+          <p>Legizmo editions through <a href="https://www.idownloadblog.com/2024/12/04/legizmo-moonstone/" rel="noopener noreferrer">Moonstone (watchOS 6–11.x)</a> already pair newer watches with older jailbroken iOS. These logs show watchOS 26 changed more than a version number, so support would mean implementing the newer setup exchange inside iOS 16’s pairing daemon and then the registration steps that follow it. That starts with studying Apple’s iOS 26 pairing code from an IPSW (see our <a href="/ipsw-3-1-762-dyld-extraction-firmware-research/">ipsw dyld extraction</a> coverage) and is likely months of work that may still depend on newer account services. The Legizmo developer’s <a href="https://www.patreon.com/posts/legizmos-pairing-78789894" rel="noopener noreferrer">supported-versions post</a> said in June 2025 that watchOS 26 support was expected on iOS 14 and newer in Legizmo Napili 7.0.</p>
+          <p>Officially, <a href="https://www.macrumors.com/2025/09/15/apple-releases-watchos-26" rel="noopener noreferrer">watchOS 26 needs an iPhone 11 or later on iOS 26</a>. If you want to stay on iOS 16 for a jailbreak, the practical choice is to pair the Watch with a second iPhone on iOS 26 or later.</p>
+
+          <h2>Method and privacy notes</h2>
+          <ul>
+            <li>Only Bridge and nanoregistryd were injected. All hooks checked that each class and method existed with the expected signature first; build 1.2.3 reported 21 of 21 daemon hooks installed.</li>
+            <li>The widened scan applied only to EP’s own camera-pairing scan while the request was open. Results without the pairing UUID were not delivered to EP except the selected Watch candidate in 1.2.2 and 1.2.3.</li>
+            <li>The connection probe read nothing except Model Number and Manufacturer Name, and never the device name.</li>
+            <li>Source for each test build is on GitHub: <a href="https://github.com/zeshan0727/NextJailbreak/tree/build/nextwatch-roothide-1.2.3/NextWatch" rel="noopener noreferrer">NextWatch 1.2.3</a>.</li>
+          </ul>
+
+          <h2>FAQ</h2>
+          <div class="nw-faq">
+            <h3>Can an iPhone on iOS 16 pair with an Apple Watch on watchOS 26?</h3>
+            <p>Not natively. watchOS 26 requires an iPhone 11 or later running iOS 26. In NextWatch’s tests the Watch never broadcast the pairing signal iOS 16 scans for, so iOS 16 never started pairing.</p>
+            <h3>Can iOS 17 or iOS 18 pair with a watchOS 26 Apple Watch?</h3>
+            <p>Not officially. watchOS 26 needs iOS 26. NextWatch only tested iOS 16.0, so these results don’t show how iOS 17 or iOS 18 handle the Watch’s FE25 setup broadcast. On a jailbroken iOS 17 or 18 device, check Legizmo’s current support list first.</p>
+            <h3>Did NextWatch get watchOS 26 to pair with iOS 16?</h3>
+            <p>No. The builds confirmed that iOS 16 can see, connect to and identify the Watch, but the two sides share no pairing protocol. No pairing step ran in any test.</p>
+            <h3>Does Legizmo support watchOS 26?</h3>
+            <p>Legizmo Moonstone covers watchOS 6 through 11.x. In June 2025 the developer said watchOS 26 support was expected for iOS 14 and newer in Legizmo Napili 7.0. Check Chariz for the current release before buying.</p>
+            <h3>Is NextWatch available to install?</h3>
+            <p>NextWatch was a diagnostic test tweak, not a pairing solution, and it is not listed in the Next Jailbreak repo. The source of each test build is on GitHub for reference.</p>
+          </div>
+
+          <h2>References</h2>
+          <ul class="nw-refs">
+            <li><a href="https://developer.apple.com/download/files/Accessory-Proximity-Triggered-Pairing-Specification.pdf" rel="noopener noreferrer">Apple: Accessory Proximity Triggered Pairing Specification</a> (FE25 ProximityPairing layout and subtypes)</li>
+            <li><a href="https://www.patreon.com/posts/legizmos-pairing-78789894" rel="noopener noreferrer">Lunotech11: Legizmo’s supported pairing versions</a></li>
+            <li><a href="https://www.idownloadblog.com/2024/12/04/legizmo-moonstone/" rel="noopener noreferrer">iDownloadBlog: Legizmo Moonstone for watchOS 6.0–11.x</a></li>
+            <li><a href="https://theapplewiki.com/wiki/Apple_Watch_Ultra_2" rel="noopener noreferrer">The Apple Wiki: Apple Watch Ultra 2 (Watch7,5)</a></li>
+            <li><a href="https://lists.apple.com/archives/bluetooth-dev/2014/Sep/msg00002.html" rel="noopener noreferrer">Apple bluetooth-dev list: new iOS 8 GATT services (2014)</a></li>
+            <li><a href="https://arxiv.org/abs/1904.10600" rel="noopener noreferrer">Martin et al.: Handoff All Your Privacy, a review of Apple’s BLE Continuity protocol</a> and <a href="https://crysp.petsymposium.org/popets/2020/popets-2020-0003.pdf" rel="noopener noreferrer">Celosia and Cunche: Discontinued Privacy (PoPETs 2020)</a></li>
+          </ul>
+        </div>
+        <aside class="article-sidebar" aria-label="Test facts">
+          <h2>Test facts</h2>
+          <p><strong>iPhone:</strong> 14 Pro Max, iOS 16.0 (20A362)</p>
+          <p><strong>Jailbreak:</strong> RootHide + ElleKit</p>
+          <p><strong>Watch:</strong> Ultra 2 (Watch7,5), watchOS 26</p>
+          <p><strong>Builds:</strong> NextWatch 1.1.8–1.2.3</p>
+          <p><strong>Watch broadcast:</strong> FE25 service data, subtype 0x06</p>
+          <p><strong>iOS 16 pairing UUID seen:</strong> Never</p>
+          <p><strong>Pairing:</strong> Not achieved</p>
+          <h2>Primary sources</h2>
+          <div class="button-stack">
+            <a class="button button-primary" href="https://developer.apple.com/download/files/Accessory-Proximity-Triggered-Pairing-Specification.pdf" rel="noopener noreferrer">Apple FE25 spec</a>
+            <a class="button" href="https://www.patreon.com/posts/legizmos-pairing-78789894" rel="noopener noreferrer">Legizmo versions</a>
+            <a class="button" href="https://github.com/zeshan0727/NextJailbreak/tree/build/nextwatch-roothide-1.2.3/NextWatch" rel="noopener noreferrer">NextWatch source</a>
+          </div>
+        </aside>
+      </div>
+    </article>
+    <section class="container" aria-labelledby="seo-related-heading" style="max-width:1050px;margin:2rem auto;padding:1rem 1.25rem;border-top:1px solid rgba(127,127,127,.3)"><h2 id="seo-related-heading">Continue with verified jailbreak research</h2><ul><li><a href="/ipsw-3-1-762-dyld-extraction-firmware-research/">ipsw 3.1.762 dyld extraction from IPSWs</a></li><li><a href="/check-iphone-model-ios-build-jailbreak-compatibility/">Check exact device and build compatibility</a></li><li><a href="/ellekit-vs-libhooker-vs-substitute-tweak-injection-comparison/">ElleKit vs libhooker vs Substitute</a></li><li><a href="/collect-jailbreak-tweak-logs-roothide-next-log-collector-guide/">Collect RootHide tweak logs</a></li></ul></section>
+    <section class="container nj-comments" data-nj-comments data-comments-api="https://comments.nextjailbreak.com" aria-labelledby="community-comments-title"><div class="nj-comments-head"><div><h2 id="community-comments-title">Community comments</h2><p>Share your iPhone model, iOS build, Watch model and watchOS version. Post logs as text and remove names, codes and addresses first.</p></div><span class="nj-comments-count"><strong data-comment-count>0</strong> comments</span></div><form class="nj-comment-form" data-comment-form><label>Your name<input type="text" name="name" minlength="2" maxlength="60" autocomplete="name" required></label><label class="nj-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="comment-body">Comment<textarea name="body" minlength="2" maxlength="2000" placeholder="Share a useful source or ask a question…" required></textarea></label><div class="nj-comment-actions"><span class="nj-comment-status" data-comment-status>Loading comments…</span><button type="submit">Post comment</button></div></form><div class="nj-comment-list" data-comment-list></div></section>
+  </main>
+  <footer class="site-footer"><div class="footer-shell"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><p>Jailbreak news, useful tweak information, practical guides, and original videos.</p></div><div class="footer-column"><strong>Read</strong><a href="/#latest">Latest articles</a><a href="/tutorials/#verified-articles">Tweaks</a><a href="/tutorials/#jailbreak-guides">Jailbreak</a></div><div class="footer-column"><strong>Legal</strong><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></div><div class="footer-bottom"><div class="container"><span>© 2026 Next Jailbreak</span></div></div></footer>
+  <script src="/assets/community-comments.js" defer></script>
+  <script defer src="/assets/adsterra.js?v=20260910-1" data-ns-monetag-loader="1"></script>
+  <script defer src="/assets/site-runtime.js" data-ns-site-runtime="1"></script>
+</body>
+</html>
