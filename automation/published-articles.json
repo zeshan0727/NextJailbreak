@@ -1,6 +1,40 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "jailbreak-development.terminus-ios-27-kernel-read-write-2026-12-17",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-fallback-current-jailbreak-development",
+      "compat": "The Revealer Project corrected the claimed range to iOS 27.0–27.2.1 and named testing from iPhone 11 through iPhone Duo. iOS 26.x was described only as possible; iOS 27.3 is not claimed. No public IPA, source, bootstrap, package-manager integration or full jailbreak was released.",
+      "description": "Terminus is a demonstrated iOS 27.0–27.2.1 kernel read/write exploit, not a jailbreak. Check device claims, missing pieces, update advice and fake-download warnings.",
+      "developer": "The Revealer Project; 0xjohnny; forcequitOS; htrowii; weezerOSINT",
+      "entry_type": "development",
+      "href": "terminus-ios-27-kernel-exploit-status/",
+      "image": "assets/articles/source-media/terminus-official-demo-frame.webp",
+      "media_alt": "Official Terminus demo frame showing the Revealer interface on an iPhone Duo beside a terminal running the exploit",
+      "media_credit": "The Revealer Project — frame from the official Terminus announcement video",
+      "media_retrieval_status": "Exact 640×360 frame from The Revealer Project’s official Terminus announcement video, retrieved through the source post’s image proxy, decoded and visually inspected before publication.",
+      "media_sha256": "4b605b49a9ac9dbc7b1423d30697fa7a411381ac532ff3dfec79f6e544fcb52c",
+      "media_source_url": "https://x.com/Revealer_us/status/2132515160661078350",
+      "modified_at": "2026-12-17T14:25:38+03:00",
+      "name": "Terminus",
+      "package": "project.revealer.terminus",
+      "published_at": "2026-12-17T14:25:38+03:00",
+      "release": "Announced December 14, 2026; firmware range corrected December 15, 2026; no public release as of December 17",
+      "selection_pool": "fallback-current-jailbreak-development-after-no-material-tweak-comparison-update",
+      "slug": "terminus-ios-27-kernel-exploit-status",
+      "source_name": "The Revealer Project official announcement, correction and credited developer follow-up",
+      "source_page_url": "https://x.com/0xjohnny/status/2132589590817145173",
+      "source_url": "https://x.com/Revealer_us/status/2132515160661078350",
+      "source_visual_origin": "official-announcement-video-frame",
+      "source_visual_url": "https://news.nabulines.com/img/2132515160661078350-640.webp",
+      "title": "Terminus iOS 27 Kernel Exploit: What Works and What’s Missing",
+      "version": "Announcement status as of 2026-12-17"
+    },
+    {
       "action": "update",
       "additional_media": [
         "assets/articles/source-media/regram-official-profile-analyzer-dashboard.webp",

@@ -2165,7 +2165,22 @@
         "newer_prerelease_commit": "3d13429",
         "newer_prerelease_date": "2026-12-15T08:23:57Z"
       }
+    },
+    "project.revealer.terminus": {
+      "credit_label": "The Revealer Project — official Terminus announcement video frame",
+      "source_page_url": "https://x.com/Revealer_us/status/2132515160661078350",
+      "official_source": true,
+      "hero": {
+        "url": "https://news.nabulines.com/img/2132515160661078350-640.webp",
+        "alt": "Official Terminus demo frame showing the Revealer interface on an iPhone Duo beside a terminal running the exploit",
+        "local_path": "assets/articles/source-media/terminus-official-demo-frame.webp",
+        "sha256": "4b605b49a9ac9dbc7b1423d30697fa7a411381ac532ff3dfec79f6e544fcb52c",
+        "width": 640,
+        "height": 360
+      },
+      "screenshots": [],
+      "retrieval_note": "Frame from The Revealer Project’s official Terminus announcement video, exposed by the source post’s image proxy. The 640×360 WebP was retrieved unchanged, decoded and visually inspected; the direct X media endpoint was blocked to the ordinary verifier."
     }
   },
-  "updated_at": "2026-12-15T23:55:02+03:00"
+  "updated_at": "2026-12-17T14:25:38+03:00"
 }
