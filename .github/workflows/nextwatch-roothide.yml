@@ -1,11 +1,11 @@
-name: NextWatch RootHide Compatibility Test 1.2.0
+name: NextWatch RootHide Compatibility Test 1.2.1
 on:
   push:
-    branches: ['build/nextwatch-roothide-1.2.0']
+    branches: ['build/nextwatch-roothide-1.2.1']
     paths: ['NextWatch/**', '.github/workflows/nextwatch-roothide.yml']
   workflow_dispatch:
 concurrency:
-  group: nextwatch-1.2.0-build-${{ github.ref }}
+  group: nextwatch-1.2.1-build-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -55,13 +55,13 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           bash Tests/validate.sh "$D"
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.2.0_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.2.1_RootHide.deb"
           cd "$RUNNER_TEMP/output"
           shasum -a 256 *.deb | tee SHA256SUMS.txt
           shasum -a 256 -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NextWatch-1.2.0-RootHide
+          name: NextWatch-1.2.1-RootHide
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error
       # A direct DEB link that opens in Safari and the share sheet without a GitHub login.
@@ -71,13 +71,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="nextwatch-1.2.0"
-          deb="$RUNNER_TEMP/output/NextWatch_1.2.0_RootHide.deb"
+          tag="nextwatch-1.2.1"
+          deb="$RUNNER_TEMP/output/NextWatch_1.2.1_RootHide.deb"
           sums="$RUNNER_TEMP/output/SHA256SUMS.txt"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "$deb" "$sums" --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$tag" "$deb" "$sums" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --prerelease --title "NextWatch 1.2.0 (22)" --notes-file NextWatch/NEXTWATCH-1.2.0.md
+              --prerelease --title "NextWatch 1.2.1 (23)" --notes-file NextWatch/NEXTWATCH-1.2.1.md
           fi
-          echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/NextWatch_1.2.0_RootHide.deb" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/NextWatch_1.2.1_RootHide.deb" | tee -a "$GITHUB_STEP_SUMMARY"

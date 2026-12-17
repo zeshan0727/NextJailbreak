@@ -172,6 +172,14 @@ static inline NWRelaxChoice NWRelaxScan(bool daemon,bool on,bool held,NWWindow w
     if (!ownerReady) return NWRelaxOwner;
     return NWRelaxApply;
 }
+// 1.2.1: a 32-bit FNV-1a fingerprint of the pairing name read from the camera code.
+// Only the fingerprint and byte length cross processes, never the name.
+static inline uint32_t NWHash(const char *s) {
+    uint32_t h=2166136261u;
+    for (;s && *s;s++) { h^=(uint8_t)*s; h*=16777619u; }
+    return h;
+}
+typedef struct { uint64_t tick; uint32_t hash, length; } NWPairingName;
 // Advertisement fields that can carry a 128-bit service UUID.
 enum { NWFieldServices=1u, NWFieldOverflow=2u, NWFieldSolicited=4u, NWFieldServiceData=8u };
 
@@ -224,6 +232,9 @@ typedef struct {
     // 1.2.0 scan filter test.
     bool relaxed,rawAny,advMatch;
     uint64_t advMatchAt;
+    // 1.2.1 Watch identification.
+    bool nameReady,nameMissing,nameMatch,forwardedByName;
+    uint64_t nameMatchAt;
 } NWEvidence;
 static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char *code) {
 #define IS(x) (strcmp(code, #x)==0)
@@ -312,6 +323,10 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (IS(SCAN_FILTER_RELAXED)) e->relaxed=true;
     if (IS(CB_PACKET_UNFILTERED)) e->rawAny=true;
     if (IS(WATCH_ADV_MATCH)) { e->advMatch=true; if (!e->advMatchAt) e->advMatchAt=ms; }
+    if (IS(PAIRING_NAME_READY)) e->nameReady=true;
+    if (IS(PAIRING_NAME_MISSING)) e->nameMissing=true;
+    if (IS(NAME_MATCH)) { e->nameMatch=true; if (!e->nameMatchAt) e->nameMatchAt=ms; }
+    if (IS(FORWARD_BY_NAME)) e->forwardedByName=true;
     if (IS(CB_CONNECT)) { e->connectTried=true; if (!e->connectAt) e->connectAt=ms; }
     if (IS(TRACE_FIRST)) e->traceFirst++;
     if (IS(TRACE_SUMMARY)) e->traceSummary=true;

@@ -404,9 +404,44 @@ static void scanFilterTest(void) {
     puts("PASS scan filter test gates, widened-scan evidence, no candidate from a broadcast alone");
 }
 
+
+static void identification(void) {
+    assert(NWHash("")==2166136261u && NWHash(NULL)==2166136261u);
+    assert(NWHash("a")==0xE40C292Cu);
+    assert(NWHash("foobar")==0xBF9CF968u);
+    assert(NWHash("Watch A")!=NWHash("Watch B"));
+    assert(sizeof(NWPairingName)==16);
+    const uint64_t tag=70000;
+    NWEvidence e={0}; NWStatus s[NWStageCount];
+    NWConsume(&e,0,1,"BRIDGE_LIVE");
+    NWConsume(&e,0,2,"FEATURE_QUERY");
+    NWConsume(&e,tag-50,tag-50,"CAMERA_VISIBLE");
+    NWConsume(&e,tag,tag,"CAMERA_REQUEST");
+    NWConsume(&e,tag,tag+1,"CAMERA_ARGS");
+    NWConsume(&e,tag,tag+2,"REQUEST_RETURNED");
+    NWConsume(&e,tag,tag+80,"EP_DIRECT_BEGIN");
+    NWConsume(&e,tag,tag+120,"SCAN_FILTER_RELAXED");
+    NWConsume(&e,tag,tag+121,"PAIRING_NAME_READY");
+    NWConsume(&e,tag,tag+122,"SCAN_ACTIVE");
+    NWConsume(&e,tag,tag+150,"CB_PACKET_UNFILTERED");
+    assert(e.nameReady && !e.nameMatch && !e.forwardedByName);
+    NWConsume(&e,tag,tag+700,"NAME_MATCH");
+    NWConsume(&e,tag,tag+701,"FORWARD_BY_NAME");
+    NWStages(&e,s);
+    // A name match alone is not an EP callback or a Watch candidate.
+    assert(e.nameMatch && e.nameMatchAt==tag+700 && e.forwardedByName);
+    assert(s[NWCallback]==NWNotObserved && s[NWCandidate]==NWNotObserved);
+    for (int n=NWHandshake;n<NWStageCount;n++) assert(s[n]==NWNotReached);
+    NWConsume(&e,tag,tag+710,"EP_RESULT");
+    NWStages(&e,s); assert(s[NWCallback]==NWPass && s[NWCandidate]==NWNotObserved);
+    NWConsume(&e,tag+90000,tag+90000,"CAMERA_REQUEST");
+    assert(!e.nameReady && !e.nameMatch && !e.forwardedByName && !e.nameMatchAt);
+    puts("PASS pairing-name fingerprint, name-matched broadcast evidence, no pairing inferred");
+}
+
 int main(void) {
     startup(); startupReplay(); delayedReplay();
     gates(); timeoutReplay("EP_DIRECT_BEGIN"); timeoutReplay("EP_RELAY_BEGIN"); evidence();
-    replay118(); discoveryLifecycle(); pathVerdict(); tracing(); scanFilterTest();
+    replay118(); discoveryLifecycle(); pathVerdict(); tracing(); scanFilterTest(); identification();
     return 0;
 }

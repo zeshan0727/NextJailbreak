@@ -76,8 +76,8 @@ static void Record(uint64_t attempt,const char *code) {
 }
 static void RecordDetail(uint64_t attempt,const char *code,const char *detail) {
     if (Supported && !Enabled()) return;
-    char line[352];
-    int count=snprintf(line,sizeof(line),"%llu %llu %s %llu %s %s\n",
+    char line[600];
+    int count=snprintf(line,sizeof(line),"%llu %llu %s %llu %s %.440s\n",
         (unsigned long long)NWWall(),(unsigned long long)NWTick(),
         Bridge?"Bridge":"nanoregistryd",(unsigned long long)attempt,code,
         detail && *detail ? detail : "-");
@@ -326,6 +326,32 @@ static uint64_t Begin(const char *code,uint32_t kind) {
     return w.tick;
 }
 
+// 1.2.1: describe the camera code handed to NanoRegistry and keep a fingerprint of its
+// pairing name for this attempt. The name, key and option values are never written.
+static void CameraArgs(uint64_t tick,id name,id key,id options) {
+    char keys[160]={0};
+    size_t used=0;
+    unsigned shown=0;
+    if ([options isKindOfClass:NSDictionary.class]) {
+        for (id k in [(NSDictionary *)options allKeys]) {
+            if (shown>=8 || ![k isKindOfClass:NSString.class]) continue;
+            char one[48];
+            NWToken([(NSString *)k UTF8String],one,sizeof(one));
+            int n=snprintf(keys+used,sizeof(keys)-used,"%s%s",shown?",":"",one);
+            if (n<0 || (size_t)n>=sizeof(keys)-used) break;
+            used+=(size_t)n; shown++;
+        }
+    }
+    const char *utf=[name isKindOfClass:NSString.class]?[(NSString *)name UTF8String]:NULL;
+    const size_t len=utf?strlen(utf):0;
+    char detail[260];
+    snprintf(detail,sizeof(detail),"name_len=%zu key_len=%lu key_class=%s options=%s",len,
+             [key isKindOfClass:NSData.class]?(unsigned long)[(NSData *)key length]:0UL,
+             key?object_getClassName(key):"nil",shown?keys:"none");
+    RecordDetail(tick,"CAMERA_ARGS",detail);
+    NWPairingName p={tick,len?NWHash(utf):0,(uint32_t)len};
+    if (!len || !NWWrite(@"pairing.name",&p,sizeof(p))) Record(tick,"PAIRING_NAME_UNAVAILABLE");
+}
 static const char *WatchUUID="9AA4730F-B25C-4CC3-B821-C931559FC196";
 static BOOL IsWatchUUID(id item) {
     return [item isKindOfClass:CBUUID.class] &&
@@ -337,6 +363,12 @@ static char OwnerKey,ScanKey;
     // Counts only. No addresses, names or advertisement payloads are kept.
     uint32_t total,apple,fe25,matched,fields,types[256];
     uint64_t firstAt,matchAt;
+    // 1.2.1 Watch identification. Fingerprint only, never the name.
+    uint32_t nameHash,nameLen,nameMatches,forwarded;
+    BOOL hasName;
+    NSMutableDictionary<NSString *,NSNumber *> *nearCount,*nearRSSI;
+    NSString *nameShape;
+    int nameRSSI;
 }
 @property(atomic) BOOL relaxed;
 @property(atomic) BOOL summarized;
@@ -413,6 +445,7 @@ static void FieldNames(unsigned fields,char *out,size_t cap) {
     if (n && out[n-1]==',') out[n-1]=0;
     if (!*out) snprintf(out,cap,"none");
 }
+static void NearSummary(NWScanRecord *r);
 // Written once per widened scan, when it stops or the transaction ends.
 static void AdvSummary(NWScanRecord *r) {
     if (!r || !r.relaxed) return;
@@ -450,6 +483,91 @@ static void AdvSummary(NWScanRecord *r) {
         used+=(size_t)n;
     }
     RecordDetail(r.tick,"ADV_APPLE_TYPES",used?list:"none");
+    NearSummary(r);
+}
+// Structure of one advertisement: field names, UUIDs, lengths and Apple TLV types.
+// No payload bytes, addresses or names.
+static NSString *AdvShape(NSDictionary *d,bool nameMatch) {
+    NSMutableString *s=[NSMutableString string];
+    NSNumber *conn=d[CBAdvertisementDataIsConnectable];
+    [s appendFormat:@"conn=%d",[conn isKindOfClass:NSNumber.class]?conn.intValue:-1];
+    NSString *name=d[CBAdvertisementDataLocalNameKey];
+    if ([name isKindOfClass:NSString.class])
+        [s appendFormat:@" name=L%zu%@",strlen(name.UTF8String?:""),nameMatch?@"=pairing":@""];
+    NSString *labels[3]={@"svc",@"ovf",@"sol"};
+    NSArray *lists[3]={d[CBAdvertisementDataServiceUUIDsKey],d[CBAdvertisementDataOverflowServiceUUIDsKey],
+                       d[CBAdvertisementDataSolicitedServiceUUIDsKey]};
+    for (int i=0;i<3;i++) {
+        if (![lists[i] isKindOfClass:NSArray.class] || ![lists[i] count]) continue;
+        NSMutableArray *ids=[NSMutableArray array];
+        for (id u in lists[i]) if ([u isKindOfClass:CBUUID.class] && ids.count<6) [ids addObject:[(CBUUID *)u UUIDString]];
+        [s appendFormat:@" %@=%@",labels[i],[ids componentsJoinedByString:@","]];
+    }
+    NSDictionary *data=d[CBAdvertisementDataServiceDataKey];
+    if ([data isKindOfClass:NSDictionary.class] && data.count) {
+        NSMutableArray *parts=[NSMutableArray array];
+        for (id k in data) {
+            NSData *v=data[k];
+            if (![k isKindOfClass:CBUUID.class] || parts.count>=4) continue;
+            NSUInteger n=[v isKindOfClass:NSData.class]?v.length:0;
+            [parts addObject:n?[NSString stringWithFormat:@"%@:L%lu:B%02X",[(CBUUID *)k UUIDString],(unsigned long)n,((const uint8_t *)v.bytes)[0]]:
+                               [NSString stringWithFormat:@"%@:L0",[(CBUUID *)k UUIDString]]];
+        }
+        [s appendFormat:@" sd=%@",[parts componentsJoinedByString:@","]];
+    }
+    NSData *mfr=d[CBAdvertisementDataManufacturerDataKey];
+    if ([mfr isKindOfClass:NSData.class] && mfr.length>=2) {
+        const uint8_t *b=mfr.bytes;
+        const unsigned company=b[0]|(b[1]<<8);
+        if (company==0x004C) {
+            // Apple data is a list of type, length, value entries. Types and lengths only.
+            NSMutableString *tlv=[NSMutableString string];
+            NSUInteger i=2;
+            for (int k=0;k<6 && i+1<mfr.length;k++) {
+                const unsigned type=b[i],len=b[i+1];
+                [tlv appendFormat:@"%@T%02XL%u",tlv.length?@"+":@"",type,len];
+                i+=2+len;
+            }
+            [s appendFormat:@" mfr=004C:%@ L%lu",tlv.length?tlv:@"-",(unsigned long)mfr.length];
+        } else [s appendFormat:@" mfr=%04X:L%lu",company,(unsigned long)mfr.length];
+    }
+    NSNumber *tx=d[CBAdvertisementDataTxPowerLevelKey];
+    if ([tx isKindOfClass:NSNumber.class]) [s appendFormat:@" tx=%d",tx.intValue];
+    return s;
+}
+static bool NameMatches(NWScanRecord *r,NSDictionary *d) {
+    if (!r->hasName || ![d isKindOfClass:NSDictionary.class]) return false;
+    NSString *name=d[CBAdvertisementDataLocalNameKey];
+    if (![name isKindOfClass:NSString.class]) return false;
+    const char *utf=name.UTF8String;
+    return utf && strlen(utf)==r->nameLen && NWHash(utf)==r->nameHash;
+}
+// Strong-signal broadcasts (the Watch held against the phone) and the name match.
+static void NearSummary(NWScanRecord *r) {
+    NSArray<NSString *> *shapes;
+    NSDictionary<NSString *,NSNumber *> *counts,*levels;
+    NSString *nameShape;
+    uint32_t matches,forwarded;
+    BOOL hasName;
+    int nameRSSI;
+    @synchronized(r) {
+        counts=[r->nearCount copy]; levels=[r->nearRSSI copy];
+        nameShape=r->nameShape; matches=r->nameMatches; forwarded=r->forwarded;
+        hasName=r->hasName; nameRSSI=r->nameRSSI;
+    }
+    char detail[120];
+    snprintf(detail,sizeof(detail),"fingerprint=%s matches=%u forwarded=%u",hasName?"yes":"no",matches,forwarded);
+    RecordDetail(r.tick,"NAME_SUMMARY",detail);
+    if (nameShape) RecordDetail(r.tick,"NAME_SHAPE",[NSString stringWithFormat:@"rssi=%d %@",nameRSSI,nameShape].UTF8String);
+    shapes=[counts.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString *a,NSString *b){
+        return [counts[b] compare:counts[a]];
+    }];
+    unsigned listed=0;
+    for (NSString *shape in shapes) {
+        if (listed++>=16) break;
+        RecordDetail(r.tick,"NEAR_ADV",[NSString stringWithFormat:@"rssi=%@ n=%@ %@",levels[shape],counts[shape],shape].UTF8String);
+    }
+    if (!shapes.count) Record(r.tick,"NEAR_ADV_NONE");
 }
 static unsigned WatchFields(id adv) {
     if (![adv isKindOfClass:NSDictionary.class]) return 0;
@@ -474,19 +592,24 @@ static bool HasFE25(NSDictionary *d) {
     NSDictionary *data=d[CBAdvertisementDataServiceDataKey];
     return [data isKindOfClass:NSDictionary.class] && data[fe25]!=nil;
 }
-// The widened scan delivers every nearby advertisement. EP receives only those that
-// carry the Watch pairing service, exactly as the native filter would have allowed.
+// The widened scan delivers every nearby advertisement. EP receives those that carry
+// the Watch pairing service, as the native filter would, and (1.2.1) the genuine
+// broadcast whose local name matches the pairing name from the camera code.
 // Returns NO when the result must not be delivered.
-static BOOL ObserveAdvert(id central,id peripheral,id adv,const char *event) {
+static BOOL ObserveAdvert(id central,id peripheral,id adv,id rssi,const char *event) {
     NWScanRecord *r=Tracked(central);
     if (!r || !r.relaxed) return YES;
     const unsigned fields=WatchFields(adv);
+    const bool byName=NameMatches(r,adv);
     // Count once, at the central's own delegate.
     if (!strcmp(event,"CENTRAL_RESULT") && [adv isKindOfClass:NSDictionary.class]) {
         NSDictionary *d=adv;
         NSData *mfr=d[CBAdvertisementDataManufacturerDataKey];
         const bool fe25=HasFE25(d);
-        bool first=false,firstMatch=false;
+        const int level=[rssi isKindOfClass:NSNumber.class]?[(NSNumber *)rssi intValue]:127;
+        const bool near=level<0 && level>=-50;
+        NSString *shape=(near || byName)?AdvShape(d,byName):nil;
+        bool first=false,firstMatch=false,firstName=false,firstForward=false;
         @synchronized(r) {
             first=!r->total;
             r->total++;
@@ -502,6 +625,21 @@ static BOOL ObserveAdvert(id central,id peripheral,id adv,const char *event) {
                 r->fields|=fields;
                 if (!r->matchAt) r->matchAt=NWTick();
             }
+            if (byName) {
+                firstName=!r->nameMatches;
+                r->nameMatches++;
+                if (!r->nameShape || level>r->nameRSSI) { r->nameShape=shape; r->nameRSSI=level; }
+                if (!fields) { firstForward=!r->forwarded; r->forwarded++; }
+            }
+            if (near && shape) {
+                if (!r->nearCount) { r->nearCount=[NSMutableDictionary new]; r->nearRSSI=[NSMutableDictionary new]; }
+                NSNumber *count=r->nearCount[shape];
+                if (count || r->nearCount.count<48) {
+                    r->nearCount[shape]=@(count.unsignedIntValue+1);
+                    NSNumber *best=r->nearRSSI[shape];
+                    if (!best || level>best.intValue) r->nearRSSI[shape]=@(level);
+                }
+            }
         }
         if (first) Record(r.tick,"ADV_FIRST");
         if (firstMatch) {
@@ -509,8 +647,10 @@ static BOOL ObserveAdvert(id central,id peripheral,id adv,const char *event) {
             FieldNames(fields,names,sizeof(names));
             RecordDetail(r.tick,"WATCH_ADV_MATCH",names);
         }
+        if (firstName) RecordDetail(r.tick,"NAME_MATCH",[NSString stringWithFormat:@"rssi=%d %@",level,shape].UTF8String);
+        if (firstForward) Record(r.tick,"FORWARD_BY_NAME");
     }
-    return fields!=0;
+    return fields!=0 || byName;
 }
 // Passive observation. Every original service and scan option is forwarded, except
 // in the 1.2.0 scan filter test, which widens only the camera pairing scan.
@@ -539,6 +679,11 @@ static NWScanRecord *ObserveScan(CBCentralManager *central,id services,id option
             r.relaxed=YES;
             LastRelaxed=r;
             Record(w.tick,"SCAN_FILTER_RELAXED");
+            NWPairingName p={0};
+            if (NWRead(@"pairing.name",&p,sizeof(p)) && p.tick==w.tick && p.length) {
+                r->nameHash=p.hash; r->nameLen=p.length; r->hasName=YES;
+                Record(w.tick,"PAIRING_NAME_READY");
+            } else Record(w.tick,"PAIRING_NAME_MISSING");
         } else RecordDetail(w.tick,"SCAN_FILTER_NATIVE",reasons[choice]);
     }
     objc_setAssociatedObject(central,&ScanKey,r,OBJC_ASSOCIATION_RETAIN);
@@ -898,6 +1043,7 @@ static HookResult HookTarget(const Target *t) {
                 NW_TRY(
                     BOOL visible=__atomic_load_n(&SawCamera,__ATOMIC_ACQUIRE);
                     tick=Begin("CAMERA_REQUEST",visible && a!=nil && b!=nil ? NWCameraRequest : NWManual);
+                    if (tick) CameraArgs(tick,a,b,c);
                 )
                 ((void(*)(id,SEL,id,id,id,id))original)(obj,sel,a,b,c,d);
                 NW_TRY(if (tick) Record(tick,"REQUEST_RETURNED");)
@@ -1075,7 +1221,7 @@ static HookResult HookTarget(const Target *t) {
             replacement=imp_implementationWithBlock(^(id obj,id a,id b,id c,id d){
                 BOOL deliver=YES;
                 NW_TRY(
-                    deliver=ObserveAdvert(a,b,c,t->code);
+                    deliver=ObserveAdvert(a,b,c,d,t->code);
                     if (deliver) ObserveResult(a,b,t->code);
                 )
                 if (!deliver) return;
