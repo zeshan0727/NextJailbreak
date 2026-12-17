@@ -298,7 +298,20 @@ static NSString * const PositionKey = @"uk.zeshanbarvi.nexafloatingremote.positi
                     if([workspace respondsToSelector:open])((BOOL(*)(id,SEL,id))objc_msgSend)(workspace,open,BundleID);
                 }]];
                 [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-                UIViewController *host=UIApplication.sharedApplication.keyWindow.rootViewController;
+                UIViewController *host=nil;
+                // iOS 16: select the foreground scene's key window (no deprecated UIApplication.keyWindow).
+                for (UIScene *candidate in UIApplication.sharedApplication.connectedScenes) {
+                    if (![candidate isKindOfClass:UIWindowScene.class] ||
+                        candidate.activationState != UISceneActivationStateForegroundActive) continue;
+                    UIWindowScene *scene=(UIWindowScene *)candidate;
+                    if (scene.screen!=UIScreen.mainScreen) continue;
+                    for (UIWindow *window in scene.windows) {
+                        if (!window.isKeyWindow || window.hidden || [window isKindOfClass:NFRWindow.class]) continue;
+                        host=window.rootViewController;
+                        if(host)break;
+                    }
+                    if(host)break;
+                }
                 while(host.presentedViewController)host=host.presentedViewController;
                 if(host)[host presentViewController:alert animated:YES completion:nil];
             }
