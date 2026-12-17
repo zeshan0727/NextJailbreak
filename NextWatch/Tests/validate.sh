@@ -3,7 +3,7 @@ set -euo pipefail
 D="$1"
 test -s "$D"
 test "$(dpkg-deb -f "$D" Package)" = com.nextsolution.nextwatch
-test "$(dpkg-deb -f "$D" Version)" = 1.1.9
+test "$(dpkg-deb -f "$D" Version)" = 1.1.9-1
 test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
 deps="$(dpkg-deb -f "$D" Depends | tr -d '[:space:]')"
 [[ "$deps" == *"firmware(>=16.0)"* && "$deps" == *"mobilesubstrate"* ]]
@@ -14,6 +14,7 @@ dpkg-deb -R "$D" "$X"
 sh -n "$X/DEBIAN/postinst"
 test -x "$X/DEBIAN/postinst"
 grep -F 'jbroot /var/mobile/Library/Logs/NextWatchDiscovery119' "$X/DEBIAN/postinst"
+grep -q 'uicache -a' "$X/DEBIAN/postinst" && exit 1
 grep -F 'jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery119")' Shared.h
 if grep -E '\.jbroot-[A-Fa-f0-9]{8,}|/var/jb/' Shared.h Tweak.m Monitor/main.m "$X/DEBIAN/postinst"; then exit 1; fi
 DY="$(find "$X" -type f -name NextWatch.dylib -print -quit)"
@@ -29,7 +30,7 @@ with open(sys.argv[1],'rb') as f:
     assert plistlib.load(f)=={'Filter':{'Executables':['Bridge','nanoregistryd']}}
 with open(sys.argv[2],'rb') as f:
     info=plistlib.load(f)
-for k,v in {'CFBundleShortVersionString':'1.1.9','CFBundleVersion':'20',
+for k,v in {'CFBundleShortVersionString':'1.1.9','CFBundleVersion':'21',
             'CFBundleExecutable':'NextWatchMonitor','CFBundleIdentifier':'com.nextsolution.nextwatchmonitor'}.items():
     assert info.get(k)==v,(k,info.get(k))
 print("PASS restricted injection filter, monitor metadata and RootHide paths")

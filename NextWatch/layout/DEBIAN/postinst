@@ -5,5 +5,10 @@ if command -v jbroot >/dev/null 2>&1; then
     mkdir -p "$d" && chown mobile:mobile "$d" && chmod 0700 "$d" || echo "NextWatch: log directory setup failed"
   fi
 fi
-if command -v uicache >/dev/null 2>&1; then uicache -a || true; fi
+# Register only the NextWatch monitor app. A full "uicache -a" rebuilds every app
+# icon and can freeze the screen for minutes during installation.
+if command -v uicache >/dev/null 2>&1 && command -v jbroot >/dev/null 2>&1; then
+  app="$(jbroot /Applications/NextWatchMonitor.app)"
+  if [ -n "$app" ] && [ -d "$app" ]; then uicache -p "$app" >/dev/null 2>&1 || true; fi
+fi
 exit 0
