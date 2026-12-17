@@ -1,0 +1,79 @@
+name: iOS 26 pairing framework research
+on:
+  push:
+    branches: ['research/ios26-pairing-extract']
+    paths: ['.github/workflows/ios26-pairing-extract.yml', 'research/ios26-pairing/**']
+  workflow_dispatch:
+concurrency:
+  group: ios26-pairing-research
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research
+      - name: Install ipsw
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          brew install blacktop/tap/ipsw || brew install ipsw
+          ipsw version
+      - name: Pick the newest iOS 26 IPSW for iPhone13,4
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://api.ipsw.me/v4/device/iPhone13,4?type=ipsw" -o fw.json
+          python3 research/ios26-pairing/pick_ipsw.py fw.json | tee -a "$GITHUB_ENV"
+      - name: Extract dyld_shared_cache from the remote IPSW
+        run: |
+          set -euo pipefail
+          ipsw extract --dyld --dyld-arch arm64e --remote -o dsc "$IPSW_URL"
+          find dsc -type f -name 'dyld_shared_cache_arm64e*' | head -40
+          du -sh dsc
+      - name: List images and extract pairing-related dylibs
+        run: |
+          set -euo pipefail
+          DSC=$(find dsc -type f -name 'dyld_shared_cache_arm64e' | head -1)
+          echo "DSC=$DSC" >> "$GITHUB_ENV"
+          ipsw dyld info --dylibs "$DSC" > images.txt || true
+          wc -l images.txt
+          grep -Eo '/System/Library/[^ ]+|/usr/lib/[^ ]+' images.txt | sort -u > paths.txt
+          grep -Ei 'NanoRegistry|Pairing|Sharing|CoreUtils|Rapport|Bluetooth|Proximity|Setup|Companion|Gizmo|Nano|Bridge|IDS|Magnet|Terminus|WiProx' paths.txt > candidates.txt || true
+          echo "Candidate images: $(wc -l < candidates.txt)"
+          cat candidates.txt
+          mkdir -p dylibs
+          while read -r img; do
+            name=$(basename "$img")
+            ipsw dyld extract "$DSC" "$img" --output "dylibs" --force >/dev/null 2>&1 || echo "extract failed: $img"
+          done < candidates.txt
+          find dylibs -type f | wc -l
+      - name: Search for Watch pairing markers
+        run: |
+          python3 research/ios26-pairing/scan.py dylibs | tee scan.txt
+          { echo '## iOS 26 pairing marker scan'; echo "IPSW: $IPSW_VER ($IPSW_BUILD)"; echo '```'; cat scan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Dump class and method names from images that hold pairing markers
+        run: |
+          set +e
+          mkdir -p dumps
+          grep -E '^\s+[0-9]+\s+' scan.txt | awk '{print $2}' | sort -u | head -12 > hit-images.txt
+          cat hit-images.txt
+          while read -r rel; do
+            f="dylibs/$rel"
+            out="dumps/$(basename "$rel").txt"
+            ipsw class-dump "$f" > "$out" 2>/dev/null || ipsw macho info --objc "$f" > "$out" 2>/dev/null
+            echo "=== $rel: $(wc -l < "$out") lines"
+            grep -E '^@interface|^@protocol' "$out" | grep -Ei 'EP|Pair|Prox|Setup|Gizmo|Nano|Discover|Advert' | head -120
+          done < hit-images.txt
+      - name: Full interfaces for the key pairing classes
+        run: |
+          set +e
+          for cls in EPDiscovererManager EPDiscoverer EPCentralManagerManager EPSagaTransactionExtensiblePairing EPDevice; do
+            for f in dumps/*.txt; do
+              awk -v c="$cls" '$0 ~ "^@interface "c"[ :]" {p=1} p {print} p && /^@end/ {p=0}' "$f" > /tmp/cls.txt
+              if [ -s /tmp/cls.txt ]; then echo "===== $cls in $(basename "$f" .txt)"; head -200 /tmp/cls.txt; fi
+            done
+          done
