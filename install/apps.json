@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-nexatrade",
+      "name": "NexaTrade AI",
+      "version": "1.1.6",
+      "build": "52",
+      "platform": "iPhone",
+      "minimumOS": "iOS 16.0+",
+      "bundleId": "com.nextsolution.nexatrade",
+      "icon": "/install/icons/com-nextsolution-nexatrade-161c1ce3dce6.png",
+      "manifest": "/install/com-nextsolution-nexatrade.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nexatrade/1.1.6/com-nextsolution-nexatrade-1.1.6-52.ipa",
+      "sha256": "161c1ce3dce6725988ea87e1eccdb220fad9e2fb5c5140bbc3a599f106a64b0d",
+      "sizeBytes": 804761,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": false
+    },
+    {
       "id": "com-nextsolution-nextcast",
       "name": "NexaPlay",
       "version": "1.5.24",
@@ -637,5 +658,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-11"
+  "updated": "2026-12-17"
 }
