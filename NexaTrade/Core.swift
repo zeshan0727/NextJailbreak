@@ -524,6 +524,19 @@ struct LiveRiskTicket {
     let marginRate:Double
 }
 enum LiveRiskCheck {
+    // Live margin risk is configurable only within these bounded presets.
+    // Aggregate planned loss never exceeds 1% of effective funded capital.
+    static let marginRiskPercentOptions:[Double]=[0.125,0.25,0.5,1.0]
+    static let legacyRiskPercent=0.125
+    static func plannedRiskLimits(balance:Double,available:Double,marginMode:Bool,marginRiskPercent:Double=0.125,reservedRisk:Double=0)->(perOrder:Double,aggregate:Double)? {
+        guard balance.isFinite,available.isFinite,balance>0,available>0,reservedRisk.isFinite,reservedRisk>=0 else {return nil}
+        let capital=min(100,balance,available)
+        let percent=marginMode ? marginRiskPercent:legacyRiskPercent
+        guard marginRiskPercentOptions.contains(percent) else {return nil}
+        let individual=capital*percent/100
+        let aggregate=capital*min(percent*2,1)/100
+        return (max(0,min(individual,aggregate-reservedRisk)),aggregate)
+    }
     // Use the stricter of the verified market percentage and account leverage.
     // No guessed margin factors or automatic account preference changes.
     static func verifiedMarginRate(leverage:Double,factor:Double?,unit:String?)->Double? {
@@ -553,7 +566,7 @@ enum LiveRiskCheck {
     }
     static func plan(balance:Double,available:Double,quote:Quote,long:Bool,minimumSize:Double,lotSize:Double,
                      leverage:Double,minimumStop:Double,stopUnit:String,decimals:Int,stopPercent:Double,
-                     spreadRisk:SpreadRisk,requestedExposure:Double?=nil,sizeIncrement:Double?=nil,reservedExposure:Double=0,reservedRisk:Double=0,marginRate:Double?=nil,maximumSize:Double?=nil)->LiveRiskTicket? {
+                     spreadRisk:SpreadRisk,requestedExposure:Double?=nil,sizeIncrement:Double?=nil,reservedExposure:Double=0,reservedRisk:Double=0,marginRate:Double?=nil,maximumSize:Double?=nil,marginRiskPercent:Double=0.125)->LiveRiskTicket? {
         guard [balance,available,minimumSize,lotSize,leverage].allSatisfy({$0.isFinite}),
               balance>0,available>0,minimumSize>0,lotSize==1,leverage>=1,
               let stop=stopPrice(quote:quote,long:long,minimumStop:minimumStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk) else {return nil}
@@ -567,13 +580,13 @@ enum LiveRiskCheck {
         }
         let capital=min(100,balance,available)
         let entry=long ? quote.ask:quote.bid
-        guard reservedExposure.isFinite,reservedExposure>=0,reservedRisk.isFinite,reservedRisk>=0 else {return nil}
+        guard reservedExposure.isFinite,reservedExposure>=0,let limits=plannedRiskLimits(balance:balance,available:available,marginMode:marginRate != nil,marginRiskPercent:marginRiskPercent,reservedRisk:reservedRisk) else {return nil}
         var size=minimumSize
         if let requested=requestedExposure {
             // In margin mode these limits apply to funded margin, not notional.
             // Risk always uses full price movement times full quantity.
             let fundedLimit=min(capital*0.25,capital*0.5-reservedExposure)
-            let riskLimit=min(capital*0.00125,capital*0.0025-reservedRisk)
+            let riskLimit=limits.perOrder
             guard requested.isFinite,requested>=0.01,requested<=fundedLimit+1e-9,riskLimit>0,
                   let step=sizeIncrement,step.isFinite,step>0,entry.isFinite,entry>0,abs(entry-stop)>0 else {return nil}
             let byFunding=requested/(entry*rate)
@@ -586,7 +599,7 @@ enum LiveRiskCheck {
         let exposure=entry*size
         let margin=exposure*rate
         let risk=abs(entry-stop)*size
-        guard entry>0,risk.isFinite,risk>0,exposure.isFinite,margin.isFinite,margin<=capital*0.5+1e-9,risk<=capital*0.0025+1e-9,
+        guard entry>0,risk.isFinite,risk>0,exposure.isFinite,margin.isFinite,margin<=capital*0.5+1e-9,risk+reservedRisk<=limits.aggregate+1e-9,
               spreadRisk.recentRange>0,quote.ask-quote.bid<spreadRisk.recentRange,
               !spreadRisk.isSpike(quote),2*spreadRisk.recentRange-(quote.ask-quote.bid)>=0.01/size else {return nil}
         return LiveRiskTicket(size:size,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk,margin:margin,leverage:leverage,marginRate:rate)

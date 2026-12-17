@@ -92,6 +92,7 @@ struct LiveTicket:Identifiable {
     let risk:LiveRiskTicket
     let requestedAmount:Double
     let marginMode:Bool
+    let marginRiskPercent:Double
     let created:Date
 }
 private struct ManagedLiveDeal:Codable {
@@ -285,7 +286,8 @@ private enum DemoCredentialStore {
     private var eligibilityAmount:Double?
     private var eligibilityMode:BrokerMode?
     private var eligibilityMarginMode:Bool?
-    var eligibilityCurrent:Bool {eligibilityAmount==tradeAmountUSD && eligibilityMode==brokerMode && eligibilityMarginMode==usesMarginAmount}
+    private var eligibilityRiskPercent:Double?
+    var eligibilityCurrent:Bool {eligibilityAmount==tradeAmountUSD && eligibilityMode==brokerMode && eligibilityMarginMode==usesMarginAmount && eligibilityRiskPercent==effectiveLiveRiskPercent}
     func cancelEligibility() {
         eligibilityID=UUID();eligibilityRunning=false
     }
@@ -314,6 +316,25 @@ private enum DemoCredentialStore {
     let maxPositions=2
     @Published private(set) var leveragedMarginEnabled=UserDefaults.standard.bool(forKey:"nexatrade.native.leveragedMargin")
     var usesMarginAmount:Bool {isLive && leveragedMarginEnabled}
+    // User-approved Build 50 preset for opt-in live margin mode. Existing
+    // exposure/paper modes keep their previous limits; lower presets persist.
+    @Published private(set) var marginRiskPercent:Double = {
+        let stored=UserDefaults.standard.object(forKey:"nexatrade.native.marginRiskPercent") as? Double ?? 1.0
+        return LiveRiskCheck.marginRiskPercentOptions.contains(stored) ? stored:LiveRiskCheck.legacyRiskPercent
+    }()
+    var effectiveLiveRiskPercent:Double {usesMarginAmount ? marginRiskPercent:LiveRiskCheck.legacyRiskPercent}
+    func setMarginRiskPercent(_ percent:Double) {
+        guard usesMarginAmount,canChangeMarginMode,LiveRiskCheck.marginRiskPercentOptions.contains(percent) else {return}
+        marginRiskPercent=percent
+        UserDefaults.standard.set(percent,forKey:"nexatrade.native.marginRiskPercent")
+        cancelEligibility();eligibilityRows=[];eligibilityCheckedAt=nil
+        eligibilityStatus="Planned-loss preset changed · check markets again"
+        liveOrderStatus="Margin planned-loss limit "+percent.formatted()+"% per order; aggregate at most 1%"
+    }
+    var indicativeLiveLossCeiling:Double? {
+        guard let b=brokerBalance,b.currency=="USD",Date().timeIntervalSince(b.checked)<=10 else {return nil}
+        return LiveRiskCheck.plannedRiskLimits(balance:b.balance,available:b.available,marginMode:usesMarginAmount,marginRiskPercent:effectiveLiveRiskPercent)?.perOrder
+    }
     var canChangeMarginMode:Bool {
         guard isLive,authenticated,let b=brokerBalance,Date().timeIntervalSince(b.checked)<=10 else {return false}
         return brokerPositions.isEmpty && managedLive.isEmpty && !pendingLive && !liveBusy && liveTicket==nil
@@ -861,7 +882,7 @@ private enum DemoCredentialStore {
         } else {liveOrderStatus="Managing "+String(managedLive.count)+" verified live trades"}
     }
     private func livePreflight(_ side:TradeSignal) async throws -> LiveTicket {
-        let requested=tradeAmountUSD,marginMode=usesMarginAmount
+        let requested=tradeAmountUSD,marginMode=usesMarginAmount,riskPercent=effectiveLiveRiskPercent
         guard validTradeAmount else { throw APIError.http(0,"Enter a USD amount from $0.01 to $25") }
         guard isLive,authenticated,!pendingLive,managedLive.count<maxPositions,!refreshingBroker,side != .wait,currentSignal==side,signalCanEnter,let market=selected else { throw APIError.http(0,"Fresh signal and free position slot required") }
         let attempt=loginAttempt,g=generation
@@ -911,15 +932,15 @@ private enum DemoCredentialStore {
         let entry=side.long ? q.ask:q.bid
         let minimumFunded=minimum*entry*(marginRate ?? 1)
         guard requested+1e-9>=minimumFunded else {throw APIError.http(0,"Amount below broker minimum "+(marginMode ? "estimated margin ":"exposure ")+minimumFunded.formatted(.currency(code:"USD").precision(.fractionLength(2...4))))}
-        let capital=min(100,b.balance,b.available)
-        let lossLimit=min(capital*0.00125,capital*0.0025-reservedRisk)
+        guard let limits=LiveRiskCheck.plannedRiskLimits(balance:b.balance,available:b.available,marginMode:marginMode,marginRiskPercent:riskPercent,reservedRisk:reservedRisk) else {throw APIError.http(0,"Planned-loss budget unavailable")}
+        let lossLimit=limits.perOrder
         if let minLoss=LiveRiskCheck.minimumPlannedLoss(quote:q,long:side.long,minimumSize:minimum,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk),minLoss>lossLimit+1e-9 {
             throw APIError.http(0,"Minimum order planned loss "+minLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))+" exceeds limit "+max(0,lossLimit).formatted(.currency(code:"USD").precision(.fractionLength(4))))
         }
-        guard requested==tradeAmountUSD,marginMode==usesMarginAmount,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize) else {
+        guard requested==tradeAmountUSD,marginMode==usesMarginAmount,riskPercent==effectiveLiveRiskPercent,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize,marginRiskPercent:riskPercent) else {
             throw APIError.http(0,"Minimum size, stop, spread or first-cent feasibility fails risk checks")
         }
-        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,requestedAmount:requested,marginMode:marginMode,created:Date())
+        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,requestedAmount:requested,marginMode:marginMode,marginRiskPercent:riskPercent,created:Date())
     }
     func prepareLiveSignal(_ side:TradeSignal) async {
         guard !liveBusy,!pendingLive else { return }
@@ -939,12 +960,12 @@ private enum DemoCredentialStore {
         throw APIError.invalid
     }
     func submitLiveTicket(_ ticket:LiveTicket) async {
-        guard !liveBusy,!pendingLive,isLive,ticket.account==activeAccountID,ticket.requestedAmount==tradeAmountUSD,ticket.marginMode==usesMarginAmount,Date().timeIntervalSince(ticket.created)<20 else { liveOrderStatus="Ticket expired or account changed"; return }
+        guard !liveBusy,!pendingLive,isLive,ticket.account==activeAccountID,ticket.requestedAmount==tradeAmountUSD,ticket.marginMode==usesMarginAmount,ticket.marginRiskPercent==effectiveLiveRiskPercent,Date().timeIntervalSince(ticket.created)<20 else { liveOrderStatus="Ticket expired or account changed"; return }
         liveBusy=true; liveTicket=nil
         defer { liveBusy=false }
         do {
             let checked=try await livePreflight(ticket.side)
-            guard checked.epic==ticket.epic,checked.account==ticket.account,checked.requestedAmount==ticket.requestedAmount,checked.risk.size==ticket.risk.size,checked.marginMode==ticket.marginMode,
+            guard checked.epic==ticket.epic,checked.account==ticket.account,checked.requestedAmount==ticket.requestedAmount,checked.risk.size==ticket.risk.size,checked.marginMode==ticket.marginMode,checked.marginRiskPercent==ticket.marginRiskPercent,
                   checked.risk.leverage==ticket.risk.leverage,checked.risk.marginRate==ticket.risk.marginRate,checked.risk.margin<=ticket.risk.margin+1e-9,
                   checked.risk.exposure<=ticket.risk.exposure+1e-8,checked.risk.plannedLoss<=ticket.risk.plannedLoss+1e-8,
                   abs(checked.risk.stop-ticket.risk.stop)<1e-8 else { throw APIError.http(0,"Quote or risk changed; review a fresh ticket") }
@@ -1123,13 +1144,13 @@ private enum DemoCredentialStore {
     // Read-only screening; no signal is required and no order can be submitted here.
     func scanEligibility() async {
         guard authenticated,validTradeAmount,!eligibilityRunning,!liveBusy,!inBackground,!suspended else {return}
-        let id=UUID(),attempt=loginAttempt,mode=brokerMode,amount=tradeAmountUSD,frame=resolution,stop=stopPercent,marginMode=usesMarginAmount
+        let id=UUID(),attempt=loginAttempt,mode=brokerMode,amount=tradeAmountUSD,frame=resolution,stop=stopPercent,marginMode=usesMarginAmount,riskPercent=effectiveLiveRiskPercent
         eligibilityID=id;eligibilityRunning=true;eligibilityRows=[];eligibilityCheckedAt=nil
-        eligibilityAmount=amount;eligibilityMode=mode;eligibilityMarginMode=marginMode
+        eligibilityAmount=amount;eligibilityMode=mode;eligibilityMarginMode=marginMode;eligibilityRiskPercent=riskPercent
         defer {if eligibilityID==id {eligibilityRunning=false}}
         func active()->Bool {
             !Task.isCancelled && eligibilityID==id && loginAttempt==attempt && authenticated &&
-            brokerMode==mode && tradeAmountUSD==amount && resolution==frame && stopPercent==stop && usesMarginAmount==marginMode &&
+            brokerMode==mode && tradeAmountUSD==amount && resolution==frame && stopPercent==stop && usesMarginAmount==marginMode && effectiveLiveRiskPercent==riskPercent &&
             !inBackground && !suspended && !liveBusy
         }
         var prefs:[String:Any]=[:]
@@ -1200,7 +1221,7 @@ private enum DemoCredentialStore {
                 guard active() else {return}
                 let (detail,_)=try await request("markets/"+m.epic)
                 guard active() else {return}
-                let row=screenMarket(m,detail:detail,history:history,interval:interval,amount:amount,stop:stop,funding:funding,prefs:prefs,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginMode:marginMode)
+                let row=screenMarket(m,detail:detail,history:history,interval:interval,amount:amount,stop:stop,funding:funding,prefs:prefs,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginMode:marginMode,riskPercent:riskPercent)
                 eligibilityRows.append(row)
             } catch {
                 if !active(){return}
@@ -1214,7 +1235,7 @@ private enum DemoCredentialStore {
         let count=eligibilityRows.filter{$0.eligible}.count
         eligibilityStatus=list.isEmpty ? "No instruments returned by broker":String(count)+" of "+String(list.count)+" qualify · signals checked separately"
     }
-    private func screenMarket(_ m:Market,detail:[String:Any],history:[String:Any],interval:Double,amount:Double,stop:Double,funding:BrokerBalance?,prefs:[String:Any],reservedExposure:Double,reservedRisk:Double,marginMode:Bool)->EligibleMarketRow {
+    private func screenMarket(_ m:Market,detail:[String:Any],history:[String:Any],interval:Double,amount:Double,stop:Double,funding:BrokerBalance?,prefs:[String:Any],reservedExposure:Double,reservedRisk:Double,marginMode:Bool,riskPercent:Double)->EligibleMarketRow {
         var minimum:Double?
         var minimumMargin:Double?
         var configuredLeverage:Double?
@@ -1273,7 +1294,8 @@ private enum DemoCredentialStore {
             let fundedMinimum=minSize*q.bid*(marginRate ?? 1)
             guard amount+1e-9>=fundedMinimum else {return result("Below minimum "+(marginMode ? "estimated margin":"exposure")+" "+fundedMinimum.formatted(.currency(code:"USD").precision(.fractionLength(2...4))))}
             if brokerPositions.contains(where:{$0.epic==m.epic}),prefs["hedgingMode"] as? Bool != true {return result("Separate position requires hedging mode")}
-            let lossLimit=min(capital*0.00125,capital*0.0025-reservedRisk)
+            guard let limits=LiveRiskCheck.plannedRiskLimits(balance:b.balance,available:b.available,marginMode:marginMode,marginRiskPercent:riskPercent,reservedRisk:reservedRisk) else {return result("Planned-loss budget unavailable")}
+            let lossLimit=limits.perOrder
             let losses=[true,false].compactMap{long in
                 LiveRiskCheck.minimumPlannedLoss(quote:q,long:long,minimumSize:minSize,minimumStop:minStop,stopUnit:unit,decimals:decimals,stopPercent:stop,spreadRisk:risk)
             }
@@ -1281,7 +1303,7 @@ private enum DemoCredentialStore {
                 return result("Minimum planned loss "+lowest.formatted(.currency(code:"USD").precision(.fractionLength(4)))+" exceeds limit "+max(0,lossLimit).formatted(.currency(code:"USD").precision(.fractionLength(4))))
             }
             let passes=[true,false].filter{long in
-                LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:long,minimumSize:minSize,lotSize:1,leverage:leverage,minimumStop:minStop,stopUnit:unit,decimals:decimals,stopPercent:stop,spreadRisk:risk,requestedExposure:amount,sizeIncrement:step,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize) != nil
+                LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:long,minimumSize:minSize,lotSize:1,leverage:leverage,minimumStop:minStop,stopUnit:unit,decimals:decimals,stopPercent:stop,spreadRisk:risk,requestedExposure:amount,sizeIncrement:step,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize,marginRiskPercent:riskPercent) != nil
             }
             guard !passes.isEmpty else {return result("Minimum size, stop, spread or first-cent feasibility failed")}
             return result(passes.count==2 ? "BUY / SELL screening passed":"Only "+(passes[0] ? "BUY":"SELL")+" screening passed",true)
@@ -1984,7 +2006,7 @@ struct Root: View {
         let loss=ticket.risk.plannedLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))
         let margin=ticket.risk.margin.formatted(.currency(code:"USD").precision(.fractionLength(2...4)))
         let amountLabel=ticket.marginMode ? "Margin budget: ":"Exposure budget: "
-        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,amountLabel+ticket.requestedAmount.formatted(.currency(code:"USD")),"Configured leverage: "+ticket.risk.leverage.formatted()+"x","Size: "+size,"Estimated margin: "+margin,"Full exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Margin is not maximum loss. Slippage and fees can increase loss."].joined(separator:"\n")
+        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,amountLabel+ticket.requestedAmount.formatted(.currency(code:"USD")),"Configured leverage: "+ticket.risk.leverage.formatted()+"x","Size: "+size,"Estimated margin: "+margin,"Full exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Risk preset: "+ticket.marginRiskPercent.formatted()+"%","Margin is not maximum loss. Slippage and fees can increase loss."].joined(separator:"\n")
     }
     private var liveEquityHeader: some View {
         TimelineView(.periodic(from:.now,by:1)) { ctx in
@@ -2099,7 +2121,7 @@ struct Root: View {
             }
             Text(vm.brokerSnapshotStatus).font(.caption).foregroundStyle(.secondary)
             Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.buttonStyle(.bordered).disabled(!vm.authenticated)
-            Text("Live entries require your confirmation. Two verified positions maximum; $100 funded-capital ceiling. Optional margin mode uses broker leverage without changing it. Automatic exits, including AI CLOSE NOW during chart review, run only for verified trades while the app is active.").font(.caption).foregroundStyle(.secondary)
+            Text("Live entries require your confirmation. Two verified positions maximum; $100 funded-capital ceiling. Optional margin mode uses broker leverage and bounded planned-loss presets without changing broker settings. Automatic exits, including AI CLOSE NOW during chart review, run only for verified trades while the app is active.").font(.caption).foregroundStyle(.secondary)
         }
     }
     private var homeTab: some View {
@@ -2592,7 +2614,22 @@ struct Root: View {
             if vm.isLive {
                 Toggle("Leveraged margin",isOn:Binding(get:{vm.leveragedMarginEnabled},set:{vm.setLeveragedMargin($0)}))
                     .font(.subheadline.bold()).disabled(!vm.canChangeMarginMode)
-                if vm.usesMarginAmount {Text("Uses configured broker leverage. Exposure can exceed margin; losses are based on full exposure.").font(.caption2).foregroundStyle(.orange)}
+                if vm.usesMarginAmount {
+                    Text("Uses broker leverage. Losses are based on full exposure, not margin.").font(.caption2).foregroundStyle(.orange)
+                    HStack {
+                        Text("Planned-loss limit").font(.subheadline.bold())
+                        Spacer()
+                        Picker("Risk per trade",selection:Binding(get:{vm.marginRiskPercent},set:{vm.setMarginRiskPercent($0)})) {
+                            ForEach(LiveRiskCheck.marginRiskPercentOptions,id:\.self){percent in
+                                Text(percent.formatted()+"%").tag(percent)
+                            }
+                        }.pickerStyle(.menu).disabled(!vm.canChangeMarginMode)
+                    }
+                    if let limit=vm.indicativeLiveLossCeiling {
+                        Text("Per-trade upper bound "+limit.formatted(.currency(code:"USD").precision(.fractionLength(4)))+" · aggregate maximum 1%").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Text("Stop execution, gaps and fees can exceed the planned-loss amount.").font(.caption2).foregroundStyle(.secondary)
+                }
                 if !vm.canChangeMarginMode {
                     Text("Mode can change only with a fresh account snapshot and no open or pending orders.").font(.caption2).foregroundStyle(.secondary)
                     Button("Refresh live account"){Task{await vm.refreshBrokerAccount()}}.font(.caption).buttonStyle(.bordered).disabled(!vm.authenticated || vm.liveBusy)

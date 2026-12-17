@@ -426,3 +426,33 @@ assert(abs(4000*0.01/20-2)<1e-9)
 assert(LiveRiskCheck.minimumPlannedLoss(quote:goldLike,long:true,minimumSize:0.01,minimumStop:0.1,stopUnit:"POINTS",decimals:2,stopPercent:0.25,spreadRisk:goldSpread)!>0.0125)
 assert(LiveRiskCheck.plan(balance:10,available:10,quote:goldLike,long:true,minimumSize:0.01,lotSize:1,leverage:100,minimumStop:0.1,stopUnit:"POINTS",decimals:2,stopPercent:0.25,spreadRisk:goldSpread,requestedExposure:1,sizeIncrement:0.01,marginRate:0.01,maximumSize:10)==nil)
 print("Explicit margin opt-in, conservative broker rate, quantity, funding, and full-notional risk tests passed")
+
+
+// Screenshot regression: $10.80 funding, $36.82 minimum notional, 20x
+// configured leverage, $2 margin budget and a 0.25% price stop.
+let observedGold=Quote(epic:"GOLD-LIKE-50",bid:3681.9,ask:3682,time:t)
+let observedSpread=SpreadRisk(typicalSpread:0.1,recentRange:2)
+func observedGoldPlan(_ percent:Double,reserved:Double=0,available:Double=10.80,requested:Double=2)->LiveRiskTicket? {
+    LiveRiskCheck.plan(balance:10.80,available:available,quote:observedGold,long:true,minimumSize:0.01,lotSize:1,leverage:20,minimumStop:0.1,stopUnit:"POINTS",decimals:2,stopPercent:0.25,spreadRisk:observedSpread,requestedExposure:requested,sizeIncrement:0.01,reservedRisk:reserved,marginRate:0.05,maximumSize:10,marginRiskPercent:percent)
+}
+let observedOld=LiveRiskCheck.plannedRiskLimits(balance:10.80,available:10.80,marginMode:true,marginRiskPercent:0.125)!
+assert(abs(observedOld.perOrder-0.0135)<1e-9)
+let observedNew=LiveRiskCheck.plannedRiskLimits(balance:10.80,available:10.80,marginMode:true,marginRiskPercent:1)!
+assert(abs(observedNew.perOrder-0.108)<1e-9 && abs(observedNew.aggregate-0.108)<1e-9)
+assert(observedGoldPlan(0.125)==nil)
+let observedTicket=observedGoldPlan(1)
+assert(observedTicket != nil)
+assert(abs(observedTicket!.size-0.01)<1e-9)
+assert(abs(observedTicket!.exposure-36.82)<1e-9)
+assert(abs(observedTicket!.margin-1.841)<1e-9)
+assert(observedTicket!.plannedLoss>0.09 && observedTicket!.plannedLoss<0.108)
+assert(observedGoldPlan(1,reserved:0.02)==nil) // aggregate cap, no double risk
+assert(observedGoldPlan(1,requested:1)==nil) // broker minimum still enforced
+assert(observedGoldPlan(2)==nil) // unapproved risk setting rejected
+assert(observedGoldPlan(1,available:0.9)==nil)
+let legacyLimits=LiveRiskCheck.plannedRiskLimits(balance:10.80,available:10.80,marginMode:false,marginRiskPercent:1)!
+assert(abs(legacyLimits.perOrder-0.0135)<1e-9 && abs(legacyLimits.aggregate-0.027)<1e-9)
+let cappedLimits=LiveRiskCheck.plannedRiskLimits(balance:1000,available:1000,marginMode:true,marginRiskPercent:1)!
+assert(cappedLimits.perOrder==1 && cappedLimits.aggregate==1)
+assert(LiveRiskCheck.plannedRiskLimits(balance:10.8,available:10.8,marginMode:true,marginRiskPercent:Double.nan)==nil)
+print("Small-balance Gold fixture, bounded risk presets, strict aggregate and funding regression tests passed")
