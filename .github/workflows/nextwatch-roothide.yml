@@ -1,11 +1,11 @@
-name: NextWatch RootHide controlled BLE comparison 1.1.4
+name: NextWatch RootHide Compatibility Test 1.1.5
 on:
   push:
-    branches: ['build/nextwatch-roothide-1.1.4']
+    branches: ['build/nextwatch-roothide-1.1.5']
     paths: ['NextWatch/**', '.github/workflows/nextwatch-roothide.yml']
   workflow_dispatch:
 concurrency:
-  group: nextwatch-1.1.4-build
+  group: nextwatch-1.1.5-build-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -22,7 +22,15 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
-        run: brew install dpkg ldid xz zstd
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          command -v dpkg-deb >/dev/null || missing+=(dpkg)
+          for tool in ldid xz zstd; do
+            command -v "$tool" >/dev/null || missing+=("$tool")
+          done
+          if (( ${#missing[@]} )); then brew install "${missing[@]}"; fi
       - name: Setup RootHide Theos
         shell: bash
         run: |
@@ -40,22 +48,19 @@ jobs:
           export THEOS_PACKAGE_SCHEME=roothide
           cd NextWatch
           chmod +x layout/DEBIAN/postinst
-          plutil -lint Monitor/Resources/Info.plist Monitor/entitlements.plist
+          clang -std=c11 -Wall -Wextra -Werror -pedantic Tests/policy.c -o "$RUNNER_TEMP/nw-policy"
+          "$RUNNER_TEMP/nw-policy"
+          plutil -lint NextWatch.plist Monitor/Resources/Info.plist Monitor/entitlements.plist
           make clean package FINALPACKAGE=1
           D="$(find packages -name '*.deb' -print -quit)"
-          test -n "$D"
-          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$D" Version)" = 1.1.4
-          X="$(mktemp -d)"
-          dpkg-deb -x "$D" "$X"
-          find "$X" -name NextWatch.dylib | grep -q .
-          find "$X" -name NextWatchMonitor.app | grep -q .
+          bash Tests/validate.sh "$D"
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.1.4_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.1.5_RootHide.deb"
           cd "$RUNNER_TEMP/output"
-          shasum -a 256 *.deb > SHA256SUMS.txt
+          shasum -a 256 *.deb | tee SHA256SUMS.txt
+          shasum -a 256 -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NextWatch-1.1.4-RootHide
+          name: NextWatch-1.1.5-RootHide
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error

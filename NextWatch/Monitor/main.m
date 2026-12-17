@@ -1,248 +1,245 @@
 #import <UIKit/UIKit.h>
-#import <CoreBluetooth/CoreBluetooth.h>
-#import <unistd.h>
-#import <roothide.h>
-#import <errno.h>
-#import <sys/sysctl.h>
-#import <sys/proc.h>
-#import <stdlib.h>
-#import <string.h>
-static NSString *ProcessSnapshot(void) {
- int mib[4]={CTL_KERN,KERN_PROC,KERN_PROC_ALL,0};
- size_t size=0;
- if(sysctl(mib,4,NULL,&size,NULL,0)!=0)return [NSString stringWithFormat:@"Process query unavailable errno=%d\n",errno];
- if(size==0 || size>32*1024*1024)return @"Process query returned unexpected size\n";
- size+=size/4+4096;
- struct kinfo_proc *items=malloc(size);
- if(!items)return @"Process query allocation failed\n";
- if(sysctl(mib,4,items,&size,NULL,0)!=0){int e=errno;free(items);return [NSString stringWithFormat:@"Process query unavailable errno=%d\n",e];}
- NSMutableString *out=[NSMutableString stringWithString:@"Process snapshot (visible to monitor):\n"];
- NSArray *names=@[@"nanoregistryd",@"companionappd",@"watchpairingd",@"nanoprefsyncd",@"bluetoothd",@"sharingd",@"rapportd",@"Bridge"];
- for(NSString *name in names){
- BOOL found=NO;
- for(size_t i=0;i<size/sizeof(struct kinfo_proc);i++){
- if(strncmp(items[i].kp_proc.p_comm,name.UTF8String,sizeof(items[i].kp_proc.p_comm))==0){found=YES;break;}
- }
- [out appendFormat:@"%@: %@\n",name,found?@"RUNNING":@"NOT VISIBLE"];
- }
- free(items);return out;
+#import "../Shared.h"
+
+static NSArray<NSString *> *StageTitles(void) {
+    return @[@"Tweak injection · Bridge",@"Native feature response",@"Native pairing camera",
+        @"Bluetooth available",@"Native discovery started",@"Watch candidate matched",
+        @"Native discovery callback",@"Pairing request initiated",@"Authenticated handshake progress",
+        @"Compatibility negotiation",@"Device registration",@"Pairing complete",@"Persistent connection"];
 }
-static NSString *Directory(void){return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery114");}
-@interface Monitor : UIViewController <CBCentralManagerDelegate>
-@property(nonatomic,strong) UITextView *output;
-@property(nonatomic,strong) UILabel *status;
+static NSString *ReadLog(void) {
+    int fd=NWOpen(@"events.log",O_RDONLY);
+    if (fd<0) return errno==ENOENT ? @"" : nil;
+    struct stat st;
+    NSString *log=nil;
+    if (fstat(fd,&st)==0 && st.st_size>=0 && st.st_size<=512*1024) {
+        NSMutableData *data=[NSMutableData dataWithLength:(NSUInteger)st.st_size];
+        if (read(fd,data.mutableBytes,data.length)==(ssize_t)data.length)
+            log=[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    }
+    close(fd);
+    return log;
+}
+static NWEvidence Parse(NSString *log) {
+    NWEvidence e={0};
+    for (NSString *line in [log componentsSeparatedByString:@"\n"]) {
+        unsigned long long wall=0,ms=0,tag=0;
+        char process[20],code[48];
+        if (sscanf(line.UTF8String,"%llu %llu %19s %llu %47s",&wall,&ms,process,&tag,code)!=5) continue;
+        if (strcmp(process,"Bridge") && strcmp(process,"nanoregistryd")) continue;
+        NWConsume(&e,tag,ms,code);
+    }
+    return e;
+}
+static NSString *Summary(NWEvidence e) {
+    if (e.unsupported) return @"Inactive on this build. This test requires iOS 16.0 (20A362).";
+    if (!e.live) return @"Waiting for the Watch app. Pair normally using its camera.";
+    if (!e.attempt) return e.camera ? @"Camera opened. No pairing request recorded yet." :
+                                      @"Bridge loaded. Waiting for the native pairing camera.";
+    if (e.incompatible) return @"The Watch app reported that the iPhone software is too old.";
+    if (e.epFailure) return @"Native pairing reported a failure. Check the event timeline.";
+    if (e.scanFailed) return @"CoreBluetooth rejected the scan. No automatic retry was made.";
+    if (e.experiment) {
+        if (e.solicitation) return @"The scan included solicitation. A result contained the Watch service in its solicitation list.";
+        if (e.callback) return @"The scan included solicitation. Native discovery received a peripheral.";
+        if (e.warning) return @"The scan included solicitation. Native discovery raised a Bluetooth warning without a confirmed result.";
+        return @"The scan included solicitation. No native discovery callback recorded yet.";
+    }
+    if (e.unchanged) return @"Apple’s original scan options were used. The log records why.";
+    return @"No eligible Watch scan observed in NanoRegistry for this attempt.";
+}
+static UIColor *StatusColor(NWStatus s) {
+    switch (s) {
+        case NWPass: return UIColor.systemGreenColor;
+        case NWFailed: return UIColor.systemRedColor;
+        case NWNotObserved: return UIColor.systemOrangeColor;
+        default: return UIColor.secondaryLabelColor;
+    }
+}
+@interface Monitor : UITableViewController
+@property(nonatomic,strong) UISwitch *master;
+@property(nonatomic,strong) UISwitch *experiment;
 @property(nonatomic,copy) NSString *report;
-@property(nonatomic,strong) CBCentralManager *ble;
-@property(nonatomic,strong) NSMutableSet<NSUUID *> *bleSeen;
-@property(nonatomic,strong) NSMutableSet<NSUUID *> *bleApple;
-@property(nonatomic,strong) NSMutableDictionary<NSString *,NSMutableSet<NSUUID *> *> *bleServices;
-@property(nonatomic,strong) UIButton *scanButton;
-@property(nonatomic,strong) NSTimer *scanTimer;
-@property(nonatomic) BOOL scanRequested;
-@property(nonatomic) NSUInteger callbacks;
-@property(nonatomic) BOOL baselineMode;
-@property(nonatomic) NSUInteger phase;
-@property(nonatomic,strong) NSSet<NSUUID *> *baselineDevices;
-@property(nonatomic,strong) NSSet<NSUUID *> *baselineApple;
-@property(nonatomic,strong) NSMutableArray<NSArray<CBUUID *> *> *filters;
-@property(nonatomic,strong) NSMutableArray<NSString *> *phaseLabels;
-@property(nonatomic,strong) NSMutableString *suiteLog;
-@property(nonatomic,strong) UIButton *baselineButton;
-@property(nonatomic,strong) NSMutableDictionary<NSString *,NSDictionary *> *baselinePhases;
-@property(nonatomic,strong) NSMutableSet<NSUUID *> *otherLongServiceDevices;
+@property(nonatomic,copy) NSString *summary;
+@property(nonatomic,copy) NSString *notice;
+@property(nonatomic,copy) NSArray<NSNumber *> *stages;
+@property(nonatomic) BOOL ready;
 @end
 @implementation Monitor
 - (void)viewDidLoad {
- [super viewDidLoad]; self.view.backgroundColor=UIColor.systemBackgroundColor;
- UILabel *title=[UILabel new];title.text=@"NextWatch";title.font=[UIFont systemFontOfSize:30 weight:UIFontWeightBold];
- UILabel *subtitle=[UILabel new];subtitle.text=@"RootHide · Native UUID comparison";subtitle.textColor=UIColor.secondaryLabelColor;
- self.status=[UILabel new];self.status.numberOfLines=0;self.status.font=[UIFont systemFontOfSize:13];
- UIStackView *actions=[UIStackView new];actions.axis=UILayoutConstraintAxisHorizontal;actions.spacing=8;actions.distribution=UIStackViewDistributionFillEqually;
- NSArray *names=@[@"Refresh",@"Mark test",@"3. Copy log"];
- SEL selectors[]={@selector(refresh),@selector(mark),@selector(copyLog)};
- for(NSUInteger i=0;i<names.count;i++){
-  UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];UIButtonConfiguration *c=[UIButtonConfiguration tintedButtonConfiguration];c.title=names[i];b.configuration=c;
-  [b addTarget:self action:selectors[i] forControlEvents:UIControlEventTouchUpInside];[actions addArrangedSubview:b];
- }
- UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:@"Export to file" forState:UIControlStateNormal];[save addTarget:self action:@selector(saveLog) forControlEvents:UIControlEventTouchUpInside];
- self.output=[UITextView new];self.output.editable=NO;self.output.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];self.output.backgroundColor=UIColor.secondarySystemBackgroundColor;self.output.layer.cornerRadius=10;
- self.scanButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.scanButton setTitle:@"2. Watch ON · comparison" forState:UIControlStateNormal];[self.scanButton addTarget:self action:@selector(beginBLE) forControlEvents:UIControlEventTouchUpInside];
- self.baselineButton=[UIButton buttonWithType:UIButtonTypeSystem];[self.baselineButton setTitle:@"1. Watch OFF · baseline" forState:UIControlStateNormal];[self.baselineButton addTarget:self action:@selector(beginBaseline) forControlEvents:UIControlEventTouchUpInside];
- UIStackView *stack=[[UIStackView alloc]initWithArrangedSubviews:@[title,subtitle,self.baselineButton,self.scanButton,actions,save,self.status,self.output]];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.view addSubview:stack];
- UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
- [NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:safe.topAnchor constant:14],[stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],[stack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-14]]];
- [self refresh];
+    [super viewDidLoad];
+    self.title=@"NextWatch";
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]
+        initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(refresh)];
+    self.master=[UISwitch new]; self.experiment=[UISwitch new];
+    [self.master addTarget:self action:@selector(change:) forControlEvents:UIControlEventValueChanged];
+    [self.experiment addTarget:self action:@selector(change:) forControlEvents:UIControlEventValueChanged];
+    self.tableView.estimatedRowHeight=54;
+    self.tableView.rowHeight=UITableViewAutomaticDimension;
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(activated:)
+          name:UIApplicationDidBecomeActiveNotification object:nil];
+    [self refresh];
 }
-- (void)viewDidAppear:(BOOL)animated {[super viewDidAppear:animated];[self refresh];}
+- (void)activated:(NSNotification *)notification { [self refresh]; }
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self refresh]; }
 - (void)refresh {
- NSMutableString *report=[NSMutableString stringWithFormat:@"NextWatch 1.1.4 · %@\nOS: %@ · UID: %u\n",NSDate.date,NSProcessInfo.processInfo.operatingSystemVersionString,geteuid()];
- NSString *dir=Directory();
- NSError *setup=nil;
- BOOL made=[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&setup];
- [report appendFormat:@"\nResolved path: %@\nDirectory creation: %@\n",dir,made?@"PASS":@"FAIL"];
- if(setup)[report appendFormat:@"Setup error: %@ (%ld) %@\n",setup.domain,(long)setup.code,setup.localizedDescription];
- NSError *probeError=nil;
- NSString *probe=[dir stringByAppendingPathComponent:@"monitor-probe.txt"];
- BOOL wrote=[@"NextWatch write probe" writeToFile:probe atomically:YES encoding:NSUTF8StringEncoding error:&probeError];
- [report appendFormat:@"App write probe: %@\n",wrote?@"PASS":@"FAIL"];
- if(probeError)[report appendFormat:@"Probe error: %@ (%ld) %@\n",probeError.domain,(long)probeError.code,probeError.localizedDescription];
- if(wrote)[NSFileManager.defaultManager removeItemAtPath:probe error:NULL];
- NSString *bridge=[NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:@"Bridge.log"] encoding:NSUTF8StringEncoding error:NULL]?:@"";
- NSRange last=[bridge rangeOfString:@"LOADED NextWatch 1.1.4" options:NSBackwardsSearch];
- NSString *session=last.location==NSNotFound?@"":[bridge substringFromIndex:last.location];
- NSArray *checks=@[@"LOADED NextWatch 1.1.4",@"FEATURE TEST installed",@"FEATURE SELFTEST PASS",@"ACTUAL FEATURE QUERY Bridge.SuppressUHPConfusion",@"SCANNER CHECK: NATIVE CAMERA CONTROLLER APPEARED"];
- NSArray *labels=@[@"Tweak injection",@"Feature hook installed",@"Hook self-test",@"Real feature query intercepted",@"Native camera controller appeared"];
- [report appendString:@"\n===== LATEST BRIDGE SESSION CHECKS =====\n"];
- for(NSUInteger i=0;i<checks.count;i++){
-  BOOL yes=[session containsString:checks[i]];
-  [report appendFormat:@"%@: %@\n",labels[i],yes?@"PASS":@"NOT OBSERVED"];
- }
- if([session containsString:@"FEATURE SELFTEST FAIL"])[report appendString:@"Hook self-test explicitly FAILED\n"];
- if([session containsString:@"SCANNER CHECK: DISCOVERY UI STILL PRESENT"])[report appendString:@"Discovery UI observed; camera success not implied.\n"];
- NSString *daemon=[NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:@"nanoregistryd.log"] encoding:NSUTF8StringEncoding error:NULL]?:@"";
- NSRange dlast=[daemon rangeOfString:@"LOADED NextWatch 1.1.4" options:NSBackwardsSearch];
- NSString *ds=dlast.location==NSNotFound?@"":[daemon substringFromIndex:dlast.location];
- [report appendString:@"\n===== DISCOVERY SESSION CHECKS =====\n"];
- NSArray *dm=@[@"DAEMON CHECK:",@"DISCOVERY CLASS EPDiscovererManager",@"SCAN CBCentralManager.scanForPeripheralsWithServices:",@"DISCOVERY CALLBACK EPDiscovererManager.centralManager:didDiscoverPeripheral:advertisementData:RSSI:"];
- NSArray *dl=@[@"NanoRegistry injection",@"EP discovery manager resolved",@"Native BLE scan observed",@"EP discovery delegate callback"];
- for(NSUInteger i=0;i<dm.count;i++)[report appendFormat:@"%@: %@\n",dl[i],[ds containsString:dm[i]]?@"OBSERVED":@"NOT OBSERVED"];
- [report appendFormat:@"Pairing request from Bridge: %@\n",[session containsString:@"DISCOVERY CALLBACK NRPairedDeviceRegistry.companionOOBDiscoverAndPairWithName:"]?@"OBSERVED":@"NOT OBSERVED"];
- [report appendString:@"Callbacks do not prove Watch identity or completed pairing. No compatibility values or scan parameters changed by this build.\n"];
- NSError *error=nil;NSArray *files=[[NSFileManager.defaultManager contentsOfDirectoryAtPath:Directory() error:&error] sortedArrayUsingSelector:@selector(compare:)];NSUInteger count=0;
- for(NSString *name in files){
-  if(![name hasSuffix:@".log"])continue;
-  NSString *path=[Directory() stringByAppendingPathComponent:name];
-  NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:NULL];
-  if(![attrs[NSFileType] isEqual:NSFileTypeRegular] || [attrs[NSFileSize] unsignedLongLongValue]>1024*1024)continue;
-  NSString *body=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];if(!body)continue;
-  [report appendFormat:@"\n===== %@ =====\n%@\n",name,body];count++;
- }
- if(error)[report appendFormat:@"\nDirectory error: %@ (%ld)\n",error.domain,(long)error.code];
- [report appendFormat:@"\n%@\n",ProcessSnapshot()];
- [report appendString:@"\nInjection checks (log file present):\n"];
- for(NSString *p in @[@"Bridge",@"nanoregistryd"]){
-  NSString *f=[p stringByAppendingString:@".log"];
-  [report appendFormat:@"%@: %@\n",p,[files containsObject:f]?@"DETECTED":@"NOT OBSERVED"];
- }
- if(!count)[report appendString:@"\nNo file logs yet. Open the Watch app and attempt pairing. If no logs appear, injection or sandbox restrictions may prevent file output. Collect sysdiagnose for unified logs.\n"];
- self.report=report;self.status.text=[NSString stringWithFormat:@"%lu log files · local only",(unsigned long)count];self.output.text=report;
+    self.ready=NWPrepare();
+    NWSettings settings=self.ready ? NWGetSettings() : (NWSettings){0,0};
+    self.master.on=settings.enabled;
+    self.experiment.on=settings.experiment;
+    self.master.enabled=self.ready;
+    self.experiment.enabled=self.ready && settings.enabled;
+    NSString *log=self.ready ? ReadLog() : nil;
+    NWEvidence evidence=Parse(log ?: @"");
+    NWStatus status[NWStageCount];
+    NWStages(&evidence,status);
+    self.summary=!log ? @"Log storage unavailable. Check the RootHide install." :
+        !settings.enabled ? @"Off. The last captured attempt is shown below." : Summary(evidence);
+    NSArray<NSString *> *titles=StageTitles();
+    NSMutableArray<NSNumber *> *items=[NSMutableArray array];
+    NSMutableString *report=[NSMutableString stringWithFormat:
+        @"NextWatch %@ • Compatibility Test\n%@\nCaptured %@\nMaster %@ • Experiment %@\n%@\n\n",
+        NW_VERSION,NSProcessInfo.processInfo.operatingSystemVersionString,NSDate.date,
+        settings.enabled?@"on":@"off",settings.experiment?@"on":@"off",self.summary];
+    for (unsigned i=0;i<NWStageCount;i++) {
+        NWStatus s=log ? status[i] : NWUnavailable;
+        [items addObject:@(s)];
+        [report appendFormat:@"%02u  %@   %s\n",i+1,titles[i],NWStatusName(s)];
+    }
+    [report appendString:@"\nA Watch candidate needs a native device match and a discovery callback. "
+        @"Handshake progress requires an EP success outcome. Compatibility success requires confirmed setup. "
+        @"Persistence requires positive connection readings at least 60 seconds apart after setup. "
+        @"Missing evidence does not establish failure.\n\n"];
+    [report appendString:@"Timeline • Unix ms / monotonic ms / process / attempt / event\n"];
+    [report appendString:log ?: @"UNAVAILABLE\n"];
+    self.stages=items;
+    self.report=report;
+    [self.tableView reloadData];
 }
-
-- (void)beginBaseline { [self startSuite:YES]; }
-- (void)beginBLE { [self startSuite:NO]; }
-- (void)startSuite:(BOOL)baseline {
- if(self.scanRequested)return;
- self.baselineMode=baseline;self.phase=0;
- // Same independent, passive scan phases with Watch off and on; never modify native pairing.
- self.filters=[NSMutableArray arrayWithArray:@[@[],@[[CBUUID UUIDWithString:@"9AA4730F-B25C-4CC3-B821-C931559FC196"]],@[[CBUUID UUIDWithString:@"FE25"]]]];
- self.phaseLabels=[NSMutableArray arrayWithArray:@[@"Unfiltered",@"Native 128-bit Watch service",@"FE25"]];
- if(baseline){self.baselineDevices=nil;self.baselineApple=nil;[self.baselinePhases removeAllObjects];self.baselinePhases=[NSMutableDictionary new];}
- self.suiteLog=[NSMutableString stringWithFormat:@"\n%.3f BLE SUITE %@ (baseline in memory=%@)\n",NSDate.date.timeIntervalSince1970,baseline?@"WATCH OFF":@"WATCH ON",self.baselineDevices?@"YES":@"NO"];
- self.scanRequested=YES;self.scanButton.enabled=NO;self.baselineButton.enabled=NO;
- [self resetPhase];
- self.status.text=@"Waiting for Bluetooth… keep NextWatch open.";
- self.scanTimer=[NSTimer scheduledTimerWithTimeInterval:35 target:self selector:@selector(scanExpired:) userInfo:nil repeats:NO];
- self.ble=[[CBCentralManager alloc]initWithDelegate:self queue:dispatch_get_main_queue() options:@{CBCentralManagerOptionShowPowerAlertKey:@NO}];
+- (void)change:(UISwitch *)sender {
+    NWSettings s={self.master.isOn,self.experiment.isOn};
+    if (!NWWrite(@"mode",&s,sizeof(s))) self.notice=@"Couldn’t save settings. Previous values restored.";
+    else {
+        if (!s.enabled || !s.experiment) unlink(NWPath(@"window").fileSystemRepresentation);
+        uint32_t result=notify_post(NW_NOTIFY);
+        self.notice=result==NOTIFY_STATUS_OK ? @"Saved. Changes apply to the next pairing attempt." :
+            @"Saved. Restart userspace before pairing to pick up these settings.";
+    }
+    [self refresh];
 }
-- (void)resetPhase {
- self.callbacks=0;self.bleSeen=[NSMutableSet new];self.bleApple=[NSMutableSet new];self.bleServices=[NSMutableDictionary new];self.otherLongServiceDevices=[NSMutableSet new];
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return section==0?2:section==1?4:(NSInteger)self.stages.count;
 }
-- (void)startPhase {
- [self.scanTimer invalidate];
- NSArray *filter=self.filters[self.phase];
- [self.ble scanForPeripheralsWithServices:filter.count?filter:nil options:@{CBCentralManagerScanOptionAllowDuplicatesKey:@YES}];
- self.status.text=[NSString stringWithFormat:@"Phase %lu/%lu: %@ · stay on this screen",(unsigned long)(self.phase+1),(unsigned long)self.filters.count,self.phaseLabels[self.phase]];
- self.scanTimer=[NSTimer scheduledTimerWithTimeInterval:25 target:self selector:@selector(scanExpired:) userInfo:nil repeats:NO];
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    if (!section) return [NSString stringWithFormat:@"Compatibility Test  ·  %@",NW_VERSION];
+    return section==1?@"Diagnostic report":@"Latest pairing attempt";
 }
-- (void)centralManagerDidUpdateState:(CBCentralManager *)central {
- if(!self.scanRequested || central!=self.ble)return;
- if(central.state==CBManagerStatePoweredOn){
-  if(central.isScanning)return;
-  [self startPhase];
- }else if(central.state!=CBManagerStateUnknown && central.state!=CBManagerStateResetting){
-  [self finishBLE:[NSString stringWithFormat:@"Bluetooth unavailable state=%ld",(long)central.state]];
- }
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (!section) return @"Use the Watch camera as usual. Turn off the experiment to keep only camera support and logging. An active scan ends under Apple’s control.";
+    if (section==1) return self.notice.length ? [NSString stringWithFormat:@"%@\n%@",self.notice,self.summary] : self.summary;
+    return @"Not observed means evidence is missing. A Bluetooth result alone cannot identify your Watch. Connection checks require readings a minute apart.";
 }
-- (void)centralManager:(CBCentralManager *)central didDiscoverPeripheral:(CBPeripheral *)peripheral advertisementData:(NSDictionary<NSString *,id> *)advertisementData RSSI:(NSNumber *)RSSI {
- if(!self.scanRequested || central!=self.ble)return;
- NSUUID *identifier=peripheral.identifier;if(!identifier)return;
- self.callbacks++;[self.bleSeen addObject:identifier];
- NSData *manufacturer=advertisementData[CBAdvertisementDataManufacturerDataKey];
- if([manufacturer isKindOfClass:NSData.class] && manufacturer.length>=2){const uint8_t *b=manufacturer.bytes;if(b[0]==0x4c && b[1]==0x00)[self.bleApple addObject:identifier];}
- NSMutableArray *services=[NSMutableArray new];
- for(NSString *key in @[CBAdvertisementDataServiceUUIDsKey,CBAdvertisementDataOverflowServiceUUIDsKey,CBAdvertisementDataSolicitedServiceUUIDsKey]){
-  id values=advertisementData[key];if([values isKindOfClass:NSArray.class])[services addObjectsFromArray:values];
- }
- id serviceData=advertisementData[CBAdvertisementDataServiceDataKey];if([serviceData isKindOfClass:NSDictionary.class])[services addObjectsFromArray:[serviceData allKeys]];
- for(id value in services){if(![value isKindOfClass:CBUUID.class])continue;NSString *uuid=[(CBUUID *)value UUIDString];if(uuid.length!=4 && uuid.length!=8 && [uuid caseInsensitiveCompare:@"9AA4730F-B25C-4CC3-B821-C931559FC196"]!=NSOrderedSame){[self.otherLongServiceDevices addObject:identifier];continue;}
-  NSMutableSet *set=self.bleServices[uuid];if(!set){set=[NSMutableSet new];self.bleServices[uuid]=set;}[set addObject:identifier];
- }
- self.status.text=[NSString stringWithFormat:@"%@ · %lu devices · %lu Apple candidates",self.phaseLabels[self.phase],(unsigned long)self.bleSeen.count,(unsigned long)self.bleApple.count];
-}
-- (void)scanExpired:(NSTimer *)timer {
- if(!self.ble.isScanning){[self finishBLE:@"Scan did not start or stopped early"];return;}
- [self recordPhase:@"25-second scan complete"];
- [self.ble stopScan];
- if(++self.phase<self.filters.count){[self resetPhase];[self startPhase];}
- else [self finishBLE:@"All phases complete"];
-}
-- (void)recordPhase:(NSString *)reason {
- NSMutableString *log=[NSMutableString stringWithFormat:@"%.3f INDEPENDENT BLE %@\nBluetooth state=%ld\nUnique peripherals=%lu\nCallbacks=%lu\nApple manufacturer candidates=%lu\nFE25 advertised candidates=%lu\n",NSDate.date.timeIntervalSince1970,reason,(long)self.ble.state,(unsigned long)self.bleSeen.count,(unsigned long)self.callbacks,(unsigned long)self.bleApple.count,(unsigned long)[self.bleServices[@"FE25"] count]];
- [log appendFormat:@"Known native service advertised candidates=%lu\nOther 128-bit service candidates=%lu\n",(unsigned long)[self.bleServices[@"9AA4730F-B25C-4CC3-B821-C931559FC196"] count],(unsigned long)self.otherLongServiceDevices.count];
- for(NSString *uuid in [[self.bleServices allKeys] sortedArrayUsingSelector:@selector(compare:)])[log appendFormat:@"Advertised service %@ count=%lu\n",uuid,(unsigned long)[self.bleServices[uuid] count]];
- NSString *phaseName=self.phaseLabels[self.phase];
- [log appendFormat:@"Phase: %@\n",phaseName];
- if(self.baselineMode && [reason isEqualToString:@"25-second scan complete"]){
-   self.baselinePhases[phaseName]=@{@"devices":[self.bleSeen copy],@"apple":[self.bleApple copy],@"long":[self.otherLongServiceDevices copy]};
-   if(self.phase==0){self.baselineDevices=[self.bleSeen copy];self.baselineApple=[self.bleApple copy];}
- }else if(!self.baselineMode){
-   NSDictionary *base=self.baselinePhases[phaseName];
-   if(base){
-     NSMutableSet *newDevices=[self.bleSeen mutableCopy];[newDevices minusSet:base[@"devices"]];
-     NSMutableSet *newApple=[self.bleApple mutableCopy];[newApple minusSet:base[@"apple"]];
-     NSMutableSet *newLong=[self.otherLongServiceDevices mutableCopy];[newLong minusSet:base[@"long"]];
-     [log appendFormat:@"Matched OFF baseline: %lu devices; %lu Apple candidates\nNew ON observations: %lu devices; %lu Apple candidates; %lu other-long-service candidates (not Watch identity)\n",(unsigned long)[base[@"devices"] count],(unsigned long)[base[@"apple"] count],(unsigned long)newDevices.count,(unsigned long)newApple.count,(unsigned long)newLong.count];
-   }else [log appendString:@"No completed matching OFF phase in memory. Repeat baseline without closing monitor.\n"];
- }
- [self.suiteLog appendString:log];
-}
-- (void)finishBLE:(NSString *)reason {
- if(!self.scanRequested)return;
- if(self.phase<self.filters.count)[self recordPhase:reason];
- self.scanRequested=NO;[self.scanTimer invalidate];self.scanTimer=nil;[self.ble stopScan];
- [self.suiteLog appendFormat:@"Suite result: %@\nOnly aggregate counts, short service UUIDs and the known native scan UUID; no device IDs, names or raw payloads saved.\n",reason];
- NSString *log=self.suiteLog;
- NSString *path=[Directory() stringByAppendingPathComponent:@"independent-ble.log"];
- NSString *old=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL]?:@"";
- NSError *error=nil;BOOL ok=[[old stringByAppendingString:log] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error];
- self.ble=nil;self.scanButton.enabled=YES;self.baselineButton.enabled=YES;[self refresh];
- self.status.text=ok?(self.baselineMode?@"Baseline ended. Turn Watch on, enter pairing mode, and tap 2 without closing NextWatch.":@"Comparison saved. Tap 3. Copy log."):@"Bluetooth report could not be saved.";
-}
-- (void)viewWillDisappear:(BOOL)animated {[super viewWillDisappear:animated];if(self.scanRequested)[self finishBLE:@"Scan interrupted by leaving monitor"];}
-
-- (void)mark {
- NSString *path=[Directory() stringByAppendingPathComponent:@"test-markers.log"];NSString *line=[NSString stringWithFormat:@"%.3f USER starts pairing attempt\n",NSDate.date.timeIntervalSince1970];
- if(![NSFileManager.defaultManager fileExistsAtPath:path]) [@"" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
- NSFileHandle *h=[NSFileHandle fileHandleForWritingAtPath:path];if(h){[h seekToEndOfFile];[h writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];[h closeFile];}
- [self refresh];
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)index {
+    UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    UIListContentConfiguration *content=[cell defaultContentConfiguration];
+    content.textProperties.numberOfLines=0;
+    cell.selectionStyle=UITableViewCellSelectionStyleNone;
+    if (index.section==0) {
+        content.text=index.row==0?@"Enable NextWatch":@"Watch discovery experiment";
+        cell.accessoryView=index.row==0?self.master:self.experiment;
+        cell.accessoryView.accessibilityLabel=content.text;
+    } else if (index.section==1) {
+        content.text=@[@"Copy Entire Log",@"Export Log",@"View Report",@"Clear Logs"][index.row];
+        content.image=[UIImage systemImageNamed:@[@"doc.on.doc",@"square.and.arrow.up",@"doc.text.magnifyingglass",@"trash"][index.row]];
+        content.textProperties.color=index.row==3?UIColor.systemRedColor:self.view.tintColor;
+        content.imageProperties.tintColor=content.textProperties.color;
+        cell.selectionStyle=UITableViewCellSelectionStyleDefault;
+    } else {
+        NWStatus state=(NWStatus)self.stages[index.row].intValue;
+        content.text=[NSString stringWithFormat:@"%02ld   %@",(long)index.row+1,StageTitles()[index.row]];
+        content.secondaryText=[NSString stringWithUTF8String:NWStatusName(state)];
+        content.secondaryTextProperties.color=StatusColor(state);
+        content.secondaryTextProperties.font=[UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+        content.image=[UIImage systemImageNamed:state==NWPass?@"checkmark.circle.fill":
+                       state==NWFailed?@"xmark.circle.fill":state==NWNotObserved?@"eye.slash":@"circle"];
+        content.imageProperties.tintColor=StatusColor(state);
+    }
+    cell.contentConfiguration=content;
+    return cell;
 }
 - (void)copyLog {
- [self refresh]; if(!self.report.length)return;
- UIPasteboard.generalPasteboard.string=self.report;
- self.status.text=@"Full log copied. Paste it into ChatGPT.";
+    UIPasteboard.generalPasteboard.string=self.report;
+    self.notice=@"Entire report copied.";
+    [self.tableView reloadData];
 }
-- (void)saveLog {
- [self refresh]; NSString *path=[Directory() stringByAppendingPathComponent:@"NextWatch-report.txt"]; NSError *error=nil;
- BOOL ok=[self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error];
- self.status.text=ok?@"Report saved. Find NextWatch-report.txt in the log directory shown below.":[NSString stringWithFormat:@"Save failed: %@",error.localizedDescription];
+- (void)saveLog:(NSIndexPath *)index {
+    NSString *path=NWPath(@"NextWatch-1.1.5-report.txt");
+    if (!self.ready || ![self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL]) {
+        self.notice=@"Couldn’t export. Copy Entire Log is still available.";
+        [self.tableView reloadData]; return;
+    }
+    @try {
+        NSURL *url=[NSURL fileURLWithPath:path];
+        UIActivityViewController *sheet=[[UIActivityViewController alloc] initWithActivityItems:@[url] applicationActivities:nil];
+        UIPopoverPresentationController *pop=sheet.popoverPresentationController;
+        pop.sourceView=self.tableView;
+        pop.sourceRect=[self.tableView rectForRowAtIndexPath:index];
+        if (!self.presentedViewController && self.view.window) [self presentViewController:sheet animated:YES completion:nil];
+    } @catch (__unused NSException *exception) {
+        self.notice=@"Sharing unavailable. The report was saved locally. Copy Entire Log remains available.";
+        [self.tableView reloadData];
+    }
+}
+- (void)showReport {
+    UIViewController *vc=[UIViewController new]; vc.title=@"Pairing report";
+    UITextView *view=[[UITextView alloc] initWithFrame:CGRectZero];
+    view.editable=NO; view.alwaysBounceVertical=YES;
+    view.backgroundColor=UIColor.systemBackgroundColor;
+    view.font=[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
+    view.textContainerInset=UIEdgeInsetsMake(12,12,24,12);
+    view.text=self.report; vc.view=view;
+    [self.navigationController pushViewController:vc animated:YES];
+}
+- (void)clearLogs {
+    UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Clear NextWatch logs?"
+        message:@"This removes the local 1.1.5 report and attempt history. Your settings and Watch data stay intact."
+        preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Clear Logs" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action){
+        BOOL ok=self.ready;
+        if (ok) for (NSString *item in @[@"window",@"events.log",@"NextWatch-1.1.5-report.txt"]) {
+            if (unlink(NWPath(item).fileSystemRepresentation)!=0 && errno!=ENOENT) ok=NO;
+        }
+        self.notice=ok ? @"Local logs cleared." : @"Some log files could not be cleared.";
+        [self refresh];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)index {
+    [tableView deselectRowAtIndexPath:index animated:YES];
+    if (index.section!=1) return;
+    [self refresh];
+    switch (index.row) {
+        case 0: [self copyLog]; break;
+        case 1: [self saveLog:index]; break;
+        case 2: [self showReport]; break;
+        case 3: [self clearLogs]; break;
+    }
 }
 @end
+
 @interface Delegate : UIResponder <UIApplicationDelegate>
 @property(nonatomic,strong) UIWindow *window;
 @end
 @implementation Delegate
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
- self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];self.window.rootViewController=[Monitor new];[self.window makeKeyAndVisible];return YES;
+    self.window=[[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    Monitor *monitor=[[Monitor alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    self.window.rootViewController=[[UINavigationController alloc] initWithRootViewController:monitor];
+    [self.window makeKeyAndVisible]; return YES;
 }
 @end
-int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass(Delegate.class));}}
+int main(int argc,char **argv) {
+    @autoreleasepool { return UIApplicationMain(argc,argv,nil,NSStringFromClass(Delegate.class)); }
+}

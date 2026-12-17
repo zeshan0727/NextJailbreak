@@ -1,8 +1,8 @@
 Package: com.nextsolution.nextwatch
-Name: NextWatch Diagnostics
-Version: 1.1.4
+Name: NextWatch Compatibility Test
+Version: 1.1.5
 Architecture: iphoneos-arm64e
-Description: Native scanner preservation and controlled Bluetooth discovery comparison for RootHide.
+Description: Native Watch camera support and an opt-out, single-scan discovery experiment for RootHide on iOS 16.0 (20A362).
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
