@@ -19,7 +19,10 @@
 
 static BOOL Bridge, Supported;
 static unsigned Mode;
-static bool SawCamera, SawFeature, StopReady, ResultReady, OutcomeReady, ConnectionReady;
+static bool SawCamera, SawFeature, ResultReady, OutcomeReady, ConnectionReady;
+static bool DirectReady, RelayReady, EndReady, RelayObserver, RelayEngine;
+static char TransactionKey;
+static int EngineDescriptor=-1;
 static NSMutableSet<NSString *> *Installed;
 static void Reload(void) {
     NWSettings s=NWGetSettings();
@@ -65,12 +68,61 @@ static FeatureQuery OriginalFeatureQuery;
 static __thread bool InFeatureTrace;
 static __thread bool SelfTest;
 static unsigned SelfTestHits;
+// An exclusive advisory lock lives only for the verified daemon's lifetime.
+// Bridge will not opt in based on an old file left behind after a restart.
+static void PublishEngine(void) {
+    if (Bridge || EngineDescriptor>=0 || !DirectReady || !RelayReady || !EndReady || !RelayObserver) return;
+    int fd=NWOpen(@"relay.ready",O_RDWR|O_CREAT);
+    if (fd<0) return;
+    if (flock(fd,LOCK_EX|LOCK_NB)!=0) { close(fd); return; }
+    EngineDescriptor=fd;
+    __atomic_store_n(&RelayEngine,true,__ATOMIC_RELEASE);
+    Record(0,"EP_ROUTES_VERIFIED");
+}
+static bool EnginePresent(void) {
+    if (!Bridge) return __atomic_load_n(&RelayEngine,__ATOMIC_ACQUIRE);
+    int fd=NWOpen(@"relay.ready",O_RDONLY);
+    if (fd<0) return false;
+    bool held=flock(fd,LOCK_SH|LOCK_NB)<0 && errno==EWOULDBLOCK;
+    close(fd);
+    return held;
+}
+static bool RelayQuery(const char *domain,const char *key,bool native) {
+    NWWindow w=NWCurrent();
+    NWSettings s=NWGetSettings();
+    NWChoice choice=NWChoose(domain,key,native,Supported,Enabled() && s.enabled,
+        s.experiment && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&2),EnginePresent(),w,NWTick(),NWWall());
+    const bool preview=w.kind==NWPreview;
+    const char *event=NULL;
+    switch (choice) {
+        case NWSelect: event=preview?"PREVIEW_RELAY_SELECTED":"RELAY_SELECTED"; break;
+        case NWNative: event=preview?"PREVIEW_RELAY_NATIVE":"RELAY_NATIVE"; break;
+        case NWNoEngine: event=preview?"PREVIEW_RELAY_UNAVAILABLE":"RELAY_UNAVAILABLE"; break;
+        case NWDisabled: event="RELAY_DISABLED"; break;
+        case NWOutside: event="RELAY_QUERY_OUTSIDE"; break;
+        case NWOther: return native;
+    }
+    // Only feature decisions are logged. No broad feature inventory.
+    static uint64_t lastDecision=0;
+    uint64_t token=(w.tick<<4)|(uint64_t)choice;
+    if (__atomic_exchange_n(&lastDecision,token,__ATOMIC_RELAXED)!=token)
+        Record(w.tick,event);
+    return native || choice==NWSelect;
+}
 static bool QueryFeature(const char *domain,const char *feature) {
     bool native=OriginalFeatureQuery(domain,feature);
-    if (!domain || !feature || strcmp(domain,"Bridge") ||
-        strcmp(feature,"SuppressUHPConfusion") || !Enabled()) return native;
+    if (!domain || !feature || InFeatureTrace || !Enabled()) return native;
+    if (!SelfTest && NWRelayKey(domain,feature)) {
+        bool result=native;
+        InFeatureTrace=true;
+        @try { result=RelayQuery(domain,feature,native); }
+        @catch (__unused NSException *error) { result=native; }
+        @finally { InFeatureTrace=false; }
+        return result;
+    }
+    if (!Bridge || strcmp(domain,"Bridge") || strcmp(feature,"SuppressUHPConfusion")) return native;
     if (SelfTest) { SelfTestHits++; return false; }
-    if (!InFeatureTrace && !__atomic_exchange_n(&SawFeature,true,__ATOMIC_RELAXED)) {
+    if (!__atomic_exchange_n(&SawFeature,true,__ATOMIC_RELAXED)) {
         InFeatureTrace=true;
         Record(0,native?"FEATURE_NATIVE_ON":"FEATURE_NATIVE_OFF");
         Record(0,"FEATURE_QUERY");
@@ -80,10 +132,13 @@ static bool QueryFeature(const char *domain,const char *feature) {
 }
 static void InstallFeatureTest(void) {
     void *symbol=dlsym(RTLD_DEFAULT,"_os_feature_enabled_impl");
-    if (!symbol) { Record(0,"FEATURE_MISSING"); return; }
+    if (!symbol) { Record(0,Bridge?"FEATURE_MISSING":"RELAY_HOOK_MISSING"); return; }
     MSHookFunction(symbol,(void *)QueryFeature,(void **)&OriginalFeatureQuery);
-    if (!OriginalFeatureQuery) { Record(0,"FEATURE_FAILED"); return; }
-    if (!Enabled()) return;
+    if (!OriginalFeatureQuery) { Record(0,Bridge?"FEATURE_FAILED":"RELAY_HOOK_MISSING"); return; }
+    RelayObserver=true;
+    Record(0,"RELAY_OBSERVER");
+    // Exercise only the known UI flag. Never manufacture a relay query.
+    if (!Bridge || !Enabled()) return;
     FeatureQuery volatile entry=(FeatureQuery)symbol;
     SelfTest=true;
     bool observed=entry("Bridge","SuppressUHPConfusion");
@@ -126,14 +181,17 @@ static void RegistryResult(SEL sel,id value) {
         }
     }
 }
-static uint64_t Begin(const char *code,BOOL eligible) {
+static uint64_t Begin(const char *code,uint32_t kind) {
     if (!Enabled()) return 0;
-    NWWindow w={NWTick(),NWWall(),eligible?1u:0u,0};
+    NWWindow w={NWTick(),NWWall(),kind,0};
     if (!NWWrite(@"window",&w,sizeof(w))) {
         Record(0,"WINDOW_UNAVAILABLE"); return 0;
     }
     Record(w.tick,code);
-    if (__atomic_load_n(&ConnectionReady,__ATOMIC_ACQUIRE)) Record(w.tick,"CONNECTION_HOOK");
+    if (kind!=NWPreview) {
+        if (__atomic_load_n(&ConnectionReady,__ATOMIC_ACQUIRE)) Record(w.tick,"CONNECTION_HOOK");
+        Record(w.tick,EnginePresent()?"DAEMON_ROUTES_READY":"DAEMON_ROUTES_UNCONFIRMED");
+    }
     return w.tick;
 }
 
@@ -142,19 +200,14 @@ static BOOL IsWatchUUID(id item) {
     return [item isKindOfClass:CBUUID.class] &&
         [[(CBUUID *)item UUIDString] isEqualToString:[NSString stringWithUTF8String:WatchUUID]];
 }
-static BOOL ContainsWatch(id services) {
-    if (![services isKindOfClass:NSArray.class]) return NO;
-    for (id service in services) if (IsWatchUUID(service)) return YES;
-    return NO;
-}
-
 static char OwnerKey,ScanKey;
 @interface NWScanRecord : NSObject
 @property(nonatomic) uint64_t tick;
 @property(atomic) BOOL stopped;
 @property(atomic) BOOL raw;
 @property(atomic) BOOL callback;
-@property(atomic) BOOL solicited;
+@property(atomic) BOOL packet;
+@property(atomic) BOOL daemonResult;
 @property(atomic) BOOL reported;
 @end
 @implementation NWScanRecord
@@ -180,76 +233,43 @@ static BOOL NativeOwner(CBCentralManager *central) {
     NSNumber *tick=objc_getAssociatedObject(central,&OwnerKey);
     return tick && tick.unsignedLongLongValue==NWCurrent().tick;
 }
-static id ScanOptions(CBCentralManager *central,id services,id options,NWScanRecord **record) {
-    if (!Enabled() || Bridge) return options;
-    objc_setAssociatedObject(central,&ScanKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (![services isKindOfClass:NSArray.class] || [(NSArray *)services count]!=1 ||
-        !IsWatchUUID([(NSArray *)services firstObject])) return options;
+// Passive observation. Every original service and scan option is forwarded.
+// A different native transport may use a different filter. We only report its shape.
+static NWScanRecord *ObserveScan(CBCentralManager *central,id services) {
+    if (!Enabled() || Bridge) return nil;
+    objc_setAssociatedObject(central,&ScanKey,nil,OBJC_ASSOCIATION_RETAIN);
     NWWindow w=NWCurrent();
-    if (!w.tick) return options;
-    if (!NativeOwner(central)) { Record(w.tick,"OWNER_UNCONFIRMED"); return options; }
+    if (!w.tick || w.closed || w.kind==NWPreview ||
+        !NWFresh(w,NWTick(),NWWall(),NWRequestMS)) return nil;
+    if (!NativeOwner(central)) { Record(w.tick,"OWNER_UNCONFIRMED"); return nil; }
+    BOOL exact=[services isKindOfClass:NSArray.class] && [(NSArray *)services count]==1 &&
+               IsWatchUUID([(NSArray *)services firstObject]);
+    Record(w.tick,exact?"ORIGINAL_SERVICE_FILTER":"OTHER_SERVICE_FILTER");
     NWScanRecord *r=[NWScanRecord new];
     r.tick=w.tick;
-    *record=r;
-    objc_setAssociatedObject(central,&ScanKey,r,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(central,&ScanKey,r,OBJC_ASSOCIATION_RETAIN);
     CBManagerState state=central.state;
     if (state==CBManagerStatePoweredOn) Record(w.tick,"BT_POWERED");
     else if (state==CBManagerStatePoweredOff || state==CBManagerStateUnauthorized ||
              state==CBManagerStateUnsupported) Record(w.tick,"BT_OFF_OR_DENIED");
     else Record(w.tick,"BT_PENDING");
     if (__atomic_load_n(&OutcomeReady,__ATOMIC_ACQUIRE)) Record(w.tick,"EP_OUTCOME_AVAILABLE");
-    BOOL results=__atomic_load_n(&ResultReady,__ATOMIC_ACQUIRE);
-    if (!results) Record(w.tick,"EP_HOOK_MISSING");
-    NWSettings s=NWGetSettings();
-    BOOL valid=(!options || [options isKindOfClass:NSDictionary.class]);
-    id previous=valid ? [(NSDictionary *)options objectForKey:CBCentralManagerScanOptionSolicitedServiceUUIDsKey] : nil;
-    if (previous && ![previous isKindOfClass:NSArray.class]) valid=NO;
-    if (valid) for (id item in previous) if (![item isKindOfClass:CBUUID.class]) valid=NO;
-    NWContext context={
-        .daemon=!Bridge, .supportedBuild=Supported, .master=s.enabled && Enabled(),
-        .experiment=s.experiment, .nativeOwner=true, .powered=state==CBManagerStatePoweredOn,
-        .idle=!central.isScanning, .exactSingleService=true, .optionsValid=valid,
-        .alreadySoliciting=ContainsWatch(previous),
-        .hasStopHook=__atomic_load_n(&StopReady,__ATOMIC_ACQUIRE), .canObserve=results
-    };
-    if (NWEligible(context,w,NWTick(),NWWall())) {
-        NSMutableDictionary *next=options ? [options mutableCopy] : [NSMutableDictionary dictionary];
-        NSArray *prior=previous ?: @[];
-        next[CBCentralManagerScanOptionSolicitedServiceUUIDsKey]=
-            [prior arrayByAddingObject:[(NSArray *)services firstObject]];
-        NSDictionary *frozen=[next copy];
-        if (frozen && NWClaim(w,context)) {
-            Record(w.tick,"SOLICITATION_ADDED");
-            return frozen;
-        }
-    }
-    Record(w.tick,"NATIVE_OPTIONS");
-    if (!context.experiment) Record(w.tick,"EXPERIMENT_OFF");
-    else if (context.alreadySoliciting) Record(w.tick,"ALREADY_SOLICITING");
-    else if (w.claimed) Record(w.tick,"WINDOW_CONSUMED");
-    else if (!w.cameraRequest) Record(w.tick,"OBSERVE_ONLY");
-    else if (!NWFresh(w,NWTick(),NWWall(),NWArmMS)) Record(w.tick,"OUTSIDE_WINDOW");
-    else if (!context.idle) Record(w.tick,"ALREADY_SCANNING");
-    else Record(w.tick,"GUARD_SKIPPED");
-    return options;
+    if (!__atomic_load_n(&ResultReady,__ATOMIC_ACQUIRE)) Record(w.tick,"EP_HOOK_MISSING");
+    return r;
 }
-static void ObserveResult(id central,id peripheral,id advertisement,BOOL ep) {
+static void ObserveResult(id central,id peripheral,const char *event) {
     NWScanRecord *r=Tracked(central);
-    if (!r || ![peripheral isKindOfClass:CBPeripheral.class] ||
-        ![advertisement isKindOfClass:NSDictionary.class]) return;
-    if (!r.raw) { r.raw=YES; Record(r.tick,"CENTRAL_RESULT"); }
-    if (ep && !r.callback) { r.callback=YES; Record(r.tick,"EP_RESULT"); }
-    // We inspect membership of the one service only. No packet data leaves this call.
-    if (!r.solicited && ContainsWatch(advertisement[CBAdvertisementDataSolicitedServiceUUIDsKey])) {
-        r.solicited=YES; Record(r.tick,"SOLICITED_MATCH");
-    }
+    if (!r || ![peripheral isKindOfClass:CBPeripheral.class]) return;
+    if (!strcmp(event,"CENTRAL_RESULT") && !r.raw) { r.raw=YES; Record(r.tick,event); }
+    if (!strcmp(event,"EP_RESULT") && !r.callback) { r.callback=YES; Record(r.tick,event); }
+    if (!strcmp(event,"DAEMON_RESULT") && !r.daemonResult) { r.daemonResult=YES; Record(r.tick,event); }
 }
 
 // Reduced 1.1.4 target table. No process-wide action hook or method inventory.
 // The selector string, encoding and implementing class are matched as a unit.
 typedef enum {
-    Screen, Manual, CameraRequest, ManualRequest, DeviceArg, DeviceResult, RegistryList,
-    Alert, Connection, Power, Scan, ScanFlag, Stop, ScanError, Discovery, Outcome, Marker
+    Screen, ScreenExit, Manual, CameraRequest, ManualRequest, DeviceArg, DeviceResult, RegistryList,
+    Alert, Connection, Power, Scan, ScanFlag, Stop, ScanError, Packet, Discovery, Outcome, Marker
 } Kind;
 typedef struct {
     const char *cls,*sel,*encoding;
@@ -258,6 +278,7 @@ typedef struct {
 } Target;
 static const Target UITargets[]={
     {"COSScanWatchViewController","viewDidAppear:","v20@0:8B16",Screen,NULL},
+    {"COSScanWatchViewController","viewDidDisappear:","v20@0:8B16",ScreenExit,NULL},
     {"COSSecurePairingViewController","beginDiscovery","v16@0:8",Manual,NULL},
     {"COSManualPairingViewController","beginDiscovery","v16@0:8",Manual,NULL},
     {"NRPairedDeviceRegistry","companionOOBDiscoverAndPairWithName:withOutOfBandPairingKey:withOptions:operationHasBegun:","v48@0:8@16@24@32@?40",CameraRequest,NULL},
@@ -274,14 +295,16 @@ static const Target UITargets[]={
 static const Target DaemonTargets[]={
     {"EPCentralManagerManager","centralManagerDidUpdateState:","v24@0:8@16",Power,NULL},
     {"EPDiscovererManager","centralManagerDidUpdateState:","v24@0:8@16",Power,NULL},
-    {"EPCentralManagerManager","centralManager:didDiscoverPeripheral:advertisementData:RSSI:","v48@0:8@16@24@32@40",Discovery,NULL},
+    {"EPCentralManagerManager","centralManager:didDiscoverPeripheral:advertisementData:RSSI:","v48@0:8@16@24@32@40",Discovery,"CENTRAL_RESULT"},
+    {"NRPairingDaemon","centralManager:didDiscoverPeripheral:advertisementData:RSSI:","v48@0:8@16@24@32@40",Discovery,"DAEMON_RESULT"},
+    {"CBCentralManager","handlePeripheralDiscovered:","v24@0:8@16",Packet,NULL},
     {"EPDiscovererManager","centralManager:didDiscoverPeripheral:advertisementData:RSSI:","v48@0:8@16@24@32@40",Discovery,"EP_RESULT"},
     {"EPDiscoverer","discovererBluetoothMayHaveFailed:","v24@0:8@16",Outcome,"EP_WARNING"},
     {"EPDiscovererManager","collectionPairingSuccess:","v24@0:8@16",Outcome,"EP_SUCCESS"},
     {"EPDiscovererManager","collectionPairingFailure:","v24@0:8@16",Outcome,"EP_FAILURE"},
-    {"EPSagaTransactionExtensiblePairing","_beginDirectBluetoothPairingTransaction","v16@0:8",Marker,"EP_TRANSACTION"},
-    {"EPSagaTransactionExtensiblePairing","_beginNetworkRelayBluetoothPairingTransaction","v16@0:8",Marker,"EP_TRANSACTION"},
-    {"EPSagaTransactionExtensiblePairing","pairingCompleted","v16@0:8",Marker,"EP_COMPLETED"},
+    {"EPSagaTransactionExtensiblePairing","_beginDirectBluetoothPairingTransaction","v16@0:8",Marker,"EP_DIRECT_BEGIN"},
+    {"EPSagaTransactionExtensiblePairing","_beginNetworkRelayBluetoothPairingTransaction","v16@0:8",Marker,"EP_RELAY_BEGIN"},
+    {"EPSagaTransactionExtensiblePairing","pairingCompleted","v16@0:8",Marker,"EP_TRANSACTION_ENDED"},
     {"CBCentralManager","handleScanFailedToStartWithError:","v24@0:8@16",ScanError,NULL},
     {"CBCentralManager","setIsScanning:","v20@0:8B16",ScanFlag,NULL},
     {"CBCentralManager","stopScan","v16@0:8",Stop,NULL},
@@ -303,23 +326,31 @@ static void HookTarget(const Target *t) {
     // Only the known UIKit lifecycle method may be inherited. Hook the narrow
     // controller subclass even then, never UIViewController itself.
     Class parent=class_getSuperclass(cls);
-    if (parent && method==class_getInstanceMethod(parent,sel) && t->kind!=Screen) return;
+    if (parent && method==class_getInstanceMethod(parent,sel) && t->kind!=Screen && t->kind!=ScreenExit) return;
     __block IMP original=NULL;
     IMP replacement=NULL;
     switch (t->kind) {
+        case ScreenExit:
         case Screen:
             replacement=imp_implementationWithBlock(^(id obj,BOOL animated){
                 ((void(*)(id,SEL,BOOL))original)(obj,sel,animated);
                 NW_TRY(
-                    if (Enabled() && [(UIViewController *)obj viewIfLoaded].window) {
+                    if (Enabled() && t->kind==ScreenExit) {
+                        NWWindow current=NWCurrent();
+                        if (current.kind==NWPreview) NWCloseWindow(current.tick);
+                    } else if (Enabled() && [(UIViewController *)obj viewIfLoaded].window) {
                         __atomic_store_n(&SawCamera,true,__ATOMIC_RELEASE);
-                        Record(0,"CAMERA_VISIBLE");
+                        NWWindow previous=NWCurrent();
+                        if (previous.kind!=NWCameraRequest || previous.closed ||
+                            !NWFresh(previous,NWTick(),NWWall(),NWRequestMS))
+                            Begin("CAMERA_VISIBLE",NWPreview);
+                        else Record(0,"CAMERA_VISIBLE");
                     }
                 )
             }); break;
         case Manual:
             replacement=imp_implementationWithBlock(^(id obj){
-                NW_TRY(Begin("MANUAL_BEGIN",NO);)
+                NW_TRY(__atomic_store_n(&SawCamera,false,__ATOMIC_RELEASE); Begin("MANUAL_BEGIN",NWManual);)
                 ((void(*)(id,SEL))original)(obj,sel);
             }); break;
         case CameraRequest:
@@ -327,7 +358,7 @@ static void HookTarget(const Target *t) {
                 uint64_t tick=0;
                 NW_TRY(
                     BOOL visible=__atomic_load_n(&SawCamera,__ATOMIC_ACQUIRE);
-                    tick=Begin("CAMERA_REQUEST",visible && a!=nil && b!=nil);
+                    tick=Begin("CAMERA_REQUEST",visible && a!=nil && b!=nil ? NWCameraRequest : NWManual);
                 )
                 ((void(*)(id,SEL,id,id,id,id))original)(obj,sel,a,b,c,d);
                 NW_TRY(if (tick) Record(tick,"REQUEST_RETURNED");)
@@ -335,7 +366,7 @@ static void HookTarget(const Target *t) {
         case ManualRequest:
             replacement=imp_implementationWithBlock(^(id obj,id a,id b,id c){
                 uint64_t tick=0;
-                NW_TRY(tick=Begin("MANUAL_REQUEST",NO); Remember(a,tick);)
+                NW_TRY(tick=Begin("MANUAL_REQUEST",NWManual); Remember(a,tick);)
                 ((void(*)(id,SEL,id,id,id))original)(obj,sel,a,b,c);
                 NW_TRY(if (tick) Record(tick,"REQUEST_RETURNED");)
             }); break;
@@ -343,6 +374,7 @@ static void HookTarget(const Target *t) {
         case Alert:
         case Outcome:
         case ScanError:
+        case Packet:
         case Power:
             replacement=imp_implementationWithBlock(^(id obj,id arg){
                 NW_TRY(
@@ -350,6 +382,9 @@ static void HookTarget(const Target *t) {
                         if (t->kind==Power && [arg isKindOfClass:CBCentralManager.class]) {
                             uint64_t tick=NWCurrent().tick;
                             if (tick) objc_setAssociatedObject(arg,&OwnerKey,@(tick),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                        } else if (t->kind==Packet) {
+                            NWScanRecord *r=Tracked(obj);
+                            if (r && arg && !r.packet) { r.packet=YES; Record(r.tick,"CB_PACKET"); }
                         } else if (t->kind==ScanError) {
                             NWScanRecord *r=Tracked(obj);
                             if (r && arg) Record(r.tick,"SCAN_REJECTED");
@@ -390,9 +425,8 @@ static void HookTarget(const Target *t) {
         case Scan:
             replacement=imp_implementationWithBlock(^(id obj,id services,id options){
                 NWScanRecord *r=nil;
-                id effective=options;
-                NW_TRY(effective=ScanOptions(obj,services,options,&r);)
-                ((void(*)(id,SEL,id,id))original)(obj,sel,services,effective);
+                NW_TRY(r=ObserveScan(obj,services);)
+                ((void(*)(id,SEL,id,id))original)(obj,sel,services,options);
                 NW_TRY(ReportActive(obj,r);)
             }); break;
         case ScanFlag:
@@ -414,7 +448,20 @@ static void HookTarget(const Target *t) {
                 NW_TRY(
                     if (Enabled()) {
                         if (t->kind==Stop) r=Tracked(obj);
-                        else tick=NWCurrent().tick;
+                        else if (!strcmp(t->code,"EP_TRANSACTION_ENDED")) {
+                            NSNumber *owner=objc_getAssociatedObject(obj,&TransactionKey);
+                            tick=owner.unsignedLongLongValue;
+                            if (tick) NWCloseWindow(tick);
+                            else Record(0,"UNSCOPED_TRANSACTION_END");
+                        } else {
+                            NWWindow active=NWCurrent();
+                            if (!active.closed && active.kind!=NWPreview &&
+                                NWFresh(active,NWTick(),NWWall(),NWRequestMS)) {
+                                tick=active.tick;
+                                objc_setAssociatedObject(obj,&TransactionKey,@(tick),OBJC_ASSOCIATION_RETAIN);
+                                Record(tick,t->code);
+                            }
+                        }
                     }
                 )
                 ((void(*)(id,SEL))original)(obj,sel);
@@ -422,20 +469,24 @@ static void HookTarget(const Target *t) {
                     if (r && !r.stopped && ![(CBCentralManager *)obj isScanning]) {
                         r.stopped=YES; Record(r.tick,"SCAN_STOPPED");
                     }
-                    if (tick) Record(tick,t->code);
+                    if (tick && t->kind==Marker && !strcmp(t->code,"EP_TRANSACTION_ENDED")) Record(tick,t->code);
                 )
             }); break;
         case Discovery:
             replacement=imp_implementationWithBlock(^(id obj,id a,id b,id c,id d){
-                NW_TRY(ObserveResult(a,b,c,t->code!=NULL);)
+                NW_TRY(ObserveResult(a,b,t->code);)
                 ((void(*)(id,SEL,id,id,id,id))original)(obj,sel,a,b,c,d);
             }); break;
     }
     if (!replacement) return;
     MSHookMessageEx(cls,sel,replacement,&original);
     if (!original) { Record(0,"HOOK_UNAVAILABLE"); return; }
-    if (t->kind==Stop) __atomic_store_n(&StopReady,true,__ATOMIC_RELEASE);
-    if (t->kind==Discovery && t->code) __atomic_store_n(&ResultReady,true,__ATOMIC_RELEASE);
+    if (t->kind==Marker) {
+        if (!strcmp(t->code,"EP_DIRECT_BEGIN")) DirectReady=true;
+        if (!strcmp(t->code,"EP_RELAY_BEGIN")) RelayReady=true;
+        if (!strcmp(t->code,"EP_TRANSACTION_ENDED")) EndReady=true;
+    }
+    if (t->kind==Discovery && !strcmp(t->code,"EP_RESULT")) __atomic_store_n(&ResultReady,true,__ATOMIC_RELEASE);
     if (t->kind==Outcome && !strcmp(t->code,"EP_SUCCESS")) __atomic_store_n(&OutcomeReady,true,__ATOMIC_RELEASE);
     if (t->kind==Connection) __atomic_store_n(&ConnectionReady,true,__ATOMIC_RELEASE);
     if (t->kind==Screen) Record(0,"CAMERA_OBSERVER");
@@ -447,6 +498,7 @@ static void Resolve(void) {
         const Target *targets=Bridge?UITargets:DaemonTargets;
         size_t n=Bridge?sizeof(UITargets)/sizeof(Target):sizeof(DaemonTargets)/sizeof(Target);
         for (size_t i=0;i<n;i++) HookTarget(&targets[i]);
+        PublishEngine();
     }
 }
 __attribute__((constructor)) static void Start(void) {
@@ -471,7 +523,7 @@ __attribute__((constructor)) static void Start(void) {
             }
         });
         Record(0,Bridge?"BRIDGE_LIVE":"DAEMON_LIVE");
-        if (Bridge) InstallFeatureTest();
+        InstallFeatureTest();
         dispatch_async(dispatch_get_main_queue(),^{ Resolve(); });
         // A bounded second and third lookup for classes loaded after launch.
         for (NSNumber *delay in @[@1,@5]) {

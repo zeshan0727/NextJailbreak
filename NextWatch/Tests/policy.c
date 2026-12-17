@@ -3,49 +3,87 @@
 #include <stdio.h>
 
 static void gates(void) {
-    NWContext c={true,true,true,true,true,true,true,true,true,false,true,true};
-    NWWindow w={1000,100000,1,0};
-    assert(NWEligible(c,w,1114,100114));
-    assert(NWEligible(c,w,1132,100132));
-    assert(NWEligible(c,w,3500,102500));
-    assert(!NWEligible(c,w,3501,102501));
-    assert(!NWEligible(c,w,999,99999));
-    assert(!NWEligible(c,w,1100,101000));
-    assert(!NWEligible(c,(NWWindow){0},1100,100100));
-#define CHECK_OFF(field) do { NWContext tmp=c; tmp.field=false; assert(!NWEligible(tmp,w,1100,100100)); } while (0)
-    CHECK_OFF(daemon); CHECK_OFF(supportedBuild); CHECK_OFF(master); CHECK_OFF(experiment);
-    CHECK_OFF(nativeOwner); CHECK_OFF(powered); CHECK_OFF(idle); CHECK_OFF(exactSingleService);
-    CHECK_OFF(optionsValid); CHECK_OFF(hasStopHook); CHECK_OFF(canObserve);
-#undef CHECK_OFF
-    c.alreadySoliciting=true; assert(!NWEligible(c,w,1100,100100)); c.alreadySoliciting=false;
-    w.cameraRequest=0; assert(!NWEligible(c,w,1100,100100)); w.cameraRequest=1;
-    w.claimed=1; assert(!NWEligible(c,w,1100,100100));
-    puts("PASS single scan, clock bounds, stale / repeated request and every safety guard");
+    const char *domain="NanoRegistry",*key="networkrelay_pairing";
+    NWWindow w={1000,100000,NWCameraRequest,0};
+#define DECIDE(value) NWChoose(domain,key,value,true,true,true,true,w,1100,100100)
+    assert(DECIDE(false)==NWSelect && DECIDE(true)==NWNative);
+    assert(NWChoose(domain,key,false,true,true,true,false,w,1100,100100)==NWNoEngine);
+    assert(NWChoose(domain,key,false,false,true,true,true,w,1100,100100)==NWDisabled);
+    assert(NWChoose(domain,key,false,true,false,true,true,w,1100,100100)==NWDisabled);
+    assert(NWChoose(domain,key,false,true,true,false,true,w,1100,100100)==NWDisabled);
+    assert(NWChoose(domain,key,false,true,true,true,true,w,999,99999)==NWOutside);
+    assert(NWChoose(domain,key,false,true,true,true,true,w,1100,102000)==NWOutside);
+    assert(NWChoose(domain,key,false,true,true,true,true,w,91001,190001)==NWOutside);
+    w.closed=1; assert(DECIDE(false)==NWOutside); w.closed=0;
+    w.kind=NWManual; assert(DECIDE(false)==NWOutside);
+    w.kind=42; assert(DECIDE(false)==NWOutside);
+    w.kind=NWPreview; assert(DECIDE(false)==NWSelect);
+    assert(NWChoose(domain,key,false,true,true,true,true,w,121001,220001)==NWOutside);
+    key="networkrelay_pairing_extra"; assert(DECIDE(false)==NWOther);
+    key="networkrelay_pairing"; domain="Bridge"; assert(DECIDE(false)==NWOther);
+    domain=NULL; assert(DECIDE(false)==NWOther);
+    key=NULL; domain="NanoRegistry"; assert(DECIDE(false)==NWOther);
+#undef DECIDE
+    puts("PASS exact feature, process support, manual exclusion, user switches, clocks and expiry");
 }
-static void evidence(void) {
+
+static void timeoutReplay(const char *path) {
+    // Both alternatives are tested. The previous release emitted one shared
+    // transaction label so it is impossible to recover the route from that log.
     NWEvidence e={0};
     NWStatus s[NWStageCount];
+    const uint64_t tag=200;
+    NWConsume(&e,0,1,"BRIDGE_LIVE");
+    NWConsume(&e,0,2,"SELFTEST_OK");
+    NWStages(&e,s); assert(s[NWFeature]==NWNotObserved);
+    NWConsume(&e,0,3,"FEATURE_QUERY");
+    NWConsume(&e,100,100,"CAMERA_VISIBLE");
+    NWConsume(&e,100,120,"PAIRED_OR_OFF_ALERT");
+    NWConsume(&e,tag,200,"CAMERA_REQUEST");
+    NWConsume(&e,tag,202,"REQUEST_RETURNED");
+    NWConsume(&e,tag,274,"SCANNED_DEVICE_NIL");
+    NWConsume(&e,tag,294,path);
+    NWConsume(&e,tag,358,"BT_POWERED");
+    NWConsume(&e,tag,359,"SCAN_ACTIVE");
+    NWConsume(&e,tag,10455,"EP_WARNING");
+    NWConsume(&e,tag,60199,"EP_TRANSACTION_ENDED");
+    NWConsume(&e,tag,60200,"SCAN_STOPPED");
+    NWStages(&e,s);
+    assert(e.direct!=e.relay && e.direct==(!strcmp(path,"EP_DIRECT_BEGIN")));
+    assert(e.endedAt-e.startAt==59999 && e.warningAt-e.scanAt==10096);
+    for (int n=0;n<=NWScan;n++) assert(s[n]==NWPass);
+    assert(s[NWRequest]==NWPass && s[NWCallback]==NWNotObserved && s[NWCandidate]==NWNotObserved);
+    assert(e.completed && e.warning && e.stopped && !e.epSuccess);
+    for (int n=NWHandshake;n<NWStageCount;n++) assert(s[n]==NWNotReached);
+    printf("PASS %s with 10.096 s warning and 59.999 s transaction end, no pairing inferred\n",path);
+}
+
+static void evidence(void) {
+    NWEvidence e={0}; NWStatus s[NWStageCount];
     assert(NWStageCount==13);
 #define EVENT(event) NWConsume(&e,1000,1200,#event)
 #define EXPECT(stage,status) do { NWStages(&e,s); assert(s[stage]==(status)); } while (0)
     EXPECT(NWInjection,NWNotObserved);
     EVENT(BRIDGE_LIVE); EVENT(SELFTEST_OK); EVENT(SCAN_OBSERVER);
     EXPECT(NWFeature,NWNotObserved); EXPECT(NWScan,NWNotReached);
-    EVENT(FEATURE_QUERY); EVENT(CAMERA_VISIBLE); EVENT(CAMERA_REQUEST);
+    EVENT(FEATURE_QUERY); EVENT(CAMERA_VISIBLE); EVENT(PREVIEW_RELAY_SELECTED); EVENT(CAMERA_REQUEST);
+    assert(e.selected && !e.relay && !e.transaction);
     EXPECT(NWRequest,NWNotObserved); EXPECT(NWCamera,NWPass);
-    EVENT(REQUEST_RETURNED); EVENT(BT_POWERED); EVENT(SOLICITATION_ADDED);
-    EXPECT(NWScan,NWNotObserved); EXPECT(NWRequest,NWNotObserved);
-    EVENT(SCAN_ACTIVE); EVENT(SCANNED_DEVICE_NIL); EVENT(EP_WARNING); EVENT(SCAN_STOPPED);
+    EVENT(REQUEST_RETURNED); EVENT(BT_POWERED); EVENT(SCAN_ACTIVE);
+    EXPECT(NWRequest,NWNotObserved);
+    EVENT(EP_DIRECT_BEGIN); assert(e.direct && !e.relay && e.selected);
     EXPECT(NWRequest,NWPass); EXPECT(NWScan,NWPass); EXPECT(NWCandidate,NWNotObserved);
-    EXPECT(NWCallback,NWNotObserved); EXPECT(NWHandshake,NWNotReached); EXPECT(NWCompletion,NWNotReached);
-    EVENT(CENTRAL_RESULT); EVENT(SOLICITED_MATCH); EVENT(EP_TRANSACTION); EVENT(EP_COMPLETED);
+    EVENT(CB_PACKET); assert(e.raw && !e.central && !e.callback);
+    EVENT(CENTRAL_RESULT); EVENT(DAEMON_RESULT); assert(e.central && e.routeOther);
     EXPECT(NWCallback,NWNotObserved); EXPECT(NWCandidate,NWNotObserved); EXPECT(NWCompletion,NWNotReached);
     EVENT(EP_RESULT); EXPECT(NWCallback,NWPass); EXPECT(NWCandidate,NWNotObserved);
     EVENT(NATIVE_WATCH_MATCH); EXPECT(NWCandidate,NWPass); EXPECT(NWCompletion,NWNotObserved);
     EVENT(EP_OUTCOME_AVAILABLE); EXPECT(NWHandshake,NWNotObserved);
-    EVENT(EP_SUCCESS); EXPECT(NWHandshake,NWPass); EXPECT(NWRegistration,NWNotObserved);
-    EVENT(MATCH_PAIRED); EVENT(MATCH_ACTIVE); EXPECT(NWRegistration,NWPass); EXPECT(NWCompletion,NWNotObserved);
-    EVENT(MATCH_SETUP_COMPLETE); EXPECT(NWCompletion,NWPass); EXPECT(NWPersistent,NWUnavailable);
+    EVENT(EP_SUCCESS); EXPECT(NWHandshake,NWNotObserved); EXPECT(NWRegistration,NWNotObserved);
+    EVENT(MATCH_PAIRED); EXPECT(NWHandshake,NWPass); EVENT(MATCH_ACTIVE);
+    EXPECT(NWRegistration,NWPass); EXPECT(NWCompletion,NWNotObserved);
+    EVENT(MATCH_SETUP_COMPLETE); EXPECT(NWCompletion,NWNotObserved);
+    EVENT(EP_TRANSACTION_ENDED); EXPECT(NWCompletion,NWPass); EXPECT(NWPersistent,NWUnavailable);
     EVENT(MATCH_ONLINE); NWConsume(&e,1000,61199,"MATCH_ONLINE"); EXPECT(NWPersistent,NWNotObserved);
     NWConsume(&e,1000,61200,"MATCH_ONLINE"); EXPECT(NWPersistent,NWPass);
     EVENT(MATCH_OFFLINE); EXPECT(NWPersistent,NWFailed);
@@ -53,11 +91,14 @@ static void evidence(void) {
     NWConsume(&e,80000,80000,"CAMERA_REQUEST"); EVENT(EP_SUCCESS);
     NWConsume(&e,80000,80001,"COMPANION_TOO_OLD");
     EXPECT(NWCompatibility,NWFailed); EXPECT(NWPersistent,NWNotReached);
-    assert(!e.epSuccess && !e.callback && !e.scanning && e.feature && e.camera);
+    assert(!e.epSuccess && !e.callback && !e.scanning && !e.selected && !e.direct && !e.raw && e.feature && e.camera);
     EVENT(BRIDGE_LIVE); EXPECT(NWFeature,NWNotObserved); EXPECT(NWRequest,NWNotReached);
     EVENT(UNSUPPORTED); EXPECT(NWInjection,NWUnavailable);
 #undef EVENT
 #undef EXPECT
-    puts("PASS 13 stages, timeout replay, unconfirmed results, failures, session separation and persistence");
+    puts("PASS 13 stages, selected vs actual transport, distinct callback layers and persistence");
 }
-int main(void) { gates(); evidence(); return 0; }
+int main(void) {
+    gates(); timeoutReplay("EP_DIRECT_BEGIN"); timeoutReplay("EP_RELAY_BEGIN"); evidence();
+    return 0;
+}

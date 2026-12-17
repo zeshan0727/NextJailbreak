@@ -4,7 +4,7 @@
 static NSArray<NSString *> *StageTitles(void) {
     return @[@"Tweak injection · Bridge",@"Native feature response",@"Native pairing camera",
         @"Bluetooth available",@"Native discovery started",@"Watch candidate matched",
-        @"Native discovery callback",@"Pairing request initiated",@"Authenticated handshake progress",
+        @"EP discovery callback",@"Pairing request initiated",@"Authenticated handshake progress",
         @"Compatibility negotiation",@"Device registration",@"Pairing complete",@"Persistent connection"];
 }
 static NSString *ReadLog(void) {
@@ -31,22 +31,50 @@ static NWEvidence Parse(NSString *log) {
     }
     return e;
 }
+static NSString *Transport(NWEvidence e) {
+    if (e.direct && e.relay) return @"Both native paths entered";
+    if (e.relay) return @"Network Relay";
+    if (e.direct) return @"Direct Bluetooth";
+    return @"Not observed";
+}
+static NSString *Decision(NWEvidence e) {
+    if (e.selected) return @"Relay option enabled for a real query";
+    if (e.nativeRelay) return @"Already enabled by iOS";
+    if (e.unavailable) return @"Native methods unconfirmed, left unchanged";
+    if (e.query) return @"Experiment disabled for this query";
+    if (e.earlyQuery) return @"Only an out-of-window query was observed";
+    return @"No relay query observed in this attempt";
+}
 static NSString *Summary(NWEvidence e) {
     if (e.unsupported) return @"Inactive on this build. This test requires iOS 16.0 (20A362).";
     if (!e.live) return @"Waiting for the Watch app. Pair normally using its camera.";
     if (!e.attempt) return e.camera ? @"Camera opened. No pairing request recorded yet." :
                                       @"Bridge loaded. Waiting for the native pairing camera.";
-    if (e.incompatible) return @"The Watch app reported that the iPhone software is too old.";
-    if (e.epFailure) return @"Native pairing reported a failure. Check the event timeline.";
-    if (e.scanFailed) return @"CoreBluetooth rejected the scan. No automatic retry was made.";
-    if (e.experiment) {
-        if (e.solicitation) return @"The scan included solicitation. A result contained the Watch service in its solicitation list.";
-        if (e.callback) return @"The scan included solicitation. Native discovery received a peripheral.";
-        if (e.warning) return @"The scan included solicitation. Native discovery raised a Bluetooth warning without a confirmed result.";
-        return @"The scan included solicitation. No native discovery callback recorded yet.";
-    }
-    if (e.unchanged) return @"Apple’s original scan options were used. The log records why.";
-    return @"No eligible Watch scan observed in NanoRegistry for this attempt.";
+    NWStatus s[NWStageCount]; NWStages(&e,s);
+    NSString *outcome=@"Waiting for native discovery.";
+    if (e.incompatible) outcome=@"The Watch app reported that the iPhone software is too old.";
+    else if (e.epFailure) outcome=@"Native pairing reported a failure.";
+    else if (s[NWCompletion]==NWPass) outcome=@"The paired Watch was active and setup was confirmed.";
+    else if (e.scanFailed) outcome=@"CoreBluetooth rejected the scan.";
+    else if (e.callback && e.candidate) outcome=@"Native discovery and a Watch match were observed. Pairing is unconfirmed.";
+    else if (e.callback) outcome=@"EP received a peripheral. No Watch match confirmed.";
+    else if (e.central || e.routeOther) outcome=@"A central delegate received a peripheral. No EP discovery callback recorded.";
+    else if (e.raw) outcome=@"CoreBluetooth handled a result. No central delegate delivery recorded.";
+    else if (e.endedAt && e.endedAt>=e.startAt)
+        outcome=[NSString stringWithFormat:@"Transaction ended after %.1f s with no EP discovery callback recorded.",(e.endedAt-e.startAt)/1000.0];
+    else if (e.warning) outcome=@"Native discovery raised a Bluetooth warning.";
+    return [NSString stringWithFormat:@"%@ · %@\n%@",Transport(e),Decision(e),outcome];
+}
+static NSString *Delivery(NWEvidence e) {
+    NSString *warning=e.warningAt && e.scanAt && e.warningAt>=e.scanAt ?
+        [NSString stringWithFormat:@"%.3f s after scan start",(e.warningAt-e.scanAt)/1000.0] : @"Not timed";
+    NSString *end=e.endedAt && e.endedAt>=e.startAt ?
+        [NSString stringWithFormat:@"%.3f s after request",(e.endedAt-e.startAt)/1000.0] : @"Not timed";
+    return [NSString stringWithFormat:@"Native path · %@\nRelay flag · %@\n"
+        @"First delivery observed at each layer\nCoreBluetooth handler · %@\nCentral delegate · %@\n"
+        @"NanoRegistry delegate · %@\nEP discovery delegate · %@\nWarning · %@\nEnd · %@\n\n",
+        Transport(e),Decision(e),e.raw?@"Yes":@"Not observed",e.central?@"Yes":@"Not observed",
+        e.routeOther?@"Yes":@"Not observed",e.callback?@"Yes":@"Not observed",warning,end];
 }
 static UIColor *StatusColor(NWStatus s) {
     switch (s) {
@@ -98,18 +126,19 @@ static UIColor *StatusColor(NWStatus s) {
     NSArray<NSString *> *titles=StageTitles();
     NSMutableArray<NSNumber *> *items=[NSMutableArray array];
     NSMutableString *report=[NSMutableString stringWithFormat:
-        @"NextWatch %@ • Compatibility Test\n%@\nCaptured %@\nMaster %@ • Experiment %@\n%@\n\n",
+        @"NextWatch %@ • Native Transport Test\n%@\nCaptured %@\nMaster %@ • Experiment %@\n%@\n\n",
         NW_VERSION,NSProcessInfo.processInfo.operatingSystemVersionString,NSDate.date,
         settings.enabled?@"on":@"off",settings.experiment?@"on":@"off",self.summary];
+    if (evidence.attempt) [report appendString:Delivery(evidence)];
     for (unsigned i=0;i<NWStageCount;i++) {
         NWStatus s=log ? status[i] : NWUnavailable;
         [items addObject:@(s)];
         [report appendFormat:@"%02u  %@   %s\n",i+1,titles[i],NWStatusName(s)];
     }
-    [report appendString:@"\nA Watch candidate needs a native device match and a discovery callback. "
-        @"Handshake progress requires an EP success outcome. Compatibility success requires confirmed setup. "
+    [report appendString:@"\nA Watch candidate needs a native match backed by a discovery callback or a confirmed paired registry entry. "
+        @"Handshake progress requires an EP success outcome and a paired device match. Compatibility success requires confirmed setup. "
         @"Persistence requires positive connection readings at least 60 seconds apart after setup. "
-        @"Missing evidence does not establish failure.\n\n"];
+        @"A transaction ending alone never proves pairing. The log omits device names, discovery payloads and pairing codes.\n\n"];
     [report appendString:@"Timeline • Unix ms / monotonic ms / process / attempt / event\n"];
     [report appendString:log ?: @"UNAVAILABLE\n"];
     self.stages=items;
@@ -120,7 +149,8 @@ static UIColor *StatusColor(NWStatus s) {
     NWSettings s={self.master.isOn,self.experiment.isOn};
     if (!NWWrite(@"mode",&s,sizeof(s))) self.notice=@"Couldn’t save settings. Previous values restored.";
     else {
-        if (!s.enabled || !s.experiment) unlink(NWPath(@"window").fileSystemRepresentation);
+        if (!s.enabled) unlink(NWPath(@"window").fileSystemRepresentation);
+        else if (!s.experiment) NWCloseWindow(NWCurrent().tick);
         uint32_t result=notify_post(NW_NOTIFY);
         self.notice=result==NOTIFY_STATUS_OK ? @"Saved. Changes apply to the next pairing attempt." :
             @"Saved. Restart userspace before pairing to pick up these settings.";
@@ -132,11 +162,11 @@ static UIColor *StatusColor(NWStatus s) {
     return section==0?2:section==1?4:(NSInteger)self.stages.count;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    if (!section) return [NSString stringWithFormat:@"Compatibility Test  ·  %@",NW_VERSION];
+    if (!section) return [NSString stringWithFormat:@"Native Transport Test  ·  %@",NW_VERSION];
     return section==1?@"Diagnostic report":@"Latest pairing attempt";
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (!section) return @"Use the Watch camera as usual. Turn off the experiment to keep only camera support and logging. An active scan ends under Apple’s control.";
+    if (!section) return @"Pair using the Watch camera. The experiment only changes a Network Relay option if iOS asks for it during setup. Turn it off to keep camera support and logging.";
     if (section==1) return self.notice.length ? [NSString stringWithFormat:@"%@\n%@",self.notice,self.summary] : self.summary;
     return @"Not observed means evidence is missing. A Bluetooth result alone cannot identify your Watch. Connection checks require readings a minute apart.";
 }
@@ -146,7 +176,7 @@ static UIColor *StatusColor(NWStatus s) {
     content.textProperties.numberOfLines=0;
     cell.selectionStyle=UITableViewCellSelectionStyleNone;
     if (index.section==0) {
-        content.text=index.row==0?@"Enable NextWatch":@"Watch discovery experiment";
+        content.text=index.row==0?@"Enable NextWatch":@"Try Network Relay";
         cell.accessoryView=index.row==0?self.master:self.experiment;
         cell.accessoryView.accessibilityLabel=content.text;
     } else if (index.section==1) {
@@ -174,7 +204,7 @@ static UIColor *StatusColor(NWStatus s) {
     [self.tableView reloadData];
 }
 - (void)saveLog:(NSIndexPath *)index {
-    NSString *path=NWPath(@"NextWatch-1.1.5-report.txt");
+    NSString *path=NWPath(@"NextWatch-1.1.6-report.txt");
     if (!self.ready || ![self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL]) {
         self.notice=@"Couldn’t export. Copy Entire Log is still available.";
         [self.tableView reloadData]; return;
@@ -203,12 +233,12 @@ static UIColor *StatusColor(NWStatus s) {
 }
 - (void)clearLogs {
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Clear NextWatch logs?"
-        message:@"This removes the local 1.1.5 report and attempt history. Your settings and Watch data stay intact."
+        message:@"This removes the local 1.1.6 report and attempt history. Your settings and Watch data stay intact."
         preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Clear Logs" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action){
         BOOL ok=self.ready;
-        if (ok) for (NSString *item in @[@"window",@"events.log",@"NextWatch-1.1.5-report.txt"]) {
+        if (ok) for (NSString *item in @[@"window",@"events.log",@"NextWatch-1.1.6-report.txt"]) {
             if (unlink(NWPath(item).fileSystemRepresentation)!=0 && errno!=ENOENT) ok=NO;
         }
         self.notice=ok ? @"Local logs cleared." : @"Some log files could not be cleared.";

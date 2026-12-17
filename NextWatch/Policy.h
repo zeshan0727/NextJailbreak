@@ -7,24 +7,30 @@
 // Monotonic and wall clocks must both agree. No device identifier is stored.
 typedef struct {
     uint64_t tick, wall;
-    uint32_t cameraRequest, claimed;
+    uint32_t kind, closed;
 } NWWindow;
-enum { NWArmMS = 2500, NWObserveMS = 900000 };
+enum { NWManual = 0, NWCameraRequest = 1, NWPreview = 2 };
+enum { NWPreviewMS = 120000, NWRequestMS = 90000, NWObserveMS = 900000 };
 static inline bool NWFresh(NWWindow w, uint64_t now, uint64_t wall, uint64_t max) {
     if (!w.tick || !w.wall || now < w.tick || wall < w.wall) return false;
     uint64_t a = now - w.tick, b = wall - w.wall;
     return a <= max && b <= max && a <= b + 250 && b <= a + 250;
 }
 
-typedef struct {
-    bool daemon, supportedBuild, master, experiment, nativeOwner, powered, idle;
-    bool exactSingleService, optionsValid, alreadySoliciting, hasStopHook, canObserve;
-} NWContext;
-static inline bool NWEligible(NWContext c, NWWindow w, uint64_t now, uint64_t wall) {
-    return c.daemon && c.supportedBuild && c.master && c.experiment &&
-        c.nativeOwner && c.powered && c.idle && c.exactSingleService &&
-        c.optionsValid && !c.alreadySoliciting && c.hasStopHook && c.canObserve &&
-        w.cameraRequest == 1 && !w.claimed && NWFresh(w, now, wall, NWArmMS);
+// This selects an existing pairing transport only if the OS actually queries it.
+// An Apple feature result, a pairing transaction and a pairing outcome are distinct.
+typedef enum { NWOther, NWDisabled, NWOutside, NWNoEngine, NWNative, NWSelect } NWChoice;
+static inline bool NWRelayKey(const char *domain,const char *key) {
+    return domain && key && !strcmp(domain,"NanoRegistry") && !strcmp(key,"networkrelay_pairing");
+}
+static inline NWChoice NWChoose(const char *domain,const char *key,bool native,
+        bool supported,bool master,bool experiment,bool engine,NWWindow w,uint64_t now,uint64_t wall) {
+    if (!NWRelayKey(domain,key)) return NWOther;
+    if (!supported || !master || !experiment) return NWDisabled;
+    if (w.closed || (w.kind!=NWCameraRequest && w.kind!=NWPreview) ||
+        !NWFresh(w,now,wall,w.kind==NWCameraRequest?NWRequestMS:NWPreviewMS)) return NWOutside;
+    if (native) return NWNative;
+    return engine ? NWSelect : NWNoEngine;
 }
 
 typedef enum { NWPass, NWFailed, NWNotReached, NWNotObserved, NWUnavailable } NWStatus;
@@ -46,38 +52,59 @@ typedef struct {
     bool powered, powerFailure, scanning, scanFailed, callback, callbackMissing;
     bool request, forwarded, transaction, candidate, epSuccess, epFailure, incompatible;
     bool paired, active, setup, completed, transportAvailable, linked, disconnected;
-    bool connectionGetter, experiment, unchanged, warning, stopped, solicitation;
+    bool connectionGetter, warning, stopped;
+    bool direct, relay, raw, central, query, selected, nativeRelay, unavailable;
+    bool previewSelected, previewNative, previewUnavailable, previewQuery;
+    bool routeOther, differentFilter, earlyQuery;
+    uint64_t startAt, scanAt, warningAt, endedAt;
     uint64_t connectedAt;
 } NWEvidence;
 static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char *code) {
 #define IS(x) (strcmp(code, #x)==0)
     if (IS(BRIDGE_LIVE)) { *e=(NWEvidence){.live=true}; return; }
     if (IS(UNSUPPORTED)) { *e=(NWEvidence){.unsupported=true}; return; }
-    if (IS(FEATURE_QUERY)) e->feature=true;
+    if (IS(FEATURE_QUERY)) { e->feature=true; e->live=true; }
+    if (IS(RELAY_QUERY_OUTSIDE)) e->earlyQuery=true;
+    if (IS(CAMERA_VISIBLE)) {
+        e->live=true; e->camera=true;
+        e->previewQuery=e->previewSelected=e->previewNative=e->previewUnavailable=false;
+    }
+    if (IS(PREVIEW_RELAY_SELECTED)) { e->previewQuery=true; e->previewSelected=true; }
+    if (IS(PREVIEW_RELAY_NATIVE)) { e->previewQuery=true; e->previewNative=true; }
+    if (IS(PREVIEW_RELAY_UNAVAILABLE)) { e->previewQuery=true; e->previewUnavailable=true; }
     if (IS(FEATURE_FAILED)) e->featureFailed=true;
     if (IS(FEATURE_MISSING)) e->featureMissing=true;
-    if (IS(CAMERA_VISIBLE)) e->camera=true;
     if (id && (IS(CAMERA_REQUEST) || IS(MANUAL_BEGIN) || IS(MANUAL_REQUEST))) {
         NWEvidence prev=*e;
-        *e=(NWEvidence){.live=prev.live, .feature=prev.feature, .camera=prev.camera,
+        bool camera=IS(CAMERA_REQUEST);
+        *e=(NWEvidence){.live=true, .feature=prev.feature, .camera=prev.camera,
+           .earlyQuery=prev.earlyQuery, .startAt=ms, .selected=camera && prev.previewSelected,
+           .nativeRelay=camera && prev.previewNative, .unavailable=camera && prev.previewUnavailable,
+           .query=camera && prev.previewQuery,
            .featureFailed=prev.featureFailed, .featureMissing=prev.featureMissing,
            .attempt=id, .request=!IS(MANUAL_BEGIN)};
         return;
     }
     if (!id || id!=e->attempt) return;
     if (IS(REQUEST_RETURNED)) e->forwarded=true;
-    if (IS(EP_TRANSACTION)) e->transaction=true;
+    if (IS(RELAY_SELECTED)) { e->query=true; e->selected=true; }
+    if (IS(RELAY_NATIVE)) { e->query=true; e->nativeRelay=true; }
+    if (IS(RELAY_UNAVAILABLE)) { e->query=true; e->unavailable=true; }
+    if (IS(RELAY_DISABLED)) e->query=true;
+    if (IS(EP_DIRECT_BEGIN)) { e->transaction=true; e->direct=true; }
+    if (IS(EP_RELAY_BEGIN)) { e->transaction=true; e->relay=true; }
+    if (IS(CB_PACKET)) e->raw=true;
+    if (IS(CENTRAL_RESULT)) e->central=true;
+    if (IS(DAEMON_RESULT)) e->routeOther=true;
+    if (IS(OTHER_SERVICE_FILTER)) e->differentFilter=true;
     if (IS(BT_POWERED)) e->powered=true;
     if (IS(BT_OFF_OR_DENIED)) e->powerFailure=true;
-    if (IS(SCAN_ACTIVE)) e->scanning=true;
+    if (IS(SCAN_ACTIVE)) { e->scanning=true; if (!e->scanAt) e->scanAt=ms; }
     if (IS(SCAN_REJECTED)) e->scanFailed=true;
     if (IS(SCAN_STOPPED)) e->stopped=true;
-    if (IS(SOLICITATION_ADDED)) e->experiment=true;
-    if (IS(NATIVE_OPTIONS)) e->unchanged=true;
-    if (IS(EP_WARNING)) e->warning=true;
+    if (IS(EP_WARNING)) { e->warning=true; if (!e->warningAt) e->warningAt=ms; }
     if (IS(EP_RESULT)) e->callback=true;
     if (IS(EP_HOOK_MISSING)) e->callbackMissing=true;
-    if (IS(SOLICITED_MATCH)) e->solicitation=true;
     if (IS(NATIVE_WATCH_MATCH)) e->candidate=true;
     if (IS(EP_OUTCOME_AVAILABLE)) e->transportAvailable=true;
     if (IS(EP_SUCCESS)) e->epSuccess=true;
@@ -86,11 +113,11 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (IS(MATCH_PAIRED)) e->paired=true;
     if (IS(MATCH_ACTIVE)) e->active=true;
     if (IS(MATCH_SETUP_COMPLETE)) e->setup=true;
-    if (IS(EP_COMPLETED)) e->completed=true;
+    if (IS(EP_TRANSACTION_ENDED)) { e->completed=true; e->endedAt=ms; }
     if (IS(CONNECTION_HOOK)) e->connectionGetter=true;
     if (IS(MATCH_ONLINE)) {
         e->connectionGetter=true;
-        if (e->paired && e->active && e->setup && !e->epFailure && !e->incompatible) {
+        if (e->candidate && e->transaction && e->completed && e->epSuccess && e->paired && e->active && e->setup && !e->epFailure && !e->incompatible) {
             if (!e->connectedAt) e->connectedAt=ms;
             if (ms>=e->connectedAt && ms-e->connectedAt>=60000) e->linked=true;
             e->disconnected=false;
@@ -113,18 +140,20 @@ static inline void NWStages(const NWEvidence *e, NWStatus s[NWStageCount]) {
     if (!e->attempt) return;
     s[NWBluetooth]=e->powered?NWPass:e->powerFailure?NWFailed:NWNotObserved;
     s[NWScan]=e->scanFailed?NWFailed:e->scanning?NWPass:NWNotObserved;
-    if (e->scanning || e->callback) {
+    // A native relay need not traverse the direct Bluetooth delegate.
+    const bool matched=e->candidate && (e->callback || (e->transaction && e->epSuccess && e->paired));
+    if (e->scanning || e->callback || e->transaction) {
         s[NWCallback]=e->callback?NWPass:e->callbackMissing?NWUnavailable:NWNotObserved;
-        s[NWCandidate]=e->candidate && e->callback?NWPass:NWNotObserved;
+        s[NWCandidate]=matched?NWPass:NWNotObserved;
     }
     if (!e->request) return;
     // A returned Bridge request needs independent native activity on the daemon.
-    s[NWRequest]=e->forwarded && (e->transaction || e->scanning)?NWPass:NWNotObserved;
+    s[NWRequest]=e->forwarded && e->transaction?NWPass:NWNotObserved;
     if (e->incompatible) s[NWCompatibility]=NWFailed;
-    if (e->epFailure) s[NWCompletion]=NWFailed;
-    if (!e->callback || !e->candidate) return;
-    const bool accepted=e->forwarded && e->transaction && e->epSuccess && !e->epFailure && !e->incompatible;
-    const bool registered=accepted && e->paired && e->active;
+    if (e->epFailure || e->incompatible) s[NWCompletion]=NWFailed;
+    if (!matched) return;
+    const bool accepted=e->forwarded && e->transaction && e->epSuccess && e->paired && !e->epFailure && !e->incompatible;
+    const bool registered=accepted && e->active;
     const bool paired=registered && e->completed && e->setup;
     s[NWHandshake]=accepted?NWPass:e->transportAvailable?NWNotObserved:NWUnavailable;
     s[NWCompatibility]=e->incompatible?NWFailed:paired?NWPass:NWNotObserved;

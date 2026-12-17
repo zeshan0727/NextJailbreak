@@ -12,10 +12,10 @@
 #include <unistd.h>
 #include "Policy.h"
 
-#define NW_NOTIFY "com.nextsolution.nextwatch.115.settings"
-#define NW_VERSION @"1.1.5 (16)"
+#define NW_NOTIFY "com.nextsolution.nextwatch.116.settings"
+#define NW_VERSION @"1.1.6 (17)"
 static inline NSString *NWDirectory(void) {
-    return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery115");
+    return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery116");
 }
 static inline BOOL NWPrepare(void) {
     NSString *dir=NWDirectory();
@@ -74,24 +74,17 @@ static inline NWWindow NWCurrent(void) {
         return (NWWindow){0};
     return w;
 }
-// The consumed bit lives on the window inode. A simultaneous Bridge renewal
-// replaces that inode, so a late claimant cannot overwrite a newer request.
-static inline BOOL NWClaim(NWWindow w, NWContext context) {
+// End editing of this exact transaction without touching a newer request.
+// Observation of real device status may continue after the transaction returns.
+static inline void NWCloseWindow(uint64_t tick) {
     int fd=NWOpen(@"window",O_RDWR);
-    if (fd<0) return NO;
-    NWWindow current={0};
-    BOOL ok=NO;
+    if (fd<0) return;
+    NWWindow w={0};
     if (flock(fd,LOCK_EX|LOCK_NB)==0 &&
-        pread(fd,&current,sizeof(current),0)==sizeof(current) &&
-        current.tick==w.tick && current.wall==w.wall &&
-        NWEligible(context,current,NWTick(),NWWall())) {
-        current.claimed=1;
-        if (pwrite(fd,&current,sizeof(current),0)==sizeof(current)) {
-            NWWindow verify=NWCurrent();
-            ok=verify.tick==w.tick && verify.wall==w.wall && verify.claimed==1;
-        }
+        pread(fd,&w,sizeof(w),0)==(ssize_t)sizeof(w) && w.tick==tick) {
+        w.closed=1;
+        (void)pwrite(fd,&w,sizeof(w),0);
     }
     close(fd);
-    return ok;
 }
 #endif
