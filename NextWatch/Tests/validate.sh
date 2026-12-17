@@ -14,7 +14,7 @@ dpkg-deb -R "$D" "$X"
 sh -n "$X/DEBIAN/postinst"
 test -x "$X/DEBIAN/postinst"
 grep -F 'jbroot /var/mobile/Library/Logs/NextWatchDiscovery120' "$X/DEBIAN/postinst"
-grep -q 'uicache -a' "$X/DEBIAN/postinst" && exit 1
+if grep -v '^[[:space:]]*#' "$X/DEBIAN/postinst" | grep -q 'uicache -a'; then exit 1; fi
 grep -F 'jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery120")' Shared.h
 if grep -E '\.jbroot-[A-Fa-f0-9]{8,}|/var/jb/' Shared.h Tweak.m Monitor/main.m "$X/DEBIAN/postinst"; then exit 1; fi
 DY="$(find "$X" -type f -name NextWatch.dylib -print -quit)"
