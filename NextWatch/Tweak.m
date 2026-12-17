@@ -23,6 +23,9 @@ static bool SawCamera, SawFeature, ResultReady, OutcomeReady, ConnectionReady;
 static bool DirectReady, RelayReady, EndReady, RelayObserver, RelayEngine;
 static char TransactionKey;
 static int EngineDescriptor=-1;
+static uint64_t DaemonStart;
+static bool LaunchABI,RecoveryLaunch;
+static unsigned LaunchProbes,LaunchGuard; // 0 idle, 1 reserving, 2 armed, 3 held
 static NSMutableSet<NSString *> *Installed;
 static void Reload(void) {
     NWSettings s=NWGetSettings();
@@ -68,10 +71,87 @@ static FeatureQuery OriginalFeatureQuery;
 static __thread bool InFeatureTrace;
 static __thread bool SelfTest;
 static unsigned SelfTestHits;
+// Check metadata before the first real feature query. Do not send messages to
+// pairing objects, run the pairing methods, wait for main or install hooks here.
+static bool CheckLaunchABI(void) {
+    if (Bridge || !Supported) return false;
+    if (__atomic_load_n(&LaunchABI,__ATOMIC_ACQUIRE)) return true;
+    if (__atomic_fetch_add(&LaunchProbes,1,__ATOMIC_RELAXED)>=3) return false;
+    Class cls=objc_lookUpClass("EPSagaTransactionExtensiblePairing");
+    if (!cls) return false;
+    unsigned count=0,mask=0;
+    Method *methods=class_copyMethodList(cls,&count);
+    if (!methods) return false;
+    for (unsigned i=0;i<count && mask!=7u;i++) {
+        NWTransactionMethod(sel_getName(method_getName(methods[i])),
+                            method_getTypeEncoding(methods[i]),&mask);
+    }
+    free(methods);
+    if (mask!=7u) return false;
+    if (!__atomic_exchange_n(&LaunchABI,true,__ATOMIC_ACQ_REL)) Record(0,"BOOT_ABI_VERIFIED");
+    return true;
+}
+static bool HoldRelay(void) {
+    return !Bridge && (RecoveryLaunch || __atomic_load_n(&LaunchGuard,__ATOMIC_ACQUIRE)==3);
+}
+static bool ReserveStartup(void) {
+    unsigned expected=0;
+    if (!__atomic_compare_exchange_n(&LaunchGuard,&expected,1,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+        return expected==2;
+    int fd=NWOpen(@"startup.pending",O_CREAT|O_EXCL|O_WRONLY);
+    if (fd>=0) close(fd);
+    __atomic_store_n(&LaunchGuard,fd>=0?2u:3u,__ATOMIC_RELEASE);
+    return fd>=0;
+}
+static void PrepareStartup(void) {
+    DaemonStart=NWTick();
+    struct stat st;
+    RecoveryLaunch=lstat(NWPath(@"startup.pending").fileSystemRepresentation,&st)==0 || errno!=ENOENT;
+    if (RecoveryLaunch) Record(0,"BOOT_SAFETY_HOLD");
+    if (Enabled() && !RecoveryLaunch) CheckLaunchABI();
+    // An interrupted startup leaves a marker. The next daemon then stays
+    // native for its entire lifetime, including any later camera request.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)NWRecoveryMS*NSEC_PER_MSEC),
+                   dispatch_get_main_queue(),^{
+        if (RecoveryLaunch || __atomic_load_n(&LaunchGuard,__ATOMIC_ACQUIRE)==2) {
+            int fd=NWOpen(@"startup.pending",O_RDONLY);
+            if (fd>=0) {
+                if (unlink(NWPath(@"startup.pending").fileSystemRepresentation)==0)
+                    Record(0,RecoveryLaunch?"BOOT_RECOVERY_STABLE":"BOOT_STABLE");
+                close(fd);
+            }
+        }
+    });
+}
+static bool HandleStartup(const char *domain,const char *key,bool native,NWSettings s,bool experiment,
+                          bool *result) {
+    uint64_t now=NWTick();
+    if (Bridge || !DaemonStart || now<DaemonStart || now-DaemonStart>NWStartupMS) return false;
+    bool ready=__atomic_load_n(&LaunchABI,__ATOMIC_ACQUIRE) ||
+               __atomic_load_n(&RelayEngine,__ATOMIC_ACQUIRE);
+    if (!native && !ready && !HoldRelay() && s.enabled && experiment) ready=CheckLaunchABI();
+    NWBootChoice decision=NWAtLaunch(domain,key,native,!Bridge,Supported,Enabled() && s.enabled,
+        experiment,ready,HoldRelay(),DaemonStart,now);
+    if (decision==NWBootSelected && !ReserveStartup()) decision=NWBootHeld;
+    const char *event=NULL;
+    switch (decision) {
+        case NWBootSkip: return false;
+        case NWBootSelected: event="BOOT_RELAY_OFF_TO_ON"; break;
+        case NWBootNativeOn: event="BOOT_RELAY_ALREADY_ON"; break;
+        case NWBootDisabled: event="BOOT_RELAY_OFF_DISABLED"; break;
+        case NWBootNoABI: event="BOOT_RELAY_OFF_ABI_MISSING"; break;
+        case NWBootHeld: event="BOOT_RELAY_OFF_HELD"; break;
+    }
+    static unsigned last=0;
+    if (__atomic_exchange_n(&last,(unsigned)decision,__ATOMIC_ACQ_REL)!=(unsigned)decision)
+        Record(0,event);
+    *result=native || decision==NWBootSelected;
+    return true;
+}
 // An exclusive advisory lock lives only for the verified daemon's lifetime.
 // Bridge will not opt in based on an old file left behind after a restart.
 static void PublishEngine(void) {
-    if (Bridge || EngineDescriptor>=0 || !DirectReady || !RelayReady || !EndReady || !RelayObserver) return;
+    if (Bridge || HoldRelay() || EngineDescriptor>=0 || !DirectReady || !RelayReady || !EndReady || !RelayObserver) return;
     int fd=NWOpen(@"relay.ready",O_RDWR|O_CREAT);
     if (fd<0) return;
     if (flock(fd,LOCK_EX|LOCK_NB)!=0) { close(fd); return; }
@@ -80,7 +160,7 @@ static void PublishEngine(void) {
     Record(0,"EP_ROUTES_VERIFIED");
 }
 static bool EnginePresent(void) {
-    if (!Bridge) return __atomic_load_n(&RelayEngine,__ATOMIC_ACQUIRE);
+    if (!Bridge) return !HoldRelay() && __atomic_load_n(&RelayEngine,__ATOMIC_ACQUIRE);
     int fd=NWOpen(@"relay.ready",O_RDONLY);
     if (fd<0) return false;
     bool held=flock(fd,LOCK_SH|LOCK_NB)<0 && errno==EWOULDBLOCK;
@@ -88,10 +168,13 @@ static bool EnginePresent(void) {
     return held;
 }
 static bool RelayQuery(const char *domain,const char *key,bool native) {
-    NWWindow w=NWCurrent();
     NWSettings s=NWGetSettings();
+    bool experiment=s.experiment && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&2);
+    bool effective=native;
+    if (HandleStartup(domain,key,native,s,experiment,&effective)) return effective;
+    NWWindow w=NWCurrent();
     NWChoice choice=NWChoose(domain,key,native,Supported,Enabled() && s.enabled,
-        s.experiment && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&2),EnginePresent(),w,NWTick(),NWWall());
+        experiment,EnginePresent(),w,NWTick(),NWWall());
     const bool preview=w.kind==NWPreview;
     const char *event=NULL;
     switch (choice) {
@@ -99,12 +182,15 @@ static bool RelayQuery(const char *domain,const char *key,bool native) {
         case NWNative: event=preview?"PREVIEW_RELAY_NATIVE":"RELAY_NATIVE"; break;
         case NWNoEngine: event=preview?"PREVIEW_RELAY_UNAVAILABLE":"RELAY_UNAVAILABLE"; break;
         case NWDisabled: event="RELAY_DISABLED"; break;
-        case NWOutside: event="RELAY_QUERY_OUTSIDE"; break;
+        case NWOutside:
+            event=w.closed ? (native?"RELAY_CLOSED_ON":"RELAY_CLOSED_OFF") :
+                             (native?"RELAY_IDLE_ON":"RELAY_IDLE_OFF");
+            break;
         case NWOther: return native;
     }
     // Only feature decisions are logged. No broad feature inventory.
     static uint64_t lastDecision=0;
-    uint64_t token=(w.tick<<4)|(uint64_t)choice;
+    uint64_t token=(w.tick<<5)|(w.closed?16u:0u)|(native?8u:0u)|(uint64_t)choice;
     if (__atomic_exchange_n(&lastDecision,token,__ATOMIC_RELAXED)!=token)
         Record(w.tick,event);
     return native || choice==NWSelect;
@@ -516,13 +602,14 @@ __attribute__((constructor)) static void Start(void) {
         notify_register_dispatch(NW_NOTIFY,&token,dispatch_get_main_queue(),^(int unused){
             BOOL was=Enabled();
             Reload();
-            if (!was && Enabled()) Record(0,Bridge?"BRIDGE_LIVE":"DAEMON_LIVE");
+            if (!was && Enabled()) Record(0,Bridge?"BRIDGE_LIVE":"DAEMON_REENABLED");
             if (!Enabled()) {
                 __atomic_store_n(&SawCamera,false,__ATOMIC_RELEASE);
                 __atomic_store_n(&SawFeature,false,__ATOMIC_RELAXED);
             }
         });
         Record(0,Bridge?"BRIDGE_LIVE":"DAEMON_LIVE");
+        if (!Bridge) PrepareStartup();
         InstallFeatureTest();
         dispatch_async(dispatch_get_main_queue(),^{ Resolve(); });
         // A bounded second and third lookup for classes loaded after launch.

@@ -98,7 +98,73 @@ static void evidence(void) {
 #undef EXPECT
     puts("PASS 13 stages, selected vs actual transport, distinct callback layers and persistence");
 }
+static void startup(void) {
+    const char *domain="NanoRegistry",*key="networkrelay_pairing";
+    unsigned mask=0;
+    assert(!NWTransactionMethod("pairingCompleted","v20@0:8B16",&mask));
+    assert(!NWTransactionMethod("missing","v16@0:8",&mask));
+    assert(NWTransactionMethod("_beginDirectBluetoothPairingTransaction","v16@0:8",&mask));
+    assert(NWTransactionMethod("pairingCompleted","v16@0:8",&mask));
+    assert(!NWTransactionMethod("_beginNetworkRelayBluetoothPairingTransaction","@16@0:8",&mask));
+    assert(NWAtLaunch(domain,key,false,true,true,true,true,mask==7,false,1000,1344)==NWBootNoABI);
+    assert(NWTransactionMethod("_beginNetworkRelayBluetoothPairingTransaction","v16@0:8",&mask) && mask==7);
+    assert(NWAtLaunch(domain,key,false,true,true,true,true,mask==7,false,1000,1344)==NWBootSelected);
+    assert(NWAtLaunch(domain,key,true,true,true,true,true,true,false,1000,1344)==NWBootNativeOn);
+    assert(NWAtLaunch(domain,key,false,true,true,true,false,true,false,1000,1344)==NWBootDisabled);
+    assert(NWAtLaunch(domain,key,false,true,true,true,true,true,true,1000,1344)==NWBootHeld);
+    assert(NWAtLaunch(domain,key,false,true,true,false,true,true,false,1000,1344)==NWBootSkip);
+    assert(NWAtLaunch(domain,key,false,true,false,true,true,true,false,1000,1344)==NWBootSkip);
+    assert(NWAtLaunch(domain,key,false,false,true,true,true,true,false,1000,1344)==NWBootSkip);
+    assert(NWAtLaunch(domain,"other",false,true,true,true,true,true,false,1000,1344)==NWBootSkip);
+    assert(NWAtLaunch("Bridge",key,false,true,true,true,true,true,false,1000,1344)==NWBootSkip);
+    assert(NWAtLaunch(domain,key,false,true,true,true,true,true,false,1000,6000)==NWBootSelected);
+    assert(NWAtLaunch(domain,key,false,true,true,true,true,true,false,1000,6001)==NWBootSkip);
+    assert(NWAtLaunch(domain,key,false,true,true,true,true,true,false,1000,999)==NWBootSkip);
+    puts("PASS daemon-only launch window, 344 ms query, all method signatures, switches and recovery guard");
+}
+
+static void startupReplay(void) {
+    // Timing relative to daemon launch. Neither the original flag value nor the
+    // effect of a changed response was recorded by 1.1.6. Exercise both paths.
+    for (int route=0;route<2;route++) {
+        NWEvidence e={0};
+        NWStatus s[NWStageCount];
+        const uint64_t t=1000,tag=t+148110;
+        NWConsume(&e,0,t,"DAEMON_LIVE");
+        NWConsume(&e,0,t+2,"BOOT_ABI_VERIFIED");
+        NWConsume(&e,0,t+344,"BOOT_RELAY_OFF_TO_ON");
+        NWConsume(&e,0,t+729,"EP_ROUTES_VERIFIED");
+        NWConsume(&e,0,t+116168,"BRIDGE_LIVE");
+        NWConsume(&e,0,t+118400,"FEATURE_QUERY");
+        NWConsume(&e,t+119275,t+119276,"CAMERA_VISIBLE");
+        NWConsume(&e,t+119275,t+128933,"EP_WARNING");
+        NWConsume(&e,tag,tag+1,"CAMERA_REQUEST");
+        NWConsume(&e,tag,tag+2,"REQUEST_RETURNED");
+        assert(e.boot.first==NWBootSelected && !e.relay && !e.direct && !e.warning);
+        NWConsume(&e,tag,tag+85,route?"EP_RELAY_BEGIN":"EP_DIRECT_BEGIN");
+        NWConsume(&e,tag,tag+109,"BT_POWERED");
+        NWConsume(&e,tag,tag+110,"SCAN_ACTIVE");
+        NWConsume(&e,tag,tag+10207,"EP_WARNING");
+        NWConsume(&e,tag,tag+60003,"EP_TRANSACTION_ENDED");
+        NWConsume(&e,tag,tag+60004,"SCAN_STOPPED");
+        NWConsume(&e,tag,tag+60092,"RELAY_CLOSED_OFF");
+        NWStages(&e,s);
+        assert(e.boot.firstQuery-e.boot.started==344 && e.boot.first==NWBootSelected);
+        assert(e.lateQuery && !e.lateNative && e.lateAt-e.endedAt==89 && !e.query);
+        assert(e.relay==(bool)route && e.direct!=e.relay);
+        assert(e.warningAt-e.scanAt==10097 && e.endedAt-e.startAt==60002);
+        assert(s[NWRequest]==NWPass && s[NWCompletion]!=NWPass && s[NWHandshake]!=NWPass);
+        NWConsume(&e,0,t+240000,"DAEMON_LIVE");
+        NWConsume(&e,0,t+240001,"BOOT_SAFETY_HOLD");
+        NWConsume(&e,0,t+240344,"BOOT_RELAY_OFF_HELD");
+        NWConsume(&e,0,t+240500,"BRIDGE_LIVE");
+        assert(e.boot.recovery && e.boot.first==NWBootHeld && !e.attempt && !e.lateQuery);
+    }
+    puts("PASS 1.1.6 timing under direct and relay alternatives, post-close query isolated, no false pairing");
+}
+
 int main(void) {
+    startup(); startupReplay();
     gates(); timeoutReplay("EP_DIRECT_BEGIN"); timeoutReplay("EP_RELAY_BEGIN"); evidence();
     return 0;
 }

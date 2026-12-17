@@ -12,10 +12,10 @@
 #include <unistd.h>
 #include "Policy.h"
 
-#define NW_NOTIFY "com.nextsolution.nextwatch.116.settings"
-#define NW_VERSION @"1.1.6 (17)"
+#define NW_NOTIFY "com.nextsolution.nextwatch.117.settings"
+#define NW_VERSION @"1.1.7 (18)"
 static inline NSString *NWDirectory(void) {
-    return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery116");
+    return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery117");
 }
 static inline BOOL NWPrepare(void) {
     NSString *dir=NWDirectory();

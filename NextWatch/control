@@ -1,8 +1,8 @@
 Package: com.nextsolution.nextwatch
 Name: NextWatch Compatibility Test
-Version: 1.1.6
+Version: 1.1.7
 Architecture: iphoneos-arm64e
-Description: Native Watch camera support and an opt-out native Network Relay pairing experiment for RootHide on iOS 16.0 (20A362).
+Description: Native Watch camera support and a guarded Network Relay startup test for RootHide on iOS 16.0 (20A362).
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
