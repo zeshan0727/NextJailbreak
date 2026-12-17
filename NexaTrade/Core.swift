@@ -522,6 +522,25 @@ struct LiveRiskTicket {
     let margin:Double
     let leverage:Double
     let marginRate:Double
+    let fundedLimit:Double
+    let plannedLossLimit:Double
+
+    // An ordinary market-order fill can differ from the last quote. Allow
+    // bounded movement only in the user's opt-in margin mode, never exceeding
+    // the funded amount or the fresh per-order/remaining aggregate risk cap.
+    func acceptsFill(level:Double,stop actualStop:Double,size actualSize:Double,long:Bool,allowMarketMovement:Bool)->Bool {
+        guard [level,actualStop,actualSize,entry,stop,size,marginRate,fundedLimit,plannedLossLimit].allSatisfy({$0.isFinite}),
+              level>0,actualStop>0,actualSize>0,abs(actualSize-size)<1e-8,
+              long ? actualStop>=stop-1e-8 && actualStop<level:actualStop<=stop+1e-8 && actualStop>level else {return false}
+        let actualExposure=level*actualSize
+        let actualRisk=abs(level-actualStop)*actualSize
+        guard actualExposure.isFinite,actualRisk.isFinite else {return false}
+        if !allowMarketMovement {
+            return actualRisk<=plannedLoss+1e-8 && actualExposure<=exposure+1e-8 && actualExposure*marginRate<=margin+1e-8
+        }
+        let drift=min(entry*0.0005,abs(entry-stop)*0.1)
+        return abs(level-entry)<=drift+1e-8 && actualExposure*marginRate<=fundedLimit+1e-9 && actualRisk<=plannedLossLimit+1e-9
+    }
 }
 enum LiveRiskCheck {
     // Live margin risk is configurable only within these bounded presets.
@@ -602,7 +621,7 @@ enum LiveRiskCheck {
         guard entry>0,risk.isFinite,risk>0,exposure.isFinite,margin.isFinite,margin<=capital*0.5+1e-9,risk+reservedRisk<=limits.aggregate+1e-9,
               spreadRisk.recentRange>0,quote.ask-quote.bid<spreadRisk.recentRange,
               !spreadRisk.isSpike(quote),2*spreadRisk.recentRange-(quote.ask-quote.bid)>=0.01/size else {return nil}
-        return LiveRiskTicket(size:size,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk,margin:margin,leverage:leverage,marginRate:rate)
+        return LiveRiskTicket(size:size,entry:entry,stop:stop,exposure:exposure,plannedLoss:risk,margin:margin,leverage:leverage,marginRate:rate,fundedLimit:requestedExposure ?? margin,plannedLossLimit:limits.perOrder)
     }
 }
 struct LiveExitTracker:Codable {

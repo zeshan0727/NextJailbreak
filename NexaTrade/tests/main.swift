@@ -456,3 +456,18 @@ let cappedLimits=LiveRiskCheck.plannedRiskLimits(balance:1000,available:1000,mar
 assert(cappedLimits.perOrder==1 && cappedLimits.aggregate==1)
 assert(LiveRiskCheck.plannedRiskLimits(balance:10.8,available:10.8,marginMode:true,marginRiskPercent:Double.nan)==nil)
 print("Small-balance Gold fixture, bounded risk presets, strict aggregate and funding regression tests passed")
+
+
+// Live market-order fills: normal price movement is not an exact-quote match.
+let oneTapGold=observedTicket!
+assert(oneTapGold.acceptsFill(level:3682.15,stop:oneTapGold.stop,size:0.01,long:true,allowMarketMovement:true))
+assert(oneTapGold.acceptsFill(level:3681.85,stop:oneTapGold.stop,size:0.01,long:true,allowMarketMovement:true))
+assert(!oneTapGold.acceptsFill(level:3683.5,stop:oneTapGold.stop,size:0.01,long:true,allowMarketMovement:true))
+assert(!oneTapGold.acceptsFill(level:3682.15,stop:oneTapGold.stop-0.1,size:0.01,long:true,allowMarketMovement:true))
+assert(!oneTapGold.acceptsFill(level:3682.15,stop:oneTapGold.stop,size:0.02,long:true,allowMarketMovement:true))
+assert(!oneTapGold.acceptsFill(level:3682.15,stop:oneTapGold.stop,size:0.01,long:true,allowMarketMovement:false))
+let tightFunding=observedGoldPlan(1,requested:1.841)!
+assert(!tightFunding.acceptsFill(level:3682.15,stop:tightFunding.stop,size:0.01,long:true,allowMarketMovement:true))
+let tightRisk=observedGoldPlan(1,reserved:0.0158)!
+assert(!tightRisk.acceptsFill(level:3682.15,stop:tightRisk.stop,size:0.01,long:true,allowMarketMovement:true))
+print("Bounded live fill movement, funded/risk limits and strict stop verification tests passed")

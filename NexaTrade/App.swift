@@ -84,8 +84,7 @@ struct BrokerMarketRules {
     let instrumentType:String?
     let decimals:Int?
 }
-struct LiveTicket:Identifiable {
-    let id=UUID()
+struct LiveTicket {
     let account:String
     let epic:String
     let side:TradeSignal
@@ -93,7 +92,6 @@ struct LiveTicket:Identifiable {
     let requestedAmount:Double
     let marginMode:Bool
     let marginRiskPercent:Double
-    let created:Date
 }
 private struct ManagedLiveDeal:Codable {
     let id:String
@@ -233,7 +231,6 @@ private enum DemoCredentialStore {
     private var refreshingBroker=false
     @Published private(set) var liveBusy=false
     @Published private(set) var liveOrderStatus="Live orders not armed"
-    @Published var liveTicket:LiveTicket?
     @Published var aiVerificationEnabled=false { didSet { if !aiVerificationEnabled { stopAIReview() } } }
     @Published var signalAPIKey=SignalKeyStore.load()
     @Published private(set) var aiReviewStatus="Ready · review on request"
@@ -337,7 +334,7 @@ private enum DemoCredentialStore {
     }
     var canChangeMarginMode:Bool {
         guard isLive,authenticated,let b=brokerBalance,Date().timeIntervalSince(b.checked)<=10 else {return false}
-        return brokerPositions.isEmpty && managedLive.isEmpty && !pendingLive && !liveBusy && liveTicket==nil
+        return brokerPositions.isEmpty && managedLive.isEmpty && !pendingLive && !liveBusy
     }
     func setLeveragedMargin(_ enabled:Bool) {
         guard canChangeMarginMode else {return}
@@ -351,7 +348,12 @@ private enum DemoCredentialStore {
         let value=UserDefaults.standard.object(forKey:"nexatrade.native.tradeAmountUSD") as? Double ?? 2
         return value.isFinite && (0.01...25).contains(value) ? value:2
     }() {
-        didSet { if validTradeAmount { UserDefaults.standard.set(tradeAmountUSD,forKey:"nexatrade.native.tradeAmountUSD") } }
+        didSet {
+            if validTradeAmount { UserDefaults.standard.set(tradeAmountUSD,forKey:"nexatrade.native.tradeAmountUSD") }
+            if isLive,oldValue != tradeAmountUSD,!liveBusy,!pendingLive {
+                liveOrderStatus="Budget changed · fresh checks on next tap"
+            }
+        }
     }
     var validTradeAmount:Bool { tradeAmountUSD.isFinite && (0.01...25).contains(tradeAmountUSD) }
     // Upper bound only. Remaining exposure and loss limits are verified in preflight.
@@ -493,7 +495,7 @@ private enum DemoCredentialStore {
         selected=nil; candles=[]; markets=[]; watchlist=[]; quote=nil
         identifier=""; apiKey=""; password=""; rememberAccount=false; autoConnect=false; hasSavedAccount=false
         credentialStatus="Not saved"
-        decision=mode == .live ? "Live · user-confirmed entries only":"Demo · $100 paper account"
+        decision=mode == .live ? "Live · one-tap user-directed entries":"Demo · $100 paper account"
         do {
             if let saved=try DemoCredentialStore.load(mode) {
                 identifier=saved.identifier; rememberAccount=true; hasSavedAccount=true
@@ -883,9 +885,17 @@ private enum DemoCredentialStore {
     }
     private func livePreflight(_ side:TradeSignal) async throws -> LiveTicket {
         let requested=tradeAmountUSD,marginMode=usesMarginAmount,riskPercent=effectiveLiveRiskPercent
-        guard validTradeAmount else { throw APIError.http(0,"Enter a USD amount from $0.01 to $25") }
-        guard isLive,authenticated,!pendingLive,managedLive.count<maxPositions,!refreshingBroker,side != .wait,currentSignal==side,signalCanEnter,let market=selected else { throw APIError.http(0,"Fresh signal and free position slot required") }
         let attempt=loginAttempt,g=generation
+        // A scheduled read-only refresh may already be in progress. Wait briefly,
+        // rather than treating the collision as an absent signal or position slot.
+        for _ in 0..<30 {
+            if !refreshingBroker { break }
+            try await Task.sleep(nanoseconds:100_000_000)
+        }
+        guard !refreshingBroker else { throw APIError.http(0,"Broker account refresh still running; try again") }
+        guard loginAttempt==attempt,generation==g,!inBackground,!suspended,!Task.isCancelled else { throw APIError.http(0,"Account or market changed") }
+        guard validTradeAmount else { throw APIError.http(0,"Enter a USD amount from $0.01 to $25") }
+        guard isLive,authenticated,!pendingLive,managedLive.count<maxPositions,side != .wait,currentSignal==side,signalCanEnter,let market=selected else { throw APIError.http(0,"Fresh signal and free position slot required") }
         await refreshBrokerAccount()
         guard loginAttempt==attempt,generation==g,let b=brokerBalance,b.currency=="USD",Date().timeIntervalSince(b.checked)<10,
               brokerPositions.count<maxPositions,Set(brokerPositions.map{$0.id})==Set(managedLive.map{$0.id}) else { throw APIError.http(0,"Two-trade limit or unverified broker positions; refresh account") }
@@ -937,19 +947,11 @@ private enum DemoCredentialStore {
         if let minLoss=LiveRiskCheck.minimumPlannedLoss(quote:q,long:side.long,minimumSize:minimum,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk),minLoss>lossLimit+1e-9 {
             throw APIError.http(0,"Minimum order planned loss "+minLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))+" exceeds limit "+max(0,lossLimit).formatted(.currency(code:"USD").precision(.fractionLength(4))))
         }
-        guard requested==tradeAmountUSD,marginMode==usesMarginAmount,riskPercent==effectiveLiveRiskPercent,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize,marginRiskPercent:riskPercent) else {
+        guard Date().timeIntervalSince(b.checked)<10 else {throw APIError.http(0,"Account snapshot expired during checks; try again")}
+        guard requested==tradeAmountUSD,marginMode==usesMarginAmount,riskPercent==effectiveLiveRiskPercent,!inBackground,!suspended,!Task.isCancelled,let risk=LiveRiskCheck.plan(balance:b.balance,available:b.available,quote:q,long:side.long,minimumSize:minimum,lotSize:lot,leverage:leverage,minimumStop:minStop,stopUnit:stopUnit,decimals:decimals,stopPercent:stopPercent,spreadRisk:spreadRisk,requestedExposure:requested,sizeIncrement:increment,reservedExposure:reservedExposure,reservedRisk:reservedRisk,marginRate:marginRate,maximumSize:maxSize,marginRiskPercent:riskPercent) else {
             throw APIError.http(0,"Minimum size, stop, spread or first-cent feasibility fails risk checks")
         }
-        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,requestedAmount:requested,marginMode:marginMode,marginRiskPercent:riskPercent,created:Date())
-    }
-    func prepareLiveSignal(_ side:TradeSignal) async {
-        guard !liveBusy,!pendingLive else { return }
-        liveBusy=true; defer { liveBusy=false }
-        liveTicket=nil
-        do {
-            liveTicket=try await livePreflight(side)
-            liveOrderStatus="Review live ticket before confirming"
-        } catch { liveOrderStatus=error.localizedDescription }
+        return LiveTicket(account:b.accountID,epic:market.epic,side:side,risk:risk,requestedAmount:requested,marginMode:marginMode,marginRiskPercent:riskPercent)
     }
     private func confirmedDeal(_ reference:String) async throws -> [String:Any] {
         guard safeDealID(reference) else { throw APIError.invalid }
@@ -959,16 +961,23 @@ private enum DemoCredentialStore {
         }
         throw APIError.invalid
     }
-    func submitLiveTicket(_ ticket:LiveTicket) async {
-        guard !liveBusy,!pendingLive,isLive,ticket.account==activeAccountID,ticket.requestedAmount==tradeAmountUSD,ticket.marginMode==usesMarginAmount,ticket.marginRiskPercent==effectiveLiveRiskPercent,Date().timeIntervalSince(ticket.created)<20 else { liveOrderStatus="Ticket expired or account changed"; return }
-        liveBusy=true; liveTicket=nil
+    // A tap on the clearly labelled live-order button authorizes exactly one
+    // attempt. Fetch fresh broker rules and signal once; no preview/requote loop.
+    func executeLiveSignal(_ side:TradeSignal) async {
+        guard !liveBusy,!pendingLive,isLive,authenticated,!inBackground,!suspended else { return }
+        liveBusy=true
+        liveOrderStatus="Checking live signal, funding and broker rules…"
         defer { liveBusy=false }
         do {
-            let checked=try await livePreflight(ticket.side)
-            guard checked.epic==ticket.epic,checked.account==ticket.account,checked.requestedAmount==ticket.requestedAmount,checked.risk.size==ticket.risk.size,checked.marginMode==ticket.marginMode,checked.marginRiskPercent==ticket.marginRiskPercent,
-                  checked.risk.leverage==ticket.risk.leverage,checked.risk.marginRate==ticket.risk.marginRate,checked.risk.margin<=ticket.risk.margin+1e-9,
-                  checked.risk.exposure<=ticket.risk.exposure+1e-8,checked.risk.plannedLoss<=ticket.risk.plannedLoss+1e-8,
-                  abs(checked.risk.stop-ticket.risk.stop)<1e-8 else { throw APIError.http(0,"Quote or risk changed; review a fresh ticket") }
+            let checked=try await livePreflight(side)
+            guard !Task.isCancelled,!inBackground,!suspended,isLive,authenticated,
+                  checked.account==activeAccountID,checked.epic==selected?.epic,
+                  checked.side==currentSignal,signalCanEnter,
+                  checked.requestedAmount==tradeAmountUSD,checked.marginMode==usesMarginAmount,
+                  checked.marginRiskPercent==effectiveLiveRiskPercent else {
+                throw APIError.http(0,"Signal, amount or account changed before submission")
+            }
+            liveOrderStatus="Submitting one live order…"
             pendingLive=true; persistLiveState()
             let (reply,_)=try await request("positions",body:["epic":checked.epic,"direction":checked.side.rawValue,"size":checked.risk.size,"stopLevel":checked.risk.stop])
             guard let reference=reply["dealReference"] as? String else { throw APIError.invalid }
@@ -986,12 +995,11 @@ private enum DemoCredentialStore {
                   p["currency"] as? String=="USD",p["contractSize"] as? Double==1,let actualLeverage=p["leverage"] as? Double,
                   LiveRiskCheck.leverageMatches(actual:actualLeverage,configured:checked.risk.leverage,rate:checked.risk.marginRate),
                   let level=p["level"] as? Double,let stop=p["stopLevel"] as? Double,level.isFinite,level>0,stop.isFinite,stop>0,
-                  (checked.side.long ? stop>=checked.risk.stop-1e-8:stop<=checked.risk.stop+1e-8),
-                  abs(level-stop)*size<=checked.risk.plannedLoss+1e-8,level*size<=checked.risk.exposure+1e-8,level*size*checked.risk.marginRate<=checked.risk.margin+1e-8 else {
+                  checked.risk.acceptsFill(level:level,stop:stop,size:size,long:checked.side.long,allowMarketMovement:checked.marginMode) else {
                 liveOrderStatus="Order accepted but fill/stop verification failed · close or check Capital.com immediately"
                 await refreshBrokerAccount(); return
             }
-            managedLive.append(ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,opened:Date(),tracker:LiveExitTracker(plannedLoss:checked.risk.plannedLoss),leverage:actualLeverage,marginRate:checked.risk.marginRate))
+            managedLive.append(ManagedLiveDeal(id:id,epic:checked.epic,direction:checked.side.rawValue,size:size,stop:stop,opened:Date(),tracker:LiveExitTracker(plannedLoss:max(checked.risk.plannedLoss,abs(level-stop)*size)),leverage:actualLeverage,marginRate:checked.risk.marginRate))
             pendingLive=false; persistLiveState()
             await refreshBrokerAccount()
             liveOrderStatus="Live trade confirmed · automatic profit/loss management"
@@ -1341,7 +1349,7 @@ private enum DemoCredentialStore {
         cancelEligibility();eligibilityRows=[];eligibilityCheckedAt=nil;eligibilityStatus="Connect to check markets"
         stopAIReview()
         stopChartReview()
-        liveMonitor?.cancel(); liveMonitor=nil; liveTicket=nil; managedLive=[]; pendingLive=false
+        liveMonitor?.cancel(); liveMonitor=nil; managedLive=[]; pendingLive=false
         loginAttempt=UUID(); connecting=false; pendingCredentials=nil
         endBackgroundGrace(); stopStream(); authenticated=false; cst=""; security=""; status="Disconnected"; suspended=false
         activeAccountID=""; brokerBalance=nil; brokerPositions=[]; brokerRules=nil; refreshingBroker=false; brokerSnapshotStatus="Not connected"
@@ -1974,7 +1982,6 @@ struct Root: View {
     @State private var marketPicker=false
     @State private var eligibleOnly=false
     @State private var expandedTrades=Set<UUID>()
-    @State private var showLiveConfirmation=false
     @State private var closeCandidate:BrokerPositionRow?
     @State private var showCloseConfirmation=false
     private var mainTabs:some View {
@@ -1989,24 +1996,11 @@ struct Root: View {
     var body:some View {
         mainTabs.tint(.green).preferredColorScheme(appearance==1 ? .light : appearance==2 ? .dark : nil)
         .task { await vm.restoreAccount() }
-        .alert("Confirm real-money trade",isPresented:$showLiveConfirmation,presenting:vm.liveTicket) { ticket in
-            Button("Submit "+ticket.side.rawValue,role:.destructive){Task{await vm.submitLiveTicket(ticket)}}
-            Button("Cancel",role:.cancel){vm.liveTicket=nil}
-        } message: { ticket in Text(liveConfirmationText(ticket)) }
         .alert("Close real-money position?",isPresented:$showCloseConfirmation,presenting:closeCandidate){ p in
             Button("Close "+p.direction,role:.destructive){Task{await vm.closeLiveDeal(p.id)}}
             Button("Cancel",role:.cancel){}
         } message:{p in Text(p.epic+" · size "+p.size.formatted()+" · closes at broker market price.")}
         .onChange(of:phase){v in if v == .background { vm.suspend() } else if v == .active { Task { await vm.resume() } }}
-    }
-    private func liveConfirmationText(_ ticket:LiveTicket)->String {
-        let size=ticket.risk.size.formatted()
-        let exposure=ticket.risk.exposure.formatted(.currency(code:"USD"))
-        let stop=ticket.risk.stop.formatted()
-        let loss=ticket.risk.plannedLoss.formatted(.currency(code:"USD").precision(.fractionLength(4)))
-        let margin=ticket.risk.margin.formatted(.currency(code:"USD").precision(.fractionLength(2...4)))
-        let amountLabel=ticket.marginMode ? "Margin budget: ":"Exposure budget: "
-        return ["REAL MONEY",ticket.epic+" "+ticket.side.rawValue,amountLabel+ticket.requestedAmount.formatted(.currency(code:"USD")),"Configured leverage: "+ticket.risk.leverage.formatted()+"x","Size: "+size,"Estimated margin: "+margin,"Full exposure: "+exposure,"Stop: "+stop,"Planned loss: "+loss,"Risk preset: "+ticket.marginRiskPercent.formatted()+"%","Margin is not maximum loss. Slippage and fees can increase loss."].joined(separator:"\n")
     }
     private var liveEquityHeader: some View {
         TimelineView(.periodic(from:.now,by:1)) { ctx in
@@ -2604,6 +2598,9 @@ struct Root: View {
                     .buttonStyle(.bordered).disabled(!vm.authenticated || !vm.validTradeAmount || vm.liveBusy)
                 if local.side == .wait {Text("No entry signal yet. Market eligibility can be checked independently.").font(.caption2).foregroundStyle(.secondary)}
             }
+            if vm.isLive {
+                Text("Real money · Tapping BUY or SELL submits one live market order after checks. No confirmation popup.").font(.caption).foregroundStyle(.orange)
+            }
             signalAction(local)
             Text(vm.isLive ? vm.liveOrderStatus:vm.decision).font(.caption).foregroundStyle(.secondary)
             Text("Scores measure evidence, not win probability. Entries require your tap; exits run locally.").font(.caption2).foregroundStyle(.secondary)
@@ -2640,13 +2637,13 @@ struct Root: View {
                 Spacer()
                 TextField("2.00",value:$vm.tradeAmountUSD,format:.number.precision(.fractionLength(2)))
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width:86)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.roundedBorder).disabled(vm.liveBusy)
             }
             HStack {
                 ForEach([1.0,2.0,5.0,10.0,25.0],id:\.self){amount in
                     Button("$"+String(Int(amount))){vm.tradeAmountUSD=amount}
                         .font(.caption.bold()).buttonStyle(.bordered)
-                        .tint(vm.tradeAmountUSD==amount ? .green:.secondary)
+                        .tint(vm.tradeAmountUSD==amount ? .green:.secondary).disabled(vm.liveBusy)
                 }
                 Spacer(minLength:0)
             }
@@ -2664,10 +2661,10 @@ struct Root: View {
         return Button {
             guard vm.signalCanEnter,vm.validTradeAmount,vm.entrySlotsAvailable else { return }
             if vm.isLive {
-                Task { await vm.prepareLiveSignal(side); if vm.liveTicket != nil { showLiveConfirmation=true } }
+                Task { await vm.executeLiveSignal(side) }
             } else { vm.acceptPaperSignal(side) }
         } label: {
-            Text(side == .wait ? "WAIT":side.rawValue+" · "+(vm.isLive ? "REVIEW TRADE":"OPEN TRADE"))
+            Text(vm.isLive && vm.liveBusy ? "PROCESSING…":side == .wait ? "WAIT":side.rawValue+" · "+(vm.isLive ? "OPEN LIVE TRADE":"OPEN TRADE"))
                 .font(.headline).frame(maxWidth:.infinity).padding(.vertical,8)
         }.buttonStyle(.borderedProminent).tint(side == .buy ? .green:side == .sell ? .red:.gray).disabled(!allowed)
     }
