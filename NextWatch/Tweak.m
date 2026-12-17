@@ -15,6 +15,7 @@
 #import <dlfcn.h>
 #import <stdbool.h>
 #import <sys/sysctl.h>
+#import <pthread.h>
 #import "Shared.h"
 
 static BOOL Bridge, Supported;
@@ -27,25 +28,30 @@ static uint64_t DaemonStart;
 static bool LaunchABI,RecoveryLaunch,FirstReadConsumed;
 static unsigned LaunchProbes,LaunchGuard; // 0 idle, 1 reserving, 2 armed, 3 held
 static NSMutableSet<NSString *> *Installed;
+// 1.1.9 discovery trace state. Only the daemon traces.
+static bool TraceHold;
+static NSMutableSet<NSString *> *TraceInstalled;
+static NSObject *TraceLock;
 static void Reload(void) {
     NWSettings s=NWGetSettings();
-    __atomic_store_n(&Mode,(unsigned)(s.enabled | (s.experiment<<1)),__ATOMIC_RELEASE);
+    __atomic_store_n(&Mode,(unsigned)(s.enabled | (s.experiment<<1) | (s.trace<<2)),__ATOMIC_RELEASE);
 }
 static BOOL Enabled(void) {
     return Supported && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&1);
 }
 
-// Only fixed codes. No arguments, user strings, device identifiers or payloads.
-static void Record(uint64_t attempt,const char *code) {
-    if (Supported && !Enabled()) return;
-    char line[196];
-    int count=snprintf(line,sizeof(line),"%llu %llu %s %llu %s\n",
-        (unsigned long long)NWWall(),(unsigned long long)NWTick(),
-        Bridge?"Bridge":"nanoregistryd",(unsigned long long)attempt,code);
-    if (count<1 || (size_t)count>=sizeof(line)) return;
+static void Append(const char *line,int count) {
+    if (count<1) return;
     int fd=NWOpen(@"events.log",O_WRONLY|O_APPEND|O_CREAT);
     if (fd<0) return;
-    if (flock(fd,LOCK_EX|LOCK_NB)==0) {
+    // Both processes append. Retry briefly so a burst of lines is not silently dropped.
+    bool locked=false;
+    for (int tries=0;tries<20 && !locked;tries++) {
+        if (flock(fd,LOCK_EX|LOCK_NB)==0) locked=true;
+        else if (errno!=EWOULDBLOCK) break;
+        else usleep(1000);
+    }
+    if (locked) {
         struct stat st;
         if (fstat(fd,&st)==0) {
             if (st.st_size+count<=512*1024 || ftruncate(fd,0)==0)
@@ -53,6 +59,27 @@ static void Record(uint64_t attempt,const char *code) {
         }
     }
     close(fd);
+}
+// Fixed event codes. Details, where present, are class or selector names, option keys,
+// service UUIDs and error domains or codes. No device names, addresses, payloads or secrets.
+static void Record(uint64_t attempt,const char *code) {
+    if (Supported && !Enabled()) return;
+    char line[196];
+    int count=snprintf(line,sizeof(line),"%llu %llu %s %llu %s\n",
+        (unsigned long long)NWWall(),(unsigned long long)NWTick(),
+        Bridge?"Bridge":"nanoregistryd",(unsigned long long)attempt,code);
+    if (count<1 || (size_t)count>=sizeof(line)) return;
+    Append(line,count);
+}
+static void RecordDetail(uint64_t attempt,const char *code,const char *detail) {
+    if (Supported && !Enabled()) return;
+    char line[352];
+    int count=snprintf(line,sizeof(line),"%llu %llu %s %llu %s %s\n",
+        (unsigned long long)NWWall(),(unsigned long long)NWTick(),
+        Bridge?"Bridge":"nanoregistryd",(unsigned long long)attempt,code,
+        detail && *detail ? detail : "-");
+    if (count<1 || (size_t)count>=sizeof(line)) return;
+    Append(line,count);
 }
 static BOOL IsClass(id obj,const char *name) {
     Class c=objc_lookUpClass(name);
@@ -126,6 +153,17 @@ static void PrepareStartup(void) {
     if (RecoveryLaunch) Record(0,"BOOT_SAFETY_HOLD");
     if (Enabled() && !RecoveryLaunch) CheckLaunchABI();
     if (RecoveryLaunch) ScheduleGuardRelease();
+    // A marker left by an interrupted trace pass or traced transaction holds the trace
+    // off for this launch only. It is cleared after 15 stable seconds.
+    struct stat marker;
+    TraceHold=lstat(NWPath(@"trace.pending").fileSystemRepresentation,&marker)==0 || errno!=ENOENT;
+    if (TraceHold) {
+        Record(0,"TRACE_SAFETY_HOLD");
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)NWRecoveryMS*NSEC_PER_MSEC),
+                       dispatch_get_main_queue(),^{
+            (void)unlink(NWPath(@"trace.pending").fileSystemRepresentation);
+        });
+    }
 }
 static bool HandleFirstRelay(const char *domain,const char *key,bool native,NWSettings s,
                              bool experiment,NWWindow w,bool *result) {
@@ -323,9 +361,42 @@ static BOOL NativeOwner(CBCentralManager *central) {
     NSNumber *tick=objc_getAssociatedObject(central,&OwnerKey);
     return tick && tick.unsignedLongLongValue==NWCurrent().tick;
 }
+// Report the native scan filter and option keys. Values and results are never logged.
+static void ScanShape(uint64_t tick,id services,id options) {
+    char list[200]={0};
+    size_t used=0;
+    unsigned shown=0;
+    if ([services isKindOfClass:NSArray.class]) {
+        for (id item in (NSArray *)services) {
+            if (shown>=6) break;
+            if (![item isKindOfClass:CBUUID.class]) continue;
+            char one[48];
+            NWToken([(CBUUID *)item UUIDString].UTF8String,one,sizeof(one));
+            int n=snprintf(list+used,sizeof(list)-used,"%s%s",shown?",":"",one);
+            if (n<0 || (size_t)n>=sizeof(list)-used) break;
+            used+=(size_t)n; shown++;
+        }
+    }
+    if (!shown) Record(tick,"SCAN_UNFILTERED");
+    RecordDetail(tick,"SCAN_FILTER",shown?list:"none");
+    char keys[200]={0};
+    used=0; shown=0;
+    if ([options isKindOfClass:NSDictionary.class]) {
+        for (id key in [(NSDictionary *)options allKeys]) {
+            if (shown>=8) break;
+            if (![key isKindOfClass:NSString.class]) continue;
+            char one[64];
+            NWToken([(NSString *)key UTF8String],one,sizeof(one));
+            int n=snprintf(keys+used,sizeof(keys)-used,"%s%s",shown?",":"",one);
+            if (n<0 || (size_t)n>=sizeof(keys)-used) break;
+            used+=(size_t)n; shown++;
+        }
+    }
+    RecordDetail(tick,"SCAN_OPTIONS",shown?keys:"none");
+}
 // Passive observation. Every original service and scan option is forwarded.
 // A different native transport may use a different filter. We only report its shape.
-static NWScanRecord *ObserveScan(CBCentralManager *central,id services) {
+static NWScanRecord *ObserveScan(CBCentralManager *central,id services,id options) {
     if (!Enabled() || Bridge) return nil;
     objc_setAssociatedObject(central,&ScanKey,nil,OBJC_ASSOCIATION_RETAIN);
     NWWindow w=NWCurrent();
@@ -335,6 +406,7 @@ static NWScanRecord *ObserveScan(CBCentralManager *central,id services) {
     BOOL exact=[services isKindOfClass:NSArray.class] && [(NSArray *)services count]==1 &&
                IsWatchUUID([(NSArray *)services firstObject]);
     Record(w.tick,exact?"ORIGINAL_SERVICE_FILTER":"OTHER_SERVICE_FILTER");
+    ScanShape(w.tick,services,options);
     NWScanRecord *r=[NWScanRecord new];
     r.tick=w.tick;
     objc_setAssociatedObject(central,&ScanKey,r,OBJC_ASSOCIATION_RETAIN);
@@ -359,7 +431,8 @@ static void ObserveResult(id central,id peripheral,const char *event) {
 // The selector string, encoding and implementing class are matched as a unit.
 typedef enum {
     Screen, ScreenExit, Manual, CameraRequest, ManualRequest, DeviceArg, DeviceResult, RegistryList,
-    Alert, Connection, Power, Scan, ScanFlag, Stop, ScanError, Packet, Discovery, Outcome, Marker
+    Alert, Connection, Power, Scan, ScanFlag, Stop, ScanError, Packet, Discovery, Outcome, Marker,
+    Create, Note
 } Kind;
 typedef struct {
     const char *cls,*sel,*encoding;
@@ -398,25 +471,265 @@ static const Target DaemonTargets[]={
     {"CBCentralManager","handleScanFailedToStartWithError:","v24@0:8@16",ScanError,NULL},
     {"CBCentralManager","setIsScanning:","v20@0:8B16",ScanFlag,NULL},
     {"CBCentralManager","stopScan","v16@0:8",Stop,NULL},
-    {"CBCentralManager","scanForPeripheralsWithServices:options:","v32@0:8@16@24",Scan,NULL}
+    {"CBCentralManager","scanForPeripheralsWithServices:options:","v32@0:8@16@24",Scan,NULL},
+    // 1.1.9: delegate registration, connection attempts and the daemon's own state callback.
+    {"CBCentralManager","initWithDelegate:queue:options:","@40@0:8@16@24@32",Create,"CB_CENTRAL_CREATED"},
+    {"CBCentralManager","connectPeripheral:options:","v32@0:8@16@24",Note,"CB_CONNECT"},
+    {"NRPairingDaemon","centralManagerDidUpdateState:","v24@0:8@16",Power,NULL}
 };
+
+// ---------------------------------------------------------------------------------
+// 1.1.9 native discovery trace (daemon only).
+// Each eligible method gets a forwarding stub that records the first call per pairing
+// attempt and counts later calls. Arguments and return values pass through untouched.
+// Methods already covered by the fixed table above are not wrapped twice.
+#define NW_TRACE_MAX 96
+typedef struct {
+    char *name;
+    IMP original;
+    uint64_t attempt;
+    uint32_t count,total;
+} TraceSlot;
+static TraceSlot TraceSlots[NW_TRACE_MAX];
+static unsigned TraceUsed,TraceGeneration,InventoryLines;
+static uint64_t AttemptStamp,AttemptValue,TraceGuardTag;
+static bool TraceOn(void) {
+    return !Bridge && Supported && !TraceHold && (__atomic_load_n(&Mode,__ATOMIC_ACQUIRE)&5u)==5u;
+}
+// The open request window, re-read at most every 200 ms so hot methods stay cheap.
+static uint64_t AttemptTag(void) {
+    const uint64_t now=NWTick();
+    const uint64_t stamp=__atomic_load_n(&AttemptStamp,__ATOMIC_ACQUIRE);
+    if (stamp && now>=stamp && now-stamp<200) return __atomic_load_n(&AttemptValue,__ATOMIC_ACQUIRE);
+    NWWindow w=NWCurrent();
+    uint64_t tag=(w.tick && !w.closed && w.kind!=NWPreview && NWFresh(w,now,NWWall(),NWRequestMS))?w.tick:0;
+    __atomic_store_n(&AttemptValue,tag,__ATOMIC_RELEASE);
+    __atomic_store_n(&AttemptStamp,now?now:1,__ATOMIC_RELEASE);
+    return tag;
+}
+// The marker exists while trace hooks are being installed or a traced transaction is
+// running. If the daemon dies in that interval the next launch skips the trace.
+static void TraceGuardArm(unsigned ms) {
+    const unsigned gen=__atomic_add_fetch(&TraceGeneration,1,__ATOMIC_ACQ_REL);
+    int fd=NWOpen(@"trace.pending",O_CREAT|O_WRONLY);
+    if (fd>=0) close(fd);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)ms*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        if (__atomic_load_n(&TraceGeneration,__ATOMIC_ACQUIRE)==gen)
+            (void)unlink(NWPath(@"trace.pending").fileSystemRepresentation);
+    });
+}
+static void TraceCall(TraceSlot *slot) {
+    if (!TraceOn()) return;
+    __atomic_fetch_add(&slot->total,1,__ATOMIC_RELAXED);
+    const uint64_t tag=AttemptTag();
+    if (!tag) return;
+    if (__atomic_exchange_n(&slot->attempt,tag,__ATOMIC_ACQ_REL)!=tag) {
+        __atomic_store_n(&slot->count,1,__ATOMIC_RELAXED);
+        RecordDetail(tag,"TRACE_FIRST",slot->name);
+        if (__atomic_exchange_n(&TraceGuardTag,tag,__ATOMIC_ACQ_REL)!=tag) TraceGuardArm(100000);
+    } else {
+        __atomic_fetch_add(&slot->count,1,__ATOMIC_RELAXED);
+    }
+}
+static void TraceSummary(uint64_t tag) {
+    if (!TraceOn() || !tag) return;
+    const unsigned used=__atomic_load_n(&TraceUsed,__ATOMIC_ACQUIRE);
+    unsigned fired=0,idle=0,listed=0;
+    char detail[256];
+    for (unsigned i=0;i<used;i++) {
+        TraceSlot *slot=&TraceSlots[i];
+        uint32_t count=__atomic_load_n(&slot->attempt,__ATOMIC_ACQUIRE)==tag ?
+                       __atomic_load_n(&slot->count,__ATOMIC_RELAXED) : 0;
+        if (!count) { idle++; continue; }
+        if (++fired<=64) {
+            snprintf(detail,sizeof(detail),"%s %u",slot->name,(unsigned)count);
+            RecordDetail(tag,"TRACE_COUNT",detail);
+        }
+    }
+    snprintf(detail,sizeof(detail),"fired=%u idle=%u hooked=%u",fired,idle,used);
+    RecordDetail(tag,"TRACE_SUMMARY",detail);
+    // Installed but never executed during this attempt.
+    for (unsigned i=0;i<used && listed<NW_TRACE_MAX;i++) {
+        TraceSlot *slot=&TraceSlots[i];
+        if (__atomic_load_n(&slot->attempt,__ATOMIC_ACQUIRE)==tag &&
+            __atomic_load_n(&slot->count,__ATOMIC_RELAXED)) continue;
+        RecordDetail(tag,"TRACE_IDLE",slot->name);
+        listed++;
+    }
+}
+static bool StaticCovered(const char *cls,const char *sel) {
+    for (size_t i=0;i<sizeof(DaemonTargets)/sizeof(Target);i++)
+        if (!strcmp(DaemonTargets[i].cls,cls) && !strcmp(DaemonTargets[i].sel,sel)) return true;
+    return false;
+}
+// Names and encodings only, once per class per daemon launch, bounded.
+static void TraceInventory(Class cls) {
+    const char *cname=class_getName(cls);
+    NSString *key=[NSString stringWithFormat:@"inv:%s",cname];
+    if ([TraceInstalled containsObject:key]) return;
+    [TraceInstalled addObject:key];
+    unsigned count=0;
+    Method *methods=class_copyMethodList(cls,&count);
+    char cls_[96],name[160],enc[64],detail[300];
+    NWToken(cname,cls_,sizeof(cls_));
+    snprintf(detail,sizeof(detail),"%s methods=%u",cls_,count);
+    RecordDetail(0,"INV_CLASS",detail);
+    if (!methods) return;
+    for (unsigned i=0;i<count && i<80 && InventoryLines<260;i++,InventoryLines++) {
+        NWToken(sel_getName(method_getName(methods[i])),name,sizeof(name));
+        NWToken(method_getTypeEncoding(methods[i]),enc,sizeof(enc));
+        snprintf(detail,sizeof(detail),"%s.%s %s",cls_,name,enc);
+        RecordDetail(0,"INV",detail);
+    }
+    free(methods);
+}
+static unsigned TraceInstallClass(Class cls,unsigned limit) {
+    const char *cname=class_getName(cls);
+    unsigned count=0,added=0;
+    Method *methods=class_copyMethodList(cls,&count);
+    if (!methods) return 0;
+    for (unsigned i=0;i<count && added<limit && TraceUsed<NW_TRACE_MAX;i++) {
+        SEL sel=method_getName(methods[i]);
+        const char *sname=sel_getName(sel);
+        unsigned args=0;
+        if (!NWTraceSelector(sname) || StaticCovered(cname,sname) ||
+            !NWTraceSignature(method_getTypeEncoding(methods[i]),&args)) continue;
+        NSString *key=[NSString stringWithFormat:@"trace:%s.%s",cname,sname];
+        if ([TraceInstalled containsObject:key]) continue;
+        [TraceInstalled addObject:key];
+        const unsigned index=TraceUsed;
+        TraceSlot *slot=&TraceSlots[index];
+        char cls_[96],sel_[160],full[260];
+        NWToken(cname,cls_,sizeof(cls_));
+        NWToken(sname,sel_,sizeof(sel_));
+        snprintf(full,sizeof(full),"%s.%s",cls_,sel_);
+        slot->name=strdup(full);
+        if (!slot->name) continue;
+        const SEL selector=sel;
+        IMP replacement=imp_implementationWithBlock(^uintptr_t(uintptr_t receiver,uintptr_t a,uintptr_t b,
+                                                               uintptr_t c,uintptr_t d,uintptr_t e,uintptr_t f){
+            TraceCall(slot);
+            IMP original=__atomic_load_n(&slot->original,__ATOMIC_ACQUIRE);
+            // Covers the brief interval in which the hook is live but the old IMP is not yet stored.
+            for (int wait=0;!original && wait<50;wait++) {
+                usleep(100);
+                original=__atomic_load_n(&slot->original,__ATOMIC_ACQUIRE);
+            }
+            if (!original) return 0;
+            return ((uintptr_t(*)(uintptr_t,SEL,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t))
+                    original)(receiver,selector,a,b,c,d,e,f);
+        });
+        if (!replacement) { free(slot->name); slot->name=NULL; continue; }
+        IMP previous=NULL;
+        MSHookMessageEx(cls,sel,replacement,&previous);
+        if (!previous) {
+            Record(0,"TRACE_HOOK_FAILED");
+            free(slot->name); slot->name=NULL;
+            continue;
+        }
+        __atomic_store_n(&slot->original,previous,__ATOMIC_RELEASE);
+        __atomic_store_n(&TraceUsed,index+1,__ATOMIC_RELEASE);
+        added++;
+    }
+    free(methods);
+    return added;
+}
+static unsigned TraceResolve(void) {
+    if (!TraceOn() || !TraceLock) return 0;
+    unsigned found=0;
+    @synchronized(TraceLock) {
+        static const char *const fixed[]={"EPDiscoverer","EPDiscovererManager",
+                                          "EPCentralManagerManager","EPSagaTransactionExtensiblePairing"};
+        Class classes[16];
+        for (size_t i=0;i<sizeof(fixed)/sizeof(*fixed);i++) {
+            Class c=objc_lookUpClass(fixed[i]);
+            if (c) classes[found++]=c;
+        }
+        // Discovery-related EP classes from the same image, found by name only.
+        const char *image=found?class_getImageName(classes[0]):NULL;
+        if (image) {
+            unsigned total=0;
+            const char **names=objc_copyClassNamesForImage(image,&total);
+            for (unsigned i=0;names && i<total && found<16;i++) {
+                if (!NWTraceClass(names[i])) continue;
+                Class c=objc_lookUpClass(names[i]);
+                bool seen=false;
+                for (unsigned j=0;j<found;j++) if (classes[j]==c) seen=true;
+                if (c && !seen) classes[found++]=c;
+            }
+            free(names);
+        }
+        if (!found) return 0;
+        TraceGuardArm(15000);
+        unsigned added=0;
+        for (unsigned i=0;i<found;i++) {
+            TraceInventory(classes[i]);
+            added+=TraceInstallClass(classes[i],40);
+        }
+        if (added) {
+            char detail[80];
+            snprintf(detail,sizeof(detail),"classes=%u added=%u hooked=%u",found,added,
+                     __atomic_load_n(&TraceUsed,__ATOMIC_ACQUIRE));
+            RecordDetail(0,"TRACE_ARMED",detail);
+        }
+    }
+    return found;
+}
+static void FailureToken(id arg,char *out,size_t cap) {
+    if ([arg isKindOfClass:NSError.class]) {
+        NSError *error=arg;
+        char domain[80];
+        NWToken(error.domain.UTF8String,domain,sizeof(domain));
+        snprintf(out,cap,"NSError:%s:%ld",domain,(long)error.code);
+    } else {
+        NWToken(arg?object_getClassName(arg):"nil",out,cap);
+    }
+}
+static void NoteCentral(id delegate) {
+    static unsigned notes;
+    if (__atomic_fetch_add(&notes,1,__ATOMIC_RELAXED)>=12) return;
+    char name[96];
+    NWToken(delegate?object_getClassName(delegate):"nil",name,sizeof(name));
+    RecordDetail(NWCurrent().tick,"CB_CENTRAL_CREATED",name);
+}
+typedef enum { HookOK, HookNoClass, HookNoMethod, HookABI, HookInherited, HookFailed } HookResult;
+static const char *HookResultName(unsigned r) {
+    static const char *const names[]={"ok","class_missing","selector_missing","signature_mismatch",
+                                      "inherited_only","hook_failed"};
+    return r<6?names[r]:"unknown";
+}
+// ---------------------------------------------------------------------------------
 // Guard only our code. Original calls and their exceptions stay outside.
 #define NW_TRY(...) @try { __VA_ARGS__ } @catch (__unused NSException *ex) { Record(0,"OBSERVER_ERROR"); }
-static void HookTarget(const Target *t) {
+static NSMutableDictionary<NSString *,NSNumber *> *HookResults;
+static HookResult HookTarget(const Target *t) {
     NSString *key=[NSString stringWithFormat:@"%s.%s",t->cls,t->sel];
-    if ([Installed containsObject:key]) return;
+    if ([Installed containsObject:key]) {
+        NSNumber *known=HookResults[key];
+        return known?(HookResult)known.unsignedIntValue:HookOK;
+    }
     Class cls=objc_lookUpClass(t->cls);
-    if (!cls) return;
+    if (!cls) return HookNoClass;
     SEL sel=sel_registerName(t->sel);
     Method method=class_getInstanceMethod(cls,sel);
-    if (!method) return;
+    if (!method) return HookNoMethod;
     const char *encoding=method_getTypeEncoding(method);
     [Installed addObject:key];
-    if (!encoding || strcmp(encoding,t->encoding)) { Record(0,"ABI_SKIP"); return; }
+    if (!encoding || strcmp(encoding,t->encoding)) {
+        char found[64],detail[260];
+        NWToken(encoding?encoding:"none",found,sizeof(found));
+        snprintf(detail,sizeof(detail),"%s.%s found=%s",t->cls,t->sel,found);
+        RecordDetail(0,"ABI_SKIP",detail);
+        HookResults[key]=@(HookABI);
+        return HookABI;
+    }
     // Only the known UIKit lifecycle method may be inherited. Hook the narrow
     // controller subclass even then, never UIViewController itself.
     Class parent=class_getSuperclass(cls);
-    if (parent && method==class_getInstanceMethod(parent,sel) && t->kind!=Screen && t->kind!=ScreenExit) return;
+    if (parent && method==class_getInstanceMethod(parent,sel) && t->kind!=Screen && t->kind!=ScreenExit) {
+        HookResults[key]=@(HookInherited);
+        return HookInherited;
+    }
     __block IMP original=NULL;
     IMP replacement=NULL;
     switch (t->kind) {
@@ -472,18 +785,37 @@ static void HookTarget(const Target *t) {
                         if (t->kind==Power && [arg isKindOfClass:CBCentralManager.class]) {
                             uint64_t tick=NWCurrent().tick;
                             if (tick) objc_setAssociatedObject(arg,&OwnerKey,@(tick),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                            // The native central's own reading. Recorded before the original runs.
+                            if (!Bridge) {
+                                CBManagerState state=((CBCentralManager *)arg).state;
+                                char detail[48];
+                                snprintf(detail,sizeof(detail),"state=%ld owner=%s",(long)state,
+                                         IsClass(obj,"NRPairingDaemon")?"NRPairingDaemon":
+                                         IsClass(obj,"EPDiscovererManager")?"EPDiscovererManager":"EPCentralManagerManager");
+                                RecordDetail(tick,state==CBManagerStatePoweredOn?"BT_STATE_POWERED":
+                                    (state==CBManagerStatePoweredOff || state==CBManagerStateUnauthorized ||
+                                     state==CBManagerStateUnsupported)?"BT_STATE_OFF_OR_DENIED":"BT_STATE_PENDING",detail);
+                            }
                         } else if (t->kind==Packet) {
                             NWScanRecord *r=Tracked(obj);
                             if (r && arg && !r.packet) { r.packet=YES; Record(r.tick,"CB_PACKET"); }
                         } else if (t->kind==ScanError) {
                             NWScanRecord *r=Tracked(obj);
-                            if (r && arg) Record(r.tick,"SCAN_REJECTED");
+                            if (r && arg) {
+                                char detail[128];
+                                FailureToken(arg,detail,sizeof(detail));
+                                RecordDetail(r.tick,"SCAN_REJECTED",detail);
+                            }
                         } else if (t->kind==DeviceArg) {
                             if (arg) Remember(arg,NWCurrent().tick);
                             else Record(NWCurrent().tick,"SCANNED_DEVICE_NIL");
                         } else if (t->kind==Alert || (t->kind==Outcome && arg)) {
                             uint64_t tick=NWCurrent().tick;
-                            if (tick || t->kind==Alert) Record(tick,t->code);
+                            if (t->kind==Outcome && tick) {
+                                char detail[128];
+                                FailureToken(arg,detail,sizeof(detail));
+                                RecordDetail(tick,t->code,detail);
+                            } else if (t->kind==Alert) Record(tick,t->code);
                         }
                     }
                 )
@@ -515,7 +847,7 @@ static void HookTarget(const Target *t) {
         case Scan:
             replacement=imp_implementationWithBlock(^(id obj,id services,id options){
                 NWScanRecord *r=nil;
-                NW_TRY(r=ObserveScan(obj,services);)
+                NW_TRY(r=ObserveScan(obj,services,options);)
                 ((void(*)(id,SEL,id,id))original)(obj,sel,services,options);
                 NW_TRY(ReportActive(obj,r);)
             }); break;
@@ -544,8 +876,12 @@ static void HookTarget(const Target *t) {
                         else if (!strcmp(t->code,"EP_TRANSACTION_ENDED")) {
                             NSNumber *owner=objc_getAssociatedObject(obj,&TransactionKey);
                             tick=owner.unsignedLongLongValue;
-                            if (tick) NWCloseWindow(tick);
-                            else Record(0,"UNSCOPED_TRANSACTION_END");
+                            if (tick) {
+                                // Counts are written while the attempt window is still open.
+                                TraceSummary(tick);
+                                NWCloseWindow(tick);
+                                if (TraceOn()) TraceGuardArm(2000);
+                            } else Record(0,"UNSCOPED_TRANSACTION_END");
                         } else {
                             NWWindow active=NWCurrent();
                             if (!active.closed && active.kind!=NWPreview &&
@@ -553,6 +889,8 @@ static void HookTarget(const Target *t) {
                                 tick=active.tick;
                                 objc_setAssociatedObject(obj,&TransactionKey,@(tick),OBJC_ASSOCIATION_RETAIN);
                                 Record(tick,t->code);
+                                // Classes that load with the saga are wrapped before it starts work.
+                                TraceResolve();
                             }
                         }
                     }
@@ -565,15 +903,34 @@ static void HookTarget(const Target *t) {
                     if (tick && t->kind==Marker && !strcmp(t->code,"EP_TRANSACTION_ENDED")) Record(tick,t->code);
                 )
             }); break;
+        case Create:
+            // Raw forwarding keeps the +1 result of an init method out of ARC.
+            replacement=imp_implementationWithBlock(^uintptr_t(uintptr_t obj,uintptr_t delegate,uintptr_t queue,uintptr_t options){
+                uintptr_t result=((uintptr_t(*)(uintptr_t,SEL,uintptr_t,uintptr_t,uintptr_t))original)(obj,sel,delegate,queue,options);
+                NW_TRY(if (Enabled() && !Bridge && result) NoteCentral((__bridge id)(void *)delegate);)
+                return result;
+            }); break;
+        case Note: {
+            __block uint64_t noted=0;
+            replacement=imp_implementationWithBlock(^(id obj,id a,id b){
+                NW_TRY(
+                    if (Enabled() && !Bridge) {
+                        uint64_t tick=NWCurrent().tick;
+                        if (tick && tick!=noted) { noted=tick; Record(tick,t->code); }
+                    }
+                )
+                ((void(*)(id,SEL,id,id))original)(obj,sel,a,b);
+            }); break;
+        }
         case Discovery:
             replacement=imp_implementationWithBlock(^(id obj,id a,id b,id c,id d){
                 NW_TRY(ObserveResult(a,b,t->code);)
                 ((void(*)(id,SEL,id,id,id,id))original)(obj,sel,a,b,c,d);
             }); break;
     }
-    if (!replacement) return;
+    if (!replacement) { HookResults[key]=@(HookFailed); return HookFailed; }
     MSHookMessageEx(cls,sel,replacement,&original);
-    if (!original) { Record(0,"HOOK_UNAVAILABLE"); return; }
+    if (!original) { Record(0,"HOOK_UNAVAILABLE"); HookResults[key]=@(HookFailed); return HookFailed; }
     if (t->kind==Marker) {
         if (!strcmp(t->code,"EP_DIRECT_BEGIN")) DirectReady=true;
         if (!strcmp(t->code,"EP_RELAY_BEGIN")) RelayReady=true;
@@ -585,13 +942,37 @@ static void HookTarget(const Target *t) {
     if (t->kind==Screen) Record(0,"CAMERA_OBSERVER");
     if (t->kind==CameraRequest) Record(0,"REQUEST_OBSERVER");
     if (t->kind==Scan) Record(0,"SCAN_OBSERVER");
+    HookResults[key]=@(HookOK);
+    return HookOK;
+}
+// Selector availability is checked before every hook. After the third lookup the
+// process records which fixed targets could not be installed, and why.
+static unsigned ResolvePass;
+static void ReportHooks(const Target *targets,size_t n,const HookResult *results) {
+    unsigned ok=0;
+    for (size_t i=0;i<n;i++) {
+        if (results[i]==HookOK) { ok++; continue; }
+        char sel[160],detail[300];
+        NWToken(targets[i].sel,sel,sizeof(sel));
+        snprintf(detail,sizeof(detail),"%s.%s %s",targets[i].cls,sel,HookResultName(results[i]));
+        RecordDetail(0,"HOOK_PROBLEM",detail);
+    }
+    char detail[48];
+    snprintf(detail,sizeof(detail),"ok=%u of=%u",ok,(unsigned)n);
+    RecordDetail(0,"HOOKS_SUMMARY",detail);
 }
 static void Resolve(void) {
     @autoreleasepool {
         const Target *targets=Bridge?UITargets:DaemonTargets;
         size_t n=Bridge?sizeof(UITargets)/sizeof(Target):sizeof(DaemonTargets)/sizeof(Target);
-        for (size_t i=0;i<n;i++) HookTarget(&targets[i]);
+        HookResult results[32];
+        for (size_t i=0;i<n && i<32;i++) results[i]=HookTarget(&targets[i]);
         PublishEngine();
+        unsigned traced=TraceResolve();
+        if (++ResolvePass==3) {
+            ReportHooks(targets,n<32?n:32,results);
+            if (TraceOn() && !traced) Record(0,"TRACE_NO_CLASSES");
+        }
     }
 }
 __attribute__((constructor)) static void Start(void) {
@@ -603,6 +984,9 @@ __attribute__((constructor)) static void Start(void) {
         Supported=TargetOS();
         if (!Supported) { Record(0,"UNSUPPORTED"); return; }
         Installed=[NSMutableSet new];
+        HookResults=[NSMutableDictionary new];
+        TraceInstalled=[NSMutableSet new];
+        TraceLock=[NSObject new];
         MatchLock=[NSObject new];
         Reload();
         int token=0;
@@ -610,6 +994,7 @@ __attribute__((constructor)) static void Start(void) {
             BOOL was=Enabled();
             Reload();
             if (!was && Enabled()) Record(0,Bridge?"BRIDGE_LIVE":"DAEMON_REENABLED");
+            if (TraceOn()) TraceResolve();
             if (!Enabled()) {
                 __atomic_store_n(&SawCamera,false,__ATOMIC_RELEASE);
                 __atomic_store_n(&SawFeature,false,__ATOMIC_RELAXED);

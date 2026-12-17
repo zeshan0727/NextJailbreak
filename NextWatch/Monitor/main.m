@@ -95,17 +95,90 @@ static NSString *Summary(NWEvidence e) {
     else if (e.warning) outcome=@"Native discovery raised a Bluetooth warning.";
     return [NSString stringWithFormat:@"First relay query · %@\nNative path · %@\n%@",FirstRelay(e),Transport(e),outcome];
 }
-static NSString *Delivery(NWEvidence e) {
+static NSString *Since(uint64_t at,uint64_t base) {
+    if (!at) return @"Not observed";
+    if (!base || at<base) return @"Observed before the request";
+    return [NSString stringWithFormat:@"+%.3f s after request",(at-base)/1000.0];
+}
+static NSString *Verdict(NWEvidence e) {
+    switch (NWPathFor(e.direct,e.relay,e.boot.first)) {
+        case NWPathNativeDirect: return @"iOS chose direct Bluetooth. No relay override was applied.";
+        case NWPathNativeRelay: return @"iOS chose Network Relay without an override.";
+        case NWPathOverrideRelay: return @"The relay override answered ON and iOS entered Network Relay.";
+        case NWPathOverrideIgnored: return @"The relay override answered ON but iOS used direct Bluetooth.";
+        case NWPathBoth: return @"iOS entered both transactions.";
+        default: return @"No native transaction observed";
+    }
+}
+// Detail lines for the latest attempt and the current daemon launch. Values are copied
+// from the log as written. Nothing here changes a stage result.
+typedef struct {
+    NSMutableArray<NSString *> *trace,*problems,*centrals,*failures;
+    NSString *filter,*options,*bt,*summary;
+    unsigned idle;
+} NWDetails;
+static NWDetails Details(NSString *log,NWEvidence e) {
+    NWDetails d={[NSMutableArray array],[NSMutableArray array],[NSMutableArray array],[NSMutableArray array],nil,nil,nil,nil,0};
+    NSArray<NSString *> *lines=[log componentsSeparatedByString:@"\n"];
+    NSInteger daemonLive=-1,bridgeLive=-1;
+    for (NSInteger i=0;i<(NSInteger)lines.count;i++) {
+        if ([lines[i] rangeOfString:@" nanoregistryd 0 DAEMON_LIVE"].location!=NSNotFound) daemonLive=i;
+        if ([lines[i] rangeOfString:@" Bridge 0 BRIDGE_LIVE"].location!=NSNotFound) bridgeLive=i;
+    }
+    for (NSInteger i=0;i<(NSInteger)lines.count;i++) {
+        const char *line=lines[i].UTF8String;
+        unsigned long long wall=0,ms=0,tag=0;
+        char process[20],code[48];
+        int used=0;
+        if (!line || sscanf(line,"%llu %llu %19s %llu %47s%n",&wall,&ms,process,&tag,code,&used)!=5) continue;
+        const bool daemon=!strcmp(process,"nanoregistryd");
+        const bool current=daemon?i>daemonLive:i>bridgeLive;
+        NSString *detail=[[NSString stringWithUTF8String:line+used] stringByTrimmingCharactersInSet:
+                          NSCharacterSet.whitespaceCharacterSet];
+        if (!detail.length) detail=@"-";
+        if (!strcmp(code,"HOOK_PROBLEM") && current) [d.problems addObject:[NSString stringWithFormat:@"%s · %@",process,detail]];
+        if (!daemon || !current) continue;
+        if (!strcmp(code,"CB_CENTRAL_CREATED")) [d.centrals addObject:detail];
+        if (!strncmp(code,"BT_STATE_",9)) d.bt=[NSString stringWithFormat:@"%s (%@) · %@",code+9,detail,Since(ms,e.startAt)];
+        if (!e.attempt || tag!=e.attempt) continue;
+        if (!strcmp(code,"TRACE_FIRST")) [d.trace addObject:[NSString stringWithFormat:@"%@  %@",Since(ms,e.startAt),detail]];
+        if (!strcmp(code,"TRACE_IDLE")) d.idle++;
+        if (!strcmp(code,"TRACE_SUMMARY")) d.summary=detail;
+        if (!strcmp(code,"SCAN_FILTER")) d.filter=detail;
+        if (!strcmp(code,"SCAN_OPTIONS")) d.options=detail;
+        if (!strcmp(code,"EP_WARNING") || !strcmp(code,"EP_FAILURE") || !strcmp(code,"SCAN_REJECTED"))
+            [d.failures addObject:[NSString stringWithFormat:@"%s %@ · %@",code,detail,Since(ms,e.startAt)]];
+    }
+    return d;
+}
+static NSString *Lifecycle(NSString *log,NWEvidence e) {
+    NWDetails d=Details(log,e);
     NSString *warning=e.warningAt && e.scanAt && e.warningAt>=e.scanAt ?
         [NSString stringWithFormat:@"%.3f s after scan start",(e.warningAt-e.scanAt)/1000.0] : @"Not timed";
-    NSString *end=e.endedAt && e.endedAt>=e.startAt ?
-        [NSString stringWithFormat:@"%.3f s after request",(e.endedAt-e.startAt)/1000.0] : @"Not timed";
-    return [NSString stringWithFormat:@"First pre-pairing query (original → returned) · %@\n"
-        @"Relay during setup · %@\nNative path · %@\nRelay after close · %@\n"
-        @"First delivery observed at each layer\nCoreBluetooth handler · %@\nCentral delegate · %@\n"
-        @"NanoRegistry delegate · %@\nEP discovery delegate · %@\nWarning · %@\nEnd · %@\n\n",
-        FirstRelay(e),Decision(e),Transport(e),ClosedQuery(e),e.raw?@"Yes":@"Not observed",e.central?@"Yes":@"Not observed",
-        e.routeOther?@"Yes":@"Not observed",e.callback?@"Yes":@"Not observed",warning,end];
+    NSMutableString *out=[NSMutableString stringWithFormat:
+        @"First pre-pairing query (original → returned) · %@\nRelay during setup · %@\nRelay after close · %@\n\n"
+        @"Native transport\nPath · %@\nOverride check · %@\n\n"
+        @"Native discovery lifecycle\nBluetooth (native central) · %@\nCentral managers created · %@\n"
+        @"Scan started · %@\nScan filter · %@\nScan options · %@\nScan stopped · %@\n"
+        @"Connection attempt · %@\nEnd · %@\n\n"
+        @"First delivery at each layer\nCoreBluetooth handler · %@\nCentral delegate · %@\nNanoRegistry delegate · %@\n"
+        @"EP discovery delegate · %@\nWatch candidate · %@\nWarning · %@\n",
+        FirstRelay(e),Decision(e),ClosedQuery(e),Transport(e),Verdict(e),
+        d.bt?:(e.daemon.btPowered?@"POWERED":@"Not observed"),
+        d.centrals.count?[d.centrals componentsJoinedByString:@", "]:@"Not observed",
+        Since(e.scanAt,e.startAt),d.filter?:@"Not observed",d.options?:@"Not observed",
+        e.stopped?@"Yes":@"Not observed",Since(e.connectAt,e.startAt),Since(e.endedAt,e.startAt),
+        Since(e.rawAt,e.startAt),Since(e.centralAt,e.startAt),Since(e.routeAt,e.startAt),
+        Since(e.callbackAt,e.startAt),Since(e.candidateAt,e.startAt),warning];
+    [out appendFormat:@"Native failure reason · %@\n\n",d.failures.count?[d.failures componentsJoinedByString:@"; "]:@"None reported"];
+    [out appendString:@"Native methods executed (first call this attempt)\n"];
+    if (e.daemon.traceHold) [out appendString:@"Trace held for this launch after an interrupted run.\n"];
+    else if (!e.daemon.traceArmed) [out appendString:@"Trace not installed in this daemon launch.\n"];
+    if (!d.trace.count) [out appendString:@"None observed\n"];
+    for (NSString *item in d.trace) [out appendFormat:@"%@\n",item];
+    [out appendFormat:@"Trace summary · %@\nInstalled but never executed · %u\n",d.summary?:@"Not written (transaction end not observed)",d.idle];
+    [out appendFormat:@"\nHook availability\n%@\n\n",d.problems.count?[d.problems componentsJoinedByString:@"\n"]:@"No problems recorded"];
+    return out;
 }
 static UIColor *StatusColor(NWStatus s) {
     switch (s) {
@@ -118,6 +191,7 @@ static UIColor *StatusColor(NWStatus s) {
 @interface Monitor : UITableViewController
 @property(nonatomic,strong) UISwitch *master;
 @property(nonatomic,strong) UISwitch *experiment;
+@property(nonatomic,strong) UISwitch *trace;
 @property(nonatomic,copy) NSString *report;
 @property(nonatomic,copy) NSString *summary;
 @property(nonatomic,copy) NSString *notice;
@@ -130,9 +204,9 @@ static UIColor *StatusColor(NWStatus s) {
     self.title=@"NextWatch";
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]
         initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(refresh)];
-    self.master=[UISwitch new]; self.experiment=[UISwitch new];
-    [self.master addTarget:self action:@selector(change:) forControlEvents:UIControlEventValueChanged];
-    [self.experiment addTarget:self action:@selector(change:) forControlEvents:UIControlEventValueChanged];
+    self.master=[UISwitch new]; self.experiment=[UISwitch new]; self.trace=[UISwitch new];
+    for (UISwitch *item in @[self.master,self.experiment,self.trace])
+        [item addTarget:self action:@selector(change:) forControlEvents:UIControlEventValueChanged];
     self.tableView.estimatedRowHeight=54;
     self.tableView.rowHeight=UITableViewAutomaticDimension;
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(activated:)
@@ -143,11 +217,13 @@ static UIColor *StatusColor(NWStatus s) {
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self refresh]; }
 - (void)refresh {
     self.ready=NWPrepare();
-    NWSettings settings=self.ready ? NWGetSettings() : (NWSettings){0,0};
+    NWSettings settings=self.ready ? NWGetSettings() : (NWSettings){0,0,0};
     self.master.on=settings.enabled;
     self.experiment.on=settings.experiment;
+    self.trace.on=settings.trace;
     self.master.enabled=self.ready;
     self.experiment.enabled=self.ready && settings.enabled;
+    self.trace.enabled=self.ready && settings.enabled;
     NSString *log=self.ready ? ReadLog() : nil;
     NWEvidence evidence=Parse(log ?: @"");
     NWStatus status[NWStageCount];
@@ -157,10 +233,15 @@ static UIColor *StatusColor(NWStatus s) {
     NSArray<NSString *> *titles=StageTitles();
     NSMutableArray<NSNumber *> *items=[NSMutableArray array];
     NSMutableString *report=[NSMutableString stringWithFormat:
-        @"NextWatch %@ • Relay First Query Test\n%@\nCaptured %@\nMaster %@ • Experiment %@\n%@\n\n",
+        @"NextWatch %@ • Discovery Path Trace\n%@\nCaptured %@\nMaster %@ • Relay experiment %@ • Discovery trace %@\n%@\n\n",
         NW_VERSION,NSProcessInfo.processInfo.operatingSystemVersionString,NSDate.date,
-        settings.enabled?@"on":@"off",settings.experiment?@"on":@"off",self.summary];
-    if (evidence.attempt) [report appendString:Delivery(evidence)];
+        settings.enabled?@"on":@"off",settings.experiment?@"on":@"off",settings.trace?@"on":@"off",self.summary];
+    if (evidence.attempt) {
+        NSString *lifecycle=nil;
+        @try { lifecycle=Lifecycle(log?:@"",evidence); }
+        @catch (__unused NSException *error) { lifecycle=@"Lifecycle summary unavailable. The full timeline follows.\n\n"; }
+        [report appendString:lifecycle?:@""];
+    }
     for (unsigned i=0;i<NWStageCount;i++) {
         NWStatus s=log ? status[i] : NWUnavailable;
         [items addObject:@(s)];
@@ -177,7 +258,7 @@ static UIColor *StatusColor(NWStatus s) {
     [self.tableView reloadData];
 }
 - (void)change:(UISwitch *)sender {
-    NWSettings s={self.master.isOn,self.experiment.isOn};
+    NWSettings s={self.master.isOn,self.experiment.isOn,self.trace.isOn};
     if (!NWWrite(@"mode",&s,sizeof(s))) self.notice=@"Couldn’t save settings. Previous values restored.";
     else {
         if (!s.enabled) unlink(NWPath(@"window").fileSystemRepresentation);
@@ -190,14 +271,14 @@ static UIColor *StatusColor(NWStatus s) {
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section==0?2:section==1?4:(NSInteger)self.stages.count;
+    return section==0?3:section==1?4:(NSInteger)self.stages.count;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    if (!section) return [NSString stringWithFormat:@"Relay First Query Test  ·  %@",NW_VERSION];
+    if (!section) return [NSString stringWithFormat:@"Discovery Path Trace  ·  %@",NW_VERSION];
     return section==1?@"Diagnostic report":@"Latest pairing attempt";
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (!section) return @"Try Network Relay applies to native requests on the first NanoRegistry relay query before pairing and during camera pairing. Restart userspace after changing a switch. An ON response does not guarantee the relay path.";
+    if (!section) return @"Try Network Relay is off by default in 1.1.9 because in 1.1.8 it moved pairing onto Network Relay, where no Bluetooth discovery was observed. Discovery trace records which native discovery methods run, without changing them. Restart userspace after changing a switch.";
     if (section==1) return self.notice.length ? [NSString stringWithFormat:@"%@\n%@",self.notice,self.summary] : self.summary;
     return @"Not observed means evidence is missing. A Bluetooth result alone cannot identify your Watch. Connection checks require readings a minute apart.";
 }
@@ -207,8 +288,8 @@ static UIColor *StatusColor(NWStatus s) {
     content.textProperties.numberOfLines=0;
     cell.selectionStyle=UITableViewCellSelectionStyleNone;
     if (index.section==0) {
-        content.text=index.row==0?@"Enable NextWatch":@"Try Network Relay";
-        cell.accessoryView=index.row==0?self.master:self.experiment;
+        content.text=@[@"Enable NextWatch",@"Try Network Relay",@"Trace native discovery"][index.row];
+        cell.accessoryView=@[self.master,self.experiment,self.trace][index.row];
         cell.accessoryView.accessibilityLabel=content.text;
     } else if (index.section==1) {
         content.text=@[@"Copy Entire Log",@"Export Log",@"View Report",@"Clear Logs"][index.row];
@@ -230,12 +311,14 @@ static UIColor *StatusColor(NWStatus s) {
     return cell;
 }
 - (void)copyLog {
-    UIPasteboard.generalPasteboard.string=self.report;
-    self.notice=@"Entire report copied.";
+    NSString *report=self.report.length ? self.report : @"NextWatch report unavailable.";
+    UIPasteboard.generalPasteboard.string=report;
+    self.notice=[UIPasteboard.generalPasteboard.string isEqualToString:report] ?
+        @"Entire report copied." : @"Copy failed. Use View Report and select the text.";
     [self.tableView reloadData];
 }
 - (void)saveLog:(NSIndexPath *)index {
-    NSString *path=NWPath(@"NextWatch-1.1.8-report.txt");
+    NSString *path=NWPath(@"NextWatch-1.1.9-report.txt");
     if (!self.ready || ![self.report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL]) {
         self.notice=@"Couldn’t export. Copy Entire Log is still available.";
         [self.tableView reloadData]; return;
@@ -264,12 +347,12 @@ static UIColor *StatusColor(NWStatus s) {
 }
 - (void)clearLogs {
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Clear NextWatch logs?"
-        message:@"This removes the local 1.1.8 report and attempt history. Your settings and Watch data stay intact."
+        message:@"This removes the local 1.1.9 report and attempt history. Your settings and Watch data stay intact."
         preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Clear Logs" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action){
         BOOL ok=self.ready;
-        if (ok) for (NSString *item in @[@"window",@"events.log",@"NextWatch-1.1.8-report.txt"]) {
+        if (ok) for (NSString *item in @[@"window",@"events.log",@"NextWatch-1.1.9-report.txt"]) {
             if (unlink(NWPath(item).fileSystemRepresentation)!=0 && errno!=ENOENT) ok=NO;
         }
         self.notice=ok ? @"Local logs cleared." : @"Some log files could not be cleared.";

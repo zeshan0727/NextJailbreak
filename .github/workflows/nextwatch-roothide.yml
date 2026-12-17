@@ -1,11 +1,11 @@
-name: NextWatch RootHide Compatibility Test 1.1.8
+name: NextWatch RootHide Compatibility Test 1.1.9
 on:
   push:
-    branches: ['build/nextwatch-roothide-1.1.8']
+    branches: ['build/nextwatch-roothide-1.1.9']
     paths: ['NextWatch/**', '.github/workflows/nextwatch-roothide.yml']
   workflow_dispatch:
 concurrency:
-  group: nextwatch-1.1.8-build-${{ github.ref }}
+  group: nextwatch-1.1.9-build-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -55,12 +55,12 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           bash Tests/validate.sh "$D"
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.1.8_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/output/NextWatch_1.1.9_RootHide.deb"
           cd "$RUNNER_TEMP/output"
           shasum -a 256 *.deb | tee SHA256SUMS.txt
           shasum -a 256 -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NextWatch-1.1.8-RootHide
+          name: NextWatch-1.1.9-RootHide
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error

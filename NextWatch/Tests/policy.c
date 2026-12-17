@@ -226,8 +226,142 @@ static void delayedReplay(void) {
     puts("PASS 1.1.7 replay at 33.934 s, +132 ms from Bridge, 10.102 s warning, 59.996 s end, +83 ms unchanged");
 }
 
+
+static void replay118(void) {
+    // Shape of the physical 1.1.8 (19) capture: first query OFF -> ON at 0.390 s,
+    // the Network Relay transaction ran, and nothing at the Bluetooth layer was seen.
+    const uint64_t t=1000,tag=t+120000;
+    NWEvidence e={0};
+    NWStatus s[NWStageCount];
+    NWConsume(&e,0,t,"DAEMON_LIVE");
+    NWConsume(&e,0,t+1,"BOOT_ABI_VERIFIED");
+    NWConsume(&e,0,t+390,"FIRST_RELAY_OFF_TO_ON");
+    NWConsume(&e,0,t+33000,"BRIDGE_LIVE");
+    NWConsume(&e,0,t+34000,"FEATURE_QUERY");
+    NWConsume(&e,tag,tag,"CAMERA_VISIBLE");
+    NWConsume(&e,tag,tag+1,"CAMERA_REQUEST");
+    NWConsume(&e,tag,tag+3,"REQUEST_RETURNED");
+    NWConsume(&e,tag,tag+80,"EP_RELAY_BEGIN");
+    NWStages(&e,s);
+    assert(s[NWInjection]==NWPass && s[NWFeature]==NWPass && s[NWCamera]==NWPass);
+    assert(s[NWBluetooth]==NWNotObserved && s[NWScan]==NWNotObserved);
+    assert(s[NWCandidate]==NWNotObserved && s[NWCallback]==NWNotObserved);
+    assert(s[NWRequest]==NWPass);
+    for (int n=NWHandshake;n<NWStageCount;n++) assert(s[n]==NWNotReached);
+    assert(NWPathFor(e.direct,e.relay,e.boot.first)==NWPathOverrideRelay);
+    puts("PASS 1.1.8 capture shape: relay override entered Network Relay, Bluetooth not observed, no pairing inferred");
+}
+
+static void discoveryLifecycle(void) {
+    // Direct path with daemon-level Bluetooth evidence kept across a Bridge restart.
+    const uint64_t t=1000,tag=t+50000;
+    NWEvidence e={0};
+    NWStatus s[NWStageCount];
+    NWConsume(&e,0,t,"DAEMON_LIVE");
+    NWConsume(&e,0,t+5,"CB_CENTRAL_CREATED");
+    NWConsume(&e,0,t+9,"BT_STATE_POWERED");
+    NWConsume(&e,0,t+10,"TRACE_ARMED");
+    NWConsume(&e,0,t+390,"FIRST_RELAY_OFF_DISABLED");
+    NWConsume(&e,0,t+40000,"BRIDGE_LIVE");
+    assert(e.daemon.btPowered && e.daemon.centralCreated && e.daemon.traceArmed && e.boot.first==NWBootDisabled);
+    NWConsume(&e,tag,tag,"CAMERA_VISIBLE");
+    NWConsume(&e,tag,tag+1,"CAMERA_REQUEST");
+    assert(e.daemon.btPowered && e.daemon.centralCreated);
+    NWConsume(&e,tag,tag+3,"REQUEST_RETURNED");
+    NWConsume(&e,tag,tag+80,"EP_DIRECT_BEGIN");
+    NWConsume(&e,tag,tag+81,"TRACE_FIRST");
+    NWConsume(&e,tag,tag+90,"TRACE_FIRST");
+    NWConsume(&e,tag,tag+95,"SCAN_ACTIVE");
+    NWConsume(&e,tag,tag+96,"SCAN_UNFILTERED");
+    NWConsume(&e,tag,tag+200,"TRACE_FIRST");
+    NWStages(&e,s);
+    // The native central reported PoweredOn even though no scan-time reading was logged.
+    assert(s[NWBluetooth]==NWPass && s[NWScan]==NWPass);
+    assert(s[NWCallback]==NWNotObserved && s[NWCandidate]==NWNotObserved);
+    assert(e.traceFirst==3 && e.scanUnfiltered && !e.traceSummary);
+    assert(NWPathFor(e.direct,e.relay,e.boot.first)==NWPathNativeDirect);
+    NWConsume(&e,tag,tag+10100,"EP_WARNING");
+    NWConsume(&e,tag,tag+60000,"TRACE_SUMMARY");
+    NWConsume(&e,tag,tag+60001,"EP_TRANSACTION_ENDED");
+    NWStages(&e,s);
+    assert(e.traceSummary && e.warningAt-e.scanAt==10005 && e.endedAt-e.startAt==60000);
+    for (int n=NWHandshake;n<NWStageCount;n++) assert(s[n]==NWNotReached);
+    // A first callback at each layer is timed from its own first event only.
+    NWConsume(&e,tag,tag+120,"CB_PACKET"); NWConsume(&e,tag,tag+900,"CB_PACKET");
+    NWConsume(&e,tag,tag+130,"CENTRAL_RESULT");
+    NWConsume(&e,tag,tag+140,"DAEMON_RESULT");
+    NWConsume(&e,tag,tag+150,"EP_RESULT");
+    NWConsume(&e,tag,tag+160,"NATIVE_WATCH_MATCH");
+    NWConsume(&e,tag,tag+170,"CB_CONNECT");
+    assert(e.rawAt==tag+120 && e.centralAt==tag+130 && e.routeAt==tag+140);
+    assert(e.callbackAt==tag+150 && e.candidateAt==tag+160 && e.connectTried && e.connectAt==tag+170);
+    // Bluetooth turned off later in the same daemon life is a failure, and recovers.
+    NWConsume(&e,0,tag+61000,"BT_STATE_OFF_OR_DENIED"); NWStages(&e,s); assert(s[NWBluetooth]==NWFailed);
+    NWEvidence f={0};
+    NWConsume(&f,0,t,"DAEMON_LIVE"); NWConsume(&f,0,t+9,"BT_STATE_OFF_OR_DENIED");
+    NWConsume(&f,tag,tag+1,"CAMERA_REQUEST"); NWStages(&f,s); assert(s[NWBluetooth]==NWFailed);
+    NWConsume(&f,0,tag+5,"BT_STATE_POWERED"); NWStages(&f,s); assert(s[NWBluetooth]==NWPass);
+    NWConsume(&f,0,tag+9,"BT_STATE_PENDING"); NWStages(&f,s); assert(s[NWBluetooth]==NWNotObserved);
+    // A new daemon launch discards the old daemon's facts.
+    NWConsume(&f,0,tag+90000,"DAEMON_LIVE");
+    assert(!f.daemon.btPowered && !f.daemon.btOff && !f.daemon.btPending && !f.daemon.centralCreated);
+    NWConsume(&f,0,tag+90001,"TRACE_SAFETY_HOLD"); assert(f.daemon.traceHold);
+    puts("PASS daemon-level Bluetooth state, central creation, per-layer first-callback times and trace counters");
+}
+
+static void pathVerdict(void) {
+    assert(NWPathFor(false,false,NWBootSelected)==NWPathUnknown);
+    assert(NWPathFor(true,false,NWBootDisabled)==NWPathNativeDirect);
+    assert(NWPathFor(true,false,NWBootSelected)==NWPathOverrideIgnored);
+    assert(NWPathFor(false,true,NWBootSelected)==NWPathOverrideRelay);
+    assert(NWPathFor(false,true,NWBootNativeOn)==NWPathNativeRelay);
+    assert(NWPathFor(true,true,NWBootSelected)==NWPathBoth);
+    puts("PASS override versus actual transport verdicts");
+}
+
+static void tracing(void) {
+    unsigned n=99;
+    assert(NWTraceSignature("v24@0:8@16",&n) && n==1);
+    assert(NWTraceSignature("@40@0:8@16@24@32",&n) && n==3);
+    assert(NWTraceSignature("B16@0:8",&n) && n==0);
+    assert(NWTraceSignature("v32@0:8@16@?24",&n) && n==2);
+    assert(NWTraceSignature("v20@0:8B16",&n) && n==1);
+    assert(NWTraceSignature("Q24@0:8q16",&n) && n==1);
+    assert(NWTraceSignature("v24@0:8^{__CFString=}16",&n) && n==1);
+    assert(NWTraceSignature("v24@0:8^^v16",&n) && n==1);
+    assert(NWTraceSignature("v24@0:8^{a={b=dd}}16",&n) && n==1);
+    assert(NWTraceSignature("v64@0:8@16@24@32@40@48@56",&n) && n==6);
+    assert(!NWTraceSignature("v72@0:8@16@24@32@40@48@56@64",&n));
+    assert(!NWTraceSignature("d16@0:8",&n));
+    assert(!NWTraceSignature("f16@0:8",&n));
+    assert(!NWTraceSignature("v24@0:8d16",&n));
+    assert(!NWTraceSignature("v24@0:8f16",&n));
+    assert(!NWTraceSignature("{CGRect={CGPoint=dd}{CGSize=dd}}48@0:8",&n));
+    assert(!NWTraceSignature("v48@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16",&n));
+    assert(!NWTraceSignature("v24@0:8^{broken16",&n));
+    assert(!NWTraceSignature("",&n) && !NWTraceSignature(NULL,&n) && !NWTraceSignature("v16@0:8",NULL));
+    assert(!NWTraceSignature("v8",&n));
+    assert(NWTraceSelector("startDiscovery") && NWTraceSelector("_beginDirectBluetoothPairingTransaction"));
+    assert(NWTraceSelector("centralManager:didDiscoverPeripheral:advertisementData:RSSI:"));
+    assert(!NWTraceSelector("dealloc") && !NWTraceSelector(".cxx_destruct") && !NWTraceSelector("isEqual:"));
+    assert(!NWTraceSelector("description") && !NWTraceSelector("") && !NWTraceSelector(NULL));
+    assert(!NWTraceSelector("logWithFormat:") && !NWTraceSelector("__private"));
+    assert(NWTraceClass("EPDiscoverer") && NWTraceClass("EPDiscovererManager"));
+    assert(NWTraceClass("EPCentralManagerManager") && NWTraceClass("EPSagaTransactionExtensiblePairing"));
+    assert(!NWTraceClass("NRPairingDaemon") && !NWTraceClass("EPKeychain") && !NWTraceClass("CBCentralManager"));
+    assert(!NWTraceClass(NULL) && !NWTraceClass(""));
+    char out[8];
+    NWToken("Foo bar!",out,sizeof(out)); assert(!strcmp(out,"Foo_bar"));
+    char full[32];
+    NWToken("a b\nc\td",full,sizeof(full)); assert(!strcmp(full,"a_b_c_d"));
+    NWToken("EPDiscoverer.start:",full,sizeof(full)); assert(!strcmp(full,"EPDiscoverer.start:"));
+    NWToken(NULL,full,sizeof(full)); assert(full[0]==0);
+    puts("PASS trace eligibility: integer-class signatures only, no floats, structs or formatters, bounded arguments");
+}
+
 int main(void) {
     startup(); startupReplay(); delayedReplay();
     gates(); timeoutReplay("EP_DIRECT_BEGIN"); timeoutReplay("EP_RELAY_BEGIN"); evidence();
+    replay118(); discoveryLifecycle(); pathVerdict(); tracing();
     return 0;
 }

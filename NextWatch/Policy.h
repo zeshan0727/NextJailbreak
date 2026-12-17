@@ -68,6 +68,108 @@ typedef struct {
     bool recovery;
 } NWBootReport;
 
+// Facts about the NanoRegistry daemon itself. They are kept across a Bridge restart
+// and reset when the daemon launches again.
+typedef struct {
+    uint64_t btAt,centralAt;
+    bool btPowered,btOff,btPending,centralCreated,traceHold,traceArmed;
+} NWDaemonReport;
+
+// Tokens in the log never contain spaces, so every detail stays one word.
+static inline void NWToken(const char *in,char *out,size_t cap) {
+    size_t i=0;
+    if (!out || !cap) return;
+    for (;in && *in && i+1<cap;in++) {
+        unsigned char c=(unsigned char)*in;
+        bool ok=(c>='0'&&c<='9')||(c>='A'&&c<='Z')||(c>='a'&&c<='z')||
+                c=='_'||c=='.'||c==':'||c=='-'||c=='@'||c=='^'||c=='{'||c=='}'||c=='='||c==',';
+        out[i++]=ok?(char)c:'_';
+    }
+    out[i]=0;
+}
+
+// Method tracing is bounded. Only whole-register, integer-class signatures with at
+// most six arguments are eligible, so one forwarding stub is ABI-transparent. Floats,
+// structs by value and variadic-looking formatters are never wrapped.
+static inline const char *NWSkipType(const char *p) {
+    if (!p) return NULL;
+    while (*p=='r'||*p=='n'||*p=='N'||*p=='o'||*p=='O'||*p=='R'||*p=='V') p++;
+    switch (*p) {
+        case 'v': case 'B': case 'c': case 'C': case 's': case 'S': case 'i': case 'I':
+        case 'l': case 'L': case 'q': case 'Q': case ':': case '#': case '*':
+            return p+1;
+        case '@':
+            p++;
+            if (*p=='?') p++;
+            return p;
+        case '^': {
+            p++;
+            if (*p=='{' || *p=='(' || *p=='[') {
+                const char open=*p, close=open=='{'?'}':open=='('?')':']';
+                int depth=0;
+                for (;*p;p++) {
+                    if (*p==open) depth++;
+                    else if (*p==close && --depth==0) return p+1;
+                }
+                return NULL;
+            }
+            if (*p=='^') return NWSkipType(p);
+            return *p ? p+1 : NULL;
+        }
+        default: return NULL;
+    }
+}
+static inline bool NWTraceSignature(const char *encoding,unsigned *args) {
+    if (!encoding || !*encoding || !args) return false;
+    const char *p=NWSkipType(encoding);
+    if (!p) return false;
+    while (*p>='0' && *p<='9') p++;
+    unsigned n=0;
+    while (*p) {
+        p=NWSkipType(p);
+        if (!p) return false;
+        while (*p>='0' && *p<='9') p++;
+        if (++n>8) return false;
+    }
+    if (n<2) return false;
+    *args=n-2;
+    return *args<=6;
+}
+static inline bool NWTraceSelector(const char *name) {
+    static const char *const denied[]={
+        "dealloc","description","debugDescription","hash","isEqual:","retain","release",
+        "autorelease","retainCount","copy","mutableCopy","copyWithZone:","mutableCopyWithZone:",
+        "encodeWithCoder:","initWithCoder:","forwardInvocation:","methodSignatureForSelector:",
+        "respondsToSelector:","conformsToProtocol:","valueForKey:","setValue:forKey:",
+        "valueForUndefinedKey:","setValue:forUndefinedKey:","supportsSecureCoding",
+        "observeValueForKeyPath:ofObject:change:context:","initialize","load",NULL};
+    if (!name || !*name || name[0]=='.' || (name[0]=='_' && name[1]=='_')) return false;
+    for (const char *const *d=denied;*d;d++) if (!strcmp(name,*d)) return false;
+    // Formatters and loggers can be variadic. Their encoding cannot show it.
+    if (strstr(name,"ormat") || strstr(name,"Format") || strstr(name,"rintf")) return false;
+    return true;
+}
+static inline bool NWTraceClass(const char *name) {
+    if (!name || strncmp(name,"EP",2)) return false;
+    static const char *const words[]={"Discover","Central","Scan","Advertis","Bluetooth",
+                                      "Transport","Relay","Transaction",NULL};
+    for (const char *const *w=words;*w;w++) if (strstr(name,*w)) return true;
+    return false;
+}
+
+// Whether the response change and the transaction that actually ran agree.
+typedef enum {
+    NWPathUnknown, NWPathNativeDirect, NWPathNativeRelay,
+    NWPathOverrideRelay, NWPathOverrideIgnored, NWPathBoth
+} NWPathVerdict;
+static inline NWPathVerdict NWPathFor(bool direct,bool relay,NWBootChoice first) {
+    const bool selected=first==NWBootSelected;
+    if (direct && relay) return NWPathBoth;
+    if (relay) return selected?NWPathOverrideRelay:NWPathNativeRelay;
+    if (direct) return selected?NWPathOverrideIgnored:NWPathNativeDirect;
+    return NWPathUnknown;
+}
+
 typedef enum { NWPass, NWFailed, NWNotReached, NWNotObserved, NWUnavailable } NWStatus;
 enum {
     NWInjection, NWFeature, NWCamera, NWBluetooth, NWScan, NWCandidate, NWCallback,
@@ -96,13 +198,34 @@ typedef struct {
     bool routeOther, differentFilter, earlyQuery;
     uint64_t startAt, scanAt, warningAt, endedAt;
     uint64_t connectedAt;
+    // 1.1.9 discovery lifecycle. Times are monotonic milliseconds of the first event.
+    NWDaemonReport daemon;
+    bool connectTried,scanUnfiltered,traceSummary;
+    uint64_t rawAt,centralAt,routeAt,callbackAt,candidateAt,connectAt;
+    unsigned traceFirst;
 } NWEvidence;
 static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char *code) {
 #define IS(x) (strcmp(code, #x)==0)
     if (IS(DAEMON_LIVE)) {
         e->boot=(NWBootReport){.started=ms};
+        e->daemon=(NWDaemonReport){0};
         return;
     }
+    // Daemon-level facts. The tag may be zero before a pairing request exists.
+    if (IS(BT_STATE_POWERED) || IS(BT_STATE_OFF_OR_DENIED) || IS(BT_STATE_PENDING)) {
+        e->daemon.btAt=ms;
+        e->daemon.btPowered=IS(BT_STATE_POWERED);
+        e->daemon.btOff=IS(BT_STATE_OFF_OR_DENIED);
+        e->daemon.btPending=IS(BT_STATE_PENDING);
+        return;
+    }
+    if (IS(CB_CENTRAL_CREATED)) {
+        if (!e->daemon.centralAt) e->daemon.centralAt=ms;
+        e->daemon.centralCreated=true;
+        return;
+    }
+    if (IS(TRACE_SAFETY_HOLD)) { e->daemon.traceHold=true; return; }
+    if (IS(TRACE_ARMED)) { e->daemon.traceArmed=true; return; }
     if (IS(BOOT_ABI_VERIFIED)) { e->boot.verified=ms; return; }
     if (IS(BOOT_SAFETY_HOLD)) { e->boot.recovery=true; return; }
     NWBootChoice choice=NWBootSkip;
@@ -121,8 +244,9 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     }
     if (IS(BRIDGE_LIVE)) {
         NWBootReport boot=e->boot;
+        NWDaemonReport daemon=e->daemon;
         boot.bridgeAt=ms;
-        *e=(NWEvidence){.live=true,.boot=boot};
+        *e=(NWEvidence){.live=true,.boot=boot,.daemon=daemon};
         return;
     }
     if (IS(UNSUPPORTED)) { *e=(NWEvidence){.unsupported=true}; return; }
@@ -140,7 +264,7 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (id && (IS(CAMERA_REQUEST) || IS(MANUAL_BEGIN) || IS(MANUAL_REQUEST))) {
         NWEvidence prev=*e;
         bool camera=IS(CAMERA_REQUEST);
-        *e=(NWEvidence){.boot=prev.boot, .live=true, .feature=prev.feature, .camera=prev.camera,
+        *e=(NWEvidence){.boot=prev.boot, .daemon=prev.daemon, .live=true, .feature=prev.feature, .camera=prev.camera,
            .earlyQuery=prev.earlyQuery, .startAt=ms, .selected=camera && prev.previewSelected,
            .nativeRelay=camera && prev.previewNative, .unavailable=camera && prev.previewUnavailable,
            .query=camera && prev.previewQuery,
@@ -160,9 +284,13 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (IS(RELAY_DISABLED)) e->query=true;
     if (IS(EP_DIRECT_BEGIN)) { e->transaction=true; e->direct=true; }
     if (IS(EP_RELAY_BEGIN)) { e->transaction=true; e->relay=true; }
-    if (IS(CB_PACKET)) e->raw=true;
-    if (IS(CENTRAL_RESULT)) e->central=true;
-    if (IS(DAEMON_RESULT)) e->routeOther=true;
+    if (IS(CB_PACKET)) { e->raw=true; if (!e->rawAt) e->rawAt=ms; }
+    if (IS(CENTRAL_RESULT)) { e->central=true; if (!e->centralAt) e->centralAt=ms; }
+    if (IS(DAEMON_RESULT)) { e->routeOther=true; if (!e->routeAt) e->routeAt=ms; }
+    if (IS(SCAN_UNFILTERED)) e->scanUnfiltered=true;
+    if (IS(CB_CONNECT)) { e->connectTried=true; if (!e->connectAt) e->connectAt=ms; }
+    if (IS(TRACE_FIRST)) e->traceFirst++;
+    if (IS(TRACE_SUMMARY)) e->traceSummary=true;
     if (IS(OTHER_SERVICE_FILTER)) e->differentFilter=true;
     if (IS(BT_POWERED)) e->powered=true;
     if (IS(BT_OFF_OR_DENIED)) e->powerFailure=true;
@@ -170,9 +298,9 @@ static inline void NWConsume(NWEvidence *e, uint64_t id, uint64_t ms, const char
     if (IS(SCAN_REJECTED)) e->scanFailed=true;
     if (IS(SCAN_STOPPED)) e->stopped=true;
     if (IS(EP_WARNING)) { e->warning=true; if (!e->warningAt) e->warningAt=ms; }
-    if (IS(EP_RESULT)) e->callback=true;
+    if (IS(EP_RESULT)) { e->callback=true; if (!e->callbackAt) e->callbackAt=ms; }
     if (IS(EP_HOOK_MISSING)) e->callbackMissing=true;
-    if (IS(NATIVE_WATCH_MATCH)) e->candidate=true;
+    if (IS(NATIVE_WATCH_MATCH)) { e->candidate=true; if (!e->candidateAt) e->candidateAt=ms; }
     if (IS(EP_OUTCOME_AVAILABLE)) e->transportAvailable=true;
     if (IS(EP_SUCCESS)) e->epSuccess=true;
     if (IS(EP_FAILURE)) e->epFailure=true;
@@ -205,7 +333,9 @@ static inline void NWStages(const NWEvidence *e, NWStatus s[NWStageCount]) {
     s[NWFeature]=e->featureFailed?NWFailed:e->featureMissing?NWUnavailable:e->feature?NWPass:NWNotObserved;
     s[NWCamera]=e->camera?NWPass:NWNotObserved;
     if (!e->attempt) return;
-    s[NWBluetooth]=e->powered?NWPass:e->powerFailure?NWFailed:NWNotObserved;
+    // The native central manager's own state is real evidence even if no scan followed.
+    s[NWBluetooth]=e->powerFailure?NWFailed:(e->powered||e->daemon.btPowered)?NWPass:
+                   e->daemon.btOff?NWFailed:NWNotObserved;
     s[NWScan]=e->scanFailed?NWFailed:e->scanning?NWPass:NWNotObserved;
     // A native relay need not traverse the direct Bluetooth delegate.
     const bool matched=e->candidate && (e->callback || (e->transaction && e->epSuccess && e->paired));

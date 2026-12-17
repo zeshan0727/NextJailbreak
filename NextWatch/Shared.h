@@ -12,10 +12,10 @@
 #include <unistd.h>
 #include "Policy.h"
 
-#define NW_NOTIFY "com.nextsolution.nextwatch.118.settings"
-#define NW_VERSION @"1.1.8 (19)"
+#define NW_NOTIFY "com.nextsolution.nextwatch.119.settings"
+#define NW_VERSION @"1.1.9 (20)"
 static inline NSString *NWDirectory(void) {
-    return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery118");
+    return jbroot(@"/var/mobile/Library/Logs/NextWatchDiscovery119");
 }
 static inline BOOL NWPrepare(void) {
     NSString *dir=NWDirectory();
@@ -56,17 +56,19 @@ static inline BOOL NWWrite(NSString *name, const void *bytes, size_t size) {
     return [[NSData dataWithBytes:bytes length:size] writeToFile:NWPath(name)
                                 options:NSDataWritingAtomic error:NULL];
 }
-typedef struct { uint8_t enabled, experiment; } NWSettings;
+// enabled: master switch. experiment: Network Relay answer (changes the native
+// transport, so it is off by default since 1.1.9). trace: passive discovery trace.
+typedef struct { uint8_t enabled, experiment, trace; } NWSettings;
 static inline NWSettings NWGetSettings(void) {
-    NWSettings s={0,0};
+    NWSettings s={0,0,0};
     if (!NWRead(@"mode",&s,sizeof(s))) {
         // Defaults only on a clean install. All other read failures pass through.
         struct stat st;
         if (lstat(NWPath(@"mode").fileSystemRepresentation,&st)<0 && errno==ENOENT)
-            return (NWSettings){1,1};
-        return (NWSettings){0,0};
+            return (NWSettings){1,0,1};
+        return (NWSettings){0,0,0};
     }
-    return s.enabled<=1 && s.experiment<=1 ? s : (NWSettings){0,0};
+    return s.enabled<=1 && s.experiment<=1 && s.trace<=1 ? s : (NWSettings){0,0,0};
 }
 static inline NWWindow NWCurrent(void) {
     NWWindow w={0};
