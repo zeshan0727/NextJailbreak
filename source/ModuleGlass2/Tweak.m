@@ -491,6 +491,11 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic, strong) id sliderBackgroundColor;     // Apple's CGColor, restored later
 @property (nonatomic, strong) NSMapTable<CALayer *, NSDictionary *> *restyledGlyphLayers;
 @property (nonatomic, strong) NSMapTable<UILabel *, UIColor *> *restyledLabels;
+@property (nonatomic) BOOL wantsSliderPhoto;               // photo should currently be showing on the slider
+@property (nonatomic) BOOL repairScheduled;
+@property (nonatomic) NSUInteger imageGeneration;          // MGImageGeneration when photo.image was set
+@property (nonatomic) CFTimeInterval repairWindowStart;
+@property (nonatomic) NSUInteger repairsInWindow;
 @end
 
 @implementation MGlassTile
@@ -822,8 +827,37 @@ static void MGApplySliderLook(MGlassTile *tile, UIView *slider, UIView *fillHost
     }
 }
 
+// YES when the photo sits directly above Apple's current fill material. iOS can
+// swap or re-order that material (e.g. while another module expands); then a
+// new white fill covers the photo even though the photo itself never moved.
+static UIView *MGTileView(UIView *root);
+
+static BOOL MGPhotoDirectlyAbove(UIView *photo, UIView *below) {
+    if (!photo || !below || photo.superview != below.superview) return NO;
+    NSArray *siblings = below.superview.subviews;
+    NSUInteger a = [siblings indexOfObject:photo], b = [siblings indexOfObject:below];
+    return a != NSNotFound && b != NSNotFound && a == b + 1;
+}
+
+static BOOL MGSliderPhotoInPlace(MGlassTile *tile, UIView *root) {
+    UIImageView *photo = tile.photo;
+    if (!photo || photo.hidden || !photo.superview) return NO;
+    UIView *slider = MGFindActiveSlider(root);
+    UIView *fill = slider ? MGFindFillMaterial(slider) : nil;
+    return fill && fill == tile.fillMaterial && MGPhotoDirectlyAbove(photo, fill);
+}
+
+static BOOL MGTilePhotoInPlace(MGlassTile *tile, UIView *root) {
+    UIImageView *photo = tile.photo;
+    if (!photo || photo.hidden || !photo.superview || ![photo isDescendantOfView:(MGTileView(root) ?: root)]) return NO;
+    UIView *platter = tile.dimmedPlatter;
+    if (platter && photo.superview == platter.superview && !MGPhotoDirectlyAbove(photo, platter)) return NO;
+    return YES;
+}
+
 // Returns the module to Apple's look: photo hidden, platter, glow and tint restored.
 static void MGShowNative(MGlassTile *tile) {
+    tile.wantsSliderPhoto = NO;
     MGRestoreSliderLook(tile);
     if (tile.photo) tile.photo.hidden = YES;
     MGRestorePlatter(tile);
@@ -866,13 +900,43 @@ static BOOL MGIsCompact(MGlassTile *tile, UIView *root) {
 
 static char MGSliderTileKey;
 
-// Keeps the photo exactly over Apple's fill material as the level changes.
+static void MGApply(UIViewController *controller, NSString *reason);
+
+// iOS rebuilt part of a module under the photo: draw that module again on the
+// next run loop (never from inside the layout pass that noticed it). Throttled
+// so a fight with iOS can't spin the CPU.
+static void MGScheduleRepair(MGlassTile *tile, NSString *why) {
+    if (!tile || tile.repairScheduled) return;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (now - tile.repairWindowStart > 10.0) { tile.repairWindowStart = now; tile.repairsInWindow = 0; }
+    if (tile.repairsInWindow >= 40) return;
+    tile.repairsInWindow += 1;
+    tile.repairScheduled = YES;
+    static NSUInteger logged = 0;
+    if (logged < 60) { logged += 1; MGInfo(@"slot=%@ iOS changed the module under the photo (%@); drawing it again", tile.slot, why); }
+    __weak MGlassTile *weakTile = tile;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MGlassTile *t = weakTile;
+        if (!t) return;
+        t.repairScheduled = NO;
+        UIViewController *controller = t.controller;
+        if (!controller) return;
+        t.signature = nil;
+        MGApply(controller, @"repair");
+    });
+}
+
+// Runs in the slider's own layout: keeps the photo exactly over Apple's fill
+// material as the level changes, and notices when iOS swaps that material.
 static void MGSyncSliderPhoto(UIView *slider) {
     MGlassTile *tile = ((MGlassWeakTile *)objc_getAssociatedObject(slider, &MGSliderTileKey)).tile;
+    if (!tile) return;
     for (UIView *view in tile.hiddenSliderBackgrounds.keyEnumerator) if (view.alpha != 0.0) view.alpha = 0.0;
+    if (!tile.wantsSliderPhoto) return;
     UIImageView *photo = tile.photo;
     UIView *material = tile.fillMaterial;
-    if (!photo || photo.hidden || !material || photo.superview != material.superview) return;
+    if (!material || !material.superview) { MGScheduleRepair(tile, @"fill replaced"); return; }
+    if (!photo || photo.hidden || !MGPhotoDirectlyAbove(photo, material)) { MGScheduleRepair(tile, @"fill moved above photo"); return; }
     if (!CGRectEqualToRect(photo.frame, material.frame)) photo.frame = material.frame;
     for (UILabel *label in tile.restyledLabels.keyEnumerator) if (![label.textColor isEqual:UIColor.whiteColor]) label.textColor = UIColor.whiteColor;
 }
@@ -904,6 +968,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         }
     }
     if (!material) {
+        tile.wantsSliderPhoto = NO;
         if (tile.photo) tile.photo.hidden = YES;
         if (image) tile.retryAfter = CACurrentMediaTime() + 0.5;
         if (image && slider && !fill && !tile.reportedMissingFill) {
@@ -915,8 +980,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
     } else {
         UIView *host = material.superview;
         UIImageView *photo = MGPhotoFor(tile);
-        BOOL placed = photo.superview == host && [host.subviews indexOfObject:photo] == [host.subviews indexOfObject:material] + 1;
-        if (!placed) {
+        if (!MGPhotoDirectlyAbove(photo, material)) {
             [photo removeFromSuperview];
             [host insertSubview:photo aboveSubview:material];
             MGInfo(@"slot=%@ photo placed above native slider fill: slider=%@ host=%@ fill=%@", tile.slot,
@@ -930,8 +994,10 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         MGCopyShape(photo, material);
         [CATransaction commit];
         if (photo.image != image) photo.image = image;
+        tile.imageGeneration = MGImageGeneration;
         photo.alpha = MGSettings.opacity;
         photo.hidden = NO;
+        tile.wantsSliderPhoto = YES;
     }
     if (slider && material) MGStyleSliderGlyphs(tile, slider);
     else MGRestoreSliderGlyphs(tile);
@@ -985,6 +1051,7 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
     }
     [CATransaction commit];
     if (photo.image != image) photo.image = image;
+    tile.imageGeneration = MGImageGeneration;
     photo.alpha = MGSettings.opacity;
     photo.hidden = NO;
     if (MGSettings.removeBlur && platter) MGDimPlatter(tile, platter);
@@ -1025,13 +1092,22 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     }
     UIView *root = controller.view;
     BOOL compact = !MGPaused && MGIsCompact(tile, root);
-    UIImage *image = (compact && MGSettings.enabled) ? MGImageForSlot(tile.slot) : nil;
+    UIImage *image = nil;
+    if (compact && MGSettings.enabled) {
+        image = MGImageForSlot(tile.slot);
+        // iOS may empty the image cache under memory pressure; the photo that is
+        // already on this module is still valid unless photos were changed.
+        if (!image && tile.photo.image && tile.imageGeneration == MGImageGeneration && ![MGMissingImages containsObject:tile.slot]) {
+            image = tile.photo.image;
+            [MGImageCache setObject:image forKey:tile.slot cost:(NSUInteger)(image.size.width * image.size.height * image.scale * image.scale * 4)];
+        }
+    }
     BOOL active = compact && MGSettings.enabled;
 
     NSString *signature = [NSString stringWithFormat:@"%d|%lu|%lu|%@|%p",
                            active, (unsigned long)MGSettings.revision, (unsigned long)MGImageRevision,
                            NSStringFromCGSize(root.bounds.size), image];
-    BOOL photoInPlace = !image || (tile.photo.superview && !tile.photo.hidden && [tile.photo isDescendantOfView:root]);
+    BOOL photoInPlace = !image || (MGIsSliderSlot(tile.slot) ? MGSliderPhotoInPlace(tile, root) : MGTilePhotoInPlace(tile, root));
     if (tile.dimmedPlatter && tile.dimmedPlatter.alpha > 0.001) photoInPlace = NO;
     if (!MGSliderLookIntact(tile)) photoInPlace = NO;
     if (!photoInPlace && image && CACurrentMediaTime() < tile.retryAfter) photoInPlace = YES;
@@ -1160,6 +1236,7 @@ static void MGHookWillTransition(UIViewController *self, SEL _cmd, CGSize size, 
     CGSize current = self.isViewLoaded ? self.view.bounds.size : CGSizeZero;
     BOOL resizing = fabs(size.width - current.width) > 1.0 || fabs(size.height - current.height) > 1.0;
     if (resizing) {
+        MGInfo(@"slot=%@ %@ (%@ -> %@)", tile.slot ?: @"?", size.height > current.height ? @"expanding" : @"collapsing", NSStringFromCGSize(current), NSStringFromCGSize(size));
         tile.transitioning = YES;
         tile.signature = nil;
         @try { MGShowNative(tile); } @catch (__unused NSException *e) {}
