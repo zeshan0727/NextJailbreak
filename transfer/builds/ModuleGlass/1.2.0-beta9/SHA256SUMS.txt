@@ -1,0 +1,2 @@
+5efd9272296841969d56e49611b83804c8a297961d3971bfc4a06aaeb98c0fc0  output/ModuleGlass_1.2.0-beta9_RootHide.deb
+424db8c1457bbdc0b745ece4947eb751c5493d71e080908693d5a1cb85234324  output/ModuleGlass_1.2.0-beta9_Source.zip
