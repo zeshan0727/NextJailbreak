@@ -1,13 +1,24 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T05:27:35.418478+00:00",
+  "updatedAt": "2026-12-18T19:27:31Z",
   "files": [
     {
+      "id": "ns-admin-1.0.8",
+      "name": "NS Admin 1.0.8",
+      "fileName": "NS-Admin-1.0.8.tipa",
+      "type": "tipa",
+      "platform": "TrollStore / iOS 16+",
+      "version": "1.0.8",
+      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.0.8/NS-Admin-1.0.8.tipa",
+      "sha256": "6d6e97e9729f471fa77d0014a00b86226ebd078f7780978cac05201721df427c",
+      "notes": "Automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
+    },
+    {
       "id": "nexa-floating-remote-106-roothide",
-      "name": "NexaPlay Floating Remote 1.0.6 — RootHide",
+      "name": "NexaPlay Floating Remote 1.0.6 \u2014 RootHide",
       "fileName": "NexaFloatingRemote_1.0.6_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.6",
       "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.6/NexaFloatingRemote_1.0.6_RootHide.deb",
       "sha256": "0763017203015303ff9c3295f007ac44f74a68fa522593e29b41fbd506f147c1",
@@ -16,7 +27,7 @@
     },
     {
       "id": "nextcast-1.5.25",
-      "name": "NexaPlay 1.5.25 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.25 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.25.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -28,7 +39,7 @@
     },
     {
       "id": "nextcast-1.5.25-ipa",
-      "name": "NexaPlay 1.5.25 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.25 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.25.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -40,10 +51,10 @@
     },
     {
       "id": "nexa-floating-remote-103-roothide",
-      "name": "NexaPlay Floating Remote 1.0.3 — RootHide",
+      "name": "NexaPlay Floating Remote 1.0.3 \u2014 RootHide",
       "fileName": "NexaFloatingRemote_1.0.3_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.3",
       "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.3/NexaFloatingRemote_1.0.3_RootHide.deb",
       "sha256": "978c8a69d0eb59ee4354d69accf351f1161b4f0ceb1b88709242ff5c48ba5efd",
@@ -52,10 +63,10 @@
     },
     {
       "id": "nexa-floating-remote-102-roothide",
-      "name": "NexaPlay Floating Remote 1.0.2 — RootHide",
+      "name": "NexaPlay Floating Remote 1.0.2 \u2014 RootHide",
       "fileName": "NexaFloatingRemote_1.0.2_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.2",
       "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.2/NexaFloatingRemote_1.0.2_RootHide.deb",
       "sha256": "152afc1b40ae76d7e9b0a20f7105c0253784b31e6baf8716b60a0da88d0d72c0",
@@ -64,7 +75,7 @@
     },
     {
       "id": "nextcast-1.5.24",
-      "name": "NexaPlay 1.5.24 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.24 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.24.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -76,7 +87,7 @@
     },
     {
       "id": "nextcast-1.5.24-ipa",
-      "name": "NexaPlay 1.5.24 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.24 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.24.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -88,10 +99,10 @@
     },
     {
       "id": "nexa-floating-remote-101-roothide",
-      "name": "NexaPlay Floating Remote 1.0.1 — RootHide",
+      "name": "NexaPlay Floating Remote 1.0.1 \u2014 RootHide",
       "fileName": "NexaFloatingRemote_1.0.1_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.1",
       "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_RootHide.deb",
       "sha256": "b23d35d17f3ee9c119af59faaa6706f1f5708e2f29b45b5e6a823ba7cbb9dcda",
@@ -100,7 +111,7 @@
     },
     {
       "id": "nextcast-1.5.23",
-      "name": "NexaPlay 1.5.23 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.23 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.23.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -112,7 +123,7 @@
     },
     {
       "id": "nextcast-1.5.23-ipa",
-      "name": "NexaPlay 1.5.23 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.23 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.23.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -124,10 +135,10 @@
     },
     {
       "id": "nexa-floating-remote-101-rootless",
-      "name": "NexaPlay Floating Remote 1.0.1 — Rootless",
+      "name": "NexaPlay Floating Remote 1.0.1 \u2014 Rootless",
       "fileName": "NexaFloatingRemote_1.0.1_Rootless.deb",
       "type": "deb",
-      "platform": "Rootless · iOS 16+",
+      "platform": "Rootless \u00b7 iOS 16+",
       "version": "1.0.1",
       "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.1/NexaFloatingRemote_1.0.1_Rootless.deb",
       "sha256": "47912881cf6695a1210653b224652b7590bafb7181cf0f992c3e22f920824ea1",
@@ -136,7 +147,7 @@
     },
     {
       "id": "nextcast-1.5.22",
-      "name": "NexaPlay 1.5.22 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.22 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.22.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -148,7 +159,7 @@
     },
     {
       "id": "nextcast-1.5.22-ipa",
-      "name": "NexaPlay 1.5.22 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.22 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.22.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -160,10 +171,10 @@
     },
     {
       "id": "nexa-floating-remote-100-roothide",
-      "name": "NexaPlay Floating Remote 1.0.0 — RootHide",
+      "name": "NexaPlay Floating Remote 1.0.0 \u2014 RootHide",
       "fileName": "NexaFloatingRemote_1.0.0_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.0",
       "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.0/NexaFloatingRemote_1.0.0_RootHide.deb",
       "sha256": "b0fc36d578786527f63c7166310e24b5392b403b121edea8fbc0d765e2f971b1",
@@ -172,10 +183,10 @@
     },
     {
       "id": "nexa-floating-remote-100-rootless",
-      "name": "NexaPlay Floating Remote 1.0.0 — Rootless",
+      "name": "NexaPlay Floating Remote 1.0.0 \u2014 Rootless",
       "fileName": "NexaFloatingRemote_1.0.0_Rootless.deb",
       "type": "deb",
-      "platform": "Rootless · iOS 16+",
+      "platform": "Rootless \u00b7 iOS 16+",
       "version": "1.0.0",
       "url": "https://nextjailbreak.com/transfer/files/NexaFloatingRemote/1.0.0/NexaFloatingRemote_1.0.0_Rootless.deb",
       "sha256": "3e2b3900c0882c007fcdbf24bbd50cb777a2ff4f736e79d8f2fbade76212b6d8",
@@ -184,10 +195,10 @@
     },
     {
       "id": "glowruntime-tight-contact-108",
-      "name": "Notify Glow Runtime 1.0.8 — Tight Pill and Icon Contacts",
+      "name": "Notify Glow Runtime 1.0.8 \u2014 Tight Pill and Icon Contacts",
       "fileName": "GlowRuntime_1.0.8_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.8",
       "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.12/GlowRuntime_1.0.8_RootHide.deb",
       "sha256": "9e2411ef6fac617aca85f59530fc71547716cd419159ac7811939573b2135fcf",
@@ -196,10 +207,10 @@
     },
     {
       "id": "notifyglow-unified-1011",
-      "name": "Notify Glow 1.0.11 — Unified Medication Pills",
+      "name": "Notify Glow 1.0.11 \u2014 Unified Medication Pills",
       "fileName": "NotifyGlow_1.0.11_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.11",
       "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/NotifyGlow_1.0.11_RootHide.deb",
       "sha256": "be85899a4a60353571f6d41ea4df5afacdef39ffae7d0e842daf458508a95009",
@@ -208,10 +219,10 @@
     },
     {
       "id": "glowruntime-unified-107",
-      "name": "Notify Glow Runtime 1.0.7 — Shared Physics",
+      "name": "Notify Glow Runtime 1.0.7 \u2014 Shared Physics",
       "fileName": "GlowRuntime_1.0.7_RootHide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.7",
       "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/GlowRuntime_1.0.7_RootHide.deb",
       "sha256": "ecc9f1a780dcc7b64563211f83f683cce95175e2e4162c05f109474cfcd6d338",
@@ -220,10 +231,10 @@
     },
     {
       "id": "notifyglow-unified-1011-zip",
-      "name": "Notify Glow 1.0.11 — Complete RootHide Bundle",
+      "name": "Notify Glow 1.0.11 \u2014 Complete RootHide Bundle",
       "fileName": "NotifyGlow_1.0.11_Unified_RootHide.zip",
       "type": "zip",
-      "platform": "RootHide · iOS 16+",
+      "platform": "RootHide \u00b7 iOS 16+",
       "version": "1.0.11",
       "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/NotifyGlow_1.0.11_Unified_RootHide.zip",
       "sha256": "d984b899b2e436ebc2899b1da2b2c45b52bebd86c6826405ac54b53afa3fb056",
@@ -232,10 +243,10 @@
     },
     {
       "id": "medtrack-1.3.5-b14-test",
-      "name": "MedTrack 1.3.5 — Unified Notify Glow Handoff",
+      "name": "MedTrack 1.3.5 \u2014 Unified Notify Glow Handoff",
       "fileName": "MedTrack-1.3.5-b14.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.3.5 (14)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.5/MedTrack-1.3.5-b14.ipa",
       "sha256": "9c9185c67847414d4e08ed4b99a59ee2b5bf7b605c2e118e911459a72a868271",
@@ -244,10 +255,10 @@
     },
     {
       "id": "medtrack-floating-1.1.2-roothide-test",
-      "name": "MedTrack Floating Pills 1.1.2 — Notify Glow Coexistence",
+      "name": "MedTrack Floating Pills 1.1.2 \u2014 Notify Glow Coexistence",
       "fileName": "MedTrackFloating-1.1.2-roothide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+ · SpringBoard",
+      "platform": "RootHide \u00b7 iOS 16+ \u00b7 SpringBoard",
       "version": "1.1.2",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.4/MedTrackFloating-1.1.2-roothide.deb",
       "sha256": "10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb",
@@ -256,10 +267,10 @@
     },
     {
       "id": "medtrack-floating-1.1.1-roothide-test",
-      "name": "MedTrack Floating Pills 1.1.1 — In-Pill Names",
+      "name": "MedTrack Floating Pills 1.1.1 \u2014 In-Pill Names",
       "fileName": "MedTrackFloating-1.1.1-roothide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+ · SpringBoard",
+      "platform": "RootHide \u00b7 iOS 16+ \u00b7 SpringBoard",
       "version": "1.1.1",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.4/MedTrackFloating-1.1.1-roothide.deb",
       "sha256": "ce6a9d739732c7fcd9530403eb8f34778a095937a9c04ca929a97181b153246e",
@@ -268,10 +279,10 @@
     },
     {
       "id": "medtrack-1.3.4-b13-test",
-      "name": "MedTrack 1.3.4 — Appearance Studio & Full-Screen Floating Pills",
+      "name": "MedTrack 1.3.4 \u2014 Appearance Studio & Full-Screen Floating Pills",
       "fileName": "MedTrack-1.3.4-b13.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.3.4 (13)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.4/MedTrack-1.3.4-b13.ipa",
       "sha256": "f83400dc3f2b2560e34eee3a7e350f74dfbc72a38f7d9b2c8ecb5bf7eef8262c",
@@ -280,10 +291,10 @@
     },
     {
       "id": "medtrack-floating-1.1.0-roothide-test",
-      "name": "MedTrack Floating Pills 1.1.0 — Appearance & Edge-to-Edge Motion",
+      "name": "MedTrack Floating Pills 1.1.0 \u2014 Appearance & Edge-to-Edge Motion",
       "fileName": "MedTrackFloating-1.1.0-roothide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+ · SpringBoard",
+      "platform": "RootHide \u00b7 iOS 16+ \u00b7 SpringBoard",
       "version": "1.1.0",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.4/MedTrackFloating-1.1.0-roothide.deb",
       "sha256": "25d3bf1b0298c68a290b761e255d26b82eb387a2d462548233e0ceb90caff0f1",
@@ -292,10 +303,10 @@
     },
     {
       "id": "medtrack-1.3.3-b12-test",
-      "name": "MedTrack 1.3.3 — Floating Medication Reminders",
+      "name": "MedTrack 1.3.3 \u2014 Floating Medication Reminders",
       "fileName": "MedTrack-1.3.3-b12.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.3.3 (12)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.3/MedTrack-1.3.3-b12.ipa",
       "sha256": "242cfcb54a6d432e1cc36ec42572aafc58bcbc1fc2f2c89fd22b53e424769bb7",
@@ -304,10 +315,10 @@
     },
     {
       "id": "medtrack-floating-1.0.0-roothide-test",
-      "name": "MedTrack Floating Pills 1.0.0 — RootHide companion",
+      "name": "MedTrack Floating Pills 1.0.0 \u2014 RootHide companion",
       "fileName": "MedTrackFloating-1.0.0-roothide.deb",
       "type": "deb",
-      "platform": "RootHide · iOS 16+ · SpringBoard",
+      "platform": "RootHide \u00b7 iOS 16+ \u00b7 SpringBoard",
       "version": "1.0.0",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.3/MedTrackFloating-1.0.0-roothide.deb",
       "sha256": "bc12ce10f2fec3a1ed3cd99058f8cb7d2d03689e5523967665dc8f36d25e6693",
@@ -400,7 +411,7 @@
     },
     {
       "id": "notify-island-1.0.21-clean-island-roothide",
-      "name": "Notify Island 1.0.21 — Clean Island",
+      "name": "Notify Island 1.0.21 \u2014 Clean Island",
       "fileName": "NotifyIsland_1.0.21_CleanIsland_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -424,7 +435,7 @@
     },
     {
       "id": "notify-island-1.0.19-banner-lifecycle-roothide",
-      "name": "Notify Island 1.0.19 — Banner Lifecycle",
+      "name": "Notify Island 1.0.19 \u2014 Banner Lifecycle",
       "fileName": "NotifyIsland_1.0.19_BannerLifecycle_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -532,7 +543,7 @@
     },
     {
       "id": "notify-island-1.0.18-compact-swipe-roothide",
-      "name": "Notify Island 1.0.18 — Compact Swipe",
+      "name": "Notify Island 1.0.18 \u2014 Compact Swipe",
       "fileName": "NotifyIsland_1.0.18_CompactSwipe_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -568,7 +579,7 @@
     },
     {
       "id": "notify-island-1.0.16-composer-studio-roothide",
-      "name": "Notify Island 1.0.16 — Composer Studio",
+      "name": "Notify Island 1.0.16 \u2014 Composer Studio",
       "fileName": "NotifyIsland_1.0.16_ComposerStudio_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -592,7 +603,7 @@
     },
     {
       "id": "notify-island-1.0.15-content-text-roothide",
-      "name": "Notify Island 1.0.15 — Content Text",
+      "name": "Notify Island 1.0.15 \u2014 Content Text",
       "fileName": "NotifyIsland_1.0.15_ContentText_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -600,11 +611,11 @@
       "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.15/NotifyIsland_1.0.15_ContentText_RootHide.deb",
       "sha256": "4bf52c606f26f6809205f1e3fb847bf1f854e44b4d746f6d5b5e25712e78b6e6",
       "sizeBytes": 94792,
-      "notes": "Device-test build; independent in-field bitmap renderer observes the actual reply buffer, with active-composer-only timer fallback; adds compact message-body size 75–150% only; app name, icon and timestamp stay fixed. Preserves working keyboard, original-request Send, alignment, Full Cover and shuffle. Compile/static checks only; verify on iOS 16.0. Rollback: reinstall 1.0.13 Reply Visibility."
+      "notes": "Device-test build; independent in-field bitmap renderer observes the actual reply buffer, with active-composer-only timer fallback; adds compact message-body size 75\u2013150% only; app name, icon and timestamp stay fixed. Preserves working keyboard, original-request Send, alignment, Full Cover and shuffle. Compile/static checks only; verify on iOS 16.0. Rollback: reinstall 1.0.13 Reply Visibility."
     },
     {
       "id": "notify-island-1.0.13-reply-visibility-roothide",
-      "name": "Notify Island 1.0.13 — Reply Visibility",
+      "name": "Notify Island 1.0.13 \u2014 Reply Visibility",
       "fileName": "NotifyIsland_1.0.13_ReplyVisibility_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -616,7 +627,7 @@
     },
     {
       "id": "notify-island-1.0.12-full-cover-plus-roothide",
-      "name": "Notify Island 1.0.12 — Full Cover Plus",
+      "name": "Notify Island 1.0.12 \u2014 Full Cover Plus",
       "fileName": "NotifyIsland_1.0.12_FullCoverPlus_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -628,7 +639,7 @@
     },
     {
       "id": "notify-island-1.0.10-island-studio-roothide",
-      "name": "Notify Island 1.0.10 — Island Studio",
+      "name": "Notify Island 1.0.10 \u2014 Island Studio",
       "fileName": "NotifyIsland_1.0.10_IslandStudio_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -640,7 +651,7 @@
     },
     {
       "id": "notify-island-1.0.9-inline-actions-roothide",
-      "name": "Notify Island 1.0.9 — Inline Actions",
+      "name": "Notify Island 1.0.9 \u2014 Inline Actions",
       "fileName": "NotifyIsland_1.0.9_InlineActions_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -652,7 +663,7 @@
     },
     {
       "id": "notify-island-1.0.8-adaptive-actions-roothide",
-      "name": "Notify Island 1.0.8 — Adaptive Actions",
+      "name": "Notify Island 1.0.8 \u2014 Adaptive Actions",
       "fileName": "NotifyIsland_1.0.8_AdaptiveActions_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -664,7 +675,7 @@
     },
     {
       "id": "notify-island-1.0.7-island-integration-roothide",
-      "name": "Notify Island 1.0.7 — Island Integration",
+      "name": "Notify Island 1.0.7 \u2014 Island Integration",
       "fileName": "NotifyIsland_1.0.7_IslandIntegration_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -676,7 +687,7 @@
     },
     {
       "id": "notify-island-1.0.6-visual-studio-roothide",
-      "name": "Notify Island 1.0.6 — Visual Studio",
+      "name": "Notify Island 1.0.6 \u2014 Visual Studio",
       "fileName": "NotifyIsland_1.0.6_VisualStudio_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -688,7 +699,7 @@
     },
     {
       "id": "notify-island-1.0.5-test2-roothide",
-      "name": "Notify Island 1.0.5 — Test 2",
+      "name": "Notify Island 1.0.5 \u2014 Test 2",
       "fileName": "NotifyIsland_1.0.5_Test2_RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iOS 16+",
@@ -700,7 +711,7 @@
     },
     {
       "id": "nextcast-1.5.21",
-      "name": "NexaPlay 1.5.21 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.21 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.21.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -712,7 +723,7 @@
     },
     {
       "id": "nextcast-1.5.21-ipa",
-      "name": "NexaPlay 1.5.21 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.21 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.21.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -724,7 +735,7 @@
     },
     {
       "id": "nextcast-1.5.20",
-      "name": "NexaPlay 1.5.20 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.20 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.20.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -736,7 +747,7 @@
     },
     {
       "id": "nextcast-1.5.20-ipa",
-      "name": "NexaPlay 1.5.20 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.20 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.20.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -748,7 +759,7 @@
     },
     {
       "id": "nextcast-1.5.19",
-      "name": "NexaPlay 1.5.19 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.19 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.19.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -760,7 +771,7 @@
     },
     {
       "id": "nextcast-1.5.19-ipa",
-      "name": "NexaPlay 1.5.19 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.19 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.19.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -772,7 +783,7 @@
     },
     {
       "id": "nextcast-1.5.18",
-      "name": "NexaPlay 1.5.18 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.18 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.18.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -784,7 +795,7 @@
     },
     {
       "id": "nextcast-1.5.18-ipa",
-      "name": "NexaPlay 1.5.18 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.18 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.18.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -796,7 +807,7 @@
     },
     {
       "id": "nextcast-1.5.17",
-      "name": "NexaPlay 1.5.17 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.17 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.17.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -808,7 +819,7 @@
     },
     {
       "id": "nextcast-1.5.17-ipa",
-      "name": "NexaPlay 1.5.17 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.17 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.17.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -820,7 +831,7 @@
     },
     {
       "id": "nextcast-1.5.16",
-      "name": "NexaPlay 1.5.16 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.16 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.16.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -832,7 +843,7 @@
     },
     {
       "id": "nextcast-1.5.16-ipa",
-      "name": "NexaPlay 1.5.16 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.16 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.16.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -844,10 +855,10 @@
     },
     {
       "id": "medtrack-1.2.3-b6-test",
-      "name": "MedTrack 1.2.3 — Original Build 1 Widget Restored",
+      "name": "MedTrack 1.2.3 \u2014 Original Build 1 Widget Restored",
       "fileName": "MedTrack-1.2.3-b6.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.2.3 (6)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.2.3/MedTrack-1.2.3-b6.ipa",
       "sha256": "2613a0764541bd32dec2d9a10fbba7d394b0c611570ebf18a8a9847e8312ff7f",
@@ -856,10 +867,10 @@
     },
     {
       "id": "medtrack-1.3.2-b11-test",
-      "name": "MedTrack 1.3.2 — Custom Sounds & Original Airport / In-Flight Dings",
+      "name": "MedTrack 1.3.2 \u2014 Custom Sounds & Original Airport / In-Flight Dings",
       "fileName": "MedTrack-1.3.2-b11.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.3.2 (11)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.2/MedTrack-1.3.2-b11.ipa",
       "sha256": "6144c7ccd04cc9d8660fab91b0f4e4069939fc5259b62dbf6a7007e1ee81e51f",
@@ -868,10 +879,10 @@
     },
     {
       "id": "medtrack-1.2.4-b7-test",
-      "name": "MedTrack 1.2.4 — Proven Build 1 compiled widget + newest app features",
+      "name": "MedTrack 1.2.4 \u2014 Proven Build 1 compiled widget + newest app features",
       "fileName": "MedTrack-1.2.4-b7.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.2.4 (7)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.2.4/MedTrack-1.2.4-b7.ipa",
       "sha256": "3b7eff7cadeee8bd0d4a2f3f9cc83f2bbc2f54d71664a70c41f167c75132992c",
@@ -880,7 +891,7 @@
     },
     {
       "id": "next-motion-studio-0.1.0-b1",
-      "name": "NEXT Motion Studio 0.1.0 — Video Editor and Converter Test 1",
+      "name": "NEXT Motion Studio 0.1.0 \u2014 Video Editor and Converter Test 1",
       "fileName": "NEXTMotionStudio-0.1.0-b1.ipa",
       "type": "ipa",
       "platform": "TrollStore / jailbroken iOS 16+ (ad-hoc signed; not standard Apple Distribution)",
@@ -892,7 +903,7 @@
     },
     {
       "id": "nextcast-1.5.15",
-      "name": "NexaPlay 1.5.15 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.15 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.15.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -904,7 +915,7 @@
     },
     {
       "id": "nextcast-1.5.15-ipa",
-      "name": "NexaPlay 1.5.15 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.15 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.15.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -916,7 +927,7 @@
     },
     {
       "id": "nextcast-1.5.14",
-      "name": "NexaPlay 1.5.14 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.14 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.14.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -928,7 +939,7 @@
     },
     {
       "id": "nextcast-1.5.14-ipa",
-      "name": "NexaPlay 1.5.14 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.14 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.14.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -940,10 +951,10 @@
     },
     {
       "id": "medtrack-1.3.1-b10-test",
-      "name": "MedTrack 1.3.1 — Calendar Picker and iCloud Crash Fix",
+      "name": "MedTrack 1.3.1 \u2014 Calendar Picker and iCloud Crash Fix",
       "fileName": "MedTrack-1.3.1-b10.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.3.1 (10)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.1/MedTrack-1.3.1-b10.ipa",
       "sha256": "8ec00b3fc1d61cf516dc85ed7cb3388599ea148858bf06cde91399fdc8caa620",
@@ -952,10 +963,10 @@
     },
     {
       "id": "medtrack-1.3.0-b9-test",
-      "name": "MedTrack 1.3.0 — Health-Style Medication Log & CloudKit Backup",
+      "name": "MedTrack 1.3.0 \u2014 Health-Style Medication Log & CloudKit Backup",
       "fileName": "MedTrack-1.3.0-b9.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.3.0 (9)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.3.0/MedTrack-1.3.0-b9.ipa",
       "sha256": "b6e162928fb13a0b674ba896b46e6895d73c612bd44c00d04ec6707a8bcffe74",
@@ -964,10 +975,10 @@
     },
     {
       "id": "medtrack-1.2.5-b8-test",
-      "name": "MedTrack 1.2.5 — Four-Dose Small Widget (Working Build 3 Base)",
+      "name": "MedTrack 1.2.5 \u2014 Four-Dose Small Widget (Working Build 3 Base)",
       "fileName": "MedTrack-1.2.5-b8.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.2.5 (8)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.2.5/MedTrack-1.2.5-b8.ipa",
       "sha256": "00b161de5e9d48ccdd6672fc75525564bf71976b4771ac364add29a8d5694b65",
@@ -976,10 +987,10 @@
     },
     {
       "id": "medtrack-1.2.2-b5-test",
-      "name": "MedTrack 1.2.2 — Widget Extension Signing & Diagnostics Test",
+      "name": "MedTrack 1.2.2 \u2014 Widget Extension Signing & Diagnostics Test",
       "fileName": "MedTrack-1.2.2-b5.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.2.2 (5)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.2.2/MedTrack-1.2.2-b5.ipa",
       "sha256": "7cc4603d34a7e85ac328dc2cc75f1e68dc9078af9f6a20168e65b0147ea868fb",
@@ -988,10 +999,10 @@
     },
     {
       "id": "medtrack-1.2.1-b4-test",
-      "name": "MedTrack 1.2.1 — Read-only Widget Reliability Fix",
+      "name": "MedTrack 1.2.1 \u2014 Read-only Widget Reliability Fix",
       "fileName": "MedTrack-1.2.1-b4.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.2.1 (4)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.2.1/MedTrack-1.2.1-b4.ipa",
       "sha256": "665a312e0f6fe96f07c09b01f1cb995da0aa6dc5373ff5a8d5c58bf0c864e328",
@@ -1000,10 +1011,10 @@
     },
     {
       "id": "medtrack-1.2.0-b3-test",
-      "name": "MedTrack 1.2.0 — Widget Repair, Medication Archive & Routine Learning",
+      "name": "MedTrack 1.2.0 \u2014 Widget Repair, Medication Archive & Routine Learning",
       "fileName": "MedTrack-1.2.0-b3.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.2.0 (3)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.2.0/MedTrack-1.2.0-b3.ipa",
       "sha256": "11c7acfb6bc0a4e817686f6bfeaf45143c6a9616f72162b65ca2f24435e7bcf6",
@@ -1012,10 +1023,10 @@
     },
     {
       "id": "medtrack-1.1.0-b2-test",
-      "name": "MedTrack 1.1.0 — Persistent Reminders & Interactive Widget Test",
+      "name": "MedTrack 1.1.0 \u2014 Persistent Reminders & Interactive Widget Test",
       "fileName": "MedTrack-1.1.0-b2.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.1.0 (2)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.1.0/MedTrack-1.1.0-b2.ipa",
       "sha256": "20ba7978bc4ddfd04c433c37c506298340d8c2d8c22217ca9654073588e0738b",
@@ -1024,10 +1035,10 @@
     },
     {
       "id": "medtrack-1.0.0-b1-test",
-      "name": "MedTrack 1.0.0 — First iOS 16+ Test",
+      "name": "MedTrack 1.0.0 \u2014 First iOS 16+ Test",
       "fileName": "MedTrack-1.0.0-b1.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ · TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
+      "platform": "iOS 16+ \u00b7 TrollStore / jailbroken testing (ad-hoc signed; not Apple Distribution)",
       "version": "1.0.0 (1)",
       "url": "https://nextjailbreak.com/transfer/files/MedTrack/1.0.0/MedTrack-1.0.0-b1.ipa",
       "sha256": "bbfd3cefc49ee28bf206bc56f3856a8f9461a3827a4ac172fb83f0110450cf37",
@@ -1036,7 +1047,7 @@
     },
     {
       "id": "nextcast-1.5.13",
-      "name": "NexaPlay 1.5.13 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.13 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.13.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1048,7 +1059,7 @@
     },
     {
       "id": "nextcast-1.5.13-ipa",
-      "name": "NexaPlay 1.5.13 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.13 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.13.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1060,7 +1071,7 @@
     },
     {
       "id": "nextcast-1.5.12",
-      "name": "NexaPlay 1.5.12 — iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.12 \u2014 iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.12.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1072,7 +1083,7 @@
     },
     {
       "id": "nextcast-1.5.12-ipa",
-      "name": "NexaPlay 1.5.12 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.12 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.12.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1084,7 +1095,7 @@
     },
     {
       "id": "nextcast-1.5.11",
-      "name": "NexaPlay 1.5.11 — Premium iOS Media Hub, Chromecast and Downloads",
+      "name": "NexaPlay 1.5.11 \u2014 Premium iOS Media Hub, Chromecast and Downloads",
       "fileName": "NextCast-1.5.11.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1096,7 +1107,7 @@
     },
     {
       "id": "nextcast-1.5.11-ipa",
-      "name": "NexaPlay 1.5.11 — IPA (TrollStore)",
+      "name": "NexaPlay 1.5.11 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.11.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1108,7 +1119,7 @@
     },
     {
       "id": "nextcast-1.5.10",
-      "name": "Next Cast 1.5.10 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.10 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.10.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1120,7 +1131,7 @@
     },
     {
       "id": "nextcast-1.5.10-ipa",
-      "name": "Next Cast 1.5.10 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.10 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.10.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1132,7 +1143,7 @@
     },
     {
       "id": "nextcast-1.5.9",
-      "name": "Next Cast 1.5.9 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.9 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.9.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1144,7 +1155,7 @@
     },
     {
       "id": "nextcast-1.5.9-ipa",
-      "name": "Next Cast 1.5.9 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.9 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.9.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1156,7 +1167,7 @@
     },
     {
       "id": "nextcast-1.5.8",
-      "name": "Next Cast 1.5.8 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.8 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.8.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1168,7 +1179,7 @@
     },
     {
       "id": "nextcast-1.5.8-ipa",
-      "name": "Next Cast 1.5.8 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.8 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.8.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1180,7 +1191,7 @@
     },
     {
       "id": "nextcast-1.5.7",
-      "name": "Next Cast 1.5.7 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.7 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.7.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1192,7 +1203,7 @@
     },
     {
       "id": "nextcast-1.5.7-ipa",
-      "name": "Next Cast 1.5.7 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.7 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.7.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1204,7 +1215,7 @@
     },
     {
       "id": "nextcast-1.5.6",
-      "name": "Next Cast 1.5.6 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.6 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.6.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1216,7 +1227,7 @@
     },
     {
       "id": "nextcast-1.5.6-ipa",
-      "name": "Next Cast 1.5.6 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.6 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.6.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1228,7 +1239,7 @@
     },
     {
       "id": "nextcast-1.5.5",
-      "name": "Next Cast 1.5.5 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.5 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.5.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1240,7 +1251,7 @@
     },
     {
       "id": "nextcast-1.5.5-ipa",
-      "name": "Next Cast 1.5.5 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.5 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.5.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1252,7 +1263,7 @@
     },
     {
       "id": "nextcast-1.5.4",
-      "name": "Next Cast 1.5.4 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.4 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.4.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1264,7 +1275,7 @@
     },
     {
       "id": "nextcast-1.5.4-ipa",
-      "name": "Next Cast 1.5.4 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.4 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.4.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1276,7 +1287,7 @@
     },
     {
       "id": "nextcast-1.5.3",
-      "name": "Next Cast 1.5.3 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.3 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.3.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1288,7 +1299,7 @@
     },
     {
       "id": "nextcast-1.5.3-ipa",
-      "name": "Next Cast 1.5.3 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.3 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.3.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1300,7 +1311,7 @@
     },
     {
       "id": "nextcast-1.5.2",
-      "name": "Next Cast 1.5.2 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.2 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.2.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1312,7 +1323,7 @@
     },
     {
       "id": "nextcast-1.5.2-ipa",
-      "name": "Next Cast 1.5.2 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.2 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.2.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1324,7 +1335,7 @@
     },
     {
       "id": "nextcast-1.5.1",
-      "name": "Next Cast 1.5.1 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.1 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.1.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1336,7 +1347,7 @@
     },
     {
       "id": "nextcast-1.5.1-ipa",
-      "name": "Next Cast 1.5.1 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.1 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.1.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1348,7 +1359,7 @@
     },
     {
       "id": "nextcast-1.5.0",
-      "name": "Next Cast 1.5.0 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.5.0 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.5.0.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1360,7 +1371,7 @@
     },
     {
       "id": "nextcast-1.5.0-ipa",
-      "name": "Next Cast 1.5.0 — IPA (TrollStore)",
+      "name": "Next Cast 1.5.0 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.5.0.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1372,7 +1383,7 @@
     },
     {
       "id": "appbucket-1.0.4-unsigned-test",
-      "name": "App Bucket 1.0.4 — NEXT Jailbreak Edition",
+      "name": "App Bucket 1.0.4 \u2014 NEXT Jailbreak Edition",
       "fileName": "AppBucket-1.0.4.ipa",
       "type": "ipa",
       "platform": "Unsigned IPA / TrollStore signing required",
@@ -1384,7 +1395,7 @@
     },
     {
       "id": "sealora-1.0.12-build13-unsigned",
-      "name": "Sealora 1.0.12 — Automatic AdMob Banner",
+      "name": "Sealora 1.0.12 \u2014 Automatic AdMob Banner",
       "fileName": "Sealora-1.0.12-unsigned.ipa",
       "type": "ipa",
       "platform": "iOS 16+; unsigned IPA (requires compatible signing before installation)",
@@ -1432,10 +1443,10 @@
     },
     {
       "id": "nextreverse-lab-0.1.1-build2-signed",
-      "name": "NEXT Reverse Lab 0.1.1 — Signed Test App",
+      "name": "NEXT Reverse Lab 0.1.1 \u2014 Signed Test App",
       "fileName": "com-nextsolution-nextreverselab-0.1.1-2.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — Apple-signed Ad Hoc test build",
+      "platform": "iOS 16+ \u2014 Apple-signed Ad Hoc test build",
       "version": "0.1.1 (2)",
       "url": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextreverselab/0.1.1/com-nextsolution-nextreverselab-0.1.1-2.ipa",
       "sha256": "d0aae2074d6eb43a03d409e388f2cfa6225748425beccb97744811a047389c7d",
@@ -1444,10 +1455,10 @@
     },
     {
       "id": "aspire-maintenance-1.2.3-invoice-edit",
-      "name": "Aspire Maintenance 1.2.3 — Invoice Editing Test",
+      "name": "Aspire Maintenance 1.2.3 \u2014 Invoice Editing Test",
       "fileName": "AspireMaintenance-1.2.3-Build16-unsigned.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — unsigned, requires explicit provisioning",
+      "platform": "iOS 16+ \u2014 unsigned, requires explicit provisioning",
       "version": "1.2.3 (16)",
       "url": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.3/AspireMaintenance-1.2.3-Build16-unsigned.ipa",
       "tipaUrl": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.3/AspireMaintenance-1.2.3-Build16.tipa",
@@ -1457,10 +1468,10 @@
     },
     {
       "id": "aspire-maintenance-1.2.2-device-sync",
-      "name": "Aspire Maintenance 1.2.2 — Device Sync Test",
+      "name": "Aspire Maintenance 1.2.2 \u2014 Device Sync Test",
       "fileName": "AspireMaintenance-1.2.2-Build15-unsigned.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — unsigned, requires explicit provisioning",
+      "platform": "iOS 16+ \u2014 unsigned, requires explicit provisioning",
       "version": "1.2.2 (15)",
       "url": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.2/AspireMaintenance-1.2.2-Build15-unsigned.ipa",
       "tipaUrl": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.2/AspireMaintenance-1.2.2-Build15.tipa",
@@ -1470,10 +1481,10 @@
     },
     {
       "id": "aspire-maintenance-1.2.1-cloud-diagnostics",
-      "name": "Aspire Maintenance 1.2.1 — iCloud Diagnostics Test",
+      "name": "Aspire Maintenance 1.2.1 \u2014 iCloud Diagnostics Test",
       "fileName": "AspireMaintenance-1.2.1-unsigned.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — unsigned, sign using a matching explicit profile",
+      "platform": "iOS 16+ \u2014 unsigned, sign using a matching explicit profile",
       "version": "1.2.1 (14)",
       "url": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.1/AspireMaintenance-1.2.1-unsigned.ipa",
       "tipaUrl": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.1/AspireMaintenance-1.2.1.tipa",
@@ -1483,10 +1494,10 @@
     },
     {
       "id": "aspire-maintenance-1.2.0-theme-icloud-test",
-      "name": "Aspire Maintenance 1.2.0 — Themes + iCloud Backup Test",
+      "name": "Aspire Maintenance 1.2.0 \u2014 Themes + iCloud Backup Test",
       "fileName": "AspireMaintenance-1.2.0-unsigned.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — sign with iCloud-enabled profile",
+      "platform": "iOS 16+ \u2014 sign with iCloud-enabled profile",
       "version": "1.2.0 (13)",
       "url": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.0/AspireMaintenance-1.2.0-unsigned.ipa",
       "tipaUrl": "https://nextjailbreak.com/transfer/files/AspireMaintenance/1.2.0/AspireMaintenance-1.2.0.tipa",
@@ -1496,7 +1507,7 @@
     },
     {
       "id": "nextapplibrary-1.0.3-unsigned-test",
-      "name": "Next App Library 1.0.3 — Existing App Update",
+      "name": "Next App Library 1.0.3 \u2014 Existing App Update",
       "fileName": "NextAppLibrary-1.0.3.ipa",
       "type": "ipa",
       "platform": "Unsigned IPA / TrollStore signing required",
@@ -1508,7 +1519,7 @@
     },
     {
       "id": "nextapplibrary-1.0.3-unsigned-test",
-      "name": "Next App Library 1.0.3 — Existing App Update",
+      "name": "Next App Library 1.0.3 \u2014 Existing App Update",
       "fileName": "NextAppLibrary-1.0.3.ipa",
       "type": "ipa",
       "platform": "Unsigned IPA / TrollStore signing required",
@@ -1520,10 +1531,10 @@
     },
     {
       "id": "nextledger-1.3.84-build106-unsigned-ipa",
-      "name": "Next Ledger 1.3.84 Build 106 — Budget Actual & Forecast (unsigned)",
+      "name": "Next Ledger 1.3.84 Build 106 \u2014 Budget Actual & Forecast (unsigned)",
       "fileName": "NextLedger-1.3.84-Build106-BudgetActualForecast-UNSIGNED.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — sign with Next Signer",
+      "platform": "iOS 16+ \u2014 sign with Next Signer",
       "version": "1.3.84 (106)",
       "url": "https://files.nextsolution.cc/apps/ipa/NextLedger/1.3.84/build-106/run-41293992551/NextLedger-1.3.84-Build106-BudgetActualForecast-UNSIGNED.ipa",
       "sha256": "67a96ceccf5e7f0090626c9d65c90ba6ebe3c13d8394c4d25b1ea0ed600b5fc5",
@@ -1533,10 +1544,10 @@
     },
     {
       "id": "nextledger-1.3.84-build105-unsigned-ipa",
-      "name": "Next Ledger 1.3.84 Build 105 — Budget Report Redesign (unsigned)",
+      "name": "Next Ledger 1.3.84 Build 105 \u2014 Budget Report Redesign (unsigned)",
       "fileName": "NextLedger-1.3.84-Build105-ReportRedesign-UNSIGNED.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — sign with Next Signer",
+      "platform": "iOS 16+ \u2014 sign with Next Signer",
       "version": "1.3.84 (103)",
       "url": "https://files.nextsolution.cc/apps/ipa/NextLedger/1.3.84/build-105/run-41288760819/NextLedger-1.3.84-Build105-ReportRedesign-UNSIGNED.ipa",
       "sha256": "094ef5942c6be15f93c01ac6cbb6bd6056f2ae04aae57c4eee2bd5c665e134e2",
@@ -1546,10 +1557,10 @@
     },
     {
       "id": "nextledger-1.3.84-build104-unsigned-ipa",
-      "name": "Next Ledger 1.3.84 Build 104 — Original Expense Categories (unsigned)",
+      "name": "Next Ledger 1.3.84 Build 104 \u2014 Original Expense Categories (unsigned)",
       "fileName": "NextLedger-1.3.84-Build104-OriginalCategories-UNSIGNED.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — sign with Next Signer",
+      "platform": "iOS 16+ \u2014 sign with Next Signer",
       "version": "1.3.84 (103)",
       "url": "https://files.nextsolution.cc/apps/ipa/NextLedger/1.3.84/build-104/run-41286399358/NextLedger-1.3.84-Build104-OriginalCategories-UNSIGNED.ipa",
       "sha256": "7ac7fa54ae072d6bf9af88ccd10b5759812792f24bdcba531d20ea219774f2e3",
@@ -1559,10 +1570,10 @@
     },
     {
       "id": "nextledger-1.3.84-build103-unsigned-ipa",
-      "name": "Next Ledger 1.3.84 Build 103 — Budget Assignment Fixes (unsigned)",
+      "name": "Next Ledger 1.3.84 Build 103 \u2014 Budget Assignment Fixes (unsigned)",
       "fileName": "NextLedger-1.3.84-Build103-BudgetAssignment-UNSIGNED.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — sign with Next Signer",
+      "platform": "iOS 16+ \u2014 sign with Next Signer",
       "version": "1.3.84 (103)",
       "url": "https://files.nextsolution.cc/apps/ipa/NextLedger/1.3.84/build-103/run-41284758073/NextLedger-1.3.84-Build103-BudgetAssignment-UNSIGNED.ipa",
       "sha256": "43289cade6279b739a9f854c4fb369e22edcc89d7a158b970c0f3866341f911e",
@@ -1572,10 +1583,10 @@
     },
     {
       "id": "nextledger-1.3.84-build102-unsigned-ipa",
-      "name": "Next Ledger 1.3.84 Build 102 — Budget Performance (unsigned)",
+      "name": "Next Ledger 1.3.84 Build 102 \u2014 Budget Performance (unsigned)",
       "fileName": "NextLedger-1.3.84-Build102-UNSIGNED.ipa",
       "type": "ipa",
-      "platform": "iOS 16+ — sign with Next Signer",
+      "platform": "iOS 16+ \u2014 sign with Next Signer",
       "version": "1.3.84 (102)",
       "url": "https://files.nextsolution.cc/apps/ipa/NextLedger/1.3.84/build-102/artifact-13073636224/NextLedger-1.3.84-Build102-UNSIGNED.ipa",
       "sha256": "b0c46f72ed90ca9fea77a8f74a72c48f17fe75b050feea3c74b956d7318f32d3",
@@ -1585,7 +1596,7 @@
     },
     {
       "id": "nextcast-1.4.8",
-      "name": "Next Cast 1.4.8 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.8 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.8.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1597,7 +1608,7 @@
     },
     {
       "id": "nextcast-1.4.8-ipa",
-      "name": "Next Cast 1.4.8 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.8 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.8.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1609,7 +1620,7 @@
     },
     {
       "id": "nextcast-1.4.7",
-      "name": "Next Cast 1.4.7 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.7 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.7.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1621,7 +1632,7 @@
     },
     {
       "id": "nextcast-1.4.7-ipa",
-      "name": "Next Cast 1.4.7 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.7 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.7.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1633,7 +1644,7 @@
     },
     {
       "id": "nextcast-1.4.6",
-      "name": "Next Cast 1.4.6 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.6 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.6.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1645,7 +1656,7 @@
     },
     {
       "id": "nextcast-1.4.6-ipa",
-      "name": "Next Cast 1.4.6 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.6 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.6.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1657,7 +1668,7 @@
     },
     {
       "id": "nextcast-1.4.5",
-      "name": "Next Cast 1.4.5 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.5 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.5.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1669,7 +1680,7 @@
     },
     {
       "id": "nextcast-1.4.5-ipa",
-      "name": "Next Cast 1.4.5 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.5 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.5.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1681,7 +1692,7 @@
     },
     {
       "id": "nextcast-1.4.4",
-      "name": "Next Cast 1.4.4 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.4 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.4.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1693,7 +1704,7 @@
     },
     {
       "id": "nextcast-1.4.4-ipa",
-      "name": "Next Cast 1.4.4 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.4 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.4.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1705,7 +1716,7 @@
     },
     {
       "id": "nextcast-1.4.3",
-      "name": "Next Cast 1.4.3 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.3 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.3.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1717,7 +1728,7 @@
     },
     {
       "id": "nextcast-1.4.3-ipa",
-      "name": "Next Cast 1.4.3 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.3 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.3.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1729,7 +1740,7 @@
     },
     {
       "id": "nextcast-1.4.2",
-      "name": "Next Cast 1.4.2 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.2 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.2.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1741,7 +1752,7 @@
     },
     {
       "id": "nextcast-1.4.2-ipa",
-      "name": "Next Cast 1.4.2 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.2 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.2.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1753,7 +1764,7 @@
     },
     {
       "id": "nextcast-1.4.1",
-      "name": "Next Cast 1.4.1 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.1 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.1.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1765,7 +1776,7 @@
     },
     {
       "id": "nextcast-1.4.1-ipa",
-      "name": "Next Cast 1.4.1 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.1 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.1.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1777,7 +1788,7 @@
     },
     {
       "id": "nextcast-1.4.0",
-      "name": "Next Cast 1.4.0 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.4.0 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.4.0.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1789,7 +1800,7 @@
     },
     {
       "id": "nextcast-1.4.0-ipa",
-      "name": "Next Cast 1.4.0 — IPA (TrollStore)",
+      "name": "Next Cast 1.4.0 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.4.0.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1801,7 +1812,7 @@
     },
     {
       "id": "nextstorage-1.0.9-ipa",
-      "name": "Next Storage 1.0.9 — Full-Screen iPhone IPA",
+      "name": "Next Storage 1.0.9 \u2014 Full-Screen iPhone IPA",
       "fileName": "NextStorage-1.0.9.ipa",
       "type": "ipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1813,7 +1824,7 @@
     },
     {
       "id": "nextstorage-1.0.9-ios16-roothide",
-      "name": "Next Storage 1.0.9 — Full-Screen iPhone Display Fix",
+      "name": "Next Storage 1.0.9 \u2014 Full-Screen iPhone Display Fix",
       "fileName": "NextStorage-1.0.9.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1825,7 +1836,7 @@
     },
     {
       "id": "nextsigner-1.4.4-32-test",
-      "name": "Next Signer 1.4.4 Build 32 — Redesign & Bulk Re-sign (Test)",
+      "name": "Next Signer 1.4.4 Build 32 \u2014 Redesign & Bulk Re-sign (Test)",
       "fileName": "NextSigner-1.4.4-32.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1838,7 +1849,7 @@
     },
     {
       "id": "nextcast-1.3.9",
-      "name": "Next Cast 1.3.9 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.9 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.9.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1850,7 +1861,7 @@
     },
     {
       "id": "nextcast-1.3.9-ipa",
-      "name": "Next Cast 1.3.9 — IPA (TrollStore)",
+      "name": "Next Cast 1.3.9 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.3.9.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1862,7 +1873,7 @@
     },
     {
       "id": "nextstorage-1.0.8-ipa",
-      "name": "Next Storage 1.0.8 — Adaptive Layout IPA",
+      "name": "Next Storage 1.0.8 \u2014 Adaptive Layout IPA",
       "fileName": "NextStorage-1.0.8.ipa",
       "type": "ipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1874,7 +1885,7 @@
     },
     {
       "id": "nextstorage-1.0.8-ios16-roothide",
-      "name": "Next Storage 1.0.8 — iOS 26 Responsive Layout",
+      "name": "Next Storage 1.0.8 \u2014 iOS 26 Responsive Layout",
       "fileName": "NextStorage-1.0.8.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1882,11 +1893,11 @@
       "url": "https://nextjailbreak.com/transfer/files/NextStorage/1.0.8/NextStorage-1.0.8.tipa",
       "sha256": "08c7ad021697e9ca624086fa2ee08524ce69ed1ea949c2125d946c472f57d870",
       "sizeBytes": 703156,
-      "notes": "Same approved blue-and-black design with adaptive storage ring, responsive summary grids, non-clipping app and media rows for iPhone 14 Pro Max/iOS 26. Preserves all scan/deletion behavior and credits Next Jailbreak · Zeshan0727."
+      "notes": "Same approved blue-and-black design with adaptive storage ring, responsive summary grids, non-clipping app and media rows for iPhone 14 Pro Max/iOS 26. Preserves all scan/deletion behavior and credits Next Jailbreak \u00b7 Zeshan0727."
     },
     {
       "id": "nextcast-1.3.8",
-      "name": "Next Cast 1.3.8 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.8 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.8.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1898,7 +1909,7 @@
     },
     {
       "id": "nextcast-1.3.8-ipa",
-      "name": "Next Cast 1.3.8 — IPA (TrollStore)",
+      "name": "Next Cast 1.3.8 \u2014 IPA (TrollStore)",
       "fileName": "NextCast-1.3.8.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -1910,7 +1921,7 @@
     },
     {
       "id": "nextstorage-1.0.7-ipa",
-      "name": "Next Storage 1.0.7 — Approved Design IPA",
+      "name": "Next Storage 1.0.7 \u2014 Approved Design IPA",
       "fileName": "NextStorage-1.0.7.ipa",
       "type": "ipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1918,11 +1929,11 @@
       "url": "https://nextjailbreak.com/transfer/files/NextStorage/1.0.7/NextStorage-1.0.7.ipa",
       "sha256": "febf96059174006f9e9362809a14b29a53d51bb1c05de60ecffd7af64b2aa1a0",
       "sizeBytes": 682649,
-      "notes": "iOS 16 TrollStore-compatible IPA with approved blue-and-black interface, existing working Photos deletion, and credits Next Jailbreak · Zeshan0727."
+      "notes": "iOS 16 TrollStore-compatible IPA with approved blue-and-black interface, existing working Photos deletion, and credits Next Jailbreak \u00b7 Zeshan0727."
     },
     {
       "id": "nextstorage-1.0.7-ios16-roothide",
-      "name": "Next Storage 1.0.7 — Approved Blue Reference Design",
+      "name": "Next Storage 1.0.7 \u2014 Approved Blue Reference Design",
       "fileName": "NextStorage-1.0.7.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1930,11 +1941,11 @@
       "url": "https://nextjailbreak.com/transfer/files/NextStorage/1.0.7/NextStorage-1.0.7.tipa",
       "sha256": "febf96059174006f9e9362809a14b29a53d51bb1c05de60ecffd7af64b2aa1a0",
       "sizeBytes": 682649,
-      "notes": "Approved blue-and-black design with five-tab Overview, Apps, Media, Files and Settings. Retains working Photos deletion, PhotoKit scanning and Filza access. Credits Next Jailbreak · Zeshan0727; iOS 16 RootHide/TrollStore."
+      "notes": "Approved blue-and-black design with five-tab Overview, Apps, Media, Files and Settings. Retains working Photos deletion, PhotoKit scanning and Filza access. Credits Next Jailbreak \u00b7 Zeshan0727; iOS 16 RootHide/TrollStore."
     },
     {
       "id": "nextstorage-1.0.6-ipa",
-      "name": "Next Storage 1.0.6 — IPA / Photos Delete Fix",
+      "name": "Next Storage 1.0.6 \u2014 IPA / Photos Delete Fix",
       "fileName": "NextStorage-1.0.6.ipa",
       "type": "ipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1946,7 +1957,7 @@
     },
     {
       "id": "nextstorage-1.0.6-ios16-roothide",
-      "name": "Next Storage 1.0.6 — App Icon + Photos Deletion Repair",
+      "name": "Next Storage 1.0.6 \u2014 App Icon + Photos Deletion Repair",
       "fileName": "NextStorage-1.0.6.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1958,7 +1969,7 @@
     },
     {
       "id": "nextcast-1.3.6",
-      "name": "Next Cast 1.3.6 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.6 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.6.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -1970,7 +1981,7 @@
     },
     {
       "id": "nextstorage-1.0.5-ios16-roothide",
-      "name": "Next Storage 1.0.5 — Full Photos Library Size + Photos Link",
+      "name": "Next Storage 1.0.5 \u2014 Full Photos Library Size + Photos Link",
       "fileName": "NextStorage-1.0.5.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1982,7 +1993,7 @@
     },
     {
       "id": "nextstorage-1.0.4-ios16-roothide",
-      "name": "Next Storage 1.0.4 — Low-Memory Media Scan Fix",
+      "name": "Next Storage 1.0.4 \u2014 Low-Memory Media Scan Fix",
       "fileName": "NextStorage-1.0.4.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -1994,7 +2005,7 @@
     },
     {
       "id": "nextcast-1.3.5",
-      "name": "Next Cast 1.3.5 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.5 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.5.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2006,7 +2017,7 @@
     },
     {
       "id": "nextstorage-1.0.3-ios16-roothide",
-      "name": "Next Storage 1.0.3 — Photos & Videos Storage Analyzer",
+      "name": "Next Storage 1.0.3 \u2014 Photos & Videos Storage Analyzer",
       "fileName": "NextStorage-1.0.3.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -2018,7 +2029,7 @@
     },
     {
       "id": "nextcast-1.3.4",
-      "name": "Next Cast 1.3.4 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.4 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.4.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2030,7 +2041,7 @@
     },
     {
       "id": "nextcast-1.3.3",
-      "name": "Next Cast 1.3.3 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.3 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.3.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2042,7 +2053,7 @@
     },
     {
       "id": "nextstorage-1.0.2-ios16-roothide",
-      "name": "Next Storage 1.0.2 — Open Files & Folders in Filza",
+      "name": "Next Storage 1.0.2 \u2014 Open Files & Folders in Filza",
       "fileName": "NextStorage-1.0.2.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -2054,7 +2065,7 @@
     },
     {
       "id": "nextcast-1.3.2",
-      "name": "Next Cast 1.3.2 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.2 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.2.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2066,7 +2077,7 @@
     },
     {
       "id": "nextstorage-1.0.1-ios16-roothide",
-      "name": "Next Storage 1.0.1 — Deep Storage Analyzer",
+      "name": "Next Storage 1.0.1 \u2014 Deep Storage Analyzer",
       "fileName": "NextStorage-1.0.1.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -2078,7 +2089,7 @@
     },
     {
       "id": "nextstorage-1.0.0-ios16-roothide",
-      "name": "Next Storage 1.0.0 — Deep Storage Analyzer",
+      "name": "Next Storage 1.0.0 \u2014 Deep Storage Analyzer",
       "fileName": "NextStorage-1.0.0.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -2090,7 +2101,7 @@
     },
     {
       "id": "nextcast-1.3.1",
-      "name": "Next Cast 1.3.1 — iOS Video Player, Chromecast and Downloads",
+      "name": "Next Cast 1.3.1 \u2014 iOS Video Player, Chromecast and Downloads",
       "fileName": "NextCast-1.3.1.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2102,7 +2113,7 @@
     },
     {
       "id": "accountants-mobile-0.4.1-scanner-company-fix",
-      "name": "AccountantsNext Mobile 0.4.1 — Scanner Repair, HR, Payments, Reports & Zee",
+      "name": "AccountantsNext Mobile 0.4.1 \u2014 Scanner Repair, HR, Payments, Reports & Zee",
       "fileName": "AccountantsMobile-0.4.1.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2114,7 +2125,7 @@
     },
     {
       "id": "accountants-mobile-0.4.0-capture-outbox",
-      "name": "AccountantsNext Mobile 0.4.0 — Scan PV & Receipts, Reports, HR & Zee",
+      "name": "AccountantsNext Mobile 0.4.0 \u2014 Scan PV & Receipts, Reports, HR & Zee",
       "fileName": "AccountantsMobile-0.4.0.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2126,7 +2137,7 @@
     },
     {
       "id": "accountants-mobile-0.3.0-manager-backup",
-      "name": "AccountantsNext Mobile 0.3.0 — HR, Payments, Manager Reports, Company & Zee",
+      "name": "AccountantsNext Mobile 0.3.0 \u2014 HR, Payments, Manager Reports, Company & Zee",
       "fileName": "AccountantsMobile-0.3.0.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2138,7 +2149,7 @@
     },
     {
       "id": "accountants-mobile-0.2.0-four-modules",
-      "name": "AccountantsNext Mobile 0.2.0 — HR, Payments, Company & Agent Zee",
+      "name": "AccountantsNext Mobile 0.2.0 \u2014 HR, Payments, Company & Agent Zee",
       "fileName": "AccountantsMobile-0.2.0.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2150,7 +2161,7 @@
     },
     {
       "id": "appforge-1.1.2-my-apps",
-      "name": "AppForge 1.1.2 — My Apps + Successful Build Editing",
+      "name": "AppForge 1.1.2 \u2014 My Apps + Successful Build Editing",
       "fileName": "AppForge-1.1.2.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -2162,7 +2173,7 @@
     },
     {
       "id": "appforge-1.1.1-targeted-repair",
-      "name": "AppForge 1.1.1 — Reasoning Model and Targeted Repair",
+      "name": "AppForge 1.1.1 \u2014 Reasoning Model and Targeted Repair",
       "fileName": "AppForge-1.1.1.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -2174,7 +2185,7 @@
     },
     {
       "id": "solitaire-build-105-compiler-fixes",
-      "name": "Solitaire — Compiler Fixes Build 105",
+      "name": "Solitaire \u2014 Compiler Fixes Build 105",
       "fileName": "Solitaire-build-105.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -2186,7 +2197,7 @@
     },
     {
       "id": "appforge-1.1.0-auto-repair",
-      "name": "AppForge 1.1.0 — Improved Automatic Code Repair",
+      "name": "AppForge 1.1.0 \u2014 Improved Automatic Code Repair",
       "fileName": "AppForge-1.1.0.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -2198,7 +2209,7 @@
     },
     {
       "id": "localcasttvremote-build-88",
-      "name": "LocalCastTVRemote — Device Discovery",
+      "name": "LocalCastTVRemote \u2014 Device Discovery",
       "fileName": "LocalCastTVRemote-build-88.ipa",
       "type": "ipa",
       "platform": "TrollStore / iOS 16+",
@@ -2210,7 +2221,7 @@
     },
     {
       "id": "novabrowser-1.0.6",
-      "name": "NovaBrowser 1.0.6 — Light Mode + WebKit Compatibility",
+      "name": "NovaBrowser 1.0.6 \u2014 Light Mode + WebKit Compatibility",
       "fileName": "NovaBrowser-1.0.6.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2222,7 +2233,7 @@
     },
     {
       "id": "novabrowser-1.0.5",
-      "name": "NovaBrowser 1.0.5 — Light Mode + WebKit Compatibility",
+      "name": "NovaBrowser 1.0.5 \u2014 Light Mode + WebKit Compatibility",
       "fileName": "NovaBrowser-1.0.5.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2234,7 +2245,7 @@
     },
     {
       "id": "novabrowser-1.0.4",
-      "name": "NovaBrowser 1.0.4 — Light Mode + WebKit Compatibility",
+      "name": "NovaBrowser 1.0.4 \u2014 Light Mode + WebKit Compatibility",
       "fileName": "NovaBrowser-1.0.4.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2246,7 +2257,7 @@
     },
     {
       "id": "novabrowser-1.0.3",
-      "name": "NovaBrowser 1.0.3 — Light Mode + WebKit Compatibility",
+      "name": "NovaBrowser 1.0.3 \u2014 Light Mode + WebKit Compatibility",
       "fileName": "NovaBrowser-1.0.3.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2258,7 +2269,7 @@
     },
     {
       "id": "novabrowser-1.0.2",
-      "name": "NovaBrowser 1.0.2 — Light Mode + WebKit Compatibility",
+      "name": "NovaBrowser 1.0.2 \u2014 Light Mode + WebKit Compatibility",
       "fileName": "NovaBrowser-1.0.2.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2295,7 +2306,7 @@
     },
     {
       "id": "nextpost-1.0.17-professional-x-posts",
-      "name": "Next Post 1.0.17 — Professional X Posts",
+      "name": "Next Post 1.0.17 \u2014 Professional X Posts",
       "fileName": "NextPost-1.0.17-Professional-X-Posts.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2307,7 +2318,7 @@
     },
     {
       "id": "nextpost-1.0.16-no-ads-all-articles",
-      "name": "Next Post 1.0.16 — Clean Posts, No Ads",
+      "name": "Next Post 1.0.16 \u2014 Clean Posts, No Ads",
       "fileName": "NextPost-1.0.16-Clean-Posts-No-Ads.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2319,7 +2330,7 @@
     },
     {
       "id": "nextpost-1.0.16-clean-posts-no-ads",
-      "name": "Next Post 1.0.16 — Clean Posts, No Ads",
+      "name": "Next Post 1.0.16 \u2014 Clean Posts, No Ads",
       "fileName": "NextPost-1.0.16-Clean-Posts-No-Ads.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2327,11 +2338,11 @@
       "url": "https://nextjailbreak.com/transfer/files/NextPost/1.0.16/NextPost-1.0.16-Clean-Posts-No-Ads.tipa",
       "sha256": "bb41c25a33c16b304a80bc8a3c428d3daaf0c97bb8619f18fe51a68e47348591",
       "sizeBytes": 648331,
-      "notes": "Four-line original X article posts: emoji and exact article title, concise source description, 1–3 hashtags, and direct article link. No generic commentary or duplicated X URLs. Retains ad-free build, searchable newest-first All Articles tab, history and no-repeat behavior."
+      "notes": "Four-line original X article posts: emoji and exact article title, concise source description, 1\u20133 hashtags, and direct article link. No generic commentary or duplicated X URLs. Retains ad-free build, searchable newest-first All Articles tab, history and no-repeat behavior."
     },
     {
       "id": "nextpost-1.0.15-no-ads-all-articles",
-      "name": "Next Post 1.0.15 — Ad Free + All Articles",
+      "name": "Next Post 1.0.15 \u2014 Ad Free + All Articles",
       "fileName": "NextPost-1.0.15-No-Ads-All-Articles.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2343,7 +2354,7 @@
     },
     {
       "id": "netmirror-1.0.25-player-back-ui-fix",
-      "name": "NetMirror 1.0.25 — Player Back + UI Fix",
+      "name": "NetMirror 1.0.25 \u2014 Player Back + UI Fix",
       "fileName": "NetMirror-1.0.25-Player-Back-UI-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2355,7 +2366,7 @@
     },
     {
       "id": "netmirror-1.0.24-stable-player-downloads-tabs",
-      "name": "NetMirror 1.0.24 — Stable Player + Downloads",
+      "name": "NetMirror 1.0.24 \u2014 Stable Player + Downloads",
       "fileName": "NetMirror-1.0.24-Stable-Player-Downloads-Tabs.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2367,7 +2378,7 @@
     },
     {
       "id": "netmirror-1.0.20-support-gate-bypass",
-      "name": "NetMirror 1.0.20 — Support Gate Bypass",
+      "name": "NetMirror 1.0.20 \u2014 Support Gate Bypass",
       "fileName": "NetMirror-1.0.20-Android-WebView-Support-Gate-Bypass.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2379,7 +2390,7 @@
     },
     {
       "id": "netmirror-1.0.19-android-webview-popup-reload-fix",
-      "name": "NetMirror 1.0.19 — Android WebView Popup + Reload Fix",
+      "name": "NetMirror 1.0.19 \u2014 Android WebView Popup + Reload Fix",
       "fileName": "NetMirror-1.0.19-Android-WebView-Popup-Reload-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2391,7 +2402,7 @@
     },
     {
       "id": "netmirror-1.0.18-android-webview-direct-events-fix",
-      "name": "NetMirror 1.0.18 — Android WebView Direct Events Fix",
+      "name": "NetMirror 1.0.18 \u2014 Android WebView Direct Events Fix",
       "fileName": "NetMirror-1.0.18-Android-WebView-Direct-Events-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2403,7 +2414,7 @@
     },
     {
       "id": "netmirror-1.0.17-android-webview-mainframe-events-fix",
-      "name": "NetMirror 1.0.17 — Android WebView Main-Frame Events Fix",
+      "name": "NetMirror 1.0.17 \u2014 Android WebView Main-Frame Events Fix",
       "fileName": "NetMirror-1.0.17-Android-WebView-MainFrame-Events-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2415,7 +2426,7 @@
     },
     {
       "id": "netmirror-1.0.16-android-webview-newsource-headers-fix",
-      "name": "NetMirror 1.0.16 — Android WebView Header Bridge Fix",
+      "name": "NetMirror 1.0.16 \u2014 Android WebView Header Bridge Fix",
       "fileName": "NetMirror-1.0.16-Android-WebView-newSource-Headers-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2427,7 +2438,7 @@
     },
     {
       "id": "netmirror-1.0.15-android-webview-newsource-fix",
-      "name": "NetMirror 1.0.15 — Android WebView newSource Fix",
+      "name": "NetMirror 1.0.15 \u2014 Android WebView newSource Fix",
       "fileName": "NetMirror-1.0.15-Android-WebView-newSource-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2439,7 +2450,7 @@
     },
     {
       "id": "netmirror-1.0.14-android-network-contract-fix",
-      "name": "NetMirror 1.0.14 — Android Network Contract Fix",
+      "name": "NetMirror 1.0.14 \u2014 Android Network Contract Fix",
       "fileName": "NetMirror-1.0.14-Android-Network-Contract-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2451,7 +2462,7 @@
     },
     {
       "id": "netmirror-1.0.13-webview-boundary-diagnostic",
-      "name": "NetMirror 1.0.13 — WebView Boundary Diagnostic",
+      "name": "NetMirror 1.0.13 \u2014 WebView Boundary Diagnostic",
       "fileName": "NetMirror-1.0.13-WebView-Boundary-Diagnostic.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2463,7 +2474,7 @@
     },
     {
       "id": "netmirror-1.0.12-bridge-delivery-fix",
-      "name": "NetMirror 1.0.12 — Bridge Delivery Fix",
+      "name": "NetMirror 1.0.12 \u2014 Bridge Delivery Fix",
       "fileName": "NetMirror-1.0.12-Bridge-Delivery-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2475,7 +2486,7 @@
     },
     {
       "id": "netmirror-1.0.11-direct-deviceeventemitter-fix",
-      "name": "NetMirror 1.0.11 — Direct Android Network Events",
+      "name": "NetMirror 1.0.11 \u2014 Direct Android Network Events",
       "fileName": "NetMirror-1.0.11-Direct-DeviceEventEmitter-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2487,7 +2498,7 @@
     },
     {
       "id": "netmirror-1.0.10-android-network-events-fix",
-      "name": "NetMirror 1.0.10 — Android Network Events Fix",
+      "name": "NetMirror 1.0.10 \u2014 Android Network Events Fix",
       "fileName": "NetMirror-1.0.10-Android-Network-Events-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2499,7 +2510,7 @@
     },
     {
       "id": "netmirror-1.0.9-startup-network-diagnostic",
-      "name": "NetMirror 1.0.9 — Startup Network Diagnostic",
+      "name": "NetMirror 1.0.9 \u2014 Startup Network Diagnostic",
       "fileName": "NetMirror-1.0.9-Startup-Network-Diagnostic.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2511,7 +2522,7 @@
     },
     {
       "id": "netmirror-1.0.8-statusbar-android-compat",
-      "name": "NetMirror 1.0.8 — Android StatusBar Compatibility",
+      "name": "NetMirror 1.0.8 \u2014 Android StatusBar Compatibility",
       "fileName": "NetMirror-1.0.8-StatusBar-Android-Compat.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2523,7 +2534,7 @@
     },
     {
       "id": "netmirror-1.0.7-hermes-fatal-stack-capture",
-      "name": "NetMirror 1.0.7 — Hermes Fatal Stack Capture",
+      "name": "NetMirror 1.0.7 \u2014 Hermes Fatal Stack Capture",
       "fileName": "NetMirror-1.0.7-Hermes-Fatal-Stack-Capture.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2535,7 +2546,7 @@
     },
     {
       "id": "netmirror-1.0.6-hermes-stack-diagnostic",
-      "name": "NetMirror 1.0.6 — Hermes Stack Diagnostic",
+      "name": "NetMirror 1.0.6 \u2014 Hermes Stack Diagnostic",
       "fileName": "NetMirror-1.0.6-Hermes-Stack-Diagnostic.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2547,7 +2558,7 @@
     },
     {
       "id": "netmirror-1.0.5-brightness-startup-fix",
-      "name": "NetMirror 1.0.5 — Brightness Startup Fix",
+      "name": "NetMirror 1.0.5 \u2014 Brightness Startup Fix",
       "fileName": "NetMirror-1.0.5-Brightness-Startup-Fix.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 15.1+",
@@ -2559,7 +2570,7 @@
     },
     {
       "id": "husk-0.6.1-android-translation-layer",
-      "name": "Husk 0.6.1 — Android Translation Layer",
+      "name": "Husk 0.6.1 \u2014 Android Translation Layer",
       "fileName": "Husk.ipa",
       "type": "ipa",
       "platform": "TrollStore / SideStore / AltStore / iOS",
@@ -2568,11 +2579,11 @@
       "sha256": "9ffa67b07e3d7a3f7faa261b5ec44bb6279180478cc5fc43daa6824e0d633509",
       "sizeBytes": 40885768,
       "storage": "Official GitHub Release",
-      "notes": "Official Husk 0.6.1 IPA from Leviidev/Husk. Updates the experimental Android Translation Layer with Minecraft support, Geometry Dash support, and Wi‑Fi support for Unity games. The fully emulated Android OS path is unchanged in this release."
+      "notes": "Official Husk 0.6.1 IPA from Leviidev/Husk. Updates the experimental Android Translation Layer with Minecraft support, Geometry Dash support, and Wi\u2011Fi support for Unity games. The fully emulated Android OS path is unchanged in this release."
     },
     {
       "id": "next-agent-current-0.7.20-roothide",
-      "name": "Next Agent 0.7.20 — Internal Stability + Session Recovery",
+      "name": "Next Agent 0.7.20 \u2014 Internal Stability + Session Recovery",
       "fileName": "NextAgent-0.7.20.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 16+",
@@ -2584,7 +2595,7 @@
     },
     {
       "id": "next-agent-daemon-current-0.7.20-roothide",
-      "name": "Next Agent Daemon 0.7.20 — RootHide",
+      "name": "Next Agent Daemon 0.7.20 \u2014 RootHide",
       "fileName": "NextAgentDaemon-0.7.20-RootHide.deb",
       "type": "deb",
       "platform": "RootHide / iphoneos-arm64e",
@@ -2596,7 +2607,7 @@
     },
     {
       "id": "ns-transfers-1.1.7-glass-performance",
-      "name": "NS Transfers 1.1.7 — Glass Performance",
+      "name": "NS Transfers 1.1.7 \u2014 Glass Performance",
       "fileName": "NS-Transfers-1.1.7.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2608,7 +2619,7 @@
     },
     {
       "id": "tipa-qatar-marketplace-current-0.4.1",
-      "name": "TIPA 0.4.1 — Qatar Marketplace Search",
+      "name": "TIPA 0.4.1 \u2014 Qatar Marketplace Search",
       "fileName": "TIPA-0.4.1.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2620,7 +2631,7 @@
     },
     {
       "id": "nextreminder-1.3.32-missed-daily-gmail-persistence",
-      "name": "Next Reminder 1.3.32 — Daily Missed Alerts & Gmail Persistence",
+      "name": "Next Reminder 1.3.32 \u2014 Daily Missed Alerts & Gmail Persistence",
       "fileName": "NextReminder_1.3.32_Unsigned.tipa",
       "type": "tipa",
       "platform": "Unsigned TIPA / iOS 16+",
@@ -2632,7 +2643,7 @@
     },
     {
       "id": "nextquickreminder-1.0.17-missed-daily-roothide",
-      "name": "Next Quick Reminder 1.0.17 — Missed Daily Alerts RootHide",
+      "name": "Next Quick Reminder 1.0.17 \u2014 Missed Daily Alerts RootHide",
       "fileName": "NextQuickReminder_1.0.17_RootHide.deb",
       "type": "deb",
       "platform": "RootHide",
@@ -2644,7 +2655,7 @@
     },
     {
       "id": "nextpost-1.0.14-no-ads-no-repeats",
-      "name": "Next Post 1.0.14 — No Ads + No Repeats",
+      "name": "Next Post 1.0.14 \u2014 No Ads + No Repeats",
       "fileName": "NextPost-1.0.14-No-Ads-No-Repeats.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2656,7 +2667,7 @@
     },
     {
       "id": "nextpost-1.0.13-selectable-remaining",
-      "name": "Next Post 1.0.13 — Selectable Remaining",
+      "name": "Next Post 1.0.13 \u2014 Selectable Remaining",
       "fileName": "NextPost-1.0.13-Selectable-Remaining.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2668,7 +2679,7 @@
     },
     {
       "id": "nextpost-1.0.12-protected-queue-your-take",
-      "name": "Next Post 1.0.12 — Protected Queue + Your Take",
+      "name": "Next Post 1.0.12 \u2014 Protected Queue + Your Take",
       "fileName": "NextPost-1.0.12-Protected-Queue-Your-Take.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2680,7 +2691,7 @@
     },
     {
       "id": "nextpost-1.0.11-original-content-refresh",
-      "name": "Next Post 1.0.11 — Original Content + Refresh",
+      "name": "Next Post 1.0.11 \u2014 Original Content + Refresh",
       "fileName": "NextPost-1.0.11-Original-Content-Refresh.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2692,7 +2703,7 @@
     },
     {
       "id": "livetouch-0.1.7-final-cleanup",
-      "name": "LiveTouch 0.1.7 — Final Cleanup",
+      "name": "LiveTouch 0.1.7 \u2014 Final Cleanup",
       "fileName": "LiveTouch-0.1.7-final-cleanup.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide iOS 15+",
@@ -2730,7 +2741,7 @@
     },
     {
       "id": "aspire-maintenance-1.1.4-dashboard-test",
-      "name": "Aspire Maintenance 1.1.4 — Dashboard Test",
+      "name": "Aspire Maintenance 1.1.4 \u2014 Dashboard Test",
       "fileName": "AspireMaintenance-1.1.4-unsigned.ipa",
       "type": "ipa",
       "platform": "iOS 16+ / Test",
@@ -2874,19 +2885,8 @@
       "notes": "Separate archived NS Lock / NextLock 1.1.0 License Test build for Dopamine / Rootless. Existing NextLock versions remain unchanged."
     },
     {
-      "id": "ns-admin-1.0.7",
-      "name": "NS Admin 1.0.7",
-      "fileName": "NS-Admin-1.0.7.tipa",
-      "type": "tipa",
-      "platform": "TrollStore / iOS 16+",
-      "version": "1.0.7",
-      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.0.7/NS-Admin-1.0.7.tipa",
-      "sha256": "9d31cf40fc59588c540f71f296ab2459ada7f6ad0c3556c383b374f6e52b066c",
-      "notes": "Fixes GitHub repo redirect/auth path by using NextJailbreak directly. Improves GitHub 401 diagnostics and broadens PayPal NextLock request matching using custom field, invoice, item name and Device ID."
-    },
-    {
       "id": "nextmultibrowser-1.1.10-device-category-modes",
-      "name": "Next Multi Browser 1.1.10 — Device Category Modes",
+      "name": "Next Multi Browser 1.1.10 \u2014 Device Category Modes",
       "fileName": "NextMultiBrowser_1.1.10_Device_Category_Modes.tipa",
       "type": "tipa",
       "platform": "TrollStore / RootHide / iOS 15+",
@@ -2921,7 +2921,7 @@
     },
     {
       "id": "nextaccounts-1.0.6-search-swipe-delete",
-      "name": "Next Accounts 1.0.6 — Search & Swipe Delete",
+      "name": "Next Accounts 1.0.6 \u2014 Search & Swipe Delete",
       "fileName": "NextAccounts-1.0.6-Search-Swipe-Delete.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2933,7 +2933,7 @@
     },
     {
       "id": "nextaccounts-1.0.5-independent-browser",
-      "name": "Next Accounts 1.0.5 — Independent Browser",
+      "name": "Next Accounts 1.0.5 \u2014 Independent Browser",
       "fileName": "NextAccounts-1.0.5-Independent-Browser.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2945,7 +2945,7 @@
     },
     {
       "id": "nextaccounts-1.0.4-in-app-signup-browser",
-      "name": "Next Accounts 1.0.4 — In-App Signup Browser",
+      "name": "Next Accounts 1.0.4 \u2014 In-App Signup Browser",
       "fileName": "NextAccounts-1.0.4-In-App-Signup-Browser.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2957,7 +2957,7 @@
     },
     {
       "id": "nextaccounts-1.0.3-platform-signup-links",
-      "name": "Next Accounts 1.0.3 — Platform Signup Links",
+      "name": "Next Accounts 1.0.3 \u2014 Platform Signup Links",
       "fileName": "NextAccounts-1.0.3-Platform-Signup-Links.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2969,7 +2969,7 @@
     },
     {
       "id": "nextaccounts-1.0.2-automatic-emails",
-      "name": "Next Accounts 1.0.2 — Automatic Emails",
+      "name": "Next Accounts 1.0.2 \u2014 Automatic Emails",
       "fileName": "NextAccounts-1.0.2-Automatic-Emails.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -2981,7 +2981,7 @@
     },
     {
       "id": "nextaccounts-1.0.1-private-slots-platform-status",
-      "name": "Next Accounts 1.0.1 — Private Slots & Platform Status",
+      "name": "Next Accounts 1.0.1 \u2014 Private Slots & Platform Status",
       "fileName": "NextAccounts-1.0.1-PrivateSlots-PlatformStatus.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -3026,7 +3026,7 @@
     },
     {
       "id": "nextmockupstudio-0.4-live3d",
-      "name": "Next Mockup Studio 0.4 — Live 3D iPhone Test",
+      "name": "Next Mockup Studio 0.4 \u2014 Live 3D iPhone Test",
       "fileName": "NextMockupStudio-iPhone17ProMax-Live3D-v0.4.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
@@ -3118,7 +3118,7 @@
       "id": "nextpost-1.0.2-levelplay-diagnostic",
       "fileName": "NextPost-1.0.2-LevelPlay-Diagnostic.tipa",
       "platform": "TrollStore / iOS 16+",
-      "notes": "LevelPlay diagnostic build. Enables Unity’s official iOS integration test suite before SDK init, adds the required ATS network configuration, and exposes LevelPlay initialization/load errors instead of silently ignoring them. Use this build to verify test ad delivery while the account is pending approval.",
+      "notes": "LevelPlay diagnostic build. Enables Unity\u2019s official iOS integration test suite before SDK init, adds the required ATS network configuration, and exposes LevelPlay initialization/load errors instead of silently ignoring them. Use this build to verify test ad delivery while the account is pending approval.",
       "version": "1.0.2",
       "type": "tipa",
       "name": "Next Post 1.0.2 LevelPlay Diagnostic",
