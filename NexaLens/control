@@ -1,8 +1,8 @@
 Package: com.nextsolution.nexalens
-Name: Nexa Lens (Test 9)
-Version: 0.1.9
+Name: Nexa Lens (Test 10)
+Version: 0.1.10
 Architecture: iphoneos-arm64e
-Description: User-triggered local OCR and AI text assistant.
+Description: User-triggered AI screen reader. Sends one screenshot to Claude and shows an organized report of apps, badges, notifications, wallpaper and visible text.
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks

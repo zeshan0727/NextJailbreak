@@ -17,9 +17,12 @@ extern char **environ;
 @implementation NLAPIJob
 -(instancetype)init{if((self=[super init]))_fd=-1;return self;}
 -(void)cancel{@synchronized(self){_cancelled=YES;if(_fd>=0)shutdown(_fd,SHUT_RDWR);if(_child>0)kill(_child,SIGKILL);}}
--(NSDictionary*)runText:(NSString*)text{
- NSData*payload=[NSJSONSerialization dataWithJSONObject:@{@"text":text?:@""} options:0 error:NULL];
- if(!payload.length||payload.length>120000)return @{@"kind":@"input",@"code":@1};
+-(NSDictionary*)runText:(NSString*)text{return [self runRequest:@{@"mode":@"text",@"text":text?:@""}];}
+-(NSDictionary*)runRequest:(NSDictionary*)request{
+ if(![NSJSONSerialization isValidJSONObject:request])return @{@"kind":@"input",@"code":@6};
+ NSData*payload=[NSJSONSerialization dataWithJSONObject:request options:0 error:NULL];
+ // Matches the worker's input cap; a downscaled JPEG screenshot in base64 is well below it.
+ if(!payload.length||payload.length>5*1024*1024)return @{@"kind":@"input",@"code":@1};
  int sockets[2];if(socketpair(AF_UNIX,SOCK_STREAM,0,sockets))return @{@"kind":@"transport",@"code":@(errno)};
  for(int i=0;i<2;i++)fcntl(sockets[i],F_SETFD,FD_CLOEXEC);
  int one=1;
@@ -47,7 +50,7 @@ extern char **environ;
  shutdown(sockets[0],SHUT_WR);
  NSMutableData*answer=[NSMutableData data];uint8_t buf[4096];
  if(!transport){while(1){ssize_t n=recv(sockets[0],buf,sizeof(buf),0);if(n<0&&errno==EINTR)continue;if(n<0){transport=errno;break;}if(!n)break;
-  if(answer.length+(NSUInteger)n>512000){transport=EFBIG;break;}[answer appendBytes:buf length:(NSUInteger)n];}}
+  if(answer.length+(NSUInteger)n>1100000){transport=EFBIG;break;}[answer appendBytes:buf length:(NSUInteger)n];}}
  BOOL cancelled;
  @synchronized(self){cancelled=_cancelled;if(transport&&_child>0)kill(_child,SIGKILL);_fd=-1;_child=0;}
  close(sockets[0]);int status=0;while(waitpid(pid,&status,0)<0&&errno==EINTR){}

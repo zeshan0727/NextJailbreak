@@ -54,12 +54,16 @@ static int NLOutput(NSDictionary*reply){
  const uint8_t*p=d.bytes;NSUInteger remain=d.length;
  while(remain){ssize_t n=write(STDOUT_FILENO,p,remain);if(n<0&&errno==EINTR)continue;if(n<=0)return 1;p+=n;remain-=(NSUInteger)n;}return 0;
 }
+#define NL_WORKER_MAX_INPUT (5*1024*1024)
 int main(int argc,char**argv){@autoreleasepool{
  NSInteger caller=NLParentCheck();if(caller)caller=NLPeerCheck();if(caller)return NLOutput(NLReply(@"caller",caller));
- NSMutableData*data=[NSMutableData data];uint8_t buf[4096];
+ NSMutableData*data=[NSMutableData data];uint8_t buf[65536];
  while(1){ssize_t n=read(STDIN_FILENO,buf,sizeof(buf));if(n<0&&errno==EINTR)continue;if(n<0)return NLOutput(NLReply(@"transport",errno));if(!n)break;
-  if(data.length+(NSUInteger)n>120000)return NLOutput(NLReply(@"input",1));[data appendBytes:buf length:(NSUInteger)n];}
+  if(data.length+(NSUInteger)n>NL_WORKER_MAX_INPUT)return NLOutput(NLReply(@"input",1));[data appendBytes:buf length:(NSUInteger)n];}
  id j=[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
- if(![j isKindOfClass:NSDictionary.class]||![j[@"text"] isKindOfClass:NSString.class])return NLOutput(NLReply(@"input",2));
- return NLOutput(NLPerformAPI(j[@"text"]));
+ if(![j isKindOfClass:NSDictionary.class])return NLOutput(NLReply(@"input",2));
+ // Requests without a mode are text-only, as in earlier tests.
+ NSMutableDictionary*job=[(NSDictionary*)j mutableCopy];
+ if(!NLIsString(job[@"mode"]))job[@"mode"]=@"text";
+ return NLOutput(NLPerformAPI(job));
 }}
