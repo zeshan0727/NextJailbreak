@@ -1,0 +1,16 @@
+{
+  "payments": {
+    "ef0a563517cdc15554b7b91b697b0a26a5d4bdd513d6a888547771998eae7a1f": {
+      "at": "2026-12-18T19:25:59Z",
+      "device": "NJ-7E57-0D83-B1F2-B02F-1208-1990",
+      "product": "moduleglass",
+      "status": "activated",
+      "test": true
+    }
+  },
+  "schema": 1,
+  "tests": [
+    "NJ-7E57-0D83-B1F2-B02F-1208-1990"
+  ],
+  "updatedAt": "2026-12-18T19:25:59Z"
+}
