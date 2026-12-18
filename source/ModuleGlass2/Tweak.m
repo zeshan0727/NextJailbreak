@@ -68,6 +68,7 @@ static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
 #pragma mark - Settings
 
 @interface MGlassSettings : NSObject
+@property (nonatomic) BOOL licensed;
 @property (nonatomic) BOOL enabled;
 @property (nonatomic) BOOL removeBlur;
 @property (nonatomic) BOOL glow;
@@ -112,7 +113,8 @@ static UIColor *MGColorFromHex(id input) {
 static void MGReloadSettings(void) {
     CFPreferencesAppSynchronize(MGSettingsDomain);
     MGlassSettings *s = MGSettings ?: [MGlassSettings new];
-    s.enabled = MGBoolSetting(@"CCModuleBackgroundsEnabled", NO);   // activation is not required in this build
+    s.licensed = MGStoredLicenseActive();
+    s.enabled = s.licensed && MGBoolSetting(@"CCModuleBackgroundsEnabled", NO);
     s.removeBlur = MGBoolSetting(@"CCModuleRemoveBlur", YES);
     s.glow = MGBoolSetting(@"CCModuleControlGlowEnabled", YES);
     s.opacity = MGFloatSetting(@"CCModuleBackgroundOpacity", 1.0, 0.25, 1.0);
@@ -175,7 +177,7 @@ static UIImage *MGImageForSlot(NSString *slot) {
                 MGRefreshAll([@"image-loaded:" stringByAppendingString:slot]);
             } else {
                 [MGMissingImages addObject:slot];
-                MGInfo(@"no photo file for slot=%@ (%@)", slot, MGImagePathForSlot(slot));
+                MGTrace(@"no photo file for slot=%@ (%@)", slot, MGImagePathForSlot(slot));
             }
         });
     });
@@ -691,6 +693,13 @@ static void MGRestoreSliderGlyphs(MGlassTile *tile) {
     for (CALayer *layer in tile.restyledGlyphLayers.keyEnumerator.allObjects) {
         NSDictionary *saved = [tile.restyledGlyphLayers objectForKey:layer];
         layer.compositingFilter = saved[@"filter"];
+        layer.filters = saved[@"filters"];
+        if (saved[@"shadowSaved"]) {
+            layer.shadowColor = (__bridge CGColorRef)saved[@"shadowColor"];
+            layer.shadowOpacity = [saved[@"shadowOpacity"] floatValue];
+            layer.shadowRadius = [saved[@"shadowRadius"] doubleValue];
+            layer.shadowOffset = [saved[@"shadowOffset"] CGSizeValue];
+        }
         if ([layer isKindOfClass:CAShapeLayer.class]) {
             ((CAShapeLayer *)layer).fillColor = (__bridge CGColorRef)saved[@"fill"];
             ((CAShapeLayer *)layer).strokeColor = (__bridge CGColorRef)saved[@"stroke"];
@@ -703,11 +712,26 @@ static void MGRestoreSliderGlyphs(MGlassTile *tile) {
     [tile.restyledLabels removeAllObjects];
 }
 
+// White text with a soft dark halo: readable on bright and dark photos alike.
+static void MGMakeLabelReadable(UILabel *label) {
+    if (![label.textColor isEqual:UIColor.whiteColor]) label.textColor = UIColor.whiteColor;
+    CALayer *layer = label.layer;
+    if (layer.compositingFilter) layer.compositingFilter = nil;
+    if (layer.filters.count) layer.filters = nil;
+    if (layer.shadowOpacity < 0.44 || layer.shadowRadius != 3.0) {
+        layer.shadowColor = UIColor.blackColor.CGColor;
+        layer.shadowOpacity = 0.45;
+        layer.shadowRadius = 3.0;
+        layer.shadowOffset = CGSizeZero;
+    }
+}
+
 static void MGRestyleGlyphLayer(MGlassTile *tile, CALayer *layer, NSInteger depth) {
     if (!layer || depth > 10) return;
     if (![tile.restyledGlyphLayers objectForKey:layer]) {
         NSMutableDictionary *saved = [NSMutableDictionary dictionary];
         if (layer.compositingFilter) saved[@"filter"] = layer.compositingFilter;
+        if (layer.filters) saved[@"filters"] = layer.filters;
         if ([layer isKindOfClass:CAShapeLayer.class]) {
             CAShapeLayer *shape = (CAShapeLayer *)layer;
             if (shape.fillColor) saved[@"fill"] = (__bridge id)shape.fillColor;
@@ -716,6 +740,7 @@ static void MGRestyleGlyphLayer(MGlassTile *tile, CALayer *layer, NSInteger dept
         [tile.restyledGlyphLayers setObject:saved forKey:layer];
     }
     if (layer.compositingFilter) layer.compositingFilter = nil;
+    if (layer.filters.count) layer.filters = nil;
     if ([layer isKindOfClass:CAShapeLayer.class]) {
         CAShapeLayer *shape = (CAShapeLayer *)layer;
         if (shape.fillColor && CGColorGetAlpha(shape.fillColor) > 0.01) shape.fillColor = UIColor.whiteColor.CGColor;
@@ -735,8 +760,16 @@ static void MGStyleSliderGlyphs(MGlassTile *tile, UIView *slider) {
             if ([part isKindOfClass:UILabel.class]) {
                 UILabel *label = (UILabel *)part;
                 if (![tile.restyledLabels objectForKey:label]) [tile.restyledLabels setObject:(label.textColor ?: UIColor.labelColor) forKey:label];
-                if (![label.textColor isEqual:UIColor.whiteColor]) label.textColor = UIColor.whiteColor;
                 MGRestyleGlyphLayer(tile, label.layer, 0);
+                NSMutableDictionary *saved = (NSMutableDictionary *)[tile.restyledGlyphLayers objectForKey:label.layer];
+                if (saved && !saved[@"shadowSaved"]) {
+                    saved[@"shadowSaved"] = @YES;
+                    if (label.layer.shadowColor) saved[@"shadowColor"] = (__bridge id)label.layer.shadowColor;
+                    saved[@"shadowOpacity"] = @(label.layer.shadowOpacity);
+                    saved[@"shadowRadius"] = @(label.layer.shadowRadius);
+                    saved[@"shadowOffset"] = [NSValue valueWithCGSize:label.layer.shadowOffset];
+                }
+                MGMakeLabelReadable(label);
             } else {
                 MGRestyleGlyphLayer(tile, part.layer, 0);
             }
@@ -812,7 +845,7 @@ static void MGApplySliderLook(MGlassTile *tile, UIView *slider, UIView *fillHost
     if (changed) {
         NSMutableArray<NSString *> *names = [NSMutableArray array];
         for (UIView *view in backgrounds) [names addObject:[NSString stringWithFormat:@"%@%@", NSStringFromClass(view.class), NSStringFromCGRect(view.frame)]];
-        MGInfo(@"slot=%@ slider look: hid %lu grey layer(s) [%@], slider colour cleared=%d, fill rounded r=%.1f host=%@", tile.slot, (unsigned long)backgrounds.count,
+        MGTrace(@"slot=%@ slider look: hid %lu grey layer(s) [%@], slider colour cleared=%d, fill rounded r=%.1f host=%@", tile.slot, (unsigned long)backgrounds.count,
                [names componentsJoinedByString:@", "], tile.clearedSlider == slider, radius, fillHost ? NSStringFromCGRect(fillHost.frame) : @"(not found)");
     }
 }
@@ -903,7 +936,7 @@ static void MGScheduleRepairAfter(MGlassTile *tile, NSString *why, double delay)
     tile.repairsInWindow += 1;
     tile.repairScheduled = YES;
     static NSUInteger logged = 0;
-    if (logged < 60) { logged += 1; MGInfo(@"slot=%@ iOS changed the module under the photo (%@); drawing it again", tile.slot, why); }
+    if (logged < 60) { logged += 1; MGTrace(@"slot=%@ iOS changed the module under the photo (%@); drawing it again", tile.slot, why); }
     __weak MGlassTile *weakTile = tile;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         MGlassTile *t = weakTile;
@@ -930,14 +963,14 @@ static void MGSyncSliderPhoto(UIView *slider) {
     if (!material || !material.superview) { MGScheduleRepair(tile, @"fill replaced"); return; }
     if (!photo || photo.hidden || !MGPhotoDirectlyAbove(photo, material)) { MGScheduleRepair(tile, @"fill moved above photo"); return; }
     if (!CGRectEqualToRect(photo.frame, material.frame)) photo.frame = material.frame;
-    for (UILabel *label in tile.restyledLabels.keyEnumerator) if (![label.textColor isEqual:UIColor.whiteColor]) label.textColor = UIColor.whiteColor;
+    for (UILabel *label in tile.restyledLabels.keyEnumerator) MGMakeLabelReadable(label);
 }
 
 static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
     // The empty part of a slider is see-through: the module's own background goes too.
     UIView *platter = MGFindPlatter(MGTileView(root) ?: root);
     if (platter && !MGSliderSubtreeHasGlyph(platter, 0)) {
-        if (tile.dimmedPlatter != platter) MGInfo(@"slot=%@ module background hidden: %@ %@", tile.slot, NSStringFromClass(platter.class), NSStringFromCGRect(platter.frame));
+        if (tile.dimmedPlatter != platter) MGTrace(@"slot=%@ module background hidden: %@ %@", tile.slot, NSStringFromClass(platter.class), NSStringFromCGRect(platter.frame));
         MGDimPlatter(tile, platter);
     } else {
         MGRestorePlatter(tile);
@@ -951,7 +984,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         box.tile = tile;
         objc_setAssociatedObject(slider, &MGSliderTileKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         MGApplySliderLook(tile, slider, fill.superview);
-        if (!tile.dumpedTree) {
+        if (!tile.dumpedTree && MGDebugLogging) {
             tile.dumpedTree = YES;
             UIView *tileView = MGTileView(root) ?: root;
             NSMutableString *tree = [NSMutableString string];
@@ -964,7 +997,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         // on screen and look again shortly, instead of dropping the photo.
         tile.wantsSliderPhoto = YES;
         NSString *why = slider ? @"slider fill not readable yet" : @"slider not readable yet";
-        if (![why isEqualToString:tile.sliderIssue]) MGInfo(@"slot=%@ %@; keeping the photo and retrying", tile.slot, why);
+        if (![why isEqualToString:tile.sliderIssue]) MGTrace(@"slot=%@ %@; keeping the photo and retrying", tile.slot, why);
         tile.sliderIssue = why;
         MGScheduleRepairAfter(tile, why, 0.4);
         if (MGIsSliderSlot(tile.slot) && tile.photo && !tile.photo.hidden) return;
@@ -984,7 +1017,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         if (!MGPhotoDirectlyAbove(photo, material)) {
             [photo removeFromSuperview];
             [host insertSubview:photo aboveSubview:material];
-            MGInfo(@"slot=%@ photo placed above native slider fill: slider=%@ host=%@ fill=%@", tile.slot,
+            MGTrace(@"slot=%@ photo placed above native slider fill: slider=%@ host=%@ fill=%@", tile.slot,
                    NSStringFromClass(slider.class), NSStringFromClass(host.class), NSStringFromCGRect(material.frame));
         }
         [CATransaction begin];
@@ -999,7 +1032,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         photo.alpha = MGSettings.opacity;
         photo.hidden = NO;
         tile.wantsSliderPhoto = YES;
-        if (tile.sliderIssue) { MGInfo(@"slot=%@ photo back on the slider", tile.slot); tile.sliderIssue = nil; }
+        if (tile.sliderIssue) { MGTrace(@"slot=%@ photo back on the slider", tile.slot); tile.sliderIssue = nil; }
     }
     if (slider && material) MGStyleSliderGlyphs(tile, slider);
     else MGRestoreSliderGlyphs(tile);
@@ -1033,7 +1066,7 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
         [photo removeFromSuperview];
         if (platter) [parent insertSubview:photo aboveSubview:platter];
         else [parent insertSubview:photo atIndex:0];
-        MGInfo(@"slot=%@ photo placed above %@ frame=%@ parent=%@", tile.slot,
+        MGTrace(@"slot=%@ photo placed above %@ frame=%@ parent=%@", tile.slot,
                platter ? NSStringFromClass(platter.class) : @"(no platter found, tile root)",
                NSStringFromCGRect(platter ? platter.frame : root.bounds), NSStringFromClass(parent.class));
     }
@@ -1070,19 +1103,18 @@ static NSString *MGAncestry(UIView *view) {
     return names.count ? [names componentsJoinedByString:@" < "] : @"(no superview)";
 }
 
-// One line per module saying exactly why it is or isn't drawn. Always logged
-// the first time per launch; later changes only with Debug Logging on.
+// One line per module saying exactly why it is or isn't drawn (Debug Logging only).
 static void MGLogDecision(MGlassTile *tile, UIView *root, BOOL compact, UIImage *image) {
+    if (!MGDebugLogging) return;
     NSString *imageState = image ? @"ready" : ([MGMissingImages containsObject:tile.slot] ? @"no-photo-file" : @"loading");
-    NSString *decision = [NSString stringWithFormat:@"slot=%@ draw=%@ | compact=%d window=%d transitioning=%d expanded=%d inCollection=%d looksExpanded=%d size=%@ | enabled=%d paused=%d photo=%@ | grid parents: %@",
+    NSString *decision = [NSString stringWithFormat:@"slot=%@ draw=%@ | compact=%d window=%d transitioning=%d expanded=%d inCollection=%d looksExpanded=%d size=%@ | enabled=%d licensed=%d paused=%d photo=%@ | grid parents: %@",
         tile.slot, (compact && MGSettings.enabled && image) ? @"YES" : @"no",
         compact, root.window != nil, tile.transitioning, MGControllerExpanded(tile.controller), MGInModuleCollection(root),
         MGSizeLooksExpanded(root.bounds.size), NSStringFromCGSize(root.bounds.size),
-        MGSettings.enabled, MGPaused, imageState, MGAncestry(MGTileView(root) ?: root)];
+        MGSettings.enabled, MGSettings.licensed, MGPaused, imageState, MGAncestry(MGTileView(root) ?: root)];
     if ([decision isEqualToString:tile.lastDecision]) return;
-    BOOL first = tile.lastDecision == nil;
     tile.lastDecision = decision;
-    if (first || MGDebugLogging) MGInfo(@"%@", decision);
+    MGTrace(@"%@", decision);
 }
 
 static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
@@ -1128,7 +1160,7 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     if (MGSettings.glow) MGApplyGlow(tile, root);
     else MGRemoveGlow(tile);
 
-    if (image && !tile.dumpedTree && [@[@"connectivity", @"flashlight"] containsObject:tile.slot]) {
+    if (image && !tile.dumpedTree && MGDebugLogging && [@[@"connectivity", @"flashlight"] containsObject:tile.slot]) {
         tile.dumpedTree = YES;
         UIView *tileView = MGTileView(root) ?: root;
         NSMutableString *tree = [NSMutableString string];
@@ -1238,7 +1270,7 @@ static void MGHookWillTransition(UIViewController *self, SEL _cmd, CGSize size, 
     CGSize current = self.isViewLoaded ? self.view.bounds.size : CGSizeZero;
     BOOL resizing = fabs(size.width - current.width) > 1.0 || fabs(size.height - current.height) > 1.0;
     if (resizing) {
-        MGInfo(@"slot=%@ %@ (%@ -> %@)", tile.slot ?: @"?", size.height > current.height ? @"expanding" : @"collapsing", NSStringFromCGSize(current), NSStringFromCGSize(size));
+        MGTrace(@"slot=%@ %@ (%@ -> %@)", tile.slot ?: @"?", size.height > current.height ? @"expanding" : @"collapsing", NSStringFromCGSize(current), NSStringFromCGSize(size));
         tile.transitioning = YES;
         tile.signature = nil;
         @try { MGShowNative(tile); } @catch (__unused NSException *e) {}
@@ -1336,10 +1368,30 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
                               __unused const void *object, __unused CFDictionaryRef info) {
     NSString *source = [(__bridge NSString *)name copy];
     dispatch_async(dispatch_get_main_queue(), ^{
+        BOOL wasLicensed = MGSettings.licensed;
         MGReloadSettings();
+        if ([source isEqualToString:MGLicenseChangedName]) {
+            // Periodic checks post this too; only redraw when the state really changed.
+            if (wasLicensed == MGSettings.licensed) return;
+            MGInfo(@"license %@", MGSettings.licensed ? @"active" : @"not active");
+            MGRefreshAll(source);
+            return;
+        }
         MGResetImages();
         if ([source isEqualToString:MGLegacyChangedName]) MGCheckCompatibility();
         MGRefreshAll(source);
+    });
+}
+
+// Re-reads the live registry shortly after launch, then every 20 minutes. A
+// network error keeps the stored state, so an offline phone stays activated.
+static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        MGPrepareLicenseDisplay();
+        MGCheckLicense(^(__unused BOOL active, NSError *error) {
+            if (error) MGInfo(@"license check skipped (%@); keeping stored state licensed=%d", error.localizedDescription, MGStoredLicenseActive());
+            MGScheduleLicenseRefresh(20.0 * 60.0);
+        });
     });
 }
 
@@ -1373,7 +1425,7 @@ __attribute__((constructor)) static void MGInit(void) {
             MGInfoNow(@"paused after an earlier SpringBoard crash; no hooks installed");
             return;
         }
-        MGInfoNow(@"settings ready enabled=%d paused=%d blur=%d glow=%d opacity=%.2f", MGSettings.enabled, MGPaused, MGSettings.removeBlur, MGSettings.glow, MGSettings.opacity);
+        MGInfoNow(@"settings ready enabled=%d licensed=%d paused=%d blur=%d glow=%d opacity=%.2f", MGSettings.enabled, MGSettings.licensed, MGPaused, MGSettings.removeBlur, MGSettings.glow, MGSettings.opacity);
 
         dlopen("/System/Library/PrivateFrameworks/ControlCenterUI.framework/ControlCenterUI", RTLD_LAZY);
         Class container = NSClassFromString(@"CCUIContentModuleContainerViewController");
@@ -1389,15 +1441,17 @@ __attribute__((constructor)) static void MGInit(void) {
         CFNotificationCenterRef darwin = CFNotificationCenterGetDarwinNotifyCenter();
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGSettingsChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGLegacyChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGLicenseChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        MGScheduleLicenseRefresh(8.0);
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(12.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             CFPreferencesSetAppValue(CFSTR("MGLaunchState"), CFSTR("stable"), MGSettingsDomain);
             CFPreferencesAppSynchronize(MGSettingsDomain);
             MGInfo(@"SpringBoard stable for 12 s");
         });
-        MGInfoNow(@"loaded: container=%@ hooks=%d/%d/%d sliders=%d/%d enabled=%d paused=%d%@",
+        MGInfoNow(@"loaded: container=%@ hooks=%d/%d/%d sliders=%d/%d enabled=%d licensed=%d paused=%d%@",
                container, MGOrigDidLayout != NULL, MGOrigDidAppear != NULL, MGOrigWillTransition != NULL,
                MGOrigCCSliderLayout != NULL, MGOrigMRUSliderLayout != NULL,
-               MGSettings.enabled, MGPaused, MGPaused ? [@" reason=" stringByAppendingString:MGPauseReason] : @"");
+               MGSettings.enabled, MGSettings.licensed, MGPaused, MGPaused ? [@" reason=" stringByAppendingString:MGPauseReason] : @"");
     }
 }

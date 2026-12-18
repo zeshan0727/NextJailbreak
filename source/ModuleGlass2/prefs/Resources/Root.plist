@@ -10,6 +10,62 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
+			<string>ACTIVATION</string>
+			<key>footerText</key>
+			<string>Module Glass needs a $1 USD lifetime license for this Device ID. Photos can be set before activating; they show once the license is active.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>label</key>
+			<string>Status</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass</string>
+			<key>key</key>
+			<string>licenseStatusDisplay</string>
+			<key>default</key>
+			<string>Unactivated</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>label</key>
+			<string>Device ID</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass</string>
+			<key>key</key>
+			<string>licenseDeviceID</string>
+			<key>default</key>
+			<string>Generating…</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Copy Device ID</string>
+			<key>action</key>
+			<string>copyLicenseDeviceID:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Buy / Activate — $1.00</string>
+			<key>action</key>
+			<string>buyLicense:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Check Activation</string>
+			<key>action</key>
+			<string>checkActivation:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
 			<string>APPEARANCE</string>
 			<key>footerText</key>
 			<string>Turning Module Glass off returns Control Center to Apple's exact look.</string>
@@ -226,7 +282,7 @@
 			<key>label</key>
 			<string>DIAGNOSTICS</string>
 			<key>footerText</key>
-			<string>Writes module and photo events to /var/mobile/Library/Logs/NextSolution/module-glass.log. No personal data.</string>
+			<string>Startup, license and error lines always go to /var/mobile/Library/Logs/NextSolution/module-glass.log. Turn on Debug Logging for per-module detail when reporting a problem. No personal data.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

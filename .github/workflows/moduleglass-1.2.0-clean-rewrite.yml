@@ -17,9 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: 1.2.0~beta8
-  FILE_VERSION: 1.2.0-beta8
-  DEST: transfer/builds/ModuleGlass/1.2.0-beta8
+  VERSION: 1.2.0~beta9
+  FILE_VERSION: 1.2.0-beta9
+  DEST: transfer/builds/ModuleGlass/1.2.0-beta9
 
 jobs:
   build:
@@ -161,6 +161,9 @@ jobs:
           grep -Fq 'after-transition' "$RUNNER_TEMP/tweak.strings"
           grep -Fq 'drawing it again' "$RUNNER_TEMP/tweak.strings"
           grep -Fq 'keeping the photo and retrying' "$RUNNER_TEMP/tweak.strings"
+          grep -Fq 'licenses/moduleglass.json' "$RUNNER_TEMP/tweak.strings"
+          grep -Fq 'buyLicense:' "$RUNNER_TEMP/prefs.strings"
+          grep -Fq 'checkActivation:' "$RUNNER_TEMP/prefs.strings"
           # 1.2 never hooks every UILabel in SpringBoard.
           if grep -Fq 'setAttributedText:' "$RUNNER_TEMP/tweak.strings"; then echo 'Global UILabel hook found' >&2; exit 1; fi
 
@@ -171,7 +174,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ModuleGlass-1.2.0-beta8-RootHide
+          name: ModuleGlass-1.2.0-beta9-RootHide
           path: output/
           if-no-files-found: warn
           retention-days: 14

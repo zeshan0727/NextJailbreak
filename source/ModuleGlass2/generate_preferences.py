@@ -17,6 +17,7 @@ ENTRY = PROJECT / "layout/Library/PreferenceLoader/Preferences/ModuleGlass.plist
 VERSION = re.search(r'#define MG_VERSION "([^"]+)"', (PROJECT / "MGShared.h").read_text()).group(1)
 DOMAIN = "com.nextsolution.moduleglass.settings"
 NOTIFICATION = "com.nextsolution.moduleglass/settings.changed"
+LICENSE_DOMAIN = "com.nextsolution.moduleglass"
 CONTROLLER = "MGRootListController"
 
 
@@ -60,7 +61,7 @@ CATEGORIES = {
         module("Now Playing", "media"),
         module("Brightness", "brightness"),
         module("Volume", "volume"),
-        group("SLIDERS", "On Brightness and Volume the photo fills with the level, like Apple's white fill. The empty part stays native."),
+        group("SLIDERS", "On Brightness and Volume the photo fills with the level, like Apple's white fill. The empty part is see-through."),
         group("VOLUME ICON", "Optionally recolor only the speaker icon on the Volume slider."),
         switch("Custom Volume Icon Color", "CCModuleVolumeIconColorEnabled", False),
         button("Choose Volume Icon Color", "chooseVolumeIconColor:"),
@@ -96,6 +97,12 @@ CATEGORIES = {
 }
 
 ROOT = ("Module Glass", [
+    group("ACTIVATION", "Module Glass needs a $1 USD lifetime license for this Device ID. Photos can be set before activating; they show once the license is active."),
+    value("Status", LICENSE_DOMAIN, "licenseStatusDisplay", "Unactivated"),
+    value("Device ID", LICENSE_DOMAIN, "licenseDeviceID", "Generating…"),
+    button("Copy Device ID", "copyLicenseDeviceID:"),
+    button("Buy / Activate — $1.00", "buyLicense:"),
+    button("Check Activation", "checkActivation:"),
     group("APPEARANCE", "Turning Module Glass off returns Control Center to Apple's exact look."),
     switch("Enable Module Glass", "CCModuleBackgroundsEnabled", False),
     switch("Remove Stock Module Blur", "CCModuleRemoveBlur", True),
@@ -113,7 +120,7 @@ ROOT = ("Module Glass", [
     group("COMPATIBILITY", "Module Glass 1.2 is one package. It replaces Module Glass Runtime and Module Glass Preferences Extension."),
     value("Status", DOMAIN, "MGCompatibilityStatus", "Respring to check"),
     button("Compatibility Details", "showCompatibility:"),
-    group("DIAGNOSTICS", "Writes module and photo events to /var/mobile/Library/Logs/NextSolution/module-glass.log. No personal data."),
+    group("DIAGNOSTICS", "Startup, license and error lines always go to /var/mobile/Library/Logs/NextSolution/module-glass.log. Turn on Debug Logging for per-module detail when reporting a problem. No personal data."),
     switch("Debug Logging", "CCModuleDebugLogging", False),
     group("APPLY"),
     button("Apply Now", "applyNow:"),

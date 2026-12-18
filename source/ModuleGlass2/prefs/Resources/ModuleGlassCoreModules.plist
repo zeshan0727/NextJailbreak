@@ -68,7 +68,7 @@
 			<key>label</key>
 			<string>SLIDERS</string>
 			<key>footerText</key>
-			<string>On Brightness and Volume the photo fills with the level, like Apple's white fill. The empty part stays native.</string>
+			<string>On Brightness and Volume the photo fills with the level, like Apple's white fill. The empty part is see-through.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

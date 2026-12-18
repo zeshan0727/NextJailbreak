@@ -251,6 +251,13 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    if (![self mg_isRoot]) return;
+    MGPrepareLicenseDisplay();
+    NSTimeInterval last = [MGLicenseDefaults() doubleForKey:@"licenseLastCheck"];
+    if (NSDate.date.timeIntervalSince1970 - last > 60.0) {
+        __weak __typeof(self) weakSelf = self;
+        MGCheckLicense(^(__unused BOOL active, __unused NSError *error) { [weakSelf reloadSpecifiers]; });
+    }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -261,7 +268,7 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
     if (![table.tableHeaderView isKindOfClass:MGBrandHeaderView.class] || fabs(CGRectGetWidth(table.tableHeaderView.frame) - width) > 0.5) {
         table.tableHeaderView = [[MGBrandHeaderView alloc] initWithFrame:CGRectMake(0.0, 0.0, width, 164.0)];
     }
-    [self reloadSpecifiers];   // refresh the compatibility status written by SpringBoard
+    [self reloadSpecifiers];   // refresh compatibility and license status written by SpringBoard
 }
 
 - (void)mg_alert:(NSString *)title message:(NSString *)message {
@@ -317,6 +324,7 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
 - (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
     [picker dismissViewControllerAnimated:YES completion:nil];
     NSString *slot = self.pendingSlot;
+    NSString *title = self.pendingTitle;
     self.pendingSlot = nil;
     NSItemProvider *provider = results.firstObject.itemProvider;
     if (!slot || ![provider canLoadObjectOfClass:UIImage.class]) return;
@@ -330,6 +338,9 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
             }
             [weakSelf mg_settingsChanged];
             [weakSelf reloadSpecifiers];
+            if (!MGStoredLicenseActive()) {
+                [weakSelf mg_alert:title message:@"Photo saved. Module Glass shows it after activation."];
+            }
         });
     }];
 }
@@ -433,6 +444,38 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
     }]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
+}
+
+#pragma mark Activation ($1 lifetime license, same registry as 1.1.x)
+
+- (void)copyLicenseDeviceID:(PSSpecifier *)specifier {
+    NSString *deviceID = MGDeviceID();
+    UIPasteboard.generalPasteboard.string = deviceID;
+    [self mg_alert:@"Device ID Copied" message:deviceID];
+}
+
+- (void)buyLicense:(PSSpecifier *)specifier {
+    NSCharacterSet *allowed = NSCharacterSet.URLQueryAllowedCharacterSet;
+    NSString *url = [NSString stringWithFormat:@"https://nextsolution.cc/license/moduleglass/?device=%@&model=%@&ios=%@",
+                     [MGDeviceID() stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: @"",
+                     [MGMachine() stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: @"",
+                     [UIDevice.currentDevice.systemVersion stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: @""];
+    NSURL *target = [NSURL URLWithString:url];
+    if (target) [UIApplication.sharedApplication openURL:target options:@{} completionHandler:nil];
+}
+
+- (void)checkActivation:(PSSpecifier *)specifier {
+    __weak __typeof(self) weakSelf = self;
+    MGCheckLicense(^(BOOL active, NSError *error) {
+        [weakSelf reloadSpecifiers];
+        if (error) {
+            [weakSelf mg_alert:@"Module Glass License" message:[NSString stringWithFormat:@"Could not reach the Next Jailbreak activation server. Your existing activation state was not changed.\n\n%@", error.localizedDescription]];
+        } else if (active) {
+            [weakSelf mg_alert:@"Activated" message:@"Module Glass is activated on this device."];
+        } else {
+            [weakSelf mg_alert:@"Unactivated" message:@"This Device ID is not activated yet. If you already paid, confirm that this exact Device ID has been approved."];
+        }
+    });
 }
 
 @end
