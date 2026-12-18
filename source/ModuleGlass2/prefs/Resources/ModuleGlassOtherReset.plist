@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>Other &amp; Reset</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>OTHER MODULES</string>
+			<key>footerText</key>
+			<string>One photo used for every module that has no category of its own.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Other Modules</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>other</string>
+			<key>moduleTitle</key>
+			<string>Other Modules</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>RESET</string>
+			<key>footerText</key>
+			<string>Remove every module photo. Your other settings are kept.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Remove All Module Photos</string>
+			<key>action</key>
+			<string>removeAllModuleImages:</string>
+		</dict>
+	</array>
+</dict>
+</plist>

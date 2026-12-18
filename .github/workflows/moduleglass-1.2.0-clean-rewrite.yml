@@ -1,0 +1,151 @@
+name: Build Module Glass 1.2.0 Clean Rewrite (test)
+
+on:
+  push:
+    branches:
+      - test/moduleglass-1.2.0-clean-rewrite
+    paths:
+      - 'source/ModuleGlass2/**'
+      - '.github/workflows/moduleglass-1.2.0-clean-rewrite.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moduleglass-1.2.0-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: 1.2.0~beta1
+  FILE_VERSION: 1.2.0-beta1
+  DEST: transfer/builds/ModuleGlass/1.2.0-beta1
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install package tools
+        run: brew install dpkg ldid xz zstd
+
+      - name: Install pinned RootHide Theos
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/theos"
+          git -C "$RUNNER_TEMP/theos" remote add origin https://github.com/roothide/theos.git
+          git -C "$RUNNER_TEMP/theos" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" checkout --detach 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" submodule update --init --recursive --depth 1
+          test -f "$RUNNER_TEMP/theos/makefiles/common.mk"
+
+      - name: Install Theos iOS 16.5 SDK (includes Preferences.framework)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$RUNNER_TEMP/theos/sdks"
+          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$RUNNER_TEMP/theos/sdks/"
+          ls "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework"
+
+      - name: Verify generated Settings pages
+        run: python3 source/ModuleGlass2/generate_preferences.py --check
+
+      - name: Build RootHide package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          export THEOS="$RUNNER_TEMP/theos"
+          export THEOS_PACKAGE_SCHEME=roothide
+          make -C source/ModuleGlass2 clean
+          make -C source/ModuleGlass2 package FINALPACKAGE=1 2>&1 | tee output/roothide-build.log
+          DEB="$(find source/ModuleGlass2/packages -maxdepth 1 -type f -name '*_iphoneos-arm64e.deb' -print -quit)"
+          test -s "$DEB"
+          cp "$DEB" "output/ModuleGlass_${FILE_VERSION}_RootHide.deb"
+
+      - name: Validate package
+        shell: bash
+        run: |
+          set -euo pipefail
+          deb="output/ModuleGlass_${FILE_VERSION}_RootHide.deb"
+          stage="$RUNNER_TEMP/verify"
+          test "$(dpkg-deb -f "$deb" Package)" = 'com.nextsolution.nextaura.cc-module-backgrounds'
+          test "$(dpkg-deb -f "$deb" Version)" = "$VERSION"
+          test "$(dpkg-deb -f "$deb" Architecture)" = 'iphoneos-arm64e'
+          dpkg-deb -f "$deb" Conflicts | grep -Fq 'com.nextsolution.nextaura.runtime.ccbackgrounds'
+          dpkg-deb -f "$deb" Replaces | grep -Fq 'com.nextsolution.nextaura.runtime.ccbackgrounds'
+          dpkg-deb -f "$deb" Replaces | grep -Fq 'com.nextsolution.nextaura.prefsext.moduleglass'
+          if dpkg-deb -f "$deb" Depends | grep -Fq 'runtime'; then echo 'Module Glass must not depend on any runtime package' >&2; exit 1; fi
+          dpkg-deb -c "$deb" | tee output/RootHide-PACKAGE-CONTENTS.txt
+          mkdir -p "$stage"
+          dpkg-deb -x "$deb" "$stage"
+
+          tweak="$(find "$stage" -type f -path '*DynamicLibraries/ModuleGlass.dylib' -print -quit)"
+          filter="$(find "$stage" -type f -path '*DynamicLibraries/ModuleGlass.plist' -print -quit)"
+          prefs="$(find "$stage" -type f -path '*ModuleGlassPrefs.bundle/ModuleGlassPrefs' -print -quit)"
+          entry="$(find "$stage" -type f -path '*PreferenceLoader/Preferences/ModuleGlass.plist' -print -quit)"
+          test -s "$tweak"; test -s "$filter"; test -s "$prefs"; test -s "$entry"
+          for name in Root ModuleGlassCoreModules ModuleGlassQuickControls ModuleGlassDisplaySystem ModuleGlassAccessoriesApps ModuleGlassOtherReset Info; do
+            test -s "$(find "$stage" -type f -path "*ModuleGlassPrefs.bundle/${name}.plist" -print -quit)"
+          done
+          test -s "$(find "$stage" -type f -path '*ModuleGlassPrefs.bundle/ModuleGlass.png' -print -quit)"
+
+          # Nothing from the old split packages may ship again.
+          for old in CCModuleBackgrounds.dylib ModuleGlassActivation.dylib ModuleGlassStandalonePrefsExtension.dylib ModuleGlassPrefsExtension.dylib AuraPrefs; do
+            if find "$stage" -name "$old" | grep -q .; then echo "Old file shipped: $old" >&2; exit 1; fi
+          done
+
+          for binary in "$tweak" "$prefs"; do
+            slices="$(lipo -archs "$binary")"
+            echo "$(basename "$binary") architectures: $slices"
+            [[ " $slices " == *' arm64 '* && " $slices " == *' arm64e '* ]]
+          done
+          otool -L "$tweak" | tee "$RUNNER_TEMP/tweak.links"
+          otool -L "$prefs" | tee "$RUNNER_TEMP/prefs.links"
+          grep -Fq 'Preferences.framework/Preferences' "$RUNNER_TEMP/prefs.links"
+          grep -Fq 'PhotosUI.framework' "$RUNNER_TEMP/prefs.links"
+          if grep -Fq 'Preferences.framework' "$RUNNER_TEMP/tweak.links"; then echo 'SpringBoard tweak must not link Preferences' >&2; exit 1; fi
+
+          strings -a "$tweak" > "$RUNNER_TEMP/tweak.strings"
+          strings -a "$prefs" > "$RUNNER_TEMP/prefs.strings"
+          grep -Fq 'com.nextsolution.moduleglass.settings' "$RUNNER_TEMP/tweak.strings"
+          grep -Fq 'CCUIContentModuleContainerViewController' "$RUNNER_TEMP/tweak.strings"
+          grep -Fq 'MRUContinuousSliderView' "$RUNNER_TEMP/tweak.strings"
+          grep -Fq 'nextsolution-license-v1' "$RUNNER_TEMP/tweak.strings"
+          grep -Fq 'licenses/moduleglass.json' "$RUNNER_TEMP/prefs.strings"
+          grep -Fq 'MGRootListController' "$RUNNER_TEMP/prefs.strings"
+          # 1.2 never hooks every UILabel in SpringBoard.
+          if grep -Fq 'setAttributedText:' "$RUNNER_TEMP/tweak.strings"; then echo 'Global UILabel hook found' >&2; exit 1; fi
+
+          ditto -c -k --sequesterRsrc --keepParent source/ModuleGlass2 "output/ModuleGlass_${FILE_VERSION}_Source.zip"
+          shasum -a 256 "$deb" "output/ModuleGlass_${FILE_VERSION}_Source.zip" | tee output/SHA256SUMS.txt
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModuleGlass-1.2.0-beta1-RootHide
+          path: output/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish branch build result
+        if: always() && github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp output/* "$DEST"/ 2>/dev/null || true
+          echo "${{ job.status }}" > "$DEST/STATUS.txt"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add "$DEST"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "ci: publish Module Glass ${VERSION} build result"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
