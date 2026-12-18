@@ -53,7 +53,7 @@
         "alt": "Official DynamicSeth banner showing a Dynamic Island-style Now Playing panel on a purple background",
         "local_path": "assets/articles/source-media/dynamicseth-1-0-2-official-banner.png",
         "sha256": "b552a694997da7b2a6ad05ff1d59658fb29dfc84ff506827041f64ee70068518",
-        "context": "Reused the current official DynamicSeth banner previously retrieved from the live Havoc 1.0.2 page."
+        "context": "Exact current banner from the live DynamicSeth 1.0.3 Havoc page, re-downloaded and hash-verified December 18, 2026."
       },
       "screenshots": [
         {
@@ -66,7 +66,7 @@
           "optimization": "Uncropped 1400×2700 JPEG derivative of the official PNG, quality 88"
         }
       ],
-      "retrieval_note": "The VisibleIsland PNG was retrieved from the exact official repository blob and visually inspected at 1400×2700. The committed JPEG is an uncropped quality-88 derivative with no generative or composited additions. The DynamicSeth banner is the exact official Havoc asset already registered for version 1.0.2."
+      "retrieval_note": "The live DynamicSeth 1.0.3 Havoc HTML exposes the same 1920×1080 banner previously stored. It was re-downloaded, decoded and visually inspected on December 18; SHA-256 remains b552a694997da7b2a6ad05ff1d59658fb29dfc84ff506827041f64ee70068518. The VisibleIsland image remains an uncropped quality-88 derivative of the exact official 1400×2700 repository PNG, with no generative or composited additions."
     },
     "com.c3x14n.nowlyrics": {
       "credit_label": "tuonghoa2k7/Havoc — official NowLyrics banner and Dynamic Island settings screenshot",
@@ -2182,5 +2182,5 @@
       "retrieval_note": "Frame from The Revealer Project’s official Terminus announcement video, exposed by the source post’s image proxy. The 640×360 WebP was retrieved unchanged, decoded and visually inspected; the direct X media endpoint was blocked to the ordinary verifier."
     }
   },
-  "updated_at": "2026-12-17T14:25:38+03:00"
+  "updated_at": "2026-12-18T14:24:20+03:00"
 }
