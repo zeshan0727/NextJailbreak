@@ -280,19 +280,6 @@ static BOOL MGSubtreeHasForeground(UIView *view, NSInteger depth) {
     return NO;
 }
 
-// Visibility measured only inside one module. When another module expands,
-// iOS fades this whole module out; that must not count as "no slider here".
-static CGFloat MGAlphaWithin(UIView *view, UIView *root) {
-    CGFloat alpha = 1.0;
-    for (UIView *v = view; v; v = v.superview) {
-        if (v.hidden) return 0;
-        alpha *= v.alpha;
-        if (alpha < 0.05) return 0;
-        if (v == root) break;
-    }
-    return alpha;
-}
-
 static BOOL MGSizeLooksExpanded(CGSize size) {
     CGFloat w = fabs(size.width), h = fabs(size.height);
     CGSize screen = UIScreen.mainScreen.bounds.size;
@@ -344,8 +331,8 @@ static UIView *MGFindPlatter(UIView *root) {
     return best;
 }
 
-// The visible Brightness or Volume slider inside this compact tile. Collapsed
-// expanded sliders can linger with zero alpha, so only visible ones count.
+// The Brightness or Volume slider inside this compact tile. Spare sliders iOS
+// keeps around (alpha 0 or placed outside the tile) don't count.
 static void MGCollectSliders(UIView *node, UIView *root, NSInteger depth, NSMutableArray<UIView *> *out) {
     if (!node || depth > 14 || node.tag == MGPhotoTag) return;
     static Class ccSlider, mruSlider;
@@ -355,7 +342,9 @@ static void MGCollectSliders(UIView *node, UIView *root, NSInteger depth, NSMuta
         mruSlider = NSClassFromString(@"MRUContinuousSliderView");
     });
     if ((ccSlider && [node isKindOfClass:ccSlider]) || (mruSlider && [node isKindOfClass:mruSlider])) {
-        if (MGAlphaWithin(node, root) >= 0.05) {
+        // Only the slider's own alpha counts: iOS fades the whole module while
+        // another module is open, and that must not count as "no slider".
+        if (!node.hidden && node.alpha >= 0.05) {
             CGRect r = [node convertRect:node.bounds toView:root];
             CGRect overlap = CGRectIntersection(r, root.bounds);
             if (!CGRectIsNull(overlap) && overlap.size.width >= r.size.width * 0.9 && overlap.size.height >= r.size.height * 0.9) [out addObject:node];
@@ -491,7 +480,8 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic, strong) id sliderBackgroundColor;     // Apple's CGColor, restored later
 @property (nonatomic, strong) NSMapTable<CALayer *, NSDictionary *> *restyledGlyphLayers;
 @property (nonatomic, strong) NSMapTable<UILabel *, UIColor *> *restyledLabels;
-@property (nonatomic) BOOL wantsSliderPhoto;               // photo should currently be showing on the slider
+@property (nonatomic) BOOL wantsSliderPhoto;
+@property (nonatomic, copy) NSString *sliderIssue;            // last logged slider problem               // photo should currently be showing on the slider
 @property (nonatomic) BOOL repairScheduled;
 @property (nonatomic) NSUInteger imageGeneration;          // MGImageGeneration when photo.image was set
 @property (nonatomic) CFTimeInterval repairWindowStart;
@@ -905,7 +895,7 @@ static void MGApply(UIViewController *controller, NSString *reason);
 // iOS rebuilt part of a module under the photo: draw that module again on the
 // next run loop (never from inside the layout pass that noticed it). Throttled
 // so a fight with iOS can't spin the CPU.
-static void MGScheduleRepair(MGlassTile *tile, NSString *why) {
+static void MGScheduleRepairAfter(MGlassTile *tile, NSString *why, double delay) {
     if (!tile || tile.repairScheduled) return;
     CFTimeInterval now = CACurrentMediaTime();
     if (now - tile.repairWindowStart > 10.0) { tile.repairWindowStart = now; tile.repairsInWindow = 0; }
@@ -915,7 +905,7 @@ static void MGScheduleRepair(MGlassTile *tile, NSString *why) {
     static NSUInteger logged = 0;
     if (logged < 60) { logged += 1; MGInfo(@"slot=%@ iOS changed the module under the photo (%@); drawing it again", tile.slot, why); }
     __weak MGlassTile *weakTile = tile;
-    dispatch_async(dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         MGlassTile *t = weakTile;
         if (!t) return;
         t.repairScheduled = NO;
@@ -925,6 +915,8 @@ static void MGScheduleRepair(MGlassTile *tile, NSString *why) {
         MGApply(controller, @"repair");
     });
 }
+
+static void MGScheduleRepair(MGlassTile *tile, NSString *why) { MGScheduleRepairAfter(tile, why, 0.0); }
 
 // Runs in the slider's own layout: keeps the photo exactly over Apple's fill
 // material as the level changes, and notices when iOS swaps that material.
@@ -967,10 +959,19 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
             MGInfo(@"slot=%@ slider module structure:%@", tile.slot, tree);
         }
     }
+    if (image && !material) {
+        // iOS is mid-change (module fading, slider rebuilding). Keep whatever is
+        // on screen and look again shortly, instead of dropping the photo.
+        tile.wantsSliderPhoto = YES;
+        NSString *why = slider ? @"slider fill not readable yet" : @"slider not readable yet";
+        if (![why isEqualToString:tile.sliderIssue]) MGInfo(@"slot=%@ %@; keeping the photo and retrying", tile.slot, why);
+        tile.sliderIssue = why;
+        MGScheduleRepairAfter(tile, why, 0.4);
+        if (MGIsSliderSlot(tile.slot) && tile.photo && !tile.photo.hidden) return;
+    }
     if (!material) {
-        tile.wantsSliderPhoto = NO;
+        if (!image) tile.wantsSliderPhoto = NO;
         if (tile.photo) tile.photo.hidden = YES;
-        if (image) tile.retryAfter = CACurrentMediaTime() + 0.5;
         if (image && slider && !fill && !tile.reportedMissingFill) {
             tile.reportedMissingFill = YES;
             NSMutableString *tree = [NSMutableString string];
@@ -998,6 +999,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         photo.alpha = MGSettings.opacity;
         photo.hidden = NO;
         tile.wantsSliderPhoto = YES;
+        if (tile.sliderIssue) { MGInfo(@"slot=%@ photo back on the slider", tile.slot); tile.sliderIssue = nil; }
     }
     if (slider && material) MGStyleSliderGlyphs(tile, slider);
     else MGRestoreSliderGlyphs(tile);
