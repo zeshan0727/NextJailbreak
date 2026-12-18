@@ -395,8 +395,9 @@ static UIView *MGFindFillMaterial(UIView *slider) {
 
 static void MGDescribeTree(UIView *view, UIView *root, NSInteger depth, NSMutableString *out) {
     if (!view || depth > 6) return;
-    [out appendFormat:@"\n%@%@ frame=%@ clip=%d alpha=%.2f hidden=%d", [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0],
-        NSStringFromClass(view.class), NSStringFromCGRect([view convertRect:view.bounds toView:root]), view.clipsToBounds, view.alpha, view.hidden];
+    [out appendFormat:@"\n%@%@%@ frame=%@ clip=%d alpha=%.2f hidden=%d radius=%.1f", [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0],
+        view.tag == MGPhotoTag ? @"[MODULE GLASS PHOTO] " : @"", NSStringFromClass(view.class),
+        NSStringFromCGRect([view convertRect:view.bounds toView:root]), view.clipsToBounds, view.alpha, view.hidden, view.layer.cornerRadius];
     for (UIView *child in view.subviews) MGDescribeTree(child, root, depth + 1, out);
 }
 
@@ -466,6 +467,7 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic, weak) UIView *fillMaterial;
 @property (nonatomic) BOOL failed;          // an exception happened; this module stays native
 @property (nonatomic, copy) NSString *lastDecision;
+@property (nonatomic) BOOL dumpedTree;
 @end
 
 @implementation MGlassTile
@@ -636,12 +638,24 @@ static BOOL MGControllerExpanded(UIViewController *controller) {
     return ((BOOL (*)(id, SEL))objc_msgSend)(controller, selector);
 }
 
+// On iOS 16 the module controller's view sits two plain UIViews inside
+// CCUIContentModuleContainerView, which sits in the module grid. Walk far
+// enough to reach the grid (beta 1-3 stopped after 3 levels and never did).
 static BOOL MGInModuleCollection(UIView *view) {
     UIView *parent = view.superview;
-    for (NSInteger i = 0; i < 3 && parent; i++, parent = parent.superview) {
+    for (NSInteger i = 0; i < 10 && parent; i++, parent = parent.superview) {
         if ([NSStringFromClass(parent.class) containsString:@"ModuleCollectionView"]) return YES;
     }
     return NO;
+}
+
+// The tile Apple lays out in the grid: the nearest CCUIContentModuleContainerView.
+static UIView *MGTileView(UIView *root) {
+    UIView *view = root;
+    for (NSInteger i = 0; i < 8 && view; i++, view = view.superview) {
+        if ([NSStringFromClass(view.class) isEqualToString:@"CCUIContentModuleContainerView"]) return view;
+    }
+    return nil;
 }
 
 static BOOL MGIsCompact(MGlassTile *tile, UIView *root) {
@@ -709,7 +723,16 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
         MGRestorePlatter(tile);
         return;
     }
-    UIView *platter = MGFindPlatter(root);
+    UIView *scope = MGTileView(root) ?: root;
+    UIView *platter = MGFindPlatter(scope);
+    if (platter && ![platter isDescendantOfView:root]) {
+        // Platter lives outside the module content. The photo can only go above it
+        // if the branch holding the module content is above the platter.
+        UIView *branch = root;
+        while (branch && branch.superview != platter.superview) branch = branch.superview;
+        NSArray *siblings = platter.superview.subviews;
+        if (!branch || [siblings indexOfObject:branch] < [siblings indexOfObject:platter]) platter = nil;
+    }
     UIView *parent = platter.superview ?: root;
     UIImageView *photo = MGPhotoFor(tile);
     BOOL placed = photo.superview == parent;
@@ -723,7 +746,7 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
                platter ? NSStringFromClass(platter.class) : @"(no platter found, tile root)",
                NSStringFromCGRect(platter ? platter.frame : root.bounds), NSStringFromClass(parent.class));
     }
-    UIView *shapeSource = MGShapeSource(platter, root);
+    UIView *shapeSource = MGShapeSource(platter, scope);
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     photo.autoresizingMask = UIViewAutoresizingNone;
@@ -759,11 +782,11 @@ static NSString *MGAncestry(UIView *view) {
 // the first time per launch; later changes only with Debug Logging on.
 static void MGLogDecision(MGlassTile *tile, UIView *root, BOOL compact, UIImage *image) {
     NSString *imageState = image ? @"ready" : ([MGMissingImages containsObject:tile.slot] ? @"no-photo-file" : @"loading");
-    NSString *decision = [NSString stringWithFormat:@"slot=%@ draw=%@ | compact=%d window=%d transitioning=%d expanded=%d inCollection=%d looksExpanded=%d size=%@ | enabled=%d paused=%d photo=%@ | parents: %@",
+    NSString *decision = [NSString stringWithFormat:@"slot=%@ draw=%@ | compact=%d window=%d transitioning=%d expanded=%d inCollection=%d looksExpanded=%d size=%@ | enabled=%d paused=%d photo=%@ | grid parents: %@",
         tile.slot, (compact && MGSettings.enabled && image) ? @"YES" : @"no",
         compact, root.window != nil, tile.transitioning, MGControllerExpanded(tile.controller), MGInModuleCollection(root),
         MGSizeLooksExpanded(root.bounds.size), NSStringFromCGSize(root.bounds.size),
-        MGSettings.enabled, MGPaused, imageState, MGAncestry(root)];
+        MGSettings.enabled, MGPaused, imageState, MGAncestry(MGTileView(root) ?: root)];
     if ([decision isEqualToString:tile.lastDecision]) return;
     BOOL first = tile.lastDecision == nil;
     tile.lastDecision = decision;
@@ -802,6 +825,14 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
 
     if (MGSettings.glow) MGApplyGlow(tile, root);
     else MGRemoveGlow(tile);
+
+    if (image && !tile.dumpedTree && [@[@"connectivity", @"volume", @"flashlight"] containsObject:tile.slot]) {
+        tile.dumpedTree = YES;
+        UIView *tileView = MGTileView(root) ?: root;
+        NSMutableString *tree = [NSMutableString string];
+        MGDescribeTree(tileView, tileView, 0, tree);
+        MGInfo(@"slot=%@ structure after drawing:%@", tile.slot, tree);
+    }
     MGTrace(@"applied slot=%@ reason=%@ image=%d", tile.slot, reason, image != nil);
 }
 
