@@ -29,7 +29,7 @@ static NSString * const MGLogPath = @"/var/mobile/Library/Logs/NextSolution/modu
 
 static BOOL MGDebugLogging = NO;
 
-static void MGWriteLog(NSString *message) {
+static void MGWriteLogMode(NSString *message, BOOL synchronous) {
     static dispatch_queue_t queue;
     static NSDateFormatter *formatter;
     static dispatch_once_t once;
@@ -39,7 +39,7 @@ static void MGWriteLog(NSString *message) {
         formatter.dateFormat = @"yyyy-MM-dd HH:mm:ss.SSS";
     });
     NSString *line = [NSString stringWithFormat:@"%@ [ModuleGlass %s] %@\n", [formatter stringFromDate:NSDate.date], MG_VERSION, message];
-    dispatch_async(queue, ^{
+    void (^write)(void) = ^{
         NSFileManager *fm = NSFileManager.defaultManager;
         [fm createDirectoryAtPath:MGLogDirectory withIntermediateDirectories:YES attributes:nil error:nil];
         if ([[fm attributesOfItemAtPath:MGLogPath error:nil] fileSize] > 512 * 1024) {
@@ -48,14 +48,21 @@ static void MGWriteLog(NSString *message) {
             [fm moveItemAtPath:MGLogPath toPath:previous error:nil];
         }
         if (![fm fileExistsAtPath:MGLogPath]) [fm createFileAtPath:MGLogPath contents:nil attributes:nil];
-        NSFileHandle *handle = [NSFileHandle fileHandleForWritingAtPath:MGLogPath];
-        [handle seekToEndOfFile];
-        [handle writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
-        [handle closeFile];
-    });
+        @try {
+            NSFileHandle *handle = [NSFileHandle fileHandleForWritingAtPath:MGLogPath];
+            [handle seekToEndOfFile];
+            [handle writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
+            [handle closeFile];
+        } @catch (__unused NSException *e) {}
+    };
+    if (synchronous) dispatch_sync(queue, write);
+    else dispatch_async(queue, write);
 }
 
+static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
+
 #define MGInfo(...) MGWriteLog([NSString stringWithFormat:__VA_ARGS__])
+#define MGInfoNow(...) MGWriteLogMode([NSString stringWithFormat:__VA_ARGS__], YES)
 #define MGTrace(...) do { if (MGDebugLogging) MGWriteLog([NSString stringWithFormat:__VA_ARGS__]); } while (0)
 
 #pragma mark - Settings
@@ -76,8 +83,10 @@ static void MGWriteLog(NSString *message) {
 @end
 
 static MGlassSettings *MGSettings;
-static BOOL MGPaused = NO;          // an old Module Glass renderer is still installed
+static BOOL MGPaused = NO;          // old renderer installed, or SpringBoard crashed while drawing
 static NSString *MGPauseReason = nil;
+static BOOL MGCrashPaused = NO;
+static NSString * const MGRenderSessionKey = @"MGRenderSession";
 
 static BOOL MGBoolSetting(NSString *key, BOOL fallback) {
     id value = MGCopySetting(key);
@@ -124,7 +133,7 @@ static NSMutableSet<NSString *> *MGMissingImages;
 static NSMutableSet<NSString *> *MGLoadingImages;
 static dispatch_queue_t MGImageQueue;
 static NSUInteger MGImageRevision = 1;
-static CGFloat MGScreenScale = 3.0;
+static CGFloat MGScreenScale = 0.0;
 static void MGRefreshAll(NSString *reason);
 
 // Decodes a small, screen-sized copy. Full-resolution camera photos would
@@ -152,6 +161,7 @@ static UIImage *MGImageForSlot(NSString *slot) {
     if (cached || [MGMissingImages containsObject:slot] || [MGLoadingImages containsObject:slot]) return cached;
     [MGLoadingImages addObject:slot];
     NSUInteger revision = MGImageRevision;
+    if (MGScreenScale <= 0) MGScreenScale = UIScreen.mainScreen.scale ?: 3.0;
     CGFloat scale = MGScreenScale;
     dispatch_async(MGImageQueue, ^{
         NSString *path = MGImagePathForSlot(slot);
@@ -217,8 +227,7 @@ static BOOL MGContainsAny(NSString *blob, NSArray<NSString *> *needles) {
 static NSString *MGSlotForController(UIViewController *controller) {
     NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithObject:NSStringFromClass(controller.class) ?: @""];
     for (NSString *key in @[@"moduleIdentifier", @"_moduleIdentifier", @"identifier", @"_identifier",
-                            @"module", @"_module", @"contentModule", @"_contentModule",
-                            @"contentViewController", @"_contentViewController"]) {
+                            @"module", @"_module", @"contentModule", @"_contentModule"]) {
         @try {
             id value = [controller valueForKey:key];
             if (value && value != controller) MGAddIdentifier(value, ids, 0);
@@ -377,9 +386,7 @@ static UIView *MGFindFillMaterial(UIView *slider) {
         for (UIView *material in host.subviews) {
             if (![NSStringFromClass(material.class) isEqualToString:@"MTMaterialView"]) continue;
             if (fabs(material.bounds.size.width - w) > MAX(3.0, w * 0.12) || fabs(material.bounds.size.height - h) > MAX(3.0, h * 0.12)) continue;
-            BOOL onlyOurs = YES;
-            for (UIView *sub in material.subviews) if (sub.tag != MGPhotoTag) { onlyOurs = NO; break; }
-            if (!onlyOurs) continue;
+            if (material.subviews.count) continue;
             CGRect hostRect = [host convertRect:host.bounds toView:slider];
             CGFloat score = 1.0 - fabs(CGRectGetMaxY(hostRect) - h) / h;
             if (score > bestScore) { bestScore = score; best = material; }
@@ -458,9 +465,18 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic, copy) NSString *signature;
 @property (nonatomic) BOOL reportedMissingFill;
 @property (nonatomic) CFTimeInterval retryAfter;
+@property (nonatomic, weak) UIView *fillMaterial;
+@property (nonatomic) BOOL failed;          // an exception happened; this module stays native
 @end
 
 @implementation MGlassTile
+@end
+
+@interface MGlassWeakTile : NSObject
+@property (nonatomic, weak) MGlassTile *tile;
+@end
+
+@implementation MGlassWeakTile
 @end
 
 static char MGTileKey;
@@ -472,11 +488,9 @@ static MGlassTile *MGTileForController(UIViewController *controller) {
     if (!tile) {
         tile = [MGlassTile new];
         tile.controller = controller;
-        tile.slot = MGSlotForController(controller);
         tile.glowViews = [NSHashTable weakObjectsHashTable];
         objc_setAssociatedObject(controller, &MGTileKey, tile, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [MGControllers addObject:controller];
-        MGTrace(@"module tracked slot=%@ class=%@", tile.slot, NSStringFromClass(controller.class));
     }
     return tile;
 }
@@ -636,10 +650,22 @@ static BOOL MGIsCompact(MGlassTile *tile, UIView *root) {
            MGInModuleCollection(root) && !MGSizeLooksExpanded(root.bounds.size);
 }
 
+static char MGSliderTileKey;
+
+// Keeps the photo exactly over Apple's fill material as the level changes.
+static void MGSyncSliderPhoto(UIView *slider) {
+    MGlassTile *tile = ((MGlassWeakTile *)objc_getAssociatedObject(slider, &MGSliderTileKey)).tile;
+    UIImageView *photo = tile.photo;
+    UIView *material = tile.fillMaterial;
+    if (!photo || photo.hidden || !material || photo.superview != material.superview) return;
+    if (!CGRectEqualToRect(photo.frame, material.frame)) photo.frame = material.frame;
+}
+
 static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
     MGRestorePlatter(tile);  // the empty part of a slider always stays native
     UIView *slider = MGFindActiveSlider(root);
     UIView *material = (image && slider) ? MGFindFillMaterial(slider) : nil;
+    tile.fillMaterial = material;
     if (!material) {
         if (tile.photo) tile.photo.hidden = YES;
         if (image) tile.retryAfter = CACurrentMediaTime() + 0.5;
@@ -650,16 +676,22 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
             MGInfo(@"slot=%@: native slider fill not found, keeping it native. Slider tree:%@", tile.slot, tree);
         }
     } else {
+        UIView *host = material.superview;
         UIImageView *photo = MGPhotoFor(tile);
-        if (photo.superview != material) {
+        BOOL placed = photo.superview == host && [host.subviews indexOfObject:photo] == [host.subviews indexOfObject:material] + 1;
+        if (!placed) {
             [photo removeFromSuperview];
-            [material addSubview:photo];
-            MGTrace(@"slot=%@ photo placed in native fill %@", tile.slot, NSStringFromCGRect(material.frame));
+            [host insertSubview:photo aboveSubview:material];
+            MGTrace(@"slot=%@ photo placed above native fill %@", tile.slot, NSStringFromCGRect(material.frame));
         }
+        MGlassWeakTile *box = [MGlassWeakTile new];
+        box.tile = tile;
+        objc_setAssociatedObject(slider, &MGSliderTileKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
-        photo.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        photo.frame = material.bounds;
+        photo.autoresizingMask = UIViewAutoresizingNone;
+        photo.transform = CGAffineTransformIdentity;
+        photo.frame = material.frame;
         MGCopyShape(photo, material);
         [CATransaction commit];
         if (photo.image != image) photo.image = image;
@@ -711,9 +743,16 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
     else MGRestorePlatter(tile);
 }
 
-static void MGApply(UIViewController *controller, NSString *reason) {
-    if (!controller.isViewLoaded) return;
+static BOOL MGApplying = NO;
+static void MGMarkRendering(void);
+
+static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     MGlassTile *tile = MGTileForController(controller);
+    if (tile.failed) return;
+    if (!tile.slot) {
+        tile.slot = MGSlotForController(controller);
+        MGTrace(@"module tracked slot=%@ class=%@", tile.slot, NSStringFromClass(controller.class));
+    }
     UIView *root = controller.view;
     BOOL compact = !MGPaused && MGIsCompact(tile, root);
     UIImage *image = (compact && MGSettings.enabled) ? MGImageForSlot(tile.slot) : nil;
@@ -732,6 +771,7 @@ static void MGApply(UIViewController *controller, NSString *reason) {
         MGShowNative(tile);
         return;
     }
+    MGMarkRendering();
     if (MGIsSliderSlot(tile.slot)) MGApplySlider(tile, root, image);
     else MGApplyTile(tile, root, image);
 
@@ -740,12 +780,53 @@ static void MGApply(UIViewController *controller, NSString *reason) {
     MGTrace(@"applied slot=%@ reason=%@ image=%d", tile.slot, reason, image != nil);
 }
 
+// Every entry point goes through here: never re-entered from a layout it
+// caused, and an exception switches that one module back to native instead
+// of taking SpringBoard down.
+static void MGApply(UIViewController *controller, NSString *reason) {
+    if (MGApplying || !controller.isViewLoaded) return;
+    MGApplying = YES;
+    @try {
+        MGApplyUnsafe(controller, reason);
+    } @catch (NSException *exception) {
+        MGlassTile *tile = objc_getAssociatedObject(controller, &MGTileKey);
+        tile.failed = YES;
+        MGInfo(@"exception in slot=%@ (%@): %@ — module left native", tile.slot, reason, exception);
+        @try { MGShowNative(tile); } @catch (__unused NSException *e) {}
+    }
+    MGApplying = NO;
+}
+
 static void MGRefreshAll(NSString *reason) {
     for (UIViewController *controller in MGControllers.allObjects) {
         MGlassTile *tile = objc_getAssociatedObject(controller, &MGTileKey);
         tile.signature = nil;
         MGApply(controller, reason);
     }
+}
+
+#pragma mark - Crash guard
+
+// While Control Center is being drawn the marker says "rendering". If
+// SpringBoard dies in that window, the next launch finds it still set and
+// keeps Module Glass paused, so the phone can't loop into Safe Mode.
+static NSUInteger MGRenderGeneration = 0;
+static BOOL MGRenderMarked = NO;
+
+static void MGMarkRendering(void) {
+    MGRenderGeneration += 1;
+    NSUInteger generation = MGRenderGeneration;
+    if (!MGRenderMarked) {
+        MGRenderMarked = YES;
+        CFPreferencesSetAppValue((__bridge CFStringRef)MGRenderSessionKey, CFSTR("rendering"), MGSettingsDomain);
+        CFPreferencesAppSynchronize(MGSettingsDomain);
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(8.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (generation != MGRenderGeneration || !MGRenderMarked) return;
+        MGRenderMarked = NO;
+        CFPreferencesSetAppValue((__bridge CFStringRef)MGRenderSessionKey, CFSTR("ok"), MGSettingsDomain);
+        CFPreferencesAppSynchronize(MGSettingsDomain);
+    });
 }
 
 #pragma mark - Hooks (CCUIContentModuleContainerViewController only)
@@ -766,19 +847,33 @@ static void MGHookDidAppear(UIViewController *self, SEL _cmd, BOOL animated) {
     MGApply(self, @"appear");
 }
 
+static void (*MGOrigCCSliderLayout)(UIView *, SEL);
+static void (*MGOrigMRUSliderLayout)(UIView *, SEL);
+
+static void MGHookCCSliderLayout(UIView *self, SEL _cmd) {
+    MGOrigCCSliderLayout(self, _cmd);
+    @try { MGSyncSliderPhoto(self); } @catch (__unused NSException *e) {}
+}
+
+static void MGHookMRUSliderLayout(UIView *self, SEL _cmd) {
+    MGOrigMRUSliderLayout(self, _cmd);
+    @try { MGSyncSliderPhoto(self); } @catch (__unused NSException *e) {}
+}
+
 // Expanding or collapsing a module: show Apple's native look for the whole
 // animation, then re-apply once it has finished.
 static void MGHookWillTransition(UIViewController *self, SEL _cmd, CGSize size, id<UIViewControllerTransitionCoordinator> coordinator) {
     MGlassTile *tile = MGTileForController(self);
     tile.transitioning = YES;
     tile.signature = nil;
-    MGShowNative(tile);
+    @try { MGShowNative(tile); } @catch (__unused NSException *e) {}
     MGOrigWillTransition(self, _cmd, size, coordinator);
     __weak UIViewController *weakSelf = self;
     void (^finish)(void) = ^{
         UIViewController *strongSelf = weakSelf;
         if (!strongSelf) return;
         MGlassTile *t = objc_getAssociatedObject(strongSelf, &MGTileKey);
+        if (!t) return;
         t.transitioning = NO;
         t.signature = nil;
         MGApply(strongSelf, @"transition-end");
@@ -822,6 +917,14 @@ static void MGCheckCompatibility(void) {
     NSMutableArray<NSString *> *problems = [NSMutableArray array];
     NSString *status = @"No conflicts";
 
+    MGPaused = NO;
+    MGPauseReason = nil;
+    if (MGCrashPaused) {
+        MGPaused = YES;
+        MGPauseReason = @"SpringBoard crashed while Module Glass was drawing";
+        status = @"Paused after a crash";
+        [problems addObject:@"Module Glass paused itself because SpringBoard crashed while it was starting or drawing Control Center. Please send the SpringBoard crash report and module-glass.log. Tap Resume & Respring to try again."];
+    }
     NSString *oldRuntime = [tweaks stringByAppendingPathComponent:@"CCModuleBackgrounds.dylib"];
     if ([fm fileExistsAtPath:oldRuntime]) {
         MGPaused = YES;
@@ -845,6 +948,7 @@ static void MGCheckCompatibility(void) {
     CFPreferencesSetAppValue((__bridge CFStringRef)MGCompatibilityStatusKey, (__bridge CFStringRef)status, MGSettingsDomain);
     CFPreferencesSetAppValue((__bridge CFStringRef)MGCompatibilityDetailKey, (__bridge CFStringRef)detail, MGSettingsDomain);
     CFPreferencesSetAppValue((__bridge CFStringRef)MGNextAuraOverridesKey, overrides.count ? kCFBooleanTrue : kCFBooleanFalse, MGSettingsDomain);
+    CFPreferencesSetAppValue(CFSTR("MGCrashPaused"), MGCrashPaused ? kCFBooleanTrue : kCFBooleanFalse, MGSettingsDomain);
     CFPreferencesAppSynchronize(MGSettingsDomain);
     MGInfo(@"compatibility: %@ | %@", status, [detail stringByReplacingOccurrencesOfString:@"\n\n" withString:@" | "]);
 }
@@ -864,7 +968,9 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
 
 static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        MGCheckLicense(MGDeviceID(UIDevice.currentDevice.identifierForVendor.UUIDString), ^(__unused BOOL active, __unused NSError *error) {
+        NSString *deviceID = MGDeviceID();
+        MGPrepareLicenseDisplay(deviceID);
+        MGCheckLicense(deviceID, ^(__unused BOOL active, __unused NSError *error) {
             MGScheduleLicenseRefresh(20.0 * 60.0);
         });
     });
@@ -873,6 +979,18 @@ static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
 __attribute__((constructor)) static void MGInit(void) {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
+        MGInfoNow(@"starting in SpringBoard pid=%d", getpid());
+
+        // Launch guard: if the previous SpringBoard never got through its first
+        // 12 seconds, or died while drawing Control Center, stay paused (no
+        // hooks at all) until the user taps Resume & Respring in Settings.
+        CFPreferencesAppSynchronize(MGSettingsDomain);
+        BOOL crashedBefore = [MGCopySetting(@"MGLaunchState") isEqual:@"launching"] || [MGCopySetting(MGRenderSessionKey) isEqual:@"rendering"];
+        if (crashedBefore) CFPreferencesSetAppValue(CFSTR("MGPausedAfterCrash"), kCFBooleanTrue, MGSettingsDomain);
+        MGCrashPaused = [MGCopySetting(@"MGPausedAfterCrash") boolValue];
+        CFPreferencesSetAppValue(CFSTR("MGLaunchState"), MGCrashPaused ? CFSTR("paused") : CFSTR("launching"), MGSettingsDomain);
+        CFPreferencesSetAppValue((__bridge CFStringRef)MGRenderSessionKey, CFSTR("idle"), MGSettingsDomain);
+        CFPreferencesAppSynchronize(MGSettingsDomain);
 
         MGControllers = [NSHashTable weakObjectsHashTable];
         MGImageCache = [NSCache new];
@@ -880,12 +998,15 @@ __attribute__((constructor)) static void MGInit(void) {
         MGMissingImages = [NSMutableSet set];
         MGLoadingImages = [NSMutableSet set];
         MGImageQueue = dispatch_queue_create("com.nextsolution.moduleglass.images", DISPATCH_QUEUE_SERIAL);
-        MGScreenScale = UIScreen.mainScreen.scale;
 
         MGMigrateLegacySettings();
         MGReloadSettings();
         MGCheckCompatibility();
-        MGPrepareLicenseDisplay(MGDeviceID(UIDevice.currentDevice.identifierForVendor.UUIDString));
+        if (MGCrashPaused) {
+            MGInfoNow(@"paused after an earlier SpringBoard crash; no hooks installed");
+            return;
+        }
+        MGInfoNow(@"settings ready enabled=%d licensed=%d paused=%d", MGSettings.enabled, MGSettings.licensed, MGPaused);
 
         dlopen("/System/Library/PrivateFrameworks/ControlCenterUI.framework/ControlCenterUI", RTLD_LAZY);
         Class container = NSClassFromString(@"CCUIContentModuleContainerViewController");
@@ -894,14 +1015,24 @@ __attribute__((constructor)) static void MGInit(void) {
         MGOrigWillTransition = (void (*)(UIViewController *, SEL, CGSize, id<UIViewControllerTransitionCoordinator>))
             MGHook(container, @selector(viewWillTransitionToSize:withTransitionCoordinator:), (IMP)MGHookWillTransition);
 
+        dlopen("/System/Library/PrivateFrameworks/MediaRemoteUI.framework/MediaRemoteUI", RTLD_LAZY);
+        MGOrigCCSliderLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"CCUIContinuousSliderView"), @selector(layoutSubviews), (IMP)MGHookCCSliderLayout);
+        MGOrigMRUSliderLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"MRUContinuousSliderView"), @selector(layoutSubviews), (IMP)MGHookMRUSliderLayout);
+
         CFNotificationCenterRef darwin = CFNotificationCenterGetDarwinNotifyCenter();
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGSettingsChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGLicenseChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGLegacyChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 
         MGScheduleLicenseRefresh(8.0);
-        MGInfo(@"loaded: container=%@ hooks=%d/%d/%d enabled=%d licensed=%d paused=%d%@",
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(12.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            CFPreferencesSetAppValue(CFSTR("MGLaunchState"), CFSTR("stable"), MGSettingsDomain);
+            CFPreferencesAppSynchronize(MGSettingsDomain);
+            MGInfo(@"SpringBoard stable for 12 s");
+        });
+        MGInfoNow(@"loaded: container=%@ hooks=%d/%d/%d sliders=%d/%d enabled=%d licensed=%d paused=%d%@",
                container, MGOrigDidLayout != NULL, MGOrigDidAppear != NULL, MGOrigWillTransition != NULL,
+               MGOrigCCSliderLayout != NULL, MGOrigMRUSliderLayout != NULL,
                MGSettings.enabled, MGSettings.licensed, MGPaused, MGPaused ? [@" reason=" stringByAppendingString:MGPauseReason] : @"");
     }
 }

@@ -17,9 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: 1.2.0~beta1
-  FILE_VERSION: 1.2.0-beta1
-  DEST: transfer/builds/ModuleGlass/1.2.0-beta1
+  VERSION: 1.2.0~beta2
+  FILE_VERSION: 1.2.0-beta2
+  DEST: transfer/builds/ModuleGlass/1.2.0-beta2
 
 jobs:
   build:
@@ -169,7 +169,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ModuleGlass-1.2.0-beta1-RootHide
+          name: ModuleGlass-1.2.0-beta2-RootHide
           path: output/
           if-no-files-found: warn
           retention-days: 14

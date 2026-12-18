@@ -11,7 +11,7 @@
 
 #define MG_SHARED static __attribute__((unused))
 
-#define MG_VERSION "1.2.0~beta1"
+#define MG_VERSION "1.2.0~beta2"
 
 // Module Glass now owns its own settings file. 1.1.x and older stored these
 // keys inside NextAura's domain, which NextAura's own runtimes also read.
@@ -148,7 +148,7 @@ MG_SHARED NSString *MGMachine(void) {
 
 // Same Device ID derivation as 1.1.x. identifierForVendor is only a last
 // resort when MobileGestalt gives nothing, exactly as before.
-MG_SHARED NSString *MGDeviceID(NSString *vendorFallback) {
+MG_SHARED NSString *MGDeviceID(void) {
     static NSString *cached = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -163,7 +163,12 @@ MG_SHARED NSString *MGDeviceID(NSString *vendorFallback) {
         NSString *serial = MGGestaltString(CFSTR("SerialNumber"));
         NSString *raw = [NSString stringWithFormat:@"%@|%@|%@|%@", udid ?: @"", serial ?: @"", MGMachine(), MGPackageID];
         if (!(udid.length || serial.length)) {
-            NSString *vendor = vendorFallback.length ? vendorFallback : [NSUUID UUID].UUIDString;
+            NSString *vendor = nil;
+            @try {
+                id device = [NSClassFromString(@"UIDevice") valueForKey:@"currentDevice"];
+                vendor = [[device valueForKey:@"identifierForVendor"] valueForKey:@"UUIDString"];
+            } @catch (__unused NSException *e) {}
+            if (![vendor isKindOfClass:NSString.class] || !vendor.length) vendor = [NSUUID UUID].UUIDString;
             raw = [NSString stringWithFormat:@"%@|%@|%@", vendor, MGMachine(), MGPackageID];
         }
         NSString *hex = [MGHexSHA256(raw) uppercaseString];

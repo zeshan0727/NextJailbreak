@@ -214,7 +214,7 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
 }
 
 static NSString *MGDeviceIDHere(void) {
-    return MGDeviceID(UIDevice.currentDevice.identifierForVendor.UUIDString);
+    return MGDeviceID();
 }
 
 #pragma mark - Controller
@@ -416,6 +416,15 @@ static NSString *MGDeviceIDHere(void) {
     NSString *detail = MGCopySetting(MGCompatibilityDetailKey);
     if (![detail isKindOfClass:NSString.class]) detail = @"Respring once so Module Glass can check for conflicts.";
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Compatibility" message:detail preferredStyle:UIAlertControllerStyleAlert];
+    if ([MGCopySetting(@"MGPausedAfterCrash") boolValue]) {
+        __weak __typeof(self) weakSelf = self;
+        [alert addAction:[UIAlertAction actionWithTitle:@"Resume & Respring" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+            MGSetSetting(@"MGPausedAfterCrash", @NO);
+            MGSetSetting(@"MGLaunchState", @"stable");
+            MGSetSetting(@"MGRenderSession", @"idle");
+            [weakSelf respring:nil];
+        }]];
+    }
     if (MGActiveNextAuraOverrides().count) {
         __weak __typeof(self) weakSelf = self;
         [alert addAction:[UIAlertAction actionWithTitle:@"Turn Off NextAura CC Options" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {

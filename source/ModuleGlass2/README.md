@@ -25,3 +25,11 @@ instead of drawing twice, and Settings → Module Glass → Compatibility explai
 
 `TARGET = iphone:clang:16.5:16.0` needs Theos's `iPhoneOS16.5.sdk` (from `theos/sdks`) in `$THEOS/sdks`.
 Run `python3 generate_preferences.py` after changing any Settings page; CI runs it with `--check`.
+
+## Safety (beta 2)
+
+* The constructor uses Foundation only; UIKit is touched only after SpringBoard is running.
+* Milestones are written to `module-glass.log` synchronously, so a crash report always shows how far it got.
+* Launch guard: if SpringBoard didn't survive 12 s after loading Module Glass, or died while Control Center
+  was being drawn, the next launch installs **no hooks** and Settings → Compatibility offers **Resume & Respring**.
+* Every render is re-entrancy guarded and wrapped in `@try`; an exception leaves only that module native.
