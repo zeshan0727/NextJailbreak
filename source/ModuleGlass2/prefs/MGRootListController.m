@@ -219,6 +219,7 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
 @interface MGRootListController : PSListController <PHPickerViewControllerDelegate, UIColorPickerViewControllerDelegate>
 @property (nonatomic, copy) NSString *pendingSlot;
 @property (nonatomic, copy) NSString *pendingTitle;
+- (void)mg_rebuild;
 @end
 
 @implementation MGRootListController
@@ -232,10 +233,22 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
     return [[self mg_plistName] isEqualToString:@"Root"];
 }
 
+// Before activation only the Activation section is shown.
+- (BOOL)mg_locked {
+    return [self mg_isRoot] && !MGStoredLicenseActive();
+}
+
 - (NSArray *)specifiers {
     if (!_specifiers) {
         MGMigrateLegacySettings();
         NSArray *specifiers = [self loadSpecifiersFromPlistName:[self mg_plistName] target:self];
+        if ([self mg_locked]) {
+            NSMutableArray *visible = [NSMutableArray array];
+            for (PSSpecifier *specifier in specifiers) {
+                if ([[specifier propertyForKey:@"mgSection"] isEqual:@"activation"]) [visible addObject:specifier];
+            }
+            specifiers = visible;
+        }
         // Mark modules that already have a photo.
         for (PSSpecifier *specifier in specifiers) {
             NSString *slot = [specifier propertyForKey:@"moduleSlot"];
@@ -249,14 +262,31 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
     return _specifiers;
 }
 
+static void MGLicenseChangedInSettings(__unused CFNotificationCenterRef center, void *observer, __unused CFStringRef name,
+                                       __unused const void *object, __unused CFDictionaryRef info) {
+    MGRootListController *controller = (__bridge MGRootListController *)observer;
+    dispatch_async(dispatch_get_main_queue(), ^{ [controller mg_rebuild]; });
+}
+
+- (void)mg_rebuild {
+    _specifiers = nil;
+    [self reloadSpecifiers];
+}
+
+- (void)dealloc {
+    CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(), (__bridge const void *)self);
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     if (![self mg_isRoot]) return;
+    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), (__bridge const void *)self, MGLicenseChangedInSettings,
+                                    (__bridge CFStringRef)MGLicenseChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
     MGPrepareLicenseDisplay();
     NSTimeInterval last = [MGLicenseDefaults() doubleForKey:@"licenseLastCheck"];
     if (NSDate.date.timeIntervalSince1970 - last > 60.0) {
         __weak __typeof(self) weakSelf = self;
-        MGCheckLicense(^(__unused BOOL active, __unused NSError *error) { [weakSelf reloadSpecifiers]; });
+        MGCheckLicense(^(__unused BOOL active, __unused NSError *error) { [weakSelf mg_rebuild]; });
     }
 }
 
@@ -449,17 +479,35 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
 #pragma mark Activation ($1 lifetime license, same registry as 1.1.x)
 
 - (void)copyLicenseDeviceID:(PSSpecifier *)specifier {
-    NSString *deviceID = MGDeviceID();
+    NSString *deviceID = MGHardwareID() ?: MGDeviceID();
     UIPasteboard.generalPasteboard.string = deviceID;
     [self mg_alert:@"Device ID Copied" message:deviceID];
 }
 
+// Opens PayPal checkout directly ($1.99, same PayPal account as nextjailbreak.com).
+// The Device ID travels in the order's custom field; the License PayPal Sync
+// workflow reads it and activates this iPhone automatically.
 - (void)buyLicense:(PSSpecifier *)specifier {
-    NSCharacterSet *allowed = NSCharacterSet.URLQueryAllowedCharacterSet;
-    NSString *url = [NSString stringWithFormat:@"https://nextsolution.cc/license/moduleglass/?device=%@&model=%@&ios=%@",
-                     [MGDeviceID() stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: @"",
-                     [MGMachine() stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: @"",
-                     [UIDevice.currentDevice.systemVersion stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: @""];
+    NSString *deviceID = MGHardwareID();
+    if (!deviceID.length) {
+        [self mg_alert:@"Device ID Not Ready" message:@"Respring once so Module Glass can create this iPhone's Device ID, then tap Buy again."];
+        return;
+    }
+    NSMutableCharacterSet *allowed = [NSCharacterSet.URLQueryAllowedCharacterSet mutableCopy];
+    [allowed removeCharactersInString:@"&=+?#"];
+    NSString *(^q)(NSString *) = ^NSString *(NSString *value) {
+        return [value ?: @"" stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: @"";
+    };
+    NSString *model = MGMachine();
+    NSString *ios = UIDevice.currentDevice.systemVersion ?: @"";
+    NSString *custom = [@[@"MODULEGLASS", deviceID, MGPackageID, model, ios] componentsJoinedByString:@"|"];
+    NSString *back = [NSString stringWithFormat:@"?device=%@&model=%@&ios=%@", q(deviceID), q(model), q(ios)];
+    NSString *url = [NSString stringWithFormat:@"https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=%@&item_name=%@&amount=1.99&currency_code=USD&no_shipping=1&charset=utf-8&custom=%@&return=%@&cancel_return=%@",
+                     q(@"amara@zeshanbarvi.uk"), q([@"Module Glass License — " stringByAppendingString:deviceID]), q(custom),
+                     q([@"https://nextjailbreak.com/license/moduleglass/success/" stringByAppendingString:back]),
+                     q([@"https://nextjailbreak.com/license/moduleglass/" stringByAppendingString:back])];
+    [MGLicenseDefaults() setDouble:NSDate.date.timeIntervalSince1970 forKey:@"licensePendingSince"];
+    MGPostDarwin(MGLicenseChangedName);   // SpringBoard checks more often for the next few hours
     NSURL *target = [NSURL URLWithString:url];
     if (target) [UIApplication.sharedApplication openURL:target options:@{} completionHandler:nil];
 }
@@ -467,13 +515,13 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
 - (void)checkActivation:(PSSpecifier *)specifier {
     __weak __typeof(self) weakSelf = self;
     MGCheckLicense(^(BOOL active, NSError *error) {
-        [weakSelf reloadSpecifiers];
+        [weakSelf mg_rebuild];
         if (error) {
             [weakSelf mg_alert:@"Module Glass License" message:[NSString stringWithFormat:@"Could not reach the Next Jailbreak activation server. Your existing activation state was not changed.\n\n%@", error.localizedDescription]];
         } else if (active) {
             [weakSelf mg_alert:@"Activated" message:@"Module Glass is activated on this device."];
         } else {
-            [weakSelf mg_alert:@"Unactivated" message:@"This Device ID is not activated yet. If you already paid, confirm that this exact Device ID has been approved."];
+            [weakSelf mg_alert:@"Not Active Yet" message:@"No license for this Device ID yet. After paying, activation is automatic, usually within 30 minutes (PayPal can take up to 3 hours). Module Glass keeps checking by itself."];
         }
     });
 }

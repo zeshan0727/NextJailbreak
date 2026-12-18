@@ -50,6 +50,11 @@ def link(label, plist):
     return {"cell": "PSLinkCell", "label": label, "detail": CONTROLLER, "isController": True, "mgPlist": plist}
 
 
+def activation(*items):
+    """Items that stay visible before the license is active (everything else is hidden)."""
+    return [{**item, "mgSection": "activation"} for item in items]
+
+
 def value(label, domain, key, default):
     return {"cell": "PSTitleValueCell", "label": label, "defaults": domain, "key": key, "default": default}
 
@@ -97,12 +102,14 @@ CATEGORIES = {
 }
 
 ROOT = ("Module Glass", [
-    group("ACTIVATION", "Module Glass needs a $1 USD lifetime license for this Device ID. Photos can be set before activating; they show once the license is active."),
-    value("Status", LICENSE_DOMAIN, "licenseStatusDisplay", "Unactivated"),
-    value("Device ID", LICENSE_DOMAIN, "licenseDeviceID", "Generating…"),
-    button("Copy Device ID", "copyLicenseDeviceID:"),
-    button("Buy / Activate — $1.00", "buyLicense:"),
-    button("Check Activation", "checkActivation:"),
+    *activation(
+        group("ACTIVATION", "Module Glass is a $1.99 USD lifetime license for this iPhone. Buy pays with PayPal; this Device ID is attached to the order and the license activates automatically, usually within 30 minutes (PayPal can take up to 3 hours). The other settings appear once it's active."),
+        value("Status", LICENSE_DOMAIN, "licenseStatusDisplay", "Unactivated"),
+        value("Device ID", LICENSE_DOMAIN, "licenseDeviceID", "Respring to create"),
+        button("Buy with PayPal — $1.99", "buyLicense:"),
+        button("Check Activation", "checkActivation:"),
+        button("Copy Device ID", "copyLicenseDeviceID:"),
+    ),
     group("APPEARANCE", "Turning Module Glass off returns Control Center to Apple's exact look."),
     switch("Enable Module Glass", "CCModuleBackgroundsEnabled", False),
     switch("Remove Stock Module Blur", "CCModuleRemoveBlur", True),

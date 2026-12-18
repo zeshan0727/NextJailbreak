@@ -12,7 +12,9 @@
 			<key>label</key>
 			<string>ACTIVATION</string>
 			<key>footerText</key>
-			<string>Module Glass needs a $1 USD lifetime license for this Device ID. Photos can be set before activating; they show once the license is active.</string>
+			<string>Module Glass is a $1.99 USD lifetime license for this iPhone. Buy pays with PayPal; this Device ID is attached to the order and the license activates automatically, usually within 30 minutes (PayPal can take up to 3 hours). The other settings appear once it's active.</string>
+			<key>mgSection</key>
+			<string>activation</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -25,6 +27,8 @@
 			<string>licenseStatusDisplay</string>
 			<key>default</key>
 			<string>Unactivated</string>
+			<key>mgSection</key>
+			<string>activation</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -36,23 +40,19 @@
 			<key>key</key>
 			<string>licenseDeviceID</string>
 			<key>default</key>
-			<string>Generating…</string>
+			<string>Respring to create</string>
+			<key>mgSection</key>
+			<string>activation</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSButtonCell</string>
 			<key>label</key>
-			<string>Copy Device ID</string>
-			<key>action</key>
-			<string>copyLicenseDeviceID:</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Buy / Activate — $1.00</string>
+			<string>Buy with PayPal — $1.99</string>
 			<key>action</key>
 			<string>buyLicense:</string>
+			<key>mgSection</key>
+			<string>activation</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -61,6 +61,18 @@
 			<string>Check Activation</string>
 			<key>action</key>
 			<string>checkActivation:</string>
+			<key>mgSection</key>
+			<string>activation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Copy Device ID</string>
+			<key>action</key>
+			<string>copyLicenseDeviceID:</string>
+			<key>mgSection</key>
+			<string>activation</string>
 		</dict>
 		<dict>
 			<key>cell</key>

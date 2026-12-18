@@ -1387,10 +1387,19 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
 // network error keeps the stored state, so an offline phone stays activated.
 static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        MGPrepareLicenseDisplay();
-        MGCheckLicense(^(__unused BOOL active, NSError *error) {
+        MGPrepareLicenseDisplay();   // SpringBoard can read the hardware ID; Settings shows the stored copy
+        static BOOL loggedID = NO;
+        if (!loggedID) {
+            loggedID = YES;
+            NSString *hardware = MGHardwareID();
+            MGInfo(@"device id %@", hardware ? [NSString stringWithFormat:@"%@-%@-…", [hardware componentsSeparatedByString:@"-"][0], [hardware componentsSeparatedByString:@"-"][1]] : @"hardware ID unavailable (legacy ID in use)");
+        }
+        MGCheckLicense(^(BOOL active, NSError *error) {
             if (error) MGInfo(@"license check skipped (%@); keeping stored state licensed=%d", error.localizedDescription, MGStoredLicenseActive());
-            MGScheduleLicenseRefresh(20.0 * 60.0);
+            // Just bought: check every 5 minutes for 6 hours, otherwise every 20 minutes.
+            NSTimeInterval pending = [MGLicenseDefaults() doubleForKey:@"licensePendingSince"];
+            BOOL waiting = !active && pending > 0 && NSDate.date.timeIntervalSince1970 - pending < 6 * 3600;
+            MGScheduleLicenseRefresh(waiting ? 5.0 * 60.0 : 20.0 * 60.0);
         });
     });
 }

@@ -1,0 +1,128 @@
+name: Build NS Admin Helper (test)
+
+on:
+  push:
+    branches:
+      - test/moduleglass-1.2.0-clean-rewrite
+    paths:
+      - 'source/NSAdminHelper/**'
+      - '.github/workflows/nsadmin-helper.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nsadmin-helper-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: 1.0.0
+  DEST: transfer/builds/NSAdminHelper/1.0.0
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install prebuilt ldid
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          base=https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7
+          for name in ldid_macosx_x86_64 ldid_macos_x86_64 ldid_macosx_universal; do
+            if curl -fsSL "$base/$name" -o "$RUNNER_TEMP/bin/ldid"; then echo "downloaded $name"; break; fi
+          done
+          chmod +x "$RUNNER_TEMP/bin/ldid"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install pinned RootHide Theos and iOS 16.5 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/theos"
+          git -C "$RUNNER_TEMP/theos" remote add origin https://github.com/roothide/theos.git
+          git -C "$RUNNER_TEMP/theos" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" checkout -q --detach 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$RUNNER_TEMP/theos" submodule update -q --init --recursive --depth 1
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$RUNNER_TEMP/theos/sdks"
+          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$RUNNER_TEMP/theos/sdks/"
+
+      - name: Build RootHide package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          export THEOS="$RUNNER_TEMP/theos"
+          export THEOS_PACKAGE_SCHEME=roothide
+          export THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
+          make -C source/NSAdminHelper clean
+          make -C source/NSAdminHelper package FINALPACKAGE=1 2>&1 | tee output/build.log
+          DEB="$(find source/NSAdminHelper/packages -maxdepth 1 -type f -name '*_iphoneos-arm64e.deb' -print -quit)"
+          test -s "$DEB"
+          cp "$DEB" "output/NSAdminHelper_${VERSION}_RootHide.deb"
+
+      - name: Validate package
+        shell: bash
+        run: |
+          set -euo pipefail
+          deb="output/NSAdminHelper_${VERSION}_RootHide.deb"
+          stage="$RUNNER_TEMP/verify"
+          mkdir -p "$stage"
+          DEB="$deb" STAGE="$stage" python3 - <<'PY'
+          import io, os, tarfile
+          data = open(os.environ["DEB"], "rb").read()
+          assert data[:8] == b"!<arch>\n"
+          members, pos = {}, 8
+          while pos < len(data):
+              name = data[pos:pos + 16].decode().strip().rstrip("/")
+              size = int(data[pos + 48:pos + 58].decode().strip())
+              members[name] = data[pos + 60:pos + 60 + size]
+              pos += 60 + size + (size % 2)
+          control_name = next(n for n in members if n.startswith("control.tar"))
+          data_name = next(n for n in members if n.startswith("data.tar"))
+          with tarfile.open(fileobj=io.BytesIO(members[control_name])) as t:
+              control = t.extractfile(next(m for m in t.getmembers() if m.name.endswith("control"))).read().decode()
+          print(control)
+          assert "Package: com.nextsolution.nsadminhelper" in control
+          assert f"Version: {os.environ['VERSION']}" in control
+          with tarfile.open(fileobj=io.BytesIO(members[data_name])) as t:
+              print("\n".join(f"{m.mode:o} {m.size:>8} {m.name}" for m in t.getmembers()))
+              t.extractall(os.environ["STAGE"])
+          PY
+          dylib="$(find "$stage" -type f -path '*DynamicLibraries/NSAdminHelper.dylib' -print -quit)"
+          test -s "$dylib"
+          test -s "$(find "$stage" -type f -path '*DynamicLibraries/NSAdminHelper.plist' -print -quit)"
+          slices="$(lipo -archs "$dylib")"; echo "architectures: $slices"
+          [[ " $slices " == *' arm64 '* && " $slices " == *' arm64e '* ]]
+          strings -a "$dylib" > "$RUNNER_TEMP/helper.strings"
+          grep -Fq 'licenses/feed.json' "$RUNNER_TEMP/helper.strings"
+          grep -Fq 'publishBulletin:destinations:' "$RUNNER_TEMP/helper.strings"
+          grep -Fq 'com.nextsolution.licenseadmin' "$RUNNER_TEMP/helper.strings"
+          shasum -a 256 "$deb" | tee output/SHA256SUMS.txt
+
+      - name: Publish branch build result
+        if: always() && github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp output/*.deb output/SHA256SUMS.txt "$DEST"/ 2>/dev/null || true
+          cp output/build.log "$DEST"/ 2>/dev/null || true
+          echo "${{ job.status }}" > "$DEST/STATUS.txt"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add "$DEST"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "ci: publish NS Admin Helper ${VERSION} build result"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          exit 1
