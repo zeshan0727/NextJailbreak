@@ -393,12 +393,16 @@ static UIView *MGFindFillMaterial(UIView *slider) {
     return bestScore >= 0.80 ? best : nil;
 }
 
-static void MGDescribeTree(UIView *view, UIView *root, NSInteger depth, NSMutableString *out) {
-    if (!view || depth > 6) return;
+static void MGDescribeTreeTo(UIView *view, UIView *root, NSInteger depth, NSInteger maxDepth, NSMutableString *out) {
+    if (!view || depth > maxDepth) return;
     [out appendFormat:@"\n%@%@%@ frame=%@ clip=%d alpha=%.2f hidden=%d radius=%.1f", [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0],
         view.tag == MGPhotoTag ? @"[MODULE GLASS PHOTO] " : @"", NSStringFromClass(view.class),
         NSStringFromCGRect([view convertRect:view.bounds toView:root]), view.clipsToBounds, view.alpha, view.hidden, view.layer.cornerRadius];
-    for (UIView *child in view.subviews) MGDescribeTree(child, root, depth + 1, out);
+    for (UIView *child in view.subviews) MGDescribeTreeTo(child, root, depth + 1, maxDepth, out);
+}
+
+static void MGDescribeTree(UIView *view, UIView *root, NSInteger depth, NSMutableString *out) {
+    MGDescribeTreeTo(view, root, depth, 6, out);
 }
 
 // Copies Apple's own shape (radius, curve and any shape mask) onto the photo.
@@ -468,6 +472,10 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic) BOOL failed;          // an exception happened; this module stays native
 @property (nonatomic, copy) NSString *lastDecision;
 @property (nonatomic) BOOL dumpedTree;
+@property (nonatomic, strong) NSMapTable<UIView *, NSNumber *> *hiddenSliderBackgrounds;  // view -> Apple's alpha
+@property (nonatomic, weak) UIView *roundedFillHost;
+@property (nonatomic) CGFloat fillHostRadius;
+@property (nonatomic, copy) NSString *fillHostCurve;
 @end
 
 @implementation MGlassTile
@@ -544,6 +552,7 @@ static void MGRemoveGlow(MGlassTile *tile) {
 
 static void MGCollectGlyphs(UIView *node, NSInteger depth, NSMutableArray<UIView *> *out) {
     if (!node || depth > 16 || node.tag == MGPhotoTag || node.hidden) return;
+    if ([NSStringFromClass(node.class) containsString:@"Slider"]) return;
     if ([node isKindOfClass:UILabel.class] || [node isKindOfClass:UIImageView.class] || MGClassContains(node, @[@"glyph", @"packageview"])) {
         [out addObject:node];
         return;
@@ -622,8 +631,107 @@ static void MGApplyGlyphTint(MGlassTile *tile, UIView *slider, UIColor *color) {
     if (![glyph.tintColor isEqual:color]) glyph.tintColor = color;
 }
 
+#pragma mark - Slider look (no grey empty part, rounded fill)
+
+// Something a person reads in a slider: icons, labels, percentage text.
+static BOOL MGSliderGlyphLike(UIView *view) {
+    if ([view isKindOfClass:UILabel.class] || [view isKindOfClass:UIImageView.class] || [view isKindOfClass:UIControl.class]) return YES;
+    return MGClassContains(view, @[@"glyph", @"packageview", @"label", @"icon", @"button"]);
+}
+
+static BOOL MGSliderSubtreeHasGlyph(UIView *view, NSInteger depth) {
+    if (!view || depth > 12 || view.tag == MGPhotoTag) return NO;
+    if (MGSliderGlyphLike(view)) return YES;
+    for (UIView *child in view.subviews) if (MGSliderSubtreeHasGlyph(child, depth + 1)) return YES;
+    return NO;
+}
+
+// Apple's grey "empty" layer: a slider-sized material/backdrop that is not
+// the fill and holds no icon or text.
+static void MGCollectSliderBackgrounds(UIView *node, UIView *slider, UIView *fillHost, NSInteger depth, NSMutableArray<UIView *> *out) {
+    if (!node || depth > 5) return;
+    for (UIView *child in node.subviews) {
+        if (child.tag == MGPhotoTag || (fillHost && (child == fillHost || [child isDescendantOfView:fillHost]))) continue;
+        BOOL holdsFill = fillHost && [fillHost isDescendantOfView:child];
+        CGRect r = [child convertRect:child.bounds toView:slider];
+        BOOL fullSize = r.size.width >= slider.bounds.size.width * 0.9 && r.size.height >= slider.bounds.size.height * 0.9;
+        BOOL visual = MGClassContains(child, @[@"material", @"effect", @"backdrop", @"background", @"track"]);
+        if (!holdsFill && fullSize && visual && !MGSliderSubtreeHasGlyph(child, 0)) {
+            [out addObject:child];
+            continue;
+        }
+        MGCollectSliderBackgrounds(child, slider, fillHost, depth + 1, out);
+    }
+}
+
+static void MGRestoreFillHost(MGlassTile *tile) {
+    UIView *host = tile.roundedFillHost;
+    if (host) {
+        host.layer.cornerRadius = tile.fillHostRadius;
+        if (tile.fillHostCurve) host.layer.cornerCurve = tile.fillHostCurve;
+    }
+    tile.roundedFillHost = nil;
+}
+
+static void MGRestoreSliderLook(MGlassTile *tile) {
+    for (UIView *view in tile.hiddenSliderBackgrounds.keyEnumerator.allObjects) {
+        view.alpha = [[tile.hiddenSliderBackgrounds objectForKey:view] doubleValue];
+    }
+    [tile.hiddenSliderBackgrounds removeAllObjects];
+    MGRestoreFillHost(tile);
+}
+
+// Apple's own module corner radius (34 pt on iOS 16), read from the content container.
+static CGFloat MGModuleCornerRadius(UIView *slider) {
+    for (UIView *v = slider.superview; v; v = v.superview) {
+        if ([NSStringFromClass(v.class) isEqualToString:@"CCUIContentModuleContentContainerView"] && v.layer.cornerRadius > 1) return v.layer.cornerRadius;
+        if ([NSStringFromClass(v.class) isEqualToString:@"CCUIContentModuleContainerView"]) break;
+    }
+    return MIN(slider.bounds.size.width, slider.bounds.size.height) * 0.44;
+}
+
+static BOOL MGSliderLookIntact(MGlassTile *tile) {
+    for (UIView *view in tile.hiddenSliderBackgrounds.keyEnumerator) if (view.alpha > 0.001) return NO;
+    return YES;
+}
+
+static void MGApplySliderLook(MGlassTile *tile, UIView *slider, UIView *fillHost) {
+    if (!tile.hiddenSliderBackgrounds) tile.hiddenSliderBackgrounds = [NSMapTable weakToStrongObjectsMapTable];
+    BOOL changed = NO;
+    if (tile.roundedFillHost != fillHost) {
+        MGRestoreFillHost(tile);
+        if (fillHost) {
+            tile.fillHostRadius = fillHost.layer.cornerRadius;
+            tile.fillHostCurve = fillHost.layer.cornerCurve;
+            tile.roundedFillHost = fillHost;
+        }
+        changed = YES;
+    }
+    NSMutableArray<UIView *> *backgrounds = [NSMutableArray array];
+    MGCollectSliderBackgrounds(slider, slider, fillHost, 0, backgrounds);
+    for (UIView *view in backgrounds) {
+        if (![tile.hiddenSliderBackgrounds objectForKey:view]) {
+            [tile.hiddenSliderBackgrounds setObject:@(view.alpha) forKey:view];
+            changed = YES;
+        }
+        if (view.alpha != 0.0) view.alpha = 0.0;
+    }
+    CGFloat radius = MGModuleCornerRadius(slider);
+    if (fillHost) {
+        if (fabs(fillHost.layer.cornerRadius - radius) > 0.5) fillHost.layer.cornerRadius = radius;
+        if (![fillHost.layer.cornerCurve isEqualToString:kCACornerCurveContinuous]) fillHost.layer.cornerCurve = kCACornerCurveContinuous;
+    }
+    if (changed) {
+        NSMutableArray<NSString *> *names = [NSMutableArray array];
+        for (UIView *view in backgrounds) [names addObject:[NSString stringWithFormat:@"%@%@", NSStringFromClass(view.class), NSStringFromCGRect(view.frame)]];
+        MGInfo(@"slot=%@ slider look: hid %lu grey layer(s) [%@], fill rounded r=%.1f host=%@", tile.slot, (unsigned long)backgrounds.count,
+               [names componentsJoinedByString:@", "], radius, fillHost ? NSStringFromCGRect(fillHost.frame) : @"(not found)");
+    }
+}
+
 // Returns the module to Apple's look: photo hidden, platter, glow and tint restored.
 static void MGShowNative(MGlassTile *tile) {
+    MGRestoreSliderLook(tile);
     if (tile.photo) tile.photo.hidden = YES;
     MGRestorePlatter(tile);
     MGRemoveGlow(tile);
@@ -668,6 +776,7 @@ static char MGSliderTileKey;
 // Keeps the photo exactly over Apple's fill material as the level changes.
 static void MGSyncSliderPhoto(UIView *slider) {
     MGlassTile *tile = ((MGlassWeakTile *)objc_getAssociatedObject(slider, &MGSliderTileKey)).tile;
+    for (UIView *view in tile.hiddenSliderBackgrounds.keyEnumerator) if (view.alpha != 0.0) view.alpha = 0.0;
     UIImageView *photo = tile.photo;
     UIView *material = tile.fillMaterial;
     if (!photo || photo.hidden || !material || photo.superview != material.superview) return;
@@ -677,12 +786,25 @@ static void MGSyncSliderPhoto(UIView *slider) {
 static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
     MGRestorePlatter(tile);  // the empty part of a slider always stays native
     UIView *slider = MGFindActiveSlider(root);
-    UIView *material = (image && slider) ? MGFindFillMaterial(slider) : nil;
-    tile.fillMaterial = material;
+    UIView *fill = slider ? MGFindFillMaterial(slider) : nil;
+    UIView *material = image ? fill : nil;
+    tile.fillMaterial = fill;
+    if (slider) {
+        MGlassWeakTile *box = [MGlassWeakTile new];
+        box.tile = tile;
+        objc_setAssociatedObject(slider, &MGSliderTileKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        MGApplySliderLook(tile, slider, fill.superview);
+        if (!tile.dumpedTree) {
+            tile.dumpedTree = YES;
+            NSMutableString *tree = [NSMutableString string];
+            MGDescribeTreeTo(slider, slider, 0, 12, tree);
+            MGInfo(@"slot=%@ slider structure:%@", tile.slot, tree);
+        }
+    }
     if (!material) {
         if (tile.photo) tile.photo.hidden = YES;
         if (image) tile.retryAfter = CACurrentMediaTime() + 0.5;
-        if (image && slider && !tile.reportedMissingFill) {
+        if (image && slider && !fill && !tile.reportedMissingFill) {
             tile.reportedMissingFill = YES;
             NSMutableString *tree = [NSMutableString string];
             MGDescribeTree(slider, slider, 0, tree);
@@ -698,9 +820,6 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
             MGInfo(@"slot=%@ photo placed above native slider fill: slider=%@ host=%@ fill=%@", tile.slot,
                    NSStringFromClass(slider.class), NSStringFromClass(host.class), NSStringFromCGRect(material.frame));
         }
-        MGlassWeakTile *box = [MGlassWeakTile new];
-        box.tile = tile;
-        objc_setAssociatedObject(slider, &MGSliderTileKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
         photo.autoresizingMask = UIViewAutoresizingNone;
@@ -810,6 +929,7 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
                            NSStringFromCGSize(root.bounds.size), image];
     BOOL photoInPlace = !image || (tile.photo.superview && !tile.photo.hidden && [tile.photo isDescendantOfView:root]);
     if (tile.dimmedPlatter && tile.dimmedPlatter.alpha > 0.001) photoInPlace = NO;
+    if (!MGSliderLookIntact(tile)) photoInPlace = NO;
     if (!photoInPlace && image && CACurrentMediaTime() < tile.retryAfter) photoInPlace = YES;
     if (photoInPlace && [signature isEqualToString:tile.signature]) return;
     tile.signature = signature;
@@ -826,7 +946,7 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     if (MGSettings.glow) MGApplyGlow(tile, root);
     else MGRemoveGlow(tile);
 
-    if (image && !tile.dumpedTree && [@[@"connectivity", @"volume", @"flashlight"] containsObject:tile.slot]) {
+    if (image && !tile.dumpedTree && [@[@"connectivity", @"flashlight"] containsObject:tile.slot]) {
         tile.dumpedTree = YES;
         UIView *tileView = MGTileView(root) ?: root;
         NSMutableString *tree = [NSMutableString string];
