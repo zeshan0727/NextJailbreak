@@ -17,9 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: 1.2.0~beta5
-  FILE_VERSION: 1.2.0-beta5
-  DEST: transfer/builds/ModuleGlass/1.2.0-beta5
+  VERSION: 1.2.0~beta6
+  FILE_VERSION: 1.2.0-beta6
+  DEST: transfer/builds/ModuleGlass/1.2.0-beta6
 
 jobs:
   build:
@@ -158,6 +158,7 @@ jobs:
           grep -Fq 'MRUContinuousSliderView' "$RUNNER_TEMP/tweak.strings"
           grep -Fq 'MGRootListController' "$RUNNER_TEMP/prefs.strings"
           grep -Fq 'draw=%@' "$RUNNER_TEMP/tweak.strings"
+          grep -Fq 'after-transition' "$RUNNER_TEMP/tweak.strings"
           # 1.2 never hooks every UILabel in SpringBoard.
           if grep -Fq 'setAttributedText:' "$RUNNER_TEMP/tweak.strings"; then echo 'Global UILabel hook found' >&2; exit 1; fi
 
@@ -168,7 +169,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ModuleGlass-1.2.0-beta5-RootHide
+          name: ModuleGlass-1.2.0-beta6-RootHide
           path: output/
           if-no-files-found: warn
           retention-days: 14

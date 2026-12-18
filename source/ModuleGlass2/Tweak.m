@@ -130,7 +130,8 @@ static NSCache<NSString *, UIImage *> *MGImageCache;
 static NSMutableSet<NSString *> *MGMissingImages;
 static NSMutableSet<NSString *> *MGLoadingImages;
 static dispatch_queue_t MGImageQueue;
-static NSUInteger MGImageRevision = 1;
+static NSUInteger MGImageRevision = 1;     // bumps when any photo changes (re-draw signal)
+static NSUInteger MGImageGeneration = 1;   // bumps only when photos are reset (cancels loads)
 static CGFloat MGScreenScale = 0.0;
 static void MGRefreshAll(NSString *reason);
 
@@ -158,7 +159,7 @@ static UIImage *MGImageForSlot(NSString *slot) {
     UIImage *cached = [MGImageCache objectForKey:slot];
     if (cached || [MGMissingImages containsObject:slot] || [MGLoadingImages containsObject:slot]) return cached;
     [MGLoadingImages addObject:slot];
-    NSUInteger revision = MGImageRevision;
+    NSUInteger generation = MGImageGeneration;
     if (MGScreenScale <= 0) MGScreenScale = UIScreen.mainScreen.scale ?: 3.0;
     CGFloat scale = MGScreenScale;
     dispatch_async(MGImageQueue, ^{
@@ -166,7 +167,7 @@ static UIImage *MGImageForSlot(NSString *slot) {
         UIImage *image = [NSFileManager.defaultManager fileExistsAtPath:path] ? MGDecodeImage(path, scale) : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             [MGLoadingImages removeObject:slot];
-            if (revision != MGImageRevision) return;   // settings changed meanwhile; a new load is queued
+            if (generation != MGImageGeneration) return;   // photos were reset meanwhile; the refresh reloads them
             if (image) {
                 [MGImageCache setObject:image forKey:slot cost:(NSUInteger)(image.size.width * image.size.height * scale * scale * 4)];
                 MGInfo(@"photo loaded slot=%@ size=%@", slot, NSStringFromCGSize(image.size));
@@ -182,6 +183,7 @@ static UIImage *MGImageForSlot(NSString *slot) {
 }
 
 static void MGResetImages(void) {
+    MGImageGeneration += 1;
     [MGImageCache removeAllObjects];
     [MGMissingImages removeAllObjects];
     MGImageRevision += 1;
@@ -278,13 +280,15 @@ static BOOL MGSubtreeHasForeground(UIView *view, NSInteger depth) {
     return NO;
 }
 
-static CGFloat MGEffectiveAlpha(UIView *view) {
-    if (!view.window) return 0;
+// Visibility measured only inside one module. When another module expands,
+// iOS fades this whole module out; that must not count as "no slider here".
+static CGFloat MGAlphaWithin(UIView *view, UIView *root) {
     CGFloat alpha = 1.0;
     for (UIView *v = view; v; v = v.superview) {
         if (v.hidden) return 0;
         alpha *= v.alpha;
         if (alpha < 0.05) return 0;
+        if (v == root) break;
     }
     return alpha;
 }
@@ -313,6 +317,9 @@ static NSInteger MGPlatterScore(UIView *candidate, UIView *root) {
     if (offset > MAX(rw, rh) * 0.15) return NSIntegerMin;
     if (MGSubtreeHasForeground(candidate, 0)) return NSIntegerMin;
     NSInteger score = 10000 - (NSInteger)(fabs(area - 1.0) * 8000.0) - (NSInteger)(offset * 40.0);
+    // Apple keeps some module-sized layers permanently invisible; prefer the one
+    // actually drawing the grey (or the one Module Glass itself made invisible).
+    if (candidate.alpha < 0.01 && !objc_getAssociatedObject(candidate, @selector(alpha))) score -= 5000;
     if (MGClassContains(candidate, @[@"module"])) score += 600;
     if ([NSStringFromClass(candidate.class) isEqualToString:@"MTMaterialView"]) score += 400;
     return score;
@@ -322,6 +329,8 @@ static void MGFindPlatterIn(UIView *node, UIView *root, NSInteger depth, UIView 
     if (!node || depth > 8) return;
     for (UIView *child in node.subviews) {
         if (child.tag == MGPhotoTag) continue;
+        // Never look inside a slider: its fill material is module-sized too.
+        if ([NSStringFromClass(child.class) containsString:@"Slider"]) continue;
         NSInteger score = MGPlatterScore(child, root);
         if (score > *bestScore) { *best = child; *bestScore = score; }
         MGFindPlatterIn(child, root, depth + 1, best, bestScore);
@@ -346,7 +355,7 @@ static void MGCollectSliders(UIView *node, UIView *root, NSInteger depth, NSMuta
         mruSlider = NSClassFromString(@"MRUContinuousSliderView");
     });
     if ((ccSlider && [node isKindOfClass:ccSlider]) || (mruSlider && [node isKindOfClass:mruSlider])) {
-        if (MGEffectiveAlpha(node) >= 0.05) {
+        if (MGAlphaWithin(node, root) >= 0.05) {
             CGRect r = [node convertRect:node.bounds toView:root];
             CGRect overlap = CGRectIntersection(r, root.bounds);
             if (!CGRectIsNull(overlap) && overlap.size.width >= r.size.width * 0.9 && overlap.size.height >= r.size.height * 0.9) [out addObject:node];
@@ -395,9 +404,11 @@ static UIView *MGFindFillMaterial(UIView *slider) {
 
 static void MGDescribeTreeTo(UIView *view, UIView *root, NSInteger depth, NSInteger maxDepth, NSMutableString *out) {
     if (!view || depth > maxDepth) return;
-    [out appendFormat:@"\n%@%@%@ frame=%@ clip=%d alpha=%.2f hidden=%d radius=%.1f", [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0],
+    CGColorRef bg = view.layer.backgroundColor;
+    [out appendFormat:@"\n%@%@%@ frame=%@ clip=%d alpha=%.2f hidden=%d radius=%.1f bg=%.2f layers=%lu", [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0],
         view.tag == MGPhotoTag ? @"[MODULE GLASS PHOTO] " : @"", NSStringFromClass(view.class),
-        NSStringFromCGRect([view convertRect:view.bounds toView:root]), view.clipsToBounds, view.alpha, view.hidden, view.layer.cornerRadius];
+        NSStringFromCGRect([view convertRect:view.bounds toView:root]), view.clipsToBounds, view.alpha, view.hidden, view.layer.cornerRadius,
+        bg ? CGColorGetAlpha(bg) : 0.0, (unsigned long)view.layer.sublayers.count];
     for (UIView *child in view.subviews) MGDescribeTreeTo(child, root, depth + 1, maxDepth, out);
 }
 
@@ -476,6 +487,10 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic, weak) UIView *roundedFillHost;
 @property (nonatomic) CGFloat fillHostRadius;
 @property (nonatomic, copy) NSString *fillHostCurve;
+@property (nonatomic, weak) UIView *clearedSlider;          // slider whose layer background colour was cleared
+@property (nonatomic, strong) id sliderBackgroundColor;     // Apple's CGColor, restored later
+@property (nonatomic, strong) NSMapTable<CALayer *, NSDictionary *> *restyledGlyphLayers;
+@property (nonatomic, strong) NSMapTable<UILabel *, UIColor *> *restyledLabels;
 @end
 
 @implementation MGlassTile
@@ -521,7 +536,10 @@ static UIImageView *MGPhotoFor(MGlassTile *tile) {
 
 static void MGRestorePlatter(MGlassTile *tile) {
     UIView *platter = tile.dimmedPlatter;
-    if (platter) platter.alpha = tile.platterAlpha;
+    if (platter) {
+        platter.alpha = tile.platterAlpha;
+        objc_setAssociatedObject(platter, @selector(alpha), nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     tile.dimmedPlatter = nil;
 }
 
@@ -533,6 +551,7 @@ static void MGDimPlatter(MGlassTile *tile, UIView *platter) {
     MGRestorePlatter(tile);
     tile.platterAlpha = platter.alpha;
     tile.dimmedPlatter = platter;
+    objc_setAssociatedObject(platter, @selector(alpha), @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     platter.alpha = 0.0;
 }
 
@@ -673,7 +692,70 @@ static void MGRestoreFillHost(MGlassTile *tile) {
     tile.roundedFillHost = nil;
 }
 
+static void MGRestoreSliderGlyphs(MGlassTile *tile) {
+    for (CALayer *layer in tile.restyledGlyphLayers.keyEnumerator.allObjects) {
+        NSDictionary *saved = [tile.restyledGlyphLayers objectForKey:layer];
+        layer.compositingFilter = saved[@"filter"];
+        if ([layer isKindOfClass:CAShapeLayer.class]) {
+            ((CAShapeLayer *)layer).fillColor = (__bridge CGColorRef)saved[@"fill"];
+            ((CAShapeLayer *)layer).strokeColor = (__bridge CGColorRef)saved[@"stroke"];
+        }
+    }
+    [tile.restyledGlyphLayers removeAllObjects];
+    for (UILabel *label in tile.restyledLabels.keyEnumerator.allObjects) {
+        label.textColor = [tile.restyledLabels objectForKey:label];
+    }
+    [tile.restyledLabels removeAllObjects];
+}
+
+static void MGRestyleGlyphLayer(MGlassTile *tile, CALayer *layer, NSInteger depth) {
+    if (!layer || depth > 10) return;
+    if (![tile.restyledGlyphLayers objectForKey:layer]) {
+        NSMutableDictionary *saved = [NSMutableDictionary dictionary];
+        if (layer.compositingFilter) saved[@"filter"] = layer.compositingFilter;
+        if ([layer isKindOfClass:CAShapeLayer.class]) {
+            CAShapeLayer *shape = (CAShapeLayer *)layer;
+            if (shape.fillColor) saved[@"fill"] = (__bridge id)shape.fillColor;
+            if (shape.strokeColor) saved[@"stroke"] = (__bridge id)shape.strokeColor;
+        }
+        [tile.restyledGlyphLayers setObject:saved forKey:layer];
+    }
+    if (layer.compositingFilter) layer.compositingFilter = nil;
+    if ([layer isKindOfClass:CAShapeLayer.class]) {
+        CAShapeLayer *shape = (CAShapeLayer *)layer;
+        if (shape.fillColor && CGColorGetAlpha(shape.fillColor) > 0.01) shape.fillColor = UIColor.whiteColor.CGColor;
+        if (shape.strokeColor && CGColorGetAlpha(shape.strokeColor) > 0.01) shape.strokeColor = UIColor.whiteColor.CGColor;
+    }
+    for (CALayer *sub in layer.sublayers) MGRestyleGlyphLayer(tile, sub, depth + 1);
+}
+
+// Apple draws the slider icon and percentage with a blend made for its white
+// fill; over a photo that turns into a grey blot. Draw them plain white there.
+static void MGStyleSliderGlyphs(MGlassTile *tile, UIView *slider) {
+    if (!tile.restyledGlyphLayers) tile.restyledGlyphLayers = [NSMapTable weakToStrongObjectsMapTable];
+    if (!tile.restyledLabels) tile.restyledLabels = [NSMapTable weakToStrongObjectsMapTable];
+    for (UIView *child in slider.subviews) {
+        if (child.tag == MGPhotoTag || child.hidden || ![NSStringFromClass(child.class) containsString:@"PackageView"]) continue;
+        for (UIView *part in child.subviews) {
+            if ([part isKindOfClass:UILabel.class]) {
+                UILabel *label = (UILabel *)part;
+                if (![tile.restyledLabels objectForKey:label]) [tile.restyledLabels setObject:(label.textColor ?: UIColor.labelColor) forKey:label];
+                if (![label.textColor isEqual:UIColor.whiteColor]) label.textColor = UIColor.whiteColor;
+                MGRestyleGlyphLayer(tile, label.layer, 0);
+            } else {
+                MGRestyleGlyphLayer(tile, part.layer, 0);
+            }
+        }
+        MGRestyleGlyphLayer(tile, child.layer, 9);   // the package view's own blend only
+    }
+}
+
 static void MGRestoreSliderLook(MGlassTile *tile) {
+    MGRestoreSliderGlyphs(tile);
+    UIView *cleared = tile.clearedSlider;
+    if (cleared) cleared.layer.backgroundColor = (__bridge CGColorRef)tile.sliderBackgroundColor;
+    tile.clearedSlider = nil;
+    tile.sliderBackgroundColor = nil;
     for (UIView *view in tile.hiddenSliderBackgrounds.keyEnumerator.allObjects) {
         view.alpha = [[tile.hiddenSliderBackgrounds objectForKey:view] doubleValue];
     }
@@ -716,6 +798,17 @@ static void MGApplySliderLook(MGlassTile *tile, UIView *slider, UIView *fillHost
         }
         if (view.alpha != 0.0) view.alpha = 0.0;
     }
+    if (tile.clearedSlider != slider) {
+        CGColorRef color = slider.layer.backgroundColor;
+        if (color && CGColorGetAlpha(color) > 0.01) {
+            tile.sliderBackgroundColor = (__bridge id)color;
+            tile.clearedSlider = slider;
+            slider.layer.backgroundColor = UIColor.clearColor.CGColor;
+            changed = YES;
+        }
+    } else if (slider.layer.backgroundColor && CGColorGetAlpha(slider.layer.backgroundColor) > 0.01) {
+        slider.layer.backgroundColor = UIColor.clearColor.CGColor;
+    }
     CGFloat radius = MGModuleCornerRadius(slider);
     if (fillHost) {
         if (fabs(fillHost.layer.cornerRadius - radius) > 0.5) fillHost.layer.cornerRadius = radius;
@@ -724,8 +817,8 @@ static void MGApplySliderLook(MGlassTile *tile, UIView *slider, UIView *fillHost
     if (changed) {
         NSMutableArray<NSString *> *names = [NSMutableArray array];
         for (UIView *view in backgrounds) [names addObject:[NSString stringWithFormat:@"%@%@", NSStringFromClass(view.class), NSStringFromCGRect(view.frame)]];
-        MGInfo(@"slot=%@ slider look: hid %lu grey layer(s) [%@], fill rounded r=%.1f host=%@", tile.slot, (unsigned long)backgrounds.count,
-               [names componentsJoinedByString:@", "], radius, fillHost ? NSStringFromCGRect(fillHost.frame) : @"(not found)");
+        MGInfo(@"slot=%@ slider look: hid %lu grey layer(s) [%@], slider colour cleared=%d, fill rounded r=%.1f host=%@", tile.slot, (unsigned long)backgrounds.count,
+               [names componentsJoinedByString:@", "], tile.clearedSlider == slider, radius, fillHost ? NSStringFromCGRect(fillHost.frame) : @"(not found)");
     }
 }
 
@@ -781,10 +874,18 @@ static void MGSyncSliderPhoto(UIView *slider) {
     UIView *material = tile.fillMaterial;
     if (!photo || photo.hidden || !material || photo.superview != material.superview) return;
     if (!CGRectEqualToRect(photo.frame, material.frame)) photo.frame = material.frame;
+    for (UILabel *label in tile.restyledLabels.keyEnumerator) if (![label.textColor isEqual:UIColor.whiteColor]) label.textColor = UIColor.whiteColor;
 }
 
 static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
-    MGRestorePlatter(tile);  // the empty part of a slider always stays native
+    // The empty part of a slider is see-through: the module's own background goes too.
+    UIView *platter = MGFindPlatter(MGTileView(root) ?: root);
+    if (platter && !MGSliderSubtreeHasGlyph(platter, 0)) {
+        if (tile.dimmedPlatter != platter) MGInfo(@"slot=%@ module background hidden: %@ %@", tile.slot, NSStringFromClass(platter.class), NSStringFromCGRect(platter.frame));
+        MGDimPlatter(tile, platter);
+    } else {
+        MGRestorePlatter(tile);
+    }
     UIView *slider = MGFindActiveSlider(root);
     UIView *fill = slider ? MGFindFillMaterial(slider) : nil;
     UIView *material = image ? fill : nil;
@@ -796,9 +897,10 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         MGApplySliderLook(tile, slider, fill.superview);
         if (!tile.dumpedTree) {
             tile.dumpedTree = YES;
+            UIView *tileView = MGTileView(root) ?: root;
             NSMutableString *tree = [NSMutableString string];
-            MGDescribeTreeTo(slider, slider, 0, 12, tree);
-            MGInfo(@"slot=%@ slider structure:%@", tile.slot, tree);
+            MGDescribeTreeTo(tileView, tileView, 0, 14, tree);
+            MGInfo(@"slot=%@ slider module structure:%@", tile.slot, tree);
         }
     }
     if (!material) {
@@ -831,6 +933,8 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         photo.alpha = MGSettings.opacity;
         photo.hidden = NO;
     }
+    if (slider && material) MGStyleSliderGlyphs(tile, slider);
+    else MGRestoreSliderGlyphs(tile);
     if ([tile.slot isEqualToString:@"volume"] && MGSettings.volumeColor) MGApplyGlyphTint(tile, slider, MGSettings.volumeColor);
     else MGRestoreGlyphTint(tile);
 }
@@ -1038,21 +1142,39 @@ static void MGHookMRUSliderLayout(UIView *self, SEL _cmd) {
 
 // Expanding or collapsing a module: show Apple's native look for the whole
 // animation, then re-apply once it has finished.
+// After any module expands or collapses, re-check every module: iOS doesn't
+// always lay out the other modules again, and they must come back drawn.
+static void MGScheduleRefreshAfterTransition(void) {
+    for (NSNumber *delay in @[@0.35, @0.9]) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            MGRefreshAll(@"after-transition");
+        });
+    }
+}
+
+// Expanding or collapsing a module: that module shows Apple's native look for
+// the whole animation, then is drawn again. Modules whose size doesn't change
+// (iOS notifies them too) are left alone.
 static void MGHookWillTransition(UIViewController *self, SEL _cmd, CGSize size, id<UIViewControllerTransitionCoordinator> coordinator) {
     MGlassTile *tile = MGTileForController(self);
-    tile.transitioning = YES;
-    tile.signature = nil;
-    @try { MGShowNative(tile); } @catch (__unused NSException *e) {}
+    CGSize current = self.isViewLoaded ? self.view.bounds.size : CGSizeZero;
+    BOOL resizing = fabs(size.width - current.width) > 1.0 || fabs(size.height - current.height) > 1.0;
+    if (resizing) {
+        tile.transitioning = YES;
+        tile.signature = nil;
+        @try { MGShowNative(tile); } @catch (__unused NSException *e) {}
+    }
     MGOrigWillTransition(self, _cmd, size, coordinator);
     __weak UIViewController *weakSelf = self;
     void (^finish)(void) = ^{
         UIViewController *strongSelf = weakSelf;
-        if (!strongSelf) return;
-        MGlassTile *t = objc_getAssociatedObject(strongSelf, &MGTileKey);
-        if (!t) return;
-        t.transitioning = NO;
-        t.signature = nil;
-        MGApply(strongSelf, @"transition-end");
+        MGlassTile *t = strongSelf ? objc_getAssociatedObject(strongSelf, &MGTileKey) : nil;
+        if (t) {
+            t.transitioning = NO;
+            t.signature = nil;
+            MGApply(strongSelf, @"transition-end");
+        }
+        MGScheduleRefreshAfterTransition();
     };
     if (coordinator) {
         [coordinator animateAlongsideTransition:nil completion:^(__unused id<UIViewControllerTransitionCoordinatorContext> context) { finish(); }];
