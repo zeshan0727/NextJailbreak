@@ -264,62 +264,6 @@
 			<key>action</key>
 			<string>respring:</string>
 		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>ACTIVATION</string>
-			<key>footerText</key>
-			<string>Module Glass requires a $1 USD lifetime license for this Next Jailbreak Device ID. Activation and revocation use the live Module Glass license registry.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSTitleValueCell</string>
-			<key>label</key>
-			<string>Status</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass</string>
-			<key>key</key>
-			<string>licenseStatusDisplay</string>
-			<key>default</key>
-			<string>Unactivated</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSTitleValueCell</string>
-			<key>label</key>
-			<string>Device ID</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass</string>
-			<key>key</key>
-			<string>licenseDeviceID</string>
-			<key>default</key>
-			<string>Generating…</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Copy Device ID</string>
-			<key>action</key>
-			<string>copyLicenseDeviceID:</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Buy / Activate — $1.00</string>
-			<key>action</key>
-			<string>buyLicense:</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Check Activation</string>
-			<key>action</key>
-			<string>checkActivation:</string>
-		</dict>
 	</array>
 </dict>
 </plist>

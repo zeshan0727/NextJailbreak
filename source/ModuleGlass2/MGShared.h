@@ -11,7 +11,7 @@
 
 #define MG_SHARED static __attribute__((unused))
 
-#define MG_VERSION "1.2.0~beta2"
+#define MG_VERSION "1.2.0~beta3"
 
 // Module Glass now owns its own settings file. 1.1.x and older stored these
 // keys inside NextAura's domain, which NextAura's own runtimes also read.
@@ -90,13 +90,19 @@ MG_SHARED NSArray<NSString *> *MGActiveNextAuraOverrides(void) {
     return active;
 }
 
-#pragma mark - License (unchanged formula, registry and storage from 1.1.x)
+#pragma mark - License (same registry, salt and storage as 1.1.x)
+//
+// Two Device ID formats exist. Main's activation uses the hardware ID
+// "NJ-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx" (UDID based); 1.1.19 used the legacy
+// "NS-xxxx-xxxx-xxxx-xxxx". A device counts as activated if EITHER token is in
+// the live registry, so no existing customer is ever switched off.
 
 static NSString * const MGPackageID = @"com.nextsolution.nextaura.cc-module-backgrounds";
 static NSString * const MGLicenseDomain = @"com.nextsolution.moduleglass";
 static NSString * const MGLicenseChangedName = @"com.nextsolution.moduleglass/license.changed";
-static NSString * const MGRegistryURL = @"https://raw.githubusercontent.com/zeshan0727/NextSolution/main/licenses/moduleglass.json";
+static NSString * const MGRegistryURL = @"https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/moduleglass.json";
 static NSString * const MGLicenseSalt = @"nextsolution-license-v1";
+static NSString * const MGHardwareIDSalt = @"nextjailbreak-hardware-id-v2";
 
 MG_SHARED NSString *MGHexSHA256(NSString *input) {
     NSData *data = [input dataUsingEncoding:NSUTF8StringEncoding];
@@ -111,11 +117,14 @@ MG_SHARED NSUserDefaults *MGLicenseDefaults(void) {
     return [[NSUserDefaults alloc] initWithSuiteName:MGLicenseDomain];
 }
 
-MG_SHARED BOOL MGValidDeviceID(NSString *value) {
+MG_SHARED BOOL MGMatches(NSString *value, NSString *pattern) {
     if (![value isKindOfClass:NSString.class]) return NO;
-    NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:@"^NS-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$" options:0 error:nil];
+    NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:pattern options:0 error:nil];
     return [regex firstMatchInString:value options:0 range:NSMakeRange(0, value.length)] != nil;
 }
+
+MG_SHARED BOOL MGValidLegacyID(NSString *value) { return MGMatches(value, @"^NS-[A-F0-9]{4}(-[A-F0-9]{4}){3}$"); }
+MG_SHARED BOOL MGValidHardwareID(NSString *value) { return MGMatches(value, @"^NJ-[A-F0-9]{4}(-[A-F0-9]{4}){5}$"); }
 
 MG_SHARED NSString *MGGestaltString(CFStringRef key) {
     typedef CFTypeRef (*MGCopyAnswerFn)(CFStringRef);
@@ -146,18 +155,39 @@ MG_SHARED NSString *MGMachine(void) {
     return result;
 }
 
-// Same Device ID derivation as 1.1.x. identifierForVendor is only a last
-// resort when MobileGestalt gives nothing, exactly as before.
-MG_SHARED NSString *MGDeviceID(void) {
+MG_SHARED NSString *MGGroupedID(NSString *prefix, NSString *hex, NSUInteger groups) {
+    NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObject:prefix];
+    for (NSUInteger i = 0; i < groups; i++) [parts addObject:[hex substringWithRange:NSMakeRange(i * 4, 4)]];
+    return [parts componentsJoinedByString:@"-"];
+}
+
+// Main's hardware ID: SHA-256 of salt|UDID. Nil if the UDID can't be read.
+MG_SHARED NSString *MGHardwareID(void) {
     static NSString *cached = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSUserDefaults *defaults = MGLicenseDefaults();
-        NSString *stored = [[defaults stringForKey:@"licenseDeviceID"] uppercaseString];
-        if (!MGValidDeviceID(stored)) stored = [[defaults stringForKey:@"deviceIDDisplay"] uppercaseString];
-        if (MGValidDeviceID(stored)) {
-            cached = stored;
-            return;
+        for (NSString *key in @[@"licenseDeviceID", @"hardwareLicenseDeviceID"]) {
+            NSString *stored = [[defaults stringForKey:key] uppercaseString];
+            if (MGValidHardwareID(stored)) { cached = stored; return; }
+        }
+        NSString *udid = MGGestaltString(CFSTR("UniqueDeviceID"));
+        if (!udid.length) return;
+        NSString *hex = [MGHexSHA256([NSString stringWithFormat:@"%@|%@", MGHardwareIDSalt, udid.uppercaseString]) uppercaseString];
+        cached = MGGroupedID(@"NJ", hex, 6);
+    });
+    return cached;
+}
+
+// 1.1.19's legacy ID, kept so activations made with it still count.
+MG_SHARED NSString *MGLegacyDeviceID(void) {
+    static NSString *cached = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSUserDefaults *defaults = MGLicenseDefaults();
+        for (NSString *key in @[@"legacyLicenseDeviceID", @"licenseDeviceID", @"deviceIDDisplay"]) {
+            NSString *stored = [[defaults stringForKey:key] uppercaseString];
+            if (MGValidLegacyID(stored)) { cached = stored; return; }
         }
         NSString *udid = MGGestaltString(CFSTR("UniqueDeviceID"));
         NSString *serial = MGGestaltString(CFSTR("SerialNumber"));
@@ -171,18 +201,26 @@ MG_SHARED NSString *MGDeviceID(void) {
             if (![vendor isKindOfClass:NSString.class] || !vendor.length) vendor = [NSUUID UUID].UUIDString;
             raw = [NSString stringWithFormat:@"%@|%@|%@", vendor, MGMachine(), MGPackageID];
         }
-        NSString *hex = [MGHexSHA256(raw) uppercaseString];
-        cached = [NSString stringWithFormat:@"NS-%@-%@-%@-%@",
-                  [hex substringWithRange:NSMakeRange(0, 4)],
-                  [hex substringWithRange:NSMakeRange(4, 4)],
-                  [hex substringWithRange:NSMakeRange(8, 4)],
-                  [hex substringWithRange:NSMakeRange(12, 4)]];
+        cached = MGGroupedID(@"NS", [MGHexSHA256(raw) uppercaseString], 4);
     });
     return cached;
 }
 
+// The ID shown in Settings and sent to checkout: main's hardware ID when available.
+MG_SHARED NSString *MGDeviceID(void) {
+    return MGHardwareID() ?: MGLegacyDeviceID();
+}
+
 MG_SHARED NSString *MGLicenseToken(NSString *deviceID) {
     return MGHexSHA256([NSString stringWithFormat:@"%@|%@|%@", deviceID, MGPackageID, MGLicenseSalt]);
+}
+
+MG_SHARED NSArray<NSString *> *MGLicenseTokens(void) {
+    NSMutableArray<NSString *> *tokens = [NSMutableArray array];
+    for (NSString *deviceID in @[MGHardwareID() ?: @"", MGLegacyDeviceID() ?: @""]) {
+        if (deviceID.length) [tokens addObject:MGLicenseToken(deviceID).lowercaseString];
+    }
+    return tokens;
 }
 
 MG_SHARED BOOL MGStoredLicenseActive(void) {
@@ -193,11 +231,18 @@ MG_SHARED BOOL MGStoredLicenseActive(void) {
     return [defaults boolForKey:@"licenseActivated"];
 }
 
-MG_SHARED void MGPrepareLicenseDisplay(NSString *deviceID) {
-    NSUserDefaults *defaults = MGLicenseDefaults();
-    BOOL active = MGStoredLicenseActive();
+MG_SHARED void MGRememberDeviceIDs(NSUserDefaults *defaults) {
+    NSString *deviceID = MGDeviceID();
     [defaults setObject:deviceID forKey:@"licenseDeviceID"];
     [defaults setObject:deviceID forKey:@"deviceIDDisplay"];
+    if (MGHardwareID()) [defaults setObject:MGHardwareID() forKey:@"hardwareLicenseDeviceID"];
+    if (MGLegacyDeviceID()) [defaults setObject:MGLegacyDeviceID() forKey:@"legacyLicenseDeviceID"];
+}
+
+MG_SHARED void MGPrepareLicenseDisplay(void) {
+    NSUserDefaults *defaults = MGLicenseDefaults();
+    BOOL active = MGStoredLicenseActive();
+    MGRememberDeviceIDs(defaults);
     if (![defaults stringForKey:@"licenseStatusDisplay"]) {
         [defaults setObject:(active ? @"Activated" : @"Unactivated") forKey:@"licenseStatusDisplay"];
     }
@@ -206,10 +251,9 @@ MG_SHARED void MGPrepareLicenseDisplay(NSString *deviceID) {
     [defaults synchronize];
 }
 
-MG_SHARED void MGStoreLicense(NSString *deviceID, BOOL active) {
+MG_SHARED void MGStoreLicense(BOOL active) {
     NSUserDefaults *defaults = MGLicenseDefaults();
-    [defaults setObject:deviceID forKey:@"licenseDeviceID"];
-    [defaults setObject:deviceID forKey:@"deviceIDDisplay"];
+    MGRememberDeviceIDs(defaults);
     [defaults setObject:(active ? @"Activated" : @"Unactivated") forKey:@"licenseStatusDisplay"];
     [defaults setBool:active forKey:@"licenseActive"];
     [defaults setBool:active forKey:@"licenseActivated"];
@@ -220,7 +264,7 @@ MG_SHARED void MGStoreLicense(NSString *deviceID, BOOL active) {
 
 // Checks the live registry. On a network or registry error the stored state is
 // kept, so an offline device never loses its activation.
-MG_SHARED void MGCheckLicense(NSString *deviceID, void (^completion)(BOOL active, NSError *error)) {
+MG_SHARED void MGCheckLicense(void (^completion)(BOOL active, NSError *error)) {
     NSString *urlText = [NSString stringWithFormat:@"%@?t=%.0f", MGRegistryURL, NSDate.date.timeIntervalSince1970];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:urlText]
                                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
@@ -248,14 +292,14 @@ MG_SHARED void MGCheckLicense(NSString *deviceID, void (^completion)(BOOL active
         }
         if (!finalError) {
             active = NO;
-            NSString *wanted = MGLicenseToken(deviceID).lowercaseString;
+            NSArray<NSString *> *wanted = MGLicenseTokens();
             for (id entry in entries) {
-                if ([entry isKindOfClass:NSString.class] && [((NSString *)entry).lowercaseString isEqualToString:wanted]) {
+                if ([entry isKindOfClass:NSString.class] && [wanted containsObject:((NSString *)entry).lowercaseString]) {
                     active = YES;
                     break;
                 }
             }
-            MGStoreLicense(deviceID, active);
+            MGStoreLicense(active);
         }
         dispatch_async(dispatch_get_main_queue(), ^{ if (completion) completion(active, finalError); });
     }] resume];

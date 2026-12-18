@@ -17,7 +17,6 @@ ENTRY = PROJECT / "layout/Library/PreferenceLoader/Preferences/ModuleGlass.plist
 VERSION = re.search(r'#define MG_VERSION "([^"]+)"', (PROJECT / "MGShared.h").read_text()).group(1)
 DOMAIN = "com.nextsolution.moduleglass.settings"
 NOTIFICATION = "com.nextsolution.moduleglass/settings.changed"
-LICENSE_DOMAIN = "com.nextsolution.moduleglass"
 CONTROLLER = "MGRootListController"
 
 
@@ -119,12 +118,6 @@ ROOT = ("Module Glass", [
     group("APPLY"),
     button("Apply Now", "applyNow:"),
     button("Respring", "respring:"),
-    group("ACTIVATION", "Module Glass requires a $1 USD lifetime license for this Next Jailbreak Device ID. Activation and revocation use the live Module Glass license registry."),
-    value("Status", LICENSE_DOMAIN, "licenseStatusDisplay", "Unactivated"),
-    value("Device ID", LICENSE_DOMAIN, "licenseDeviceID", "Generating…"),
-    button("Copy Device ID", "copyLicenseDeviceID:"),
-    button("Buy / Activate — $1.00", "buyLicense:"),
-    button("Check Activation", "checkActivation:"),
 ])
 
 INFO = {

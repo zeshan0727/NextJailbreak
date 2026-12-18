@@ -68,7 +68,6 @@ static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
 #pragma mark - Settings
 
 @interface MGlassSettings : NSObject
-@property (nonatomic) BOOL licensed;
 @property (nonatomic) BOOL enabled;
 @property (nonatomic) BOOL removeBlur;
 @property (nonatomic) BOOL glow;
@@ -113,8 +112,7 @@ static UIColor *MGColorFromHex(id input) {
 static void MGReloadSettings(void) {
     CFPreferencesAppSynchronize(MGSettingsDomain);
     MGlassSettings *s = MGSettings ?: [MGlassSettings new];
-    s.licensed = MGStoredLicenseActive();
-    s.enabled = s.licensed && MGBoolSetting(@"CCModuleBackgroundsEnabled", NO);
+    s.enabled = MGBoolSetting(@"CCModuleBackgroundsEnabled", NO);   // activation is not required in this build
     s.removeBlur = MGBoolSetting(@"CCModuleRemoveBlur", YES);
     s.glow = MGBoolSetting(@"CCModuleControlGlowEnabled", YES);
     s.opacity = MGFloatSetting(@"CCModuleBackgroundOpacity", 1.0, 0.25, 1.0);
@@ -171,12 +169,12 @@ static UIImage *MGImageForSlot(NSString *slot) {
             if (revision != MGImageRevision) return;   // settings changed meanwhile; a new load is queued
             if (image) {
                 [MGImageCache setObject:image forKey:slot cost:(NSUInteger)(image.size.width * image.size.height * scale * scale * 4)];
-                MGTrace(@"image loaded slot=%@ size=%@", slot, NSStringFromCGSize(image.size));
+                MGInfo(@"photo loaded slot=%@ size=%@", slot, NSStringFromCGSize(image.size));
                 MGImageRevision += 1;
                 MGRefreshAll([@"image-loaded:" stringByAppendingString:slot]);
             } else {
                 [MGMissingImages addObject:slot];
-                MGTrace(@"no image for slot=%@", slot);
+                MGInfo(@"no photo file for slot=%@ (%@)", slot, MGImagePathForSlot(slot));
             }
         });
     });
@@ -467,6 +465,7 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic) CFTimeInterval retryAfter;
 @property (nonatomic, weak) UIView *fillMaterial;
 @property (nonatomic) BOOL failed;          // an exception happened; this module stays native
+@property (nonatomic, copy) NSString *lastDecision;
 @end
 
 @implementation MGlassTile
@@ -682,7 +681,8 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         if (!placed) {
             [photo removeFromSuperview];
             [host insertSubview:photo aboveSubview:material];
-            MGTrace(@"slot=%@ photo placed above native fill %@", tile.slot, NSStringFromCGRect(material.frame));
+            MGInfo(@"slot=%@ photo placed above native slider fill: slider=%@ host=%@ fill=%@", tile.slot,
+                   NSStringFromClass(slider.class), NSStringFromClass(host.class), NSStringFromCGRect(material.frame));
         }
         MGlassWeakTile *box = [MGlassWeakTile new];
         box.tile = tile;
@@ -719,7 +719,9 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
         [photo removeFromSuperview];
         if (platter) [parent insertSubview:photo aboveSubview:platter];
         else [parent insertSubview:photo atIndex:0];
-        MGTrace(@"slot=%@ photo placed above %@", tile.slot, platter ? NSStringFromClass(platter.class) : @"tile root");
+        MGInfo(@"slot=%@ photo placed above %@ frame=%@ parent=%@", tile.slot,
+               platter ? NSStringFromClass(platter.class) : @"(no platter found, tile root)",
+               NSStringFromCGRect(platter ? platter.frame : root.bounds), NSStringFromClass(parent.class));
     }
     UIView *shapeSource = MGShapeSource(platter, root);
     [CATransaction begin];
@@ -746,6 +748,28 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
 static BOOL MGApplying = NO;
 static void MGMarkRendering(void);
 
+static NSString *MGAncestry(UIView *view) {
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    UIView *v = view.superview;
+    for (NSInteger i = 0; i < 3 && v; i++, v = v.superview) [names addObject:NSStringFromClass(v.class)];
+    return names.count ? [names componentsJoinedByString:@" < "] : @"(no superview)";
+}
+
+// One line per module saying exactly why it is or isn't drawn. Always logged
+// the first time per launch; later changes only with Debug Logging on.
+static void MGLogDecision(MGlassTile *tile, UIView *root, BOOL compact, UIImage *image) {
+    NSString *imageState = image ? @"ready" : ([MGMissingImages containsObject:tile.slot] ? @"no-photo-file" : @"loading");
+    NSString *decision = [NSString stringWithFormat:@"slot=%@ draw=%@ | compact=%d window=%d transitioning=%d expanded=%d inCollection=%d looksExpanded=%d size=%@ | enabled=%d paused=%d photo=%@ | parents: %@",
+        tile.slot, (compact && MGSettings.enabled && image) ? @"YES" : @"no",
+        compact, root.window != nil, tile.transitioning, MGControllerExpanded(tile.controller), MGInModuleCollection(root),
+        MGSizeLooksExpanded(root.bounds.size), NSStringFromCGSize(root.bounds.size),
+        MGSettings.enabled, MGPaused, imageState, MGAncestry(root)];
+    if ([decision isEqualToString:tile.lastDecision]) return;
+    BOOL first = tile.lastDecision == nil;
+    tile.lastDecision = decision;
+    if (first || MGDebugLogging) MGInfo(@"%@", decision);
+}
+
 static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     MGlassTile *tile = MGTileForController(controller);
     if (tile.failed) return;
@@ -766,6 +790,7 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     if (!photoInPlace && image && CACurrentMediaTime() < tile.retryAfter) photoInPlace = YES;
     if (photoInPlace && [signature isEqualToString:tile.signature]) return;
     tile.signature = signature;
+    if (root.window) MGLogDecision(tile, root, compact, image);
 
     if (!active) {
         MGShowNative(tile);
@@ -953,7 +978,7 @@ static void MGCheckCompatibility(void) {
     MGInfo(@"compatibility: %@ | %@", status, [detail stringByReplacingOccurrencesOfString:@"\n\n" withString:@" | "]);
 }
 
-#pragma mark - Notifications and license refresh
+#pragma mark - Notifications
 
 static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused void *observer, CFStringRef name,
                               __unused const void *object, __unused CFDictionaryRef info) {
@@ -963,16 +988,6 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
         MGResetImages();
         if ([source isEqualToString:MGLegacyChangedName]) MGCheckCompatibility();
         MGRefreshAll(source);
-    });
-}
-
-static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        NSString *deviceID = MGDeviceID();
-        MGPrepareLicenseDisplay(deviceID);
-        MGCheckLicense(deviceID, ^(__unused BOOL active, __unused NSError *error) {
-            MGScheduleLicenseRefresh(20.0 * 60.0);
-        });
     });
 }
 
@@ -1006,7 +1021,7 @@ __attribute__((constructor)) static void MGInit(void) {
             MGInfoNow(@"paused after an earlier SpringBoard crash; no hooks installed");
             return;
         }
-        MGInfoNow(@"settings ready enabled=%d licensed=%d paused=%d", MGSettings.enabled, MGSettings.licensed, MGPaused);
+        MGInfoNow(@"settings ready enabled=%d paused=%d blur=%d glow=%d opacity=%.2f", MGSettings.enabled, MGPaused, MGSettings.removeBlur, MGSettings.glow, MGSettings.opacity);
 
         dlopen("/System/Library/PrivateFrameworks/ControlCenterUI.framework/ControlCenterUI", RTLD_LAZY);
         Class container = NSClassFromString(@"CCUIContentModuleContainerViewController");
@@ -1021,18 +1036,16 @@ __attribute__((constructor)) static void MGInit(void) {
 
         CFNotificationCenterRef darwin = CFNotificationCenterGetDarwinNotifyCenter();
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGSettingsChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
-        CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGLicenseChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGLegacyChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 
-        MGScheduleLicenseRefresh(8.0);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(12.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             CFPreferencesSetAppValue(CFSTR("MGLaunchState"), CFSTR("stable"), MGSettingsDomain);
             CFPreferencesAppSynchronize(MGSettingsDomain);
             MGInfo(@"SpringBoard stable for 12 s");
         });
-        MGInfoNow(@"loaded: container=%@ hooks=%d/%d/%d sliders=%d/%d enabled=%d licensed=%d paused=%d%@",
+        MGInfoNow(@"loaded: container=%@ hooks=%d/%d/%d sliders=%d/%d enabled=%d paused=%d%@",
                container, MGOrigDidLayout != NULL, MGOrigDidAppear != NULL, MGOrigWillTransition != NULL,
                MGOrigCCSliderLayout != NULL, MGOrigMRUSliderLayout != NULL,
-               MGSettings.enabled, MGSettings.licensed, MGPaused, MGPaused ? [@" reason=" stringByAppendingString:MGPauseReason] : @"");
+               MGSettings.enabled, MGPaused, MGPaused ? [@" reason=" stringByAppendingString:MGPauseReason] : @"");
     }
 }
