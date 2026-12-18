@@ -3,6 +3,7 @@ import Foundation
 import Security
 import CryptoKit
 import UIKit
+import UserNotifications
 
 struct ProductConfig: Identifiable, Hashable {
     let id: String
@@ -24,10 +25,31 @@ struct ProductConfig: Identifiable, Hashable {
         name: "Module Glass",
         packageID: "com.nextsolution.nextaura.cc-module-backgrounds",
         registryPath: "licenses/moduleglass.json",
-        price: "$1.00"
+        price: "$1.99"
     )
 
     static let all: [ProductConfig] = [.nextLock, .moduleGlass]
+
+    static func resolve(name: String = "", packageID: String = "") -> ProductConfig {
+        let normalized = name
+            .lowercased()
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "-", with: "")
+            .replacingOccurrences(of: "_", with: "")
+        let package = packageID.lowercased()
+
+        if ["nextlock", "nslock", "lockglyphtime"].contains(normalized)
+            || ["com.nextsolution.lockglyphtime", "com.nextsolution.nextlock"].contains(package) {
+            return .nextLock
+        }
+        if ["moduleglass", "moduleglasscc", "ccmodulebackgrounds"].contains(normalized)
+            || package == moduleGlass.packageID.lowercased() {
+            return .moduleGlass
+        }
+        return all.first(where: {
+            $0.name.caseInsensitiveCompare(name) == .orderedSame || $0.packageID.caseInsensitiveCompare(packageID) == .orderedSame
+        }) ?? .nextLock
+    }
 }
 
 enum RequestState: String, Codable {
@@ -44,8 +66,13 @@ struct LicenseRequest: Identifiable, Codable, Hashable {
     var paymentReference: String
     var receivedAt: Date
     var state: RequestState
+    var deviceModel: String?
+    var iosVersion: String?
+    var isTest: Bool?
+    var eventID: String?
+    var note: String?
 
-    init(product: String, packageID: String, deviceID: String, paymentReference: String = "") {
+    init(product: String, packageID: String, deviceID: String, paymentReference: String = "", deviceModel: String? = nil, iosVersion: String? = nil) {
         self.id = UUID()
         self.product = product
         self.packageID = packageID
@@ -53,7 +80,17 @@ struct LicenseRequest: Identifiable, Codable, Hashable {
         self.paymentReference = paymentReference
         self.receivedAt = Date()
         self.state = .pending
+        self.deviceModel = deviceModel
+        self.iosVersion = iosVersion
     }
+}
+
+struct LicenseDeviceRecord: Codable, Hashable {
+    var token: String
+    var maskedDeviceID: String
+    var activatedAt: String
+    var deviceModel: String?
+    var iosVersion: String?
 }
 
 struct LicenseRegistry: Codable {
@@ -64,6 +101,30 @@ struct LicenseRegistry: Codable {
     var currency: String
     var updatedAt: String
     var active: [String]
+    var devices: [LicenseDeviceRecord]?
+}
+
+struct KnownDevice: Codable, Hashable, Identifiable {
+    var productID: String
+    var product: String
+    var packageID: String
+    var deviceID: String
+    var lastSeen: Date
+
+    var id: String { "\(productID)|\(deviceID)" }
+}
+
+struct ActiveDeviceItem: Identifiable, Hashable {
+    let id: String
+    let productID: String
+    let product: String
+    let packageID: String
+    let licenseToken: String
+    let displayDeviceID: String
+    let rawDeviceID: String?
+    let activatedAt: String?
+    let deviceModel: String?
+    let iosVersion: String?
 }
 
 struct GitHubContentResponse: Decodable {
@@ -89,53 +150,468 @@ enum LicenseAdminError: LocalizedError {
     }
 }
 
+struct TokenSaveResult {
+    let success: Bool
+    let backend: String
+    let detail: String
+}
+
 struct LicenseTokenStore {
     private static let service = "com.nextsolution.licenseadmin.github"
     private static let account = "github-pat"
+    private static let fallbackDirectory = "NSAdmin"
+    private static let fallbackFile = "github-token.dat"
 
-    static func load() -> String {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data,
-              let value = String(data: data, encoding: .utf8) else { return "" }
-        return value
+    private static var fallbackURL: URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        return base
+            .appendingPathComponent(fallbackDirectory, isDirectory: true)
+            .appendingPathComponent(fallbackFile, isDirectory: false)
     }
 
-    @discardableResult
-    static func save(_ token: String) -> Bool {
-        let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.isEmpty { return delete() }
-        guard let data = value.data(using: .utf8) else { return false }
-        let key: [String: Any] = [
+    private static func keychainQuery(returnData: Bool = false) -> [String: Any] {
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
-        let attributes: [String: Any] = [kSecValueData as String: data]
-        let update = SecItemUpdate(key as CFDictionary, attributes as CFDictionary)
-        if update == errSecSuccess { return true }
-        if update != errSecItemNotFound { return false }
-        var create = key
-        create[kSecValueData as String] = data
-        return SecItemAdd(create as CFDictionary, nil) == errSecSuccess
+        if returnData {
+            query[kSecReturnData as String] = true
+            query[kSecMatchLimit as String] = kSecMatchLimitOne
+        }
+        return query
+    }
+
+    private static func keychainLoad() -> (String?, OSStatus) {
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(keychainQuery(returnData: true) as CFDictionary, &item)
+        guard status == errSecSuccess,
+              let data = item as? Data,
+              let value = String(data: data, encoding: .utf8),
+              !value.isEmpty else { return (nil, status) }
+        return (value, status)
+    }
+
+    private static func fallbackLoad() -> String? {
+        guard let url = fallbackURL,
+              let data = try? Data(contentsOf: url),
+              let value = String(data: data, encoding: .utf8),
+              !value.isEmpty else { return nil }
+        return value
+    }
+
+    static func load() -> String {
+        if let value = keychainLoad().0 { return value }
+        return fallbackLoad() ?? ""
+    }
+
+    static func storageBackend() -> String {
+        if keychainLoad().0 != nil { return "iOS Keychain" }
+        if fallbackLoad() != nil { return "Protected App Storage" }
+        return "None"
+    }
+
+    private static func errorText(_ status: OSStatus) -> String {
+        if let message = SecCopyErrorMessageString(status, nil) as String? {
+            return "\(message) (\(status))"
+        }
+        return "OSStatus \(status)"
+    }
+
+    private static func saveFallback(_ data: Data) throws {
+        guard let url = fallbackURL else {
+            throw NSError(
+                domain: "NSAdmin",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Application Support directory is unavailable."]
+            )
+        }
+        let directory = url.deletingLastPathComponent()
+        try FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        )
+        try data.write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+            .posixPermissions: 0o600
+        ], ofItemAtPath: url.path)
+    }
+
+    private static func deleteFallback() {
+        guard let url = fallbackURL else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    @discardableResult
+    static func save(_ token: String) -> TokenSaveResult {
+        let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty {
+            _ = delete()
+            return TokenSaveResult(success: true, backend: "None", detail: "Token removed.")
+        }
+        guard let data = value.data(using: .utf8) else {
+            return TokenSaveResult(success: false, backend: "None", detail: "Token encoding failed.")
+        }
+
+        let key = keychainQuery()
+        let update = SecItemUpdate(
+            key as CFDictionary,
+            [kSecValueData as String: data] as CFDictionary
+        )
+        if update == errSecSuccess {
+            deleteFallback()
+            return TokenSaveResult(success: true, backend: "iOS Keychain", detail: "")
+        }
+
+        var keychainFailure = update
+        if update == errSecItemNotFound {
+            var create = key
+            create[kSecValueData as String] = data
+            create[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let add = SecItemAdd(create as CFDictionary, nil)
+            if add == errSecSuccess {
+                deleteFallback()
+                return TokenSaveResult(success: true, backend: "iOS Keychain", detail: "")
+            }
+            keychainFailure = add
+        }
+
+        do {
+            try saveFallback(data)
+            return TokenSaveResult(
+                success: true,
+                backend: "Protected App Storage",
+                detail: "Keychain is unavailable for this TrollStore signature (\(errorText(keychainFailure))). The token is stored inside NS Admin's private sandbox with iOS Data Protection."
+            )
+        } catch {
+            return TokenSaveResult(
+                success: false,
+                backend: "None",
+                detail: "Keychain failed: \(errorText(keychainFailure)). Protected storage also failed: \(error.localizedDescription)"
+            )
+        }
     }
 
     @discardableResult
     static func delete() -> Bool {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
+        _ = SecItemDelete(keychainQuery() as CFDictionary)
+        deleteFallback()
+        return true
+    }
+}
+
+struct PayPalCredentials: Codable {
+    var clientID: String
+    var clientSecret: String
+}
+
+struct PayPalCredentialStore {
+    private static let directory = "NSAdmin"
+    private static let file = "paypal-credentials.json"
+
+    private static var url: URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        return base.appendingPathComponent(directory, isDirectory: true).appendingPathComponent(file)
+    }
+
+    static func load() -> PayPalCredentials {
+        guard let url,
+              let data = try? Data(contentsOf: url),
+              let value = try? JSONDecoder().decode(PayPalCredentials.self, from: data) else {
+            return PayPalCredentials(clientID: "", clientSecret: "")
+        }
+        return value
+    }
+
+    static func save(clientID: String, clientSecret: String) throws {
+        guard let url else {
+            throw NSError(domain: "NSAdmin.PayPal", code: 1, userInfo: [NSLocalizedDescriptionKey: "Application Support directory is unavailable."])
+        }
+        let directoryURL = url.deletingLastPathComponent()
+        try FileManager.default.createDirectory(
+            at: directoryURL,
+            withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        )
+        let credentials = PayPalCredentials(
+            clientID: clientID.trimmingCharacters(in: .whitespacesAndNewlines),
+            clientSecret: clientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        let data = try JSONEncoder().encode(credentials)
+        try data.write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+            .posixPermissions: 0o600
+        ], ofItemAtPath: url.path)
+    }
+
+    static func clear() {
+        guard let url else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
+struct PayPalAccessTokenResponse: Decodable {
+    let accessToken: String
+}
+
+struct PayPalSearchResponse: Decodable {
+    let transactionDetails: [PayPalTransactionDetail]?
+}
+
+struct PayPalTransactionDetail: Decodable {
+    let transactionInfo: PayPalTransactionInfo
+    let cartInfo: PayPalCartInfo?
+}
+
+struct PayPalTransactionInfo: Decodable {
+    let transactionId: String
+    let transactionStatus: String?
+    let customField: String?
+    let invoiceId: String?
+    let transactionSubject: String?
+    let transactionNote: String?
+}
+
+struct PayPalCartInfo: Decodable {
+    let itemDetails: [PayPalItemDetail]?
+}
+
+struct PayPalItemDetail: Decodable {
+    let itemName: String?
+}
+
+struct PayPalRequestCandidate: Hashable {
+    let transactionID: String
+    let deviceID: String
+    let deviceModel: String
+    let iosVersion: String
+}
+
+enum PayPalSyncError: LocalizedError {
+    case missingCredentials
+    case invalidResponse
+    case api(Int, String)
+
+    var errorDescription: String? {
+        switch self {
+        case .missingCredentials:
+            return "Add your live PayPal Client ID and Secret in Settings first."
+        case .invalidResponse:
+            return "PayPal returned an invalid response."
+        case .api(let code, let message):
+            return "PayPal error \(code): \(message)"
+        }
+    }
+}
+
+struct PayPalTransactionAPI {
+    private let baseURL = "https://api-m.paypal.com"
+
+    private func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return decoder
+    }
+
+    private func accessToken(credentials: PayPalCredentials) async throws -> String {
+        let clientID = credentials.clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let secret = credentials.clientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clientID.isEmpty, !secret.isEmpty else { throw PayPalSyncError.missingCredentials }
+        guard let url = URL(string: "\(baseURL)/v1/oauth2/token") else { throw PayPalSyncError.invalidResponse }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 45
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        let raw = "\(clientID):\(secret)"
+        let encoded = Data(raw.utf8).base64EncodedString()
+        request.setValue("Basic \(encoded)", forHTTPHeaderField: "Authorization")
+        request.httpBody = Data("grant_type=client_credentials".utf8)
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw PayPalSyncError.invalidResponse }
+        guard (200...299).contains(http.statusCode) else {
+            throw PayPalSyncError.api(http.statusCode, String((String(data: data, encoding: .utf8) ?? "Unknown response").prefix(500)))
+        }
+        guard let token = try? decoder().decode(PayPalAccessTokenResponse.self, from: data).accessToken, !token.isEmpty else {
+            throw PayPalSyncError.invalidResponse
+        }
+        return token
+    }
+
+    func fetchNextLockRequests(credentials: PayPalCredentials) async throws -> [PayPalRequestCandidate] {
+        let token = try await accessToken(credentials: credentials)
+        let end = Date()
+        let start = Calendar(identifier: .gregorian).date(byAdding: .day, value: -30, to: end) ?? end.addingTimeInterval(-30 * 86400)
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+
+        var components = URLComponents(string: "\(baseURL)/v1/reporting/transactions")
+        components?.queryItems = [
+            URLQueryItem(name: "start_date", value: formatter.string(from: start)),
+            URLQueryItem(name: "end_date", value: formatter.string(from: end)),
+            URLQueryItem(name: "fields", value: "all"),
+            URLQueryItem(name: "page_size", value: "500"),
+            URLQueryItem(name: "page", value: "1")
         ]
-        let result = SecItemDelete(query as CFDictionary)
-        return result == errSecSuccess || result == errSecItemNotFound
+        guard let url = components?.url else { throw PayPalSyncError.invalidResponse }
+
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 45
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("true", forHTTPHeaderField: "PayPal-Enforce-ISO8601-Format")
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw PayPalSyncError.invalidResponse }
+        guard (200...299).contains(http.statusCode) else {
+            throw PayPalSyncError.api(http.statusCode, String((String(data: data, encoding: .utf8) ?? "Unknown response").prefix(500)))
+        }
+        guard let search = try? decoder().decode(PayPalSearchResponse.self, from: data) else {
+            throw PayPalSyncError.invalidResponse
+        }
+
+        var candidates: [PayPalRequestCandidate] = []
+        var seen = Set<String>()
+        let devicePattern = #"NS-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}"#
+
+        for detail in search.transactionDetails ?? [] {
+            let info = detail.transactionInfo
+            guard info.transactionStatus == nil || info.transactionStatus == "S" else { continue }
+
+            let custom = info.customField ?? ""
+            let itemNames = (detail.cartInfo?.itemDetails ?? []).compactMap { $0.itemName }
+            let haystack = ([custom, info.invoiceId ?? "", info.transactionSubject ?? "", info.transactionNote ?? ""] + itemNames)
+                .joined(separator: " | ")
+            let upper = haystack.uppercased()
+
+            let customParts = custom.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            var device = ""
+            var model = ""
+            var ios = ""
+            var looksLikeNextLock = upper.contains("NEXTLOCK") || upper.contains("NS LOCK") || upper.contains("NSLOCK")
+            if upper.range(of: devicePattern, options: .regularExpression) != nil {
+                looksLikeNextLock = true
+            }
+
+            if customParts.count >= 2 {
+                let marker = customParts[0].uppercased().replacingOccurrences(of: " ", with: "")
+                if ["NEXTLOCK", "NSLOCK"].contains(marker) {
+                    looksLikeNextLock = true
+                    device = customParts[1].uppercased()
+                    if customParts.count > 3 { model = customParts[3] }
+                    if customParts.count > 4 { ios = customParts[4] }
+                }
+            }
+
+            guard looksLikeNextLock else { continue }
+            if !GitHubLicenseAPI.validDevice(device),
+               let range = upper.range(of: devicePattern, options: .regularExpression) {
+                device = String(upper[range])
+            }
+            guard GitHubLicenseAPI.validDevice(device), !seen.contains(info.transactionId) else { continue }
+            seen.insert(info.transactionId)
+            candidates.append(PayPalRequestCandidate(
+                transactionID: info.transactionId,
+                deviceID: device,
+                deviceModel: model,
+                iosVersion: ios
+            ))
+        }
+        return candidates
+    }
+}
+
+struct LicenseFeedEvent: Decodable, Hashable {
+    let id: String
+    let kind: String
+    let product: String?
+    let productName: String?
+    let package: String?
+    let device: String?
+    let model: String?
+    let ios: String?
+    let amount: String?
+    let currency: String?
+    let payment: String?
+    let note: String?
+    let at: String?
+    let test: Bool?
+    let activated: Bool?
+}
+
+struct LicenseFeed: Decodable {
+    let events: [LicenseFeedEvent]
+}
+
+/// licenses/feed.json is written by the "License PayPal Sync" GitHub workflow:
+/// one event per automatic activation, test purchase, refund or payment that needs review.
+struct LicenseFeedAPI {
+    static let feedURL = "https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/feed.json"
+
+    func fetch() async throws -> [LicenseFeedEvent] {
+        guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        request.setValue("NSAdmin/1.0.8", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
+        if http.statusCode == 404 { return [] }
+        guard (200...299).contains(http.statusCode) else {
+            throw LicenseAdminError.api(http.statusCode, String((String(data: data, encoding: .utf8) ?? "").prefix(300)))
+        }
+        return try JSONDecoder().decode(LicenseFeed.self, from: data).events
+    }
+}
+
+enum AdminAlerts {
+    static let openURLNotification = Notification.Name("NSAdminOpenRequestURL")
+    static let helperCheckNow = "com.nextsolution.nsadminhelper/check-now"
+
+    static func requestPermission() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    static func statusText() async -> String {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral: return "Allowed"
+        case .denied: return "Off — turn on in Settings → Notifications → NS Admin"
+        default: return "Not asked yet"
+        }
+    }
+
+    /// Wakes NS Admin Helper (SpringBoard) so it checks the license feed right away.
+    static func pokeHelper() {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(helperCheckNow as CFString), nil, nil, true)
+    }
+
+    static func sendLocalTest() async {
+        let content = UNMutableNotificationContent()
+        content.title = "TEST · NS Admin alerts work"
+        content.body = "Module Glass purchases will look like this. Tap to open a test request."
+        content.sound = .default
+        content.userInfo = ["url": "nextsolutionlicense://request?product=Module%20Glass&device=NJ-7E57-0000-0000-0000-0000-0001&package=com.nextsolution.nextaura.cc-module-backgrounds&test=1&note=Local%20notification%20test"]
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false))
+        try? await UNUserNotificationCenter.current().add(request)
+    }
+}
+
+final class AdminAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let text = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: text) else { return }
+        await MainActor.run { NotificationCenter.default.post(name: AdminAlerts.openURLNotification, object: url) }
     }
 }
 
@@ -157,7 +633,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NextSolutionLicenseAdmin/1.0.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.0.8", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -172,6 +648,9 @@ struct GitHubLicenseAPI {
         let (data, response) = try await URLSession.shared.data(for: request(url: url, token: trimmed))
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         guard (200...299).contains(http.statusCode) else {
+            if http.statusCode == 401 {
+                throw LicenseAdminError.api(401, "The saved GitHub token is invalid or expired. Replace it in Settings with a token that can read/write Contents in zeshan0727/NextJailbreak.")
+            }
             let text = String(data: data, encoding: .utf8) ?? "Unknown response"
             throw LicenseAdminError.api(http.statusCode, String(text.prefix(600)))
         }
@@ -194,7 +673,7 @@ struct GitHubLicenseAPI {
         return registry.active.map { $0.lowercased() }.contains(licenseToken(deviceID: deviceID, product: product))
     }
 
-    func setActive(_ shouldActivate: Bool, deviceID: String, product: ProductConfig, token: String) async throws -> Bool {
+    func setActive(_ shouldActivate: Bool, deviceID: String, product: ProductConfig, token: String, deviceModel: String? = nil, iosVersion: String? = nil) async throws -> Bool {
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw LicenseAdminError.missingToken }
         let device = deviceID.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -206,6 +685,27 @@ struct GitHubLicenseAPI {
             var active = Set(registry.active.map { $0.lowercased() })
             if shouldActivate { active.insert(license) } else { active.remove(license) }
             registry.active = Array(active).sorted()
+
+            var records = registry.devices ?? []
+            if shouldActivate {
+                let cleanModel = deviceModel?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let cleanIOS = iosVersion?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let record = LicenseDeviceRecord(
+                    token: license,
+                    maskedDeviceID: Self.maskedDevice(device),
+                    activatedAt: ISO8601DateFormatter().string(from: Date()),
+                    deviceModel: (cleanModel?.isEmpty == false ? cleanModel : nil),
+                    iosVersion: (cleanIOS?.isEmpty == false ? cleanIOS : nil)
+                )
+                if let index = records.firstIndex(where: { $0.token.lowercased() == license }) {
+                    records[index] = record
+                } else {
+                    records.append(record)
+                }
+            } else {
+                records.removeAll { $0.token.lowercased() == license }
+            }
+            registry.devices = records.sorted { $0.maskedDeviceID < $1.maskedDeviceID }
             registry.updatedAt = ISO8601DateFormatter().string(from: Date())
 
             let encoder = JSONEncoder()
@@ -225,10 +725,72 @@ struct GitHubLicenseAPI {
             guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
             if (200...299).contains(http.statusCode) { return shouldActivate }
             if http.statusCode == 409 && attempt == 0 { continue }
+            if http.statusCode == 401 {
+                throw LicenseAdminError.api(401, "The saved GitHub token is invalid or expired. Replace it in Settings with a token that can read/write Contents in zeshan0727/NextJailbreak.")
+            }
             let text = String(data: responseData, encoding: .utf8) ?? "Unknown response"
             throw LicenseAdminError.api(http.statusCode, String(text.prefix(600)))
         }
         throw LicenseAdminError.invalidResponse
+    }
+
+    func revokeToken(_ licenseToken: String, product: ProductConfig, token: String) async throws {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw LicenseAdminError.missingToken }
+        let license = licenseToken.lowercased()
+        guard license.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil else {
+            throw LicenseAdminError.invalidResponse
+        }
+
+        for attempt in 0..<2 {
+            var (registry, sha) = try await loadRegistry(product: product, token: trimmed)
+            registry.active = registry.active.map { $0.lowercased() }.filter { $0 != license }.sorted()
+            var records = registry.devices ?? []
+            records.removeAll { $0.token.lowercased() == license }
+            registry.devices = records
+            registry.updatedAt = ISO8601DateFormatter().string(from: Date())
+
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            let registryData = try encoder.encode(registry)
+            guard let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/contents/\(encodedPath(product.registryPath))") else {
+                throw LicenseAdminError.invalidResponse
+            }
+            let payload: [String: Any] = [
+                "message": "Revoke \(product.name) device license",
+                "content": registryData.base64EncodedString(),
+                "sha": sha,
+                "branch": branch
+            ]
+            let body = try JSONSerialization.data(withJSONObject: payload)
+            let (responseData, response) = try await URLSession.shared.data(for: request(url: url, token: trimmed, method: "PUT", body: body))
+            guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
+            if (200...299).contains(http.statusCode) { return }
+            if http.statusCode == 409 && attempt == 0 { continue }
+            let responseText = String(data: responseData, encoding: .utf8) ?? "Unknown response"
+            throw LicenseAdminError.api(http.statusCode, String(responseText.prefix(600)))
+        }
+        throw LicenseAdminError.invalidResponse
+    }
+
+    /// Starts the "License PayPal Sync" workflow (needs Contents: Read and write).
+    func dispatch(eventType: String, payload: [String: String] = [:], token: String) async throws {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw LicenseAdminError.missingToken }
+        guard let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/dispatches") else { throw LicenseAdminError.invalidResponse }
+        let object: [String: Any] = ["event_type": eventType, "client_payload": payload]
+        let body = try JSONSerialization.data(withJSONObject: object)
+        let (data, response) = try await URLSession.shared.data(for: request(url: url, token: trimmed, method: "POST", body: body))
+        guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
+        guard (200...299).contains(http.statusCode) else {
+            throw LicenseAdminError.api(http.statusCode, String((String(data: data, encoding: .utf8) ?? "Unknown response").prefix(400)))
+        }
+    }
+
+    static func maskedDevice(_ value: String) -> String {
+        let parts = value.uppercased().split(separator: "-").map(String.init)
+        guard parts.count >= 3 else { return value.uppercased() }
+        return ([parts[0], parts[1]] + Array(repeating: "••••", count: parts.count - 3) + [parts[parts.count - 1]]).joined(separator: "-")
     }
 
     static func validDevice(_ value: String) -> Bool {
@@ -238,6 +800,7 @@ struct GitHubLicenseAPI {
 
 enum AppTab: Hashable {
     case requests
+    case devices
     case activate
     case settings
 }
@@ -245,6 +808,10 @@ enum AppTab: Hashable {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var requests: [LicenseRequest] = []
+    @Published var activeDevices: [ActiveDeviceItem] = []
+    @Published var devicesStatus = ""
+    @Published var isRefreshingDevices = false
+    @Published private(set) var knownDevices: [KnownDevice] = []
     @Published var selectedTab: AppTab = .requests
     @Published var selectedProduct: ProductConfig = .nextLock
     @Published var deviceID = ""
@@ -254,32 +821,163 @@ final class AppModel: ObservableObject {
     @Published var isWorking = false
     @Published var tokenDraft = LicenseTokenStore.load()
     @Published var settingsStatus = ""
+    @Published var paypalClientIDDraft = PayPalCredentialStore.load().clientID
+    @Published var paypalClientSecretDraft = PayPalCredentialStore.load().clientSecret
+    @Published var paypalSyncStatus = ""
+    @Published var isSyncingRequests = false
+    @Published var lastRequestSync: Date?
+    @Published var feedStatus = ""
+    @Published var automationStatus = ""
+    @Published var alertStatus = ""
 
     private let api = GitHubLicenseAPI()
+    private let paypalAPI = PayPalTransactionAPI()
     private let requestsKey = "NextSolutionLicenseAdmin.requests.v1"
+    private let knownDevicesKey = "NextSolutionLicenseAdmin.knownDevices.v1"
+    private let feedSeenKey = "NextSolutionLicenseAdmin.feedSeen.v1"
+    private let feedAPI = LicenseFeedAPI()
 
-    init() { loadRequests() }
+    init() {
+        loadRequests()
+        loadKnownDevices()
+        for request in requests {
+            rememberDevice(request.deviceID, product: ProductConfig.all.first(where: { $0.id == request.product.lowercased() || $0.name == request.product || $0.packageID == request.packageID }) ?? .nextLock)
+        }
+    }
 
     func normalizeDevice(_ value: String) -> String {
         value.uppercased().replacingOccurrences(of: " ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func addRequest(product: ProductConfig, deviceID: String, payment: String = "") {
+    func addRequest(product: ProductConfig, deviceID: String, payment: String = "", deviceModel: String = "", iosVersion: String = "",
+                    state: RequestState? = nil, isTest: Bool = false, eventID: String? = nil, note: String? = nil, switchTab: Bool = true) {
         let device = normalizeDevice(deviceID)
         guard GitHubLicenseAPI.validDevice(device) else {
             operationStatus = "Invalid Device ID."
             operationIsSuccess = false
             return
         }
+        rememberDevice(device, product: product)
+        let cleanModel = deviceModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanIOS = iosVersion.trimmingCharacters(in: .whitespacesAndNewlines)
         if let index = requests.firstIndex(where: { $0.product == product.name && $0.deviceID == device }) {
             requests[index].receivedAt = Date()
             if !payment.isEmpty { requests[index].paymentReference = payment }
-            if requests[index].state != .activated { requests[index].state = .pending }
+            if !cleanModel.isEmpty { requests[index].deviceModel = cleanModel }
+            if !cleanIOS.isEmpty { requests[index].iosVersion = cleanIOS }
+            if let state { requests[index].state = state } else if requests[index].state != .activated { requests[index].state = .pending }
+            if isTest { requests[index].isTest = true }
+            if let eventID { requests[index].eventID = eventID }
+            if let note, !note.isEmpty { requests[index].note = note }
         } else {
-            requests.insert(LicenseRequest(product: product.name, packageID: product.packageID, deviceID: device, paymentReference: payment), at: 0)
+            var request = LicenseRequest(
+                product: product.name,
+                packageID: product.packageID,
+                deviceID: device,
+                paymentReference: payment,
+                deviceModel: cleanModel.isEmpty ? nil : cleanModel,
+                iosVersion: cleanIOS.isEmpty ? nil : cleanIOS
+            )
+            if let state { request.state = state }
+            request.isTest = isTest ? true : nil
+            request.eventID = eventID
+            request.note = (note?.isEmpty == false) ? note : nil
+            requests.insert(request, at: 0)
         }
         saveRequests()
-        selectedTab = .requests
+        if switchTab { selectedTab = .requests }
+    }
+
+    private func requestState(forKind kind: String, activated: Bool?) -> RequestState {
+        switch kind.lowercased() {
+        case "revoked": return .revoked
+        case "review": return .pending
+        default: return activated == false ? .pending : .activated
+        }
+    }
+
+    /// Imports automatic activations, refunds, review items and test purchases from licenses/feed.json.
+    func syncFeed(silent: Bool = false) async {
+        if !silent { feedStatus = "Checking automatic activations…" }
+        do {
+            let events = try await feedAPI.fetch()
+            var seenList = UserDefaults.standard.stringArray(forKey: feedSeenKey) ?? []
+            var seen = Set(seenList)
+            var imported = 0
+            for event in events.reversed() where !seen.contains(event.id) {
+                seen.insert(event.id)
+                seenList.append(event.id)
+                guard let device = event.device, GitHubLicenseAPI.validDevice(normalizeDevice(device)) else { continue }
+                addRequest(
+                    product: ProductConfig.resolve(name: event.productName ?? event.product ?? "", packageID: event.package ?? ""),
+                    deviceID: device,
+                    payment: event.payment ?? "",
+                    deviceModel: event.model ?? "",
+                    iosVersion: event.ios ?? "",
+                    state: requestState(forKind: event.kind, activated: event.activated),
+                    isTest: event.test == true || event.kind == "test",
+                    eventID: event.id,
+                    note: event.note,
+                    switchTab: false
+                )
+                imported += 1
+            }
+            UserDefaults.standard.set(Array(seenList.suffix(500)), forKey: feedSeenKey)
+            feedStatus = imported > 0
+                ? "Imported \(imported) license event\(imported == 1 ? "" : "s") from automatic activation."
+                : (silent ? feedStatus : "Automatic activations are up to date.")
+        } catch {
+            if !silent { feedStatus = "Could not read the license feed: \(error.localizedDescription)" }
+        }
+    }
+
+    func sendTestPurchase() async {
+        let token = LicenseTokenStore.load()
+        guard !token.isEmpty else { automationStatus = "Save your GitHub token first."; return }
+        automationStatus = "Sending test purchase…"
+        do {
+            try await api.dispatch(eventType: "license-test", payload: ["product": "moduleglass"], token: token)
+            automationStatus = "Test purchase sent (no money). GitHub runs it in about 30–60 s, then NS Admin Helper shows the notification within a minute."
+            AdminAlerts.pokeHelper()
+            for delay in [45.0, 75.0, 120.0] {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    AdminAlerts.pokeHelper()
+                    await self.syncFeed(silent: true)
+                }
+            }
+        } catch {
+            automationStatus = error.localizedDescription
+        }
+    }
+
+    func cleanUpTestDevices() async {
+        let token = LicenseTokenStore.load()
+        guard !token.isEmpty else { automationStatus = "Save your GitHub token first."; return }
+        do {
+            try await api.dispatch(eventType: "license-cleanup-tests", token: token)
+            automationStatus = "Clean-up sent. Every NJ-7E57 test device is revoked in about a minute."
+            requests.removeAll { $0.isTest == true }
+            saveRequests()
+        } catch {
+            automationStatus = error.localizedDescription
+        }
+    }
+
+    func refreshAlertStatus() async {
+        alertStatus = await AdminAlerts.statusText()
+    }
+
+    func allowAlerts() async {
+        _ = await AdminAlerts.requestPermission()
+        await refreshAlertStatus()
+    }
+
+    func sendLocalAlertTest() async {
+        _ = await AdminAlerts.requestPermission()
+        await AdminAlerts.sendLocalTest()
+        await refreshAlertStatus()
+        alertStatus += " · test arrives in 3 s"
     }
 
     func handle(url: URL) {
@@ -287,12 +985,22 @@ final class AppModel: ObservableObject {
               url.host?.lowercased() == "request",
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
         let values = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
-        let device = normalizeDevice(values["device"] ?? "")
+        let device = normalizeDevice(values["device"] ?? values["device_id"] ?? "")
         let name = values["product"] ?? "NextLock"
         let package = values["package"] ?? ""
-        let payment = values["payment"] ?? ""
-        let product = ProductConfig.all.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame || $0.packageID == package }) ?? .nextLock
-        addRequest(product: product, deviceID: device, payment: payment)
+        let payment = values["payment"] ?? values["transaction_id"] ?? ""
+        let deviceModel = values["model"] ?? ""
+        let iosVersion = values["ios"] ?? values["os"] ?? ""
+        let product = ProductConfig.resolve(name: name, packageID: package)
+        let state = values["state"].flatMap { RequestState(rawValue: $0.lowercased()) }
+        let isTest = ["1", "true", "yes"].contains((values["test"] ?? "").lowercased())
+        let eventID = values["event"].flatMap { $0.isEmpty ? nil : $0 }
+        if let eventID {
+            var seen = UserDefaults.standard.stringArray(forKey: feedSeenKey) ?? []
+            if !seen.contains(eventID) { seen.append(eventID); UserDefaults.standard.set(Array(seen.suffix(500)), forKey: feedSeenKey) }
+        }
+        addRequest(product: product, deviceID: device, payment: payment, deviceModel: deviceModel, iosVersion: iosVersion,
+                   state: state, isTest: isTest, eventID: eventID, note: values["note"])
     }
 
     func importClipboard() {
@@ -307,8 +1015,14 @@ final class AppModel: ObservableObject {
         }
         if let url = URL(string: text), url.host == "nextjailbreak.com", let components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
             let values = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
-            let product = ProductConfig.all.first(where: { $0.name.caseInsensitiveCompare(values["product"] ?? "") == .orderedSame }) ?? .nextLock
-            addRequest(product: product, deviceID: values["device"] ?? "", payment: values["payment"] ?? "")
+            let product = ProductConfig.resolve(name: values["product"] ?? "", packageID: values["package"] ?? "")
+            addRequest(
+                product: product,
+                deviceID: values["device"] ?? values["device_id"] ?? "",
+                payment: values["payment"] ?? values["transaction_id"] ?? "",
+                deviceModel: values["model"] ?? "",
+                iosVersion: values["ios"] ?? values["os"] ?? ""
+            )
             return
         }
         let pattern = #"(NJ-[A-F0-9]{4}(-[A-F0-9]{4}){5}|NS-[A-F0-9]{4}(-[A-F0-9]{4}){3})"#
@@ -350,7 +1064,23 @@ final class AppModel: ObservableObject {
         isWorking = true
         operationStatus = activate ? "Activating…" : "Revoking…"
         do {
-            _ = try await api.setActive(activate, deviceID: device, product: selectedProduct, token: token)
+            let requestDetails = requests.first(where: { $0.deviceID == device && $0.product == selectedProduct.name })
+            _ = try await api.setActive(
+                activate,
+                deviceID: device,
+                product: selectedProduct,
+                token: token,
+                deviceModel: requestDetails?.deviceModel,
+                iosVersion: requestDetails?.iosVersion
+            )
+            rememberDevice(device, product: selectedProduct)
+            updateActiveSnapshot(
+                deviceID: device,
+                product: selectedProduct,
+                activate: activate,
+                deviceModel: requestDetails?.deviceModel,
+                iosVersion: requestDetails?.iosVersion
+            )
             operationStatus = activate ? "Activated successfully." : "License revoked successfully."
             operationIsSuccess = true
             if let index = requests.firstIndex(where: { $0.deviceID == device && $0.product == selectedProduct.name }) {
@@ -383,6 +1113,8 @@ final class AppModel: ObservableObject {
         operationStatus = "Checking…"
         do {
             let active = try await api.isActive(deviceID: device, product: selectedProduct, token: token)
+            rememberDevice(device, product: selectedProduct)
+            updateActiveSnapshot(deviceID: device, product: selectedProduct, activate: active)
             operationStatus = active ? "This device is ACTIVE." : "This device is NOT active."
             operationIsSuccess = active
         } catch {
@@ -392,12 +1124,199 @@ final class AppModel: ObservableObject {
         isWorking = false
     }
 
-    func saveToken() {
-        if LicenseTokenStore.save(tokenDraft) {
-            tokenDraft = LicenseTokenStore.load()
-            settingsStatus = tokenDraft.isEmpty ? "Token removed." : "Token saved securely in Keychain."
+    func rememberDevice(_ value: String, product: ProductConfig) {
+        let device = normalizeDevice(value)
+        guard GitHubLicenseAPI.validDevice(device) else { return }
+        if let index = knownDevices.firstIndex(where: { $0.productID == product.id && $0.deviceID == device }) {
+            knownDevices[index].lastSeen = Date()
+            knownDevices[index].product = product.name
+            knownDevices[index].packageID = product.packageID
         } else {
-            settingsStatus = "Could not save token to Keychain."
+            knownDevices.append(KnownDevice(
+                productID: product.id,
+                product: product.name,
+                packageID: product.packageID,
+                deviceID: device,
+                lastSeen: Date()
+            ))
+        }
+        saveKnownDevices()
+    }
+
+    private func updateActiveSnapshot(deviceID: String, product: ProductConfig, activate: Bool, deviceModel: String? = nil, iosVersion: String? = nil) {
+        let device = normalizeDevice(deviceID)
+        let license = api.licenseToken(deviceID: device, product: product).lowercased()
+        if activate {
+            let item = ActiveDeviceItem(
+                id: "\(product.id)|\(license)",
+                productID: product.id,
+                product: product.name,
+                packageID: product.packageID,
+                licenseToken: license,
+                displayDeviceID: device,
+                rawDeviceID: device,
+                activatedAt: ISO8601DateFormatter().string(from: Date()),
+                deviceModel: deviceModel,
+                iosVersion: iosVersion
+            )
+            activeDevices.removeAll { $0.id == item.id }
+            activeDevices.insert(item, at: 0)
+        } else {
+            activeDevices.removeAll { $0.productID == product.id && $0.licenseToken == license }
+        }
+        devicesStatus = "\(activeDevices.count) active device\(activeDevices.count == 1 ? "" : "s")."
+    }
+
+    func refreshActiveDevices(showStatus: Bool = true) async {
+        let token = LicenseTokenStore.load()
+        guard !token.isEmpty else {
+            devicesStatus = "Add your GitHub token in Settings first."
+            if showStatus { selectedTab = .settings }
+            return
+        }
+        isRefreshingDevices = true
+        if showStatus { devicesStatus = "Refreshing active devices…" }
+        do {
+            var items: [ActiveDeviceItem] = []
+            for product in ProductConfig.all {
+                let (registry, _) = try await api.loadRegistry(product: product, token: token)
+                let recordsByToken = Dictionary(uniqueKeysWithValues: (registry.devices ?? []).map { ($0.token.lowercased(), $0) })
+                for license in Set(registry.active.map { $0.lowercased() }).sorted() {
+                    let known = knownDevices.first { known in
+                        known.productID == product.id && api.licenseToken(deviceID: known.deviceID, product: product).lowercased() == license
+                    }
+                    let record = recordsByToken[license]
+                    let display: String
+                    if let known {
+                        display = known.deviceID
+                    } else if let record, !record.maskedDeviceID.isEmpty {
+                        display = record.maskedDeviceID
+                    } else {
+                        display = "Legacy device · \(String(license.prefix(10)))…"
+                    }
+                    items.append(ActiveDeviceItem(
+                        id: "\(product.id)|\(license)",
+                        productID: product.id,
+                        product: product.name,
+                        packageID: product.packageID,
+                        licenseToken: license,
+                        displayDeviceID: display,
+                        rawDeviceID: known?.deviceID,
+                        activatedAt: record?.activatedAt,
+                        deviceModel: record?.deviceModel,
+                        iosVersion: record?.iosVersion
+                    ))
+                }
+            }
+            activeDevices = items.sorted {
+                if $0.product == $1.product { return $0.displayDeviceID < $1.displayDeviceID }
+                return $0.product < $1.product
+            }
+            devicesStatus = "\(activeDevices.count) active device\(activeDevices.count == 1 ? "" : "s")."
+        } catch {
+            devicesStatus = error.localizedDescription
+        }
+        isRefreshingDevices = false
+    }
+
+    func revokeActiveDevice(_ item: ActiveDeviceItem) async {
+        let token = LicenseTokenStore.load()
+        guard !token.isEmpty else {
+            devicesStatus = "Add your GitHub token in Settings first."
+            selectedTab = .settings
+            return
+        }
+        guard let product = ProductConfig.all.first(where: { $0.id == item.productID }) else {
+            devicesStatus = "Unknown tweak configuration."
+            return
+        }
+        isWorking = true
+        devicesStatus = "Revoking \(item.displayDeviceID)…"
+        do {
+            try await api.revokeToken(item.licenseToken, product: product, token: token)
+            activeDevices.removeAll { $0.id == item.id }
+            if let raw = item.rawDeviceID,
+               let index = requests.firstIndex(where: { $0.deviceID == raw && $0.product == product.name }) {
+                requests[index].state = .revoked
+                saveRequests()
+            }
+            devicesStatus = "Revoked successfully. \(activeDevices.count) active device\(activeDevices.count == 1 ? "" : "s") remaining."
+        } catch {
+            devicesStatus = error.localizedDescription
+        }
+        isWorking = false
+    }
+
+    func savePayPalCredentials() {
+        do {
+            try PayPalCredentialStore.save(clientID: paypalClientIDDraft, clientSecret: paypalClientSecretDraft)
+            let saved = PayPalCredentialStore.load()
+            paypalClientIDDraft = saved.clientID
+            paypalClientSecretDraft = saved.clientSecret
+            paypalSyncStatus = saved.clientID.isEmpty || saved.clientSecret.isEmpty
+                ? "PayPal credentials are incomplete."
+                : "PayPal credentials saved in Protected App Storage."
+        } catch {
+            paypalSyncStatus = "Could not save PayPal credentials: \(error.localizedDescription)"
+        }
+    }
+
+    func clearPayPalCredentials() {
+        PayPalCredentialStore.clear()
+        paypalClientIDDraft = ""
+        paypalClientSecretDraft = ""
+        paypalSyncStatus = "PayPal credentials removed."
+    }
+
+    func syncPayPalRequests(silent: Bool = false) async {
+        let credentials = PayPalCredentialStore.load()
+        guard !credentials.clientID.isEmpty, !credentials.clientSecret.isEmpty else {
+            if !silent { paypalSyncStatus = "Add your live PayPal Client ID and Secret in Settings first." }
+            return
+        }
+
+        isSyncingRequests = true
+        if !silent { paypalSyncStatus = "Checking completed PayPal payments…" }
+        do {
+            let candidates = try await paypalAPI.fetchNextLockRequests(credentials: credentials)
+            var imported = 0
+            for candidate in candidates {
+                let alreadyKnown = requests.contains {
+                    $0.paymentReference == candidate.transactionID
+                        || ($0.product == ProductConfig.nextLock.name && $0.deviceID == normalizeDevice(candidate.deviceID))
+                }
+                if !alreadyKnown { imported += 1 }
+                addRequest(
+                    product: .nextLock,
+                    deviceID: candidate.deviceID,
+                    payment: candidate.transactionID,
+                    deviceModel: candidate.deviceModel,
+                    iosVersion: candidate.iosVersion
+                )
+            }
+            lastRequestSync = Date()
+            paypalSyncStatus = imported > 0
+                ? "Imported \(imported) new paid NextLock request\(imported == 1 ? "" : "s")."
+                : "PayPal synced successfully, but no new paid NextLock request with a valid NS Device ID was found. Payments can take up to about three hours to appear in Transaction Search."
+        } catch {
+            if !silent { paypalSyncStatus = error.localizedDescription }
+        }
+        isSyncingRequests = false
+    }
+
+    func saveToken() {
+        let result = LicenseTokenStore.save(tokenDraft)
+        if result.success {
+            tokenDraft = LicenseTokenStore.load()
+            if tokenDraft.isEmpty {
+                settingsStatus = "Token removed."
+            } else if result.detail.isEmpty {
+                settingsStatus = "Token saved securely in \(result.backend)."
+            } else {
+                settingsStatus = "Token saved in \(result.backend). \(result.detail)"
+            }
+        } else {
+            settingsStatus = result.detail
         }
     }
 
@@ -412,12 +1331,28 @@ final class AppModel: ObservableObject {
         guard !token.isEmpty else { settingsStatus = "Save a GitHub token first."; return }
         isWorking = true
         do {
-            let (registry, _) = try await api.loadRegistry(product: .nextLock, token: token)
-            settingsStatus = "Connected. \(registry.active.count) active NextLock license(s)."
+            var counts: [String] = []
+            for product in ProductConfig.all {
+                let (registry, _) = try await api.loadRegistry(product: product, token: token)
+                counts.append("\(product.name): \(registry.active.count)")
+            }
+            settingsStatus = "Connected. " + counts.joined(separator: " · ")
         } catch {
             settingsStatus = error.localizedDescription
         }
         isWorking = false
+    }
+
+    private func loadKnownDevices() {
+        guard let data = UserDefaults.standard.data(forKey: knownDevicesKey),
+              let decoded = try? JSONDecoder().decode([KnownDevice].self, from: data) else { return }
+        knownDevices = decoded
+    }
+
+    private func saveKnownDevices() {
+        if let data = try? JSONEncoder().encode(knownDevices) {
+            UserDefaults.standard.set(data, forKey: knownDevicesKey)
+        }
     }
 
     private func loadRequests() {
@@ -435,6 +1370,7 @@ final class AppModel: ObservableObject {
 
 @main
 struct NextSolutionLicenseAdminApp: App {
+    @UIApplicationDelegateAdaptor(AdminAppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
 
     var body: some Scene {
@@ -442,6 +1378,9 @@ struct NextSolutionLicenseAdminApp: App {
             RootView()
                 .environmentObject(model)
                 .onOpenURL { model.handle(url: $0) }
+                .onReceive(NotificationCenter.default.publisher(for: AdminAlerts.openURLNotification)) { note in
+                    if let url = note.object as? URL { model.handle(url: url) }
+                }
         }
     }
 }
@@ -454,6 +1393,9 @@ struct RootView: View {
             RequestsView()
                 .tabItem { Label("Requests", systemImage: "tray.full") }
                 .tag(AppTab.requests)
+            ActiveDevicesView()
+                .tabItem { Label("Devices", systemImage: "iphone") }
+                .tag(AppTab.devices)
             ActivationView()
                 .tabItem { Label("Activate", systemImage: "checkmark.shield") }
                 .tag(AppTab.activate)
@@ -462,6 +1404,13 @@ struct RootView: View {
                 .tag(AppTab.settings)
         }
         .tint(.indigo)
+        .task {
+            // Asking once puts NS Admin in Settings → Notifications, which NS Admin Helper needs.
+            _ = await AdminAlerts.requestPermission()
+            await model.refreshAlertStatus()
+            await model.syncFeed(silent: true)
+            await model.syncPayPalRequests(silent: true)
+        }
     }
 }
 
@@ -474,6 +1423,34 @@ struct RequestsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if !model.paypalSyncStatus.isEmpty || model.lastRequestSync != nil {
+                    Section("PayPal Sync") {
+                        if model.isSyncingRequests {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text("Checking payments…")
+                            }
+                        }
+                        if !model.paypalSyncStatus.isEmpty {
+                            Text(model.paypalSyncStatus)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let synced = model.lastRequestSync {
+                            LabeledContent("Last Sync", value: synced.formatted(date: .abbreviated, time: .shortened))
+                                .font(.footnote)
+                        }
+                    }
+                }
+
+                if !model.feedStatus.isEmpty {
+                    Section("Automatic Activation") {
+                        Text(model.feedStatus)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 if pending.isEmpty {
                     Section {
                         VStack(spacing: 12) {
@@ -482,7 +1459,7 @@ struct RequestsView: View {
                                 .foregroundStyle(.secondary)
                             Text("No pending requests")
                                 .font(.headline)
-                            Text("After a customer shares an activation-request link, open it on this iPhone and tap Open in License Admin.")
+                            Text("Paid Module Glass licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -500,7 +1477,7 @@ struct RequestsView: View {
 
                 if !completed.isEmpty {
                     Section("History") {
-                        ForEach(completed.prefix(20)) { request in
+                        ForEach(completed.prefix(40)) { request in
                             RequestRow(request: request)
                         }
                     }
@@ -508,7 +1485,22 @@ struct RequestsView: View {
             }
             .navigationTitle("License Requests")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        Task {
+                            await model.syncFeed()
+                            await model.syncPayPalRequests()
+                        }
+                    } label: {
+                        if model.isSyncingRequests {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                    }
+                    .disabled(model.isSyncingRequests)
+                    .accessibilityLabel("Sync paid PayPal requests")
+
                     Button {
                         model.importClipboard()
                     } label: {
@@ -517,7 +1509,10 @@ struct RequestsView: View {
                     .accessibilityLabel("Import request from clipboard")
                 }
             }
-            .refreshable { }
+            .refreshable {
+                await model.syncFeed()
+                await model.syncPayPalRequests()
+            }
         }
     }
 }
@@ -530,6 +1525,14 @@ struct RequestRow: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text(request.product).font(.headline)
+                if request.isTest == true {
+                    Text("TEST")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.purple.opacity(0.25)))
+                        .foregroundStyle(.purple)
+                }
                 Spacer()
                 Text(request.state.rawValue.capitalized)
                     .font(.caption.bold())
@@ -538,8 +1541,23 @@ struct RequestRow: View {
             Text(request.deviceID)
                 .font(.system(.body, design: .monospaced).weight(.semibold))
                 .textSelection(.enabled)
+            if let modelName = request.deviceModel, !modelName.isEmpty {
+                Label(modelName, systemImage: "iphone")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let ios = request.iosVersion, !ios.isEmpty {
+                Label("iOS \(ios)", systemImage: "gearshape.2")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if !request.paymentReference.isEmpty {
                 Label(request.paymentReference, systemImage: "creditcard")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let note = request.note, !note.isEmpty {
+                Label(note, systemImage: "info.circle")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -554,6 +1572,128 @@ struct RequestRow: View {
                 Spacer()
                 Button(role: .destructive) { model.delete(request) } label: { Image(systemName: "trash") }
                     .buttonStyle(.borderless)
+            }
+        }
+        .padding(.vertical, 5)
+    }
+}
+
+struct ActiveDevicesView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if model.activeDevices.isEmpty {
+                    Section {
+                        VStack(spacing: 12) {
+                            Image(systemName: "iphone.slash")
+                                .font(.system(size: 34))
+                                .foregroundStyle(.secondary)
+                            Text(model.isRefreshingDevices ? "Refreshing…" : "No active devices")
+                                .font(.headline)
+                            Text("Pull to refresh. Active licenses are read directly from the Next Jailbreak registry.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                    }
+                } else {
+                    Section("Active · \(model.activeDevices.count)") {
+                        ForEach(model.activeDevices) { item in
+                            ActiveDeviceRow(item: item)
+                        }
+                    }
+                }
+
+                if !model.devicesStatus.isEmpty {
+                    Section("Status") {
+                        HStack(spacing: 10) {
+                            if model.isRefreshingDevices || model.isWorking { ProgressView() }
+                            Text(model.devicesStatus)
+                        }
+                    }
+                }
+
+                Section {
+                    Text("Full Device IDs stay only inside NS Admin. The public license registry stores SHA-256 activation tokens plus a masked display ID for new activations. Legacy licenses can still be revoked directly by token.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Active Devices")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await model.refreshActiveDevices() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(model.isRefreshingDevices || model.isWorking)
+                    .accessibilityLabel("Refresh active devices")
+                }
+            }
+            .refreshable { await model.refreshActiveDevices() }
+            .task {
+                if model.activeDevices.isEmpty {
+                    await model.refreshActiveDevices(showStatus: false)
+                }
+            }
+        }
+    }
+}
+
+struct ActiveDeviceRow: View {
+    @EnvironmentObject var model: AppModel
+    let item: ActiveDeviceItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(item.product).font(.headline)
+                Spacer()
+                Label("Active", systemImage: "checkmark.circle.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(.green)
+            }
+            Text(item.displayDeviceID)
+                .font(.system(.body, design: .monospaced).weight(.semibold))
+                .textSelection(.enabled)
+            if let modelName = item.deviceModel, !modelName.isEmpty {
+                Label(modelName, systemImage: "iphone")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let ios = item.iosVersion, !ios.isEmpty {
+                Label("iOS \(ios)", systemImage: "gearshape.2")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if item.rawDeviceID == nil {
+                Text(item.displayDeviceID.hasPrefix("Legacy") ? "Legacy activation · raw Device ID was never stored" : "Device ID masked in public registry")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            if let activatedAt = item.activatedAt, !activatedAt.isEmpty {
+                Label(activatedAt, systemImage: "clock")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                if let raw = item.rawDeviceID {
+                    Button("Copy ID") { UIPasteboard.general.string = raw }
+                        .buttonStyle(.bordered)
+                }
+                Spacer()
+                Button(role: .destructive) {
+                    Task { await model.revokeActiveDevice(item) }
+                } label: {
+                    Label("Revoke", systemImage: "xmark.shield.fill")
+                }
+                .buttonStyle(.bordered)
+                .disabled(model.isWorking)
             }
         }
         .padding(.vertical, 5)
@@ -621,7 +1761,7 @@ struct ActivationView: View {
                 }
 
                 Section {
-                    Text("Activation writes only the SHA-256 license token to the public registry. The raw Device ID stays in this admin app and is never added to licenses/nextlock.json.")
+                    Text("Activation writes only the SHA-256 license token to the selected tweak registry. The raw Device ID stays in this admin app and is never published.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -641,14 +1781,14 @@ struct SettingsView: View {
                     SecureField("Fine-grained GitHub token", text: $model.tokenDraft)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Button("Save Token to Keychain") { model.saveToken() }
+                    Button("Save GitHub Token") { model.saveToken() }
                     Button("Test Connection") { Task { await model.testConnection() } }
                         .disabled(model.isWorking)
                     Button("Remove Token", role: .destructive) { model.clearToken() }
                 }
 
                 Section("Required Permission") {
-                    Text("Use a fine-grained GitHub personal access token restricted to zeshan0727/NextJailbreak with Repository contents: Read and write. The token is stored only in iOS Keychain.")
+                    Text("Use a fine-grained GitHub personal access token restricted to zeshan0727/NextJailbreak with Repository contents: Read and write (also used for Send Test Purchase). NS Admin uses iOS Keychain when available; TrollStore signatures without Keychain access automatically use the app private sandbox with iOS Data Protection.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -656,18 +1796,68 @@ struct SettingsView: View {
                 if !model.settingsStatus.isEmpty {
                     Section("Status") {
                         Text(model.settingsStatus)
+                        LabeledContent("Stored in", value: LicenseTokenStore.storageBackend())
+                    }
+                }
+
+                Section("Module Glass Automatic Activation") {
+                    Text("GitHub checks PayPal every 10 minutes. Each verified $1.99 Module Glass payment is activated automatically, added to History and announced by NS Admin Helper. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button("Send Test Purchase (no money)") { Task { await model.sendTestPurchase() } }
+                    Button("Sync Automatic Activations Now") { Task { await model.syncFeed() } }
+                    Button("Revoke All Test Devices", role: .destructive) { Task { await model.cleanUpTestDevices() } }
+                    Link("Open License Workflow Runs", destination: URL(string: "https://github.com/zeshan0727/NextJailbreak/actions/workflows/license-paypal-sync.yml")!)
+                    if !model.automationStatus.isEmpty {
+                        Text(model.automationStatus).font(.footnote)
+                    }
+                    if !model.feedStatus.isEmpty {
+                        Text(model.feedStatus).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+
+                Section("Alerts") {
+                    LabeledContent("NS Admin notifications", value: model.alertStatus.isEmpty ? "Checking…" : model.alertStatus)
+                    Button("Allow Notifications") { Task { await model.allowAlerts() } }
+                    Button("Send Test Notification") { Task { await model.sendLocalAlertTest() } }
+                    Text("New purchases reach this iPhone through NS Admin Helper (a small jailbreak package), even when NS Admin is closed. Tapping an alert opens the request here.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("PayPal Request Sync") {
+                    TextField("Live PayPal Client ID", text: $model.paypalClientIDDraft)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField("Live PayPal Client Secret", text: $model.paypalClientSecretDraft)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Save PayPal Credentials") { model.savePayPalCredentials() }
+                    Button("Sync Paid Requests Now") {
+                        Task { await model.syncPayPalRequests() }
+                    }
+                    .disabled(model.isSyncingRequests)
+                    Button("Remove PayPal Credentials", role: .destructive) { model.clearPayPalCredentials() }
+
+                    Text("NS Admin uses PayPal Transaction Search to import successful NextLock payments from the last 30 days. The Client Secret stays in this app's protected private storage. PayPal can take up to about three hours to expose a new payment through Transaction Search.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    if !model.paypalSyncStatus.isEmpty {
+                        Text(model.paypalSyncStatus)
+                            .font(.footnote)
                     }
                 }
 
                 Section("Request Handoff") {
-                    Text("Activation links use the private URL scheme nextsolutionlicense://request. Opening a request link adds the Device ID and tweak name to the Requests tab automatically.")
+                    Text("Paid NextLock requests sync from PayPal only after LIVE PayPal API credentials are saved above. Deep links remain supported as a fallback: nextsolutionlicense://request.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
                 Section("About") {
-                    LabeledContent("App", value: "NextSolution License Admin")
-                    LabeledContent("Version", value: "1.0.0")
+                    LabeledContent("App", value: "NS Admin")
+                    LabeledContent("Version", value: "1.0.8")
                     LabeledContent("Developer", value: "Next Jailbreak")
                 }
             }

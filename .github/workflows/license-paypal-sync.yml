@@ -1,0 +1,72 @@
+name: License PayPal Sync
+
+# Every 10 minutes: verified Module Glass payments are activated automatically
+# and announced in licenses/feed.json (NS Admin Helper shows them as NS Admin
+# notifications). NS Admin's "Send Test Purchase" triggers the test mode through
+# repository_dispatch, so the whole path can be tested without paying.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: live = check PayPal, test = simulated $1.99 purchase, cleanup-tests = revoke test devices
+        type: choice
+        options:
+          - live
+          - test
+          - cleanup-tests
+        default: live
+      test_device:
+        description: Optional Device ID for test mode (blank = random NJ-7E57-… test ID)
+        type: string
+        required: false
+  repository_dispatch:
+    types:
+      - license-test
+      - license-cleanup-tests
+
+permissions:
+  contents: write
+
+concurrency:
+  group: license-paypal-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Sync licenses
+        env:
+          PAYPAL_CLIENT_ID: ${{ secrets.PAYPAL_CLIENT_ID }}
+          PAYPAL_CLIENT_SECRET: ${{ secrets.PAYPAL_CLIENT_SECRET }}
+          SYNC_MODE: ${{ github.event.action == 'license-test' && 'test' || github.event.action == 'license-cleanup-tests' && 'cleanup-tests' || inputs.mode || 'live' }}
+          TEST_DEVICE: ${{ github.event.client_payload.device || inputs.test_device || '' }}
+          LICENSE_SUMMARY_FILE: ${{ runner.temp }}/license-summary.txt
+        run: python3 scripts/license_paypal_sync.py
+
+      - name: Publish license changes
+        env:
+          LICENSE_SUMMARY_FILE: ${{ runner.temp }}/license-summary.txt
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- licenses)" ]; then
+            echo "No license changes."
+            exit 0
+          fi
+          git config user.name "Next Jailbreak License Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add licenses
+          git commit -m "License sync: $(cat "$LICENSE_SUMMARY_FILE")"
+          for attempt in 1 2 3 4; do
+            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          exit 1

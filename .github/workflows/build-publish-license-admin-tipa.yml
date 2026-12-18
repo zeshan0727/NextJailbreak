@@ -1,16 +1,8 @@
 name: Build and Publish NS Admin
 
 on:
+  # Superseded by build-publish-license-admin-108.yml (the source now contains every patch).
   workflow_dispatch:
-  push:
-    paths:
-      - 'NextSolutionLicenseAdmin/**'
-      - 'scripts/patch_license_admin_102.py'
-      - 'scripts/patch_license_admin_103.py'
-      - 'scripts/patch_license_admin_104.py'
-      - 'scripts/patch_license_admin_105.py'
-      - 'scripts/generate_ns_admin_icon.py'
-      - '.github/workflows/build-publish-license-admin-tipa.yml'
 
 permissions:
   contents: write
