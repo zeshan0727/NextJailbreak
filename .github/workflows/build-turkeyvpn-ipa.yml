@@ -180,6 +180,7 @@ jobs:
           AWS_EC2_METADATA_DISABLED: 'true'
         run: |
           set -euo pipefail
+          INSTALL_URL=''; BACKEND=''
           SLUG="$(printf '%s' "$BUNDLE_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-')"
           if [ -n "${AWS_ACCESS_KEY_ID:-}" ] && [ -n "${AWS_SECRET_ACCESS_KEY:-}" ]; then
             if ! command -v aws >/dev/null 2>&1; then
@@ -230,24 +231,33 @@ jobs:
               --content-type application/xml --cache-control 'no-cache' --only-show-errors
             aws s3 cp "$RUNNER_TEMP/out/$INSTALL_NAME" "s3://$R2_BUCKET/$PREFIX/$INSTALL_NAME" --endpoint-url "$ENDPOINT" \
               --content-type 'text/html; charset=utf-8' --cache-control 'no-cache' --only-show-errors
-            curl --fail --silent --show-error --location --head --retry 8 --retry-delay 3 --retry-all-errors "$IPA_URL" >/dev/null
-            INSTALL_URL="$R2_PUBLIC_BASE/$PREFIX/$INSTALL_NAME"
-            BACKEND='Cloudflare R2 (files.nextjailbreak.com)'
-          else
-            echo 'R2 secrets not set; publishing to a GitHub pre-release instead.'
-            if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-              gh release create "$RELEASE_TAG" --prerelease --latest=false \
-                --title 'Turkey VPN builds' --notes 'Signed Turkey VPN test builds from GitHub Actions.'
+            if curl --fail --silent --show-error --location --head --retry 3 --retry-delay 3 "$IPA_URL" >/dev/null; then
+              INSTALL_URL="$R2_PUBLIC_BASE/$PREFIX/$INSTALL_NAME"
+              BACKEND='Cloudflare R2 (files.nextjailbreak.com)'
+            else
+              echo "::warning::Uploaded to R2, but $R2_PUBLIC_BASE isn't reachable; using the GitHub release link."
+              IPA_URL=''
             fi
-            gh release upload "$RELEASE_TAG" "$IPA_PATH" --clobber
-            IPA_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$IPA_NAME"
-            INSTALL_URL=''
-            BACKEND='GitHub Releases'
+          else
+            echo 'R2 secrets not set.'
+            IPA_URL=''
+          fi
+          # Always attach the IPA to a GitHub pre-release as well, so there's a direct link that works.
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --prerelease --latest=false \
+              --title 'Turkey VPN builds' --notes 'Signed Turkey VPN test builds from GitHub Actions.'
+          fi
+          gh release upload "$RELEASE_TAG" "$IPA_PATH" --clobber
+          GH_IPA_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$IPA_NAME"
+          curl --fail --silent --location --head --retry 5 --retry-delay 3 "$GH_IPA_URL" >/dev/null || echo "::warning::Couldn't verify $GH_IPA_URL yet"
+          if [ -z "$IPA_URL" ]; then
+            IPA_URL="$GH_IPA_URL"; INSTALL_URL=''; BACKEND='GitHub Releases'
           fi
           {
             echo "## Turkey VPN ${MARKETING_VERSION} (${GITHUB_RUN_NUMBER})"
             echo ""
             echo "- **IPA (direct):** $IPA_URL"
+            echo "- GitHub release copy: $GH_IPA_URL"
             if [ -n "$INSTALL_URL" ]; then echo "- **Install page (open on iPhone):** $INSTALL_URL"; fi
             echo "- Bundle ID: \`$BUNDLE_ID\` · Team: \`$TEAM_ID\`"
             echo "- Profile: $PROFILE_NAME ($PROFILE_KIND, $PROFILE_DEVICES devices, expires $PROFILE_EXPIRES)"
