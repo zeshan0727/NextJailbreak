@@ -109,12 +109,18 @@ jobs:
           NL_ASC_KEY_ID: ${{ secrets.NEXTLEDGER_ASC_KEY_ID }}
           NL_ASC_ISSUER_ID: ${{ secrets.NEXTLEDGER_ASC_ISSUER_ID }}
           NL_ASC_P8: ${{ secrets.NEXTLEDGER_ASC_KEY_P8_BASE64 }}
+          NS_PROFILE: ${{ secrets.NEXTSIGNER_MOBILEPROVISION_BASE64 }}
         run: |
           set -euo pipefail
           PROFILE="$SIGN_DIR/profile.mobileprovision"
+          ALLOW_NO_VPN=''
           if [ -n "$TVPN_PROFILE" ]; then
             echo 'Using the TURKEYVPN_PROFILE_BASE64 secret'
             printf '%s' "$TVPN_PROFILE" | base64 -D > "$PROFILE"
+          elif [ -z "$TVPN_ASC_KEY_ID" ] && [ -z "$NL_ASC_KEY_ID" ] && [ -n "$NS_PROFILE" ]; then
+            echo '::warning::No Turkey VPN profile or App Store Connect key yet; signing a TEST build with the Next Signer profile.'
+            printf '%s' "$NS_PROFILE" | base64 -D > "$PROFILE"
+            ALLOW_NO_VPN='--allow-missing-vpn'
           else
             if [ -n "$TVPN_ASC_KEY_ID" ]; then
               export ASC_KEY_ID="$TVPN_ASC_KEY_ID" ASC_ISSUER_ID="$TVPN_ASC_ISSUER_ID" ASC_KEY_P8_BASE64="$TVPN_ASC_P8"
@@ -137,7 +143,7 @@ jobs:
             --profile "$PROFILE" --bundle-id "$BUNDLE_ID" \
             --identities "$SIGN_DIR/identities.txt" \
             --entitlements-out "$SIGN_DIR/entitlements.plist" \
-            --github-env "$GITHUB_ENV"
+            --github-env "$GITHUB_ENV" $ALLOW_NO_VPN
 
       - name: Sign and package IPA
         shell: bash
@@ -245,6 +251,7 @@ jobs:
             if [ -n "$INSTALL_URL" ]; then echo "- **Install page (open on iPhone):** $INSTALL_URL"; fi
             echo "- Bundle ID: \`$BUNDLE_ID\` · Team: \`$TEAM_ID\`"
             echo "- Profile: $PROFILE_NAME ($PROFILE_KIND, $PROFILE_DEVICES devices, expires $PROFILE_EXPIRES)"
+            echo "- Personal VPN entitlement: $PROFILE_HAS_VPN"
             echo "- SHA-256: \`$IPA_SHA256\`"
             echo "- Hosted on: $BACKEND"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -241,9 +241,13 @@ def inspect(args):
 
     if not (app_id == wanted or (app_id.endswith("*") and wanted.startswith(app_id[:-1]))):
         fail(f"Profile is for {app_id}, not {wanted}.")
-    if VPN_KEY not in ents:
-        fail("The provisioning profile doesn't include the Personal VPN capability. Enable Personal VPN "
-             f"on the App ID {args.bundle_id}, regenerate the profile and update the secret.")
+    has_vpn = VPN_KEY in ents
+    if not has_vpn:
+        message = ("The provisioning profile doesn't include the Personal VPN capability. Enable Personal VPN "
+                   f"on the App ID {args.bundle_id}, regenerate the profile and update the secret.")
+        if not args.allow_missing_vpn:
+            fail(message)
+        print(f"::warning::Test build without Personal VPN: one-tap connect to your own server won't work. {message}")
 
     expires = profile.get("ExpirationDate")
     if isinstance(expires, datetime):
@@ -270,8 +274,9 @@ def inspect(args):
         "application-identifier": wanted,
         "com.apple.developer.team-identifier": team,
         "keychain-access-groups": [wanted],
-        VPN_KEY: ents[VPN_KEY],
     }
+    if has_vpn:
+        signing[VPN_KEY] = ents[VPN_KEY]
     if "get-task-allow" in ents:
         signing["get-task-allow"] = bool(ents["get-task-allow"])
     with open(args.entitlements_out, "wb") as handle:
@@ -284,6 +289,7 @@ def inspect(args):
         "PROFILE_KIND": kind,
         "PROFILE_DEVICES": str(len(profile.get("ProvisionedDevices", []))),
         "PROFILE_EXPIRES": expires.strftime("%Y-%m-%d") if isinstance(expires, datetime) else "unknown",
+        "PROFILE_HAS_VPN": "yes" if has_vpn else "no",
     }
     with open(args.github_env, "a", encoding="utf-8") as handle:
         for key, value in values.items():
@@ -309,6 +315,8 @@ def main():
     check.add_argument("--identities", required=True)
     check.add_argument("--entitlements-out", required=True)
     check.add_argument("--github-env", required=True)
+    check.add_argument("--allow-missing-vpn", action="store_true",
+                       help="Sign a test build even if the profile lacks Personal VPN")
 
     args = parser.parse_args()
     if args.command == "create-profile":
