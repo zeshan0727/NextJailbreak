@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Geranium 1.1.4 vs WorkTweaks 10.0 vs TrollBox 0.2: Which Utility Fits?</title>
+      <link>https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</guid>
+      <pubDate>Sat, 19 Dec 2026 11:26:01 GMT</pubDate>
+      <description>Compare Geranium 1.1.4, WorkTweaks 10.0 and archived TrollBox 0.2 by exact iOS support, privilege route, features, risks and recovery.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+
+    <item>
       <title>DynamicSeth 1.0.3 vs VisibleIsland 2.0: Which Dynamic Island Tweak Fits?</title>
       <link>https://nextjailbreak.com/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/</guid>
@@ -295,14 +304,6 @@
       <pubDate>Sat, 05 Dec 2026 15:00:00 GMT</pubDate>
       <description>FakeClockUp 1.0.0 returns for rootless and RootHide jailbreaks on iOS 15–26. Check its real compatibility limits, settings and safe troubleshooting.</description>
       <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>Geranium 1.1.4 vs WorkTweaks 7.0 vs TrollBox 0.2: Which iOS Utility Fits?</title>
-      <link>https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</guid>
-      <pubDate>Sat, 05 Dec 2026 09:02:14 GMT</pubDate>
-      <description>Compare Geranium 1.1.4, WorkTweaks 7.0 and TrollBox 0.2 by exact firmware support, privilege route, maintenance tools, app-data features and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
     <item>
       <title>Tweak Settings Missing? Fix PreferenceLoader on Rootless and RootHide</title>

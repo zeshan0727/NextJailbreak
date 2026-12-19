@@ -2180,7 +2180,44 @@
       },
       "screenshots": [],
       "retrieval_note": "Frame from The Revealer Project’s official Terminus announcement video, exposed by the source post’s image proxy. The 640×360 WebP was retrieved unchanged, decoded and visually inspected; the direct X media endpoint was blocked to the ordinary verifier."
+    },
+    "comparison.geranium-worktweaks-trollbox": {
+      "credit_label": "c22dev and adnan120hz — exact official project screenshots and icons",
+      "source_page_url": "https://github.com/adnan120hz/WorkTweaks/releases/tag/v10.0",
+      "official_source": true,
+      "hero": {
+        "url": "https://github.com/c22dev/Geranium/assets/102235607/ea95158f-1101-496b-b868-c3901db97543",
+        "alt": "Official Geranium interface showing Home, Daemons, LocSim, Cleaner and Superviser tabs",
+        "local_path": "assets/articles/source-media/geranium-1-1-4-official-home.png",
+        "sha256": "18a2a4e04dafdd59ff9cd9fb250c570a86ee737a61cf2071179be4ee2b7937e4",
+        "width": 1339,
+        "height": 2716
+      },
+      "screenshots": [
+        {
+          "url": "https://github.com/c22dev/Geranium/assets/102235607/dc1d1818-8248-4c7a-95d7-615b00f280a4",
+          "alt": "Official Geranium Cleaner screen with Safari, general, OTA and leftover app cache options",
+          "local_path": "assets/articles/source-media/geranium-1-1-4-official-cleaner.png",
+          "sha256": "f31313220a13ea3b9ccf7c3473d10e2e3c1da819d518b6819c3745b3417a71e0"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adnan120hz/WorkTweaks/v10.0/icon-rounded.png",
+          "alt": "Official WorkTweaks 10.0 app icon",
+          "local_path": "assets/articles/source-media/worktweaks-7-0-official-icon.webp",
+          "git_blob_sha": "d08b59ed071a410ab78721522a07e98caa426c2a",
+          "source_sha256": "d5c595a8ed562b8390b5e16f65a80b2fcb3296292eba5404c44004e8975f0b94",
+          "sha256": "cd02ffcf8a8bd8d23afd8da5347b93637cadbc18b6ad374cd97001f54d231d24",
+          "optimization": "Artwork-preserving 768×768 WebP derivative; source icon is unchanged from v7.0 through v10.0"
+        },
+        {
+          "url": "https://github.com/c22dev/TrollBox/blob/0.2/TrollBox/Assets.xcassets/AppIcon.appiconset/Untitled.png",
+          "alt": "Official TrollBox 0.2 app icon",
+          "local_path": "assets/articles/source-media/trollbox-0-2-official-icon.png",
+          "sha256": "e0c197f28c4510528f15710bc08e2cfa26e0b1756f31fb4e81af135eda0ef6e4"
+        }
+      ],
+      "retrieval_note": "The Geranium interface and icons were previously retrieved from exact official release/tagged sources and visually inspected. The WorkTweaks v10.0 tag was rechecked December 19; its official icon remains the same Git blob as v7.0, so the existing committed derivative is current. No generated or composite art is used."
     }
   },
-  "updated_at": "2026-12-18T14:24:20+03:00"
+  "updated_at": "2026-12-19T14:26:01+03:00"
 }
