@@ -1,0 +1,5 @@
+build/
+TurkeyVPN.xcodeproj/
+TurkeyVPN/Info.plist
+TurkeyVPN/TurkeyVPN.entitlements
+*.ipa

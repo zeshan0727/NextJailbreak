@@ -1,0 +1,61 @@
+name: TurkeyVPN
+options:
+  bundleIdPrefix: com.nextsolution
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    ENABLE_BITCODE: NO
+
+targets:
+  TurkeyVPN:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: TurkeyVPN
+    info:
+      path: TurkeyVPN/Info.plist
+      properties:
+        CFBundleDisplayName: Turkey VPN
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        LSApplicationQueriesSchemes: [openvpn]
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            vpngate.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
+    entitlements:
+      path: TurkeyVPN/TurkeyVPN.entitlements
+      properties:
+        com.apple.developer.networking.vpn.api:
+          - allow-vpn
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nextsolution.turkeyvpn
+        PRODUCT_NAME: TurkeyVPN
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Manual
+
+schemes:
+  TurkeyVPN:
+    build:
+      targets:
+        TurkeyVPN: all
+    run:
+      config: Debug
+    archive:
+      config: Release
