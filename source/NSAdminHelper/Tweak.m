@@ -16,7 +16,7 @@
 #import <dlfcn.h>
 #import <substrate.h>
 
-#define NAH_VERSION "1.0.0"
+#define NAH_VERSION "1.0.1"
 
 static NSString * const NAHDomain = @"com.nextsolution.nsadminhelper";
 static NSString * const NAHFeedURL = @"https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/feed.json";
@@ -273,9 +273,14 @@ static void NAHHandleFeed(NSArray *events) {
     if (ordered.count > 5) NAHNotify(@"More license events", [NSString stringWithFormat:@"%lu more — open NS Admin.", (unsigned long)(ordered.count - 5)], [NSURL URLWithString:@"nextsolutionlicense://"]);
 }
 
+static NSUInteger NAHPolls = 0;
+
 static void NAHPoll(NSString *reason) {
-    if (NAHFetching) return;
+    if (NAHFetching) { NAHLog(@"poll (%@) skipped: previous check still running", reason); return; }
     NAHFetching = YES;
+    NAHPolls += 1;
+    BOOL verbose = NAHPolls <= 20 || NAHPolls % 30 == 0 || ![reason isEqualToString:@"timer"];
+    if (verbose) NAHLog(@"poll #%lu (%@) starting", (unsigned long)NAHPolls, reason);
     NSString *text = [NSString stringWithFormat:@"%@?t=%.0f", NAHFeedURL, NSDate.date.timeIntervalSince1970];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:text]
                                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
@@ -283,11 +288,17 @@ static void NAHPoll(NSString *reason) {
     static NSURLSession *session;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration]; });
+    NSUInteger pollNumber = NAHPolls;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(45 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (NAHFetching && NAHPolls == pollNumber) { NAHFetching = NO; NAHLog(@"poll #%lu never returned; unblocking", (unsigned long)pollNumber); }
+    });
     [[session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
         id json = (data.length && status == 200) ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             NAHFetching = NO;
+            if (verbose) NAHLog(@"poll #%lu finished: HTTP %ld, %lu bytes%@", (unsigned long)NAHPolls, (long)status, (unsigned long)data.length,
+                                error ? [@", error " stringByAppendingString:error.localizedDescription] : @"");
             NSArray *events = [json isKindOfClass:NSDictionary.class] ? json[@"events"] : nil;
             if (![events isKindOfClass:NSArray.class]) {
                 NAHFailures += 1;
@@ -306,9 +317,14 @@ static void NAHPoll(NSString *reason) {
 static dispatch_source_t NAHTimer;
 static CFAbsoluteTime NAHFastUntil = 0;
 
+static BOOL NAHTimerFast = NO;
+
 static void NAHScheduleNext(void) {
     BOOL fast = CFAbsoluteTimeGetCurrent() < NAHFastUntil;
-    dispatch_source_set_timer(NAHTimer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)((fast ? 15 : 60) * NSEC_PER_SEC)), DISPATCH_TIME_FOREVER, 5 * NSEC_PER_SEC);
+    if (fast == NAHTimerFast) return;
+    NAHTimerFast = fast;
+    uint64_t interval = (uint64_t)(fast ? 15 : 60) * NSEC_PER_SEC;
+    dispatch_source_set_timer(NAHTimer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)interval), interval, 5 * NSEC_PER_SEC);
 }
 
 static void NAHCheckNowReceived(__unused CFNotificationCenterRef center, __unused void *observer, __unused CFStringRef name,
@@ -316,8 +332,9 @@ static void NAHCheckNowReceived(__unused CFNotificationCenterRef center, __unuse
     dispatch_async(dispatch_get_main_queue(), ^{
         NAHFastUntil = CFAbsoluteTimeGetCurrent() + 180;   // NS Admin just sent a test purchase: check every 15 s for 3 minutes
         NAHLog(@"check-now from NS Admin");
-        NAHPoll(@"check-now");
+        NAHTimerFast = NO;
         NAHScheduleNext();
+        NAHPoll(@"check-now");
     });
 }
 
@@ -370,12 +387,13 @@ __attribute__((constructor)) static void NAHInit(void) {
             NAHPoll(@"timer");
             NAHScheduleNext();
         });
-        dispatch_source_set_timer(NAHTimer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)), DISPATCH_TIME_FOREVER, 5 * NSEC_PER_SEC);
+        dispatch_source_set_timer(NAHTimer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)), 60 * NSEC_PER_SEC, 5 * NSEC_PER_SEC);
         dispatch_resume(NAHTimer);
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             NAHLog(@"bulletin server %@, queue %@, NS Admin %@", NAHServer ? @"captured" : @"NOT captured yet",
                    NAHServerQueue() ? @"found" : @"missing", NAHAppInstalled(NAHAdminBundle) ? @"installed" : @"not installed");
+            NAHPoll(@"startup");
         });
     }
 }

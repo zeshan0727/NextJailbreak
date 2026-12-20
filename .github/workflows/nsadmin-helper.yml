@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: 1.0.0
-  DEST: transfer/builds/NSAdminHelper/1.0.0
+  VERSION: 1.0.1
+  DEST: transfer/builds/NSAdminHelper/1.0.1
 
 jobs:
   build:

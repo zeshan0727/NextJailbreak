@@ -1,6 +1,6 @@
 Package: com.nextsolution.nsadminhelper
 Name: NS Admin Helper
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm64e
 Description: Shows NS Admin notifications for new tweak license purchases, refunds and test purchases, even when NS Admin is closed. For the Next Jailbreak admin iPhone only.
 Maintainer: Next Jailbreak
