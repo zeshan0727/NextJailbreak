@@ -104,9 +104,9 @@ jobs:
           tar -xOf control.tar.* ./control | tee "$GITHUB_WORKSPACE/output/Rootless-control.txt"
           grep -q '^Architecture: iphoneos-arm64$' "$GITHUB_WORKSPACE/output/Rootless-control.txt"
           tar -tf data.tar.* | tee "$GITHUB_WORKSPACE/output/Rootless-PACKAGE-CONTENTS.txt"
-          tar -tf data.tar.* | grep -q '^\./var/jb/Library/MobileSubstrate/DynamicLibraries/ModuleGlass.dylib$'
-          tar -tf data.tar.* | grep -q '^\./var/jb/Library/PreferenceBundles/ModuleGlassPrefs.bundle/ModuleGlassPrefs$'
-          tar -tf data.tar.* | grep -q '^\./var/jb/Library/PreferenceLoader/Preferences/ModuleGlass.plist$'
+          tar -tf data.tar.* | grep -Eq '^(\./)?var/jb/Library/MobileSubstrate/DynamicLibraries/ModuleGlass.dylib$'
+          tar -tf data.tar.* | grep -Eq '^(\./)?var/jb/Library/PreferenceBundles/ModuleGlassPrefs.bundle/ModuleGlassPrefs$'
+          tar -tf data.tar.* | grep -Eq '^(\./)?var/jb/Library/PreferenceLoader/Preferences/ModuleGlass.plist$'
 
       - name: Validate package
         shell: bash
