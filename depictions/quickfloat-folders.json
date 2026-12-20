@@ -51,7 +51,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Compatibility",
-          "text": "RootHide · iOS 16+"
+          "text": "RootHide & rootless · iOS 16+"
         },
         {
           "class": "DepictionTableTextView",
@@ -70,7 +70,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "<small>RootHide package for iOS 16 and newer, developed on iOS 16.0 (iPhone 14 Pro Max). Other devices and versions may differ. No network services; settings stay on your device. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "markdown": "<small>RootHide and rootless packages for iOS 16 and newer; Sileo installs the right one. Developed on iOS 16.0 (iPhone 14 Pro Max). Other devices and versions may differ. No network services; settings stay on your device. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
           "useRawFormat": true
         }
       ]
@@ -86,7 +86,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- New Settings → QuickFloat pane: activation, on/off, haptics, sidebars, theme and accent color\n- $0.99 lifetime license with automatic activation after a PayPal payment\n- Activation section in the QuickFloat app; settings unlock once activated\n- License check works offline: an activated iPhone stays activated without a connection"
+          "markdown": "- New Settings → QuickFloat pane: activation, on/off, haptics, sidebars, theme and accent color\n- $0.99 lifetime license with automatic activation after a PayPal payment\n- Activation section in the QuickFloat app; settings unlock once activated\n- License check works offline: an activated iPhone stays activated without a connection\n- Now also available for rootless jailbreaks (iphoneos-arm64)"
         },
         {
           "class": "DepictionSubheaderView",
