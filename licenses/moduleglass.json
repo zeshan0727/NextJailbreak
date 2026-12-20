@@ -1,20 +1,14 @@
 {
   "active" : [
-    "00fa93b9fbad967c2e04be4a857342d1b79c2d332cbb01d4af44e77725e5f10b"
+
   ],
   "currency" : "USD",
   "devices" : [
-    {
-      "activatedAt" : "2026-12-20T08:37:08Z",
-      "deviceModel" : "TEST-iPhone",
-      "iosVersion" : "16.0",
-      "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
-      "token" : "00fa93b9fbad967c2e04be4a857342d1b79c2d332cbb01d4af44e77725e5f10b"
-    }
+
   ],
   "package" : "com.nextsolution.nextaura.cc-module-backgrounds",
   "price" : "1.99",
   "product" : "Module Glass",
   "schema" : 1,
-  "updatedAt" : "2026-12-20T08:37:08Z"
+  "updatedAt" : "2026-12-20T08:44:43Z"
 }
