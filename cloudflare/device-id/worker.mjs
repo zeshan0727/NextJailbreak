@@ -103,7 +103,7 @@ export default {
           'Content-Type':'text/html; charset=utf-8',
           'Cross-Origin-Opener-Policy':'same-origin','Referrer-Policy':'same-origin',
           'X-Frame-Options':'DENY',
-          'Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; img-src https://nextjailbreak.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+          'Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; img-src https://nextjailbreak.com; frame-ancestors 'none'; base-uri 'none'; form-action https://www.paypal.com https://paypal.com https://*.paypal.com"
         });
       }
       if(path==='/health' && req.method==='GET'){

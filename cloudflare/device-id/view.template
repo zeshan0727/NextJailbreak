@@ -29,6 +29,35 @@
       <div class="card info"><h2>Device details</h2><dl id="details"></dl></div>
       <p class="hint">Only share these details with people you trust.</p>
       <button class="link" id="clear">Clear result</button>
+      <section id="support" class="card support" aria-labelledby="support-title">
+        <div class="support-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.4A5.7 5.7 0 0 1 12 4.7a5.7 5.7 0 0 1 8.4 7.7Z"/></svg>
+          <h2 id="support-title">Support the next renewal</h2>
+        </div>
+        <p>Help cover my annual Apple Developer membership. Your UDID is free. Contributions are optional and give no extra access.</p>
+        <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank" rel="noopener noreferrer" id="renewal" autocomplete="off">
+          <input type="hidden" name="cmd" value="_xclick">
+          <input type="hidden" name="business" value="amara@zeshanbarvi.uk">
+          <input type="hidden" name="item_name" value="Next Jailbreak - Optional renewal support">
+          <input type="hidden" name="custom" value="NJRENEWAL_V1">
+          <input type="hidden" name="currency_code" value="USD">
+          <input type="hidden" name="no_shipping" value="1">
+          <input type="hidden" name="no_note" value="1">
+          <input type="hidden" name="charset" value="utf-8">
+          <fieldset>
+            <legend>One-time contribution in USD</legend>
+            <div class="amounts">
+              <label><input name="amount" type="radio" value="3.00" required><span>$3</span></label>
+              <label><input name="amount" type="radio" value="4.50" required><span>$4.50</span></label>
+              <label><input name="amount" type="radio" value="7.00" required><span>$7</span></label>
+              <label><input name="amount" type="radio" value="10.00" required><span>$10</span></label>
+            </div>
+          </fieldset>
+          <button type="submit" class="primary" id="contribute" disabled>Contribute with PayPal</button>
+        </form>
+        <p class="small">PayPal opens in a new tab. We leave your UDID and serial number out of the payment.</p>
+        <button type="button" class="link" id="skip">No thanks</button>
+      </section>
     </section>
     <p id="message" role="status">Opening your device details…</p>
     <a id="again" class="link" href="https://nextjailbreak.com/udid/" hidden>Get a new profile</a>

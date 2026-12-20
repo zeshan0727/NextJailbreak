@@ -35,7 +35,15 @@ try{
     const ticket=url.split('=')[1];
     const page=await call('/view/');
     assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-    assert.doesNotMatch(await page.text(),/monetag|quge5|googletagmanager/i);
+    const markup=await page.text();
+    assert.doesNotMatch(markup,/monetag|quge5|googletagmanager/i);
+    const form=markup.match(/<form [^>]*id="renewal"[\s\S]+?<\/form>/)[0];
+    assert.match(form,/action="https:\/\/www.paypal.com\/cgi-bin\/webscr"/);
+    assert.match(form,/name="custom" value="NJRENEWAL_V1"/);
+    assert.deepEqual([...form.matchAll(/name="amount" type="radio" value="([^"]+)"/g)].map(m=>m[1]),['3.00','4.50','7.00','10.00']);
+    assert.doesNotMatch(form,/name="(?:udid|serial|device|product|model)"| checked/);
+    assert.match(page.headers.get('content-security-policy'),/form-action https:\/\/www.paypal.com/);
+    new Function(markup.match(/<script nonce="[^"]+">([\s\S]+?)<\/script>/)[1]);
     assert.equal((await call('/result',{origin,cookie},ticket)).status,403);
     assert.equal((await call('/result',{origin:api,cookie:await start()},ticket)).status,400);
     assert.equal((await call('/result',{origin:api,cookie},'ABC'+ticket)).status,400);

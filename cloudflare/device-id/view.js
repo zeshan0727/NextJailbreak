@@ -4,6 +4,7 @@ function reset(msg){
   clearTimeout(clearTimer);
   byId('id').textContent='';
   byId('details').replaceChildren();
+  resetSupport();
   byId('done').hidden=true;
   byId('again').hidden=false;
   byId('message').textContent=msg;
@@ -45,6 +46,7 @@ function render({udid,product,serial,build}){
   row('Serial number',serial,true);
   if(version)row('System',(pad?'iPadOS ':'iOS ')+version);
   row('OS build',build);
+  resetSupport();
   byId('done').hidden=false;
   byId('message').textContent='';
   clearTimeout(clearTimer);
@@ -69,4 +71,28 @@ byId('clear').onclick=()=>reset('Your device details have been cleared.');
 byId('copy').onclick=()=>copy(byId('id').textContent,byId('copy').querySelector('span'));
 window.addEventListener('pagehide',()=>reset('Your device details have been cleared.'));
 window.addEventListener('hashchange',()=>{reset('Opening your device details…');byId('again').hidden=true;display()});
+function resetSupport(){
+  byId('renewal').reset();
+  byId('support').hidden=false;
+  byId('contribute').disabled=true;
+  byId('contribute').textContent='Contribute with PayPal';
+}
+byId('renewal').addEventListener('change',()=>{
+  const amount=byId('renewal').elements.namedItem('amount').value;
+  const ready=['3.00','4.50','7.00','10.00'].includes(amount);
+  byId('contribute').disabled=!ready;
+  byId('contribute').textContent=ready?'Contribute $'+amount+' with PayPal':'Contribute with PayPal';
+});
+byId('renewal').addEventListener('submit',event=>{
+  if(byId('done').hidden || byId('support').hidden || byId('contribute').disabled){
+    event.preventDefault();
+    return;
+  }
+  setTimeout(resetSupport,500);
+});
+byId('skip').onclick=()=>{
+  resetSupport();
+  byId('support').hidden=true;
+  byId('copy').focus({preventScroll:true});
+};
 display();
