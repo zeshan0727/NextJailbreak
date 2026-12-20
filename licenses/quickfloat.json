@@ -1,10 +1,18 @@
 {
-  "active" : [],
+  "active" : [
+    "675dbf1f7d017ce27fdef819e1c64c08e68420c254398ac1a62e3af00e942c2e"
+  ],
   "currency" : "USD",
-  "devices" : [],
+  "devices" : [
+    {
+      "activatedAt" : "2026-12-20T12:38:04Z",
+      "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "token" : "675dbf1f7d017ce27fdef819e1c64c08e68420c254398ac1a62e3af00e942c2e"
+    }
+  ],
   "package" : "com.nextsolution.quickfloatfolders",
   "price" : "0.99",
   "product" : "QuickFloat Folders",
   "schema" : 1,
-  "updatedAt" : "2026-12-20T09:07:36Z"
+  "updatedAt" : "2026-12-20T12:38:04Z"
 }
