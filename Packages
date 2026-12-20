@@ -826,13 +826,13 @@ Author: Next Solution
 Section: Tweaks
 Depends: firmware (>= 16.0), mobilesubstrate
 Architecture: iphoneos-arm64e
-Version: 1.1.6
-Installed-Size: 1776
-Filename: ./debfiles/QuickFloatFolders_1.1.6_RootHide.deb
-Size: 1097006
-MD5sum: 1ab1bc4c8a0a827936ba0a99a5688803
-SHA1: 5511db925b2842358e1ad042aa1b2541b47ab554
-SHA256: 7b3783616d96d30093af1b5403ba99cbcdf9c441d65be6fe5fce694237b0f8b8
+Version: 1.1.8
+Installed-Size: 1808
+Filename: ./debfiles/QuickFloatFolders_1.1.8_RootHide.deb
+Size: 1105354
+MD5sum: 2e91e79a73c484bd2eea52f23e658604
+SHA1: 5b6549dbd4b92596b1c5afd95f2bbbc0060a03cc
+SHA256: 4f76fa3c6e3ef8b4e2ad013de65372b38810bfbc5d2aca19d4ccc1fe86374d46
 
 Package: com.nextsolution.nexalens
 Name: Nexa Lens (Test 5)
@@ -913,4 +913,3 @@ Size: 32108
 MD5sum: 2e40f5ca4f5683f69b232a4a8b5630f1
 SHA1: 7a89fe15b2a253782d09c848cd278b50bacd7623
 SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
-
