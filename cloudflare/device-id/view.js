@@ -7,6 +7,7 @@ function reset(msg){
   byId('summary-id').textContent='';
   byId('details').replaceChildren();
   resetSupport();
+  showDevice(false);
   byId('done').hidden=true;
   byId('again').hidden=false;
   byId('message').textContent=msg;
@@ -51,6 +52,7 @@ function render({udid,product,serial,build}){
   if(version)row('System',(pad?'iPadOS ':'iOS ')+version);
   row('OS build',build);
   resetSupport();
+  showDevice(false);
   byId('done').hidden=false;
   byId('message').textContent='';
   clearTimeout(clearTimer);
@@ -87,6 +89,8 @@ function invalidateReview(){
   byId('contribute').disabled=true;
   byId('review-total').textContent='';
   byId('review-share').textContent='';
+  byId('review-model').textContent='';
+  byId('review-id').textContent='';
 }
 function closeReview(){
   if(sheet.open)sheet.close();
@@ -98,6 +102,17 @@ function resetSupport(){
   byId('payment-info').open=false;
   byId('review').disabled=true;
 }
+function showDevice(open){
+  byId('device-panel').hidden=!open;
+  byId('show-device').setAttribute('aria-expanded',String(open));
+  byId('device-link').hidden=open;
+}
+byId('show-device').onclick=()=>showDevice(byId('device-panel').hidden);
+byId('device-link').onclick=()=>{
+  showDevice(true);
+  byId('show-device').focus({preventScroll:true});
+  byId('support').scrollIntoView({block:'start'});
+};
 byId('summary-copy').onclick=async()=>{
   const value=byId('id').textContent;
   if(!value)return;
@@ -108,7 +123,7 @@ byId('summary-copy').onclick=async()=>{
     if(byId('id').textContent!==value)return;
     caption.textContent='UDID copied';
     setTimeout(()=>{if(byId('id').textContent===value)caption.textContent=previous},1600);
-  }catch{byId('id').scrollIntoView({block:'center'})}
+  }catch{showDevice(true);byId('id').scrollIntoView({block:'center'})}
 };
 form.addEventListener('change',()=>{
   closeReview();
@@ -119,11 +134,14 @@ byId('review').onclick=()=>{
   if(!amount || byId('done').hidden)return;
   reviewedAmount=amount;
   byId('review-total').textContent='$'+amount+' USD';
-  byId('review-share').textContent=Number(amount)+'% of the $100 budget';
+  byId('review-share').textContent='Annual renewal · '+Number(amount)+'% share';
+  byId('review-model').textContent=byId('summary-model').textContent;
+  byId('review-id').textContent='UDID ending '+byId('id').textContent.slice(-5);
   byId('contribute').disabled=false;
   sheet.showModal();
+  sheet.scrollTop=0;
 };
-byId('back').onclick=byId('change').onclick=closeReview;
+byId('change').onclick=closeReview;
 sheet.addEventListener('close',()=>{if(!sheet.open)invalidateReview()});
 form.addEventListener('submit',event=>{
   if(byId('done').hidden || !sheet.open || !reviewedAmount || reviewedAmount!==selection() || byId('contribute').disabled){

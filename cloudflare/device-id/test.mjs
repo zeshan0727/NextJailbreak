@@ -40,6 +40,9 @@ try{
     const form=markup.match(/<form [^>]*id="renewal"[\s\S]+?<\/form>/)[0];
     assert.match(form,/action="https:\/\/www.paypal.com\/cgi-bin\/webscr"/);
     assert.match(form,/name="custom" value="NJRENEWAL_V1"/);
+    assert.doesNotMatch(markup,/\$100\b|renewal budget/i);
+    assert.match(markup,/id="device-panel" hidden/);
+    assert.match(form,/<dialog id="review-sheet"/);
     assert.deepEqual([...form.matchAll(/name="amount" type="radio" value="([^"]+)"/g)].map(m=>m[1]),['3.00','4.50','7.00','10.00']);
     assert.doesNotMatch(form,/name="(?:udid|serial|device|product|model)"| checked/);
     assert.match(page.headers.get('content-security-policy'),/form-action https:\/\/www.paypal.com/);
