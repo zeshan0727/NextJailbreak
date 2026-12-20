@@ -1,9 +1,9 @@
 'use strict';
 const api='https://device.nextjailbreak.com';
 const byId=id=>document.getElementById(id);
-let timer,clearTimer;
+let timer;
 function show(view,msg=''){
-  for(const id of ['intro','wait','done']) byId(id).hidden=id!==view;
+  for(const id of ['intro','wait']) byId(id).hidden=id!==view;
   byId('message').textContent=msg;
   window.scrollTo(0,0);
 }
@@ -14,10 +14,6 @@ const post=async(path,body='')=>{
 };
 function reset(msg=''){
   clearTimeout(timer);
-  clearTimeout(clearTimer);
-  byId('id').textContent='';
-  byId('details').replaceChildren();
-  byId('copy').querySelector('span').textContent='Copy UDID';
   show('intro',msg);
 }
 async function start(){
@@ -37,74 +33,29 @@ async function start(){
     download.disabled=byId('retry').disabled=false;
   }
 }
-async function copy(value,label){
-  const old=label.textContent;
-  if(old==='Copied')return;
-  try{
-    await navigator.clipboard.writeText(value);
-    label.textContent='Copied';
-    setTimeout(()=>{label.textContent=old},1800);
-  }catch{
-    byId('message').textContent='Touch and hold the value to copy it manually.';
-  }
-}
-function row(label,value,canCopy=false){
-  const line=document.createElement('div'), term=document.createElement('dt'), desc=document.createElement('dd');
-  term.textContent=label;
-  desc.textContent=value||'Not provided by iOS';
-  if(canCopy&&value){
-    const btn=document.createElement('button');
-    btn.textContent='Copy';
-    btn.setAttribute('aria-label','Copy '+label);
-    btn.onclick=()=>copy(value,btn);
-    desc.append(btn);
-  }
-  line.append(term,desc);
-  byId('details').append(line);
-}
-function render({udid,product,serial,build}){
-  if(!udid)throw Error();
-  clearTimeout(timer);
-  byId('id').textContent=udid;
-  byId('details').replaceChildren();
-  const pad=product?.startsWith('iPad');
-  const version=product&&build&&releases[(pad?'pad':'phone')+build];
-  row('Model',models[product]||product);
-  if(product&&models[product])row('Model identifier',product);
-  row('Serial number',serial,true);
-  if(version)row('System',(pad?'iPadOS ':'iOS ')+version);
-  row('OS build',build);
-  show('done');
-  clearTimeout(clearTimer);
-  clearTimer=setTimeout(()=>reset('Your result was cleared after 10 minutes.'),600000);
-}
 
-async function readReturn(){
-  const fragment=location.hash.slice(1);
-  if(!fragment)return;
-  history.replaceState(null,'',location.pathname);
-  if(fragment==='cookies')return reset('Allow cookies and use Safari for both the download and the result.');
-  if(!/^result=[A-Za-z0-9_-]{40,1200}$/.test(fragment))
-    return reset('The profile response was invalid or expired. Download a new profile and try again.');
-  show('wait');
-  byId('progress').textContent='Opening your device details…';
-  try{
-    const response=await post('/result',fragment.slice(7));
-    render(await response.json());
-  }catch{
-    reset('Couldn’t open this result. Use the same Safari browser and browsing mode, then download a new profile.');
-  }finally{
-    byId('progress').textContent='Waiting for your device…';
+function setup(){
+  if(window.top!==window.self)return;
+  // Never handle a private return ticket on the ad-supported origin.
+  const hasFragment=!!location.hash;
+  if(hasFragment){
+    history.replaceState(null,'',location.pathname);
+    reset('Please download a fresh profile to view your details.');
   }
-}
-byId('clear').onclick=()=>reset();
-byId('copy').onclick=()=>copy(byId('id').textContent,byId('copy').querySelector('span'));
-byId('download').onclick=byId('retry').onclick=start;
-window.addEventListener('hashchange',readReturn);
-window.addEventListener('pagehide',()=>{if(!byId('done').hidden)reset()});
-if(window.top===window.self){
+  byId('download').onclick=byId('retry').onclick=start;
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios)byId('download').disabled=false;
   else byId('compat').textContent='On your iPhone or iPad, open nextjailbreak.com/udid/ in Safari to download the profile.';
-  readReturn();
+
+  // The publisher's existing MultiTag zone, independent of profile delivery.
+  if(!hasFragment&&!document.querySelector('script[data-ns-monetag]')){
+    const tag=document.createElement('script');
+    tag.async=true;
+    tag.src='https://quge5.com/88/tag.min.js';
+    tag.setAttribute('data-zone','273366');
+    tag.setAttribute('data-cfasync','false');
+    tag.setAttribute('data-ns-monetag','1');
+    document.head.appendChild(tag);
+  }
 }
+setup();

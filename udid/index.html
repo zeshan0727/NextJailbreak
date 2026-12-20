@@ -6,12 +6,10 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src https://device.nextjailbreak.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xmt8J0qgcx/79nQYMVD50yFNTIqxGu4eaI//+kaJEKA=' 'strict-dynamic' 'self' https://quge5.com; style-src 'self' 'unsafe-inline' https:; img-src https: data:; connect-src https:; frame-src https:; worker-src 'self' blob:; font-src https: data:; base-uri 'none'; form-action 'none'">
   <title>Get your UDID and device details | Next Jailbreak</title>
   <link rel="icon" href="/assets/brand/next-jailbreak-mark.svg">
   <link rel="stylesheet" href="./lookup.css">
-  <script defer src="./models.js"></script>
-  <script defer src="./lookup.js"></script>
 </head>
 <body>
   <header><div>
@@ -27,7 +25,7 @@
       <h1>Get your UDID</h1>
       <p class="lead">Find your iPhone or iPad’s unique device ID and copy it in one tap.</p>
       <div class="notice"><svg viewBox="0 0 24 24"><path d="M12 2c3 2 6 3 9 3v6c0 5-4 9-9 11-5-2-9-6-9-11V5c3 0 6-1 9-3Z"/></svg>
-        <div>Installing this profile sends your <strong>UDID, serial number, model ID and OS build</strong> to Next Jailbreak to display here.</div>
+        <div>Installing this profile sends your <strong>UDID, serial number, model ID and OS build</strong> to Next Jailbreak for display on a private results page.</div>
       </div>
       <button class="primary" id="download" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download Profile</button>
       <p class="hint" id="compat">Open in Safari on your iPhone or iPad.</p>
@@ -35,6 +33,7 @@
         <p>Review <strong>Next Jailbreak — Device Details</strong> in Settings before you install. The profile is unsigned. Check that the service is device.nextjailbreak.com and cancel if anything looks different.</p>
         <p>It requests the four fields above. It doesn’t enroll your device in management, change settings or install certificates. Some fields may be unavailable.</p>
         <p>A temporary browser cookie connects the result to this request. We process the details in memory and return them encrypted. We don’t save them in a database. Clear the result when you finish.</p>
+        <p>This page uses Monetag for advertising. Your device details appear on a separate, ad-free page. <a href="/privacy/"><u>Privacy policy</u></a></p>
       </details>
     </section>
     <section hidden id="wait">
@@ -49,19 +48,8 @@
       <p class="hint">After approval, look for the result in Safari. Use the same browser and browsing mode.</p>
       <button class="link" id="retry">Download again</button>
     </section>
-    <section hidden id="done">
-      <div class="art" aria-hidden="true"></div>
-      <h1>Your UDID</h1>
-      <div class="card">
-        <span class="label">Device UDID</span>
-        <code id="id"></code>
-        <button class="primary" id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy UDID</span></button>
-      </div>
-      <div class="card info"><h2>Device details</h2><dl id="details"></dl></div>
-      <p class="hint">Only share these details with people you trust.</p>
-      <button class="link" id="clear">Clear result</button>
-    </section>
     <p id="message" role="status"></p>
   </main>
+  <script data-cfasync="false">(function(){const s=document.createElement('script');s.src='./lookup.js?v=2';document.head.appendChild(s)})();</script>
 </body>
 </html>
