@@ -37,6 +37,35 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  return YES;
 }
 @end
+// Sidebar style F: frosted capsule with a three-dot grip. Purely visual; touches go to the parent edge control.
+@interface QFEdgeHandle : UIView
+@property(nonatomic,strong) UIVisualEffectView *blur;
+@property(nonatomic,strong) UIView *tint;
+@property(nonatomic,copy) NSArray<UIView *> *dots;
+- (void)setAccent:(UIColor *)accent;
+@end
+@implementation QFEdgeHandle
+- (instancetype)initWithFrame:(CGRect)frame {
+ if((self=[super initWithFrame:frame])){
+ self.userInteractionEnabled=NO;self.clipsToBounds=YES;self.backgroundColor=UIColor.clearColor;
+ _blur=[[UIVisualEffectView alloc]initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];_blur.userInteractionEnabled=NO;[self addSubview:_blur];
+ _tint=[UIView new];_tint.userInteractionEnabled=NO;[self addSubview:_tint];
+ NSMutableArray<UIView *> *dots=[NSMutableArray new];
+ for(NSInteger i=0;i<3;i++){UIView *dot=[UIView new];dot.userInteractionEnabled=NO;dot.backgroundColor=UIColor.whiteColor;[self addSubview:dot];[dots addObject:dot];}
+ _dots=dots;self.layer.borderWidth=.6;[self setAccent:nil];
+ }
+ return self;
+}
+- (void)setAccent:(UIColor *)accent {
+ self.tint.backgroundColor=accent?[accent colorWithAlphaComponent:.72]:[UIColor colorWithWhite:1 alpha:.10];
+ self.layer.borderColor=(accent?[accent colorWithAlphaComponent:.95]:[UIColor colorWithWhite:1 alpha:.30]).CGColor;
+}
+- (void)layoutSubviews {
+ [super layoutSubviews];CGRect b=self.bounds;self.blur.frame=b;self.tint.frame=b;self.layer.cornerRadius=b.size.width/2;
+ CGFloat s=MAX(3.5,MIN(4.5,b.size.width*.34)),gap=5,total=s*3+gap*2,x=(b.size.width-s)/2,y=(b.size.height-total)/2;
+ for(NSUInteger i=0;i<self.dots.count;i++){UIView *dot=self.dots[i];dot.frame=CGRectMake(x,y+i*(s+gap),s,s);dot.layer.cornerRadius=s/2;}
+}
+@end
 @interface QFWindow : UIWindow
 @property(nonatomic) BOOL searchKeyAllowed;
 @property(nonatomic,copy) NSArray<UIView *> *sidebarHitViews;
@@ -98,6 +127,10 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 @property(nonatomic) BOOL widgetHasPosition;
 @property(nonatomic) CGFloat manualWidgetHeight;
 @property(nonatomic,strong) UIView *widgetDragHeader;
+@property(nonatomic,weak) UIPanGestureRecognizer *pagePan;
+@property(nonatomic) BOOL pageSwitching;
+@property(nonatomic) BOOL pageDeferLayout;
+@property(nonatomic) CGFloat pageBaseY;
 @property(nonatomic,strong) MPVolumeView *volumeBackend;
 @property(nonatomic,weak) UISlider *systemVolumeSlider;
 @property(nonatomic,strong) QFVerticalBar *volumeBar;
@@ -137,7 +170,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  NSMutableArray<UIControl *> *targets=[NSMutableArray new];NSMutableArray<UIView *> *markers=[NSMutableArray new];
  for(NSInteger side=0;side<2;side++){
  UIControl *edge=[UIControl new];edge.tag=side;edge.backgroundColor=UIColor.clearColor;edge.userInteractionEnabled=YES;edge.hidden=YES;edge.isAccessibilityElement=YES;edge.accessibilityLabel=side==0?@"Left QuickFloat shortcut":@"Right QuickFloat shortcut";edge.accessibilityHint=@"Tap or swipe inward to open. Hold and drag vertically to reposition.";edge.accessibilityTraits=UIAccessibilityTraitButton;[v addSubview:edge];
- UIView *marker=[UIView new];marker.backgroundColor=[UIColor colorWithWhite:.94 alpha:.85];marker.userInteractionEnabled=NO;[edge addSubview:marker];[targets addObject:edge];[markers addObject:marker];
+ QFEdgeHandle *marker=[QFEdgeHandle new];[edge addSubview:marker];[targets addObject:edge];[markers addObject:marker];
  [edge addTarget:self action:@selector(prepareEdgeFeedback) forControlEvents:UIControlEventTouchDown];
  [edge addTarget:self action:@selector(edgeTapped:) forControlEvents:UIControlEventTouchUpInside];
  UIPanGestureRecognizer *pan=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(edgePan:)];pan.maximumNumberOfTouches=1;pan.cancelsTouchesInView=YES;pan.delaysTouchesBegan=NO;pan.delegate=self;[edge addGestureRecognizer:pan];
@@ -147,11 +180,13 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.handle.isAccessibilityElement=YES; self.handle.accessibilityLabel=@"QuickFloat Folders";
 }
 - (CGFloat)diameter { return MAX(36,MIN(80,[self.config[@"size"] doubleValue])); }
+- (CGFloat)edgeMarkerHeight { return MAX(40,[self diameter]*.82); }
 - (void)layoutHandle {
  CGFloat w=self.view.bounds.size.width,h=self.view.bounds.size.height,d=[self diameter]; if(w<1||h<1)return;
  CGFloat keyboardHeight=MAX(self.localKeyboardHeight,self.remoteKeyboardHeight);
- CGFloat visible=MAX(7,MIN(11,d*MAX(.05,MIN(.12,[self.config[@"edge"] doubleValue]))+4));
- CGFloat tolerance=2,inset=7,markerHeight=MAX(38,d*.86),half=markerHeight/2;
+ // Style F capsule: ~12 pt wide at defaults, sitting 4 pt from the screen edge so the touch strip stays at the very edge.
+ CGFloat visible=MAX(11,MIN(15,d*MAX(.05,MIN(.12,[self.config[@"edge"] doubleValue]))+9));
+ CGFloat tolerance=2,inset=4,markerHeight=[self edgeMarkerHeight],half=markerHeight/2;
  CGFloat minY=MAX(75,half+self.view.safeAreaInsets.top+4),maxY=MIN(h-85,h-MAX(self.view.safeAreaInsets.bottom,keyboardHeight)-half-12);
  if(maxY<minY)maxY=minY;
  self.tucked=YES;self.handle.hidden=YES;
@@ -162,8 +197,9 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  CGFloat y=MAX(minY,MIN(maxY,saved*h));CGFloat x=side==0?inset:w-inset-visible;
  edge.frame=CGRectMake(x-tolerance,y-half-tolerance,visible+2*tolerance,markerHeight+2*tolerance);
  edge.hidden=self.backdrop!=nil||(side==0&&[mode isEqual:@"Right"])||(side==1&&[mode isEqual:@"Left"]);
- marker.frame=CGRectMake(tolerance,tolerance,visible,markerHeight);marker.layer.cornerRadius=visible/2;
- marker.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue]));marker.backgroundColor=self.repositionSide==side?QFAccent(self.config):[UIColor colorWithWhite:.94 alpha:.85];
+ marker.frame=CGRectMake(tolerance,tolerance,visible,markerHeight);
+ marker.alpha=MAX(.2,MIN(1,[self.config[@"opacity"] doubleValue]));
+ if([marker isKindOfClass:QFEdgeHandle.class])[(QFEdgeHandle *)marker setAccent:self.repositionSide==side?QFAccent(self.config):nil];
  }
  self.overlay.sidebarHitViews=self.edgeTargets;
  NSInteger active=MAX(0,MIN(1,self.side));self.edgeTarget=self.edgeTargets[active];self.edgeMarker=self.edgeMarkers[active];
@@ -201,7 +237,19 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  QFTrace([NSString stringWithFormat:@"EDGE_ACTIVATE side=%ld",(long)side]);NSInteger idx=[[NSUserDefaults standardUserDefaults] integerForKey:@"QFLastTab112"];[self openFolder:MAX(0,MIN(3,idx))];
 }
 - (void)edgeTapped:(UIControl *)sender { [self activateEdge:sender.tag]; }
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldReceiveTouch:(UITouch *)touch {
+ if(g!=self.pagePan)return YES;
+ if(self.pageSwitching)return NO;
+ // Brightness and volume bars keep their own vertical tracking; never start a page swipe on them.
+ for(UIView *v=touch.view;v&&v!=self.widgetGrid;v=v.superview)if([v isKindOfClass:QFVerticalBar.class])return NO;
+ return YES;
+}
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)g {
+ if(g==self.pagePan){
+ if(!self.widget||!self.widgetGrid||self.widgetDismissing||self.widgetOpening||self.pageSwitching||self.locked)return NO;
+ UIView *host=self.widgetGrid.superview;CGPoint v=[self.pagePan velocityInView:host],t=[self.pagePan translationInView:host];
+ return (fabs(v.x)+fabs(v.y)>1)?fabs(v.x)>fabs(v.y)*1.15:fabs(t.x)>fabs(t.y)*1.15;
+ }
  if(self.backdrop||self.locked||self.overlay.hidden)return NO;
  if([g isKindOfClass:UIPanGestureRecognizer.class]&&[g.view isKindOfClass:UIControl.class]&&[self.edgeTargets containsObject:(UIControl *)g.view]){
  CGPoint v=[(UIPanGestureRecognizer *)g velocityInView:self.view];CGFloat inward=g.view.tag==0?v.x:-v.x;
@@ -229,7 +277,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  [self layoutHandle];QFTrace(@"EDGE reposition begin");
  } else if(g.state==UIGestureRecognizerStateChanged&&self.repositionSide==side){
  CGFloat h=self.view.bounds.size.height;if(h<1)return;CGFloat y=[g locationInView:self.view].y+self.repositionOffset;
- CGFloat half=MAX(38,[self diameter]*.86)/2;
+ CGFloat half=[self edgeMarkerHeight]/2;
  CGFloat low=MAX(75,half+self.view.safeAreaInsets.top+4),high=MIN(h-85,h-MAX(self.view.safeAreaInsets.bottom,MAX(self.localKeyboardHeight,self.remoteKeyboardHeight))-half-12);
  CGFloat normalized=MAX(low,MIN(MAX(low,high),y))/h;
  if(side==0)self.leftEdgeY=normalized;else self.rightEdgeY=normalized;[self layoutHandle];
@@ -251,7 +299,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  [self.widgetSearch resignFirstResponder]; self.overlay.searchKeyAllowed=NO;
  [self.overlay resignKeyWindow]; if(self.previousKey && !self.previousKey.hidden)[self.previousKey makeKeyWindow]; self.previousKey=nil;
 }
-- (void)clearWidget { if(self.backdrop)QFTrace(@"DISMISS"); [self finishSearch]; [self.backdrop removeFromSuperview]; self.backdrop=nil; self.widget=nil; self.widgetGrid=nil; self.widgetSearch=nil; self.widgetTabs=nil; self.widgetTitle=nil; self.widgetSettings=nil; self.widgetPin=nil; self.widgetClose=nil; self.widgetGrip=nil; self.gripLine=nil; self.widgetResize=nil; self.resizeGlyph=nil; self.widgetDismissing=NO; self.widgetOpening=NO; self.widgetDragHeader=nil;self.volumeBackend=nil;self.systemVolumeSlider=nil;self.volumeBar=nil; self.pages=nil; self.pinned=NO; self.tucked=YES; [self layoutHandle]; }
+- (void)clearWidget { if(self.backdrop)QFTrace(@"DISMISS"); [self finishSearch]; [self.backdrop removeFromSuperview]; self.backdrop=nil; self.widget=nil; self.widgetGrid=nil; self.widgetSearch=nil; self.widgetTabs=nil; self.widgetTitle=nil; self.widgetSettings=nil; self.widgetPin=nil; self.widgetClose=nil; self.widgetGrip=nil; self.gripLine=nil; self.widgetResize=nil; self.resizeGlyph=nil; self.widgetDismissing=NO; self.widgetOpening=NO; self.widgetDragHeader=nil;self.pagePan=nil;self.pageSwitching=NO;self.pageDeferLayout=NO;self.volumeBackend=nil;self.systemVolumeSlider=nil;self.volumeBar=nil; self.pages=nil; self.pinned=NO; self.tucked=YES; [self layoutHandle]; }
 - (CGRect)edgeAnimationFrame { CGRect marker=[self.edgeMarker convertRect:self.edgeMarker.bounds toView:self.view];return marker; }
 - (void)closeFolder { if(!self.widget){[self clearWidget];return;} if(self.widgetDismissing)return; [self finishSearch]; self.widgetDismissing=YES;self.widgetOpening=NO; UIView *panel=self.widget; CGRect target=[self edgeAnimationFrame]; [UIView animateWithDuration:.24 delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionCurveEaseIn animations:^{panel.center=CGPointMake(CGRectGetMidX(target),CGRectGetMidY(target));panel.transform=CGAffineTransformMakeScale(.018,.10);panel.alpha=.15;self.backdrop.backgroundColor=UIColor.clearColor;} completion:^(BOOL finished){if(self.widget==panel){[self clearWidget];}}]; }
 - (void)outsideWidget { if(!self.pinned)[self closeFolder]; else [self finishSearch]; }
@@ -259,7 +307,43 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem]; b.frame=frame; b.tintColor=UIColor.whiteColor; [b setImage:[UIImage systemImageNamed:symbol] forState:UIControlStateNormal]; b.backgroundColor=[UIColor colorWithWhite:1 alpha:.10]; b.layer.cornerRadius=frame.size.height/2; [b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside]; return b;
 }
 - (void)togglePin:(UIButton *)b { self.pinned=!self.pinned; b.tintColor=self.pinned?QFAccent(self.config):UIColor.whiteColor; [b setImage:[UIImage systemImageNamed:self.pinned?@"pin.fill":@"pin"] forState:UIControlStateNormal]; [self feedback]; }
-- (void)tabChanged:(UISegmentedControl *)tabs { self.activeTab=tabs.selectedSegmentIndex; [[NSUserDefaults standardUserDefaults] setInteger:self.activeTab forKey:@"QFLastTab112"]; self.manualWidgetHeight=0; [self finishSearch]; self.widgetSearch.text=@""; [self renderWidget]; }
+- (void)tabChanged:(UISegmentedControl *)tabs { if(self.pageSwitching){tabs.selectedSegmentIndex=self.activeTab;return;} [self showPage:tabs.selectedSegmentIndex direction:0]; }
+- (NSInteger)pageCount { NSArray *folders=self.config[@"folders"]; return ([folders isKindOfClass:NSArray.class]?(NSInteger)folders.count:3)+1; }
+// Slides the current page out, renders the target page and slides it in from the opposite side while the panel height settles.
+- (void)showPage:(NSInteger)idx direction:(NSInteger)dir {
+ UIScrollView *grid=self.widgetGrid;
+ if(!grid||!self.widget||idx<0||idx>=[self pageCount]||self.pageSwitching)return;
+ if(idx==self.activeTab){self.widgetTabs.selectedSegmentIndex=idx;return;}
+ if(!dir)dir=idx>self.activeTab?1:-1;
+ CGFloat w=grid.bounds.size.width;if(w<1)return;
+ self.pageSwitching=YES;[self feedback];QFTrace([NSString stringWithFormat:@"PAGE %ld -> %ld",(long)self.activeTab,(long)idx]);
+ CGFloat y=grid.contentOffset.y;
+ [UIView animateWithDuration:.14 delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionCurveEaseIn animations:^{grid.contentOffset=CGPointMake(dir*w,y);grid.alpha=.35;} completion:^(BOOL finished){
+ if(self.widgetGrid!=grid||!self.widget){self.pageSwitching=NO;return;}
+ self.activeTab=idx;self.widgetTabs.selectedSegmentIndex=idx;[[NSUserDefaults standardUserDefaults] setInteger:idx forKey:@"QFLastTab112"];
+ self.manualWidgetHeight=0;[self finishSearch];self.widgetSearch.text=@"";
+ self.pageDeferLayout=YES;[self renderWidget];self.pageDeferLayout=NO;
+ grid.contentOffset=CGPointMake(-dir*w,0);grid.alpha=.35;
+ [UIView animateWithDuration:.34 delay:0 usingSpringWithDamping:.86 initialSpringVelocity:.4 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction animations:^{[self widgetLayout];grid.contentOffset=CGPointZero;grid.alpha=1;} completion:^(BOOL done){self.pageSwitching=NO;}];
+ }];
+}
+// Finger-following horizontal swipe on the app area. Offsets are measured in the panel so moving the grid's bounds does not skew them.
+- (void)pagePan:(UIPanGestureRecognizer *)g {
+ UIScrollView *grid=self.widgetGrid;UIView *host=grid.superview;if(!grid||!host||self.pageSwitching)return;
+ CGFloat w=grid.bounds.size.width;if(w<1)return;
+ NSInteger count=[self pageCount];CGFloat tx=[g translationInView:host].x;
+ if(g.state==UIGestureRecognizerStateBegan)self.pageBaseY=grid.contentOffset.y;
+ if(g.state==UIGestureRecognizerStateBegan||g.state==UIGestureRecognizerStateChanged){
+ BOOL atEnd=(self.activeTab<=0&&tx>0)||(self.activeTab>=count-1&&tx<0);CGFloat shown=atEnd?tx*.28:tx;
+ grid.contentOffset=CGPointMake(-shown,self.pageBaseY);grid.alpha=1-MIN(.45,fabs(shown)/w*.6);return;
+ }
+ NSInteger dir=0;
+ if(g.state==UIGestureRecognizerStateEnded){CGFloat vx=[g velocityInView:host].x;if(tx<-w*.25||(vx<-450&&tx<-12))dir=1;else if(tx>w*.25||(vx>450&&tx>12))dir=-1;}
+ NSInteger target=self.activeTab+dir;
+ if(dir&&target>=0&&target<count){[self showPage:target direction:dir];return;}
+ CGFloat baseY=self.pageBaseY;
+ [UIView animateWithDuration:.32 delay:0 usingSpringWithDamping:.82 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction animations:^{grid.contentOffset=CGPointMake(0,baseY);grid.alpha=1;} completion:nil];
+}
 - (void)searchChanged:(UITextField *)field { self.manualWidgetHeight=0; [self renderWidget]; }
 - (BOOL)textFieldShouldBeginEditing:(UITextField *)field {
  if(!self.overlay.searchKeyAllowed){ for(UIWindow *w in UIApplication.sharedApplication.windows)if(w.isKeyWindow&&w!=self.overlay){self.previousKey=w;break;} self.overlay.searchKeyAllowed=YES; [self.overlay makeKeyWindow]; }
@@ -377,7 +461,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.widgetGrid.contentSize=CGSizeMake(width,MAX(60,contentHeight));
 }
 - (void)widgetLayout {
- if(!self.widget||self.widgetDismissing||self.widgetOpening)return;
+ if(!self.widget||self.widgetDismissing||self.widgetOpening||self.pageDeferLayout)return;
  CGRect area=[self widgetAvailableBounds]; CGFloat width=MAX(MIN(244,area.size.width),MIN(area.size.width,self.desiredWidgetFrame.size.width>0?self.desiredWidgetFrame.size.width:370));
  CGFloat oldWidth=self.widgetGrid.bounds.size.width;self.widgetGrid.frame=CGRectMake(12,146,width-24,MAX(1,self.widgetGrid.bounds.size.height));
  if(fabs(oldWidth-self.widgetGrid.bounds.size.width)>.5)[self reflowWidgetGrid];
@@ -441,6 +525,7 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
  self.widgetTabs=[[UISegmentedControl alloc]initWithItems:names];self.widgetTabs.selectedSegmentIndex=idx;self.widgetTabs.selectedSegmentTintColor=accent;[self.widgetTabs setTitleTextAttributes:@{NSForegroundColorAttributeName:UIColor.whiteColor,NSFontAttributeName:[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]} forState:UIControlStateNormal];[self.widgetTabs addTarget:self action:@selector(tabChanged:) forControlEvents:UIControlEventValueChanged];[panel.contentView addSubview:self.widgetTabs];
  self.widgetSearch=[UITextField new];self.widgetSearch.backgroundColor=[UIColor colorWithWhite:1 alpha:.11];self.widgetSearch.layer.cornerRadius=12;self.widgetSearch.textColor=UIColor.whiteColor;self.widgetSearch.attributedPlaceholder=[[NSAttributedString alloc]initWithString:@"Search apps or controls" attributes:@{NSForegroundColorAttributeName:[UIColor colorWithWhite:1 alpha:.60]}];self.widgetSearch.font=[UIFont systemFontOfSize:14];self.widgetSearch.keyboardAppearance=UIKeyboardAppearanceDark;self.widgetSearch.returnKeyType=UIReturnKeyDone;self.widgetSearch.clearButtonMode=UITextFieldViewModeWhileEditing;self.widgetSearch.delegate=self;UIView *pad=[[UIView alloc]initWithFrame:CGRectMake(0,0,12,30)];self.widgetSearch.leftView=pad;self.widgetSearch.leftViewMode=UITextFieldViewModeAlways;[self.widgetSearch addTarget:self action:@selector(searchChanged:) forControlEvents:UIControlEventEditingChanged];[panel.contentView addSubview:self.widgetSearch];
  self.widgetGrid=[QFWidgetScroll new];self.widgetGrid.delaysContentTouches=NO;self.widgetGrid.canCancelContentTouches=YES;self.widgetGrid.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;[panel.contentView addSubview:self.widgetGrid];
+ UIPanGestureRecognizer *pageSwipe=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(pagePan:)];pageSwipe.maximumNumberOfTouches=1;pageSwipe.delegate=self;[self.widgetGrid addGestureRecognizer:pageSwipe];[self.widgetGrid.panGestureRecognizer requireGestureRecognizerToFail:pageSwipe];self.pagePan=pageSwipe;
  self.widgetResize=[UIView new];self.widgetResize.backgroundColor=UIColor.clearColor;self.widgetResize.accessibilityLabel=@"Drag corner to resize";[panel.contentView addSubview:self.widgetResize];self.resizeGlyph=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"arrow.up.left.and.arrow.down.right"]];self.resizeGlyph.contentMode=UIViewContentModeScaleAspectFit;self.resizeGlyph.tintColor=[UIColor colorWithWhite:1 alpha:.75];self.resizeGlyph.userInteractionEnabled=NO;[self.widgetResize addSubview:self.resizeGlyph];[self.widgetResize addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(resizeWidget:)]];
  [self widgetLayout];[self renderWidget];
  CGRect target=panel.frame,source=[self edgeAnimationFrame];self.widgetOpening=YES;panel.center=CGPointMake(CGRectGetMidX(source),CGRectGetMidY(source));panel.transform=CGAffineTransformMakeScale(.018,.10);panel.alpha=.15;[UIView animateWithDuration:.32 delay:0 usingSpringWithDamping:.86 initialSpringVelocity:.3 options:UIViewAnimationOptionCurveEaseOut animations:^{panel.transform=CGAffineTransformIdentity;panel.center=CGPointMake(CGRectGetMidX(target),CGRectGetMidY(target));panel.alpha=1;} completion:^(BOOL finished){if(self.widget==panel){self.widgetOpening=NO;[self widgetLayout];}}];QFTrace(@"OPEN widget from edge");
