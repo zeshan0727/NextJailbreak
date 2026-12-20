@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f5f6">
+  <title>How to Use TrollFools 4.4.2 to Inject Tweaks With TrollStore | Next Jailbreak</title><meta name="description" content="Inject .dylib, .deb or .zip tweaks into apps with TrollFools 4.4.2 and TrollStore. Check iOS limits, eligible apps, Eject, Lock Version and fixes."><meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://nextjailbreak.com/trollfools-trollstore-tweak-injection-guide/"><link rel="alternate" type="application/rss+xml" title="Next Jailbreak articles" href="/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/brand/next-jailbreak-mark.svg">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/community-comments.css">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Next Jailbreak"><meta property="og:url" content="https://nextjailbreak.com/trollfools-trollstore-tweak-injection-guide/">
+  <meta property="og:title" content="How to Use TrollFools 4.4.2 to Inject Tweaks With TrollStore | Next Jailbreak"><meta property="og:description" content="Inject .dylib, .deb or .zip tweaks into apps with TrollFools 4.4.2 and TrollStore. Check iOS limits, eligible apps, Eject, Lock Version and fixes."><meta property="og:image" content="https://nextjailbreak.com/assets/articles/source-media/trollfools-4-4-official-app-icon.png"><meta property="og:image:secure_url" content="https://nextjailbreak.com/assets/articles/source-media/trollfools-4-4-official-app-icon.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="1024"><meta property="og:image:alt" content="Official TrollFools app icon: three white translucent strokes on a blue background">
+  <meta property="article:published_time" content="2026-12-20T09:10:27+03:00"><meta property="article:modified_time" content="2026-12-20T09:10:27+03:00">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@nextjailbreak"><meta name="twitter:title" content="How to Use TrollFools 4.4.2 to Inject Tweaks With TrollStore | Next Jailbreak"><meta name="twitter:description" content="Inject .dylib, .deb or .zip tweaks into apps with TrollFools 4.4.2 and TrollStore. Check iOS limits, eligible apps, Eject, Lock Version and fixes."><meta name="twitter:image" content="https://nextjailbreak.com/assets/articles/source-media/trollfools-4-4-official-app-icon.png"><meta name="twitter:image:alt" content="Official TrollFools app icon: three white translucent strokes on a blue background">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Use TrollFools 4.4.2 to Inject Tweaks With TrollStore","description":"Inject .dylib, .deb or .zip tweaks into apps with TrollFools 4.4.2 and TrollStore. Check iOS limits, eligible apps, Eject, Lock Version and fixes.","datePublished":"2026-12-20T09:10:27+03:00","dateModified":"2026-12-20T09:10:27+03:00","author":{"@type":"Person","name":"Zeeshan Barvi"},"publisher":{"@type":"Organization","name":"Next Jailbreak","url":"https://nextjailbreak.com"},"mainEntityOfPage":"https://nextjailbreak.com/trollfools-trollstore-tweak-injection-guide/","articleSection":"Evergreen Jailbreak Guide","image":"https://nextjailbreak.com/assets/articles/source-media/trollfools-4-4-official-app-icon.png","about":["TrollFools 4.4.2","TrollStore","tweak injection","dylib","Debian package","Dopamine","CoreTrust"],"citation":["https://github.com/Lessica/TrollFools/blob/v4.4-257/README.md","https://github.com/Lessica/TrollFools/releases/tag/v4.4-257","https://github.com/Lessica/TrollFools/blob/v4.4-257/CHANGELOG.md","https://github.com/Lessica/TrollFools/commit/de4c8e19bbd157e9e2f0a46eaea7e4d8749a0dcb","https://github.com/Lessica/TrollFools/commit/c5c87b859a9ee34d215548377273eddd34a7c7f6","https://havoc.app/package/trollfools","https://github.com/opa334/TrollStore/blob/main/README.md"]},{"@type":"SoftwareApplication","name":"TrollFools","softwareVersion":"4.4.2","applicationCategory":"UtilitiesApplication","operatingSystem":"iOS 14.0–17.0 with TrollStore","downloadUrl":"https://havoc.app/package/trollfools","releaseNotes":"https://github.com/Lessica/TrollFools/releases/tag/v4.4-257","author":{"@type":"Person","name":"Lessica"},"image":"https://nextjailbreak.com/assets/articles/source-media/trollfools-4-4-official-app-icon.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://nextjailbreak.com/"},{"@type":"ListItem","position":2,"name":"Jailbreak Guides","item":"https://nextjailbreak.com/tutorials/#jailbreak-guides"},{"@type":"ListItem","position":3,"name":"Inject tweaks with TrollFools","item":"https://nextjailbreak.com/trollfools-trollstore-tweak-injection-guide/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does TrollFools need a jailbreak?","acceptedAnswer":{"@type":"Answer","text":"No. TrollFools needs TrollStore, which installs apps through a CoreTrust bypass. It works only on firmware that TrollStore supports: iOS 14.0 beta 2 to 16.6.1, 16.7 RC (20H18) and 17.0."}},{"@type":"Question","name":"Does TrollFools work on iOS 17.0.1 or iOS 18?","acceptedAnswer":{"@type":"Answer","text":"No. TrollStore states that 16.7.x other than 16.7 RC, and 17.0.1 and later, will never be supported unless a new CoreTrust bug is found, so TrollFools has no route on those versions."}},{"@type":"Question","name":"Can TrollFools install any Sileo tweak?","acceptedAnswer":{"@type":"Answer","text":"No. From a .deb or .zip it only uses .dylib, .framework and .bundle items. Maintainer scripts, dependencies and filter plists are not applied, so many jailbreak tweaks will not work."}},{"@type":"Question","name":"How do I undo a TrollFools injection?","acceptedAnswer":{"@type":"Answer","text":"Open the app in TrollFools, tap Manage and eject the plug-in, or use Eject All. TrollFools backs up the patched Mach-O before injecting so it can restore it."}},{"@type":"Question","name":"What changed in TrollFools 4.4?","acceptedAnswer":{"@type":"Answer","text":"TrollFools 4.4 removed a hard-coded list that hid Dopamine, Sileo and Zebra, so they can now be selected as injection targets. Versions 4.4.1 and 4.4.2 add an in-app AutoRun promotion and icon fix."}}]}]}</script>
+  <!-- google-analytics-auto:start -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7GJ4N0HV92');
+</script>
+<!-- google-analytics-auto:end -->
+  <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+</head><body>
+  <div class="topline"><div class="topline-inner"><span>iPhone jailbreak guides, tweak reviews and practical fixes</span><span class="topline-status"><i aria-hidden="true"></i> TrollFools 4.4.2 and TrollStore firmware limits verified</span></div></div>
+  <header class="site-header"><div class="nav-shell"><a class="brand" href="/" aria-label="Next Jailbreak home"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><nav aria-label="Primary navigation"><ul class="nav-links"><li><a href="/">Blog</a></li><li><a href="/tutorials/#verified-articles">Tweaks</a></li><li><a href="/tutorials/#jailbreak-guides" aria-current="page">Jailbreak</a></li><li><a href="/videos/">Videos</a></li><li><a href="https://repo.nextjailbreak.com/">Repo</a></li></ul></nav></div></header>
+  <main class="container article-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tutorials/#jailbreak-guides">Jailbreak guides</a><span aria-hidden="true">/</span><span>Inject tweaks with TrollFools</span></nav>
+  <article><header class="article-hero"><span class="article-kicker">Evergreen guide · TrollFools 4.4.2 · TrollStore tweak injection</span><h1>How to Use TrollFools 4.4.2 to Inject Tweaks With TrollStore</h1><p class="article-summary">TrollFools patches an app that is already installed so it loads a tweak you supply. It does this through TrollStore's CoreTrust bypass, not a jailbreak. That means it only works on firmware TrollStore supports and only on apps it can safely modify. This guide covers the current build, which apps and files qualify, the injection steps, the per-app settings, and how to undo a bad injection.</p><p class="article-footnote">By Zeeshan Barvi · Published December 20, 2026 · Verified against the TrollFools 4.4-257 tagged source, the 4.4.1–4.4.2 commits, the Havoc listing and TrollStore's README</p></header>
+  <div class="article-layout"><div class="article-content">
+    <div class="info-box"><strong>Quick answer:</strong> install TrollStore on a supported firmware (iOS 14.0 beta 2–16.6.1, 16.7 RC or 17.0). Then install TrollFools through TrollStore from its official Havoc listing (4.4.2) or GitHub release (4.4 build 257). Open the target app in TrollFools, tap <strong>Inject</strong> and pick a <code>.dylib</code>, <code>.framework</code>, <code>.bundle</code>, <code>.zip</code> or <code>.deb</code>. Leave <strong>Advanced Settings</strong> at their defaults for the first attempt. If the app misbehaves, open <strong>Manage</strong> and eject the plug-in. A <code>.deb</code> is not installed the way Sileo installs it: TrollFools only uses the dylibs, frameworks and bundles inside it.</div>
+
+    <h2>What is current: TrollFools 4.4.2</h2>
+    <p>Havoc is the distribution page linked from the official README. It lists <strong>TrollFools 4.4.2</strong>, updated October 13, 2026, for iOS 14.0–17.0 with TrollStore required. The newest GitHub release is <strong>4.4 build 257</strong>, published October 11, 2026.</p>
+    <p>The 4.4 release notes describe one change: the official Dopamine app can now be injected with third-party plug-ins, such as ones that add custom backgrounds or an automatic jailbreak countdown. In the source, the only code change between 4.3 build 253 and 4.4 build 257 deletes a hard-coded list that hid <strong>Dopamine, Sileo and Zebra</strong> from the app list. All three can now be selected as targets.</p>
+    <p>The later 4.4.1 and 4.4.2 commits add an in-app promotion card for the developer's AutoRun package and crop its icon. We found no change to the injection code after 4.4. The bigger behavior changes arrived in 4.3 in April 2026.</p>
+    <table><thead><tr><th>Build</th><th>Date</th><th>What changed</th></tr></thead><tbody>
+      <tr><td>4.4.2 (build 259)</td><td>Havoc: October 13, 2026</td><td>Current Havoc build. Crops the AutoRun promotion icon added in 4.4.1.</td></tr>
+      <tr><td>4.4.1</td><td>Source commit, October 12, 2026</td><td>Adds the AutoRun promotion card. No separate GitHub release.</td></tr>
+      <tr><td>4.4 (build 257)</td><td>October 11, 2026</td><td>Dopamine, Sileo and Zebra are no longer excluded from the target list.</td></tr>
+      <tr><td>4.3 (build 253)</td><td>April 23, 2026</td><td>Fixes an assertion crash related to MachOKit.</td></tr>
+      <tr><td>4.3 (build 246)</td><td>April 16, 2026</td><td>Re-injection no longer picks a previously injected dylib as its target.</td></tr>
+      <tr><td>4.3</td><td>April 13, 2026</td><td>Adds <strong>Enable Compatibility Fallback</strong> (on by default) for Unity and <code>dlopen</code> apps, and changes how plug-ins are removed.</td></tr>
+    </tbody></table>
+
+    <h2>Requirements and limits</h2>
+    <table><thead><tr><th>Requirement</th><th>What to check</th></tr></thead><tbody>
+      <tr><td>TrollStore</td><td>Required. TrollStore supports iOS 14.0 beta 2–16.6.1, 16.7 RC (20H18) and 17.0. Its README says 16.7.x other than 16.7 RC, and 17.0.1 and later, will never be supported unless a new CoreTrust bug is found.</td></tr>
+      <tr><td>Firmware</td><td>The TrollFools README expects it to work on every version TrollStore supports. On iOS 17.0.1 or later, including iOS 18 and newer, there is no TrollFools route.</td></tr>
+      <tr><td>Jailbreak</td><td>Not required. On a jailbroken device, install tweaks normally with a package manager. TrollFools does not reproduce a jailbreak's system-wide tweak injection.</td></tr>
+      <tr><td>Target app</td><td>Removable system apps, decrypted App Store apps installed with TrollStore, and encrypted App Store apps only when they contain an unencrypted framework or dylib to attach to.</td></tr>
+      <tr><td>Plug-in files</td><td><code>.dylib</code>, <code>.framework</code> or <code>.bundle</code>, or a <code>.zip</code>/<code>.deb</code> that contains them.</td></tr>
+    </tbody></table>
+    <p>Check your exact model and build first with our <a href="/check-iphone-model-ios-build-jailbreak-compatibility/">iPhone model and iOS build guide</a>. If TrollStore is not installed yet, our <a href="/trollstore-installation-method-guide/">TrollStore installation method guide</a> explains which route fits your firmware.</p>
+
+    <figure class="article-visual authentic-media"><img src="/assets/articles/source-media/trollfools-4-4-official-app-icon.png" alt="Official TrollFools app icon: three white translucent strokes forming a triangle on a blue background" width="1024" height="1024" loading="eager" style="object-fit:contain;max-width:min(100%,360px)"><figcaption>Official TrollFools app icon from the 4.4-257 tagged source (<a href="https://github.com/Lessica/TrollFools/blob/v4.4-257/TrollFools/Assets.xcassets/AppIcon.appiconset/AppIcon.png" rel="noopener noreferrer">Lessica/TrollFools</a>). The file is unchanged in the 4.4.2 source.</figcaption></figure>
+
+    <h2>Which apps can TrollFools inject?</h2>
+    <p>The app list has <strong>All</strong>, <strong>User</strong>, <strong>TrollStore</strong> and <strong>System</strong> views. The System view only lists Apple apps that can be deleted, because those are the only system apps TrollFools treats as eligible.</p>
+    <p>Normal App Store apps are encrypted. The README lists them as supported only “with bare dynamic library”. In practice, TrollFools needs an unencrypted framework or dylib inside the app to attach the new load command to. If it finds none, it stops with <strong>“No eligible framework found.”</strong> Its own error text says this is usually a problem with the target app, suggests reinstalling it from the App Store, and says TrollFools cannot be used with apps installed via Asspp or with tweaks such as NoAppThinning.</p>
+    <p>A note such as “And 3 more unsupported user applications” at the bottom of the list means TrollFools found user apps it judged ineligible and hid them.</p>
+
+    <h2>Which plug-in files work, and why a .deb is different</h2>
+    <p>The file picker accepts dylibs, Debian packages, ZIP archives, bundles and frameworks, and you can select more than one file. For a <code>.zip</code> or <code>.deb</code>, TrollFools extracts the archive and keeps only <code>.dylib</code>, <code>.framework</code> and <code>.bundle</code> items. For a <code>.deb</code> it reads the package's data archive (gzip, bzip2, lzma, xz, lz4 or zstd).</p>
+    <p>So parts of a jailbreak package are <strong>not</strong> applied:</p>
+    <ul>
+      <li><strong>Maintainer scripts</strong> do not run.</li>
+      <li><strong>Dependencies</strong> are not installed. A tweak that needs a library from another package may fail to load.</li>
+      <li><strong>Filter plists</strong> are ignored. The app you pick is the target.</li>
+      <li><strong>Settings panes</strong> that rely on PreferenceLoader will not appear in the Settings app.</li>
+    </ul>
+    <p>TrollFools warns about this whenever you pick a <code>.deb</code>. It also redirects each plug-in's CydiaSubstrate reference to a CydiaSubstrate framework that it copies into the app.</p>
+    <p>Injected code runs inside the target app, with access to that app's data. Only use files from developers you trust, and look inside a package first with our <a href="/inspect-jailbreak-deb-before-installing-guide/">.deb inspection guide</a>.</p>
+
+    <h2>Step-by-step: inject a tweak with TrollFools</h2>
+    <ol>
+      <li><strong>Confirm firmware and TrollStore.</strong> TrollStore must already be installed and opening normally. If TrollStore apps stop opening, fix that first with our <a href="/fix-trollstore-apps-not-opening-persistence-helper/">persistence helper guide</a>.</li>
+      <li><strong>Install TrollFools from an official source.</strong> Use the Havoc listing linked from the README or the official GitHub release, and install it with TrollStore. Avoid rehosted builds. Our <a href="/verify-ipa-tipa-sha256-trollstore-guide/">SHA-256 verification guide</a> and <a href="/install-ipa-with-trollstore-guide/">TrollStore IPA install guide</a> cover the checks.</li>
+      <li><strong>Accept the disclaimer.</strong> On first launch, TrollFools shows a disclaimer that you must accept with <strong>I Have Read and Agree</strong>.</li>
+      <li><strong>Select the target app.</strong> Use search or the scope views. Tapping an app opens a page with two options: <strong>Inject</strong> and <strong>Manage</strong>.</li>
+      <li><strong>Tap Inject and choose your files.</strong> If one is a <code>.deb</code>, a Notice appears with <strong>Continue</strong>, <strong>Continue and Don’t Show Again</strong> and <strong>Cancel</strong>. Read it before you continue.</li>
+      <li><strong>Wait for Completed.</strong> If the result says <strong>“Completed with compatibility mode”</strong>, the plug-in may only start working after you open certain app features.</li>
+      <li><strong>Open the app and test one feature.</strong> Long-pressing an app in the TrollFools list also gives you <strong>Launch</strong>.</li>
+    </ol>
+
+    <h2>Advanced Settings: change one at a time</h2>
+    <p>Each app keeps its own settings. TrollFools itself warns: if you don't know what these options mean, don't change them. If a plug-in doesn't work, change one setting, eject, inject again and test.</p>
+    <table><thead><tr><th>Setting</th><th>Default</th><th>When to change it</th></tr></thead><tbody>
+      <tr><td>Use Weak Reference</td><td>On</td><td>Stops the app crashing when the plug-in can't be found. In that case the plug-in simply won't work. Leave it on.</td></tr>
+      <tr><td>Prefer Main Executable</td><td>Off</td><td>Tries the app's main file first. TrollFools suggests turning it on when the plug-in doesn't seem active.</td></tr>
+      <tr><td>Injection Strategy</td><td>Lexicographic</td><td>Changes the order in which possible targets are tried: Lexicographic, Fast, Pre-order or Post-order. Try another if the plug-in loads but doesn't behave as expected.</td></tr>
+      <tr><td>Enable Compatibility Fallback</td><td>On</td><td>If no linked target is found, TrollFools scans the app's Frameworks folder. This was added in 4.3 for Unity and <code>dlopen</code> apps. Keep it on.</td></tr>
+    </tbody></table>
+
+    <h2>Manage, export and eject plug-ins</h2>
+    <ul>
+      <li><strong>Manage</strong> lists the injected plug-ins. You can turn each one on or off, or use <strong>Enable All</strong> and <strong>Disable All</strong>.</li>
+      <li><strong>Eject</strong> removes a plug-in. Before injecting, TrollFools backs up the Mach-O it patches as a <code>.troll-fools.bak</code> file, and restores it if the injection fails. <strong>Eject All</strong> asks for confirmation and cannot be undone.</li>
+      <li><strong>Export</strong> and <strong>Export All</strong> save the plug-ins as a ZIP. This is worth doing before you update or reinstall the app.</li>
+      <li>If you see “Some plug-ins were not injected by TrollFools, please eject them with caution”, another tool added those files. Find out what they are before ejecting.</li>
+      <li><strong>View Logs</strong> opens the diagnostic logs. Since 4.3 they include candidate counts and the number of encrypted or unreadable files.</li>
+    </ul>
+
+    <h2>App updates and Lock Version</h2>
+    <p>TrollFools warns: “After the app upgrade, any injected plugins will be disabled. You will need to manually re-enable them.” After an App Store update, open <strong>Manage</strong> and turn the plug-ins back on, but only if they support the new app version.</p>
+    <p>Long-pressing an App Store app offers <strong>Lock Version</strong>, and the list then marks it <strong>Pinned Version</strong>. In the source, Lock Version only renames the app's <code>iTunesMetadata.plist</code> to <code>iTunesMetadata.plist.bak</code>, and <strong>Unlock Version</strong> puts it back. We did not test how the App Store reacts to a locked app. After locking or unlocking, TrollFools shows <strong>Rebuild Icon Cache</strong>. That button opens TrollStore, because only TrollStore can run its own helper. There, use <strong>Settings → Rebuild Icon Cache</strong>.</p>
+
+    <h2>Dopamine, Sileo and Zebra since 4.4</h2>
+    <p>These apps now appear in the list, and the release notes point to Dopamine plug-ins for backgrounds and countdowns. Be careful: you use the Dopamine app to jailbreak again after every reboot.</p>
+    <ul>
+      <li>If an injected Dopamine app won't open, eject the plug-in in TrollFools.</li>
+      <li>If that fails, reinstall the official Dopamine build through TrollStore. The app and the jailbreak environment are separate, as our <a href="/update-dopamine-jailbreak-safely-guide/">Dopamine app vs environment guide</a> explains.</li>
+      <li>On a jailbroken device, install tweaks with Sileo or Zebra the normal way instead of injecting into them. A broken package manager makes recovery much harder.</li>
+    </ul>
+
+    <h2>Troubleshooting</h2>
+    <table><thead><tr><th>Problem</th><th>Safe response</th></tr></thead><tbody>
+      <tr><td>TrollStore can't be installed on my iOS version</td><td>Your firmware is outside TrollStore's range, so TrollFools can't help. Ignore sites that promise TrollStore for iOS 17.0.1 or later.</td></tr>
+      <tr><td>The app is missing from the list</td><td>Check the scope. System shows only removable Apple apps, and ineligible user apps are hidden and counted at the bottom.</td></tr>
+      <tr><td>“No eligible framework found.”</td><td>The app has no unencrypted target. Reinstall it from the App Store and try again. Apps installed via Asspp, or with NoAppThinning, won't work.</td></tr>
+      <tr><td>“No dylib found in the Debian package.”</td><td>The package has nothing TrollFools can inject, such as a theme or a command-line tool.</td></tr>
+      <tr><td>“Unable to locate the data archive in the Debian package.”</td><td>The file is damaged or not a normal package. Download it again from the developer and inspect it.</td></tr>
+      <tr><td>The app crashes on launch</td><td>Open <strong>Manage</strong> and disable or eject the plug-in. Check that it was made for this app and app version. Keep Use Weak Reference on.</td></tr>
+      <tr><td>The plug-in does nothing</td><td>It may need a missing dependency. Try Prefer Main Executable, then another Injection Strategy, one at a time, and check View Logs.</td></tr>
+      <tr><td>Plug-ins stopped after an app update</td><td>Re-enable them in Manage if they support the new version, or eject them.</td></tr>
+    </tbody></table>
+
+    <h2>Primary sources</h2>
+    <ul>
+      <li><a href="https://github.com/Lessica/TrollFools/blob/v4.4-257/README.md" rel="noopener noreferrer">TrollFools 4.4-257 README: supported firmware and eligible app types</a></li>
+      <li><a href="https://github.com/Lessica/TrollFools/releases/tag/v4.4-257" rel="noopener noreferrer">TrollFools 4.4 build 257 release notes</a></li>
+      <li><a href="https://github.com/Lessica/TrollFools/blob/v4.4-257/CHANGELOG.md" rel="noopener noreferrer">TrollFools changelog for the 4.3 builds</a></li>
+      <li><a href="https://github.com/Lessica/TrollFools/commit/de4c8e19bbd157e9e2f0a46eaea7e4d8749a0dcb" rel="noopener noreferrer">4.4 commit removing the Dopamine, Sileo and Zebra exclusion</a></li>
+      <li><a href="https://github.com/Lessica/TrollFools/commit/c5c87b859a9ee34d215548377273eddd34a7c7f6" rel="noopener noreferrer">4.4.2 commit (AutoRun promotion icon)</a></li>
+      <li><a href="https://havoc.app/package/trollfools" rel="noopener noreferrer">Official TrollFools listing on Havoc</a></li>
+      <li><a href="https://github.com/opa334/TrollStore/blob/main/README.md" rel="noopener noreferrer">TrollStore README: supported and never-supported versions</a></li>
+    </ul>
+    <p class="article-footnote">Sources checked December 20, 2026 (Asia/Qatar). Next Jailbreak read the TrollFools 4.4-257 tagged source, release notes and changelog, the 4.4.1–4.4.2 commits and the Havoc listing, plus TrollStore's README and settings source. We did not inject a tweak on a personal device.</p>
+
+    <h2>Frequently asked questions</h2>
+    <h3>Does TrollFools need a jailbreak?</h3><p>No. It needs TrollStore on a supported firmware.</p>
+    <h3>Does TrollFools work on iOS 17.0.1 or iOS 18?</h3><p>No. TrollStore does not support those versions and says it never will unless a new CoreTrust bug appears.</p>
+    <h3>Can TrollFools install any Sileo tweak?</h3><p>No. It only uses dylibs, frameworks and bundles. Scripts, dependencies and filter plists are not applied.</p>
+    <h3>How do I undo an injection?</h3><p>Open the app in TrollFools, tap Manage, and eject the plug-in or use Eject All.</p>
+    <h3>What changed in 4.4?</h3><p>Dopamine, Sileo and Zebra can now be selected as targets. 4.4.1 and 4.4.2 add an AutoRun promotion and an icon fix.</p>
+  </div><aside class="article-sidebar">
+    <div class="sidebar-card"><span class="eyebrow">Current build</span><h2>TrollFools 4.4.2</h2><p>Havoc: October 13, 2026</p><p>GitHub release: 4.4 (257)</p><p>iOS 14.0–17.0 with TrollStore</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Accepted files</span><h2>What you can inject</h2><p>.dylib</p><p>.framework and .bundle</p><p>.zip or .deb containing them</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Not applied</span><h2>Jailbreak-only parts</h2><p>Maintainer scripts</p><p>Dependencies</p><p>Filter plists</p><p>PreferenceLoader panes</p></div>
+  </aside></div></article>
+  <!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_START --><section class="container nj-comments" data-nj-comments data-comments-api="https://comments.nextjailbreak.com" aria-labelledby="community-comments-title"><div class="nj-comments-head"><div><h2 id="community-comments-title">Community comments</h2><p>Share your device model, iOS build, TrollStore and TrollFools versions, the target app and its version, and the exact error. Do not post links to cracked apps or private builds.</p></div><span class="nj-comments-count"><strong data-comment-count>0</strong> comments</span></div><form class="nj-comment-form" data-comment-form><label>Your name<input type="text" name="name" minlength="2" maxlength="60" autocomplete="name" required></label><label class="nj-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="comment-body">Comment<textarea name="body" minlength="2" maxlength="2000" placeholder="Share a useful result or ask a question…" required></textarea></label><div class="nj-comment-actions"><span class="nj-comment-status" data-comment-status>Loading comments…</span><button type="submit">Post comment</button></div></form><div class="nj-comment-list" data-comment-list></div></section><!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_END -->
+  </main>
+  <footer class="site-footer"><div class="footer-shell"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><p>Jailbreak news, useful tweak information, practical guides, and original videos.</p></div><div class="footer-column"><strong>Read</strong><a href="/#latest">Latest articles</a><a href="/tutorials/#verified-articles">Tweaks</a><a href="/tutorials/#jailbreak-guides">Jailbreak</a></div><div class="footer-column"><strong>Legal</strong><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></div><div class="footer-bottom"><div class="container"><span>© 2026 Next Jailbreak</span></div></div></footer>
+  <script src="/assets/community-comments.js" defer></script>
+  <script defer src="/assets/adsterra.js?v=20260910-1" data-ns-monetag-loader="1"></script>
+  <script defer src="/assets/site-runtime.js" data-ns-site-runtime="1"></script>
+</body></html>

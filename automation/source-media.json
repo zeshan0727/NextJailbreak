@@ -2217,7 +2217,23 @@
         }
       ],
       "retrieval_note": "The Geranium interface and icons were previously retrieved from exact official release/tagged sources and visually inspected. The WorkTweaks v10.0 tag was rechecked December 19; its official icon remains the same Git blob as v7.0, so the existing committed derivative is current. No generated or composite art is used."
+    },
+    "guide.trollfools.trollstore-tweak-injection": {
+      "credit_label": "Lessica/TrollFools — official tagged app icon",
+      "source_page_url": "https://github.com/Lessica/TrollFools/releases/tag/v4.4-257",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/Lessica/TrollFools/v4.4-257/TrollFools/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+        "alt": "Official TrollFools app icon: three white translucent strokes forming a triangle on a blue background",
+        "local_path": "assets/articles/source-media/trollfools-4-4-official-app-icon.png",
+        "sha256": "4ecad2894f8c62de4e30ff3860ac032141efbd744e42a640f6ad6cba3e0aaad9",
+        "git_blob_sha": "20015fc9b5637625d48a9eb8818e3b337407c92a",
+        "width": 1024,
+        "height": 1024
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded the official app icon from the TrollFools v4.4-257 tag (Git blob 20015fc9b5637625d48a9eb8818e3b337407c92a, unchanged at the 4.4.2 commit c5c87b8), verified the SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. The official Havoc screenshots exist but media.havoc.app/havoc.app were blocked by the publishing environment's network allowlist, so no screenshot is used. No generated or substitute art."
     }
   },
-  "updated_at": "2026-12-19T14:26:01+03:00"
+  "updated_at": "2026-12-20T09:10:27+03:00"
 }

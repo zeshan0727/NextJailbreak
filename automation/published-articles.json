@@ -1,6 +1,54 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.trollfools-4.4.2-trollstore-tweak-injection-2026-12-20",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "TrollFools 4.4.2 (Havoc, October 13, 2026; latest GitHub release 4.4 build 257, October 11, 2026) requires TrollStore, which supports iOS 14.0 beta 2–16.6.1, 16.7 RC (20H18) and 17.0 only; 16.7.x other than RC and 17.0.1+ are never supported. Eligible targets: removable system apps, decrypted TrollStore-installed apps, and encrypted App Store apps only with an unencrypted framework/dylib. From .deb/.zip only .dylib/.framework/.bundle items are used; scripts, dependencies and filter plists are not applied. No jailbreak required.",
+      "description": "Inject .dylib, .deb or .zip tweaks into apps with TrollFools 4.4.2 and TrollStore. Check iOS limits, eligible apps, Eject, Lock Version and fixes.",
+      "developer": "Lessica (82Flex) and contributors",
+      "entry_type": "evergreen-guide",
+      "href": "trollfools-trollstore-tweak-injection-guide/",
+      "image": "assets/articles/source-media/trollfools-4-4-official-app-icon.png",
+      "media_alt": "Official TrollFools app icon: three white translucent strokes forming a triangle on a blue background",
+      "media_credit": "Lessica/TrollFools — official app icon from the 4.4-257 tagged source",
+      "media_git_blob_sha": "20015fc9b5637625d48a9eb8818e3b337407c92a",
+      "media_retrieval_status": "Downloaded the official app icon from the TrollFools v4.4-257 tag (Git blob 20015fc9b5637625d48a9eb8818e3b337407c92a, unchanged at the 4.4.2 commit c5c87b8), verified the SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. The official Havoc screenshots exist but media.havoc.app/havoc.app were blocked by the publishing environment's network allowlist, so no screenshot is used. No generated or substitute art.",
+      "media_sha256": "4ecad2894f8c62de4e30ff3860ac032141efbd744e42a640f6ad6cba3e0aaad9",
+      "media_source_url": "https://raw.githubusercontent.com/Lessica/TrollFools/v4.4-257/TrollFools/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "modified_at": "2026-12-20T09:10:27+03:00",
+      "name": "TrollFools",
+      "package": "guide.trollfools.trollstore-tweak-injection",
+      "published_at": "2026-12-20T09:10:27+03:00",
+      "quality_target": 9,
+      "release": "TrollFools 4.4.2 build 259 on Havoc (October 13, 2026); GitHub release 4.4 build 257 (2026-10-11); 4.4 removes the Dopamine/Sileo/Zebra target exclusion",
+      "route": "trollfools-trollstore-tweak-injection-guide/",
+      "run_id": "manual-2026-12-20T09:10:27+03:00",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "trollfools-trollstore-tweak-injection-guide",
+      "source_name": "Official TrollFools 4.4-257 release, tagged source and Havoc listing; TrollStore README",
+      "source_page_url": "https://github.com/Lessica/TrollFools/releases/tag/v4.4-257",
+      "source_secondary_url": "https://havoc.app/package/trollfools",
+      "source_url": "https://github.com/Lessica/TrollFools",
+      "source_visual_origin": "official-project-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/Lessica/TrollFools/v4.4-257/TrollFools/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "sources": [
+        "https://github.com/Lessica/TrollFools/blob/v4.4-257/README.md",
+        "https://github.com/Lessica/TrollFools/releases/tag/v4.4-257",
+        "https://github.com/Lessica/TrollFools/blob/v4.4-257/CHANGELOG.md",
+        "https://github.com/Lessica/TrollFools/commit/de4c8e19bbd157e9e2f0a46eaea7e4d8749a0dcb",
+        "https://github.com/Lessica/TrollFools/commit/c5c87b859a9ee34d215548377273eddd34a7c7f6",
+        "https://havoc.app/package/trollfools",
+        "https://github.com/opa334/TrollStore/blob/main/README.md"
+      ],
+      "title": "How to Use TrollFools 4.4.2 to Inject Tweaks With TrollStore",
+      "version": "TrollFools 4.4.2"
+    },
+    {
       "action": "update",
       "additional_media": [
         {
@@ -9665,6 +9713,16 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.trollfools-4.4.2-trollstore-tweak-injection-2026-12-20",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "trollfools-trollstore-tweak-injection-guide/",
+      "package": "guide.trollfools.trollstore-tweak-injection",
+      "published_at": "2026-12-20T09:10:27+03:00",
+      "run_id": "manual-2026-12-20T09:10:27+03:00",
+      "version": "4.4.2"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "comparison.geranium-1.1.4-worktweaks-10.0-trollbox-0.2-2026-12-19",
       "channel": "scheduled-tweak-roundup-comparison",
@@ -14052,5 +14110,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-19T14:26:01+03:00"
+  "updated_at": "2026-12-20T09:10:27+03:00"
 }
