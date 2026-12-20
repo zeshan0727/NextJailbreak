@@ -1,4 +1,4 @@
-name: Build Module Glass 1.2.1
+name: Build Module Glass 1.2.1 (RootHide + rootless)
 
 on:
   push:
@@ -82,6 +82,31 @@ jobs:
           DEB="$(find source/ModuleGlass2/packages -maxdepth 1 -type f -name '*_iphoneos-arm64e.deb' -print -quit)"
           test -s "$DEB"
           cp "$DEB" "output/ModuleGlass_${FILE_VERSION}_RootHide.deb"
+
+      - name: Build rootless package
+        shell: bash
+        run: |
+          set -euo pipefail
+          export THEOS="$RUNNER_TEMP/theos"
+          export THEOS_PACKAGE_SCHEME=rootless
+          export THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
+          cp source/ModuleGlass2/control "$RUNNER_TEMP/control.roothide"
+          sed -i '' 's/^Architecture: .*/Architecture: iphoneos-arm64/' source/ModuleGlass2/control
+          rm -rf source/ModuleGlass2/packages
+          make -C source/ModuleGlass2 clean
+          make -C source/ModuleGlass2 package FINALPACKAGE=1 2>&1 | tee output/rootless-build.log
+          cp "$RUNNER_TEMP/control.roothide" source/ModuleGlass2/control
+          DEB="$(find source/ModuleGlass2/packages -maxdepth 1 -type f -name '*_iphoneos-arm64.deb' -print -quit)"
+          test -s "$DEB"
+          cp "$DEB" "output/ModuleGlass_${FILE_VERSION}_Rootless.deb"
+          mkdir -p "$RUNNER_TEMP/rl" && cd "$RUNNER_TEMP/rl"
+          ar x "$GITHUB_WORKSPACE/output/ModuleGlass_${FILE_VERSION}_Rootless.deb"
+          tar -xOf control.tar.* ./control | tee "$GITHUB_WORKSPACE/output/Rootless-control.txt"
+          grep -q '^Architecture: iphoneos-arm64$' "$GITHUB_WORKSPACE/output/Rootless-control.txt"
+          tar -tf data.tar.* | tee "$GITHUB_WORKSPACE/output/Rootless-PACKAGE-CONTENTS.txt"
+          tar -tf data.tar.* | grep -q '^\./var/jb/Library/MobileSubstrate/DynamicLibraries/ModuleGlass.dylib$'
+          tar -tf data.tar.* | grep -q '^\./var/jb/Library/PreferenceBundles/ModuleGlassPrefs.bundle/ModuleGlassPrefs$'
+          tar -tf data.tar.* | grep -q '^\./var/jb/Library/PreferenceLoader/Preferences/ModuleGlass.plist$'
 
       - name: Validate package
         shell: bash
@@ -170,7 +195,7 @@ jobs:
           if grep -Fq 'setAttributedText:' "$RUNNER_TEMP/tweak.strings"; then echo 'Global UILabel hook found' >&2; exit 1; fi
 
           ditto -c -k --sequesterRsrc --keepParent source/ModuleGlass2 "output/ModuleGlass_${FILE_VERSION}_Source.zip"
-          shasum -a 256 "$deb" "output/ModuleGlass_${FILE_VERSION}_Source.zip" | tee output/SHA256SUMS.txt
+          shasum -a 256 "$deb" "output/ModuleGlass_${FILE_VERSION}_Rootless.deb" "output/ModuleGlass_${FILE_VERSION}_Source.zip" | tee output/SHA256SUMS.txt
 
       - name: Upload artifacts
         if: always()
