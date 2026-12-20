@@ -29,34 +29,61 @@
       <div class="card info"><h2>Device details</h2><dl id="details"></dl></div>
       <p class="hint">Only share these details with people you trust.</p>
       <button class="link" id="clear">Clear result</button>
-      <section id="support" class="card support" aria-labelledby="support-title">
-        <div class="support-title">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.4A5.7 5.7 0 0 1 12 4.7a5.7 5.7 0 0 1 8.4 7.7Z"/></svg>
-          <h2 id="support-title">Support the next renewal</h2>
+      <section id="support" aria-labelledby="support-title">
+        <div class="device-summary">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg>
+          <div><strong id="summary-model"></strong><small id="summary-id"></small></div>
+          <button type="button" id="summary-copy" aria-label="Copy UDID"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg></button>
         </div>
-        <p>Help cover my annual Apple Developer membership. Your UDID is free. Contributions are optional and give no extra access.</p>
+        <h2 id="support-title">Developer membership</h2>
         <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank" rel="noopener noreferrer" id="renewal" autocomplete="off">
           <input type="hidden" name="cmd" value="_xclick">
           <input type="hidden" name="business" value="amara@zeshanbarvi.uk">
-          <input type="hidden" name="item_name" value="Next Jailbreak - Optional renewal support">
+          <input type="hidden" name="item_name" value="Next Jailbreak - Developer membership cost sharing">
           <input type="hidden" name="custom" value="NJRENEWAL_V1">
           <input type="hidden" name="currency_code" value="USD">
           <input type="hidden" name="no_shipping" value="1">
           <input type="hidden" name="no_note" value="1">
           <input type="hidden" name="charset" value="utf-8">
           <fieldset>
-            <legend>One-time contribution in USD</legend>
+            <legend>Choose a share of the $100 renewal budget</legend>
             <div class="amounts">
-              <label><input name="amount" type="radio" value="3.00" required><span>$3</span></label>
-              <label><input name="amount" type="radio" value="4.50" required><span>$4.50</span></label>
-              <label><input name="amount" type="radio" value="7.00" required><span>$7</span></label>
-              <label><input name="amount" type="radio" value="10.00" required><span>$10</span></label>
+              <label><input name="amount" type="radio" value="3.00" required><span><b>3% share</b><strong>$3.00</strong></span></label>
+              <label><input name="amount" type="radio" value="4.50" required><span><b>4.5% share</b><strong>$4.50</strong></span></label>
+              <label><input name="amount" type="radio" value="7.00" required><span><b>7% share</b><strong>$7.00</strong></span></label>
+              <label><input name="amount" type="radio" value="10.00" required><span><b>10% share</b><strong>$10.00</strong></span></label>
             </div>
           </fieldset>
-          <button type="submit" class="primary" id="contribute" disabled>Contribute with PayPal</button>
+          <details id="payment-info">
+            <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg>Payment details</summary>
+            <p>This payment goes toward Next Jailbreak’s annual Apple Developer membership. It does not include a certificate, device registration or signing access.</p>
+          </details>
+          <button type="button" class="primary" id="review" disabled>Review payment</button>
+          <p class="caption">One-time payment in USD · UDID lookup is free</p>
+          <dialog id="review-sheet" aria-labelledby="review-title">
+            <div class="review-head">
+              <button type="button" id="back" aria-label="Back to amounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+              <h2 id="review-title">Review payment</h2>
+            </div>
+            <div class="summary-card">
+              <svg class="seal" aria-hidden="true" viewBox="0 0 96 96">
+                <defs><linearGradient id="jade" x2=".45" y2="1"><stop stop-color="#1dd9af"/><stop offset=".45" stop-color="#008c72"/><stop offset="1" stop-color="#004b40"/></linearGradient></defs>
+                <path fill="#046759" d="M29 61 18 89l14-4 8 10 10-29 9 28 8-11 14 5-14-31Z"/>
+                <path fill="url(#jade)" d="M48 2 56 6 65 6 71 13 79 17 81 26 87 33 86 42 87 51 81 58 79 67 70 71 64 78 55 78 48 82 40 78 31 78 25 71 17 67 15 58 9 51 10 42 9 33 15 26 17 17 25 13 31 6 40 6Z"/>
+                <circle cx="48" cy="42" r="32" stroke="#89edd5" stroke-width="1.3" fill="#025f50" fill-opacity=".35"/>
+                <path d="M31 24h34v37l-6-4-6 4-5-4-5 4-6-4-6 4Zm8 10h18m-18 8h18m-18 8h11" fill="none" stroke="#fff" stroke-width="3"/>
+              </svg>
+              <h3>Developer membership</h3>
+              <p>Next Jailbreak · Annual renewal</p>
+              <p id="review-share"></p>
+              <div class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg><div><b>Private checkout</b><p>PayPal receives no UDID or serial number.</p></div></div>
+              <p class="terms">This is a one-time share of the renewal cost. It includes no certificate or device registration.</p>
+              <div class="total"><strong>Total</strong><strong id="review-total"></strong></div>
+              <button type="submit" class="primary" id="contribute" disabled>Pay with <em>PayPal</em></button>
+              <button type="button" class="link" id="change">Change amount</button>
+            </div>
+          </dialog>
         </form>
-        <p class="small">PayPal opens in a new tab. We leave your UDID and serial number out of the payment.</p>
-        <button type="button" class="link" id="skip">No thanks</button>
       </section>
     </section>
     <p id="message" role="status">Opening your device details…</p>

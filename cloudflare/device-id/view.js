@@ -3,6 +3,8 @@ let clearTimer;
 function reset(msg){
   clearTimeout(clearTimer);
   byId('id').textContent='';
+  byId('summary-model').textContent='';
+  byId('summary-id').textContent='';
   byId('details').replaceChildren();
   resetSupport();
   byId('done').hidden=true;
@@ -38,6 +40,8 @@ function render({udid,product,serial,build}){
   if(!udid)throw Error();
 
   byId('id').textContent=udid;
+  byId('summary-model').textContent=models[product]||product||'Your device';
+  byId('summary-id').textContent='UDID ending '+udid.slice(-5);
   byId('details').replaceChildren();
   const pad=product?.startsWith('iPad');
   const version=product&&build&&releases[(pad?'pad':'phone')+build];
@@ -71,28 +75,62 @@ byId('clear').onclick=()=>reset('Your device details have been cleared.');
 byId('copy').onclick=()=>copy(byId('id').textContent,byId('copy').querySelector('span'));
 window.addEventListener('pagehide',()=>reset('Your device details have been cleared.'));
 window.addEventListener('hashchange',()=>{reset('Opening your device details…');byId('again').hidden=true;display()});
-function resetSupport(){
-  byId('renewal').reset();
-  byId('support').hidden=false;
-  byId('contribute').disabled=true;
-  byId('contribute').textContent='Contribute with PayPal';
+const sheet=byId('review-sheet');
+const form=byId('renewal');
+let reviewedAmount='';
+function selection(){
+  const value=form.elements.namedItem('amount').value;
+  return ['3.00','4.50','7.00','10.00'].includes(value)?value:'';
 }
-byId('renewal').addEventListener('change',()=>{
-  const amount=byId('renewal').elements.namedItem('amount').value;
-  const ready=['3.00','4.50','7.00','10.00'].includes(amount);
-  byId('contribute').disabled=!ready;
-  byId('contribute').textContent=ready?'Contribute $'+amount+' with PayPal':'Contribute with PayPal';
+function invalidateReview(){
+  reviewedAmount='';
+  byId('contribute').disabled=true;
+  byId('review-total').textContent='';
+  byId('review-share').textContent='';
+}
+function closeReview(){
+  if(sheet.open)sheet.close();
+  invalidateReview();
+}
+function resetSupport(){
+  closeReview();
+  form.reset();
+  byId('payment-info').open=false;
+  byId('review').disabled=true;
+}
+byId('summary-copy').onclick=async()=>{
+  const value=byId('id').textContent;
+  if(!value)return;
+  const caption=byId('summary-id');
+  const previous='UDID ending '+value.slice(-5);
+  try{
+    await navigator.clipboard.writeText(value);
+    if(byId('id').textContent!==value)return;
+    caption.textContent='UDID copied';
+    setTimeout(()=>{if(byId('id').textContent===value)caption.textContent=previous},1600);
+  }catch{byId('id').scrollIntoView({block:'center'})}
+};
+form.addEventListener('change',()=>{
+  closeReview();
+  byId('review').disabled=!selection();
 });
-byId('renewal').addEventListener('submit',event=>{
-  if(byId('done').hidden || byId('support').hidden || byId('contribute').disabled){
+byId('review').onclick=()=>{
+  const amount=selection();
+  if(!amount || byId('done').hidden)return;
+  reviewedAmount=amount;
+  byId('review-total').textContent='$'+amount+' USD';
+  byId('review-share').textContent=Number(amount)+'% of the $100 budget';
+  byId('contribute').disabled=false;
+  sheet.showModal();
+};
+byId('back').onclick=byId('change').onclick=closeReview;
+sheet.addEventListener('close',()=>{if(!sheet.open)invalidateReview()});
+form.addEventListener('submit',event=>{
+  if(byId('done').hidden || !sheet.open || !reviewedAmount || reviewedAmount!==selection() || byId('contribute').disabled){
     event.preventDefault();
     return;
   }
+  byId('contribute').disabled=true;
   setTimeout(resetSupport,500);
 });
-byId('skip').onclick=()=>{
-  resetSupport();
-  byId('support').hidden=true;
-  byId('copy').focus({preventScroll:true});
-};
 display();
