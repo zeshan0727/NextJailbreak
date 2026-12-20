@@ -1,0 +1,89 @@
+name: QuickFloat Folders Rootless 1.2.0
+# Rootless (iphoneos-arm64, /var/jb) build of the same 1.2.0 source as the RootHide workflow.
+# Separate file so the published RootHide DEB is never rebuilt by a rootless change.
+on:
+  push:
+    branches: ['build/quickfloat-folders-1.0.0']
+    paths: ['.github/workflows/quickfloat-folders-rootless.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: quickfloat-rootless
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: QuickFloatFolders
+      - name: Install tools
+        run: brew install dpkg ldid xz zstd
+      - name: Setup Theos
+        shell: bash
+        run: git clone --recursive --depth 1 https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
+      - name: Install Theos iOS 16.5 SDK (includes Preferences.framework for the Settings pane)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$RUNNER_TEMP/theos/sdks"
+          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$RUNNER_TEMP/theos/sdks/"
+          ls "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework"
+      - name: Build and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          export THEOS="$RUNNER_TEMP/theos"
+          cd QuickFloatFolders
+          test "$(grep -c '^Version: 1.2.0$' control)" = 1
+          chmod +x layout/DEBIAN/postinst
+          plutil -lint SettingsApp/Resources/Info.plist SettingsApp/entitlements.plist
+          swift SettingsApp/GenerateIcon.swift SettingsApp/Resources
+          # Command-line scheme overrides the Makefile's roothide default (and reaches the subprojects).
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          D="$(find packages -name '*.deb' -print -quit)"
+          test -n "$D"
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64
+          test "$(dpkg-deb -f "$D" Version)" = 1.2.0
+          test "$(dpkg-deb -f "$D" Package)" = com.nextsolution.quickfloatfolders
+          test "$(dpkg-deb -f "$D" Depends | grep -c preferenceloader)" = 1
+          X="$(mktemp -d)"
+          dpkg-deb -x "$D" "$X"
+          test -f "$X/var/jb/Library/MobileSubstrate/DynamicLibraries/QuickFloatFolders.dylib"
+          test -f "$X/var/jb/Library/MobileSubstrate/DynamicLibraries/QuickFloatKeyboardRelay.dylib"
+          test -d "$X/var/jb/Applications/QuickFloat.app"
+          find "$X/var/jb/Applications/QuickFloat.app" -name "AppIcon60@3x.png" | grep -q .
+          test -f "$X/var/jb/Library/PreferenceBundles/QuickFloatPrefs.bundle/QuickFloatPrefs"
+          test -f "$X/var/jb/Library/PreferenceBundles/QuickFloatPrefs.bundle/QuickFloat@3x.png"
+          test -f "$X/var/jb/Library/PreferenceLoader/Preferences/QuickFloat.plist"
+          # Nothing may install outside /var/jb on a rootless jailbreak.
+          test -z "$(find "$X" -mindepth 1 -maxdepth 1 ! -name var)"
+          test -z "$(find "$X/var" -mindepth 1 -maxdepth 1 ! -name jb)"
+          ldid -e "$X/var/jb/Applications/QuickFloat.app/QuickFloat" | grep -q UniqueDeviceID
+          mkdir -p "$RUNNER_TEMP/output"
+          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.2.0_Rootless.deb"
+          cd "$RUNNER_TEMP/output"
+          shasum -a 256 *.deb > SHA256SUMS-Rootless.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickFloatFolders-1.2.0-Rootless
+          path: ${{ runner.temp }}/output/*
+          if-no-files-found: error
+      - name: Publish verified direct DEB
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p QuickFloatFolders/releases/1.2.0
+          cp "$RUNNER_TEMP/output/"* QuickFloatFolders/releases/1.2.0/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f QuickFloatFolders/releases/1.2.0/QuickFloatFolders_1.2.0_Rootless.deb QuickFloatFolders/releases/1.2.0/SHA256SUMS-Rootless.txt
+          git commit -m 'Publish QuickFloat 1.2.0 Rootless verified DEB [skip ci]'
+          git fetch origin build/quickfloat-folders-1.0.0
+          git rebase FETCH_HEAD
+          git push origin HEAD:build/quickfloat-folders-1.0.0
