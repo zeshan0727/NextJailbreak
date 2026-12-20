@@ -783,13 +783,13 @@
   <url>
     <loc>https://nextjailbreak.com/watchos-26-ios-16-apple-watch-pairing-research/</loc>
     <lastmod>2026-12-17</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nextjailbreak.com/terminus-ios-27-kernel-exploit-status/</loc>
     <lastmod>2026-12-17</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
@@ -1893,6 +1893,12 @@
   <url>
     <loc>https://nextjailbreak.com/speedads2k26-1-0-5-update/</loc>
     <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nextjailbreak.com/glint-1-6-3-update/</loc>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

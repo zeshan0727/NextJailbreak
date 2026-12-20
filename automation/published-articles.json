@@ -1,6 +1,31 @@
 {
   "entries": [
     {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "Glint 1.6.3 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "glint-1-6-3-update/",
+      "image": "assets/articles/source-media/glint-1-6-3-update-d7ecbdf960.jpg",
+      "media_credit": "Source visual from chariz.com",
+      "media_source_url": "https://chariz.com/buy/glint",
+      "modified_at": "2026-12-20T11:19:03+00:00",
+      "name": "Glint",
+      "package": "com.antonym.glint",
+      "published_at": "2026-12-20T11:19:03+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "repo.chariz.com",
+      "source_page_url": "https://repo.chariz.com/Packages",
+      "source_url": "https://repo.chariz.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://img.chariz.cloud/sileo-banner/glint.jpg",
+      "title": "Glint turns the iOS status bar clock into a smart pill",
+      "version": "1.6.3"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "evergreen-guide.trollfools-4.4.2-trollstore-tweak-injection-2026-12-20",
       "category": {
@@ -243,6 +268,7 @@
       "href": "regram-vs-rocket-instagram-tweak-comparison/",
       "image": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
       "media_credit": "Fouad Raheb and Rocket — official developer interface images and Rocket banner",
+      "media_retrieval_status": "Reused exact official developer assets already stored and hash-verified. Rocket’s current package page still links the same Reels screenshot URL, visually re-inspected December 16, 2026. The direct Regram image endpoint was blocked during this run, so the previously verified original was retained rather than replaced.",
       "media_source_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
       "modified_at": "2026-12-16T12:04:41+03:00",
       "name": "Regram 7.4.1 vs Rocket 4.27.6",
@@ -260,10 +286,10 @@
       "source_visual_origin": "official-developer-banner-and-interface-screenshots",
       "source_visual_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
       "title": "Regram 7.4.1 vs Rocket 4.27.6: Which Instagram Tweak Fits?",
-      "version": "Regram 7.4.1; Rocket 4.27.6",
-      "media_retrieval_status": "Reused exact official developer assets already stored and hash-verified. Rocket’s current package page still links the same Reels screenshot URL, visually re-inspected December 16, 2026. The direct Regram image endpoint was blocked during this run, so the previously verified original was retained rather than replaced."
+      "version": "Regram 7.4.1; Rocket 4.27.6"
     },
     {
+      "action": "update",
       "additional_media": [],
       "candidate_fingerprint": "evergreen-guide.dopamine-3.0.13-ellekit-safe-mode-recovery-2026-12-16",
       "category": {
@@ -295,8 +321,7 @@
       "source_visual_origin": "official-repository-asset",
       "source_visual_url": "https://raw.githubusercontent.com/opa334/Dopamine/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
       "title": "How to Recover Dopamine From a Bad Tweak or SpringBoard Crash Loop",
-      "version": "Dopamine 3.0.13 / guide revision 2026-12-16",
-      "action": "update"
+      "version": "Dopamine 3.0.13 / guide revision 2026-12-16"
     },
     {
       "action": "publish",
@@ -332,6 +357,82 @@
       "version": "3.1.762 stable / prerelease 3d13429 noted"
     },
     {
+      "action": "update",
+      "article_sha256": "28bc73685b046ec0ea1ffa47a5795b61c6cfcf9ecf85efe3edca701ad24991e5",
+      "candidate_fingerprint": "individual-update.macstatusbar-dock-1.8.9.14-stage-manager-dock-2026-12-15",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "compat": "MacStatusBar&Dock 1.8.9.14: iPad only, developer-documented iPadOS 15–18, conventional rootless jailbreak. The package declares Substrate, libhooker or ElleKit; no iPhone or separate RootHide build is documented, and package compatibility does not create jailbreak support.",
+      "description": "MacStatusBar&Dock 1.8.9.14 fixes Stage Manager windows, Dock movement and app indicators. Check iPad support, requirements, checksum and recovery steps.",
+      "developer": "BesiktasliSeba",
+      "entry_type": "individual-update",
+      "href": "macstatusbar-dock-1-3-5-ipad-jailbreak/",
+      "image": "assets/articles/source-media/macstatusbar-dock-1-8-9-14-official-window-tiling.jpg",
+      "media_alt": "Official MacStatusBar&Dock screenshot showing three tiled iPad windows, the Clock Window menu, a Mac-style menu bar and Dock",
+      "media_credit": "BesiktasliSeba — official MacStatusBar&Dock project screenshot",
+      "media_git_blob_sha": "d73a6f11f3756d0ff572407ab560697290949927",
+      "media_retrieval_status": "Exact official JPEG fetched from source commit 396fb92, visually inspected, and stored without modification.",
+      "media_source_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
+      "modified_at": "2026-12-15T17:55:54+03:00",
+      "name": "MacStatusBar&Dock",
+      "package": "com.besiktasliseba.macstatusbaranddock",
+      "published_at": "2026-10-04T21:04:21Z",
+      "release": "2026-12-15T12:21:41Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "source_name": "BesiktasliSeba official GitHub release, source, APT metadata and Havoc page data",
+      "source_page_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.8.9.14",
+      "source_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.8.9.14",
+      "source_visual_origin": "official-project-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
+      "title": "MacStatusBar&Dock 1.8.9.14 Fixes Stage Manager Windows and Dock State",
+      "version": "1.8.9.14"
+    },
+    {
+      "action": "update",
+      "additional_media": [
+        {
+          "credit": "Official Feather Library screenshot from the project repository",
+          "image": "assets/articles/source-media/feather-2-9-0-official-library.png",
+          "source_url": "https://raw.githubusercontent.com/claration/Feather/v1.x/Images/Library.png"
+        },
+        {
+          "credit": "Official Feather signing customization screenshot from the project repository",
+          "image": "assets/articles/source-media/feather-2-9-0-official-sign.png",
+          "source_url": "https://raw.githubusercontent.com/claration/Feather/v1.x/Images/Sign.png"
+        }
+      ],
+      "article_sha256": "73672e93d6f65af552a9b53b7edf8debb8a730be81bf7d5f813b1f80039d2d2b",
+      "candidate_fingerprint": "comparison.livecontainer-nightly-20261214-feather-2.10.1-2026-12-15",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "compat": "LiveContainer nightly 20261214: iOS/iPadOS 15+, multitasking 16+, and not every guest app is compatible; Feather 2.10.1: iOS deployment target 16.0 with a valid signing certificate and provisioning profile; neither core workflow requires a jailbreak",
+      "description": "Compare LiveContainer nightly 20261214 with Feather 2.10.1 by app model, iOS support, signing, App IDs, JIT, extensions, notifications and current fixes.",
+      "developer": "LiveContainer contributors and Samara (Feather)",
+      "entry_type": "comparison",
+      "href": "livecontainer-vs-feather-ipa-installer-comparison/",
+      "image": "assets/articles/source-media/livecontainer-3-8-0-official-interface.png",
+      "media_credit": "Official LiveContainer release artwork, byte-for-byte matched to nightly commit 5c4900e",
+      "media_source_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/5c4900e1f20d802c043646f55c93c66dcd131db0/screenshots/release.png",
+      "modified_at": "2026-12-15T12:00:00+03:00",
+      "name": "LiveContainer vs Feather",
+      "package": "comparison.livecontainer-feather",
+      "published_at": "2026-10-08T13:03:11Z",
+      "release": "LiveContainer nightly 20261214 (2026-12-14) and Feather 2.10.1 (2026-12-09)",
+      "selection_pool": "roundup-comparison",
+      "slug": "livecontainer-vs-feather-ipa-installer-comparison",
+      "source_name": "Official LiveContainer and Feather releases, documentation and source assets",
+      "source_page_url": "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
+      "source_url": "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
+      "source_visual_origin": "official-project-release-artwork",
+      "source_visual_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/5c4900e1f20d802c043646f55c93c66dcd131db0/screenshots/release.png",
+      "title": "LiveContainer Nightly 20261214 vs Feather 2.10.1: Which IPA Workflow Fits?",
+      "version": "LiveContainer nightly 20261214 commit 5c4900e vs Feather 2.10.1"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "evergreen-guide.blobsaver-3.6.0-shsh-ecid-apnonce-2026-12-15",
       "category": {
@@ -360,13 +461,13 @@
       "route": "save-shsh-blobs-blobsaver-guide/",
       "run_id": "scheduled-2026-12-15T03:00:00Z",
       "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "social_image": "assets/articles/source-media/blobsaver-3-6-0-official-macos-interface-social.jpg",
+      "social_media_sha256": "ce245e4efcf6231b9f4c1c8b354799e202c36406410d227ca028a0acd890da41",
       "source_name": "airsquared/blobsaver 3.6.0 release and wiki; FutureRestore README",
       "source_page_url": "https://github.com/airsquared/blobsaver/releases/tag/v3.6.0",
       "source_url": "https://github.com/airsquared/blobsaver/releases/tag/v3.6.0",
       "source_visual_origin": "official-project-screenshot",
       "source_visual_url": "https://raw.githubusercontent.com/airsquared/blobsaver/71ccb0e48355108b3cc7124ba749a7b7c5297c01/.github/screenshots/screenshot-macos.png",
-      "social_image": "assets/articles/source-media/blobsaver-3-6-0-official-macos-interface-social.jpg",
-      "social_media_sha256": "ce245e4efcf6231b9f4c1c8b354799e202c36406410d227ca028a0acd890da41",
       "sources": [
         "https://github.com/airsquared/blobsaver/releases/tag/v3.6.0",
         "https://github.com/airsquared/blobsaver/blob/v3.6.0/README.md",
@@ -377,6 +478,144 @@
       ],
       "title": "How to Save SHSH Blobs with blobsaver 3.6.0",
       "version": "blobsaver 3.6.0"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "jailbreak-development.ios-27.3-stable-24c69-unsupported-2026-12-14",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Apple released stable iOS 27.3 build 24C69 on 2026-12-14 for iPhone 11 and later plus listed iPads. Liter8 0.4.0 does not list 24C69; its only reviewed 27.3 row is beta 1 build 24C5037i on standard iPhone 11. Erosion 1.0 says worse_query was patched in 27.3 beta 2 and higher. Dopamine 3.0.13 does not support iOS 27. Package or app compatibility does not prove jailbreak availability.",
+      "description": "Apple released iOS 27.3 build 24C69 on December 14. Liter8 0.4.0 and Erosion 1.0 do not support it; check device, build and downgrade limits.",
+      "developer": "Vinay Kumar Rasala (Xplo8E)",
+      "entry_type": "editorial-news-update",
+      "href": "ios-27-jailbreak-status-security-fixes-usbliter8/",
+      "image": "assets/articles/source-media/liter8-ios-27-3-beta1-official-iphone11-sileo.jpg",
+      "media_alt": "Official Liter8 project photo showing Sileo on an iPhone 11 beside root SSH on a Mac",
+      "media_credit": "Xplo8E — official Liter8 iPhone 11 Sileo and root SSH project photo; representative earlier supported-build media, not proof of stable 24C69 support",
+      "media_git_blob_sha": "03bf969e90df7e4101912f0d01b48254d0798107",
+      "media_retrieval_status": "Reverified the exact official Liter8 repository JPEG at commit 9bfe8fa51dea964be0122412f45abc60a0cbfa4a: source and committed asset are the same Git blob 03bf969e90df7e4101912f0d01b48254d0798107. It remains embedded in article HTML, listings and social metadata with a non-proof caption.",
+      "media_sha256": "5d0cad626ec7f2889e7ad9d9c4eddcc0c772f2a746358f035b40bcce019d9f6f",
+      "media_source_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
+      "modified_at": "2026-12-14T23:56:19+03:00",
+      "name": "Liter8 iOS 27 custom firmware and tethered jailbreak environment",
+      "package": "editorial.ios27-jailbreak-status",
+      "previous_version": "iOS 27.3 RC 24C65 / Liter8 0.4.0",
+      "published_at": "2026-09-15T07:47:49Z",
+      "quality_target": 9,
+      "release": "Apple iOS 27.3 stable build 24C69 — December 14, 2026; Liter8 0.4.0, Erosion 1.0 and Dopamine 3.0.13 do not support the build",
+      "route": "ios-27-jailbreak-status-security-fixes-usbliter8/",
+      "run_id": "scheduled-2026-12-14T21:00:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "source_name": "Apple iOS 27.3 release and security content; Xplo8E/Liter8 0.4.0 support table; Erosion and Dopamine official compatibility files",
+      "source_page_url": "https://developer.apple.com/news/releases/release-20261214g/",
+      "source_url": "https://developer.apple.com/news/releases/release-20261214g/",
+      "source_visual_origin": "official-project-readme-photo",
+      "source_visual_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
+      "sources": [
+        "https://developer.apple.com/news/releases/release-20261214g/",
+        "https://support.apple.com/en-us/150141",
+        "https://github.com/Xplo8E/Liter8/releases/tag/v0.4.0",
+        "https://github.com/Xplo8E/Liter8/blob/main/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/blob/main/README.md",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md"
+      ],
+      "title": "iOS 27.3 Jailbreak Status: Liter8 and Erosion Do Not Support Build 24C69",
+      "version": "iOS 27.3 stable 24C69 / Liter8 0.4.0 unsupported / Erosion 1.0 unsupported / Dopamine 3.0.13 unsupported"
+    },
+    {
+      "action": "update",
+      "candidate_fingerprint": "individual-tweak-update.return-youtube-dislike-1.15.2-duplicate-counts-2026-12-14",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Current developer control requires firmware iOS 11.0+ and MobileSubstrate 0.9.5000+. The official Makefile defines normal, rootless and RootHide build schemes; the README also identifies the tweak as sideloadable. Package compatibility does not prove jailbreak availability for every device or firmware.",
+      "description": "Return YouTube Dislike 1.15.2 fixes duplicate like/dislike counts on iPhone, with earlier crash and Shorts fixes plus clear iOS, rootless, RootHide and privacy details.",
+      "entry_type": "individual-tweak-update",
+      "href": "return-youtube-dislike-1-4-0-update/",
+      "image": "assets/articles/source-media/return-youtube-dislike-1-4-0-update-f0a1c0a53e.jpg",
+      "media_alt": "Official Chariz Return YouTube Dislike banner",
+      "media_credit": "Chariz — official Return YouTube Dislike package banner",
+      "media_git_blob_sha": "cae501668e5cfb9b736a90cdae933675e60bbf47",
+      "media_retrieval_status": "Reused and reverified the committed 1920×1080 official Chariz package banner; it remains embedded in article HTML, listings and social metadata.",
+      "media_source_url": "https://chariz.com/get/return-youtube-dislike",
+      "modified_at": "2026-12-14T18:00:00+03:00",
+      "name": "Return YouTube Dislike",
+      "package": "weeb.lillie.youtubedislikesreturn",
+      "previous_version": "1.4.0 source-discovery article",
+      "published_at": "2026-12-13T20:31:53+00:00",
+      "quality_target": 9,
+      "release": "Return YouTube Dislike 1.15.2 — December 14, 2026",
+      "run_id": "scheduled-2026-12-14T15:00:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "source_name": "Chariz official product and changelog pages plus PoomSmart developer repository, package control and commits",
+      "source_page_url": "https://chariz.com/get/return-youtube-dislike",
+      "source_url": "https://github.com/PoomSmart/Return-YouTube-Dislikes/commit/d7a46f5e4edc2f70518ea5d1c511dc9adc8fbf7b",
+      "source_visual_origin": "official-chariz-package-banner",
+      "source_visual_url": "https://img.chariz.cloud/sileo-banner/return-youtube-dislike.jpg",
+      "sources": [
+        "https://chariz.com/get/return-youtube-dislike",
+        "https://chariz.com/get/return-youtube-dislike/changelog",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/control",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/README.md",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/Makefile",
+        "https://github.com/PoomSmart/Return-YouTube-Dislikes/commit/d7a46f5e4edc2f70518ea5d1c511dc9adc8fbf7b"
+      ],
+      "title": "Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone",
+      "version": "1.15.2"
+    },
+    {
+      "action": "update",
+      "additional_media": [
+        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp",
+        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png"
+      ],
+      "additional_media_sha256": {
+        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp": "6a7c8c1bfacfefa2c3afdfb4036a12c128b0eef0936ff33281bebada5a23ea8f",
+        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "e0039c7b1eafc105d6f7bd7e01de31afed77ffcbc8b40ec9a3228f639982a947"
+      },
+      "additional_media_source_urls": {
+        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp": "https://tweaks.fouadraheb.com/images/landing/watusi/02b-studio-cutout.webp",
+        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "https://fouadraheb.com/images/screenshots/watusi/s1.png"
+      },
+      "candidate_fingerprint": "comparison.watusi-1.2-vs-watusi3-1.3.34-2026-12-14",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "Both official package pages show iOS 15.1+. Watusi 1.2 names WhatsApp 26.47; Watusi 3 1.3.34 names WhatsApp 26.48. Actual availability still depends on a supported jailbreak, the correct TrollStore device/firmware range or a valid signing method; package compatibility does not prove jailbreak availability.",
+      "description": "Compare Watusi 1.2 and Watusi 3 1.3.34 by WhatsApp support, features, licensing, jailbreak and TrollStore requirements, migration risk and long-term maintenance.",
+      "developer": "Fouad Raheb",
+      "entry_type": "comparison",
+      "href": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
+      "image": "assets/articles/source-media/watusi-rebuilt-official-banner.png",
+      "media_alt": "Official Watusi release banner showing the rebuilt WhatsApp tweak",
+      "media_credit": "Fouad Raheb — official Watusi project release banner, rebuilt Watusi Sticker Studio screenshot and Watusi 3 settings screenshot",
+      "media_retrieval_status": "Reused and reverified the committed official 1280×600 project banner, rebuilt Watusi Sticker Studio screenshot and Watusi 3 settings screenshot; all remain embedded from assets/articles/source-media/.",
+      "media_sha256": "2aaf747e27c77aebf26832cea792b590eb25cc8eb853310f30a51adfd9fa4fa9",
+      "media_source_url": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg",
+      "modified_at": "2026-12-14T12:00:00+03:00",
+      "name": "Watusi vs Watusi 3",
+      "package": "comparison.watusi-watusi3",
+      "published_at": "2026-11-14T12:18:00+03:00",
+      "quality_target": 9,
+      "release": "Watusi 1.2 — December 7, 2026; Watusi 3 1.3.34 — December 8, 2026",
+      "route": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "watusi-vs-watusi-3-whatsapp-tweak-comparison",
+      "source_name": "Official Watusi and Watusi 3 product pages, migration announcement, installation guide and GitHub repository",
+      "source_page_url": "https://fouadraheb.com/watusi-release",
+      "source_url": "https://fouadraheb.com/apt/package/com.fouadraheb.watusi",
+      "source_visual_origin": "official-project-release-banner-and-developer-screenshots",
+      "source_visual_url": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg",
+      "title": "Watusi 1.2 vs Watusi 3 1.3.34: Which Should You Install?",
+      "version": "Watusi 1.2 / Watusi 3 1.3.34"
     },
     {
       "category": {
@@ -476,50 +715,6 @@
       "source_visual_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/2.20.0/Documents/demo.jpeg",
       "title": "vphone 2.20 Setup Guide: iOS 27.2 VMs on Apple Silicon",
       "version": "2.20.0"
-    },
-    {
-      "category": {
-        "id": "individual-tweak-update",
-        "label": "Individual Tweak Update"
-      },
-      "description": "Return YouTube Dislike 1.15.2 fixes duplicate like/dislike counts on iPhone, with earlier crash and Shorts fixes plus clear iOS, rootless, RootHide and privacy details.",
-      "entry_type": "individual-tweak-update",
-      "href": "return-youtube-dislike-1-4-0-update/",
-      "image": "assets/articles/source-media/return-youtube-dislike-1-4-0-update-f0a1c0a53e.jpg",
-      "media_credit": "Chariz — official Return YouTube Dislike package banner",
-      "media_source_url": "https://chariz.com/get/return-youtube-dislike",
-      "modified_at": "2026-12-14T18:00:00+03:00",
-      "name": "Return YouTube Dislike",
-      "package": "weeb.lillie.youtubedislikesreturn",
-      "published_at": "2026-12-13T20:31:53+00:00",
-      "quality_target": 9,
-      "selection_pool": "scheduled-individual-tweak-update",
-      "source_name": "Chariz official product and changelog pages plus PoomSmart developer repository, package control and commits",
-      "source_page_url": "https://chariz.com/get/return-youtube-dislike",
-      "source_url": "https://github.com/PoomSmart/Return-YouTube-Dislikes/commit/d7a46f5e4edc2f70518ea5d1c511dc9adc8fbf7b",
-      "source_visual_origin": "official-chariz-package-banner",
-      "source_visual_url": "https://img.chariz.cloud/sileo-banner/return-youtube-dislike.jpg",
-      "title": "Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone",
-      "version": "1.15.2",
-      "action": "update",
-      "candidate_fingerprint": "individual-tweak-update.return-youtube-dislike-1.15.2-duplicate-counts-2026-12-14",
-      "channel": "scheduled-individual-tweak-update",
-      "compat": "Current developer control requires firmware iOS 11.0+ and MobileSubstrate 0.9.5000+. The official Makefile defines normal, rootless and RootHide build schemes; the README also identifies the tweak as sideloadable. Package compatibility does not prove jailbreak availability for every device or firmware.",
-      "media_alt": "Official Chariz Return YouTube Dislike banner",
-      "media_git_blob_sha": "cae501668e5cfb9b736a90cdae933675e60bbf47",
-      "media_retrieval_status": "Reused and reverified the committed 1920×1080 official Chariz package banner; it remains embedded in article HTML, listings and social metadata.",
-      "previous_version": "1.4.0 source-discovery article",
-      "release": "Return YouTube Dislike 1.15.2 — December 14, 2026",
-      "run_id": "scheduled-2026-12-14T15:00:00Z",
-      "sources": [
-        "https://chariz.com/get/return-youtube-dislike",
-        "https://chariz.com/get/return-youtube-dislike/changelog",
-        "https://github.com/PoomSmart/Return-YouTube-Dislikes",
-        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/control",
-        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/README.md",
-        "https://github.com/PoomSmart/Return-YouTube-Dislikes/blob/main/Makefile",
-        "https://github.com/PoomSmart/Return-YouTube-Dislikes/commit/d7a46f5e4edc2f70518ea5d1c511dc9adc8fbf7b"
-      ]
     },
     {
       "action": "update",
@@ -981,52 +1176,6 @@
       "source_visual_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-17-pro-settings-general-software-update-automatic-updates.png",
       "title": "How to Stop Automatic iOS Updates Without Breaking Your Jailbreak",
       "version": "Guide revision 2026-12-11 / Dopamine 3.0.13"
-    },
-    {
-      "action": "update",
-      "candidate_fingerprint": "jailbreak-development.ios-27.3-stable-24c69-unsupported-2026-12-14",
-      "category": {
-        "id": "current-jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "channel": "scheduled-current-jailbreak-development",
-      "compat": "Apple released stable iOS 27.3 build 24C69 on 2026-12-14 for iPhone 11 and later plus listed iPads. Liter8 0.4.0 does not list 24C69; its only reviewed 27.3 row is beta 1 build 24C5037i on standard iPhone 11. Erosion 1.0 says worse_query was patched in 27.3 beta 2 and higher. Dopamine 3.0.13 does not support iOS 27. Package or app compatibility does not prove jailbreak availability.",
-      "description": "Apple released iOS 27.3 build 24C69 on December 14. Liter8 0.4.0 and Erosion 1.0 do not support it; check device, build and downgrade limits.",
-      "developer": "Vinay Kumar Rasala (Xplo8E)",
-      "entry_type": "editorial-news-update",
-      "href": "ios-27-jailbreak-status-security-fixes-usbliter8/",
-      "image": "assets/articles/source-media/liter8-ios-27-3-beta1-official-iphone11-sileo.jpg",
-      "media_alt": "Official Liter8 project photo showing Sileo on an iPhone 11 beside root SSH on a Mac",
-      "media_credit": "Xplo8E — official Liter8 iPhone 11 Sileo and root SSH project photo; representative earlier supported-build media, not proof of stable 24C69 support",
-      "media_git_blob_sha": "03bf969e90df7e4101912f0d01b48254d0798107",
-      "media_retrieval_status": "Reverified the exact official Liter8 repository JPEG at commit 9bfe8fa51dea964be0122412f45abc60a0cbfa4a: source and committed asset are the same Git blob 03bf969e90df7e4101912f0d01b48254d0798107. It remains embedded in article HTML, listings and social metadata with a non-proof caption.",
-      "media_sha256": "5d0cad626ec7f2889e7ad9d9c4eddcc0c772f2a746358f035b40bcce019d9f6f",
-      "media_source_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
-      "modified_at": "2026-12-14T23:56:19+03:00",
-      "name": "Liter8 iOS 27 custom firmware and tethered jailbreak environment",
-      "package": "editorial.ios27-jailbreak-status",
-      "published_at": "2026-09-15T07:47:49Z",
-      "quality_target": 9,
-      "release": "Apple iOS 27.3 stable build 24C69 — December 14, 2026; Liter8 0.4.0, Erosion 1.0 and Dopamine 3.0.13 do not support the build",
-      "route": "ios-27-jailbreak-status-security-fixes-usbliter8/",
-      "run_id": "scheduled-2026-12-14T21:00:00Z",
-      "selection_pool": "scheduled-current-jailbreak-development",
-      "source_name": "Apple iOS 27.3 release and security content; Xplo8E/Liter8 0.4.0 support table; Erosion and Dopamine official compatibility files",
-      "source_page_url": "https://developer.apple.com/news/releases/release-20261214g/",
-      "source_url": "https://developer.apple.com/news/releases/release-20261214g/",
-      "source_visual_origin": "official-project-readme-photo",
-      "source_visual_url": "https://raw.githubusercontent.com/Xplo8E/Liter8/9bfe8fa51dea964be0122412f45abc60a0cbfa4a/docs/iphone11-sileo.jpg",
-      "title": "iOS 27.3 Jailbreak Status: Liter8 and Erosion Do Not Support Build 24C69",
-      "version": "iOS 27.3 stable 24C69 / Liter8 0.4.0 unsupported / Erosion 1.0 unsupported / Dopamine 3.0.13 unsupported",
-      "previous_version": "iOS 27.3 RC 24C65 / Liter8 0.4.0",
-      "sources": [
-        "https://developer.apple.com/news/releases/release-20261214g/",
-        "https://support.apple.com/en-us/150141",
-        "https://github.com/Xplo8E/Liter8/releases/tag/v0.4.0",
-        "https://github.com/Xplo8E/Liter8/blob/main/README.md",
-        "https://github.com/jailbreakdotparty/Erosion/blob/main/README.md",
-        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md"
-      ]
     },
     {
       "action": "update",
@@ -3063,39 +3212,6 @@
       "version": "Dopamine 3.0.13"
     },
     {
-      "article_sha256": "28bc73685b046ec0ea1ffa47a5795b61c6cfcf9ecf85efe3edca701ad24991e5",
-      "candidate_fingerprint": "individual-update.macstatusbar-dock-1.8.9.14-stage-manager-dock-2026-12-15",
-      "category": {
-        "id": "individual-tweak-update",
-        "label": "Individual Tweak Update"
-      },
-      "compat": "MacStatusBar&Dock 1.8.9.14: iPad only, developer-documented iPadOS 15–18, conventional rootless jailbreak. The package declares Substrate, libhooker or ElleKit; no iPhone or separate RootHide build is documented, and package compatibility does not create jailbreak support.",
-      "description": "MacStatusBar&Dock 1.8.9.14 fixes Stage Manager windows, Dock movement and app indicators. Check iPad support, requirements, checksum and recovery steps.",
-      "developer": "BesiktasliSeba",
-      "entry_type": "individual-update",
-      "href": "macstatusbar-dock-1-3-5-ipad-jailbreak/",
-      "image": "assets/articles/source-media/macstatusbar-dock-1-8-9-14-official-window-tiling.jpg",
-      "media_alt": "Official MacStatusBar&Dock screenshot showing three tiled iPad windows, the Clock Window menu, a Mac-style menu bar and Dock",
-      "media_credit": "BesiktasliSeba — official MacStatusBar&Dock project screenshot",
-      "media_git_blob_sha": "d73a6f11f3756d0ff572407ab560697290949927",
-      "media_retrieval_status": "Exact official JPEG fetched from source commit 396fb92, visually inspected, and stored without modification.",
-      "media_source_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
-      "modified_at": "2026-12-15T17:55:54+03:00",
-      "name": "MacStatusBar&Dock",
-      "package": "com.besiktasliseba.macstatusbaranddock",
-      "published_at": "2026-10-04T21:04:21Z",
-      "release": "2026-12-15T12:21:41Z",
-      "selection_pool": "scheduled-individual-tweak-update",
-      "source_name": "BesiktasliSeba official GitHub release, source, APT metadata and Havoc page data",
-      "source_page_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.8.9.14",
-      "source_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.8.9.14",
-      "source_visual_origin": "official-project-screenshot",
-      "source_visual_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
-      "title": "MacStatusBar&Dock 1.8.9.14 Fixes Stage Manager Windows and Dock State",
-      "version": "1.8.9.14",
-      "action": "update"
-    },
-    {
       "action": "create",
       "additional_media": [
         "assets/articles/source-media/pullover-pro-3-0-1-official-overlay.png",
@@ -3142,54 +3258,6 @@
       "source_visual_url": "https://raw.githubusercontent.com/Jond-ie/repo/main/media/pullover-poster.jpg",
       "title": "PullOver Pro 3.0.1 Fixes Missing Handle After Respring on iOS 15–27",
       "version": "3.0.1"
-    },
-    {
-      "action": "update",
-      "additional_media": [
-        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp",
-        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png"
-      ],
-      "additional_media_sha256": {
-        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp": "6a7c8c1bfacfefa2c3afdfb4036a12c128b0eef0936ff33281bebada5a23ea8f",
-        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "e0039c7b1eafc105d6f7bd7e01de31afed77ffcbc8b40ec9a3228f639982a947"
-      },
-      "additional_media_source_urls": {
-        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp": "https://tweaks.fouadraheb.com/images/landing/watusi/02b-studio-cutout.webp",
-        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "https://fouadraheb.com/images/screenshots/watusi/s1.png"
-      },
-      "candidate_fingerprint": "comparison.watusi-1.2-vs-watusi3-1.3.34-2026-12-14",
-      "category": {
-        "id": "tweak-roundup-comparison",
-        "label": "Tweak Roundup & Comparison"
-      },
-      "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "Both official package pages show iOS 15.1+. Watusi 1.2 names WhatsApp 26.47; Watusi 3 1.3.34 names WhatsApp 26.48. Actual availability still depends on a supported jailbreak, the correct TrollStore device/firmware range or a valid signing method; package compatibility does not prove jailbreak availability.",
-      "description": "Compare Watusi 1.2 and Watusi 3 1.3.34 by WhatsApp support, features, licensing, jailbreak and TrollStore requirements, migration risk and long-term maintenance.",
-      "developer": "Fouad Raheb",
-      "entry_type": "comparison",
-      "href": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
-      "image": "assets/articles/source-media/watusi-rebuilt-official-banner.png",
-      "media_alt": "Official Watusi release banner showing the rebuilt WhatsApp tweak",
-      "media_credit": "Fouad Raheb — official Watusi project release banner, rebuilt Watusi Sticker Studio screenshot and Watusi 3 settings screenshot",
-      "media_retrieval_status": "Reused and reverified the committed official 1280×600 project banner, rebuilt Watusi Sticker Studio screenshot and Watusi 3 settings screenshot; all remain embedded from assets/articles/source-media/.",
-      "media_sha256": "2aaf747e27c77aebf26832cea792b590eb25cc8eb853310f30a51adfd9fa4fa9",
-      "media_source_url": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg",
-      "modified_at": "2026-12-14T12:00:00+03:00",
-      "name": "Watusi vs Watusi 3",
-      "package": "comparison.watusi-watusi3",
-      "published_at": "2026-11-14T12:18:00+03:00",
-      "quality_target": 9,
-      "release": "Watusi 1.2 — December 7, 2026; Watusi 3 1.3.34 — December 8, 2026",
-      "route": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "slug": "watusi-vs-watusi-3-whatsapp-tweak-comparison",
-      "source_name": "Official Watusi and Watusi 3 product pages, migration announcement, installation guide and GitHub repository",
-      "source_page_url": "https://fouadraheb.com/watusi-release",
-      "source_url": "https://fouadraheb.com/apt/package/com.fouadraheb.watusi",
-      "source_visual_origin": "official-project-release-banner-and-developer-screenshots",
-      "source_visual_url": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg",
-      "title": "Watusi 1.2 vs Watusi 3 1.3.34: Which Should You Install?",
-      "version": "Watusi 1.2 / Watusi 3 1.3.34"
     },
     {
       "action": "update",
@@ -3406,49 +3474,6 @@
       "source_visual_url": "https://opengraph.githubassets.com/2961abb52dd9561c918b38e841a1ee96181b2502ffd95cad4b463107491e2f10/FouadRaheb/Watusi-for-WhatsApp/commit/aef0744d1a65172df72c70e03d7b204d4979e250",
       "title": "Watusi 1.0 Rebuilds WhatsApp Tweak Around Media, Privacy and Account-Level Settings",
       "version": "1.0"
-    },
-    {
-      "additional_media": [
-        {
-          "credit": "Official Feather Library screenshot from the project repository",
-          "image": "assets/articles/source-media/feather-2-9-0-official-library.png",
-          "source_url": "https://raw.githubusercontent.com/claration/Feather/v1.x/Images/Library.png"
-        },
-        {
-          "credit": "Official Feather signing customization screenshot from the project repository",
-          "image": "assets/articles/source-media/feather-2-9-0-official-sign.png",
-          "source_url": "https://raw.githubusercontent.com/claration/Feather/v1.x/Images/Sign.png"
-        }
-      ],
-      "article_sha256": "73672e93d6f65af552a9b53b7edf8debb8a730be81bf7d5f813b1f80039d2d2b",
-      "category": {
-        "id": "tweak-roundup-comparison",
-        "label": "Tweak Roundup & Comparison"
-      },
-      "compat": "LiveContainer nightly 20261214: iOS/iPadOS 15+, multitasking 16+, and not every guest app is compatible; Feather 2.10.1: iOS deployment target 16.0 with a valid signing certificate and provisioning profile; neither core workflow requires a jailbreak",
-      "description": "Compare LiveContainer nightly 20261214 with Feather 2.10.1 by app model, iOS support, signing, App IDs, JIT, extensions, notifications and current fixes.",
-      "developer": "LiveContainer contributors and Samara (Feather)",
-      "entry_type": "comparison",
-      "href": "livecontainer-vs-feather-ipa-installer-comparison/",
-      "image": "assets/articles/source-media/livecontainer-3-8-0-official-interface.png",
-      "media_credit": "Official LiveContainer release artwork, byte-for-byte matched to nightly commit 5c4900e",
-      "media_source_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/5c4900e1f20d802c043646f55c93c66dcd131db0/screenshots/release.png",
-      "modified_at": "2026-12-15T12:00:00+03:00",
-      "name": "LiveContainer vs Feather",
-      "package": "comparison.livecontainer-feather",
-      "published_at": "2026-10-08T13:03:11Z",
-      "release": "LiveContainer nightly 20261214 (2026-12-14) and Feather 2.10.1 (2026-12-09)",
-      "selection_pool": "roundup-comparison",
-      "slug": "livecontainer-vs-feather-ipa-installer-comparison",
-      "source_name": "Official LiveContainer and Feather releases, documentation and source assets",
-      "source_page_url": "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
-      "source_url": "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
-      "source_visual_origin": "official-project-release-artwork",
-      "source_visual_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/5c4900e1f20d802c043646f55c93c66dcd131db0/screenshots/release.png",
-      "title": "LiveContainer Nightly 20261214 vs Feather 2.10.1: Which IPA Workflow Fits?",
-      "version": "LiveContainer nightly 20261214 commit 5c4900e vs Feather 2.10.1",
-      "action": "update",
-      "candidate_fingerprint": "comparison.livecontainer-nightly-20261214-feather-2.10.1-2026-12-15"
     },
     {
       "category": {
@@ -14107,8 +14132,17 @@
       "published_at": "2026-12-17T22:20:39+03:00",
       "run_id": "manual-2026-12-17T22:20:39+03:00",
       "version": "1.1.8-1.2.3"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "glint-1-6-3-update/",
+      "package": "com.antonym.glint",
+      "published_at": "2026-12-20T11:19:03+00:00",
+      "run_id": "50618170535",
+      "version": "1.6.3"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-20T09:10:27+03:00"
+  "updated_at": "2026-12-20T11:19:03+00:00"
 }

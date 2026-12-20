@@ -6,14 +6,13 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
-      <title>Module Glass 1.2: Photo Backgrounds for Every Control Center Module</title>
-      <link>https://nextjailbreak.com/module-glass-tweak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/module-glass-tweak/</guid>
-      <pubDate>Sun, 20 Dec 2026 09:30:00 GMT</pubDate>
-      <description>Module Glass 1.2 puts your own photo behind every iOS 16 Control Center module, with Brightness and Volume photos that fill with the level. Install, activate and set up.</description>
-      <category>Next Jailbreak Original</category>
+      <title>Glint turns the iOS status bar clock into a smart pill</title>
+      <link>https://nextjailbreak.com/glint-1-6-3-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/glint-1-6-3-update/</guid>
+      <pubDate>Sun, 20 Dec 2026 11:19:03 GMT</pubDate>
+      <description>Glint 1.6.3 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
     </item>
-
     <item>
       <title>How to Use TrollFools 4.4.2 to Inject Tweaks With TrollStore</title>
       <link>https://nextjailbreak.com/trollfools-trollstore-tweak-injection-guide/</link>
@@ -22,7 +21,6 @@
       <description>Inject .dylib, .deb or .zip tweaks into apps with TrollFools 4.4.2 and TrollStore. Check iOS limits, eligible apps, Eject, Lock Version and fixes.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-
     <item>
       <title>Geranium 1.1.4 vs WorkTweaks 10.0 vs TrollBox 0.2: Which Utility Fits?</title>
       <link>https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</link>
@@ -31,7 +29,6 @@
       <description>Compare Geranium 1.1.4, WorkTweaks 10.0 and archived TrollBox 0.2 by exact iOS support, privilege route, features, risks and recovery.</description>
       <category>Tweak Roundup &amp; Comparison</category>
     </item>
-
     <item>
       <title>DynamicSeth 1.0.3 vs VisibleIsland 2.0: Which Dynamic Island Tweak Fits?</title>
       <link>https://nextjailbreak.com/dynamicseth-vs-visibleisland-dynamic-island-tweak-comparison/</link>
@@ -40,7 +37,6 @@
       <description>Compare DynamicSeth 1.0.3 and VisibleIsland 2.0 by RootHide, iOS 27 claims, tested devices, features, known issues and safe conflict recovery.</description>
       <category>Tweak Roundup &amp; Comparison</category>
     </item>
-
     <item>
       <title>Why watchOS 26 Won’t Pair With iOS 16: NextWatch Bluetooth Research</title>
       <link>https://nextjailbreak.com/watchos-26-ios-16-apple-watch-pairing-research/</link>
@@ -49,7 +45,6 @@
       <description>Can a watchOS 26 Apple Watch pair with iOS 16, 17 or 18? Original tests on a RootHide iPhone show why it fails, with Bluetooth logs and diagrams.</description>
       <category>Current Jailbreak Development</category>
     </item>
-
     <item>
       <title>Terminus iOS 27 Kernel Exploit: What Works and What’s Missing</title>
       <link>https://nextjailbreak.com/terminus-ios-27-kernel-exploit-status/</link>
@@ -58,7 +53,6 @@
       <description>Terminus is a demonstrated iOS 27.0–27.2.1 kernel read/write exploit, not a jailbreak. Check device claims, missing pieces, update advice and fake-download warnings.</description>
       <category>Current Jailbreak Development</category>
     </item>
-
     <item>
       <title>Regram 7.4.1 vs Rocket 4.27.6: Which Instagram Tweak Fits?</title>
       <link>https://nextjailbreak.com/regram-vs-rocket-instagram-tweak-comparison/</link>
@@ -67,7 +61,6 @@
       <description>Compare Regram 7.4.1 and Rocket 4.27.6 by Instagram 458 fixes, privacy, media tools, jailbreak environments, TrollStore and sideloading.</description>
       <category>Tweak Roundup &amp; Comparison</category>
     </item>
-
     <item>
       <title>How to Recover Dopamine From a Bad Tweak or SpringBoard Crash Loop</title>
       <link>https://nextjailbreak.com/dopamine-bad-tweak-crash-loop-recovery-guide/</link>
@@ -76,7 +69,6 @@
       <description>Recover Dopamine 3.0.13 from Safe Mode or a bad-tweak crash loop. Learn ElleKit’s Dismiss/Exit choices, disabled-injection recovery and unsupported setups.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-
     <item>
       <title>ipsw 3.1.762 Adds Direct Dylib Extraction from IPSWs and URLs</title>
       <link>https://nextjailbreak.com/ipsw-3-1-762-dyld-extraction-firmware-research/</link>
@@ -85,7 +77,6 @@
       <description>ipsw 3.1.762 can extract dylibs directly from local or remote IPSWs and browse firmware in place. Check host limits, commands and the newer prerelease.</description>
       <category>Current Jailbreak Development</category>
     </item>
-
     <item>
       <title>MacStatusBar&amp;Dock 1.8.9.14 Fixes Stage Manager Windows and Dock State</title>
       <link>https://nextjailbreak.com/macstatusbar-dock-1-3-5-ipad-jailbreak/</link>
@@ -94,7 +85,6 @@
       <description>MacStatusBar&amp;Dock 1.8.9.14 fixes Stage Manager windows, Dock movement and app indicators. Check iPad support, requirements, checksum and recovery steps.</description>
       <category>Individual Tweak Update</category>
     </item>
-
     <item>
       <title>LiveContainer Nightly 20261214 vs Feather 2.10.1: Which IPA Workflow Fits?</title>
       <link>https://nextjailbreak.com/livecontainer-vs-feather-ipa-installer-comparison/</link>
@@ -103,7 +93,6 @@
       <description>Compare LiveContainer nightly 20261214 with Feather 2.10.1 by app model, iOS support, signing, App IDs, JIT, extensions, notifications and current fixes.</description>
       <category>Tweak Roundup &amp; Comparison</category>
     </item>
-
     <item>
       <title>How to Save SHSH Blobs with blobsaver 3.6.0</title>
       <link>https://nextjailbreak.com/save-shsh-blobs-blobsaver-guide/</link>
@@ -112,7 +101,6 @@
       <description>Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
-
     <item>
       <title>iOS 27.3 Jailbreak Status: Liter8 and Erosion Do Not Support Build 24C69</title>
       <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
@@ -121,7 +109,6 @@
       <description>Apple released iOS 27.3 build 24C69 on December 14. Liter8 0.4.0 and Erosion 1.0 do not support it; check device, build and downgrade limits.</description>
       <category>Current Jailbreak Development</category>
     </item>
-
     <item>
       <title>Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone</title>
       <link>https://nextjailbreak.com/return-youtube-dislike-1-4-0-update/</link>
@@ -130,7 +117,6 @@
       <description>Return YouTube Dislike 1.15.2 fixes duplicate like/dislike counts on iPhone, with earlier crash and Shorts fixes plus clear iOS, rootless, RootHide and privacy details.</description>
       <category>Individual Tweak Update</category>
     </item>
-
     <item>
       <title>Watusi 1.2 vs Watusi 3 1.3.34: Which Should You Install?</title>
       <link>https://nextjailbreak.com/watusi-vs-watusi-3-whatsapp-tweak-comparison/</link>
@@ -258,86 +244,6 @@
       <pubDate>Thu, 10 Dec 2026 07:26:22 GMT</pubDate>
       <description>Watusi 3 for WhatsApp 1.3.34 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
       <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>Watusi 1.2 for WhatsApp Adds Notification Controls, Message History Rules and 26.47 Compatibility</title>
-      <link>https://nextjailbreak.com/watusi-for-whatsapp-1-2-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/watusi-for-whatsapp-1-2-update/</guid>
-      <pubDate>Tue, 08 Dec 2026 17:21:23 GMT</pubDate>
-      <description>Watusi for WhatsApp 1.2 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>Lasso vs Snapper 3 vs Bezelify vs ScreenshotFrame vs Unseen: Which Fits Your Workflow?</title>
-      <link>https://nextjailbreak.com/snapper-3-vs-screenshotactions-vs-unseen-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/snapper-3-vs-screenshotactions-vs-unseen-comparison/</guid>
-      <pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate>
-      <description>Compare Lasso 1.0.0, Snapper 3 1.2.1, Bezelify 1.2.3, ScreenshotFrame 1.1.4 and Unseen 0.0.5 by workflow, firmware and jailbreak environment.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Collect Jailbreak Tweak Logs on RootHide with Next Log Collector 0.2.0</title>
-      <link>https://nextjailbreak.com/collect-jailbreak-tweak-logs-roothide-next-log-collector-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/collect-jailbreak-tweak-logs-roothide-next-log-collector-guide/</guid>
-      <pubDate>Mon, 07 Dec 2026 03:00:00 GMT</pubDate>
-      <description>Install Next Log Collector 0.2.0 on RootHide, capture selected app or tweak diagnostics, save and export logs, and understand its verified iOS 16 limits.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>ScreenshotFrame 1.1.4 for RootHide: Features, Limits and Safe Setup</title>
-      <link>https://nextjailbreak.com/screenshotframe-1-1-4-release/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/screenshotframe-1-1-4-release/</guid>
-      <pubDate>Sun, 06 Dec 2026 15:00:00 GMT</pubDate>
-      <description>ScreenshotFrame 1.1.4 is a RootHide arm64e tweak for iOS 16+ that frames screenshots and recordings. Check confirmed requirements, limits and fixes.</description>
-      <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>TrollStore vs SideStore vs AltStore: Which IPA Method Fits in 2026?</title>
-      <link>https://nextjailbreak.com/trollstore-vs-sidestore-vs-altstore/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/trollstore-vs-sidestore-vs-altstore/</guid>
-      <pubDate>Sun, 06 Dec 2026 09:00:00 GMT</pubDate>
-      <description>Compare TrollStore 2.1.1, SideStore 0.7.0-alpha, AltStore Classic 2.3.1 and the jailbreak-only AltDaemon Modern 1.2.4 workflow.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Refresh AltStore Apps on Dopamine with AltDaemon Modern 1.2.4</title>
-      <link>https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/altdaemon-modern-1-1-9-update/</guid>
-      <pubDate>Sun, 06 Dec 2026 03:00:00 GMT</pubDate>
-      <description>Install AltDaemon Modern 1.2.4 on Dopamine rootless or RootHide, refresh AltStore apps without a computer, automate Refresh All and fix -22410 or HTTP 503.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Tims‑Cooked Narrows iOS 27 Kernel R/W Claims</title>
-      <link>https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/tims-cooked-ios-27-socket-uaf-correction/</guid>
-      <pubDate>Sat, 05 Dec 2026 21:00:00 GMT</pubDate>
-      <description>Tims‑Cooked’s December 5 review finds no verified controlled kernel R/W release for its iPhone 13 Pro or 17 Pro targets. See the exact device and build limits.</description>
-      <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>FakeClockUp 1.0.0 Returns for Rootless and RootHide on iOS 15–26</title>
-      <link>https://nextjailbreak.com/fakeclockup-1-0-0-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/fakeclockup-1-0-0-update/</guid>
-      <pubDate>Sat, 05 Dec 2026 15:00:00 GMT</pubDate>
-      <description>FakeClockUp 1.0.0 returns for rootless and RootHide jailbreaks on iOS 15–26. Check its real compatibility limits, settings and safe troubleshooting.</description>
-      <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>Tweak Settings Missing? Fix PreferenceLoader on Rootless and RootHide</title>
-      <link>https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/fix-tweak-settings-not-showing-preferenceloader-guide/</guid>
-      <pubDate>Sat, 05 Dec 2026 03:02:32 GMT</pubDate>
-      <description>Find moved tweak panes on iOS 18+, verify the correct PreferenceLoader package and architecture, and separate missing entries from broken preference bundles without stacking loaders.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>InfoBar 1.5.0 Adds Directional Growth and New Branding</title>
-      <link>https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/infobar-1-3-0-system-monitor-overlay-localization/</guid>
-      <pubDate>Fri, 04 Dec 2026 15:00:00 GMT</pubDate>
-      <description>InfoBar 1.5.0 lets its movable CPU, RAM, battery and network overlay grow in a chosen direction, with exact rootless requirements and positioning fixes.</description>
-      <category>Individual Tweak Update</category>
     </item>
   </channel>
 </rss>
