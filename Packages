@@ -905,25 +905,25 @@ Description: Your Control Center, dressed in your own photos. A picture behind e
 Maintainer: Next Jailbreak
 Author: Next Jailbreak - Zeeshan Barvi
 Section: Tweaks
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.1), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.1)
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.2), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.2)
 Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Tag: role::cydia
 Architecture: iphoneos-arm64e
-Version: 1.2.1
-Installed-Size: 588
+Version: 1.2.2
+Installed-Size: 584
 Depiction: https://nextjailbreak.com/depictions/moduleglass.html
 SileoDepiction: https://nextjailbreak.com/depictions/moduleglass.json
 Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
 Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png
-Filename: ./debfiles/ModuleGlass_1.2.1_RootHide.deb
-Size: 140822
-MD5sum: 690751e2d784b486dc588faca75807ff
-SHA1: 69a63c15c6a32a0cc5e9174202f432b0f883ad7a
-SHA256: ec64311cb57825a3cb20d417fdae9c045a77542a5f399f9c870dc8330c3f8485
+Filename: ./debfiles/ModuleGlass_1.2.2_RootHide.deb
+Size: 142120
+MD5sum: b75b1ed30cfc9eecfbe40ee9437f50ba
+SHA1: 824010bc9ab58d5675fed50a0e42a8834506bc7d
+SHA256: f0ad5182ded3b7a21fbf70c5c0a86d5f1dc6315a1b6f7fcd540bfabfca950cfe
 
 Package: com.nextsolution.nextaura.cc-module-backgrounds
 Name: Module Glass
@@ -931,22 +931,22 @@ Description: Your Control Center, dressed in your own photos. A picture behind e
 Maintainer: Next Jailbreak
 Author: Next Jailbreak - Zeeshan Barvi
 Section: Tweaks
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.1), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.1)
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.2), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.2)
 Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Tag: role::cydia
 Architecture: iphoneos-arm64
-Version: 1.2.1
-Installed-Size: 588
+Version: 1.2.2
+Installed-Size: 584
 Depiction: https://nextjailbreak.com/depictions/moduleglass.html
 SileoDepiction: https://nextjailbreak.com/depictions/moduleglass.json
 Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
 Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png
-Filename: ./debfiles/ModuleGlass_1.2.1_Rootless.deb
-Size: 141036
-MD5sum: 169d06a2ed6d4f0ef79158b462fab431
-SHA1: 2929c89821c47fa8a281fcdcd1960712c84e6fc5
-SHA256: 7d96d308f49509ebbb98b0ec57d73ab6574ad115758480d2257052d55f56968b
+Filename: ./debfiles/ModuleGlass_1.2.2_Rootless.deb
+Size: 142352
+MD5sum: 1e2e243793b2faa35a8c7b77a3fb84ee
+SHA1: ebbb80c1446ebf5f98403c641a3973da0e721b33
+SHA256: 6dca460de7842444121363d5f60eff3bf3fdb3c6a2eae6eb9b864179a93a4f7e
