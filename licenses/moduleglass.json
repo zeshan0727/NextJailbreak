@@ -1,6 +1,7 @@
 {
   "active" : [
-    "00fa93b9fbad967c2e04be4a857342d1b79c2d332cbb01d4af44e77725e5f10b"
+    "00fa93b9fbad967c2e04be4a857342d1b79c2d332cbb01d4af44e77725e5f10b",
+    "92f1756eaa4496eb3c561a9a5b1bf9d2cc2ca5a9dda08f3676c99452f274f382"
   ],
   "currency" : "USD",
   "devices" : [
@@ -8,11 +9,16 @@
       "activatedAt" : "2026-12-20T09:32:04Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "00fa93b9fbad967c2e04be4a857342d1b79c2d332cbb01d4af44e77725e5f10b"
+    },
+    {
+      "activatedAt" : "2026-12-20T20:56:37Z",
+      "maskedDeviceID" : "NJ-DA56-••••-••••-••••-••••-7279",
+      "token" : "92f1756eaa4496eb3c561a9a5b1bf9d2cc2ca5a9dda08f3676c99452f274f382"
     }
   ],
   "package" : "com.nextsolution.nextaura.cc-module-backgrounds",
   "price" : "1.99",
   "product" : "Module Glass",
   "schema" : 1,
-  "updatedAt" : "2026-12-20T09:32:04Z"
+  "updatedAt" : "2026-12-20T20:56:37Z"
 }
