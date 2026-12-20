@@ -13,15 +13,31 @@
           "itemCornerRadius": 14,
           "itemSize": "{160, 346}",
           "screenshots": [
-            { "url": "https://nextjailbreak.com/depictions/quickfloat-folders/01-sidebars.jpg", "accessibilityText": "Slim dot handles on both screen edges" },
-            { "url": "https://nextjailbreak.com/depictions/quickfloat-folders/02-folders.jpg", "accessibilityText": "Floating panel showing a folder of apps" },
-            { "url": "https://nextjailbreak.com/depictions/quickfloat-folders/03-controls.jpg", "accessibilityText": "Control Center page with brightness, volume and toggles" },
-            { "url": "https://nextjailbreak.com/depictions/quickfloat-folders/04-settings.jpg", "accessibilityText": "QuickFloat settings app" }
+            {
+              "url": "https://nextjailbreak.com/depictions/quickfloat-folders/01-sidebars.jpg",
+              "accessibilityText": "Slim dot handles on both screen edges"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/quickfloat-folders/02-folders.jpg",
+              "accessibilityText": "Floating panel showing a folder of apps"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/quickfloat-folders/03-controls.jpg",
+              "accessibilityText": "Control Center page with brightness, volume and toggles"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/quickfloat-folders/04-settings.jpg",
+              "accessibilityText": "QuickFloat settings app"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/quickfloat-folders/05-activation.jpg",
+              "accessibilityText": "Settings → QuickFloat activation screen with the $0.99 Buy License button"
+            }
           ]
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "**BY NEXT SOLUTION**\n\nYour favorite apps and controls, one swipe away from anywhere. A slim dot handle waits on the edge of the screen. Tap it or swipe inward and a floating QuickFloat panel opens right where you are, over any app.\n\n- **Three app folders + a Control Center page**: swipe left or right to move between them, or tap a tab\n- **Dot handles on either edge**: show one or both, then hold and drag each one up or down to where your thumb rests\n- **A floating panel you control**: drag the title bar to move it, drag the corner to resize, pin it open or swipe down to close\n- **Built-in search** across the apps in a folder and your selected controls\n- **Control Center page** with vertical brightness and volume bars, flashlight, Wi‑Fi, Bluetooth, rotation lock and Low Power Mode, plus shortcuts to your installed CC modules\n- **Nexa Lens and Nexa Remote shortcuts** when those tweaks are installed\n- **Keyboard aware**: handles and panel move out of the keyboard's way\n- **Companion settings app** to name folders, add and reorder apps, pick controls, and set sidebar size and opacity, theme and accent color\n\nThe touch area is only the visible handle plus a 2 pt margin, so buttons near the screen edge keep working."
+          "markdown": "**BY NEXT SOLUTION**\n\nYour favorite apps and controls, one swipe away from anywhere. A slim dot handle waits on the edge of the screen. Tap it or swipe inward and a floating QuickFloat panel opens right where you are, over any app.\n\n- **Three app folders + a Control Center page**: swipe left or right to move between them, or tap a tab\n- **Dot handles on either edge**: show one or both, then hold and drag each one up or down to where your thumb rests\n- **A floating panel you control**: drag the title bar to move it, drag the corner to resize, pin it open or swipe down to close\n- **Built-in search** across the apps in a folder and your selected controls\n- **Control Center page** with vertical brightness and volume bars, flashlight, Wi‑Fi, Bluetooth, rotation lock and Low Power Mode, plus shortcuts to your installed CC modules\n- **Nexa Lens and Nexa Remote shortcuts** when those tweaks are installed\n- **Keyboard aware**: handles and panel move out of the keyboard's way\n- **Settings → QuickFloat pane** for sidebars, look and on/off, plus the **QuickFloat app** to name folders, add and reorder apps and pick controls\n\nThe touch area is only the visible handle plus a 2 pt margin, so buttons near the screen edge keep working.\n\n**$0.99 lifetime license for one iPhone.** Open Settings → QuickFloat (or the QuickFloat app) and tap **Buy License**. PayPal opens with your Device ID attached, and QuickFloat activates automatically, usually within 30 minutes."
         },
         {
           "class": "DepictionSeparatorView"
@@ -29,7 +45,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.1.8"
+          "text": "1.2.0"
         },
         {
           "class": "DepictionTableTextView",
@@ -43,8 +59,13 @@
         },
         {
           "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$0.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
           "title": "Settings",
-          "text": "QuickFloat app on the Home Screen"
+          "text": "Settings → QuickFloat and the QuickFloat app"
         },
         {
           "class": "DepictionTableButtonView",
@@ -62,20 +83,78 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
-        { "class": "DepictionSubheaderView", "title": "1.1.8", "useBoldText": true },
-        { "class": "DepictionMarkdownView", "markdown": "- New dot-handle sidebar: a frosted capsule with three dots, visible on light and dark wallpapers\n- Swipe left or right in the panel to move between your folders and the Control Center page\n- Tapping a tab now slides to the page\n- Brightness and volume bars ignore sideways swipes" },
-        { "class": "DepictionSubheaderView", "title": "1.1.7", "useBoldText": true },
-        { "class": "DepictionMarkdownView", "markdown": "- Nexa Lens and Nexa Remote shortcuts on the Control Center page\n- Nexa Lens API key and model settings" },
-        { "class": "DepictionSubheaderView", "title": "1.1.6", "useBoldText": true },
-        { "class": "DepictionMarkdownView", "markdown": "- Two sidebars, each repositionable on its own\n- Only the visible strip accepts touches" },
-        { "class": "DepictionSubheaderView", "title": "1.1.5", "useBoldText": true },
-        { "class": "DepictionMarkdownView", "markdown": "- Narrower sidebar touch area; taps beside it reach the app underneath" },
-        { "class": "DepictionSubheaderView", "title": "1.1.4", "useBoldText": true },
-        { "class": "DepictionMarkdownView", "markdown": "- Settings button in the panel next to pin and close" },
-        { "class": "DepictionSubheaderView", "title": "1.1.1 – 1.1.3", "useBoldText": true },
-        { "class": "DepictionMarkdownView", "markdown": "- Move the panel anywhere, resize from the corner, swipe down to close; position is remembered\n- Panel fits its content; vertical brightness and volume bars\n- Stronger opening haptic" },
-        { "class": "DepictionSubheaderView", "title": "1.1.0", "useBoldText": true },
-        { "class": "DepictionMarkdownView", "markdown": "- New panel design, redesigned settings app with icon, selectable Control Center controls" }
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- New Settings → QuickFloat pane: activation, on/off, haptics, sidebars, theme and accent color\n- $0.99 lifetime license with automatic activation after a PayPal payment\n- Activation section in the QuickFloat app; settings unlock once activated\n- License check works offline: an activated iPhone stays activated without a connection"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.8",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- New dot-handle sidebar: a frosted capsule with three dots, visible on light and dark wallpapers\n- Swipe left or right in the panel to move between your folders and the Control Center page\n- Tapping a tab now slides to the page\n- Brightness and volume bars ignore sideways swipes"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.7",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Nexa Lens and Nexa Remote shortcuts on the Control Center page\n- Nexa Lens API key and model settings"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.6",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Two sidebars, each repositionable on its own\n- Only the visible strip accepts touches"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.5",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Narrower sidebar touch area; taps beside it reach the app underneath"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.4",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Settings button in the panel next to pin and close"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.1 – 1.1.3",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Move the panel anywhere, resize from the corner, swipe down to close; position is remembered\n- Panel fits its content; vertical brightness and volume bars\n- Stronger opening haptic"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- New panel design, redesigned settings app with icon, selectable Control Center controls"
+        }
       ]
     }
   ]
