@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T19:27:31Z",
+  "updatedAt": "2026-12-20T09:14:02Z",
   "files": [
     {
-      "id": "ns-admin-1.0.8",
-      "name": "NS Admin 1.0.8",
-      "fileName": "NS-Admin-1.0.8.tipa",
+      "id": "ns-admin-1.0.9",
+      "name": "NS Admin 1.0.9",
+      "fileName": "NS-Admin-1.0.9.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
-      "version": "1.0.8",
-      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.0.8/NS-Admin-1.0.8.tipa",
-      "sha256": "6d6e97e9729f471fa77d0014a00b86226ebd078f7780978cac05201721df427c",
-      "notes": "Automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
+      "version": "1.0.9",
+      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.0.9/NS-Admin-1.0.9.tipa",
+      "sha256": "f277bf586735bbcb7308846fb0e91147497ef64e9508860276a0b69a73c4dd08",
+      "notes": "QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
     },
     {
       "id": "nexa-floating-remote-106-roothide",
