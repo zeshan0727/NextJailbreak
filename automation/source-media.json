@@ -1841,15 +1841,17 @@
       "retrieval_note": "Reused the exact official 192×192 PNG already retrieved, inspected and committed from the Dopamine 3.0.13 tag. The guide does not claim an unverified device test."
     },
     "comparison.infobar-powertrace": {
-      "credit_label": "Mathelord and T4MAGO — official InfoBar and PowerTrace source visuals",
-      "source_page_url": "https://github.com/Mathelord/infobar/releases/tag/v1.4.0",
+      "credit_label": "Mathelord and T4MAGO — exact official InfoBar 1.5.0 and PowerTrace 1.0.3b source visuals",
+      "source_page_url": "https://github.com/Mathelord/infobar/releases/tag/v1.5.0",
       "official_source": true,
       "hero": {
-        "url": "https://raw.githubusercontent.com/Mathelord/infobar/v1.4.0/screenshots/2.png",
-        "alt": "Official InfoBar 1.4.0 compact overlay showing CPU, memory, temperature, battery and network readings",
-        "local_path": "assets/articles/source-media/infobar-1-4-0-official-overlay.png",
-        "git_blob_sha": "90d4cf20399628a1c4be22adfe19d1611fd05ba6",
-        "sha256": "e5818042db0b2e03f754a34279897968e44d4e25f202f864439d04df89092181"
+        "url": "https://github.com/Mathelord/infobar/blob/v1.5.0/screenshots/banner.png",
+        "alt": "Official InfoBar 1.5.0 banner showing live CPU, RAM, temperature, battery and network data",
+        "local_path": "assets/articles/source-media/infobar-1-5-0-official-banner.png",
+        "git_blob_sha": "5d2fe8bdc49a6b2958cbbd396754977a11bb22fd",
+        "sha256": "d3cbd2589d47dee3163349b8e736ec18dc07e72ec7b32346750861b490f55976",
+        "width": 1600,
+        "height": 600
       },
       "screenshots": [
         {
@@ -1860,7 +1862,7 @@
           "sha256": "5931d2facadb274710ce0dedcb69de1f9492468f3800c77ede4c85bf09833598"
         }
       ],
-      "retrieval_note": "InfoBar image retrieved from the exact v1.4.0 tag. PowerTrace screenshot retrieved from the current Havoc package HTML __NEXT_DATA__ for version 1.0.3b. The existing PowerTrace banner used for social metadata was rechecked against Havoc and is byte-identical to the current official banner."
+      "retrieval_note": "InfoBar banner reused from the exact official v1.5.0 tag after prior byte-level verification and visual inspection. PowerTrace screenshot remains the exact 1.0.3b asset exposed by the current Havoc package HTML __NEXT_DATA__; no generated or unrelated image is used."
     },
     "com.oakstheawesome.solo": {
       "credit_label": "OaksTheAwesome — official Solo package media from Havoc",

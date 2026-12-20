@@ -3030,14 +3030,49 @@
       "version": "1.0.2"
     },
     {
-      "action": "create",
-      "candidate_fingerprint": "comparison.infobar-1.4.0-powertrace-1.0.3b-2026-11-19",
+      "action": "update",
+      "candidate_fingerprint": "comparison.infobar-1.5.0-powertrace-1.0.3b-2026-12-20",
       "channel": "scheduled-tweak-comparison",
       "href": "infobar-vs-powertrace-system-monitor-battery-hud-comparison/",
       "package": "comparison.infobar-powertrace",
       "published_at": "2026-11-19T12:02:10+03:00",
       "run_id": "scheduled-2026-11-19T12:02:10+03:00",
-      "version": "InfoBar 1.4.0 / PowerTrace 1.0.3b"
+      "version": "InfoBar 1.5.0 / PowerTrace 1.0.3b",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "compat": "InfoBar 1.5.0 targets iOS 15–18 on a compatible rootless jailbreak and ships a normal rootless DEB; its README includes a developer RootHide build command but the release does not ship a RootHide package. PowerTrace 1.0.3b lists iOS 15.0–18.5, arm64e and rootless. Neither package range proves jailbreak availability.",
+      "description": "Compare InfoBar 1.5.0 and PowerTrace 1.0.3b by purpose, price, iOS range, directional growth, battery data, HUD design and recovery.",
+      "developer": "Mathelord / T4MAGO",
+      "entry_type": "tweak-comparison",
+      "image": "assets/articles/source-media/infobar-1-5-0-official-banner.png",
+      "media_alt": "Official InfoBar 1.5.0 banner showing live CPU, RAM, temperature, battery and network data",
+      "media_credit": "Mathelord and T4MAGO — exact official tagged InfoBar and Havoc PowerTrace media",
+      "media_retrieval_status": "Reused the exact InfoBar 1.5.0 banner already retrieved unchanged from the official v1.5.0 tag, decoded and visually inspected (SHA-256 d3cbd2589d47dee3163349b8e736ec18dc07e72ec7b32346750861b490f55976). The embedded PowerTrace 1.0.3b HUD image remains the exact current Havoc source asset.",
+      "media_sha256": "d3cbd2589d47dee3163349b8e736ec18dc07e72ec7b32346750861b490f55976",
+      "media_source_url": "https://github.com/Mathelord/infobar/blob/v1.5.0/screenshots/banner.png",
+      "modified_at": "2026-12-20T14:22:00+03:00",
+      "name": "InfoBar vs PowerTrace",
+      "previous_version": "InfoBar 1.4.0 / PowerTrace 1.0.3b",
+      "quality_target": 9,
+      "release": "InfoBar 1.5.0 (2026-11-30T16:28:29Z) / PowerTrace 1.0.3b (2026-10-28)",
+      "route": "/infobar-vs-powertrace-system-monitor-battery-hud-comparison/",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "infobar-vs-powertrace-system-monitor-battery-hud-comparison",
+      "source_name": "Official InfoBar 1.5.0 GitHub release/tagged README and official PowerTrace Havoc package/version history",
+      "source_page_url": "https://github.com/Mathelord/infobar/releases/tag/v1.5.0",
+      "source_secondary_url": "https://havoc.app/package/powertrace",
+      "source_url": "https://github.com/Mathelord/infobar/releases/tag/v1.5.0",
+      "source_visual_origin": "exact-official-project-banner-and-package-screenshot",
+      "source_visual_url": "https://github.com/Mathelord/infobar/blob/v1.5.0/screenshots/banner.png",
+      "sources": [
+        "https://github.com/Mathelord/infobar/releases/tag/v1.5.0",
+        "https://github.com/Mathelord/infobar/tree/v1.5.0",
+        "https://havoc.app/package/powertrace",
+        "https://havoc.app/package/powertrace/changes"
+      ],
+      "title": "InfoBar 1.5.0 vs PowerTrace 1.0.3b: System Monitor or Battery HUD?"
     },
     {
       "action": "update",
