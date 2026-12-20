@@ -44,6 +44,8 @@ try{
     assert.match(markup,/id="device-panel" hidden/);
     assert.match(form,/<dialog id="review-sheet"/);
     assert.deepEqual([...form.matchAll(/name="amount" type="radio" value="([^"]+)"/g)].map(m=>m[1]),['3.00','4.50','7.00','10.00']);
+    assert.deepEqual([...form.matchAll(/<data value="([0-9]+)">([^<]+)<\/data>/g)].map(m=>m[2]),['1 Month','3 Months','6 Months','12 Months']);
+    assert.doesNotMatch(markup,/% share/);
     assert.doesNotMatch(form,/name="(?:udid|serial|device|product|model)"| checked/);
     assert.match(page.headers.get('content-security-policy'),/form-action https:\/\/www.paypal.com/);
     new Function(markup.match(/<script nonce="[^"]+">([\s\S]+?)<\/script>/)[1]);

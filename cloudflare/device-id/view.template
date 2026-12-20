@@ -48,12 +48,12 @@
           <input type="hidden" name="no_note" value="1">
           <input type="hidden" name="charset" value="utf-8">
           <fieldset>
-            <legend>Next Jailbreak · Annual renewal</legend>
+            <legend>Renewal tiers · No subscription</legend>
             <div class="amounts">
-              <label><input name="amount" type="radio" value="3.00" required><span><b>3% share<small>Selected</small></b><strong>$3.00</strong></span></label>
-              <label><input name="amount" type="radio" value="4.50" required><span><b>4.5% share<small>Selected</small></b><strong>$4.50</strong></span></label>
-              <label><input name="amount" type="radio" value="7.00" required><span><b>7% share<small>Selected</small></b><strong>$7.00</strong></span></label>
-              <label><input name="amount" type="radio" value="10.00" required><span><b>10% share<small>Selected</small></b><strong>$10.00</strong></span></label>
+              <label><input name="amount" type="radio" value="3.00" required><span><b><data value="1">1 Month</data><small>Selected</small></b><strong>$3.00</strong></span></label>
+              <label><input name="amount" type="radio" value="4.50" required><span><b><data value="3">3 Months</data><small>Selected</small></b><strong>$4.50</strong></span></label>
+              <label><input name="amount" type="radio" value="7.00" required><span><b><data value="6">6 Months</data><small>Selected</small></b><strong>$7.00</strong></span></label>
+              <label><input name="amount" type="radio" value="10.00" required><span><b><data value="12">12 Months</data><small>Selected</small></b><strong>$10.00</strong></span></label>
             </div>
           </fieldset>
           <details id="payment-info">
@@ -61,7 +61,7 @@
             <p>This payment goes toward Next Jailbreak’s annual Apple Developer membership. It does not include a certificate, device registration or signing access.</p>
           </details>
           <button type="button" class="primary" id="review" disabled>Review payment</button>
-          <p class="caption">One-time payment in USD</p>
+          <p class="caption">One-time payment in USD. No access included.</p>
           <dialog id="review-sheet" aria-labelledby="review-title">
   <header><div>
     <a class="brand" href="https://nextjailbreak.com/"><img src="https://nextjailbreak.com/assets/brand/next-jailbreak-mark.svg" width="38" height="38" alt="">Next Jailbreak</a>
@@ -84,7 +84,7 @@
                 <path fill="#8af3c7" d="m43 63-3 12 8-4 8 4-3-12Z"/><circle cx="48" cy="62" r="6" fill="#66dfb9"/>
               </svg>
               <h3>Developer membership</h3>
-              <p id="review-share"></p>
+              <p id="review-tier"></p>
               <p id="review-model"></p>
               <p id="review-id"></p>
               <div class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg><div><b>Private checkout</b><p>Your device IDs stay out of PayPal.</p></div></div>

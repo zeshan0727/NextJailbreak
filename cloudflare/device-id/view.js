@@ -88,7 +88,7 @@ function invalidateReview(){
   reviewedAmount='';
   byId('contribute').disabled=true;
   byId('review-total').textContent='';
-  byId('review-share').textContent='';
+  byId('review-tier').textContent='';
   byId('review-model').textContent='';
   byId('review-id').textContent='';
 }
@@ -134,7 +134,8 @@ byId('review').onclick=()=>{
   if(!amount || byId('done').hidden)return;
   reviewedAmount=amount;
   byId('review-total').textContent='$'+amount+' USD';
-  byId('review-share').textContent='Annual renewal · '+Number(amount)+'% share';
+  const tier=form.querySelector('input[name="amount"]:checked + span data').textContent;
+  byId('review-tier').textContent='Renewal tier · '+tier;
   byId('review-model').textContent=byId('summary-model').textContent;
   byId('review-id').textContent='UDID ending '+byId('id').textContent.slice(-5);
   byId('contribute').disabled=false;
