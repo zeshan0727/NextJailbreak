@@ -116,7 +116,7 @@ static UIColor *MGBrandColor(NSUInteger rgb, CGFloat alpha) {
     [_card addSubview:_subtitleLabel];
 
     _versionLabel = [UILabel new];
-    _versionLabel.text = @MG_VERSION "  •  iOS 16+";
+    _versionLabel.text = @MG_VERSION "  •  iOS 15+";
     _versionLabel.font = [UIFont monospacedSystemFontOfSize:10.5 weight:UIFontWeightSemibold];
     _versionLabel.textAlignment = NSTextAlignmentCenter;
     _versionLabel.textColor = MGBrandColor(0xDDFDE5, 0.94);

@@ -1,4 +1,4 @@
-name: Build Module Glass 1.2.1 (RootHide + rootless)
+name: Build Module Glass 1.2.2 (RootHide + rootless)
 
 on:
   push:
@@ -17,9 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: 1.2.1
-  FILE_VERSION: 1.2.1
-  DEST: transfer/builds/ModuleGlass/1.2.1
+  VERSION: 1.2.2
+  FILE_VERSION: 1.2.2
+  DEST: transfer/builds/ModuleGlass/1.2.2
 
 jobs:
   build:
@@ -170,6 +170,10 @@ jobs:
             echo "$(basename "$binary") architectures: $slices"
             [[ " $slices " == *' arm64 '* && " $slices " == *' arm64e '* ]]
           done
+          for binary in "$tweak" "$prefs"; do
+            otool -l "$binary" | grep -E 'minos|version 15' | head -4
+            if otool -l "$binary" | grep -Eq 'minos 16'; then echo "$(basename "$binary") still requires iOS 16" >&2; exit 1; fi
+          done
           otool -L "$tweak" | tee "$RUNNER_TEMP/tweak.links"
           otool -L "$prefs" | tee "$RUNNER_TEMP/prefs.links"
           grep -Fq 'Preferences.framework/Preferences' "$RUNNER_TEMP/prefs.links"
@@ -201,7 +205,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ModuleGlass-1.2.1-RootHide
+          name: ModuleGlass-1.2.2-RootHide
           path: output/
           if-no-files-found: warn
           retention-days: 14
