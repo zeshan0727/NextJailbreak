@@ -820,13 +820,18 @@ SHA256: dc2ebe526f769005e6742a7c44317fbdc3118b9f0df036833478c43d5f7d8f13
 
 Package: com.nextsolution.quickfloatfolders
 Name: QuickFloat Folders
-Description: Three favorite app folders in a draggable floating launcher.
+Description: Your favorite apps and controls, one swipe away. Tap or swipe the slim dot handle on either screen edge to open a floating panel with three app folders and a Control Center page. Swipe between pages, search, pin, move and resize it, all without leaving the app you're in. By Next Solution.
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
 Depends: firmware (>= 16.0), mobilesubstrate
 Architecture: iphoneos-arm64e
 Version: 1.1.8
+Priority: optional
+Homepage: https://nextjailbreak.com/
+Icon: https://nextjailbreak.com/icons/quickfloat-folders.png
+Depiction: https://nextjailbreak.com/depictions/quickfloat-folders.html
+Sileodepiction: https://nextjailbreak.com/depictions/quickfloat-folders.json
 Installed-Size: 1808
 Filename: ./debfiles/QuickFloatFolders_1.1.8_RootHide.deb
 Size: 1105354
