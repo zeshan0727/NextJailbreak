@@ -32,26 +32,26 @@
     <p>Havoc is the distribution page linked from the official README. It lists <strong>TrollFools 4.4.2</strong>, updated October 13, 2026, for iOS 14.0–17.0 with TrollStore required. The newest GitHub release is <strong>4.4 build 257</strong>, published October 11, 2026.</p>
     <p>The 4.4 release notes describe one change: the official Dopamine app can now be injected with third-party plug-ins, such as ones that add custom backgrounds or an automatic jailbreak countdown. In the source, the only code change between 4.3 build 253 and 4.4 build 257 deletes a hard-coded list that hid <strong>Dopamine, Sileo and Zebra</strong> from the app list. All three can now be selected as targets.</p>
     <p>The later 4.4.1 and 4.4.2 commits add an in-app promotion card for the developer's AutoRun package and crop its icon. We found no change to the injection code after 4.4. The bigger behavior changes arrived in 4.3 in April 2026.</p>
-    <table><thead><tr><th>Build</th><th>Date</th><th>What changed</th></tr></thead><tbody>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Build</th><th>Date</th><th>What changed</th></tr></thead><tbody>
       <tr><td>4.4.2 (build 259)</td><td>Havoc: October 13, 2026</td><td>Current Havoc build. Crops the AutoRun promotion icon added in 4.4.1.</td></tr>
       <tr><td>4.4.1</td><td>Source commit, October 12, 2026</td><td>Adds the AutoRun promotion card. No separate GitHub release.</td></tr>
       <tr><td>4.4 (build 257)</td><td>October 11, 2026</td><td>Dopamine, Sileo and Zebra are no longer excluded from the target list.</td></tr>
       <tr><td>4.3 (build 253)</td><td>April 23, 2026</td><td>Fixes an assertion crash related to MachOKit.</td></tr>
       <tr><td>4.3 (build 246)</td><td>April 16, 2026</td><td>Re-injection no longer picks a previously injected dylib as its target.</td></tr>
       <tr><td>4.3</td><td>April 13, 2026</td><td>Adds <strong>Enable Compatibility Fallback</strong> (on by default) for Unity and <code>dlopen</code> apps, and changes how plug-ins are removed.</td></tr>
-    </tbody></table>
+    </tbody></table></div>
 
     <h2>Requirements and limits</h2>
-    <table><thead><tr><th>Requirement</th><th>What to check</th></tr></thead><tbody>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Requirement</th><th>What to check</th></tr></thead><tbody>
       <tr><td>TrollStore</td><td>Required. TrollStore supports iOS 14.0 beta 2–16.6.1, 16.7 RC (20H18) and 17.0. Its README says 16.7.x other than 16.7 RC, and 17.0.1 and later, will never be supported unless a new CoreTrust bug is found.</td></tr>
       <tr><td>Firmware</td><td>The TrollFools README expects it to work on every version TrollStore supports. On iOS 17.0.1 or later, including iOS 18 and newer, there is no TrollFools route.</td></tr>
       <tr><td>Jailbreak</td><td>Not required. On a jailbroken device, install tweaks normally with a package manager. TrollFools does not reproduce a jailbreak's system-wide tweak injection.</td></tr>
       <tr><td>Target app</td><td>Removable system apps, decrypted App Store apps installed with TrollStore, and encrypted App Store apps only when they contain an unencrypted framework or dylib to attach to.</td></tr>
       <tr><td>Plug-in files</td><td><code>.dylib</code>, <code>.framework</code> or <code>.bundle</code>, or a <code>.zip</code>/<code>.deb</code> that contains them.</td></tr>
-    </tbody></table>
+    </tbody></table></div>
     <p>Check your exact model and build first with our <a href="/check-iphone-model-ios-build-jailbreak-compatibility/">iPhone model and iOS build guide</a>. If TrollStore is not installed yet, our <a href="/trollstore-installation-method-guide/">TrollStore installation method guide</a> explains which route fits your firmware.</p>
 
-    <figure class="article-visual authentic-media"><img src="/assets/articles/source-media/trollfools-4-4-official-app-icon.png" alt="Official TrollFools app icon: three white translucent strokes forming a triangle on a blue background" width="1024" height="1024" loading="eager" style="object-fit:contain;max-width:min(100%,360px)"><figcaption>Official TrollFools app icon from the 4.4-257 tagged source (<a href="https://github.com/Lessica/TrollFools/blob/v4.4-257/TrollFools/Assets.xcassets/AppIcon.appiconset/AppIcon.png" rel="noopener noreferrer">Lessica/TrollFools</a>). The file is unchanged in the 4.4.2 source.</figcaption></figure>
+    <figure class="article-visual authentic-media"><img src="/assets/articles/source-media/trollfools-4-4-official-app-icon.png" alt="Official TrollFools app icon: three white translucent strokes forming a triangle on a blue background" width="1024" height="1024" loading="eager" style="width:min(100%,360px);height:auto;object-fit:contain"><figcaption>Official TrollFools app icon from the 4.4-257 tagged source (<a href="https://github.com/Lessica/TrollFools/blob/v4.4-257/TrollFools/Assets.xcassets/AppIcon.appiconset/AppIcon.png" rel="noopener noreferrer">Lessica/TrollFools</a>). The file is unchanged in the 4.4.2 source.</figcaption></figure>
 
     <h2>Which apps can TrollFools inject?</h2>
     <p>The app list has <strong>All</strong>, <strong>User</strong>, <strong>TrollStore</strong> and <strong>System</strong> views. The System view only lists Apple apps that can be deleted, because those are the only system apps TrollFools treats as eligible.</p>
@@ -83,12 +83,12 @@
 
     <h2>Advanced Settings: change one at a time</h2>
     <p>Each app keeps its own settings. TrollFools itself warns: if you don't know what these options mean, don't change them. If a plug-in doesn't work, change one setting, eject, inject again and test.</p>
-    <table><thead><tr><th>Setting</th><th>Default</th><th>When to change it</th></tr></thead><tbody>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Setting</th><th>Default</th><th>When to change it</th></tr></thead><tbody>
       <tr><td>Use Weak Reference</td><td>On</td><td>Stops the app crashing when the plug-in can't be found. In that case the plug-in simply won't work. Leave it on.</td></tr>
       <tr><td>Prefer Main Executable</td><td>Off</td><td>Tries the app's main file first. TrollFools suggests turning it on when the plug-in doesn't seem active.</td></tr>
       <tr><td>Injection Strategy</td><td>Lexicographic</td><td>Changes the order in which possible targets are tried: Lexicographic, Fast, Pre-order or Post-order. Try another if the plug-in loads but doesn't behave as expected.</td></tr>
       <tr><td>Enable Compatibility Fallback</td><td>On</td><td>If no linked target is found, TrollFools scans the app's Frameworks folder. This was added in 4.3 for Unity and <code>dlopen</code> apps. Keep it on.</td></tr>
-    </tbody></table>
+    </tbody></table></div>
 
     <h2>Manage, export and eject plug-ins</h2>
     <ul>
@@ -112,7 +112,7 @@
     </ul>
 
     <h2>Troubleshooting</h2>
-    <table><thead><tr><th>Problem</th><th>Safe response</th></tr></thead><tbody>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Problem</th><th>Safe response</th></tr></thead><tbody>
       <tr><td>TrollStore can't be installed on my iOS version</td><td>Your firmware is outside TrollStore's range, so TrollFools can't help. Ignore sites that promise TrollStore for iOS 17.0.1 or later.</td></tr>
       <tr><td>The app is missing from the list</td><td>Check the scope. System shows only removable Apple apps, and ineligible user apps are hidden and counted at the bottom.</td></tr>
       <tr><td>“No eligible framework found.”</td><td>The app has no unencrypted target. Reinstall it from the App Store and try again. Apps installed via Asspp, or with NoAppThinning, won't work.</td></tr>
@@ -121,7 +121,7 @@
       <tr><td>The app crashes on launch</td><td>Open <strong>Manage</strong> and disable or eject the plug-in. Check that it was made for this app and app version. Keep Use Weak Reference on.</td></tr>
       <tr><td>The plug-in does nothing</td><td>It may need a missing dependency. Try Prefer Main Executable, then another Injection Strategy, one at a time, and check View Logs.</td></tr>
       <tr><td>Plug-ins stopped after an app update</td><td>Re-enable them in Manage if they support the new version, or eject them.</td></tr>
-    </tbody></table>
+    </tbody></table></div>
 
     <h2>Primary sources</h2>
     <ul>
