@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-dopamine",
+      "name": "Dopamine Duo",
+      "version": "3.0",
+      "build": "1",
+      "platform": "iPhone",
+      "minimumOS": "iOS 15.0+",
+      "bundleId": "com.nextsolution.Dopamine",
+      "icon": "/apple-touch-icon.png",
+      "manifest": "/install/com-nextsolution-dopamine.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-dopamine/3.0/com-nextsolution-dopamine-3.0-1.ipa",
+      "sha256": "cd34ff8e3cb06919e8fc88f7259f9ee878c632cb60bcf628d2f59f7e92912bb6",
+      "sizeBytes": 56650832,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": false
+    },
+    {
       "id": "com-nextsolution-nexatrade",
       "name": "NexaTrade AI",
       "version": "1.1.6",
@@ -41,27 +62,6 @@
       "tweakCount": 0,
       "customIcon": false,
       "signedByNextSigner": true
-    },
-    {
-      "id": "com-nextsolution-dopamine",
-      "name": "Dopamine 3",
-      "version": "3.0.9",
-      "build": "1",
-      "platform": "iPhone",
-      "minimumOS": "iOS 15.0+",
-      "bundleId": "com.nextsolution.Dopamine",
-      "icon": "/apple-touch-icon.png",
-      "manifest": "/install/com-nextsolution-dopamine.plist",
-      "available": true,
-      "status": "Ready to install",
-      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-dopamine/3.0.9/com-nextsolution-dopamine-3.0.9-1.ipa",
-      "sha256": "62e3162ca47d5724997eee7bd0ad1c1a69f91d47c446449b351f091b88f70b8e",
-      "sizeBytes": 55560842,
-      "storage": "Cloudflare R2",
-      "duplicateSigned": false,
-      "tweakCount": 0,
-      "customIcon": false,
-      "signedByNextSigner": false
     },
     {
       "id": "com-nextsolution-township",
@@ -658,5 +658,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-17"
+  "updated": "2026-12-20"
 }
