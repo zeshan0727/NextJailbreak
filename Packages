@@ -900,27 +900,53 @@ SHA1: 7a89fe15b2a253782d09c848cd278b50bacd7623
 SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
 
 Package: com.nextsolution.nextaura.cc-module-backgrounds
-Version: 1.2.0
-Architecture: iphoneos-arm64e
+Name: Module Glass
+Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and a soft glow that keeps every icon crisp. Apple's layout, untouched.
 Maintainer: Next Jailbreak
-Installed-Size: 588
+Author: Next Jailbreak - Zeeshan Barvi
+Section: Tweaks
 Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.1), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.1)
 Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
-Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.0), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.0)
-Filename: ./debfiles/ModuleGlass_1.2.0_RootHide.deb
-Size: 140898
-MD5sum: 968ba022f74ad4f1019503a3282ae78e
-SHA1: e80168e5f13de7586680db679f38d887c1678df9
-SHA256: 9e8a86b003bcac086619bf19e641db73bc82b3b7edfd46aacf4bcb7f4f05b32e
-Section: Tweaks
 Priority: optional
-Homepage: https://nextjailbreak.com/module-glass-tweak/
-Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and a soft glow that keeps every icon crisp. Apple's layout, untouched.
-Author: Next Jailbreak - Zeeshan Barvi
+Homepage: https://nextjailbreak.com/
+Tag: role::cydia
+Architecture: iphoneos-arm64e
+Version: 1.2.1
+Installed-Size: 588
 Depiction: https://nextjailbreak.com/depictions/moduleglass.html
 SileoDepiction: https://nextjailbreak.com/depictions/moduleglass.json
 Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
 Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png
-Tag: role::cydia, purpose::extension, compatible::ios16
+Filename: ./debfiles/ModuleGlass_1.2.1_RootHide.deb
+Size: 140822
+MD5sum: 690751e2d784b486dc588faca75807ff
+SHA1: 69a63c15c6a32a0cc5e9174202f432b0f883ad7a
+SHA256: ec64311cb57825a3cb20d417fdae9c045a77542a5f399f9c870dc8330c3f8485
+
+Package: com.nextsolution.nextaura.cc-module-backgrounds
 Name: Module Glass
+Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and a soft glow that keeps every icon crisp. Apple's layout, untouched.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak - Zeeshan Barvi
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.1), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.1)
+Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
+Priority: optional
+Homepage: https://nextjailbreak.com/
+Tag: role::cydia
+Architecture: iphoneos-arm64
+Version: 1.2.1
+Installed-Size: 588
+Depiction: https://nextjailbreak.com/depictions/moduleglass.html
+SileoDepiction: https://nextjailbreak.com/depictions/moduleglass.json
+Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
+Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png
+Filename: ./debfiles/ModuleGlass_1.2.1_Rootless.deb
+Size: 141036
+MD5sum: 169d06a2ed6d4f0ef79158b462fab431
+SHA1: 2929c89821c47fa8a281fcdcd1960712c84e6fc5
+SHA256: 7d96d308f49509ebbb98b0ec57d73ab6574ad115758480d2257052d55f56968b

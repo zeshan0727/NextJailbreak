@@ -34,7 +34,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.0"
+          "text": "1.2.1"
         },
         {
           "class": "DepictionTableTextView",
@@ -44,7 +44,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Compatibility",
-          "text": "iOS 16+ · RootHide"
+          "text": "iOS 16+ · RootHide & Rootless"
         },
         {
           "class": "DepictionTableTextView",
@@ -62,6 +62,16 @@
       "tabname": "Changelog",
       "class": "DepictionStackView",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.1",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "useSpacing": true,
+          "markdown": "- Now available for rootless jailbreaks as well as RootHide.\n- Smooth and cool with many photos: each photo loads once at module size, so CPU stays low and the phone no longer heats up.\n- No drawing work while Control Center is closed."
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.0",
