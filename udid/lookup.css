@@ -1,0 +1,56 @@
+:root{--ink:#0a1118;--teal:#006e60;--muted:#4a5761;--line:#dde5e2}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f4;color:var(--ink);font:16px/1.45 "Avenir Next",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+button,summary{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+button{background:none;border:0;min-height:44px}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+:focus-visible{outline:3px solid #d86c36;outline-offset:3px}
+header{background:white;border-bottom:1px solid var(--line)}
+header>div,.brand,.menu summary,.primary,.notice,dl div{display:flex;align-items:center}
+header>div{justify-content:space-between;max-width:1080px;margin:auto;padding:12px 5%}
+.brand{gap:9px;font-size:21px;font-weight:850;letter-spacing:-.85px}
+.menu{position:relative}
+.menu summary{justify-content:center;width:44px;height:44px}
+svg{width:24px;height:24px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;fill:none;flex:none}
+nav,.card{border:1px solid #1324250a;background:white;box-shadow:0 6px 24px #1429300c;border-radius:20px}
+nav{position:absolute;z-index:3;right:0;top:45px;min-width:170px;padding:8px;font-weight:650}
+nav a{padding:12px;display:block}
+nav a:hover{color:var(--teal)}
+main{margin:0 auto;text-align:center;width:min(100% - 32px,445px);padding:0 0 max(36px,env(safe-area-inset-bottom))}
+.art{width:min(100%,345px,40svh);aspect-ratio:400/315;margin:0 auto;background:url(flow.webp) 6.51% 23.27% / 384% auto no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse 50% 50%,#000 85%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50%,#000 85%,transparent 100%)}
+#wait .art{background-position:50% 21.9%;aspect-ratio:400/272}
+#done .art{background-position:93.4% 22%;aspect-ratio:400/278;width:min(85%,250px,29svh)}
+h1,h2,p,ol,dl,dd{margin:0}
+h1{font-size:clamp(31px,9vw,42px);letter-spacing:-.05em;font-weight:850;line-height:1.1;text-wrap:balance}
+.lead{font-size:clamp(17px,4.7vw,20px);line-height:1.36;max-width:365px;margin:14px auto 20px;color:#303b45}
+.notice{background:#daf5ec;text-align:left;border-radius:16px;gap:14px;padding:16px;color:#193d39;line-height:1.4;margin:0 0 18px;font-size:15px}
+.notice svg{width:30px;height:32px;color:var(--teal)}
+.primary{justify-content:center;gap:10px;background:linear-gradient(110deg,#007c6c,#006254);color:white;border-radius:14px;font-size:18px;font-weight:750;min-height:56px;padding:12px 14px;width:100%;box-shadow:0 4px 9px #00504913}
+.primary:active{transform:scale(.985)}
+.primary:disabled{opacity:.65;cursor:default}
+.hint{color:var(--muted);font-size:15px;margin:12px auto 0}
+.help{margin:12px auto 0;text-align:left;font-size:15px}
+.help summary,.link{color:var(--teal);text-align:center;font-weight:650;text-decoration:underline;text-underline-offset:3px;padding:12px}
+.help p{margin:10px}
+.card{padding:18px;text-align:left;margin:18px 0 0}
+ol.card{padding:0 18px;list-style:none;counter-reset:steps}
+li{position:relative;padding:18px 0 18px 46px;counter-increment:steps}
+li+li,dl div+div{border-top:1px solid var(--line)}
+li:before{content:counter(steps);position:absolute;top:16px;left:0;background:var(--teal);color:white;border-radius:50%;width:30px;line-height:30px;text-align:center;font-weight:750}
+#progress{color:var(--teal);font-weight:650;margin:24px 0 0}
+#progress:before{content:"";display:inline-block;width:17px;height:17px;vertical-align:middle;border:3px solid #a9dcd3;border-top-color:var(--teal);border-radius:50%;animation:spin 1s linear infinite;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#progress:before{animation:none}}
+.label,dt{color:var(--muted);font-size:15px}
+code{display:block;letter-spacing:-.04em;font:700 clamp(15px,5.1vw,22px)/1.4 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:7px 0 16px}
+h2{font-size:20px;letter-spacing:-.6px}
+.info{margin-top:14px;padding-bottom:8px}
+dl div{justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}
+dd{font-size:15px;text-align:right;font-weight:650;margin-left:auto;overflow-wrap:anywhere}
+dd button{min-height:32px;text-decoration:underline;color:var(--teal);padding:0 0 0 10px}
+#message:not(:empty){background:#fff0e7;color:#823612;border-radius:12px;margin:14px auto;padding:14px}
+@media(min-width:750px){main{padding-top:18px}}
+@media(max-height:720px){.art{width:235px}header>div{padding-block:6px}.notice{padding:12px}.lead{margin:10px auto 14px}}
