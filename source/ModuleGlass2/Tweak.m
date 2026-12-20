@@ -898,7 +898,7 @@ static BOOL MGControllerExpanded(UIViewController *controller) {
 
 // On iOS 16 the module controller's view sits two plain UIViews inside
 // CCUIContentModuleContainerView, which sits in the module grid. Walk far
-// enough to reach the grid (beta 1-3 stopped after 3 levels and never did).
+// enough to reach the grid.
 static BOOL MGInModuleCollection(UIView *view) {
     UIView *parent = view.superview;
     for (NSInteger i = 0; i < 10 && parent; i++, parent = parent.superview) {

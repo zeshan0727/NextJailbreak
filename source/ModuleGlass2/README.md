@@ -1,4 +1,4 @@
-# Module Glass 1.2 (clean rewrite)
+# Module Glass 1.2
 
 One self-contained package. It replaces Module Glass 1.1.x, **Module Glass Runtime**
 (`com.nextsolution.nextaura.runtime.ccbackgrounds`) and **Module Glass Preferences
@@ -16,7 +16,7 @@ Extension** (`com.nextsolution.nextaura.prefsext.moduleglass`).
 | Volume photo sized with its own mask (collapsed to a circle) | Photo sits inside Apple's native slider fill, so it fills with the level in Apple's exact shape |
 
 Photos (`/var/mobile/Library/Preferences/NextSolutionTweaks/CCBackgrounds/<slot>.jpg`),
-the $1 license (domain, Device ID formula, registry) and the log path are unchanged.
+the license (domain, Device ID formula, registry; now $1.99 with automatic PayPal activation) and the log path are unchanged.
 
 If a leftover `CCModuleBackgrounds.dylib` is still on disk, Module Glass pauses itself
 instead of drawing twice, and Settings → Module Glass → Compatibility explains what to remove.
@@ -26,7 +26,7 @@ instead of drawing twice, and Settings → Module Glass → Compatibility explai
 `TARGET = iphone:clang:16.5:16.0` needs Theos's `iPhoneOS16.5.sdk` (from `theos/sdks`) in `$THEOS/sdks`.
 Run `python3 generate_preferences.py` after changing any Settings page; CI runs it with `--check`.
 
-## Safety (beta 2)
+## Safety
 
 * The constructor uses Foundation only; UIKit is touched only after SpringBoard is running.
 * Milestones are written to `module-glass.log` synchronously, so a crash report always shows how far it got.
