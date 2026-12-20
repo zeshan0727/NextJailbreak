@@ -1200,6 +1200,8 @@ static void MGRefreshAll(NSString *reason) {
     for (UIViewController *controller in MGControllers.allObjects) {
         MGlassTile *tile = objc_getAssociatedObject(controller, &MGTileKey);
         tile.signature = nil;
+        // Control Center closed: nothing to draw now; layout/appear redraws it on open.
+        if (!controller.isViewLoaded || !controller.view.window) continue;
         MGApply(controller, reason);
     }
 }
