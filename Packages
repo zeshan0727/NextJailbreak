@@ -783,20 +783,20 @@ Description: Your favorite apps and controls, one swipe away. Tap or swipe the s
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
 Architecture: iphoneos-arm64e
-Version: 1.2.0
+Version: 1.2.1
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Icon: https://nextjailbreak.com/icons/quickfloat-folders.png
 Depiction: https://nextjailbreak.com/depictions/quickfloat-folders.html
 Sileodepiction: https://nextjailbreak.com/depictions/quickfloat-folders.json
-Installed-Size: 2124
-Filename: ./debfiles/QuickFloatFolders_1.2.0_RootHide.deb
-Size: 1181134
-MD5sum: de495a88a4caa4c6980deb0c59c04714
-SHA1: 7863ac01d8bd9a132016823e60ea187151256aa9
-SHA256: 710861fba49ef5052eb97f5524137a6427c413e73ad6e939745ab08a3c113947
+Installed-Size: 2152
+Filename: ./debfiles/QuickFloatFolders_1.2.1_RootHide.deb
+Size: 1182320
+MD5sum: 7b9d77116bcd3deecd2e07c98c70b757
+SHA1: 0cbf24a20dff054b03888349e3f15c201a2d2aa6
+SHA256: 389866c213091c0c80e330e03b8c4557db2eb457b7aadaf82f4b8ae2b823fd0a
 
 Package: com.nextsolution.quickfloatfolders
 Name: QuickFloat Folders
@@ -804,20 +804,20 @@ Description: Your favorite apps and controls, one swipe away. Tap or swipe the s
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
 Architecture: iphoneos-arm64
-Version: 1.2.0
+Version: 1.2.1
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Icon: https://nextjailbreak.com/icons/quickfloat-folders.png
 Depiction: https://nextjailbreak.com/depictions/quickfloat-folders.html
 Sileodepiction: https://nextjailbreak.com/depictions/quickfloat-folders.json
-Installed-Size: 2124
-Filename: ./debfiles/QuickFloatFolders_1.2.0_Rootless.deb
-Size: 1181216
-MD5sum: c9f70bb968be4a9e9331700856dbd2bf
-SHA1: e0a642618d5e5d04deabf0c3f21788ca606786a4
-SHA256: 7c4459b3b953cef7df555d1e8dc1109bbedcc043023ef454a320cb7709a5a641
+Installed-Size: 2152
+Filename: ./debfiles/QuickFloatFolders_1.2.1_Rootless.deb
+Size: 1182970
+MD5sum: 951c36d21942c9a84d4b438c9a0bb1fc
+SHA1: 01ab83362a682114623593094a8b715d7ba82b0a
+SHA256: 3cddd53cc6c71e7cb6268dae07de6d6d947780b921e9bc687dfedf3fa686be7e
 
 Package: com.nextsolution.nexalens
 Name: Nexa Lens (Test 5)

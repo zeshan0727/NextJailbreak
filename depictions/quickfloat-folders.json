@@ -41,7 +41,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.0"
+          "text": "1.2.1"
         },
         {
           "class": "DepictionTableTextView",
@@ -51,7 +51,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Compatibility",
-          "text": "RootHide & rootless · iOS 16+"
+          "text": "RootHide & rootless · iOS 15+"
         },
         {
           "class": "DepictionTableTextView",
@@ -70,7 +70,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "<small>RootHide and rootless packages for iOS 16 and newer; Sileo installs the right one. Developed on iOS 16.0 (iPhone 14 Pro Max). Other devices and versions may differ. No network services; settings stay on your device. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "markdown": "<small>RootHide and rootless packages for iOS 15 and newer; Sileo installs the right one. Developed on iOS 16.0 (iPhone 14 Pro Max). Other devices and versions may differ. No network services; settings stay on your device. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
           "useRawFormat": true
         }
       ]
@@ -79,6 +79,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.1",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Now supports iOS 15 and newer, on RootHide and rootless jailbreaks"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.0",
