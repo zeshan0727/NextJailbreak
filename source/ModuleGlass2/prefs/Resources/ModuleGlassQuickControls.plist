@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>Quick Controls</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>QUICK CONTROLS</string>
+			<key>footerText</key>
+			<string>Tap a module to choose or remove its photo. A ✓ means a photo is set.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Flashlight</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>flashlight</string>
+			<key>moduleTitle</key>
+			<string>Flashlight</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Timer</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>timer</string>
+			<key>moduleTitle</key>
+			<string>Timer</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Calculator</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>calculator</string>
+			<key>moduleTitle</key>
+			<string>Calculator</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Camera</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>camera</string>
+			<key>moduleTitle</key>
+			<string>Camera</string>
+		</dict>
+	</array>
+</dict>
+</plist>

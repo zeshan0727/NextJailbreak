@@ -723,47 +723,6 @@ Icon: https://nextjailbreak.com/NextLockIcon.png
 Name: NextLock
 Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
 
-Package: com.nextsolution.nextaura.cc-module-backgrounds
-Version: 1.0.19
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.5), com.nextsolution.nextaura.runtime.ccbackgrounds (>= 1.0.15)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_cc_module_backgrounds_1.0.19_RootHide.deb
-Size: 1476
-MD5sum: 07d623d76f54df7b5e45c24ae0ef8f68
-SHA1: cf2d71d16b76bd6a15db135c8f3731552e9c19c9
-SHA256: 26a0c38ec576e72546ea8a4a346c1b846d8484e3df9afa72f597641f9a515fc3
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Rounded Module Glass backgrounds with value-sized Volume artwork matching Brightness behavior and protected compact switch/glyph visibility; all other rendering remains unchanged.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
-Name: Module Glass
-
-Package: com.nextsolution.nextaura.runtime.ccbackgrounds
-Version: 1.0.15
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Installed-Size: 240
-Depends: firmware (>= 16.0), mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_ccbackgrounds_1.0.15_RootHide.deb
-Size: 27984
-MD5sum: 918bee7121f1f7d7bd7c0aac01008bfc
-SHA1: 45d2bd5fb1101e4ddb9225f70abb6dd82b49633a
-SHA256: 36e4a66845c65f1b2f997059e10746eace798d7e6c27a1579b9f037d2101235d
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Rounded Module Glass runtime with value-sized Volume artwork matching Brightness behavior and protected compact-module foreground switch/glyph visibility.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: Module Glass Runtime
-
 Package: com.nextjailbreak.nextsummary
 Version: 0.1.4
 Architecture: iphoneos-arm64e
@@ -918,3 +877,29 @@ Size: 32108
 MD5sum: 2e40f5ca4f5683f69b232a4a8b5630f1
 SHA1: 7a89fe15b2a253782d09c848cd278b50bacd7623
 SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
+
+Package: com.nextsolution.nextaura.cc-module-backgrounds
+Version: 1.2.0
+Architecture: iphoneos-arm64e
+Maintainer: Next Jailbreak
+Installed-Size: 588
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.0), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.0)
+Filename: ./debfiles/ModuleGlass_1.2.0_RootHide.deb
+Size: 140898
+MD5sum: 968ba022f74ad4f1019503a3282ae78e
+SHA1: e80168e5f13de7586680db679f38d887c1678df9
+SHA256: 9e8a86b003bcac086619bf19e641db73bc82b3b7edfd46aacf4bcb7f4f05b32e
+Section: Tweaks
+Priority: optional
+Homepage: https://nextjailbreak.com/module-glass-tweak/
+Description: Premium Control Center styling: your own photo behind every module, with Brightness and Volume photos that fill with the slider level. One self-contained package (replaces Module Glass Runtime) that keeps your photos, settings and activation. $1.99 lifetime license.
+Author: Next Jailbreak - Zeeshan Barvi
+Depiction: https://nextjailbreak.com/depictions/moduleglass.html
+SileoDepiction: https://nextjailbreak.com/depictions/moduleglass.json
+Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
+Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png
+Tag: role::cydia, purpose::extension, compatible::ios16
+Name: Module Glass

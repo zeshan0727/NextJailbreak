@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>Module Glass</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ACTIVATION</string>
+			<key>footerText</key>
+			<string>Module Glass is a $1.99 USD lifetime license for this iPhone. Buy pays with PayPal; this Device ID is attached to the order and the license activates automatically, usually within 30 minutes (PayPal can take up to 3 hours). The other settings appear once it's active.</string>
+			<key>mgSection</key>
+			<string>activation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>label</key>
+			<string>Status</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass</string>
+			<key>key</key>
+			<string>licenseStatusDisplay</string>
+			<key>default</key>
+			<string>Unactivated</string>
+			<key>mgSection</key>
+			<string>activation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>label</key>
+			<string>Device ID</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass</string>
+			<key>key</key>
+			<string>licenseDeviceID</string>
+			<key>default</key>
+			<string>Respring to create</string>
+			<key>mgSection</key>
+			<string>activation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Buy with PayPal — $1.99</string>
+			<key>action</key>
+			<string>buyLicense:</string>
+			<key>mgSection</key>
+			<string>activation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Check Activation</string>
+			<key>action</key>
+			<string>checkActivation:</string>
+			<key>mgSection</key>
+			<string>activation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Copy Device ID</string>
+			<key>action</key>
+			<string>copyLicenseDeviceID:</string>
+			<key>mgSection</key>
+			<string>activation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>APPEARANCE</string>
+			<key>footerText</key>
+			<string>Turning Module Glass off returns Control Center to Apple's exact look.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Enable Module Glass</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleBackgroundsEnabled</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Remove Stock Module Blur</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleRemoveBlur</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Photo Opacity</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleBackgroundOpacity</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.25</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>GLOW</string>
+			<key>footerText</key>
+			<string>A soft glow around module icons and text. Their size, colour and position stay Apple's.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Glow Icons &amp; Labels</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleControlGlowEnabled</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Glow Brightness</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleControlGlowIntensity</string>
+			<key>default</key>
+			<real>0.8</real>
+			<key>min</key>
+			<real>0.1</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Glow Spread</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleControlGlowWidth</string>
+			<key>default</key>
+			<real>1.5</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>max</key>
+			<real>4.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>MODULE PHOTOS</string>
+			<key>footerText</key>
+			<string>Open a category, then tap a module to choose or remove its photo.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Core Modules</string>
+			<key>detail</key>
+			<string>MGRootListController</string>
+			<key>isController</key>
+			<true/>
+			<key>mgPlist</key>
+			<string>ModuleGlassCoreModules</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Quick Controls</string>
+			<key>detail</key>
+			<string>MGRootListController</string>
+			<key>isController</key>
+			<true/>
+			<key>mgPlist</key>
+			<string>ModuleGlassQuickControls</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Display &amp; System</string>
+			<key>detail</key>
+			<string>MGRootListController</string>
+			<key>isController</key>
+			<true/>
+			<key>mgPlist</key>
+			<string>ModuleGlassDisplaySystem</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Accessories &amp; Apps</string>
+			<key>detail</key>
+			<string>MGRootListController</string>
+			<key>isController</key>
+			<true/>
+			<key>mgPlist</key>
+			<string>ModuleGlassAccessoriesApps</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Other &amp; Reset</string>
+			<key>detail</key>
+			<string>MGRootListController</string>
+			<key>isController</key>
+			<true/>
+			<key>mgPlist</key>
+			<string>ModuleGlassOtherReset</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>COMPATIBILITY</string>
+			<key>footerText</key>
+			<string>Module Glass 1.2 is one package. It replaces Module Glass Runtime and Module Glass Preferences Extension.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>label</key>
+			<string>Status</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>MGCompatibilityStatus</string>
+			<key>default</key>
+			<string>Respring to check</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Compatibility Details</string>
+			<key>action</key>
+			<string>showCompatibility:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>DIAGNOSTICS</string>
+			<key>footerText</key>
+			<string>Startup, license and error lines always go to /var/mobile/Library/Logs/NextSolution/module-glass.log. Turn on Debug Logging for per-module detail when reporting a problem. No personal data.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Debug Logging</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleDebugLogging</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>APPLY</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Apply Now</string>
+			<key>action</key>
+			<string>applyNow:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Respring</string>
+			<key>action</key>
+			<string>respring:</string>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>Core Modules</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>CORE MODULES</string>
+			<key>footerText</key>
+			<string>Tap a module to choose or remove its photo. A ✓ means a photo is set.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Connectivity</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>connectivity</string>
+			<key>moduleTitle</key>
+			<string>Connectivity</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Now Playing</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>media</string>
+			<key>moduleTitle</key>
+			<string>Now Playing</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Brightness</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>brightness</string>
+			<key>moduleTitle</key>
+			<string>Brightness</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Volume</string>
+			<key>action</key>
+			<string>chooseModuleImage:</string>
+			<key>moduleSlot</key>
+			<string>volume</string>
+			<key>moduleTitle</key>
+			<string>Volume</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>SLIDERS</string>
+			<key>footerText</key>
+			<string>On Brightness and Volume the photo fills with the level, like Apple's white fill. The empty part is see-through.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>VOLUME ICON</string>
+			<key>footerText</key>
+			<string>Optionally recolor only the speaker icon on the Volume slider.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Custom Volume Icon Color</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleVolumeIconColorEnabled</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Choose Volume Icon Color</string>
+			<key>action</key>
+			<string>chooseVolumeIconColor:</string>
+		</dict>
+	</array>
+</dict>
+</plist>

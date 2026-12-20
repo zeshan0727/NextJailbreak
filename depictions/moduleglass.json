@@ -1,0 +1,78 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#3FD47A",
+  "headerImage": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png",
+  "tabs": [
+    {
+      "tabname": "Details",
+      "class": "DepictionStackView",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 313}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-control-center.png",
+              "accessibilityText": "Control Center with a photo behind every module"
+            },
+            {
+              "url": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-activation.png",
+              "accessibilityText": "Module Glass activation in Settings"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "useSpacing": true,
+          "markdown": "**Your Control Center, through glass.**\n\nGive every Control Center module its own photo. Apple's shapes, icons, gestures and expanded views stay exactly as they are.\n\n- A photo for each of 18 modules\n- Brightness and Volume photos fill with the slider level\n- Wi-Fi, Bluetooth and slider icons stay readable\n- Remove stock blur, opacity, icon glow, Volume icon color\n\n**$1.99 lifetime license.** Open Settings → Module Glass → Buy with PayPal. Activation is automatic, usually within 30 minutes (PayPal can take up to 3 hours)."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.2.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1.99 lifetime"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iOS 16+ · RootHide"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full guide on nextjailbreak.com",
+          "action": "https://nextjailbreak.com/module-glass-tweak/"
+        }
+      ]
+    },
+    {
+      "tabname": "Changelog",
+      "class": "DepictionStackView",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "useSpacing": true,
+          "markdown": "- Rewritten as one package; replaces Module Glass Runtime (removed automatically). Photos, settings and activation carry over.\n- Brightness and Volume photos fill with the level and stay correct when another module opens.\n- Wi-Fi, Bluetooth and slider icons always visible.\n- Automatic activation after PayPal payment; $1.99 lifetime.\n- Pauses itself after a failed respring and offers Resume & Respring."
+        }
+      ]
+    }
+  ]
+}

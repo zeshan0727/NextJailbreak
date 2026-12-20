@@ -1,0 +1,4 @@
+#!/bin/sh
+# Close Settings so it loads the new Module Glass page instead of a cached 1.1 one.
+killall Preferences >/dev/null 2>&1 || true
+exit 0
