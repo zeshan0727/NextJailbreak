@@ -1,0 +1,56 @@
+name: Deploy Next Jailbreak device lookup
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/device-id/**'
+      - '.github/workflows/deploy-device-lookup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: nj-device-lookup
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: cloudflare/device-id
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: cloudflare/device-id
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test profile and signed callbacks
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node test.mjs
+      - name: Publish isolated device lookup
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -eu
+          umask 077
+          file=$(mktemp --suffix=.json)
+          trap 'rm -f "$file"' EXIT
+          # A new deployment invalidates outstanding short-lived lookup tickets.
+          node -e 'console.log(JSON.stringify({RETURN_KEY:require("node:crypto").randomBytes(32).toString("base64")}))' > "$file"
+          ./node_modules/.bin/wrangler deploy --secrets-file "$file"
+      - name: Verify HTTPS and profile delivery
+        run: |
+          set -euo pipefail
+          base=https://device.nextjailbreak.com
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 5 --max-time 10 "$base/health" | grep -q device-lookup-v1
+          jar=$(mktemp)
+          trap 'rm -f "$jar"' EXIT
+          curl -fsS -c "$jar" -H 'Origin: https://nextjailbreak.com' -d '' "$base/start"
+          curl -fsS -b "$jar" "$base/device.mobileconfig" | grep -q '<string>SERIAL</string>'
+
