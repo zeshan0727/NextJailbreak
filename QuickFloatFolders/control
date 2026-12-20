@@ -1,9 +1,9 @@
 Package: com.nextsolution.quickfloatfolders
 Name: QuickFloat Folders
-Version: 1.1.8
+Version: 1.2.0
 Architecture: iphoneos-arm64e
-Description: Three favorite app folders in a draggable floating launcher.
+Description: Your favorite apps and controls in a floating panel, opened from a slim dot handle on the screen edge. Settings pane plus QuickFloat app. $0.99 lifetime license.
 Maintainer: Next Solution
 Author: Next Solution
 Section: Tweaks
-Depends: firmware (>= 16.0), mobilesubstrate
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader

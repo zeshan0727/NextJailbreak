@@ -1,4 +1,5 @@
 #import "Shared.h"
+#import "License.h"
 #import <QuartzCore/QuartzCore.h>
 #import <os/log.h>
 #import <MediaPlayer/MediaPlayer.h>
@@ -142,6 +143,8 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 @property(nonatomic,strong) NSMutableDictionary *config;
 @property(nonatomic) BOOL tucked;
 @property(nonatomic) BOOL locked;
+@property(nonatomic) BOOL licensed;
+@property(nonatomic) BOOL licenseChecking;
 @property(nonatomic) BOOL dragging;
 @property(nonatomic) CGPoint normalized;
 @property(nonatomic) CGPoint dragStart;
@@ -211,13 +214,19 @@ static void QFTrace(NSString *event) { os_log(OS_LOG_DEFAULT,"QuickFloat: %{publ
 - (void)cancelAutoHide { [self.hideTimer invalidate]; self.hideTimer=nil; }
 - (void)scheduleAutoHide { [self cancelAutoHide]; double seconds=[self.config[@"autoHide"] doubleValue]; if(seconds<3||self.tucked||self.locked||self.dragging||self.backdrop||self.overlay.hidden)return; __weak QFController *weakSelf=self; self.hideTimer=[NSTimer scheduledTimerWithTimeInterval:seconds repeats:NO block:^(NSTimer *timer){ QFController *strongSelf=weakSelf; if(!strongSelf||strongSelf.tucked||strongSelf.locked||strongSelf.dragging||strongSelf.backdrop||strongSelf.overlay.hidden)return; [strongSelf tuckButton]; }]; }
 - (void)refresh {
- self.config=QFRead(); NSString *edge=self.config[@"sidebarMode"];if(!self.backdrop){if([edge isEqual:@"Left"])self.side=0;else if([edge isEqual:@"Right"])self.side=1;} QFTrace([NSString stringWithFormat:@"REFRESH enabled=%d locked=%d",[self.config[@"enabled"] boolValue],self.locked]); self.overlay.hidden=self.locked || ![self.config[@"enabled"] boolValue];
+ self.config=QFRead(); NSString *edge=self.config[@"sidebarMode"];if(!self.backdrop){if([edge isEqual:@"Left"])self.side=0;else if([edge isEqual:@"Right"])self.side=1;} QFTrace([NSString stringWithFormat:@"REFRESH enabled=%d locked=%d licensed=%d",[self.config[@"enabled"] boolValue],self.locked,self.licensed]); self.overlay.hidden=self.locked || !self.licensed || ![self.config[@"enabled"] boolValue];
  if(self.overlay.hidden) [self clearWidget]; [self layoutHandle]; [self scheduleAutoHide];
 }
 - (void)animateKeyboardLayout:(NSTimeInterval)duration { [UIView animateWithDuration:MAX(.12,MIN(.5,duration)) delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction|UIViewAnimationOptionCurveEaseInOut animations:^{ [self layoutHandle]; [self widgetLayout]; } completion:nil]; }
 - (void)localKeyboardChanged:(NSNotification *)note { CGRect frame=[note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue]; CGFloat h=UIScreen.mainScreen.bounds.size.height; CGFloat height=[note.name isEqualToString:UIKeyboardWillHideNotification]?0:MAX(0,MIN(h,h-CGRectGetMinY(frame))); if(!note.userInfo[UIKeyboardFrameEndUserInfoKey])height=0; self.localKeyboardHeight=height; [self animateKeyboardLayout:[note.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue]]; QFTrace([NSString stringWithFormat:@"KEYBOARD local height=%.0f",height]); }
 - (void)remoteKeyboardState:(uint64_t)state { uint32_t pid=(uint32_t)(state>>32); CGFloat height=(CGFloat)(state&0xFFFFFFFF); if(!height && pid!=self.remoteKeyboardPID)return; if(height>UIScreen.mainScreen.bounds.size.height)return; self.remoteKeyboardPID=height?pid:0; self.remoteKeyboardHeight=height; [self animateKeyboardLayout:.24]; QFTrace([NSString stringWithFormat:@"KEYBOARD remote height=%.0f",height]); }
-- (void)setLockedState:(BOOL)locked { self.locked=locked; if(locked){ self.localKeyboardHeight=0; self.remoteKeyboardHeight=0; self.remoteKeyboardPID=0; } [self refresh]; }
+// License: the overlay stays hidden until this device's token is in licenses/quickfloat.json.
+- (void)checkLicense {
+ if(self.licenseChecking)return; self.licenseChecking=YES; QFTrace(@"LICENSE check");
+ QFLCheck(^(BOOL active,NSError *error){ self.licenseChecking=NO; self.licensed=active; QFTrace([NSString stringWithFormat:@"LICENSE active=%d error=%@",active,error.localizedDescription?:@"none"]); [self refresh]; });
+}
+- (void)licenseChanged { BOOL active=QFLStoredActive(); if(active==self.licensed)return; self.licensed=active; [self refresh]; }
+- (void)setLockedState:(BOOL)locked { self.locked=locked; if(locked){ self.localKeyboardHeight=0; self.remoteKeyboardHeight=0; self.remoteKeyboardPID=0; } [self refresh]; if(!locked&&NSDate.date.timeIntervalSince1970-QFLLastCheck()>6*3600)[self checkLicense]; }
 - (void)tap:(UITapGestureRecognizer *)g { if(g.state!=UIGestureRecognizerStateRecognized||self.tucked||self.locked)return; QFTrace([NSString stringWithFormat:@"TAP count=%ld",(long)g.numberOfTapsRequired]); [self feedback]; [self openFolder:g.numberOfTapsRequired-1]; }
 - (void)hold:(UILongPressGestureRecognizer *)g {
  if(g.state!=UIGestureRecognizerStateBegan || self.tucked)return; [self tuckButton]; [self feedback];
@@ -558,6 +567,11 @@ static void QFStart(void) {
  int resetToken=0; notify_register_dispatch("com.nextsolution.quickfloatfolders.reset-position",&resetToken,dispatch_get_main_queue(),^(int n){[QFC resetPosition];});
  int lockToken=0; notify_register_dispatch("com.apple.springboard.lockstate",&lockToken,dispatch_get_main_queue(),^(int t){uint64_t state=0; if(notify_get_state(t,&state)==NOTIFY_STATUS_OK)[QFC setLockedState:state!=0];});
  uint64_t state=0; if(notify_get_state(lockToken,&state)==NOTIFY_STATUS_OK) QFC.locked=state!=0;
+ QFLRememberDeviceID(); QFC.licensed=QFLStoredActive();
+ int licenseToken=0; notify_register_dispatch(QFLChangedNotification,&licenseToken,dispatch_get_main_queue(),^(int t){[QFC licenseChanged];});
+ int licenseCheckToken=0; notify_register_dispatch(QFLCheckNotification,&licenseCheckToken,dispatch_get_main_queue(),^(int t){[QFC checkLicense];});
+ dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(6*NSEC_PER_SEC)),dispatch_get_main_queue(),^{[QFC checkLicense];});
+ [NSTimer scheduledTimerWithTimeInterval:6*3600 repeats:YES block:^(NSTimer *timer){ if(!QFC.locked)[QFC checkLicense]; }];
  QFC.tucked=YES; NSString *edge=QFC.config[@"sidebarMode"];if([edge isEqual:@"Left"])QFC.side=0;else if([edge isEqual:@"Right"])QFC.side=1;[QFC refresh]; QFTrace(@"START overlay initialized");
 }
 %hook SpringBoard

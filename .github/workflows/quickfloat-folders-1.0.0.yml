@@ -1,8 +1,8 @@
-name: QuickFloat Folders RootHide 1.1.8
+name: QuickFloat Folders RootHide 1.2.0
 on:
   push:
     branches: ['build/quickfloat-folders-1.0.0']
-    paths: ['QuickFloatFolders/Tweak.xm', 'QuickFloatFolders/KeyboardRelay.m', 'QuickFloatFolders/QuickFloatKeyboardRelay.plist', 'QuickFloatFolders/Makefile', 'QuickFloatFolders/Shared.h', 'QuickFloatFolders/SettingsApp/**', 'QuickFloatFolders/control', '.github/workflows/quickfloat-folders-1.0.0.yml']
+    paths: ['QuickFloatFolders/Tweak.xm', 'QuickFloatFolders/License.h', 'QuickFloatFolders/Prefs/**', 'QuickFloatFolders/layout/**', 'QuickFloatFolders/KeyboardRelay.m', 'QuickFloatFolders/QuickFloatKeyboardRelay.plist', 'QuickFloatFolders/Makefile', 'QuickFloatFolders/Shared.h', 'QuickFloatFolders/SettingsApp/**', 'QuickFloatFolders/control', '.github/workflows/quickfloat-folders-1.0.0.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,6 +25,15 @@ jobs:
           git -C "$RUNNER_TEMP/theos" fetch --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
           git -C "$RUNNER_TEMP/theos" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/theos" submodule update --init --recursive --depth 1
+      - name: Install Theos iOS 16.5 SDK (includes Preferences.framework for the Settings pane)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$RUNNER_TEMP/theos/sdks"
+          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$RUNNER_TEMP/theos/sdks/"
+          ls "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework"
       - name: Build and verify
         shell: bash
         run: |
@@ -39,20 +48,24 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           test -n "$D"
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$D" Version)" = 1.1.8
+          test "$(dpkg-deb -f "$D" Version)" = 1.2.0
           X="$(mktemp -d)"
           dpkg-deb -x "$D" "$X"
           find "$X" -name QuickFloatFolders.dylib | grep -q .
           find "$X" -name QuickFloatKeyboardRelay.dylib | grep -q .
           find "$X" -name QuickFloat.app | grep -q .
           find "$X" -name "AppIcon60@3x.png" | grep -q .
+          find "$X" -path "*QuickFloatPrefs.bundle/QuickFloatPrefs" | grep -q .
+          find "$X" -path "*PreferenceBundles/QuickFloatPrefs.bundle/QuickFloat@3x.png" | grep -q .
+          find "$X" -path "*PreferenceLoader/Preferences/QuickFloat.plist" | grep -q .
+          test "$(dpkg-deb -f "$D" Depends | grep -c preferenceloader)" = 1
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.1.8_RootHide.deb"
+          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.2.0_RootHide.deb"
           cd "$RUNNER_TEMP/output"
           shasum -a 256 *.deb > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: QuickFloatFolders-1.1.8-RootHide
+          name: QuickFloatFolders-1.2.0-RootHide
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error
       - name: Publish verified direct DEB
@@ -60,12 +73,12 @@ jobs:
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
-          mkdir -p QuickFloatFolders/releases/1.1.8
-          cp "$RUNNER_TEMP/output/"* QuickFloatFolders/releases/1.1.8/
+          mkdir -p QuickFloatFolders/releases/1.2.0
+          cp "$RUNNER_TEMP/output/"* QuickFloatFolders/releases/1.2.0/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f QuickFloatFolders/releases/1.1.8/
-          git commit -m 'Publish QuickFloat 1.1.8 verified DEB [skip ci]'
+          git add -f QuickFloatFolders/releases/1.2.0/
+          git commit -m 'Publish QuickFloat 1.2.0 verified DEB [skip ci]'
           git fetch origin build/quickfloat-folders-1.0.0
           git rebase FETCH_HEAD
           git push origin HEAD:build/quickfloat-folders-1.0.0
