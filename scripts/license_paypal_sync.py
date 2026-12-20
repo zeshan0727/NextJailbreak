@@ -2,12 +2,14 @@
 """Next Jailbreak license automation (runs in GitHub Actions).
 
 live          Reads completed PayPal payments (Transaction Search API), activates
-              every verified Module Glass purchase in licenses/moduleglass.json,
+              every verified Module Glass / QuickFloat Folders purchase in its
+              licenses/<product>.json registry,
               revokes refunded/reversed ones, and writes one event per change to
               licenses/feed.json. NS Admin Helper turns feed events into NS Admin
               notifications on the admin iPhone.
-test          Runs the exact same path with a simulated $1.99 payment for a
-              throw-away test Device ID (NJ-7E57-…). No PayPal call, no money.
+test          Runs the exact same path with a simulated payment at the product's
+              price (TEST_PRODUCT, default moduleglass) for a throw-away test
+              Device ID (NJ-7E57-…). No PayPal call, no money.
 cleanup-tests Revokes every test Device ID that test mode activated.
 
 Nothing personal is published: no payer names or e-mails, PayPal transaction IDs
@@ -49,6 +51,15 @@ PRODUCTS = {
         "price": Decimal("1.99"),
         "legacy_price": Decimal("1.00"),
         "price_since": dt.datetime(2026, 12, 19, tzinfo=dt.timezone.utc),
+    },
+    "quickfloat": {
+        "name": "QuickFloat Folders",
+        "markers": {"QUICKFLOAT", "QUICKFLOATFOLDERS", "QFF"},
+        "package": "com.nextsolution.quickfloatfolders",
+        "registry": ROOT / "licenses" / "quickfloat.json",
+        "price": Decimal("0.99"),
+        "legacy_price": Decimal("0.99"),
+        "price_since": dt.datetime(2026, 12, 20, tzinfo=dt.timezone.utc),
     },
 }
 
@@ -328,8 +339,9 @@ def process(details: list[dict], registries: dict, feed: Feed, state: State, *, 
                      note="PayPal refund or reversal; license revoked automatically.")
 
 
-def simulated_payment(device: str) -> dict:
-    product = PRODUCTS["moduleglass"]
+def simulated_payment(device: str, product_id: str = "moduleglass") -> dict:
+    product = PRODUCTS[product_id]
+    marker = sorted(product["markers"], key=len)[-1] if product_id != "moduleglass" else "MODULEGLASS"
     return {
         "transaction_info": {
             "transaction_id": "TEST" + secrets.token_hex(8).upper(),
@@ -337,9 +349,9 @@ def simulated_payment(device: str) -> dict:
             "transaction_status": "S",
             "transaction_initiation_date": iso(now()),
             "transaction_amount": {"value": str(product["price"]), "currency_code": "USD"},
-            "custom_field": "|".join(["MODULEGLASS", device, product["package"], "TEST-iPhone", "16.0"]),
+            "custom_field": "|".join([marker, device, product["package"], "TEST-iPhone", "16.0"]),
         },
-        "cart_info": {"item_details": [{"item_name": f"Module Glass License — {device}"}]},
+        "cart_info": {"item_details": [{"item_name": f"{product['name']} License — {device}"}]},
     }
 
 
@@ -357,12 +369,16 @@ def main() -> int:
         device = (os.environ.get("TEST_DEVICE") or "").strip().upper()
         if not DEVICE_RE.fullmatch(device):
             device = random_test_device()
-        print(f"TEST purchase for {device} (simulated, no PayPal call)")
-        process([simulated_payment(device)], registries, feed, state, test=True)
+        product_id = (os.environ.get("TEST_PRODUCT") or "moduleglass").strip().lower()
+        if product_id not in PRODUCTS:
+            product_id = "moduleglass"
+        print(f"TEST {PRODUCTS[product_id]['name']} purchase for {device} (simulated, no PayPal call)")
+        process([simulated_payment(device, product_id)], registries, feed, state, test=True)
     elif mode == "cleanup-tests":
         for device in list(state.data["tests"]):
-            if registries["moduleglass"].set_active(device, False):
-                print(f"Revoked test device {masked(device)}")
+            for product_id, registry in registries.items():
+                if registry.set_active(device, False):
+                    print(f"Revoked test device {masked(device)} ({PRODUCTS[product_id]['name']})")
         state.data["tests"] = []
         state.changed = True
     else:

@@ -1,6 +1,6 @@
 name: License PayPal Sync
 
-# Every 10 minutes: verified Module Glass payments are activated automatically
+# Every 10 minutes: verified Module Glass and QuickFloat Folders payments are activated automatically
 # and announced in licenses/feed.json (NS Admin Helper shows them as NS Admin
 # notifications). NS Admin's "Send Test Purchase" triggers the test mode through
 # repository_dispatch, so the whole path can be tested without paying.
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: live = check PayPal, test = simulated $1.99 purchase, cleanup-tests = revoke test devices
+        description: live = check PayPal, test = simulated purchase at the product price, cleanup-tests = revoke test devices
         type: choice
         options:
           - live
@@ -22,6 +22,13 @@ on:
         description: Optional Device ID for test mode (blank = random NJ-7E57-… test ID)
         type: string
         required: false
+      test_product:
+        description: Product for test mode
+        type: choice
+        options:
+          - moduleglass
+          - quickfloat
+        default: moduleglass
   repository_dispatch:
     types:
       - license-test
@@ -49,6 +56,7 @@ jobs:
           PAYPAL_CLIENT_SECRET: ${{ secrets.PAYPAL_CLIENT_SECRET }}
           SYNC_MODE: ${{ github.event.action == 'license-test' && 'test' || github.event.action == 'license-cleanup-tests' && 'cleanup-tests' || inputs.mode || 'live' }}
           TEST_DEVICE: ${{ github.event.client_payload.device || inputs.test_device || '' }}
+          TEST_PRODUCT: ${{ github.event.client_payload.product || inputs.test_product || 'moduleglass' }}
           LICENSE_SUMMARY_FILE: ${{ runner.temp }}/license-summary.txt
         run: python3 scripts/license_paypal_sync.py
 

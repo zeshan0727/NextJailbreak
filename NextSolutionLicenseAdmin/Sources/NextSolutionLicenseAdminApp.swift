@@ -28,7 +28,17 @@ struct ProductConfig: Identifiable, Hashable {
         price: "$1.99"
     )
 
-    static let all: [ProductConfig] = [.nextLock, .moduleGlass]
+    static let quickFloat = ProductConfig(
+        id: "quickfloat",
+        name: "QuickFloat Folders",
+        packageID: "com.nextsolution.quickfloatfolders",
+        registryPath: "licenses/quickfloat.json",
+        price: "$0.99"
+    )
+
+    static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat]
+    /// Products whose PayPal payments the GitHub license sync activates automatically.
+    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat]
 
     static func resolve(name: String = "", packageID: String = "") -> ProductConfig {
         let normalized = name
@@ -45,6 +55,10 @@ struct ProductConfig: Identifiable, Hashable {
         if ["moduleglass", "moduleglasscc", "ccmodulebackgrounds"].contains(normalized)
             || package == moduleGlass.packageID.lowercased() {
             return .moduleGlass
+        }
+        if ["quickfloat", "quickfloatfolders", "qff"].contains(normalized)
+            || package == quickFloat.packageID.lowercased() {
+            return .quickFloat
         }
         return all.first(where: {
             $0.name.caseInsensitiveCompare(name) == .orderedSame || $0.packageID.caseInsensitiveCompare(packageID) == .orderedSame
@@ -555,7 +569,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.0.8", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.0.9", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -633,7 +647,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.0.8", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.0.9", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -931,13 +945,14 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func sendTestPurchase() async {
+    func sendTestPurchase(product: ProductConfig = .moduleGlass) async {
         let token = LicenseTokenStore.load()
         guard !token.isEmpty else { automationStatus = "Save your GitHub token first."; return }
-        automationStatus = "Sending test purchase…"
+        let target = ProductConfig.automatic.contains(product) ? product : .moduleGlass
+        automationStatus = "Sending \(target.name) test purchase…"
         do {
-            try await api.dispatch(eventType: "license-test", payload: ["product": "moduleglass"], token: token)
-            automationStatus = "Test purchase sent (no money). GitHub runs it in about 30–60 s, then NS Admin Helper shows the notification within a minute."
+            try await api.dispatch(eventType: "license-test", payload: ["product": target.id], token: token)
+            automationStatus = "\(target.name) test purchase sent (no money). GitHub runs it in about 30–60 s, then NS Admin Helper shows the notification within a minute."
             AdminAlerts.pokeHelper()
             for delay in [45.0, 75.0, 120.0] {
                 Task { @MainActor in
@@ -1459,7 +1474,7 @@ struct RequestsView: View {
                                 .foregroundStyle(.secondary)
                             Text("No pending requests")
                                 .font(.headline)
-                            Text("Paid Module Glass licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
+                            Text("Paid Module Glass and QuickFloat licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -1800,11 +1815,12 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Module Glass Automatic Activation") {
-                    Text("GitHub checks PayPal every 10 minutes. Each verified $1.99 Module Glass payment is activated automatically, added to History and announced by NS Admin Helper. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
+                Section("Automatic Activation") {
+                    Text("GitHub checks PayPal every 10 minutes. Each verified Module Glass ($1.99) or QuickFloat Folders ($0.99) payment is activated automatically, added to History and announced by NS Admin Helper. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Button("Send Test Purchase (no money)") { Task { await model.sendTestPurchase() } }
+                    Button("Send Module Glass Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .moduleGlass) } }
+                    Button("Send QuickFloat Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .quickFloat) } }
                     Button("Sync Automatic Activations Now") { Task { await model.syncFeed() } }
                     Button("Revoke All Test Devices", role: .destructive) { Task { await model.cleanUpTestDevices() } }
                     Link("Open License Workflow Runs", destination: URL(string: "https://github.com/zeshan0727/NextJailbreak/actions/workflows/license-paypal-sync.yml")!)
@@ -1857,7 +1873,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledContent("App", value: "NS Admin")
-                    LabeledContent("Version", value: "1.0.8")
+                    LabeledContent("Version", value: "1.0.9")
                     LabeledContent("Developer", value: "Next Jailbreak")
                 }
             }
