@@ -16,7 +16,7 @@ try{
     return execFileSync('openssl',['cms','-sign','-binary','-signer',dir+'/cert','-inkey',dir+'/key','-nodetach','-outform','DER','-md','sha256'],{input});
   }
   assert.equal((await call('/start',{origin:'https://example.org'},'')).status,403);
-  assert.equal((await call('/receive',{},'unsigned')).headers.get('location'),origin+'/udid/#failed');
+  assert.equal((await call('/receive',{},'unsigned')).headers.get('location'),api+'/view/#failed');
   for(const includeSerial of [true,false]){
     const cookie=await start();
     const res=await call('/device.mobileconfig',{cookie});
@@ -30,20 +30,25 @@ try{
     const payload='<plist version="1.0"><dict><key>CHALLENGE</key><string>'+p.PayloadContent.Challenge+'</string><key>UDID</key><string>'+udid+'</string><key>PRODUCT</key><string>iPhone15,3</string><key>VERSION</key><string>20A362</string>'+(includeSerial?'<key>SERIAL</key><string>EXAMPLE123</string>':'')+'</dict></plist>';
     const raw=sign(payload);
     const url=(await call('/receive',{},raw)).headers.get('location');
-    assert.ok(url.startsWith(origin+'/udid/#result='));
+    assert.ok(url.startsWith(api+'/view/#result='));
     assert.ok(!url.includes(udid) && !url.includes('EXAMPLE'));
     const ticket=url.split('=')[1];
-    assert.equal((await call('/result',{origin,cookie:await start()},ticket)).status,400);
-    assert.equal((await call('/result',{origin,cookie},'ABC'+ticket)).status,400);
-    const output=await call('/result',{origin,cookie},ticket);
+    const page=await call('/view/');
+    assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+    assert.doesNotMatch(await page.text(),/monetag|quge5|googletagmanager/i);
+    assert.equal((await call('/result',{origin,cookie},ticket)).status,403);
+    assert.equal((await call('/result',{origin:api,cookie:await start()},ticket)).status,400);
+    assert.equal((await call('/result',{origin:api,cookie},'ABC'+ticket)).status,400);
+    const output=await call('/result',{origin:api,cookie},ticket);
+    assert.equal(output.headers.has('access-control-allow-origin'),false);
     assert.match(output.headers.get('set-cookie'),/Max-Age=0/);
     assert.deepEqual(await output.json(),{udid,product:'iPhone15,3',serial:includeSerial?'EXAMPLE123':null,build:'20A362'});
     raw[raw.indexOf(udid)]^=1;
-    assert.equal((await call('/receive',{},raw)).headers.get('location'),origin+'/udid/#failed');
+    assert.equal((await call('/receive',{},raw)).headers.get('location'),api+'/view/#failed');
     const now=Date.now;
     Date.now=()=>now()+750000;
-    assert.equal((await call('/result',{origin,cookie},ticket)).status,400);
-    assert.equal((await call('/receive',{},sign(payload))).headers.get('location'),origin+'/udid/#failed');
+    assert.equal((await call('/result',{origin:api,cookie},ticket)).status,400);
+    assert.equal((await call('/receive',{},sign(payload))).headers.get('location'),api+'/view/#failed');
     Date.now=now;
   }
   console.log('Profile, CMS integrity, partial results, expiry, tampering and browser isolation passed.');

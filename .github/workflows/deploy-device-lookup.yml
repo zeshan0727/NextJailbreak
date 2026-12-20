@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/device-id/**'
+      - 'udid/models.js'
+      - 'udid/lookup.css'
       - '.github/workflows/deploy-device-lookup.yml'
   workflow_dispatch:
 
@@ -22,7 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: cloudflare/device-id
+          sparse-checkout: |
+            cloudflare/device-id
+            udid
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,6 +34,7 @@ jobs:
       - name: Test profile and signed callbacks
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          node build-view.mjs
           node test.mjs
       - name: Publish isolated device lookup
         env:

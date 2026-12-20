@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Get your UDID and device details | Next Jailbreak</title>
+  <link rel="icon" href="https://nextjailbreak.com/assets/brand/next-jailbreak-mark.svg">
+  <style nonce="__NONCE__">/*STYLE*/</style>
+</head>
+<body>
+  <header><div>
+    <a class="brand" href="https://nextjailbreak.com/"><img src="https://nextjailbreak.com/assets/brand/next-jailbreak-mark.svg" width="38" height="38" alt="">Next Jailbreak</a>
+    <details class="menu"><summary aria-label="Navigation menu"><svg viewBox="0 0 24 24"><path d="M2 5h20M2 12h20M2 19h20"/></svg></summary>
+      <nav><a href="https://nextjailbreak.com/">Home</a><a href="https://nextjailbreak.com/tutorials/">Tutorials</a><a href="https://nextjailbreak.com/articles/">Articles</a><a href="https://repo.nextjailbreak.com/">Repo</a></nav>
+    </details>
+  </div></header>
+  <main>
+    <section hidden id="done">
+      <div class="art" aria-hidden="true"></div>
+      <h1>Your UDID</h1>
+      <div class="card">
+        <span class="label">Device UDID</span>
+        <code id="id"></code>
+        <button class="primary" id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Copy UDID</span></button>
+      </div>
+      <div class="card info"><h2>Device details</h2><dl id="details"></dl></div>
+      <p class="hint">Only share these details with people you trust.</p>
+      <button class="link" id="clear">Clear result</button>
+    </section>
+    <p id="message" role="status">Opening your device details…</p>
+    <a id="again" class="link" href="https://nextjailbreak.com/udid/" hidden>Get a new profile</a>
+  </main>
+  <script nonce="__NONCE__">/*SCRIPT*/</script>
+</body>
+</html>

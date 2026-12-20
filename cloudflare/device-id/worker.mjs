@@ -1,3 +1,4 @@
+import view from './generated-view.mjs';
 import * as asn1 from 'asn1js';
 import * as pki from 'pkijs';
 
@@ -8,12 +9,14 @@ const headers = {
   'Cache-Control':'private, no-store, max-age=0', 'Referrer-Policy':'no-referrer',
   'X-Content-Type-Options':'nosniff', 'X-Robots-Tag':'noindex',
   'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",
+};
+const cors={
   'Access-Control-Allow-Origin':SITE, 'Access-Control-Allow-Credentials':'true',
   'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'
 };
 const send = (body, status=200, extra={}) => new Response(body, {status, headers:{...headers,...extra}});
 const cookie = (id, seconds) => ({'Set-Cookie':COOKIE+'='+id+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+seconds});
-const back = code => send(null, 301, {Location:SITE+'/udid/#'+code});
+const back = code => send(null, 301, {Location:API+'/view/#'+code});
 const bytes = new TextEncoder();
 const decode = new TextDecoder();
 const rand = n => crypto.getRandomValues(new Uint8Array(n));
@@ -94,6 +97,15 @@ export default {
     const same=req.headers.get('origin')===SITE;
     const sid=req.headers.get('cookie')?.match(/(?:^|;\s*)__Host-nj_lookup=([\w-]{43})(?:;|$)/)?.[1];
     try{
+      if(path==='/view/' && req.method==='GET'){
+        const nonce=encode(rand(18));
+        return send(view.replaceAll('__NONCE__',nonce),200,{
+          'Content-Type':'text/html; charset=utf-8',
+          'Cross-Origin-Opener-Policy':'same-origin','Referrer-Policy':'same-origin',
+          'X-Frame-Options':'DENY',
+          'Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; img-src https://nextjailbreak.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        });
+      }
       if(path==='/health' && req.method==='GET'){
         await keyFor(env);
         return send('device-lookup-v1');
@@ -111,12 +123,15 @@ export default {
           'Content-Disposition':'attachment; filename="Next-Jailbreak.mobileconfig"'
         });
       }
-      if(!same) return send('Forbidden',403);
-      if(req.method==='OPTIONS') return send(null,204);
-      if(req.method==='POST' && path==='/start'){
-        await keyFor(env);
-        return send(null,204,cookie(encode(rand(32)),720));
+      if(path==='/start' && same){
+        if(req.method==='OPTIONS')return send(null,204,cors);
+        if(req.method==='POST'){
+          await keyFor(env);
+          return send(null,204,{...cors,...cookie(encode(rand(32)),720)});
+        }
       }
+      // Only the private display origin can open a ticket.
+      if(req.headers.get('origin')!==API)return send('Forbidden',403);
       if(req.method==='POST' && path==='/result' && sid){
         const details=await open(env,'result:'+sid,decode.decode(await limited(req,1200)));
         return send(JSON.stringify(details),200,{'Content-Type':'application/json',...cookie('',0)});
