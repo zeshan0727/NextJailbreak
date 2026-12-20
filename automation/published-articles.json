@@ -1,6 +1,57 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "jailbreak-development.hotd0g-ios-27-3-sandbox-escape-facet-0.2.6-2026-12-20",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "hotd0g README (lostfnm, published 2026-12-11) lists iOS 15.0 through iOS 27.3 RC (24C65); it reaches mobile-owned files under /private/var/mobile/Containers, Media and Library but not Keychain, TCC or live Health, and gives no kernel access, root or tweak injection. Apple's iOS 27.3 notes (build 24C69, 2026-12-14) credit no matching fix; public 24C69 is unconfirmed and an iOS 27.4 beta 1 claim is unverified. Facet 0.2.6 states iOS 16.0–27.3 (Control Center widgets iOS 18.0+); blobswap helper iOS 17.0–27.3 and needs com.apple.developer.siri; WorkTweaks credits hotd0g for Status Bar on iOS 17–27.3 RC. Facet's TrollStore .tipa runs unsandboxed without hotd0g on TrollStore firmware only.",
+      "description": "Hotd0g is a public iOS 15–27.3 RC sandbox escape, not a jailbreak. See what Facet 0.2.6 and WorkTweaks do with it, signing rules and iOS 27.3 status.",
+      "developer": "Simon Münch (lostfnm); huamidev (huami1314); YangJiiii; adnan120hz",
+      "entry_type": "development",
+      "href": "hotd0g-ios-27-3-sandbox-escape-facet-tools/",
+      "image": "assets/articles/source-media/facet-0-2-6-official-statusbar-controls.png",
+      "media_alt": "Facet Status Bar screen in Simplified Chinese with the carrier-name override switched on and set to China Telecom, plus switches for clock text, battery percentage, cellular, second-SIM and Wi-Fi bars, an Apply button and Restore original status bar",
+      "media_credit": "huami1314/Facet — official Status Bar screenshot from the v0.2.6 tagged repository docs",
+      "media_git_blob_sha": "71c75d94cea726aecae44a37a659e6eb94dc990f",
+      "media_retrieval_status": "Downloaded the official Facet Status Bar screenshot (docs/statusbar-ios27-controls.png, Git blob 71c75d94cea726aecae44a37a659e6eb94dc990f) from the v0.2.6 tag via raw.githubusercontent.com, verified its SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. The social preview is an unaltered 1320×960 top crop of the same screenshot (no compositing). The hotd0g repository has no images. Other Facet screenshots were not used: the About screenshot shows a notification with a real person's photo and the Wallet list shows third-party card artwork. No generated or substitute art.",
+      "media_sha256": "d7ed6f68067311ca62d2e1fe71ad7eeaff96a600e1530044da596f86fc45c12f",
+      "media_source_url": "https://raw.githubusercontent.com/huami1314/Facet/v0.2.6/docs/statusbar-ios27-controls.png",
+      "modified_at": "2026-12-20T23:54:43+03:00",
+      "name": "hotd0g and Facet",
+      "package": "development.hotd0g-sandbox-escape-facet",
+      "published_at": "2026-12-20T23:54:43+03:00",
+      "quality_target": 9,
+      "release": "hotd0g published 2026-12-11 (reported to Apple 2026-07-24, unpatched per author); Facet 0.2.6 released 2026-12-20 (signed tag v0.2.6, commit e2494e1); iOS 27.3 public build 24C69 released 2026-12-14; iOS 27.4 beta 1 released 2026-12-18",
+      "route": "hotd0g-ios-27-3-sandbox-escape-facet-tools/",
+      "run_id": "scheduled-2026-12-20T20:54:43Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "hotd0g-ios-27-3-sandbox-escape-facet-tools",
+      "source_name": "hotd0g README, Facet 0.2.6 release and source, Apple iOS 27.3 notes",
+      "source_page_url": "https://github.com/huami1314/Facet/releases/tag/v0.2.6",
+      "source_secondary_url": "https://support.apple.com/en-us/150141",
+      "source_url": "https://github.com/lostfnm/hotd0g",
+      "source_visual_origin": "official-project-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/huami1314/Facet/v0.2.6/docs/statusbar-ios27-controls.png",
+      "sources": [
+        "https://github.com/lostfnm/hotd0g",
+        "https://github.com/huami1314/Facet/releases/tag/v0.2.6",
+        "https://github.com/huami1314/Facet/blob/v0.2.6/README.md",
+        "https://github.com/huami1314/Facet/blob/v0.2.6/CHANGELOG.md",
+        "https://github.com/huami1314/Facet/blob/v0.2.6/Facet.entitlements",
+        "https://github.com/huami1314/Facet/blob/v0.2.6/.github/workflows/build.yml",
+        "https://github.com/YangJiiii/blobswap",
+        "https://github.com/adnan120hz/WorkTweaks/blob/a082e4ccd6a92b2959f9d0cdbf562825a8668175/README.md",
+        "https://support.apple.com/en-us/150141",
+        "https://www.macrumors.com/2026/12/15/ios-zero-day-exploit-shared/"
+      ],
+      "title": "Hotd0g on iOS 27.3: What the Sandbox Escape Unlocks in Facet 0.2.6",
+      "version": "hotd0g (iOS 15.0–27.3 RC) / Facet 0.2.6"
+    },
+    {
       "category": {
         "id": "system-utilities",
         "label": "System & Utilities"
@@ -9774,6 +9825,16 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "jailbreak-development.hotd0g-ios-27-3-sandbox-escape-facet-0.2.6-2026-12-20",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "hotd0g-ios-27-3-sandbox-escape-facet-tools/",
+      "package": "development.hotd0g-sandbox-escape-facet",
+      "published_at": "2026-12-20T23:54:43+03:00",
+      "run_id": "scheduled-2026-12-20T20:54:43Z",
+      "version": "Facet 0.2.6"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.trollfools-4.4.2-trollstore-tweak-injection-2026-12-20",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "trollfools-trollstore-tweak-injection-guide/",
@@ -14179,5 +14240,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-20T11:19:03+00:00"
+  "updated_at": "2026-12-20T23:54:43+03:00"
 }
