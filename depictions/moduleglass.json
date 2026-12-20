@@ -19,14 +19,14 @@
             },
             {
               "url": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-activation.png",
-              "accessibilityText": "Module Glass activation in Settings"
+              "accessibilityText": "Module Glass settings"
             }
           ]
         },
         {
           "class": "DepictionMarkdownView",
           "useSpacing": true,
-          "markdown": "**Your Control Center, through glass.**\n\nGive every Control Center module its own photo. Apple's shapes, icons, gestures and expanded views stay exactly as they are.\n\n- A photo for each of 18 modules\n- Brightness and Volume photos fill with the slider level\n- Wi-Fi, Bluetooth and slider icons stay readable\n- Remove stock blur, opacity, icon glow, Volume icon color\n\n**$1.99 lifetime license.** Open Settings → Module Glass → Buy with PayPal. Activation is automatic, usually within 30 minutes (PayPal can take up to 3 hours)."
+          "markdown": "**Your Control Center, dressed in your own photos.**\n\nModule Glass places a picture behind every Control Center module while Apple's shapes, icons, gestures and expanded views stay exactly as they are. Only the glass changes.\n\n- **A photo for every module** — choose each one, or leave any module stock\n- **Sliders that fill with light** — Brightness and Volume photos rise with the level\n- **Always readable** — a soft glow keeps icons and labels crisp over any image\n- **Fine control** — remove stock blur, tune opacity, glow and icon color\n- **Seamless upgrade** — your photos, settings and activation carry over\n\nActivate in **Settings → Module Glass**. Activation is automatic after purchase."
         },
         {
           "class": "DepictionSeparatorView"
@@ -39,7 +39,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Price",
-          "text": "$1.99 lifetime"
+          "text": "$1.99"
         },
         {
           "class": "DepictionTableTextView",
@@ -70,7 +70,7 @@
         {
           "class": "DepictionMarkdownView",
           "useSpacing": true,
-          "markdown": "- Rewritten as one package; replaces Module Glass Runtime (removed automatically). Photos, settings and activation carry over.\n- Brightness and Volume photos fill with the level and stay correct when another module opens.\n- Wi-Fi, Bluetooth and slider icons always visible.\n- Automatic activation after PayPal payment; $1.99 lifetime.\n- Pauses itself after a failed respring and offers Resume & Respring."
+          "markdown": "- Rewritten as one package; replaces Module Glass Runtime (removed automatically). Photos, settings and activation carry over.\n- Brightness and Volume photos fill with the level and stay correct when another module opens.\n- Wi-Fi, Bluetooth and slider icons always visible.\n- Automatic activation after purchase.\n- Pauses itself after a failed respring and offers Resume & Respring."
         }
       ]
     }
