@@ -1,8 +1,7 @@
 {
   "active" : [
     "1ca22aacf287a9d4d2fea31f80ad9a54f6533daa209313f57f7b0f7d0c910ad3",
-    "805f6738cf16623ff8cab90c56fb06da2ee72064e59533988d76aaf8b9ce6ff0",
-    "e8224f44f79f558722ecdf9bf7d83913703123e91001e702bbe25686506b0378"
+    "805f6738cf16623ff8cab90c56fb06da2ee72064e59533988d76aaf8b9ce6ff0"
   ],
   "currency" : "USD",
   "devices" : [
@@ -21,5 +20,5 @@
   "price" : "1.00",
   "product" : "NextLock",
   "schema" : 1,
-  "updatedAt" : "2026-08-30T11:58:16Z"
+  "updatedAt" : "2026-12-20T08:35:10Z"
 }
