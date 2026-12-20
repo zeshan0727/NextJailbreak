@@ -62,7 +62,7 @@ QFL_SHARED NSString *QFLMachine(void) {
  size_t size = 0;
  sysctlbyname("hw.machine", NULL, &size, NULL, 0);
  if (!size) return @"iPhone";
- char *machine = calloc(1, size);
+ char *machine = (char *)calloc(1, size);
  if (!machine) return @"iPhone";
  sysctlbyname("hw.machine", machine, &size, NULL, 0);
  NSString *result = [NSString stringWithUTF8String:machine] ?: @"iPhone";
