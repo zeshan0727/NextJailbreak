@@ -1,5 +1,12 @@
 {
   "payments": {
+    "860f0a9c7596bdbd2b9cc0ebc28c582eef96871dab91d553fa4c9271d47188ab": {
+      "at": "2026-12-20T08:37:08Z",
+      "device": "NJ-6FC3-1AEF-3237-E0C7-9303-CD22",
+      "product": "moduleglass",
+      "status": "activated",
+      "test": true
+    },
     "ef0a563517cdc15554b7b91b697b0a26a5d4bdd513d6a888547771998eae7a1f": {
       "at": "2026-12-18T19:25:59Z",
       "device": "NJ-7E57-0D83-B1F2-B02F-1208-1990",
@@ -9,6 +16,8 @@
     }
   },
   "schema": 1,
-  "tests": [],
-  "updatedAt": "2026-12-18T19:35:30Z"
+  "tests": [
+    "NJ-6FC3-1AEF-3237-E0C7-9303-CD22"
+  ],
+  "updatedAt": "2026-12-20T08:37:08Z"
 }

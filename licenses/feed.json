@@ -3,6 +3,23 @@
     {
       "activated": true,
       "amount": "1.99",
+      "at": "2026-12-20T08:37:08Z",
+      "currency": "USD",
+      "device": "NJ-6FC3-1AEF-3237-E0C7-9303-CD22",
+      "id": "test-69f166e57ab9",
+      "ios": "16.0",
+      "kind": "test",
+      "model": "TEST-iPhone",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.nextaura.cc-module-backgrounds",
+      "payment": "TEST-391A",
+      "product": "moduleglass",
+      "productName": "Module Glass",
+      "test": true
+    },
+    {
+      "activated": true,
+      "amount": "1.99",
       "at": "2026-12-18T19:25:59Z",
       "currency": "USD",
       "device": "NJ-7E57-0D83-B1F2-B02F-1208-1990",
@@ -19,5 +36,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-18T19:25:59Z"
+  "updatedAt": "2026-12-20T08:37:08Z"
 }
