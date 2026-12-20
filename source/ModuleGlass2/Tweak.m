@@ -128,7 +128,7 @@ static void MGReloadSettings(void) {
 
 #pragma mark - Images
 
-static NSCache<NSString *, UIImage *> *MGImageCache;
+static NSMutableDictionary<NSString *, UIImage *> *MGImageCache;   // no eviction: NSCache's cost limit thrashed with many photos
 static NSMutableSet<NSString *> *MGMissingImages;
 static NSMutableSet<NSString *> *MGLoadingImages;
 static dispatch_queue_t MGImageQueue;
@@ -136,6 +136,15 @@ static NSUInteger MGImageRevision = 1;     // bumps when any photo changes (re-d
 static NSUInteger MGImageGeneration = 1;   // bumps only when photos are reset (cancels loads)
 static CGFloat MGScreenScale = 0.0;
 static void MGRefreshAll(NSString *reason);
+static BOOL MGImageRefreshPending = NO;
+static void MGScheduleImageRefresh(void) {
+    if (MGImageRefreshPending) return;
+    MGImageRefreshPending = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        MGImageRefreshPending = NO;
+        MGRefreshAll(@"image-loaded");
+    });
+}
 
 // Decodes a small, screen-sized copy. Full-resolution camera photos would
 // otherwise cost ~48 MB each inside SpringBoard.
@@ -146,7 +155,7 @@ static UIImage *MGDecodeImage(NSString *path, CGFloat scale) {
         (__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
         (__bridge id)kCGImageSourceCreateThumbnailWithTransform: @YES,
         (__bridge id)kCGImageSourceShouldCacheImmediately: @YES,
-        (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @900,
+        (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @640,
     };
     CGImageRef image = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
     CFRelease(source);
@@ -171,10 +180,10 @@ static UIImage *MGImageForSlot(NSString *slot) {
             [MGLoadingImages removeObject:slot];
             if (generation != MGImageGeneration) return;   // photos were reset meanwhile; the refresh reloads them
             if (image) {
-                [MGImageCache setObject:image forKey:slot cost:(NSUInteger)(image.size.width * image.size.height * scale * scale * 4)];
+                MGImageCache[slot] = image;
                 MGInfo(@"photo loaded slot=%@ size=%@", slot, NSStringFromCGSize(image.size));
                 MGImageRevision += 1;
-                MGRefreshAll([@"image-loaded:" stringByAppendingString:slot]);
+                MGScheduleImageRefresh();
             } else {
                 [MGMissingImages addObject:slot];
                 MGTrace(@"no photo file for slot=%@ (%@)", slot, MGImagePathForSlot(slot));
@@ -1133,7 +1142,7 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
         // already on this module is still valid unless photos were changed.
         if (!image && tile.photo.image && tile.imageGeneration == MGImageGeneration && ![MGMissingImages containsObject:tile.slot]) {
             image = tile.photo.image;
-            [MGImageCache setObject:image forKey:tile.slot cost:(NSUInteger)(image.size.width * image.size.height * image.scale * image.scale * 4)];
+            MGImageCache[tile.slot] = image;
         }
     }
     BOOL active = compact && MGSettings.enabled;
@@ -1421,8 +1430,7 @@ __attribute__((constructor)) static void MGInit(void) {
         CFPreferencesAppSynchronize(MGSettingsDomain);
 
         MGControllers = [NSHashTable weakObjectsHashTable];
-        MGImageCache = [NSCache new];
-        MGImageCache.totalCostLimit = 24 * 1024 * 1024;
+        MGImageCache = [NSMutableDictionary dictionary];
         MGMissingImages = [NSMutableSet set];
         MGLoadingImages = [NSMutableSet set];
         MGImageQueue = dispatch_queue_create("com.nextsolution.moduleglass.images", DISPATCH_QUEUE_SERIAL);
