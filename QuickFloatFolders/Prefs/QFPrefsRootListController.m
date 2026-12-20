@@ -119,7 +119,7 @@ enum { QFCellLinkList = 2, QFCellTitleValue = 4, QFCellSwitch = 6, QFCellButton 
  [a addObject:[self cell:@"Control Center" type:QFCellTitleValue key:@"controls.count"]];
  [a addObject:[self button:@"Open QuickFloat App" action:@selector(openApp:)]];
  }
- [a addObject:[self group:nil footer:[NSString stringWithFormat:@"QuickFloat Folders %s by Next Solution · RootHide",QFL_VERSION]]];
+ [a addObject:[self group:nil footer:[NSString stringWithFormat:@"QuickFloat Folders %s by Next Solution",QFL_VERSION]]];
  _specifiers=a;
  }
  return _specifiers;
@@ -167,7 +167,7 @@ enum { QFCellLinkList = 2, QFCellTitleValue = 4, QFCellSwitch = 6, QFCellButton 
 - (void)updateHeader {
  UITableView *table=[self table];if(!table)return;CGFloat w=table.bounds.size.width;if(w<1)return;
  if(!self.header||fabs(self.header.bounds.size.width-w)>.5){self.header=[[QFPrefsHeader alloc]initWithFrame:CGRectMake(0,0,w,150)];table.tableHeaderView=self.header;}
- self.header.status.text=[NSString stringWithFormat:@"v%s  •  RootHide  •  %@",QFL_VERSION,QFLStoredActive()?@"Activated":@"Not activated"];
+ self.header.status.text=[NSString stringWithFormat:@"v%s  •  %@",QFL_VERSION,QFLStoredActive()?@"Activated":@"Not activated"];
 }
 - (void)viewDidLoad {
  [super viewDidLoad]; self.title=@"QuickFloat";

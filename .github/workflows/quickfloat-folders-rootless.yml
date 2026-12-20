@@ -1,5 +1,5 @@
-name: QuickFloat Folders Rootless 1.2.0
-# Rootless (iphoneos-arm64, /var/jb) build of the same 1.2.0 source as the RootHide workflow.
+name: QuickFloat Folders Rootless 1.2.1
+# Rootless (iphoneos-arm64, /var/jb) build of the same 1.2.1 source as the RootHide workflow.
 # Separate file so the published RootHide DEB is never rebuilt by a rootless change.
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           export THEOS="$RUNNER_TEMP/theos"
           cd QuickFloatFolders
-          test "$(grep -c '^Version: 1.2.0$' control)" = 1
+          test "$(grep -c '^Version: 1.2.1$' control)" = 1
           chmod +x layout/DEBIAN/postinst
           plutil -lint SettingsApp/Resources/Info.plist SettingsApp/entitlements.plist
           swift SettingsApp/GenerateIcon.swift SettingsApp/Resources
@@ -48,7 +48,7 @@ jobs:
           D="$(find packages -name '*.deb' -print -quit)"
           test -n "$D"
           test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64
-          test "$(dpkg-deb -f "$D" Version)" = 1.2.0
+          test "$(dpkg-deb -f "$D" Version)" = 1.2.1
           test "$(dpkg-deb -f "$D" Package)" = com.nextsolution.quickfloatfolders
           test "$(dpkg-deb -f "$D" Depends | grep -c preferenceloader)" = 1
           X="$(mktemp -d)"
@@ -65,12 +65,12 @@ jobs:
           test -z "$(find "$X/var" -mindepth 1 -maxdepth 1 ! -name jb)"
           ldid -e "$X/var/jb/Applications/QuickFloat.app/QuickFloat" | grep -q UniqueDeviceID
           mkdir -p "$RUNNER_TEMP/output"
-          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.2.0_Rootless.deb"
+          cp "$D" "$RUNNER_TEMP/output/QuickFloatFolders_1.2.1_Rootless.deb"
           cd "$RUNNER_TEMP/output"
           shasum -a 256 *.deb > SHA256SUMS-Rootless.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: QuickFloatFolders-1.2.0-Rootless
+          name: QuickFloatFolders-1.2.1-Rootless
           path: ${{ runner.temp }}/output/*
           if-no-files-found: error
       - name: Publish verified direct DEB
@@ -78,12 +78,16 @@ jobs:
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
-          mkdir -p QuickFloatFolders/releases/1.2.0
-          cp "$RUNNER_TEMP/output/"* QuickFloatFolders/releases/1.2.0/
+          mkdir -p QuickFloatFolders/releases/1.2.1
+          cp "$RUNNER_TEMP/output/"* QuickFloatFolders/releases/1.2.1/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f QuickFloatFolders/releases/1.2.0/QuickFloatFolders_1.2.0_Rootless.deb QuickFloatFolders/releases/1.2.0/SHA256SUMS-Rootless.txt
-          git commit -m 'Publish QuickFloat 1.2.0 Rootless verified DEB [skip ci]'
-          git fetch origin build/quickfloat-folders-1.0.0
-          git rebase FETCH_HEAD
-          git push origin HEAD:build/quickfloat-folders-1.0.0
+          git add -f QuickFloatFolders/releases/1.2.1/QuickFloatFolders_1.2.1_Rootless.deb QuickFloatFolders/releases/1.2.1/SHA256SUMS-Rootless.txt
+          git commit -m 'Publish QuickFloat 1.2.1 Rootless verified DEB [skip ci]'
+          for attempt in 1 2 3 4 5; do
+            git fetch origin build/quickfloat-folders-1.0.0
+            git rebase FETCH_HEAD
+            if git push origin HEAD:build/quickfloat-folders-1.0.0; then exit 0; fi
+            sleep $((attempt * 10))
+          done
+          exit 1
