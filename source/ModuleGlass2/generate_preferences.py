@@ -60,6 +60,13 @@ def value(label, domain, key, default):
 
 
 CATEGORIES = {
+    "ModuleGlassLayout": ("Layout", [
+        group("MODULE SHAPE", "Round Modules turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape."),
+        switch("Round Modules", "CCModuleRoundModules", False),
+        group("SLIDERS", "Shows the level, like 47%, at the bottom of Brightness and Volume."),
+        switch("Slider Percentage", "CCModuleSliderPercent", False),
+        group("OTHER TWEAKS", "If another Control Center tweak (like Lynx) also rounds modules or shows slider percentages, turn that option off there so they don't double up."),
+    ]),
     "ModuleGlassCoreModules": ("Core Modules", [
         group("CORE MODULES", "Tap a module to choose or remove its photo. A ✓ means a photo is set."),
         module("Connectivity", "connectivity"),
@@ -114,9 +121,8 @@ ROOT = ("Module Glass", [
     switch("Enable Module Glass", "CCModuleBackgroundsEnabled", False),
     switch("Remove Stock Module Blur", "CCModuleRemoveBlur", True),
     slider("Photo Opacity", "CCModuleBackgroundOpacity", 1.0, 0.25, 1.0),
-    group("LAYOUT", "Round Modules makes every module a circle or pill. Slider Percentage shows the level on Brightness and Volume. Turn off the same options in other Control Center tweaks (like Lynx) so they don't double up."),
-    switch("Round Modules", "CCModuleRoundModules", False),
-    switch("Slider Percentage", "CCModuleSliderPercent", False),
+    group("CONTROL CENTER LAYOUT", "Shape and slider options for Control Center."),
+    link("Layout", "ModuleGlassLayout"),
     group("GLOW", "A soft glow around module icons and text. Their size, colour and position stay Apple's."),
     switch("Glow Icons & Labels", "CCModuleControlGlowEnabled", True),
     slider("Glow Brightness", "CCModuleControlGlowIntensity", 0.8, 0.1, 1.0),

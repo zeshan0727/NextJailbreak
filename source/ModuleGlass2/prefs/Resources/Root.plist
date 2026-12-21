@@ -134,37 +134,21 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>LAYOUT</string>
+			<string>CONTROL CENTER LAYOUT</string>
 			<key>footerText</key>
-			<string>Round Modules makes every module a circle or pill. Slider Percentage shows the level on Brightness and Volume. Turn off the same options in other Control Center tweaks (like Lynx) so they don't double up.</string>
+			<string>Shape and slider options for Control Center.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
+			<string>PSLinkCell</string>
 			<key>label</key>
-			<string>Round Modules</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass.settings</string>
-			<key>key</key>
-			<string>CCModuleRoundModules</string>
-			<key>default</key>
-			<false/>
-			<key>PostNotification</key>
-			<string>com.nextsolution.moduleglass/settings.changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Slider Percentage</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass.settings</string>
-			<key>key</key>
-			<string>CCModuleSliderPercent</string>
-			<key>default</key>
-			<false/>
-			<key>PostNotification</key>
-			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<string>Layout</string>
+			<key>detail</key>
+			<string>MGRootListController</string>
+			<key>isController</key>
+			<true/>
+			<key>mgPlist</key>
+			<string>ModuleGlassLayout</string>
 		</dict>
 		<dict>
 			<key>cell</key>

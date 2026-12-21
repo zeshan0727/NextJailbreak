@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>Layout</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>MODULE SHAPE</string>
+			<key>footerText</key>
+			<string>Round Modules turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Round Modules</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleRoundModules</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>SLIDERS</string>
+			<key>footerText</key>
+			<string>Shows the level, like 47%, at the bottom of Brightness and Volume.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Slider Percentage</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleSliderPercent</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>OTHER TWEAKS</string>
+			<key>footerText</key>
+			<string>If another Control Center tweak (like Lynx) also rounds modules or shows slider percentages, turn that option off there so they don't double up.</string>
+		</dict>
+	</array>
+</dict>
+</plist>

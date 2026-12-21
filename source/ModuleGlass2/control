@@ -1,13 +1,13 @@
 Package: com.nextsolution.nextaura.cc-module-backgrounds
 Name: Module Glass
-Version: 1.3.4
+Version: 1.3.5
 Architecture: iphoneos-arm64e
 Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and a soft glow that keeps every icon crisp. Apple's layout, untouched.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak - Zeeshan Barvi
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.3.4), com.nextsolution.nextaura.prefsext.moduleglass (= 1.3.4)
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.3.5), com.nextsolution.nextaura.prefsext.moduleglass (= 1.3.5)
 Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
 Priority: optional

@@ -915,11 +915,12 @@ static UIView *MGFindByClass(UIView *node, NSString *name, NSInteger depth) {
 
 // Fully rounded modules: circles for square tiles, pills for long ones. Apple's
 // own radius comes back when off or when a module expands.
-static void MGRoundModule(UIView *root, BOOL compact) {
+static void MGRoundModule(UIView *root, BOOL compact, NSString *slot) {
     UIView *container = MGFindByClass(root, @"CCUIContentModuleContentContainerView", 0);
     if (!container) return;
     NSNumber *saved = objc_getAssociatedObject(container, &MGRoundSavedKey);
-    BOOL want = compact && MGSettings.enabled && MGSettings.roundModules && !MGPaused;
+    BOOL want = compact && MGSettings.enabled && MGSettings.roundModules && !MGPaused &&
+                ![slot isEqualToString:@"media"] && ![slot isEqualToString:@"connectivity"];
     if (want) {
         if (!saved) objc_setAssociatedObject(container, &MGRoundSavedKey, @(container.layer.cornerRadius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         CGFloat r = MIN(container.bounds.size.width, container.bounds.size.height) / 2.0;
@@ -1289,6 +1290,7 @@ static void MGMarkRendering(void) {
         if (generation != MGRenderGeneration || !MGRenderMarked) return;
         MGRenderMarked = NO;
         CFPreferencesSetAppValue((__bridge CFStringRef)MGRenderSessionKey, CFSTR("ok"), MGSettingsDomain);
+        CFPreferencesSetAppValue(CFSTR("MGAutoRetried"), NULL, MGSettingsDomain);   // drew fine: the retry worked
         CFPreferencesAppSynchronize(MGSettingsDomain);
     });
 }
@@ -1304,12 +1306,28 @@ static void MGHookDidLayout(UIViewController *self, SEL _cmd) {
     MGApply(self, @"layout");
     @try {
         MGlassTile *tile = MGTileForController(self);
-        if (!tile.failed) MGRoundModule(self.view, !MGPaused && MGIsCompact(tile, self.view));
+        if (!tile.failed) MGRoundModule(self.view, !MGPaused && MGIsCompact(tile, self.view), tile.slot);
     } @catch (__unused NSException *e) {}
 }
 
 static void MGHookDidAppear(UIViewController *self, SEL _cmd, BOOL animated) {
     MGOrigDidAppear(self, _cmd, animated);
+    // First Control Center opens after a respring: photos may still be loading or
+    // Apple may still be building the grid. Look again shortly instead of leaving
+    // a module half drawn until the next respring.
+    static NSUInteger opens = 0;
+    if (opens < 3) {
+        opens += 1;
+        __weak UIViewController *weakSelf = self;
+        for (NSNumber *delay in @[@0.6, @1.8]) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                UIViewController *controller = weakSelf;
+                if (!controller || !controller.view.window) return;
+                MGTileForController(controller).signature = nil;
+                MGApply(controller, @"startup-recheck");
+            });
+        }
+    }
     MGlassTile *tile = MGTileForController(self);
     tile.signature = nil;
     MGApply(self, @"appear");
@@ -1492,7 +1510,16 @@ __attribute__((constructor)) static void MGInit(void) {
         // hooks at all) until the user taps Resume & Respring in Settings.
         CFPreferencesAppSynchronize(MGSettingsDomain);
         BOOL crashedBefore = [MGCopySetting(@"MGLaunchState") isEqual:@"launching"] || [MGCopySetting(MGRenderSessionKey) isEqual:@"rendering"];
-        if (crashedBefore) CFPreferencesSetAppValue(CFSTR("MGPausedAfterCrash"), kCFBooleanTrue, MGSettingsDomain);
+        if (crashedBefore) {
+            // First time: try again on this launch by itself. Only a second crash
+            // in a row pauses Module Glass and asks for Resume.
+            if (![MGCopySetting(@"MGAutoRetried") boolValue] && ![MGCopySetting(@"MGPausedAfterCrash") boolValue]) {
+                CFPreferencesSetAppValue(CFSTR("MGAutoRetried"), kCFBooleanTrue, MGSettingsDomain);
+                MGInfoNow(@"SpringBoard stopped while Module Glass was starting or drawing; trying again once automatically");
+            } else {
+                CFPreferencesSetAppValue(CFSTR("MGPausedAfterCrash"), kCFBooleanTrue, MGSettingsDomain);
+            }
+        }
         MGCrashPaused = [MGCopySetting(@"MGPausedAfterCrash") boolValue];
         CFPreferencesSetAppValue(CFSTR("MGLaunchState"), MGCrashPaused ? CFSTR("paused") : CFSTR("launching"), MGSettingsDomain);
         CFPreferencesSetAppValue((__bridge CFStringRef)MGRenderSessionKey, CFSTR("idle"), MGSettingsDomain);
