@@ -159,6 +159,7 @@ async function saveOps(env, user, ops) {
     const cols = tableOf(s, op.table), T = ident(op.table), pk = pkOf(cols);
     if (NOWRITE.has(op.table) || (ADMIN_TABLES.has(op.table) && user.Role !== 'admin' && !(op.table === 'AppSettings' && /^(Web\.|HrLeaveEarlyReturn:)/.test(op.data?.Key || op.key?.Key || '')))) throw new Fail(403, `Only an administrator can change ${op.table}.`);
     const where = (key, args) => Object.entries(key).map(([k, v]) => { if (k !== 'rowid' && !cols.some(c => c.name === k)) throw new Fail(400, `Unknown column ${k}`); return `${ident(k)}=${valueSql(v, args, s)}`; }).join(' AND ');
+    if (op.table === 'AuditYearAccountMappingsV2' && op.op !== 'insert') throw new Fail(403, 'An approved audit mapping is locked. Approve a new version instead.');
     if (op.op === 'delete' || op.op === 'update') {
       if (!op.key || !Object.keys(op.key).length) throw new Fail(400, 'Record key missing.');
       const a = [], w = where(op.key, a), old = (await env.DB.prepare(`SELECT * FROM ${T} WHERE ${w} LIMIT 200`).bind(...a).all()).results;

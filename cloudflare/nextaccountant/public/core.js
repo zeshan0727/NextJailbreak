@@ -51,7 +51,7 @@ export function cell(c, r) { const v = raw(c, r); if (c.show) return c.show(r, v
 const isNum = c => ['money', 'minor', 'num'].includes(c.t);
 export const cols = spec => spec.filter(Boolean).map(c => Array.isArray(c) ? { k: c[0], label: c[1], t: c[2], ...(c[3] || {}) } : c);
 export function grid(spec, rows, o = {}) {
-  const cs = cols(spec), box = h('div', { class: 'grid' + (o.free ? ' free' : '') }); let sort = null, dir = 1, shown = o.page || 300, q = '';
+  const cs = cols(spec), box = h('div', { class: 'grid' + (o.free ? ' free' : '') + (o.cls ? ' ' + o.cls : '') }); let sort = null, dir = 1, shown = o.page || 300, q = '';
   const text = (c, r) => { const v = c.t === 'ent' ? ent(raw(c, r)) : raw(c, r); return v == null ? '' : String(v); };
   const draw = () => {
     let R = q ? rows.filter(r => cs.some(c => text(c, r).toLowerCase().includes(q))) : rows.slice(); if (sort) R.sort((a, b) => { const x = raw(sort, a), y = raw(sort, b); return dir * (isNum(sort) ? (+x || 0) - (+y || 0) : text(sort, a).localeCompare(text(sort, b), undefined, { numeric: true })); });
