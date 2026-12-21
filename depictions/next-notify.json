@@ -1,0 +1,63 @@
+{
+  "class": "DepictionTabView",
+  "tintColor": "#13B8B3",
+  "headerImage": "https://nextjailbreak.com/assets/brand/next-jailbreak-mark-1024.png",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionHeaderView",
+          "title": "Next Notify"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nNotify Island, Notify Glow and Floating Icons in one tweak, with one Settings page and no separate runtimes.\n\n- **Notify Island:** notification cards at the Dynamic Island in five shapes, with live replies and app actions\n- **Notify Glow:** 15 unlocked effects, plus lock screen effects\n- **Floating Icons:** app icons that float and react to movement\n- **Glow follows the card:** Island effects trace the card's own shape and resize when it expands\n- Live preview of the card and glow in Settings"
+        },
+        {
+          "class": "DepictionHeaderView",
+          "title": "Upgrading"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Replaces **Notify Island**, **Notify Glow** and the **Glow** and **Island** runtimes. Your saved settings and photos carry over.\n\nAura Preferences Runtime is not needed by Next Notify. Keep it if you use other NextAura tweaks."
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "RootHide · iOS 16+"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Official website",
+          "action": "https://nextjailbreak.com/depictions/next-notify.html"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionHeaderView",
+          "title": "1.0.0"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "First release. Combines Notify Island 1.0.21, Notify Glow 1.0.11 and the Glow runtime 1.0.8.\n\n- New single Settings page with live preview\n- New option: Glow follows the island card\n- The lock screen Dot moves below the card instead of overlapping it\n- Send test notification now shows the card and the glow together"
+        }
+      ]
+    }
+  ]
+}
