@@ -2262,7 +2262,23 @@
         }
       ],
       "retrieval_note": "Downloaded the official Facet Status Bar screenshot (docs/statusbar-ios27-controls.png, Git blob 71c75d94cea726aecae44a37a659e6eb94dc990f) from the v0.2.6 tag via raw.githubusercontent.com, verified its SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. The social preview is an unaltered 1320×960 top crop of the same screenshot (no compositing). The hotd0g repository has no images. Other Facet screenshots were not used: the About screenshot shows a notification with a real person's photo and the Wallet list shows third-party card artwork. No generated or substitute art."
+    },
+    "guide.pairing-file.sidestore-stikdebug": {
+      "credit_label": "jkcoxson/idevice_pair — official tagged app icon",
+      "source_page_url": "https://github.com/jkcoxson/idevice_pair/tree/v1.2.0",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/jkcoxson/idevice_pair/v1.2.0/icon.png",
+        "alt": "Official idevice_pair app icon: a pink and red outline of an iPhone with a charging cable plugged into it, on a dark rounded square",
+        "local_path": "assets/articles/source-media/idevice-pair-1-2-0-official-app-icon.png",
+        "sha256": "0646858732eef8d2b511ec68b211bb6a0fc7b61f6564eec0b80dbb0499834420",
+        "git_blob_sha": "6223c0b450cf147f3ddf646f2fac209656c61687",
+        "width": 1024,
+        "height": 1024
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded the official app icon from the idevice_pair v1.2.0 tag (icon.png, Git blob 6223c0b450cf147f3ddf646f2fac209656c61687) via raw.githubusercontent.com, verified its SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. iloader's README does link an official interface screenshot, but it is hosted on github.com/user-attachments, which the publishing environment cannot reach (retrieval blocked). StikDebug's repository screenshots date from September 2025 and show the retired StikJIT interface, so they were not used. No generated or substitute art."
     }
   },
-  "updated_at": "2026-12-20T23:54:43+03:00"
+  "updated_at": "2026-12-21T06:18:33+03:00"
 }

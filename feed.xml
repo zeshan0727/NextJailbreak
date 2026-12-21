@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Create a Pairing File for SideStore and StikDebug</title>
+      <link>https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/</guid>
+      <pubDate>Mon, 21 Dec 2026 03:18:33 GMT</pubDate>
+      <description>Create or replace an iPhone pairing file with iloader, idevice_pair or StikDebug on iOS 27. Pick Lockdown or Remote pairing and fix invalid-file errors.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>Hotd0g on iOS 27.3: What the Sandbox Escape Unlocks in Facet 0.2.6</title>
       <link>https://nextjailbreak.com/hotd0g-ios-27-3-sandbox-escape-facet-tools/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/hotd0g-ios-27-3-sandbox-escape-facet-tools/</guid>
@@ -252,14 +260,6 @@
       <pubDate>Fri, 11 Dec 2026 02:56:05 GMT</pubDate>
       <description>Stop automatic iOS downloads and installs, delete a staged update, preserve your current jailbreak firmware, and understand what the Settings toggles cannot block.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>YouTubePatcher 0.9 Fixes the Empty Shorts Header After Hiding Home Shelves</title>
-      <link>https://nextjailbreak.com/youtubepatcher-0-5-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/youtubepatcher-0-5-update/</guid>
-      <pubDate>Thu, 10 Dec 2026 15:00:00 GMT</pubDate>
-      <description>YouTubePatcher 0.9 removes the empty Shorts header left by 0.8. Check YouTube 21.47.6, iOS 11–18, package variants and safe fixes.</description>
-      <category>Individual Tweak Update</category>
     </item>
   </channel>
 </rss>

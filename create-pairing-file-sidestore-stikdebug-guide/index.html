@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f5f6">
+  <title>How to Create a Pairing File for SideStore and StikDebug | Next Jailbreak</title><meta name="description" content="Create or replace an iPhone pairing file with iloader, idevice_pair or StikDebug on iOS 27. Pick Lockdown or Remote pairing and fix invalid-file errors."><meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/"><link rel="alternate" type="application/rss+xml" title="Next Jailbreak articles" href="/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/brand/next-jailbreak-mark.svg">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/community-comments.css">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Next Jailbreak"><meta property="og:url" content="https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/">
+  <meta property="og:title" content="How to Create a Pairing File for SideStore and StikDebug | Next Jailbreak"><meta property="og:description" content="Create or replace an iPhone pairing file with iloader, idevice_pair or StikDebug on iOS 27. Pick Lockdown or Remote pairing and fix invalid-file errors."><meta property="og:image" content="https://nextjailbreak.com/assets/brand/next-jailbreak-social-card-whatsapp.jpg"><meta property="og:image:secure_url" content="https://nextjailbreak.com/assets/brand/next-jailbreak-social-card-whatsapp.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="How to Create a Pairing File for SideStore and StikDebug | Next Jailbreak">
+  <meta property="article:published_time" content="2026-12-21T06:18:33+03:00"><meta property="article:modified_time" content="2026-12-21T06:18:33+03:00">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@nextjailbreak"><meta name="twitter:title" content="How to Create a Pairing File for SideStore and StikDebug | Next Jailbreak"><meta name="twitter:description" content="Create or replace an iPhone pairing file with iloader, idevice_pair or StikDebug on iOS 27. Pick Lockdown or Remote pairing and fix invalid-file errors."><meta name="twitter:image" content="https://nextjailbreak.com/assets/brand/next-jailbreak-social-card-whatsapp.jpg"><meta name="twitter:image:alt" content="How to Create a Pairing File for SideStore and StikDebug | Next Jailbreak">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Create a Pairing File for SideStore and StikDebug","description":"Create or replace an iPhone pairing file with iloader, idevice_pair or StikDebug on iOS 27. Pick Lockdown or Remote pairing and fix invalid-file errors.","datePublished":"2026-12-21T06:18:33+03:00","dateModified":"2026-12-21T06:18:33+03:00","author":{"@type":"Person","name":"Zeeshan Barvi"},"publisher":{"@type":"Organization","name":"Next Jailbreak","url":"https://nextjailbreak.com"},"mainEntityOfPage":"https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/","articleSection":"Evergreen Jailbreak Guide","image":"https://nextjailbreak.com/assets/articles/source-media/idevice-pair-1-2-0-official-app-icon.png","about":["pairing file","SideStore","StikDebug","iloader","idevice_pair 1.2.0","LiveContainer","RPPairing"],"citation":["https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/README.md","https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/src/known_apps.rs","https://github.com/nab138/iloader/blob/v2.4.5/src-tauri/src/pairing.rs","https://github.com/StikDebug/StikDebug/blob/main/PAIRING.md","https://docs.sidestore.io/docs/advanced/pairing-file","https://docs.sidestore.io/docs/troubleshooting/common-issues","https://github.com/SideStore/SideStore/commit/2436049516ee527afaed8fbd5f20711838a34c15","https://github.com/SideStore/SideStore/issues/1707","https://support.apple.com/guide/security/secadb5b6434/web","https://support.apple.com/en-nz/109054"]},{"@type":"SoftwareApplication","name":"idevice_pair","softwareVersion":"1.2.0","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS, Windows, Linux","downloadUrl":"https://github.com/jkcoxson/idevice_pair/releases/latest","author":{"@type":"Person","name":"jkcoxson"},"image":"https://nextjailbreak.com/assets/articles/source-media/idevice-pair-1-2-0-official-app-icon.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://nextjailbreak.com/"},{"@type":"ListItem","position":2,"name":"Jailbreak Guides","item":"https://nextjailbreak.com/tutorials/#jailbreak-guides"},{"@type":"ListItem","position":3,"name":"Create a pairing file","item":"https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I create a pairing file without a computer?","acceptedAnswer":{"@type":"Answer","text":"Yes, on iOS or iPadOS 27 and later, using StikDebug's Pair a Device screen. Older versions need a computer."}},{"@type":"Question","name":"Can I use someone else's pairing file?","acceptedAnswer":{"@type":"Answer","text":"No. The file is tied to one device, and sharing it exposes private keys."}},{"@type":"Question","name":"Can SideStore and StikDebug share one file?","acceptedAnswer":{"@type":"Answer","text":"Yes, if it is a kind both accept and it was made for the same device. iloader can place it in both."}},{"@type":"Question","name":"Does a pairing file jailbreak my iPhone?","acceptedAnswer":{"@type":"Answer","text":"No. It only lets an app use Apple's device services as a trusted computer would. It gives no root access and no tweak injection."}},{"@type":"Question","name":"Do I need a new file every seven days?","acceptedAnswer":{"@type":"Answer","text":"No. The seven-day limit applies to apps signed with a free Apple Account. Replace the pairing file only when it stops working."}}]}]}</script>
+  <!-- google-analytics-auto:start -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7GJ4N0HV92');
+</script>
+<!-- google-analytics-auto:end -->
+  <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+</head><body>
+  <div class="topline"><div class="topline-inner"><span>iPhone jailbreak guides, tweak reviews and practical fixes</span><span class="topline-status"><i aria-hidden="true"></i> iloader 2.4.5, idevice_pair 1.2.0 and StikDebug 3.4.0 source checked</span></div></div>
+  <header class="site-header"><div class="nav-shell"><a class="brand" href="/" aria-label="Next Jailbreak home"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><nav aria-label="Primary navigation"><ul class="nav-links"><li><a href="/">Blog</a></li><li><a href="/tutorials/#verified-articles">Tweaks</a></li><li><a href="/tutorials/#jailbreak-guides" aria-current="page">Jailbreak</a></li><li><a href="/videos/">Videos</a></li><li><a href="https://repo.nextjailbreak.com/">Repo</a></li></ul></nav></div></header>
+  <main class="container article-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tutorials/#jailbreak-guides">Jailbreak guides</a><span aria-hidden="true">/</span><span>Create a pairing file</span></nav>
+  <article><header class="article-hero"><span class="article-kicker">Evergreen guide · iloader · idevice_pair 1.2.0 · StikDebug on iOS 27</span><h1>How to Create a Pairing File for SideStore and StikDebug</h1><p class="article-summary">SideStore, LiveContainer, StikDebug and several other sideloaded apps cannot do their job without a pairing file made for your exact iPhone. There are two kinds of file, three good ways to make one, and a few traps that make a brand-new file look broken. This guide shows which kind your iOS version needs, how to create and place it, and how to fix the errors people hit most.</p><p class="article-footnote">By Zeeshan Barvi · Published December 21, 2026 · Verified against the tagged source of idevice_pair 1.2.0, iloader 2.4.5 and StikDebug 3.4.0, plus SideStore's official docs and source</p></header>
+  <div class="article-layout"><div class="article-content">
+    <div class="info-box"><strong>Quick answer:</strong> connect your unlocked iPhone to a computer by USB, open <strong>iloader</strong>, select the device and tap <strong>Trust</strong>. Then choose <strong>Manage Pairing File</strong> and click <strong>Place</strong> next to SideStore or StikDebug. If SideStore still says the file is missing or “ambiguous”, use <strong>idevice_pair</strong> instead and create one kind only: <strong>Remote pairing</strong> on iOS 17.4 or later, <strong>Lockdown</strong> on anything older. On iOS 27, StikDebug can also make the file on the iPhone itself, with no computer.</div>
+
+    <h2>Do you need a pairing file at all?</h2>
+    <p>A pairing file holds the keys that prove a computer, or an app acting like one, is trusted by your device. SideStore uses it to install and refresh apps from the iPhone itself. StikDebug uses it to attach a debugger for JIT.</p>
+    <ul>
+      <li><strong>You need one</strong> for SideStore, LiveContainer with SideStore, StikDebug and the other apps in the table below. That includes refreshing a jailbreak app you signed through SideStore.</li>
+      <li><strong>You don't need one</strong> to install or open apps with TrollStore, which doesn't rely on this connection. Check whether your firmware qualifies in our <a href="/trollstore-installation-method-guide/">TrollStore installation guide</a>.</li>
+    </ul>
+
+    <h2>Lockdown or Remote pairing: which kind do you need?</h2>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Your iOS version</th><th>File to create</th><th>How</th></tr></thead><tbody>
+      <tr><td>Below 17.4</td><td>Lockdown</td><td>Computer only: iloader or idevice_pair</td></tr>
+      <tr><td>17.4 to 26.x</td><td>Remote pairing (also written RPPairing)</td><td>Computer only: iloader or idevice_pair</td></tr>
+      <tr><td>27 or later</td><td>Remote pairing</td><td>Computer, or on the device with StikDebug</td></tr>
+    </tbody></table></div>
+    <p>Lockdown is the older format and can be created on every version. Remote pairing needs iOS 17.4 or later. Not sure what you are running? Use our <a href="/check-iphone-model-ios-build-jailbreak-compatibility/">model and build check</a> first.</p>
+
+    <figure class="article-visual authentic-media"><img src="/assets/articles/source-media/idevice-pair-1-2-0-official-app-icon.png" alt="Official idevice_pair app icon: a pink and red outline of an iPhone with a charging cable plugged into it, on a dark rounded square" width="1024" height="1024" loading="eager" style="width:min(100%,360px);height:auto;object-fit:contain"><figcaption>Official idevice_pair app icon from the 1.2.0 tagged source (<a href="https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/icon.png" rel="noopener noreferrer">jkcoxson/idevice_pair</a>).</figcaption></figure>
+
+    <h2>Before you start</h2>
+    <ul>
+      <li><strong>Set a passcode.</strong> idevice_pair and SideStore both list one as a requirement.</li>
+      <li><strong>Windows:</strong> install iTunes from Apple. SideStore's docs suggest the Apple Devices app if iTunes doesn't work.</li>
+      <li><strong>Linux:</strong> install <code>usbmuxd</code>. <strong>macOS</strong> needs nothing extra.</li>
+      <li><strong>Use a USB cable</strong> and keep the iPhone unlocked on the Home Screen. A device that only appears over Wi-Fi can work, but a cable is more reliable.</li>
+      <li><strong>Install the target app first.</strong> Both tools can only place a file into an app that is already on the device.</li>
+    </ul>
+
+    <h2>Method 1: iloader (easiest)</h2>
+    <p>iloader is the tool SideStore and StikDebug both point to. The newest tag is 2.4.5, from December 13, 2026. Download it only from <a href="https://iloader.app" rel="noopener noreferrer">iloader.app</a> or its <a href="https://github.com/nab138/iloader" rel="noopener noreferrer">GitHub repository</a>, which the developer names as the only official sources. If you install SideStore with iloader, it places the file for you during setup.</p>
+    <ol>
+      <li>Connect the iPhone and open iloader. Accept the update if it offers one.</li>
+      <li>If you are <strong>replacing</strong> a file, click <strong>Delete Stored Pairing</strong> first. This step matters, as explained below.</li>
+      <li>Select your device in the list. Tap <strong>Trust</strong> on the iPhone and enter your passcode if asked.</li>
+      <li>Click <strong>Manage Pairing File</strong>.</li>
+      <li>Click <strong>Place</strong> beside each app that needs it, or <strong>Place In All Apps</strong>. Wait for “Pairing file placed successfully!”</li>
+      <li>Close and reopen the app on the iPhone.</li>
+    </ol>
+    <p><strong>Why “Delete Stored Pairing” matters:</strong> on iOS 17.4 and later, iloader saves the remote pairing it made for your device and reuses it. If your iPhone no longer accepts that pairing, clicking Place again just copies the same rejected keys back. Deleting the stored pairing forces a new one.</p>
+
+    <h2>Method 2: idevice_pair (most control)</h2>
+    <p>Use idevice_pair 1.2.0, tagged November 16, 2026, when you want to choose the file type, save a copy or test the result. It runs on macOS, Windows and Linux.</p>
+    <ol>
+      <li>Connect and unlock the iPhone, then pick it from the device menu.</li>
+      <li>Under <strong>Pairing file</strong>, choose <strong>Remote pairing</strong> or <strong>Lockdown</strong>.</li>
+      <li>Click <strong>Create</strong>. For Lockdown the button may say <strong>Load</strong>, because the computer already holds a record for that device.</li>
+      <li>Click <strong>Validate</strong>. It shows <strong>Works</strong> when the device accepts the file.</li>
+      <li>Under <strong>Send to an app</strong>, click the app's name and wait for <strong>Sent</strong>. Or use <strong>Save to file…</strong> and import it by hand.</li>
+    </ol>
+    <p>On iOS 27 you can skip the cable. Click <strong>Pair over Wi-Fi</strong>, then on the iPhone open <strong>Settings → Privacy &amp; Security → Developer Mode</strong> and pick your computer. Type in the code that idevice_pair shows. This connection only produces a Remote pairing file, and you pair again after restarting idevice_pair.</p>
+    <p>Older tutorials also use idevice_pair to mount the developer disk image. That feature was removed before 1.2.0, so you won't find the button.</p>
+
+    <h2>Method 3: StikDebug on iOS 27 (no computer)</h2>
+    <p>StikDebug has been able to make its own pairing file since 3.2.0. The device being paired must run iOS or iPadOS 27 or later. StikDebug is no longer on the App Store, so it has to be sideloaded first. The newest tag is 3.4.0, from December 15, 2026.</p>
+    <ol>
+      <li>In StikDebug, open <strong>Settings → Pair a Device → Pair iPhone or iPad</strong>.</li>
+      <li>Open the iPhone's <strong>Settings → Privacy &amp; Security → Developer Mode</strong>.</li>
+      <li>Tap <strong>Pair with StikDebug</strong> and follow the prompts.</li>
+      <li>Return to StikDebug and wait for <strong>Pairing Complete</strong>. The file is saved for StikDebug automatically.</li>
+      <li>To use it elsewhere, tap <strong>Place in Another App</strong> or <strong>Export Pairing File</strong>.</li>
+    </ol>
+    <p><strong>VPN change:</strong> StikDebug 3.4.0 now sets up its loopback connection with the <strong>Clash Mi</strong> app and a <code>loopback.yaml</code> profile, under <strong>Settings → Set Up Loopback VPN</strong>. SideStore's docs still use <strong>LocalDevVPN</strong>. Guides written before mid-December may tell you to use LocalDevVPN for both.</p>
+
+    <h2>Which apps accept which file?</h2>
+    <p>idevice_pair only shows an app when it is installed and known to accept the kind of file you selected. If your app is missing from the list, try the other kind. This is the list built into 1.2.0:</p>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Accepted file</th><th>Apps</th></tr></thead><tbody>
+      <tr><td>Either kind</td><td>SideStore, LiveContainer (with SideStore), StikDebug (sideloaded), Feather, Ksign, Protokolle, Antrag</td></tr>
+      <tr><td>Lockdown only</td><td>SparseBox, EnsWilde, StikStore, and the old App Store build of StikDebug</td></tr>
+      <tr><td>Remote pairing only</td><td>Reynard, StosDebug, Auto Capture</td></tr>
+    </tbody></table></div>
+    <p>“Either kind” still depends on your iOS version. Follow the first table when both are offered.</p>
+
+    <h2>SideStore: your build changes what works</h2>
+    <p>On iOS 17.4 and later, iloader writes one file that contains <strong>both</strong> Lockdown and Remote pairing keys. How SideStore handles that mixed file depends on the build, so a file you just made can still be reported as missing or invalid.</p>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>SideStore build</th><th>What it does with iloader's file</th><th>What to do</th></tr></thead><tbody>
+      <tr><td>0.7.0-alpha (newest version tag)</td><td>Reads the placed file directly and uses the Remote pairing keys when both are present.</td><td>iloader's Place button is the right choice.</td></tr>
+      <tr><td>Nightly (its tag still points to an October 26 commit)</td><td>Can ignore a placed file until a pairing type has been recorded, then asks for a file. Importing the mixed file by hand is rejected as “ambiguous”.</td><td>Use idevice_pair to create one kind only.</td></tr>
+      <tr><td>Development source since December 6</td><td>Splits the mixed file automatically and selects Remote pairing on iOS 17.4+.</td><td>Not in the nightly yet when we checked on December 21. Wait for a new official build.</td></tr>
+    </tbody></table></div>
+    <h3>Fix “No valid pairing file” or “format is ambiguous”</h3>
+    <p>These steps follow SideStore's own troubleshooting docs:</p>
+    <ol>
+      <li>In SideStore's Settings, open <strong>Pairing File Management</strong> and tap <strong>Reset Pairing Files</strong>. In 0.7.0-alpha it is a single <strong>Reset Pairing File</strong> option. Then force close the app.</li>
+      <li>In idevice_pair, choose <strong>Remote pairing → Create</strong> on iOS 17.4 or later, or <strong>Lockdown → Load</strong> on older versions.</li>
+      <li>Send it to <strong>SideStore</strong> or <strong>LiveContainer</strong>.</li>
+      <li>Reopen SideStore. When it asks for a file, choose <strong>On My iPhone → SideStore → ALTPairingFile.mobiledevicepairing</strong>. With LiveContainer, look in <strong>LiveContainer → SideStore → Documents</strong>.</li>
+      <li>Restart SideStore once more.</li>
+    </ol>
+    <p>Then refresh SideStore before your other apps. Our <a href="/refresh-sidestore-apps-7-day-expiry-guide/">SideStore refresh guide</a> covers that order, and our <a href="/sidestore-nightly-2026-09-20-pairing-update/">September nightly explainer</a> covers how the two file types were introduced.</p>
+
+    <h2>Why pairing files stop working</h2>
+    <p>A pairing file doesn't have a printed expiry date, but several things can end it:</p>
+    <ul>
+      <li><strong>You changed or reset your passcode.</strong> StikDebug's docs say this invalidates the file.</li>
+      <li><strong>You updated or reset the device.</strong> SideStore warns the file may need replacing afterwards. If you are trying to stay on a jailbreakable version, see <a href="/stop-automatic-ios-updates-jailbreak-guide/">how to stop automatic iOS updates</a>.</li>
+      <li><strong>You reset settings.</strong> Apple says <strong>Reset Network Settings</strong> and <strong>Reset Location &amp; Privacy</strong> both clear the list of trusted computers.</li>
+      <li><strong>It wasn't used for 30 days.</strong> Apple's security guide says a pairing record that goes unused for more than 30 days expires. SideStore describes some failures as random, and this may explain part of them.</li>
+    </ul>
+
+    <h2>Troubleshooting</h2>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Problem</th><th>What to do</th></tr></thead><tbody>
+      <tr><td>The computer doesn't see the iPhone</td><td>Unlock it, reconnect the cable and accept Trust. Check iTunes or Apple Devices on Windows, or that <code>usbmuxd</code> is running on Linux.</td></tr>
+      <tr><td>No Trust prompt appears</td><td>The computer may already be trusted, so this can be normal. To start over, use <strong>Settings → General → Transfer or Reset iPhone → Reset → Reset Location &amp; Privacy</strong>. This also resets app location and privacy permissions.</td></tr>
+      <tr><td>The app isn't listed</td><td>Install and open it first, then rescan. In idevice_pair, also try the other file kind.</td></tr>
+      <tr><td><code>PairVerifyFailed</code> or “Handshake failed”</td><td>The device rejected those keys, so importing the same file again won't help. In iloader, use Delete Stored Pairing and pair again, or click Create in idevice_pair and then Validate. An open SideStore report describes this returning after a few hours on iOS 27.0.1.</td></tr>
+      <tr><td>SideStore error 1414 or “No Wi-Fi or VPN”</td><td>Connect Wi-Fi and LocalDevVPN before you replace the file. SideStore's docs list those checks first.</td></tr>
+      <tr><td><code>MinimuxerError 27</code> on iOS 26.4 or later</td><td>SideStore's docs recommend the nightly here. Read the build table above first, because the nightly needs a single-kind file.</td></tr>
+      <tr><td>Wireless pairing doesn't show your computer</td><td>Only iOS 27 and later can start it. Put both devices on the same network and make sure mDNS isn't blocked.</td></tr>
+    </tbody></table></div>
+    <p>If the pairing is fine but JIT still fails, move on to our <a href="/enable-jit-husk-stikjit-stikdebug-guide/">Husk JIT guide</a> or <a href="/trollstore-jit-vs-stikdebug-vs-sidejitserver-comparison/">JIT method comparison</a>. To set up SideStore on iOS 27 without a computer, see <a href="/sideinstaller-1-0-0-update/">SideInstaller</a>.</p>
+
+    <h2>Keep the file private</h2>
+    <p>Treat a pairing file like a password. Both kinds contain private keys. Apple also says a paired computer receives a key that can unlock an escrow keybag stored on the device, so a leaked Lockdown file is especially sensitive. Don't post it in a bug report, send it to a “signing service” or use one that somebody else made. If yours leaks, use <strong>Reset Location &amp; Privacy</strong> to clear trusted computers, then create a new file.</p>
+    <p>iloader keeps its copy in your computer's keyring. Its <strong>Don't use keyring</strong> option stores pairing files on disk instead, which iloader itself describes as less secure. Leave it off unless the keyring fails.</p>
+
+    <h2>Primary sources</h2>
+    <ul>
+      <li><a href="https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/README.md" rel="noopener noreferrer">idevice_pair 1.2.0 README: file kinds, iOS limits and Wi-Fi pairing</a></li>
+      <li><a href="https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/src/known_apps.rs" rel="noopener noreferrer">idevice_pair 1.2.0 source: apps accepted for each kind</a></li>
+      <li><a href="https://github.com/nab138/iloader/blob/v2.4.5/src-tauri/src/pairing.rs" rel="noopener noreferrer">iloader 2.4.5 source: stored pairing and combined file</a></li>
+      <li><a href="https://github.com/StikDebug/StikDebug/blob/main/PAIRING.md" rel="noopener noreferrer">StikDebug's official pairing instructions</a></li>
+      <li><a href="https://docs.sidestore.io/docs/advanced/pairing-file" rel="noopener noreferrer">SideStore docs: replacing your pairing file</a></li>
+      <li><a href="https://docs.sidestore.io/docs/troubleshooting/common-issues" rel="noopener noreferrer">SideStore docs: ambiguous or missing pairing file</a></li>
+      <li><a href="https://github.com/SideStore/SideStore/commit/2436049516ee527afaed8fbd5f20711838a34c15" rel="noopener noreferrer">SideStore's December 6 fix for iloader pairing files</a></li>
+      <li><a href="https://github.com/SideStore/SideStore/issues/1707" rel="noopener noreferrer">SideStore issue 1707: PairVerifyFailed on iOS 27.0.1</a></li>
+      <li><a href="https://support.apple.com/guide/security/secadb5b6434/web" rel="noopener noreferrer">Apple Platform Security: pairing model and 30-day expiry</a></li>
+      <li><a href="https://support.apple.com/en-nz/109054" rel="noopener noreferrer">Apple Support: the Trust This Computer alert</a></li>
+    </ul>
+    <p class="article-footnote">Sources checked December 21, 2026 (Asia/Qatar). Next Jailbreak read the tagged source of idevice_pair 1.2.0, iloader 2.4.5 and StikDebug 3.4.0, the SideStore 0.7.0-alpha, nightly and development source, and the official docs listed above. We did not create a pairing file or test these steps on a personal device. idevice_pair and iloader are independent projects and have not endorsed this guide.</p>
+
+    <h2>Frequently asked questions</h2>
+    <h3>Can I create a pairing file without a computer?</h3><p>Yes, on iOS or iPadOS 27 and later, using StikDebug's Pair a Device screen. Older versions need a computer.</p>
+    <h3>Can I use someone else's pairing file?</h3><p>No. The file is tied to one device, and sharing it exposes private keys.</p>
+    <h3>Can SideStore and StikDebug share one file?</h3><p>Yes, if it is a kind both accept and it was made for the same device. iloader can place it in both.</p>
+    <h3>Does a pairing file jailbreak my iPhone?</h3><p>No. It only lets an app use Apple's device services as a trusted computer would. It gives no root access and no tweak injection.</p>
+    <h3>Do I need a new file every seven days?</h3><p>No. The seven-day limit applies to apps signed with a free Apple Account. Replace the pairing file only when it stops working.</p>
+  </div><aside class="article-sidebar">
+    <div class="sidebar-card"><span class="eyebrow">Versions checked</span><h2>December 21, 2026</h2><p>iloader 2.4.5</p><p>idevice_pair 1.2.0</p><p>StikDebug 3.4.0</p><p>SideStore 0.7.0-alpha</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Pick a kind</span><h2>By iOS version</h2><p>Below 17.4: Lockdown</p><p>17.4 or later: Remote pairing</p><p>27 or later: no computer needed</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Replace it after</span><h2>Common triggers</h2><p>Passcode change</p><p>iOS update or reset</p><p>Reset Network Settings</p><p>30 days unused</p></div>
+  </aside></div></article>
+  <!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_START --><section class="container nj-comments" data-nj-comments data-comments-api="https://comments.nextjailbreak.com" aria-labelledby="community-comments-title"><div class="nj-comments-head"><div><h2 id="community-comments-title">Community comments</h2><p>Share your device model, iOS version, the tool and version you used, the file kind, the target app and the exact error. Never post your pairing file or its contents.</p></div><span class="nj-comments-count"><strong data-comment-count>0</strong> comments</span></div><form class="nj-comment-form" data-comment-form><label>Your name<input type="text" name="name" minlength="2" maxlength="60" autocomplete="name" required></label><label class="nj-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="comment-body">Comment<textarea name="body" minlength="2" maxlength="2000" placeholder="Share a useful result or ask a question…" required></textarea></label><div class="nj-comment-actions"><span class="nj-comment-status" data-comment-status>Loading comments…</span><button type="submit">Post comment</button></div></form><div class="nj-comment-list" data-comment-list></div></section><!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_END -->
+  </main>
+  <footer class="site-footer"><div class="footer-shell"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><p>Jailbreak news, useful tweak information, practical guides, and original videos.</p></div><div class="footer-column"><strong>Read</strong><a href="/#latest">Latest articles</a><a href="/tutorials/#verified-articles">Tweaks</a><a href="/tutorials/#jailbreak-guides">Jailbreak</a></div><div class="footer-column"><strong>Legal</strong><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></div><div class="footer-bottom"><div class="container"><span>© 2026 Next Jailbreak</span></div></div></footer>
+  <script src="/assets/community-comments.js" defer></script>
+  <script defer src="/assets/adsterra.js?v=20260910-1" data-ns-monetag-loader="1"></script>
+  <script defer src="/assets/site-runtime.js" data-ns-site-runtime="1"></script>
+</body></html>

@@ -2,6 +2,57 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.pairing-file-iloader-2.4.5-idevice_pair-1.2.0-stikdebug-3.4.0-2026-12-21",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Lockdown pairing files work on every iOS version; Remote pairing (RPPairing) needs iOS 17.4 or later; computer-free pairing (StikDebug on-device, idevice_pair over Wi-Fi) needs iOS/iPadOS 27 or later. idevice_pair 1.2.0 and iloader 2.4.5 run on macOS, Windows and Linux with a passcode set on the device. On iOS 17.4+ iloader writes one file with both key sets: SideStore 0.7.0-alpha reads it, the nightly tag (commit cd26085, 2026-10-26) can ignore or reject it, and the December 6 fix (2436049) is on develop but not in the nightly tag as of 2026-12-21. Not a jailbreak; TrollStore apps do not need a pairing file.",
+      "description": "Create or replace an iPhone pairing file with iloader, idevice_pair or StikDebug on iOS 27. Pick Lockdown or Remote pairing and fix invalid-file errors.",
+      "developer": "jkcoxson; nab138; StikDebug team; SideStore team",
+      "entry_type": "evergreen-guide",
+      "href": "create-pairing-file-sidestore-stikdebug-guide/",
+      "image": "assets/articles/source-media/idevice-pair-1-2-0-official-app-icon.png",
+      "media_alt": "Official idevice_pair app icon: a pink and red outline of an iPhone with a charging cable plugged into it, on a dark rounded square",
+      "media_credit": "jkcoxson/idevice_pair — official app icon from the 1.2.0 tagged source",
+      "media_git_blob_sha": "6223c0b450cf147f3ddf646f2fac209656c61687",
+      "media_retrieval_status": "Downloaded the official app icon from the idevice_pair v1.2.0 tag (icon.png, Git blob 6223c0b450cf147f3ddf646f2fac209656c61687) via raw.githubusercontent.com, verified its SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. iloader's README does link an official interface screenshot, but it is hosted on github.com/user-attachments, which the publishing environment cannot reach (retrieval blocked). StikDebug's repository screenshots date from September 2025 and show the retired StikJIT interface, so they were not used. No generated or substitute art.",
+      "media_sha256": "0646858732eef8d2b511ec68b211bb6a0fc7b61f6564eec0b80dbb0499834420",
+      "media_source_url": "https://raw.githubusercontent.com/jkcoxson/idevice_pair/v1.2.0/icon.png",
+      "modified_at": "2026-12-21T06:18:33+03:00",
+      "name": "Pairing file guide (iloader, idevice_pair, StikDebug)",
+      "package": "guide.pairing-file.sidestore-stikdebug",
+      "published_at": "2026-12-21T06:18:33+03:00",
+      "quality_target": 9,
+      "release": "iloader v2.4.5 tag (2026-12-13); idevice_pair v1.2.0 tag (2026-11-16); StikDebug 3.4.0 tag (2026-12-15, Clash Mi loopback VPN); SideStore 0.7.0-alpha tag and nightly tag at cd26085 (2026-10-26)",
+      "route": "create-pairing-file-sidestore-stikdebug-guide/",
+      "run_id": "scheduled-2026-12-21T03:18:33Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "create-pairing-file-sidestore-stikdebug-guide",
+      "source_name": "Official idevice_pair, iloader, StikDebug and SideStore tagged source and docs; Apple Platform Security",
+      "source_page_url": "https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/README.md",
+      "source_secondary_url": "https://github.com/nab138/iloader",
+      "source_url": "https://github.com/jkcoxson/idevice_pair",
+      "source_visual_origin": "official-project-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/jkcoxson/idevice_pair/v1.2.0/icon.png",
+      "sources": [
+        "https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/README.md",
+        "https://github.com/jkcoxson/idevice_pair/blob/v1.2.0/src/known_apps.rs",
+        "https://github.com/nab138/iloader/blob/v2.4.5/src-tauri/src/pairing.rs",
+        "https://github.com/StikDebug/StikDebug/blob/main/PAIRING.md",
+        "https://docs.sidestore.io/docs/advanced/pairing-file",
+        "https://docs.sidestore.io/docs/troubleshooting/common-issues",
+        "https://github.com/SideStore/SideStore/commit/2436049516ee527afaed8fbd5f20711838a34c15",
+        "https://github.com/SideStore/SideStore/issues/1707",
+        "https://support.apple.com/guide/security/secadb5b6434/web",
+        "https://support.apple.com/en-nz/109054"
+      ],
+      "title": "How to Create a Pairing File for SideStore and StikDebug",
+      "version": "iloader 2.4.5 / idevice_pair 1.2.0 / StikDebug 3.4.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "jailbreak-development.hotd0g-ios-27-3-sandbox-escape-facet-0.2.6-2026-12-20",
       "category": {
         "id": "current-jailbreak-development",
@@ -9825,6 +9876,16 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.pairing-file-iloader-2.4.5-idevice_pair-1.2.0-stikdebug-3.4.0-2026-12-21",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "create-pairing-file-sidestore-stikdebug-guide/",
+      "package": "guide.pairing-file.sidestore-stikdebug",
+      "published_at": "2026-12-21T06:18:33+03:00",
+      "run_id": "scheduled-2026-12-21T03:18:33Z",
+      "version": "iloader 2.4.5 / idevice_pair 1.2.0 / StikDebug 3.4.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "jailbreak-development.hotd0g-ios-27-3-sandbox-escape-facet-0.2.6-2026-12-20",
       "channel": "scheduled-current-jailbreak-development",
       "href": "hotd0g-ios-27-3-sandbox-escape-facet-tools/",
@@ -14240,5 +14301,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-20T23:54:43+03:00"
+  "updated_at": "2026-12-21T06:18:33+03:00"
 }
