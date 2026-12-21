@@ -136,7 +136,35 @@
 			<key>label</key>
 			<string>GLASS &amp; DEPTH</string>
 			<key>footerText</key>
-			<string>3D Modules gives every photo a raised, rounded shape with a soft shadow. Raised Icons lifts Apple's icons off the photo with a soft shadow. Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy glass bubbles.</string>
+			<string>Round Modules makes every module a circle or pill. Slider Percentage shows the level on Brightness and Volume. Turn off the same options in other Control Center tweaks (like Lynx) so they don't double up. 3D Modules gives every photo a raised, rounded shape with a soft shadow. Raised Icons lifts Apple's icons off the photo with a soft shadow. Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy glass bubbles.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Round Modules</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleRoundModules</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Slider Percentage</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleSliderPercent</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
 		</dict>
 		<dict>
 			<key>cell</key>

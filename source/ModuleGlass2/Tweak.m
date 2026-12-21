@@ -75,6 +75,8 @@ static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
 @property (nonatomic) BOOL depth;
 @property (nonatomic) BOOL glassIcons;
 @property (nonatomic) BOOL glassButtons;
+@property (nonatomic) BOOL roundModules;
+@property (nonatomic) BOOL sliderPercent;
 @property (nonatomic) CGFloat opacity;
 @property (nonatomic) CGFloat glowIntensity;
 @property (nonatomic) CGFloat glowWidth;
@@ -123,6 +125,8 @@ static void MGReloadSettings(void) {
     s.depth = MGBoolSetting(@"CCModule3DModules", YES);
     s.glassIcons = MGBoolSetting(@"CCModuleGlassIcons", YES);
     s.glassButtons = MGBoolSetting(@"CCModuleGlassButtons", YES);
+    s.roundModules = MGBoolSetting(@"CCModuleRoundModules", NO);
+    s.sliderPercent = MGBoolSetting(@"CCModuleSliderPercent", NO);
     s.opacity = MGFloatSetting(@"CCModuleBackgroundOpacity", 1.0, 0.25, 1.0);
     s.glowIntensity = MGFloatSetting(@"CCModuleControlGlowIntensity", 0.8, 0.1, 1.0);
     s.glowWidth = MGFloatSetting(@"CCModuleControlGlowWidth", 1.5, 0.5, 4.0);
@@ -807,7 +811,7 @@ static void MGRemoveDepth(MGlassTile *tile) {
 // Glass icon: a white-to-ice gradient masked by a snapshot of the icon itself,
 // so it covers the icon's exact shape and nothing else. If the snapshot comes out
 // empty, the mask is empty and Apple's white icon simply stays as it was.
-static BOOL MGLayerAnimating(CALayer *layer, NSInteger depth) {
+__attribute__((unused)) static BOOL MGLayerAnimating(CALayer *layer, NSInteger depth) {
     if (!layer || depth > 8) return NO;
     if (layer.animationKeys.count) return YES;
     for (CALayer *sub in layer.sublayers) if (MGLayerAnimating(sub, depth + 1)) return YES;
@@ -818,7 +822,7 @@ static void MGRemoveGlassFrom(UIView *view) {
     [MGNamedSublayer(view.layer, MGGlassLayerName) removeFromSuperlayer];
 }
 
-static void MGAddGlass(MGlassTile *tile, UIView *view) {
+__attribute__((unused)) static void MGAddGlass(MGlassTile *tile, UIView *view) {
     if (!view || view.tag == MGPhotoTag) return;
     CALayer *layer = view.layer;
     CGSize size = layer.bounds.size;
@@ -865,7 +869,7 @@ static void MGRemoveGlass(MGlassTile *tile) {
 
 // Icons worth glazing: Apple's monochrome glyphs and labels, never photos, app
 // icons or album art.
-static BOOL MGGlassCandidate(UIView *view) {
+__attribute__((unused)) static BOOL MGGlassCandidate(UIView *view) {
     if (view.hidden || view.alpha < 0.01 || view.tag == MGPhotoTag) return NO;
     CGSize size = view.bounds.size;
     if ([view isKindOfClass:UIImageView.class]) {
@@ -877,7 +881,7 @@ static BOOL MGGlassCandidate(UIView *view) {
     return MGClassContains(view, @[@"packageview", @"glyph"]) && size.width <= 200 && size.height <= 200;
 }
 
-static void MGCollectGlassViews(UIView *node, NSInteger depth, NSMutableArray<UIView *> *out) {
+__attribute__((unused)) static void MGCollectGlassViews(UIView *node, NSInteger depth, NSMutableArray<UIView *> *out) {
     if (!node || depth > 18 || node.tag == MGPhotoTag || node.hidden) return;
     if ([NSStringFromClass(node.class) containsString:@"Slider"]) return;   // sliders glaze their own icon
     if ([node isKindOfClass:UILabel.class] || [node isKindOfClass:UIImageView.class] || MGClassContains(node, @[@"packageview", @"glyph"])) {
@@ -1237,6 +1241,65 @@ static void MGShowNative(MGlassTile *tile) {
     MGRemoveBubbles(tile);
 }
 
+
+#pragma mark - Layout extras (round modules, slider percentage)
+
+static char MGRoundSavedKey;
+static char MGPercentLabelKey;
+
+static UIView *MGFindByClass(UIView *node, NSString *name, NSInteger depth) {
+    if (!node || depth > 8) return nil;
+    if ([NSStringFromClass(node.class) isEqualToString:name]) return node;
+    for (UIView *child in node.subviews) { UIView *found = MGFindByClass(child, name, depth + 1); if (found) return found; }
+    return nil;
+}
+
+// Fully rounded modules: circles for square tiles, pills for long ones. Apple's
+// own radius comes back when off or when a module expands.
+static void MGRoundModule(UIView *root, BOOL compact) {
+    UIView *container = MGFindByClass(root, @"CCUIContentModuleContentContainerView", 0);
+    if (!container) return;
+    NSNumber *saved = objc_getAssociatedObject(container, &MGRoundSavedKey);
+    BOOL want = compact && MGSettings.enabled && MGSettings.roundModules && !MGPaused;
+    if (want) {
+        if (!saved) objc_setAssociatedObject(container, &MGRoundSavedKey, @(container.layer.cornerRadius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        CGFloat r = MIN(container.bounds.size.width, container.bounds.size.height) / 2.0;
+        if (r > 1 && fabs(container.layer.cornerRadius - r) > 0.5) container.layer.cornerRadius = r;
+    } else if (saved) {
+        container.layer.cornerRadius = saved.doubleValue;
+        objc_setAssociatedObject(container, &MGRoundSavedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+}
+
+// "47%" at the bottom of Brightness and Volume, following the level live.
+static void MGUpdateSliderPercent(UIView *slider) {
+    UILabel *label = objc_getAssociatedObject(slider, &MGPercentLabelKey);
+    BOOL compact = slider.bounds.size.height > 40 && slider.bounds.size.height < 300 && slider.window;
+    BOOL want = compact && MGSettings.enabled && MGSettings.sliderPercent && !MGPaused && [slider respondsToSelector:NSSelectorFromString(@"value")];
+    if (!want) { label.hidden = YES; return; }
+    if (!label) {
+        label = [[UILabel alloc] initWithFrame:CGRectZero];
+        label.tag = MGPhotoTag;
+        label.userInteractionEnabled = NO;
+        label.textAlignment = NSTextAlignmentCenter;
+        label.font = [UIFont monospacedDigitSystemFontOfSize:13.0 weight:UIFontWeightSemibold];
+        label.textColor = UIColor.whiteColor;
+        label.layer.shadowColor = UIColor.blackColor.CGColor;
+        label.layer.shadowOpacity = 0.6f;
+        label.layer.shadowRadius = 2.0;
+        label.layer.shadowOffset = CGSizeMake(0.0, 1.0);
+        objc_setAssociatedObject(slider, &MGPercentLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (label.superview != slider || slider.subviews.lastObject != label) { [label removeFromSuperview]; [slider addSubview:label]; }
+    double value = [[slider valueForKey:@"value"] doubleValue];
+    if (!isfinite(value)) value = 0;
+    NSString *text = [NSString stringWithFormat:@"%d%%", (int)lround(MIN(1.0, MAX(0.0, value)) * 100.0)];
+    if (![label.text isEqualToString:text]) label.text = text;
+    CGRect frame = CGRectMake(0, slider.bounds.size.height - 30.0, slider.bounds.size.width, 18.0);
+    if (!CGRectEqualToRect(label.frame, frame)) label.frame = frame;
+    label.hidden = NO;
+}
+
 #pragma mark - Apply
 
 static BOOL MGControllerExpanded(UIViewController *controller) {
@@ -1303,6 +1366,7 @@ static void MGScheduleRepair(MGlassTile *tile, NSString *why) { MGScheduleRepair
 // Runs in the slider's own layout: keeps the photo exactly over Apple's fill
 // material as the level changes, and notices when iOS swaps that material.
 static void MGSyncSliderPhoto(UIView *slider) {
+    MGUpdateSliderPercent(slider);
     MGlassTile *tile = ((MGlassWeakTile *)objc_getAssociatedObject(slider, &MGSliderTileKey)).tile;
     if (!tile) return;
     for (UIView *view in tile.hiddenSliderBackgrounds.keyEnumerator) if (view.alpha != 0.0) view.alpha = 0.0;
@@ -1587,6 +1651,10 @@ static void (*MGOrigWillTransition)(UIViewController *, SEL, CGSize, id<UIViewCo
 static void MGHookDidLayout(UIViewController *self, SEL _cmd) {
     MGOrigDidLayout(self, _cmd);
     MGApply(self, @"layout");
+    @try {
+        MGlassTile *tile = MGTileForController(self);
+        if (!tile.failed) MGRoundModule(self.view, !MGPaused && MGIsCompact(tile, self.view));
+    } @catch (__unused NSException *e) {}
 }
 
 static void MGHookDidAppear(UIViewController *self, SEL _cmd, BOOL animated) {
