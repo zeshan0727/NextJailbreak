@@ -1031,6 +1031,7 @@ static void MGShowNative(MGlassTile *tile) {
 #pragma mark - Layout extras (round modules, slider percentage)
 
 static char MGRoundSavedKey;
+static char MGRoundWantedKey;
 static char MGPercentLabelKey;
 
 static UIView *MGFindByClass(UIView *node, NSString *name, NSInteger depth) {
@@ -1048,6 +1049,7 @@ static void MGRoundModule(UIView *root, BOOL compact, NSString *slot) {
     NSNumber *saved = objc_getAssociatedObject(container, &MGRoundSavedKey);
     BOOL want = compact && MGSettings.enabled && MGSettings.roundModules && !MGPaused &&
                 ![slot isEqualToString:@"media"] && ![slot isEqualToString:@"connectivity"];
+    objc_setAssociatedObject(container, &MGRoundWantedKey, want ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (want) {
         if (!saved) objc_setAssociatedObject(container, &MGRoundSavedKey, @(container.layer.cornerRadius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         CGFloat r = MIN(container.bounds.size.width, container.bounds.size.height) / 2.0;
@@ -1462,6 +1464,16 @@ static void MGHookDidAppear(UIViewController *self, SEL _cmd, BOOL animated) {
     MGApply(self, @"appear");
 }
 
+static void (*MGOrigContainerLayout)(UIView *, SEL);
+// iOS (and other tweaks) set the module's corners again on every layout; round
+// modules are re-applied right after, so they always stay round.
+static void MGHookContainerLayout(UIView *self, SEL _cmd) {
+    MGOrigContainerLayout(self, _cmd);
+    if (![objc_getAssociatedObject(self, &MGRoundWantedKey) boolValue]) return;
+    CGFloat r = MIN(self.bounds.size.width, self.bounds.size.height) / 2.0;
+    if (r > 1 && fabs(self.layer.cornerRadius - r) > 0.5) self.layer.cornerRadius = r;
+}
+
 static void (*MGOrigCCSliderLayout)(UIView *, SEL);
 static void (*MGOrigMRUSliderLayout)(UIView *, SEL);
 
@@ -1675,6 +1687,8 @@ __attribute__((constructor)) static void MGInit(void) {
         MGOrigDidAppear = (void (*)(UIViewController *, SEL, BOOL))MGHook(container, @selector(viewDidAppear:), (IMP)MGHookDidAppear);
         MGOrigWillTransition = (void (*)(UIViewController *, SEL, CGSize, id<UIViewControllerTransitionCoordinator>))
             MGHook(container, @selector(viewWillTransitionToSize:withTransitionCoordinator:), (IMP)MGHookWillTransition);
+
+        MGOrigContainerLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"CCUIContentModuleContentContainerView"), @selector(layoutSubviews), (IMP)MGHookContainerLayout);
 
         dlopen("/System/Library/PrivateFrameworks/MediaRemoteUI.framework/MediaRemoteUI", RTLD_LAZY);
         MGOrigCCSliderLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"CCUIContinuousSliderView"), @selector(layoutSubviews), (IMP)MGHookCCSliderLayout);
