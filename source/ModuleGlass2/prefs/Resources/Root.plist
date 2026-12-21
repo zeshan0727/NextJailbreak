@@ -136,7 +136,7 @@
 			<key>label</key>
 			<string>GLASS &amp; DEPTH</string>
 			<key>footerText</key>
-			<string>3D Modules gives every photo a raised, rounded shape with a soft shadow. Glass Icons turns Apple's white icons into shiny glass. Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy glass bubbles.</string>
+			<string>3D Modules gives every photo a raised, rounded shape with a soft shadow. Raised Icons lifts Apple's icons off the photo with a soft shadow. Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy glass bubbles.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -156,7 +156,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Glass Icons</string>
+			<string>Raised Icons</string>
 			<key>defaults</key>
 			<string>com.nextsolution.moduleglass.settings</string>
 			<key>key</key>
@@ -186,7 +186,7 @@
 			<key>label</key>
 			<string>GLOW</string>
 			<key>footerText</key>
-			<string>A soft white glow around module icons and text, used when Glass Icons is off.</string>
+			<string>A soft white glow around module icons and text, used when Raised Icons is off.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

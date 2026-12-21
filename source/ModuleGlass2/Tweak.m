@@ -597,7 +597,7 @@ static void MGCollectGlyphs(UIView *node, NSInteger depth, NSMutableArray<UIView
 
 // A soft white shadow on each glyph and label. Only shadow properties change;
 // size, position, colour and visibility stay Apple's.
-static void MGApplyGlow(MGlassTile *tile, UIView *root) {
+static void MGApplyGlowStyle(MGlassTile *tile, UIView *root, BOOL raised) {
     NSMutableArray<UIView *> *glyphs = [NSMutableArray array];
     MGCollectGlyphs(root, 0, glyphs);
     CGFloat opacity = MGSettings.glowIntensity, radius = MGSettings.glowWidth * 2.0;
@@ -611,13 +611,23 @@ static void MGApplyGlow(MGlassTile *tile, UIView *root) {
             saved[@"offset"] = [NSValue valueWithCGSize:layer.shadowOffset];
             objc_setAssociatedObject(view, &MGGlowSavedKey, saved, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        layer.shadowColor = UIColor.whiteColor.CGColor;
-        layer.shadowOpacity = (float)opacity;
-        layer.shadowRadius = radius;
-        layer.shadowOffset = CGSizeZero;
+        if (raised) {
+            // live Apple icon, lifted off the photo by a small dark shadow
+            layer.shadowColor = UIColor.blackColor.CGColor;
+            layer.shadowOpacity = 0.55f;
+            layer.shadowRadius = 1.6;
+            layer.shadowOffset = CGSizeMake(0.0, 1.5);
+        } else {
+            layer.shadowColor = UIColor.whiteColor.CGColor;
+            layer.shadowOpacity = (float)opacity;
+            layer.shadowRadius = radius;
+            layer.shadowOffset = CGSizeZero;
+        }
         [tile.glowViews addObject:view];
     }
 }
+
+static void MGApplyGlow(MGlassTile *tile, UIView *root) { MGApplyGlowStyle(tile, root, NO); }
 
 static void MGRestoreGlyphTint(MGlassTile *tile) {
     UIImageView *glyph = tile.tintedGlyph;
@@ -980,13 +990,7 @@ static void MGApplyGlassLook(MGlassTile *tile, UIView *root, BOOL showing) {
     } else {
         MGRemoveBubbles(tile);
     }
-    if (showing && MGSettings.glassIcons) {
-        NSMutableArray<UIView *> *glyphs = [NSMutableArray array];
-        MGCollectGlassViews(root, 0, glyphs);
-        for (UIView *view in glyphs) MGAddGlass(tile, view);
-    } else {
-        MGRemoveGlass(tile);
-    }
+    MGRemoveGlass(tile);   // icon snapshots went stale; icons stay Apple's live ones
 }
 
 #pragma mark - Slider look (no grey empty part, rounded fill)
@@ -1114,7 +1118,6 @@ static void MGStyleSliderGlyphs(MGlassTile *tile, UIView *slider) {
                 MGMakeLabelReadable(label);
             } else {
                 MGRestyleGlyphLayer(tile, part.layer, 0);
-                if (MGSettings.glassIcons) MGAddGlass(tile, part);
             }
         }
         MGRestyleGlyphLayer(tile, child.layer, 9);   // the package view's own blend only
@@ -1508,7 +1511,8 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     else MGApplyTile(tile, root, image);
 
     // Glass icons replace the white glow (a glow around glass would turn it milky).
-    if (MGSettings.glow && !MGSettings.glassIcons) MGApplyGlow(tile, root);
+    if (image && MGSettings.glassIcons) MGApplyGlowStyle(tile, root, YES);
+    else if (MGSettings.glow) MGApplyGlow(tile, root);
     else MGRemoveGlow(tile);
     MGApplyGlassLook(tile, root, image != nil);
     if (!image) MGRemoveDepth(tile);
