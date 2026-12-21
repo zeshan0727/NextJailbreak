@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>vphone 3.2 Setup Guide: Run a Virtual iPhone With SIP Enabled</title>
+      <link>https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</guid>
+      <pubDate>Mon, 21 Dec 2026 21:30:00 GMT</pubDate>
+      <description>vphone 3.2.0 runs virtual iPhones on M2 or newer Macs with SIP fully on. Install it, move 2.x VMs, undo old csrutil changes, and see what M1 owners need.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>TrollStore 2.1.1 vs StikDebug 3.4.0 vs SideJITServer 1.4.2: Which JIT Method Fits?</title>
       <link>https://nextjailbreak.com/trollstore-jit-vs-stikdebug-vs-sidejitserver-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/trollstore-jit-vs-stikdebug-vs-sidejitserver-comparison/</guid>
@@ -188,14 +196,6 @@
       <pubDate>Mon, 14 Dec 2026 03:00:00 GMT</pubDate>
       <description>Find your exact model, chip, version and build, then compare Dopamine 3.0.13, palera1n, TrollStore 2.1.1, Erosion 1.0 and Liter8 0.4.0—with an explicit warning about conflicting Liter8 passcode documentation.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>vphone 2.20 Setup Guide: iOS 27.2 VMs on Apple Silicon</title>
-      <link>https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</guid>
-      <pubDate>Sun, 13 Dec 2026 21:00:00 GMT</pubDate>
-      <description>Set up vphone 2.20.0 on Apple Silicon, use cloudOS 27.2 for iOS 27, update existing VMs, and fix bundle, preset and first-boot failures.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>Regram 7.4.1 Fixes Instagram 458 Chats, Feature Flags and Launch Crashes</title>

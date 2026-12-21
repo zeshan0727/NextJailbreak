@@ -1070,19 +1070,31 @@
       "screenshots": []
     },
     "project.vphone-cli": {
-      "credit_label": "Lakr233 — official vphone-cli demo from tag 2.17.1",
-      "source_page_url": "https://github.com/Lakr233/vphone-cli/blob/2.17.1/Documents/demo.jpeg",
+      "credit_label": "Lakr233 — official vphone-cli demo from tag 3.2.0",
+      "source_page_url": "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/demo.jpeg",
       "official_source": true,
       "hero": {
-        "url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/2.17.1/Documents/demo.jpeg",
+        "url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.2.0/Documents/demo.jpeg",
         "alt": "Official vphone-cli demo showing a virtual iPhone Home Screen and guest root-terminal window on an Apple Silicon Mac",
         "local_path": "assets/articles/source-media/vphone-cli-ios27-rc-demo.jpeg",
-        "git_blob_sha": "a63a8d0f2eeff3e783b80904084b30e54d93dde7",
         "sha256": "baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f",
-        "retrieval_status": "Exact official demo; tag 2.15.2 and committed file share the same Git blob."
+        "git_blob_sha": "a63a8d0f2eeff3e783b80904084b30e54d93dde7",
+        "width": 1210,
+        "height": 1130
       },
-      "screenshots": [],
-      "retrieval_status": "Retrieved from the official 2.17.1 tag and visually inspected. The source image and committed asset share Git blob a63a8d0f2eeff3e783b80904084b30e54d93dde7; the article embeds this exact project image."
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.2.0/Documents/demo.jpeg",
+          "alt": "Top of the official vphone-cli demo showing the virtual iPhone window and a guest root terminal (social preview crop)",
+          "local_path": "assets/articles/source-media/vphone-cli-ios27-rc-demo-social.jpg",
+          "source_sha256": "baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f",
+          "sha256": "34ba866e25497622c1ceb3ea7baca49e7096e80d8839a055cd0c417f47350656",
+          "width": 1210,
+          "height": 760,
+          "optimization": "Unaltered top crop (0,0,1210,760) of the official screenshot saved as JPEG quality 86 for social previews; no compositing or added art."
+        }
+      ],
+      "retrieval_note": "Downloaded the official demo screenshot (Documents/demo.jpeg, Git blob a63a8d0f2eeff3e783b80904084b30e54d93dde7) from the 3.2.0 tag via raw.githubusercontent.com, verified its SHA-256 against a clone of the tag and visually inspected it; the exact JPEG is embedded. The file is unchanged since the 2.20.0 tag, and the caption says so. No generated or substitute art."
     },
     "github.sileo.sileo": {
       "credit_label": "Sileo Team — official Sileo source repository",
@@ -2290,5 +2302,5 @@
       "retrieval_note": "Downloaded the official app icon from the idevice_pair v1.2.0 tag (icon.png, Git blob 6223c0b450cf147f3ddf646f2fac209656c61687) via raw.githubusercontent.com, verified its SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. iloader's README does link an official interface screenshot, but it is hosted on github.com/user-attachments, which the publishing environment cannot reach (retrieval blocked). StikDebug's repository screenshots date from September 2025 and show the retired StikJIT interface, so they were not used. No generated or substitute art."
     }
   },
-  "updated_at": "2026-12-21T06:18:33+03:00"
+  "updated_at": "2026-12-22T00:30:00+03:00"
 }

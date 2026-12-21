@@ -3,6 +3,57 @@
     {
       "action": "update",
       "additional_media": [],
+      "candidate_fingerprint": "development.vphone-3.2.0-hypervisor-full-sip-m2-2026-12-22",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Host: physical Mac with Apple M2 or newer and macOS 15.2+; SIP stays fully enabled and nested macOS virtualization is unsupported. Launchpad 3.2 accepts only VPhone.bundle 3.2.x. M1 Macs stay on vphone 2.21.0 with relaxed SIP. Guest support depends on the exact iPhone or iPad firmware, cloudOS and preset; iPhone17,3 on iOS 27.0–27.3 pairs with cloudOS 27.2. vphone is not a physical-device jailbreak.",
+      "description": "vphone 3.2.0 runs virtual iPhones on M2 or newer Macs with SIP fully on. Install it, move 2.x VMs, undo old csrutil changes, and see what M1 owners need.",
+      "developer": "Lakr Aream",
+      "entry_type": "development-update",
+      "href": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
+      "image": "assets/articles/source-media/vphone-cli-ios27-rc-demo.jpeg",
+      "media_alt": "Official vphone-cli demo showing a virtual iPhone Home Screen and guest root-terminal window on an Apple Silicon Mac",
+      "media_credit": "Lakr233 — official vphone-cli demo from the 3.2.0 tagged repository",
+      "media_git_blob_sha": "a63a8d0f2eeff3e783b80904084b30e54d93dde7",
+      "media_retrieval_status": "Downloaded Documents/demo.jpeg from the official Lakr233/vphone-cli 3.2.0 tag via raw.githubusercontent.com; SHA-256 baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f and Git blob a63a8d0f2eeff3e783b80904084b30e54d93dde7 match the committed asset, which was visually inspected. The social preview is an unaltered 1210×760 top crop of the same screenshot.",
+      "media_sha256": "baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f",
+      "media_source_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.2.0/Documents/demo.jpeg",
+      "modified_at": "2026-12-22T00:30:00+03:00",
+      "name": "vphone-cli setup guide",
+      "package": "project.vphone-cli",
+      "previous_version": "2.20.0",
+      "published_at": "2026-09-15T08:07:38Z",
+      "quality_target": 9,
+      "release": "Latest official tag vphone 3.2.0, tagged 2026-12-21 16:50 UTC; tagged manual, source and commits since 2.20.0 checked 2026-12-22 Asia/Qatar.",
+      "route": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
+      "run_id": "scheduled-2026-12-21T21:00:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon",
+      "social_image": "assets/articles/source-media/vphone-cli-ios27-rc-demo-social.jpg",
+      "source_name": "Official Lakr233/vphone-cli 3.2.0 tag, manual and source",
+      "source_page_url": "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/get-started/downloads.md",
+      "source_url": "https://github.com/Lakr233/vphone-cli/releases/tag/3.2.0",
+      "source_visual_origin": "official-tagged-project-demo",
+      "source_visual_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.2.0/Documents/demo.jpeg",
+      "sources": [
+        "https://github.com/Lakr233/vphone-cli/releases/tag/3.2.0",
+        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/get-started/downloads.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/get-started/host-setup.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/launchpad/core-bundles.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/firmware/compatibility.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/help/troubleshooting.md",
+        "https://github.com/Lakr233/vphone-cli/blob/2.21.0/Documents/en/get-started/host-setup.md",
+        "https://developer.apple.com/documentation/security/disabling-and-enabling-system-integrity-protection"
+      ],
+      "title": "vphone 3.2 Setup Guide: Run a Virtual iPhone With SIP Enabled",
+      "version": "3.2.0"
+    },
+    {
+      "action": "update",
+      "additional_media": [],
       "candidate_fingerprint": "comparison.trollstore-2.1.1-stikdebug-3.4.0-sidejitserver-1.4.2-2026-12-21",
       "category": {
         "id": "tweak-roundup-comparison",
@@ -920,46 +971,6 @@
       "source_visual_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/locale/en-gb/ios-27-iphone-17-pro-settings-general-about-software-version.png",
       "title": "How to Check Your iPhone Model and iOS Build Before Jailbreaking",
       "version": "Guide revision 2026-12-14 / Dopamine 3.0.13 / palera1n 2.4 stable + 3.0.0 beta 4 prerelease / TrollStore 2.1.1 / Erosion 1.0 / Liter8 0.4.0"
-    },
-    {
-      "action": "update",
-      "additional_media": [],
-      "article_sha256": "042b54c1bd2ec43e35fd08bbb91b3860e555f0c4a9bf692edd7af4061e7666c8",
-      "candidate_fingerprint": "development.vphone-cli-2.20.0-ios27-cloudos27.2-2026-12-14",
-      "category": {
-        "id": "current-jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "channel": "scheduled-current-jailbreak-development",
-      "compat": "Host: physical Apple Silicon Mac with macOS 15+; nested macOS virtualization is unsupported. Use Launchpad 2.20 with VPhone.bundle 2.20.x. iOS 27 support depends on the exact device, IPSW, preset and cloudOS; iPhone17,3 on iOS 27.0–27.2 uses cloudOS 27.2 in the documented current path. vphone is not a physical-device jailbreak.",
-      "description": "Set up vphone 2.20.0 on Apple Silicon, use cloudOS 27.2 for iOS 27, update existing VMs, and fix bundle, preset and first-boot failures.",
-      "developer": "Lakr Aream",
-      "entry_type": "development-update",
-      "href": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
-      "image": "assets/articles/source-media/vphone-cli-ios27-rc-demo.jpeg",
-      "media_alt": "Official vphone-cli demo showing a virtual iPhone Home Screen and guest root-terminal window on an Apple Silicon Mac",
-      "media_credit": "Lakr233 — official vphone-cli demo from the 2.20.0 tagged repository",
-      "media_git_blob_sha": "a63a8d0f2eeff3e783b80904084b30e54d93dde7",
-      "media_retrieval_status": "Verified against the official Lakr233/vphone-cli 2.20.0 tag through the connected GitHub source. The upstream Documents/demo.jpeg remains Git blob a63a8d0f2eeff3e783b80904084b30e54d93dde7, matching the already committed original-source asset.",
-      "media_sha256": "baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f",
-      "media_source_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/2.20.0/Documents/demo.jpeg",
-      "modified_at": "2026-12-14T00:00:00+03:00",
-      "name": "vphone-cli setup guide",
-      "package": "project.vphone-cli",
-      "published_at": "2026-09-15T08:07:38Z",
-      "quality_target": 9,
-      "release": "Latest official tagged release vphone 2.20.0, published 2026-12-13 12:05:47 UTC; tagged release notes and firmware matrix checked 2026-12-14 Asia/Qatar.",
-      "route": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
-      "run_id": "scheduled-2026-12-13T21:00:00Z",
-      "selection_pool": "scheduled-current-jailbreak-development",
-      "slug": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon",
-      "source_name": "Official Lakr233/vphone-cli 2.20.0 release notes and tagged documentation",
-      "source_page_url": "https://github.com/Lakr233/vphone-cli/blob/2.20.0/Documents/en/firmware/compatibility.md",
-      "source_url": "https://github.com/Lakr233/vphone-cli/releases/tag/2.20.0",
-      "source_visual_origin": "official-tagged-project-demo",
-      "source_visual_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/2.20.0/Documents/demo.jpeg",
-      "title": "vphone 2.20 Setup Guide: iOS 27.2 VMs on Apple Silicon",
-      "version": "2.20.0"
     },
     {
       "action": "update",
@@ -9942,6 +9953,18 @@
   ],
   "events": [
     {
+      "action": "update",
+      "candidate_fingerprint": "development.vphone-3.2.0-hypervisor-full-sip-m2-2026-12-22",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
+      "modified_at": "2026-12-22T00:30:00+03:00",
+      "package": "project.vphone-cli",
+      "previous_version": "2.20.0",
+      "published_at": "2026-09-15T08:07:38Z",
+      "run_id": "scheduled-2026-12-21T21:00:00Z",
+      "version": "3.2.0"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "evergreen-guide.pairing-file-iloader-2.4.5-idevice_pair-1.2.0-stikdebug-3.4.0-2026-12-21",
       "channel": "scheduled-evergreen-jailbreak-guide",
@@ -14377,5 +14400,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-21T13:43:15+00:00"
+  "updated_at": "2026-12-22T00:30:00+03:00"
 }
