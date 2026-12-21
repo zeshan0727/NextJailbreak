@@ -11,7 +11,7 @@
 
 #define MG_SHARED static __attribute__((unused))
 
-#define MG_VERSION "1.2.3"
+#define MG_VERSION "1.3.0"
 
 // Module Glass now owns its own settings file. 1.1.x and older stored these
 // keys inside NextAura's domain, which NextAura's own runtimes also read.
