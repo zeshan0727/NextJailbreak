@@ -722,22 +722,44 @@ SHA256: c52ef977e2d12c19190aa04fa1ad11e7a0f906562a633c252e9dcf5b0154085a
 
 Package: com.nextsolution.nextnotify
 Name: Next Notify
-Description: Notify Island, Notify Glow and Floating Icons in one tweak. Dynamic Island notification cards with live replies, 15 glow effects, an Island glow that follows the card, and floating app icons, all from a single Settings page.
+Description: Notify Island, Notify Glow and Floating Icons in one tweak. Dynamic Island notification cards with live replies, 15 glow effects, an Island glow that follows the card, and floating app icons, all from a single Settings page. One-time $2.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
-Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
+Depends: firmware (>= 15.0), preferenceloader, mobilesubstrate
 Conflicts: com.nextsolution.nextaura.notification-island, com.nextsolution.nextaura.notification-glow, com.nextsolution.nextaura.runtime.island, com.nextsolution.nextaura.runtime.glow, com.nextsolution.medtrack.floating, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.notification-island, com.nextsolution.nextaura.notification-glow, com.nextsolution.nextaura.runtime.island, com.nextsolution.nextaura.runtime.glow
-Homepage: https://nextjailbreak.com/
+Homepage: https://nextjailbreak.com/next-notify-tweak/
 Icon: https://nextjailbreak.com/icons/next-notify.png
 Depiction: https://nextjailbreak.com/depictions/next-notify.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-notify.json
 Architecture: iphoneos-arm64e
-Version: 1.0.0
-Installed-Size: 1076
-Filename: ./debfiles/NextNotify_1.0.0_RootHide.deb
-Size: 234808
-MD5sum: 2f81809e38ba75269fab7fb78682d8f0
-SHA1: 4c1b6774239e5deeb1a64ef6f77d2fb4a7b548f7
-SHA256: 35add678b4f979f4446c44d801cb527e30ed08f897090fd905ca1bfd337b1682
+Version: 1.1.0
+Installed-Size: 1352
+Filename: ./debfiles/NextNotify_1.1.0_RootHide.deb
+Size: 279176
+MD5sum: 2436d7aac361a802e0588d347782980a
+SHA1: 5a86cead1ee59e9b6028d23330a775f32d768205
+SHA256: 64dae6b2395c448aac42ed05e18aef92432a84b612eb247ba2e1e9888b232343
+
+Package: com.nextsolution.nextnotify
+Name: Next Notify
+Description: Notify Island, Notify Glow and Floating Icons in one tweak. Dynamic Island notification cards with live replies, 15 glow effects, an Island glow that follows the card, and floating app icons, all from a single Settings page. One-time $2.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), preferenceloader, mobilesubstrate
+Conflicts: com.nextsolution.nextaura.notification-island, com.nextsolution.nextaura.notification-glow, com.nextsolution.nextaura.runtime.island, com.nextsolution.nextaura.runtime.glow, com.nextsolution.medtrack.floating, com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.nextaura.notification-island, com.nextsolution.nextaura.notification-glow, com.nextsolution.nextaura.runtime.island, com.nextsolution.nextaura.runtime.glow
+Homepage: https://nextjailbreak.com/next-notify-tweak/
+Icon: https://nextjailbreak.com/icons/next-notify.png
+Depiction: https://nextjailbreak.com/depictions/next-notify.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-notify.json
+Architecture: iphoneos-arm64
+Version: 1.1.0
+Installed-Size: 1352
+Filename: ./debfiles/NextNotify_1.1.0_Rootless.deb
+Size: 278752
+MD5sum: bf3a481ef6e5a073cf77e171d8aa884c
+SHA1: 5d18ec240afe2d2cd5f0ec2b8256aa112691ce65
+SHA256: 8584ee0035e00ede499d4ae608cee6f09750b3e5d710904150ac4df4e402b585

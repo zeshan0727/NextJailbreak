@@ -1,32 +1,98 @@
 {
+  "minVersion": "0.1",
   "class": "DepictionTabView",
   "tintColor": "#13B8B3",
-  "headerImage": "https://nextjailbreak.com/assets/brand/next-jailbreak-mark-1024.png",
+  "headerImage": "https://nextjailbreak.com/depictions/next-notify/header.jpg",
   "tabs": [
     {
       "class": "DepictionStackView",
       "tabname": "Details",
       "views": [
         {
-          "class": "DepictionHeaderView",
-          "title": "Next Notify"
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-notify/01-island.jpg",
+              "accessibilityText": "Notify Island cards at the Dynamic Island: compact, expanded with reply buttons, and placed lower"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-notify/02-glow.jpg",
+              "accessibilityText": "Green glow tracing the notification card, and the grid of 15 glow effects"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-notify/03-shapes.jpg",
+              "accessibilityText": "Fluid, Classic, Capsule, Floating and Full Cover card shapes"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-notify/04-floating.jpg",
+              "accessibilityText": "Illustration of a floating icon connected by a wire to its notification panel"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-notify/05-privacy.jpg",
+              "accessibilityText": "Card hiding the message while the iPhone is locked, and showing it when unlocked"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-notify/06-settings.jpg",
+              "accessibilityText": "Notify Island settings with shape, position and appearance controls"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-notify/07-floating-settings.jpg",
+              "accessibilityText": "Floating Icons settings with app selection and motion sliders"
+            }
+          ]
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "**BY NEXT JAILBREAK**\n\nNotify Island, Notify Glow and Floating Icons in one tweak, with one Settings page and no separate runtimes.\n\n- **Notify Island:** notification cards at the Dynamic Island in five shapes, with live replies and app actions\n- **Notify Glow:** 15 unlocked effects, plus lock screen effects\n- **Floating Icons:** app icons that float and react to movement\n- **Glow follows the card:** Island effects trace the card's own shape and resize when it expands\n- Live preview of the card and glow in Settings"
+          "markdown": "**BY NEXT JAILBREAK**\n\nNotify Island, Notify Glow and Floating Icons in one tweak, with one Settings page.\n\n**$2.99 lifetime license for one iPhone.** Open Settings → Next Notify and tap **Buy License**. PayPal opens with your Device ID attached, and Next Notify activates by itself once the payment is confirmed."
         },
         {
-          "class": "DepictionHeaderView",
-          "title": "Upgrading"
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Notify Island",
+          "useBoldText": true
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "Replaces **Notify Island**, **Notify Glow** and the **Glow** and **Island** runtimes. Your saved settings and photos carry over.\n\nAura Preferences Runtime is not needed by Next Notify. Keep it if you use other NextAura tweaks."
+          "markdown": "Notifications open from the Dynamic Island as a card.\n\n- Tap or hold to expand, then reply or use the app's own actions\n- Five shapes: Classic, Fluid, Capsule, Floating and Full Cover\n- Place it at the island, in the middle or at the bottom\n- Black, dark, light or glass, with blur, opacity, corner and size controls\n- Replaces the stock banner, or runs beside it"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Notify Glow",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "A light in the app's color for every notification.\n\n- 15 effects, from a simple Island line to Burning, Electric, Aurora Wave, Neon Chase and Heartbeat\n- Glow follows the card: it traces the card's shape and grows with it\n- A separate effect for the Lock Screen\n- Your own colors, timing and notification icon"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Floating Icons",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "App icons that float on screen and react to movement until you deal with them.\n\n- Tap an icon to open its panel, with the newest notification first\n- **Open** launches the app, **Preview** plays the card again, **Attend** clears it from Notification Centre too\n- Drag the panel anywhere: a flexible wire in the icon's color keeps it connected\n- Resize it from the corner\n- All apps, or only the ones you pick"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Private when locked",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "The card hides the message while your iPhone is locked and shows it after you unlock."
+        },
+        {
+          "class": "DepictionSeparatorView"
         },
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.0.0"
+          "text": "1.1.0"
         },
         {
           "class": "DepictionTableTextView",
@@ -36,12 +102,41 @@
         {
           "class": "DepictionTableTextView",
           "title": "Compatibility",
-          "text": "RootHide · iOS 16+"
+          "text": "RootHide & rootless · iOS 15+"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$2.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Notify"
         },
         {
           "class": "DepictionTableButtonView",
-          "title": "Official website",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-notify-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
           "action": "https://nextjailbreak.com/depictions/next-notify.html"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Upgrading",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Replaces **Notify Island**, **Notify Glow** and the **Glow** and **Island** runtimes. Your saved settings and photos carry over. Next Notify 1.0.0 was free; from 1.1.0 it needs a license."
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build, iOS 15 and iPhones without a Dynamic Island are new in 1.1.0 and not yet confirmed on a device, so please tell us how it runs on yours. Next Notify goes online only to check its license. Notification content never leaves your iPhone. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
         }
       ]
     },
@@ -50,12 +145,22 @@
       "tabname": "Changelog",
       "views": [
         {
-          "class": "DepictionHeaderView",
-          "title": "1.0.0"
+          "class": "DepictionSubheaderView",
+          "title": "1.1.0",
+          "useBoldText": true
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "First release. Combines Notify Island 1.0.21, Notify Glow 1.0.11 and the Glow runtime 1.0.8.\n\n- New single Settings page with live preview\n- New option: Glow follows the island card\n- The lock screen Dot moves below the card instead of overlapping it\n- Send test notification now shows the card and the glow together"
+          "markdown": "- Now for rootless as well as RootHide, on iOS 15 and later\n- iPhones without a Dynamic Island: the card opens under the status bar\n- Floating panel: Open, Preview and Attend for each notification, newest first\n- Drag the panel anywhere; a flexible wire in the icon's color keeps it connected\n- Resize the panel from its corner\n- Attend also clears the notification from Notification Centre\n- Open launches the app itself\n- Activation section in Settings: $2.99 lifetime license for one iPhone"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First release. Combines Notify Island 1.0.21, Notify Glow 1.0.11 and the Glow runtime 1.0.8\n- One Settings page with a live preview\n- New option: Glow follows the island card"
         }
       ]
     }
