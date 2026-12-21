@@ -73,6 +73,9 @@ static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
 @property (nonatomic) BOOL removeBlur;
 @property (nonatomic) BOOL glow;
 @property (nonatomic) BOOL roundModules;
+@property (nonatomic) NSUInteger columns;
+@property (nonatomic) NSUInteger connectivityWidth;
+@property (nonatomic) NSUInteger connectivityHeight;
 @property (nonatomic) BOOL raisedIcons;
 @property (nonatomic) BOOL glassButtons;
 @property (nonatomic) BOOL sliderPercent;
@@ -122,7 +125,10 @@ static void MGReloadSettings(void) {
     s.removeBlur = MGBoolSetting(@"CCModuleRemoveBlur", YES);
     s.glow = MGBoolSetting(@"CCModuleControlGlowEnabled", YES);
     s.roundModules = MGBoolSetting(@"CCModuleRoundModules", NO);
-    s.raisedIcons = MGBoolSetting(@"CCModuleGlassIcons", YES);
+    s.columns = (NSUInteger)lround(MGFloatSetting(@"CCModuleColumns", 4, 4, 5));
+    s.connectivityWidth = (NSUInteger)lround(MGFloatSetting(@"CCModuleConnectivityWidth", 2, 2, 5));
+    s.connectivityHeight = (NSUInteger)lround(MGFloatSetting(@"CCModuleConnectivityHeight", 2, 2, 5));
+    s.raisedIcons = MGBoolSetting(@"CCModuleGlassIcons", NO);
     s.glassButtons = MGBoolSetting(@"CCModuleGlassButtons", YES);
     s.sliderPercent = MGBoolSetting(@"CCModuleSliderPercent", NO);
     s.opacity = MGFloatSetting(@"CCModuleBackgroundOpacity", 1.0, 0.25, 1.0);
@@ -723,12 +729,6 @@ static CALayer *MGMakeGloss(CGRect b) {
     rim.locations = @[@0.0, @0.62];
     rim.mask = ringMask;
     [gloss addSublayer:rim];
-    // a little depth at the bottom
-    CAGradientLayer *base = [CAGradientLayer layer];
-    base.frame = b;
-    base.colors = @[(id)[UIColor colorWithWhite:0 alpha:0.0].CGColor, (id)[UIColor colorWithWhite:0 alpha:0.22].CGColor];
-    base.locations = @[@0.55, @1.0];
-    [gloss insertSublayer:base atIndex:0];
     return gloss;
 }
 
@@ -1032,6 +1032,7 @@ static void MGShowNative(MGlassTile *tile) {
 
 static char MGRoundSavedKey;
 static char MGRoundWantedKey;
+static char MGRoundCurveKey;
 static char MGPercentLabelKey;
 
 static UIView *MGFindByClass(UIView *node, NSString *name, NSInteger depth) {
@@ -1051,11 +1052,17 @@ static void MGRoundModule(UIView *root, BOOL compact, NSString *slot) {
                 ![slot isEqualToString:@"media"] && ![slot isEqualToString:@"connectivity"];
     objc_setAssociatedObject(container, &MGRoundWantedKey, want ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (want) {
-        if (!saved) objc_setAssociatedObject(container, &MGRoundSavedKey, @(container.layer.cornerRadius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (!saved) {
+            objc_setAssociatedObject(container, &MGRoundSavedKey, @(container.layer.cornerRadius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(container, &MGRoundCurveKey, container.layer.cornerCurve, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        if (![container.layer.cornerCurve isEqualToString:kCACornerCurveCircular]) container.layer.cornerCurve = kCACornerCurveCircular;
         CGFloat r = MIN(container.bounds.size.width, container.bounds.size.height) / 2.0;
         if (r > 1 && fabs(container.layer.cornerRadius - r) > 0.5) container.layer.cornerRadius = r;
     } else if (saved) {
         container.layer.cornerRadius = saved.doubleValue;
+        NSString *curve = objc_getAssociatedObject(container, &MGRoundCurveKey);
+        if (curve) container.layer.cornerCurve = curve;
         objc_setAssociatedObject(container, &MGRoundSavedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
@@ -1472,6 +1479,7 @@ static void MGHookContainerLayout(UIView *self, SEL _cmd) {
     if (![objc_getAssociatedObject(self, &MGRoundWantedKey) boolValue]) return;
     CGFloat r = MIN(self.bounds.size.width, self.bounds.size.height) / 2.0;
     if (r > 1 && fabs(self.layer.cornerRadius - r) > 0.5) self.layer.cornerRadius = r;
+    if (![self.layer.cornerCurve isEqualToString:kCACornerCurveCircular]) self.layer.cornerCurve = kCACornerCurveCircular;
 }
 
 static void (*MGOrigCCSliderLayout)(UIView *, SEL);
@@ -1541,6 +1549,62 @@ static IMP MGHook(Class cls, SEL selector, IMP replacement) {
     IMP original = NULL;
     MSHookMessageEx(cls, selector, replacement, &original);
     return original ?: inherited;
+}
+
+
+#pragma mark - Grid (5 columns, Connectivity size)
+
+typedef struct { unsigned long long width; unsigned long long height; } MGLayoutSize;
+// Read once at launch: Apple builds the grid once, so these apply after a respring.
+static NSUInteger MGGridColumns = 4;
+static NSUInteger MGConnWidth = 2, MGConnHeight = 2;
+
+static BOOL MGPortraitNow(void) {
+    CGSize s = UIScreen.mainScreen.bounds.size;
+    return s.height > s.width;
+}
+
+// Apple packs portrait Control Center into 4 columns; the packing rule carries that limit.
+static id (*MGOrigPackingRuleInit)(id, SEL, unsigned long long, unsigned long long, MGLayoutSize);
+static id MGHookPackingRuleInit(id self, SEL _cmd, unsigned long long from, unsigned long long order, MGLayoutSize limit) {
+    static NSUInteger logged = 0;
+    if (logged < 12) { logged += 1; MGInfo(@"grid packing rule from=%llu order=%llu limit=%llux%llu", from, order, limit.width, limit.height); }
+    if (MGGridColumns == 5 && limit.width == 4 && limit.height > 4) limit.width = 5;
+    return MGOrigPackingRuleInit(self, _cmd, from, order, limit);
+}
+
+// Smaller modules so 5 columns fit the same width Apple uses for 4.
+static double (*MGOrigItemEdgeSize)(id, SEL);
+static double (*MGOrigItemSpacing)(id, SEL);
+static double MGHookItemEdgeSize(id self, SEL _cmd) {
+    double edge = MGOrigItemEdgeSize(self, _cmd);
+    if (MGGridColumns != 5 || !MGPortraitNow() || !MGOrigItemSpacing) return edge;
+    double spacing = MGOrigItemSpacing(self, @selector(itemSpacing));
+    double fitted = (4.0 * edge - spacing) / 5.0;
+    return fitted > 20.0 ? fitted : edge;
+}
+
+static NSValue *MGLayoutSizeValue(MGLayoutSize size) {
+    SEL make = NSSelectorFromString(@"ccui_valueWithLayoutSize:");
+    if ([NSValue respondsToSelector:make]) return ((NSValue *(*)(id, SEL, MGLayoutSize))objc_msgSend)(NSValue.class, make, size);
+    return [NSValue valueWithBytes:&size objCType:@encode(MGLayoutSize)];
+}
+
+// Connectivity size (columns x rows), portrait only.
+static id (*MGOrigSizesForModules)(id, SEL, NSArray *, NSDictionary *, long long);
+static id MGHookSizesForModules(id self, SEL _cmd, NSArray *identifiers, NSDictionary *instances, long long orientation) {
+    id sizes = MGOrigSizesForModules(self, _cmd, identifiers, instances, orientation);
+    if ((MGConnWidth == 2 && MGConnHeight == 2) || orientation == 3 || orientation == 4) return sizes;
+    @try {
+        NSUInteger index = [identifiers indexOfObject:@"com.apple.control-center.ConnectivityModule"];
+        if (index == NSNotFound || ![sizes isKindOfClass:NSArray.class] || index >= [sizes count]) return sizes;
+        MGLayoutSize size = { MIN(MGConnWidth, MGGridColumns), MGConnHeight };
+        NSMutableArray *copy = [sizes mutableCopy];
+        copy[index] = MGLayoutSizeValue(size);
+        return copy;
+    } @catch (__unused NSException *e) {
+        return sizes;
+    }
 }
 
 #pragma mark - Compatibility check
@@ -1689,6 +1753,27 @@ __attribute__((constructor)) static void MGInit(void) {
             MGHook(container, @selector(viewWillTransitionToSize:withTransitionCoordinator:), (IMP)MGHookWillTransition);
 
         MGOrigContainerLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"CCUIContentModuleContentContainerView"), @selector(layoutSubviews), (IMP)MGHookContainerLayout);
+
+        // Grid options only for an active license; they take effect on respring.
+        if (MGSettings.enabled) {
+            MGGridColumns = MGSettings.columns;
+            MGConnWidth = MGSettings.connectivityWidth;
+            MGConnHeight = MGSettings.connectivityHeight;
+        }
+        if (MGGridColumns == 5) {
+            MGOrigPackingRuleInit = (id (*)(id, SEL, unsigned long long, unsigned long long, MGLayoutSize))
+                MGHook(NSClassFromString(@"CCUIControlCenterPositionProviderPackingRule"), NSSelectorFromString(@"initWithPackFrom:packingOrder:sizeLimit:"), (IMP)MGHookPackingRuleInit);
+            Class options = NSClassFromString(@"CCUILayoutOptions");
+            Method spacing = options ? class_getInstanceMethod(options, NSSelectorFromString(@"itemSpacing")) : NULL;
+            if (spacing) MGOrigItemSpacing = (double (*)(id, SEL))method_getImplementation(spacing);
+            MGOrigItemEdgeSize = (double (*)(id, SEL))MGHook(options, NSSelectorFromString(@"itemEdgeSize"), (IMP)MGHookItemEdgeSize);
+        }
+        if (MGConnWidth != 2 || MGConnHeight != 2) {
+            MGOrigSizesForModules = (id (*)(id, SEL, NSArray *, NSDictionary *, long long))
+                MGHook(NSClassFromString(@"CCUIModuleCollectionViewController"), NSSelectorFromString(@"_sizesForModuleIdentifiers:moduleInstanceByIdentifier:interfaceOrientation:"), (IMP)MGHookSizesForModules);
+        }
+        MGInfoNow(@"grid columns=%lu connectivity=%lux%lu rule=%d edge=%d sizes=%d", (unsigned long)MGGridColumns, (unsigned long)MGConnWidth, (unsigned long)MGConnHeight,
+                  MGOrigPackingRuleInit != NULL, MGOrigItemEdgeSize != NULL, MGOrigSizesForModules != NULL);
 
         dlopen("/System/Library/PrivateFrameworks/MediaRemoteUI.framework/MediaRemoteUI", RTLD_LAZY);
         MGOrigCCSliderLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"CCUIContinuousSliderView"), @selector(layoutSubviews), (IMP)MGHookCCSliderLayout);

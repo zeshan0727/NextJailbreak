@@ -10,6 +10,118 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
+			<string>GRID</string>
+			<key>footerText</key>
+			<string>Columns: 4 is Apple's layout, 5 fits a fifth column by making modules a little smaller. Connectivity size is in grid cells (Apple's is 2 wide, 2 tall). Respring after changing these. Turn off grid options in other Control Center tweaks (like Lynx) first.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>label</key>
+			<string>Columns</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleColumns</string>
+			<key>default</key>
+			<integer>4</integer>
+			<key>validValues</key>
+			<array>
+				<integer>4</integer>
+				<integer>5</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>4 Columns</string>
+				<string>5 Columns</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>CONNECTIVITY WIDTH</string>
+			<key>footerText</key>
+			<string>Columns the Connectivity module spans (2 to 5).</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>label</key>
+			<string>Connectivity Width</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleConnectivityWidth</string>
+			<key>default</key>
+			<integer>2</integer>
+			<key>validValues</key>
+			<array>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>2</string>
+				<string>3</string>
+				<string>4</string>
+				<string>5</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>CONNECTIVITY HEIGHT</string>
+			<key>footerText</key>
+			<string>Rows the Connectivity module spans (2 to 5).</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>label</key>
+			<string>Connectivity Height</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleConnectivityHeight</string>
+			<key>default</key>
+			<integer>2</integer>
+			<key>validValues</key>
+			<array>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>2</string>
+				<string>3</string>
+				<string>4</string>
+				<string>5</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Respring to Apply</string>
+			<key>action</key>
+			<string>respring:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
 			<string>MODULE SHAPE</string>
 			<key>footerText</key>
 			<string>Round Modules turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape.</string>
@@ -46,7 +158,7 @@
 			<key>key</key>
 			<string>CCModuleGlassIcons</string>
 			<key>default</key>
-			<true/>
+			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
 		</dict>
