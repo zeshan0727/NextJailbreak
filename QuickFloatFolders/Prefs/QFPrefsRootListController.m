@@ -93,7 +93,7 @@ enum { QFCellLinkList = 2, QFCellTitleValue = 4, QFCellSwitch = 6, QFCellButton 
  NSMutableArray *a=[NSMutableArray array];
  BOOL active=QFLStoredActive();NSString *device=QFLDeviceID();NSDictionary *config=QFRead();
  NSString *deviceLine=device.length?[NSString stringWithFormat:@"Device ID: %@",device]:@"Device ID: not available yet. Respring, then open this page again.";
- NSString *licenseText=active?@"Thank you! QuickFloat is activated on this iPhone.":[NSString stringWithFormat:@"QuickFloat Folders is a one-time %@ license for this iPhone. Tap Buy License, pay with PayPal and QuickFloat activates automatically, usually within 30 minutes (PayPal can take up to 3 hours). Your Device ID is attached to the payment.",QFLPriceText];
+ NSString *licenseText=active?@"Thank you! QuickFloat is activated on this iPhone.":[NSString stringWithFormat:@"QuickFloat Folders is a one-time %@ license for this iPhone. Tap Buy License, pay with PayPal and QuickFloat activates automatically. Your Device ID is attached to the payment.",QFLPriceText];
  [a addObject:[self group:@"Activation" footer:[NSString stringWithFormat:@"%@\n\n%@",deviceLine,licenseText]]];
  [a addObject:[self cell:@"Status" type:QFCellTitleValue key:@"license.status"]];
  if(!active)[a addObject:[self button:[NSString stringWithFormat:@"Buy License — %@",QFLPriceText] action:@selector(buy:)]];
@@ -153,7 +153,7 @@ enum { QFCellLinkList = 2, QFCellTitleValue = 4, QFCellSwitch = 6, QFCellButton 
  self.checking=NO; [self reloadAll];
  if(error)[self alert:@"Couldn't check activation" text:error.localizedDescription];
  else if(active)[self alert:@"QuickFloat is activated" text:@"Thank you! Everything is unlocked on this iPhone."];
- else [self alert:@"Not activated yet" text:@"If you just paid, activation is automatic and usually takes up to 30 minutes (PayPal can take up to 3 hours)."];
+ else [self alert:@"Not activated yet" text:@"If you just paid, QuickFloat activates automatically once PayPal confirms your payment."];
  });
 }
 - (void)copyDeviceID:(PSSpecifier *)s {

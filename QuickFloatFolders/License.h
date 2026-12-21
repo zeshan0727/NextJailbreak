@@ -8,7 +8,7 @@
 #import <sys/sysctl.h>
 
 #define QFL_SHARED static __attribute__((unused))
-#define QFL_VERSION "1.2.1"
+#define QFL_VERSION "1.2.2"
 
 QFL_SHARED NSString *const QFLPackageID = @"com.nextsolution.quickfloatfolders";
 QFL_SHARED NSString *const QFLPath = @"/var/mobile/Library/Preferences/com.nextsolution.quickfloatfolders.license.plist";
