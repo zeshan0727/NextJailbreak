@@ -20,12 +20,23 @@ export function toDate(v) {
   if (v == null || v === '') return ''; if (typeof v === 'number') return v > 20000 && v < 80000 ? S(Math.round((v - 25569) * 864e5)) : '';
   const s = String(v).trim(); let m;
   if ((m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s))) return ok(+m[1], +m[2], +m[3]);
-  if ((m = /^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4}|\d\d)\b/.exec(s))) return ok(yr(m[3]), +m[2], +m[1]);
+  if ((m = /^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4}|\d\d)\b/.exec(s))) return ok(yr(m[3]), +m[2], +m[1]) || ok(yr(m[3]), +m[1], +m[2]); // day first, then month first, the same order as Windows
   if ((m = /^(\d{1,2})[-/. ]?([A-Za-z]{3})[a-z]*[-/., ]*(\d{4}|\d\d)\b/.exec(s))) return ok(yr(m[3]), MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase()) + 1, +m[1]);
   if ((m = /^([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4})/.exec(s))) return ok(+m[3], MON.findIndex(x => x.toLowerCase() === m[1].toLowerCase()) + 1, +m[2]);
   return '';
   function yr(y) { return y.length === 2 ? 2000 + +y : +y; }
   function ok(y, mo, d) { return mo >= 1 && mo <= 12 && d >= 1 && d <= dim(y, mo) ? `${y}-${pad(mo)}-${pad(d)}` : ''; }
+}
+// Joining or service date of an employee, looked up the way Windows does, then in the original import row.
+export const serviceDate = e => { if (!e) return ''; const d = toDate(e.ServiceStart) || toDate(e.JoinDate); if (d) return d; let j = {}; try { j = JSON.parse(e.LegacyJson) || {}; } catch { } for (const k of Object.keys(j)) if (/^(service_?start(_?date)?|gratuity_?service_?start|joining_?date|join_?date|date_?of_?join(ing)?|doj)$/i.test(k.replace(/[ /.-]+/g, '_'))) { const x = toDate(j[k]); if (x) return x; } return ''; };
+// Air ticket entitlement: every 2 years, or yearly where the company or employee is on an annual ticket. Tracking starts August 2026; older cycles count as settled.
+export const TICKET_START = '2026-08-01';
+export function ticketStatus(e, pays, year, month, annual) {
+  const cyc = annual ? 1 : 2, adv = (d, n = cyc) => `${+d.slice(0, 4) + n}-${d.slice(5, 7)}-01`, sel = `${year}-${pad(month)}-01`, P = pays.map(p => ({ ...p, d: p.d.slice(0, 7) + '-01' })).filter(p => p.d >= TICKET_START).sort((a, b) => a.d.localeCompare(b.d)), now = P.filter(p => p.d === sel), prior = P.filter(p => p.d < sel).at(-1), basis = serviceDate(e), last = P.at(-1);
+  let due = prior ? adv(prior.d) : basis ? adv(basis.slice(0, 7) + '-01') : ''; while (due && due < TICKET_START) due = adv(due);
+  const out = { basis, policy: annual ? 'Every year' : 'Every 2 years', last: last ? last.d : '', lastManual: !!last?.manual, paid: r2(sum(now, 'a')), eligible: false, paidNow: now.length > 0, next: due, status: '' };
+  if (sel < TICKET_START) { out.status = 'Not due, tracking starts Aug 2026'; return out; } if (now.length) { out.status = now.some(p => p.manual) ? 'Paid this month (manual)' : 'Paid this month'; out.next = adv(sel); return out; }
+  if (!due) { out.status = 'Review: joining date missing'; return out; } while (due < sel) due = adv(due); out.next = due; out.eligible = due === sel; out.status = out.eligible ? 'Eligible this month' : 'Not due'; return out;
 }
 export function num(v) { if (typeof v === 'number') return v; let s = String(v ?? '').trim().replace(/,/g, '').replace(/QAR/i, '').replace('$', '').trim(); const neg = /^\(.*\)$/.test(s); if (neg) s = s.slice(1, -1); const n = parseFloat(s); return isNaN(n) || !/^[-+]?[\d.]+(e[-+]?\d+)?$/i.test(s) ? 0 : neg ? -n : n; }
 

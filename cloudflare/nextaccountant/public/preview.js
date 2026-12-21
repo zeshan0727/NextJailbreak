@@ -1,12 +1,12 @@
 // Shows a document next to the form. For PDFs with real text it marks where each value was found.
-import { h, fileUrl, getFile, readSheet, base } from './core.js';
+import { h, fileUrl, getFile, readSheet, base, openPath } from './core.js';
 let lib; const pdfjs = () => lib ||= import('/vendor/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs'; return m; });
 const norm = s => String(s || '').toLowerCase().replace(/[\s,]+/g, '');
 export function previewer() {
   let docs = [], cur = 0, marks = [], turn = 0; const bar = h('div', { class: 'chips' }), paper = h('div', { class: 'papers' }), cap = h('p', { class: 'mute small' }), box = h('figure', { class: 'preview' }, bar, paper, cap);
   const draw = async () => { const my = ++turn, d = docs[cur]; bar.replaceChildren(...docs.map((x, i) => h('button', { type: 'button', 'aria-pressed': String(i === cur), onclick: () => { cur = i; draw(); } }, x.name.length > 26 ? x.name.slice(0, 24) + '…' : x.name))); bar.hidden = docs.length < 2; cap.textContent = '';
     if (!d) { paper.replaceChildren(h('div', { class: 'blank' }, 'Documents you add show here, next to the fields.')); return; }
-    const ext = d.name.split('.').pop().toLowerCase(), link = d.path ? h('a', { href: fileUrl(d.path), target: '_blank' }, 'Open in a new tab') : null; paper.replaceChildren(h('div', { class: 'blank' }, 'Opening…'));
+    const ext = d.name.split('.').pop().toLowerCase(), link = d.path ? h('button', { type: 'button', class: 'btn', onclick: () => openPath(d.path) }, 'Open') : null; paper.replaceChildren(h('div', { class: 'blank' }, 'Opening…'));
     try {
       if (/^(png|jpe?g|webp|gif|hei[cf])$/.test(ext) || d.file?.type?.startsWith('image/')) { const u = d.file ? URL.createObjectURL(d.file) : fileUrl(d.path); if (my === turn) paper.replaceChildren(h('img', { class: 'sheetpage', src: u, alt: d.name, onerror: () => paper.replaceChildren(h('div', { class: 'blank' }, 'This photo format cannot be shown here. It is still attached.')) })); }
       else if (ext === 'pdf') { const L = await pdfjs(), data = d.file ? await d.file.arrayBuffer() : await getFile(d.path), pdf = await L.getDocument({ data, isEvalSupported: false }).promise, W = Math.max(280, paper.clientWidth || 480), out = []; let hits = 0; if (my !== turn) return;
@@ -18,5 +18,13 @@ export function previewer() {
     } catch (e) { console.error(e); if (my === turn) paper.replaceChildren(h('div', { class: 'blank' }, 'The preview could not be opened. ', link)); } };
   box.docs = (l, open) => { const was = docs[cur]; docs = l; cur = open != null ? open : Math.max(0, l.findIndex(x => was && (x.file ? x.file === was.file : x.path === was.path))); if (was && docs[cur] && (docs[cur].file || docs[cur].path) === (was.file || was.path) && open == null) { const keep = paper.firstChild; if (keep) { bar.replaceChildren(...docs.map((x, i) => h('button', { type: 'button', 'aria-pressed': String(i === cur), onclick: () => { cur = i; draw(); } }, x.name.length > 26 ? x.name.slice(0, 24) + '…' : x.name))); bar.hidden = docs.length < 2; return; } } draw(); };
   box.mark = l => { marks = l.filter(m => norm(m.v).length > 1).map(m => ({ n: norm(m.v), c: m.c })); draw(); }; box.show = f => { const i = docs.findIndex(x => x.file === f); if (i >= 0) { cur = i; } draw(); }; draw(); return box;
+}
+export async function printFile(path) {
+  const ext = path.split('.').pop().toLowerCase(), box = h('div', { class: 'printing' }), done = () => { box.remove(); for (const i of box.querySelectorAll('img')) URL.revokeObjectURL(i.src); }, add = async blob => { const i = h('img', { alt: '', src: URL.createObjectURL(blob) }); await i.decode(); box.append(i); };
+  if (/^(png|jpe?g|webp|gif)$/.test(ext)) await add(new Blob([await getFile(path)]));
+  else if (ext === 'pdf') { const L = await pdfjs(), pdf = await L.getDocument({ data: await getFile(path), isEvalSupported: false }).promise; if (pdf.numPages > 60) throw new Error(`This PDF has ${pdf.numPages} pages. Open it and print from there.`); for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), v = pg.getViewport({ scale: 2.1 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; await add(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92))); c.width = 0; } }
+  else if (/^(xlsx|xls|csv)$/.test(ext)) { const s = (await readSheet(new File([await getFile(path)], 'x.' + ext)))[0]; box.append(h('table', {}, h('tbody', {}, s.rows.map(r => h('tr', {}, r.map(v => h('td', {}, String(v ?? '')))))))); }
+  else throw new Error('This file type cannot be printed from the browser. Download it and print from its own app.');
+  document.body.append(box); addEventListener('afterprint', done, { once: true }); print();
 }
 export const docOf = a => ({ name: a.OriginalName || base(a.FilePath), path: a.FilePath });
