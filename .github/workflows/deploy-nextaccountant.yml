@@ -1,0 +1,79 @@
+name: Deploy nextaccountant
+
+# Deploys code only. Business data and passwords never pass through this repository.
+on:
+  workflow_dispatch:
+  push:
+    branches: [nextaccountant]
+    paths: ['cloudflare/nextaccountant/**', '.github/workflows/deploy-nextaccountant.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextaccountant-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloudflare/nextaccountant
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+      HOST: nextaccountant.nextjailbreak.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4.176.0
+
+      - name: Create the private database and storage if missing
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          id() { wrangler d1 list --json | python3 -c "import json,sys; print(next((d['uuid'] for d in json.load(sys.stdin) if d['name']=='nextaccountant'),''))"; }
+          DB=$(id); if [ -z "$DB" ]; then wrangler d1 create nextaccountant >/dev/null; DB=$(id); fi
+          test -n "$DB"; echo "::add-mask::$DB"
+          if ! wrangler r2 bucket info nextaccountant >/dev/null 2>&1 && ! wrangler r2 bucket create nextaccountant >/dev/null 2>&1; then
+            python3 -m pip install --user --quiet awscli
+            E="https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+            ~/.local/bin/aws s3api head-bucket --bucket nextaccountant --endpoint-url "$E" >/dev/null 2>&1 || ~/.local/bin/aws s3api create-bucket --bucket nextaccountant --endpoint-url "$E" >/dev/null
+          fi
+          python3 - "$DB" <<'PY'
+          import os,sys
+          s=open('wrangler.toml').read().replace('database_id = "local"','database_id = "%s"'%sys.argv[1])
+          s=s.replace('workers_dev = false','workers_dev = false\npreview_urls = false\nroutes = [{ pattern = "%s", custom_domain = true }]'%os.environ['HOST'],1)
+          open('live.toml','w').write(s); open('paid.toml','w').write(s+'\n[limits]\ncpu_ms = 60000\n')
+          PY
+
+      - name: Prepare tables
+        run: wrangler d1 execute nextaccountant --remote --yes --config live.toml --file=schema.sql >/dev/null
+
+      - name: Deploy
+        run: |
+          if wrangler deploy --config paid.toml > out.txt 2>&1; then echo "PLAN: Workers Paid"; else
+            grep -iE 'cpu|plan|error' out.txt | head -5 || true
+            wrangler deploy --config live.toml > out.txt 2>&1 || { grep -iE 'error|✘' -A6 out.txt | head -30; exit 1; }
+            echo "PLAN: deployed without the paid CPU setting"; fi
+
+      - name: Create the sign-in key if missing
+        run: |
+          wrangler secret list --config live.toml --format json > s.json
+          if python3 -c "import json,sys; sys.exit(any(x['name']=='AUTH_PEPPER' for x in json.load(open('s.json'))))"; then openssl rand -hex 32 | wrangler secret put AUTH_PEPPER --config live.toml >/dev/null; echo created; else echo exists; fi
+
+      - name: Check the live site
+        run: |
+          for i in $(seq 1 30); do B=$(curl -sS --max-time 15 "https://$HOST/api/state" || true); echo "$B" | grep -q '"app":"nextaccountant"' && break; sleep 10; done
+          echo "$B"; echo "$B" | grep -q '"app":"nextaccountant"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: https://$HOST" -H 'Content-Type: application/json' -d '{"table":"Entities"}' "https://$HOST/api/list")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "https://$HOST/api/file?p=Data/x.pdf")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "https://$HOST/")" = 200
+          for f in wrangler.toml schema.sql base.sql worker.js .dev.vars; do curl -s "https://$HOST/$f" | grep -qE 'CREATE TABLE|OWNER_USERNAME|AUTH_PEPPER' && { echo "exposed: $f"; exit 1; } || true; done
+          curl -sI "https://$HOST/" | grep -iE 'content-security-policy|x-robots-tag'

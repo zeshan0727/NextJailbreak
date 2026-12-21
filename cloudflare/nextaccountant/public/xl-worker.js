@@ -1,0 +1,6 @@
+/* Spreadsheet parsing runs here, away from the signed-in page. */
+importScripts('/vendor/xlsx.full.min.js');
+onmessage = e => { const { id, op, data, sheets } = e.data; try {
+  if (op === 'read') { const wb = XLSX.read(data, { type: 'array', cellDates: false, dense: false }); postMessage({ id, ok: wb.SheetNames.map(n => ({ name: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '', blankrows: false }) })) }); }
+  else { const wb = XLSX.utils.book_new(); for (const s of sheets) { const ws = XLSX.utils.aoa_to_sheet(s.rows); ws['!cols'] = (s.rows[s.head || 0] || []).map((_, c) => ({ wch: Math.min(46, Math.max(9, ...s.rows.slice(0, 200).map(r => String(r[c] ?? '').length + 2))) })); if (s.rows.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: s.head || 0, c: 0 }, e: { r: s.rows.length - 1, c: Math.max(0, (s.rows[s.head || 0] || []).length - 1) } }) }; for (const k in ws) if (k[0] !== '!' && ws[k].t === 'n' && !Number.isInteger(ws[k].v)) ws[k].z = '#,##0.00'; XLSX.utils.book_append_sheet(wb, ws, s.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31)); } const out = XLSX.write(wb, { type: 'array', bookType: sheets.csv ? 'csv' : 'xlsx' }); postMessage({ id, ok: out }, [out]); }
+} catch (err) { postMessage({ id, error: String(err.message || err) }); } };

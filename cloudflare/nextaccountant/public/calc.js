@@ -1,0 +1,183 @@
+// Business rules ported from Accountants 6.1.124 (FIX126). Pure functions, no I/O.
+const EPS = 1e-9;
+export const round = (v, d = 2) => { const f = 10 ** d, x = Math.abs(+v || 0) * f; return Math.sign(v) * Math.round(x + EPS * Math.max(1, x) / 1e3) / f || 0; }; // half away from zero
+export const r2 = v => round(v, 2), r4 = v => round(v, 4);
+export const sum = (rows, k) => rows.reduce((t, r) => t + (+(typeof k === 'function' ? k(r) : r[k]) || 0), 0);
+export const pad = (n, w = 2) => String(n).padStart(w, '0');
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+export const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const D = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) : NaN; };
+const S = t => new Date(t).toISOString().slice(0, 10);
+export const addDays = (s, n) => S(D(s) + n * 864e5);
+export const daysBetween = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+export const inclusive = (a, b) => daysBetween(a, b) + 1;
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const monthName = m => MON[m - 1];
+export const fmtDate = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? `${m[3]}-${MON[m[2] - 1]}-${m[1]}` : s || ''; };
+export const money = v => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Accepts 2026-09-30, 30/09/2026, 30-Sep-2026 and Excel serials. Day comes first in slash dates, as in Qatar.
+export function toDate(v) {
+  if (v == null || v === '') return ''; if (typeof v === 'number') return v > 20000 && v < 80000 ? S(Math.round((v - 25569) * 864e5)) : '';
+  const s = String(v).trim(); let m;
+  if ((m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s))) return ok(+m[1], +m[2], +m[3]);
+  if ((m = /^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4}|\d\d)\b/.exec(s))) return ok(yr(m[3]), +m[2], +m[1]);
+  if ((m = /^(\d{1,2})[-/. ]?([A-Za-z]{3})[a-z]*[-/., ]*(\d{4}|\d\d)\b/.exec(s))) return ok(yr(m[3]), MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase()) + 1, +m[1]);
+  if ((m = /^([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4})/.exec(s))) return ok(+m[3], MON.findIndex(x => x.toLowerCase() === m[1].toLowerCase()) + 1, +m[2]);
+  return '';
+  function yr(y) { return y.length === 2 ? 2000 + +y : +y; }
+  function ok(y, mo, d) { return mo >= 1 && mo <= 12 && d >= 1 && d <= dim(y, mo) ? `${y}-${pad(mo)}-${pad(d)}` : ''; }
+}
+export function num(v) { if (typeof v === 'number') return v; let s = String(v ?? '').trim().replace(/,/g, '').replace(/QAR/i, '').replace('$', '').trim(); const neg = /^\(.*\)$/.test(s); if (neg) s = s.slice(1, -1); const n = parseFloat(s); return isNaN(n) || !/^[-+]?[\d.]+(e[-+]?\d+)?$/i.test(s) ? 0 : neg ? -n : n; }
+
+/* amount box: 1,200*2+5% style arithmetic, no code evaluation */
+export function amount(input) {
+  const t = String(input ?? '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'); if (!t.trim() || t.length > 160) return null;
+  let p = 0; const skip = () => { while (/\s/.test(t[p] || '')) p++; }, take = c => { skip(); if (t[p] !== c) return false; p++; return true; };
+  const expr = () => { let v = term(); for (;;) { if (take('+')) v += term(); else if (take('-')) v -= term(); else return v; } };
+  const term = () => { let v = fac(); for (;;) { if (take('*')) v *= fac(); else if (take('/')) { const d = fac(); if (!d) throw 0; v /= d; } else return v; } };
+  const fac = () => { if (take('+')) return fac(); if (take('-')) return -fac(); let v; if (take('(')) { v = expr(); if (!take(')')) throw 0; } else { skip(); const m = /^[\d.,]+/.exec(t.slice(p)); if (!m || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?$|^\.\d+$/.test(m[0])) throw 0; p += m[0].length; v = parseFloat(m[0].replace(/,/g, '')); } if (take('%')) v /= 100; return v; };
+  try { const v = r2(expr()); skip(); return p === t.length && v > 0 && v <= 999999999999.99 ? v : null; } catch { return null; }
+}
+export function words(amt, cur = 'QAR') {
+  const U = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'], T = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const w = n => { if (!n) return 'Zero'; const out = []; for (const [s, name] of [[1e9, 'Billion'], [1e6, 'Million'], [1e3, 'Thousand'], [100, 'Hundred']]) if (n >= s) { out.push(w(Math.floor(n / s)) + ' ' + name); n %= s; } if (n >= 20) { out.push(T[Math.floor(n / 10)]); n %= 10; } if (n) out.push(U[n]); return out.join(' '); };
+  const c = Math.round(r2(amt) * 100), whole = Math.floor(c / 100), cents = c % 100, q = cur.toUpperCase() === 'QAR';
+  return `${q ? 'Qatari Riyals' : cur.toUpperCase()} ${w(whole)}${cents ? ` and ${w(cents)} ${q ? 'Dirhams' : 'Cents'}` : ''} Only`;
+}
+
+/* tasks */
+export const REPEATS = ['None', 'Daily', 'Weekly', 'Monthly', 'Quarterly', 'Yearly'];
+export function nextDue(due, anchor, rule) {
+  const time = (anchor || due).slice(10) || 'T09:00', a = anchor || due, day = +a.slice(8, 10);
+  if (rule === 'Daily') return addDays(due, 1) + time; if (rule === 'Weekly') return addDays(due, 7) + time;
+  let y = +due.slice(0, 4), m = +due.slice(5, 7);
+  if (rule === 'Yearly') { y++; m = +a.slice(5, 7); } else { m += rule === 'Quarterly' ? 3 : 1; if (m > 12) { m -= 12; y++; } }
+  return `${y}-${pad(m)}-${pad(Math.min(day, dim(y, m)))}${time}`;
+}
+
+/* compliance */
+export const minor = v => { const n = typeof v === 'number' ? v : amount(v); return n == null || !(n > 0) ? null : Math.round(n * 100); };
+export const whtMinor = gross => Math.floor(gross * 500 / 10000 + 0.5);
+export const whtContractDue = (signed, start) => addDays(start && start < signed ? start : signed, 30);
+export const whtRemitDue = paid => { let y = +paid.slice(0, 4), m = +paid.slice(5, 7) + 1; if (m > 12) { m = 1; y++; } return `${y}-${pad(m)}-15`; };
+export const whtReview = p => p.TaxStatus === 'Exempt / reviewed' ? 'Exempt — review documentation' : p.TaxStatus !== 'Taxable 5%' ? '5% indicative — tax scope review' : p.FilingEvidence && p.FilingRef ? 'Filed — proof attached' : !p.DeclarationEvidence || !p.DeclarationReference ? 'WARNING — declaration missing' : 'WHT due — not yet filed';
+export const posDays = last => /^\d{4}-/.test(last || '') ? Math.max(0, daysBetween(last, today())) : null;
+export const posState = (status, limit, days) => status !== 'Active' ? status : days == null ? 'Activity unknown' : limit <= 0 ? 'No rule configured' : days >= limit ? 'Deactivation risk' : days >= Math.max(0, limit - 1) ? 'Urgent' : days >= Math.max(0, limit - 2) ? 'Warning' : 'Current';
+
+/* HR */
+export const FIXED = ['BasicSalary', 'HRA', 'Transport', 'Telephone', 'Fuel', 'Skills', 'Merit', 'OtherAllowance'];
+export const fixedPay = e => sum(FIXED, k => e[k]);
+export const LEAVE_BASELINE = '2026-08-31';
+export function accrual(from, to) { let cur = addDays(from, 1), t = 0; if (to <= from) return 0; while (cur <= to) { const y = +cur.slice(0, 4), m = +cur.slice(5, 7), n = dim(y, m), end = `${y}-${pad(m)}-${pad(n)}`, seg = end < to ? end : to; t += 2.5 * inclusive(cur, seg) / n; cur = addDays(seg, 1); } return round(t, 8); }
+export function leaveBalance(e, asOf) { const base = toDate(e.LeaveBalanceAsOf) || LEAVE_BASELINE; const accrued = accrual(base, asOf); return { base, accrued, available: round((+e.LeaveOpeningDays || 0) + accrued + (+e.LeaveManualAdjustment || 0) - (+e.LeaveDeducted || 0), 8) }; }
+export function gratuity(start, end, daysPerYear, history, fullFixed, e) {
+  if (end < start) throw new Error('Service end cannot be before service start.'); if (!(daysPerYear > 0)) throw new Error('Days per year must be more than zero.');
+  const h = history.map(x => ({ ...x, d: toDate(x.EffectiveFrom) })).sort((a, b) => (a.d || '0').localeCompare(b.d || '0')), P = [];
+  if (!h.length) P.push([start, end, e]); else { let act = h[0], cur = start; for (const x of h) if (x.d && x.d <= start) act = x; for (const x of h) { if (!x.d || x.d <= start || x.d > end) continue; P.push([cur, addDays(x.d, -1), act]); cur = x.d; act = x; } P.push([cur, end, act]); }
+  const lines = P.filter(p => p[1] >= p[0]).map(([a, b, x]) => { const days = inclusive(a, b), years = days / 365.25, basis = fullFixed ? fixedPay(x) : +x.BasicSalary || 0; return { from: a, to: b, days, years, basis: r2(basis), raw: basis / 30 * daysPerYear * years }; });
+  return { years: daysBetween(start, end) / 365.25, lines: lines.map(l => ({ ...l, amount: r2(l.raw) })), total: r2(sum(lines, 'raw')) };
+}
+// Leave salary due through payroll: each calendar month uses its own number of days.
+export function naturalPayroll(monthly, from, to) { let cur = from, t = 0; while (cur <= to) { const y = +cur.slice(0, 4), m = +cur.slice(5, 7), n = dim(y, m), end = `${y}-${pad(m)}-${pad(n)}`, seg = end < to ? end : to; t += monthly * inclusive(cur, seg) / n; cur = addDays(seg, 1); } return r2(t); }
+export const LEAVE_TYPES = ['Vacation Leave', 'Leave Encashment', 'Leave Days Only — Salary via Payroll', 'Unpaid Leave'];
+export function leaveSettlement(q) { // q: employee, type, from, to, encashDays, workingDays, includeWorking, otherFixed, hraBasis, hraFrom, hraTo, otherAmount, otherDetails, deductions, fullFixed
+  const e = q.employee, encash = /encash/i.test(q.type), unpaid = /unpaid/i.test(q.type), daysOnly = unpaid || /days only|via payroll/i.test(q.type);
+  if (!q.from || (!encash && !q.to)) throw new Error('Choose the leave dates.'); const to = encash ? q.from : q.to; if (to < q.from) throw new Error('Leave end cannot be before leave start.');
+  const days = encash ? +q.encashDays : inclusive(q.from, to); if (!(days > 0)) throw new Error('Leave days must be more than zero.');
+  const y = +q.from.slice(0, 4), m = +q.from.slice(5, 7), div = dim(y, m), suggested = +q.from.slice(8, 10) - 1, work = encash || daysOnly || !q.includeWorking ? 0 : +q.workingDays;
+  if (work < 0 || work > div) throw new Error(`Working days must be between 0 and ${div}.`);
+  const bal = q.balance ?? leaveBalance(e, addDays(q.from, -1)).available; if (!unpaid && days > bal + 1e-7) throw new Error(`Requested ${days} leave days, but only ${bal.toFixed(2)} are available.`);
+  const c = [], add = (key, item, salary, d, amt, final) => { if (Math.abs(salary) < 1e-7 && Math.abs(amt) < 1e-7) return; c.push({ key, item, salary, days: d, calc: r2(amt), final: r2(final ?? amt) }); };
+  let hraPay = 0, hraDays = 0, hraMonths = 0; const hb = daysOnly ? 'None' : q.hraBasis || 'None';
+  if (hb !== 'None') {
+    if (!(e.HRA > 0)) throw new Error('This employee has no HRA.'); if (!q.hraFrom || !q.hraTo || q.hraTo < q.hraFrom) throw new Error('Choose valid HRA dates.');
+    if (hb === 'Specified full months') { if (q.hraFrom.slice(8) !== '01' || +q.hraTo.slice(8, 10) !== dim(+q.hraTo.slice(0, 4), +q.hraTo.slice(5, 7))) throw new Error('Full-month HRA must start on the 1st and end on the last day of a month.'); hraMonths = (+q.hraTo.slice(0, 4) - +q.hraFrom.slice(0, 4)) * 12 + +q.hraTo.slice(5, 7) - +q.hraFrom.slice(5, 7) + 1; hraPay = r2(e.HRA * hraMonths); hraDays = hraMonths * 30; }
+    else { hraDays = inclusive(q.hraFrom, q.hraTo); hraPay = r2(e.HRA / 30 * hraDays); }
+    if (e.HRABalanceSet && hraDays > (+e.HRABalanceDays || 0) + 1e-4) throw new Error(`HRA covers ${hraDays} days but only ${e.HRABalanceDays} are available.`);
+  }
+  let viaPayroll = 0;
+  if (unpaid) add('UNPAID_LEAVE', 'Unpaid leave — estimated payroll deduction', fixedPay(e), days, -naturalPayroll(fixedPay(e), q.from, to), 0);
+  else if (daysOnly) { const b = q.fullFixed ? fixedPay(e) : (+e.BasicSalary || 0) + (+e.HRA || 0); viaPayroll = naturalPayroll(b, q.from, to); add('PAYROLL_LEAVE_EXPECTED', 'Expected leave salary via payroll — not paid here', b, days, viaPayroll, 0); }
+  if (work > 0) {
+    const ws = `${y}-${pad(m)}-01`, we = addDays(q.from, -1), over = (a1, a2, b1, b2) => { const s = a1 > b1 ? a1 : b1, t = a2 < b2 ? a2 : b2; return t < s ? 0 : inclusive(s, t); }; let wh = work;
+    if (hb === 'Specified full months' && over(ws, `${y}-${pad(m)}-${pad(div)}`, q.hraFrom, q.hraTo)) wh = 0; else if (hb === 'Prorated days' && we >= ws) wh = Math.max(0, work - Math.min(over(ws, we, q.hraFrom, q.hraTo), work));
+    FIXED.forEach((k, i) => { const v = +e[k] || 0; if (v) add('WORKING_' + k.toUpperCase(), 'Working salary - ' + ['Basic', 'HRA', 'Transport', 'Telephone', 'Fuel', 'Skills', 'Merit', 'Other allowance'][i], v, k === 'HRA' ? wh : work, v / div * (k === 'HRA' ? wh : work)); });
+  }
+  if (hraPay) add('HRA_PAYMENT', hraMonths ? `HRA payment - ${hraMonths} full month(s)` : `HRA payment - ${hraDays} day(s)`, +e.HRA, hraDays, hraPay);
+  if (!daysOnly) { add('LEAVE_BASIC', 'Basic leave salary', +e.BasicSalary || 0, days, (+e.BasicSalary || 0) / 30 * days); if (q.otherFixed) FIXED.slice(2).forEach((k, i) => { const v = +e[k] || 0; if (v) add('LEAVE_' + k.toUpperCase(), 'Leave salary - ' + ['Transport', 'Telephone', 'Fuel', 'Skills', 'Merit', 'Other allowance'][i], v, days, v / 30 * days); }); }
+  if (!daysOnly && q.otherAmount > 0) { if (!q.otherDetails) throw new Error('Describe the other earning.'); add('OTHER_EARNING', 'Other earning - ' + q.otherDetails, 0, 0, +q.otherAmount); }
+  const ded = daysOnly ? [] : (q.deductions || []).filter(d => +d.Amount); for (const d of ded) if (!(d.Amount > 0) || !d.Description) throw new Error('Each deduction needs a description and a positive amount.');
+  const gross = r2(sum(c, 'final')), deductions = r2(sum(ded, 'Amount')); const S1 = f => r2(sum(c.filter(f), 'final'));
+  return { days, to, suggested, work, div, balance: bal, remaining: unpaid ? bal : round(bal - days, 8), deducted: unpaid ? 0 : days, components: c, deductions: ded, gross, totalDeductions: deductions, net: r2(gross - deductions), working: S1(x => x.key.startsWith('WORKING_')), basic: S1(x => x.key === 'LEAVE_BASIC'), hra: S1(x => x.key === 'HRA_PAYMENT'), otherFixed: S1(x => x.key.startsWith('LEAVE_') && x.key !== 'LEAVE_BASIC'), other: S1(x => x.key === 'OTHER_EARNING'), hraDays, hraMonths, viaPayroll };
+}
+
+/* payroll and provisions */
+const nh = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export function table(rows, need) { // locate the header row and return objects with tolerant header access
+  for (let i = 0; i < Math.min(rows.length, 25); i++) { const m = new Map(rows[i].map((h, c) => [nh(h), c]).filter(x => x[0])); if (need.every(g => [].concat(g).some(h => m.has(nh(h))))) return { header: i, cols: rows[i].map(h => String(h ?? '').trim()), rows: rows.slice(i + 1).map((r, k) => { const get = (...h) => { for (const x of h) { const c = m.get(nh(x)); if (c !== undefined && r[c] !== undefined && r[c] !== '') return r[c]; } return ''; }; return { row: i + k + 2, raw: r, get, text: (...h) => String(get(...h)).trim(), num: (...h) => num(get(...h)) }; }).filter(x => x.raw.some(v => String(v ?? '').trim())) }; }
+  return null;
+}
+export function readPayroll(rows, year, month) {
+  const t = table(rows, ['Emp NO', 'Entity', 'Total Credit', 'Total Debit', 'Net payable (202301)', ['Emp Name', 'Employee']]);
+  if (!t) throw new Error('This is not the payroll export. It needs Emp NO, Entity, Employee, Total Credit, Total Debit and Net payable (202301).');
+  return t.rows.map(r => {
+    const N = r.num, d = toDate(r.get('Pay date')) || `${year}-${pad(month)}-${pad(dim(year, month))}`; if (!r.text('Emp NO') && !r.text('Emp Name', 'Employee')) return null;
+    const regular = r2(N('Total Pay Basic', 'Pay Basic (504103)') + N('Pay HRA (504104)') + N('Pay transport (504106)') + N('Pay fuel (504128)') + N('Pay skills (504110)') + N('Pay telephone (504105)') + N('Pay merit (504119)') + N('Pay other (504107)'));
+    return { employee_id: r.text('Emp NO'), name: r.text('Emp Name', 'Employee'), entity: r.text('Entity'), position: r.text('Position'), pay_date: d, pay_status: r.text('Pay status', 'Finance Status', 'HR Mgr Status'), pay_category: r.text('Pay category'), regular_pay: regular, arrears: N('Pay arrears (504119)', 'Arrears (504119)'), ticket: N('Pay addition ticket (202303)', 'Air ticket (202303)'), leave_salary: N('Leave salary (202302)', 'Pay leave salary (202302)'), trip: N('Pay addition trip (504125)', 'Trip (504125)'), gratuity_addition: N('Pay addition gratuity (202304)', 'Gratuity (202304)'), other_addition: N('Pay addition other (504119)', 'Salary adjustment (504119)'), ot: N('Pay ot (504121)', 'OT (504121)'), hot: N('Pay hot (504122)', 'HOT (504122)'), cash_advance: N('Pay deduction cash advance (102105)', 'Cash adv deduct (102105)'), loan: N('Pay deduction loan (102105)', 'Loan deduct (102105)'), other_deduction: N('Pay deduction other (504119)', 'Other deduct (504119)'), bank_deduction: N('Pay deduction bank (401803)', 'Bank deduct (401803)'), staff_receivables: N('Pay staff receivables (102105)', 'Staff receivables (102105)'), social_insurance: N('Employee - Social Insurance @ 9% (202524)'), saned: N('Employee - Saned @ 0.75% (202524)'), retro_tax: N('Retro Tax (202524)'), gross: N('Total Credit'), deductions: N('Total Debit'), net: N('Net payable (202301)'), hr_remarks: r.text('HR remarks'), finance_remarks: r.text('Finance remarks') };
+  }).filter(Boolean);
+}
+export const NET_ACCOUNT = 'Payroll, Wage & Other Liability (827)';
+export const suggestDebit = pos => /coach|trainer|fitness instructor/i.test(pos || '') ? 'Cost of Goods Sold- Coaching (310)' : 'Wages and Salaries (477)';
+export function payrollJournal(lines, rule, opt = {}) {
+  const J = [], push = (Account, l, Description, Debit, Credit) => { const d = r2(Debit || 0), c = r2(Credit || 0); if (Math.abs(d) > 0.004 || Math.abs(c) > 0.004) J.push({ Account, EmployeeNo: l?.employee_id || '', Employee: l?.name || '', Description, Debit: d, Credit: c }); };
+  for (const l of lines) { const a = rule(l), inc = opt.incentives ? r2(l.other_addition) : 0;
+    push(a.debit, l, inc ? 'Salary / payroll excluding Air Ticket and Staff Incentives' : 'Salary / payroll excluding Air Ticket', r2(l.gross - l.ticket) - inc); if (inc) push('Staff Incentives', l, 'Staff Incentives', inc);
+    push(opt.ticketAccount || 'Air Ticket Provision', l, 'Air Ticket paid from provision', l.ticket);
+    for (const [acc, d, k] of [[a.advance, 'Cash Advance Deduction', 'cash_advance'], [a.advance, 'Loan Deduction', 'loan'], ['Other Payroll Deduction', 'Other Deduction', 'other_deduction'], ['Bank Deduction', 'Bank Deduction', 'bank_deduction'], [a.advance, 'Staff Receivables', 'staff_receivables'], ['Employee Social Insurance Payable', 'Employee Social Insurance', 'social_insurance'], ['Employee Saned Payable', 'Employee Saned', 'saned'], ['Payroll Tax Payable', 'Retro Tax', 'retro_tax']]) push(acc, l, d, 0, l[k]); }
+  push(NET_ACCOUNT, null, 'Net payroll payable', 0, sum(lines, 'net')); return J;
+}
+export function readProvisions(rows, ctx) { // ctx(empNo,name,entity) -> {full, fullFixed, split}
+  const t = table(rows, ['EMP NO', 'Employee', 'Entity', 'Leave balance', 'Leave salary (504108)', 'Airpassage (504109)', 'Gratuity (504111)']); if (!t) throw new Error('This is not the provisions export. It needs EMP NO, Employee, Entity, Leave balance, Leave salary (504108), Airpassage (504109) and Gratuity (504111).');
+  return t.rows.filter(r => r.text('EMP NO') || r.text('Employee')).map(r => { const no = r.text('EMP NO'), name = r.text('Employee'), entity = r.text('Entity'), c = ctx(no, name, entity), raw = r.num('Leave salary (504108)'), bal = r.num('Leave balance'), g = r4(r.num('Gratuity (504111)')); const leave = c.fullFixed ? r4(c.full > 0 ? c.full * bal / 30 : 0) : r4(raw), ticket = c.fullFixed ? 0 : r4(r.num('Airpassage (504109)')); return { EmployeeNo: no, EmployeeName: name, Entity: entity, Basic: r.num('Basic (504103)'), FullFixedSalary: r2(c.full), ServiceDays: r.num('Service days'), LeaveBalance: bal, RawLeaveSalary: raw, LeaveProvision: leave, Airfare: r.num('Airfair'), AirTicketProvision: ticket, GratuityProvision: g, ChargeLeave: r4(leave * c.split), ChargeGratuity: r4(g * c.split), NeedsReview: c.fullFixed && !(c.full > 0) ? 'Full salary is missing in the employee master' : '' }; });
+}
+
+/* cost calculator */
+const key = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const norm = s => String(s ?? '').normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+export function costRow(row, master, rules) {
+  let m = null, inactive = false; const scopedKey = row.Category ? master.filter(x => key(x.ItemName) === key(`${String(row.ItemName).trim()} [Sales category: ${row.Category.trim()}]`)) : [];
+  if (scopedKey.length) { m = scopedKey.length === 1 && scopedKey[0].IsActive ? scopedKey[0] : null; inactive = !m; }
+  else { const ex = master.filter(x => key(x.ItemName) === key(row.ItemName)); m = ex.find(x => x.IsActive) || null; if (!m && ex.length) inactive = true; else if (!m) { const n = norm(row.ItemName), v = new Set([n]); if (n.startsWith('mixture ')) v.add(n.slice(8).trim()); if (n.startsWith('mixture and co ')) v.add(n.slice(15).trim()); const nn = master.filter(x => v.has(norm(x.ItemName))); m = nn.find(x => x.IsActive) || null; if (!m && nn.length) inactive = true; } }
+  if (inactive) return Object.assign(row, { Status: 'Inactive', Notes: 'Matching Cost Master item is inactive', MatchSource: 'Cost Master' });
+  const item = String(row.ItemName).toLowerCase(), rule = !m || m.Cost == null ? rules.filter(r => r.IsActive && r.CostValue != null).find(r => { const f = (r.MatchField || '').toLowerCase(), t = (r.MatchText || '').trim().toLowerCase(); return t && (f.includes('contains') ? item.includes(t) : false) || t && /product|item/.test(f) && item === t; }) : null;
+  const method = m?.CostMethod ?? rule?.CostMethod ?? '', value = m?.Cost ?? rule?.CostValue ?? null, review = /review/i.test(m?.ReviewStatus || '');
+  Object.assign(row, { CostMethod: method, CostValue: value, ReportingCategory: m?.ReportingCategory ?? rule?.ReportingCategory ?? '', Supplier: m?.Supplier ?? rule?.Supplier ?? '', Category: m?.Category || row.Category || '', MatchSource: m && m.Cost != null ? 'Cost Master' : rule ? 'Batch Rule' : '', Notes: '' });
+  if (value == null) return Object.assign(row, { CostToUse: null, TotalCost: null, Status: review ? 'Needs Review' : 'Cost N/A', Notes: m?.SourceNote || 'No saved cost' });
+  if (/percent|%/i.test(method)) { row.TotalCost = row.SalesAmount * value / 100; row.CostToUse = Math.abs(row.Quantity) > 1e-6 ? row.TotalCost / row.Quantity : (row.UnitPrice || 0) * value / 100; } else { row.CostToUse = value; row.TotalCost = value * row.Quantity; }
+  if (review && !rule) Object.assign(row, { Status: 'Needs Review', Notes: m.SourceNote || '' }); else if (!row.ReportingCategory) Object.assign(row, { Status: 'Missing Reporting Category', Notes: 'Saved cost is available but Reporting Category is blank' }); else { row.Status = 'Ready'; if (rule) row.Notes = `Batch Rule '${rule.MatchText}' applied`; }
+  return row;
+}
+export function gymCategory(product, category, revenue) { const p = key(product), c = key(category), x = r2(Math.abs(revenue)); if (c.includes('private training - athletes') || p.includes('personal training') && c.includes('athlete')) return 'PT - Ath'; if (p.includes('open gym')) return 'Open Gym'; if ((p.includes('drop-in') || /drop.ins/.test(c)) && x === 100) return '01 Months'; if (x === 900) return 'PT'; if ([800, 860, 1160].includes(x)) return '01 Months'; if (x === 3000 || x === 3200) return '03 Months'; if (x >= 4000 && x <= 6000) return '06 Months'; if (x >= 8000 && x <= 11500) return '12 Months'; return ''; }
+export function readSales(rows, master, rules) {
+  const gym = table(rows, ['Product', 'Revenue Category', 'Expected Revenue', 'Net Revenue']);
+  if (gym) return { type: 'Gym', rows: gym.rows.map(r => {
+    const product = r.text('Product'), N = r.num; if (!product) return null; const qty = N('Quantity Sold'), back = N('Quantity Returned'), rev = N('Expected Revenue'), gross = N('Gross Revenue'), ref = N('Refunded Revenue'), net = N('Net Revenue'), cat = r.text('Revenue Category'), refund = Math.abs(ref) > 1e-6 || Math.abs(back) > 1e-6 || /refund/i.test(r.text('Status')); if (!refund && !net && !gross && !rev) return null;
+    const row = { SourceRow: r.row, Placement: r.text('Location'), ItemName: product, RevenueCategory: cat, Category: '', Quantity: qty, QtyReturned: back, UnitPrice: qty ? rev / qty : 0, SalesAmount: rev, DiscountAmount: N('Discount Amount ($)'), GrossRevenue: gross, RefundedRevenue: ref, NetRevenue: net, IsRefund: refund ? 1 : 0 };
+    const probe = costRow({ ...row }, master, rules); if (probe.MatchSource || probe.Status === 'Inactive' || /merchandise/i.test(cat)) { if (probe.Status === 'Cost N/A') { probe.Status = probe.Notes === 'No saved cost' ? 'Missing Merchandise Item' : 'Missing Merchandise Cost'; probe.Notes = probe.Status; } return probe; }
+    row.UnitPrice = null; row.ReportingCategory = gymCategory(product, cat, rev); return Object.assign(row, row.ReportingCategory ? { Status: 'Ready', MatchSource: 'Strict price rule' } : { Status: 'Unclassified Membership / Service Price', Notes: `Price ${money(Math.abs(rev))} requires manual review` });
+  }).filter(Boolean) };
+  const std = table(rows, [['Item Name', 'Item', 'Product', 'Description'], ['Total Sold', 'Quantity', 'QTY', 'Qty Sold', 'Sold Qty'], ['Total Amount', 'Sales', 'Net Sales', 'Amount', 'Revenue']]); if (!std) throw new Error('This is not a supported sold-items report. It needs an item name, a quantity and a sales amount column.');
+  return { type: 'Standard', rows: std.rows.map(r => { const item = r.text('Item Name', 'Item', 'Product', 'Description'); if (!item) return null; const qty = r.num('Total Sold', 'Quantity', 'QTY', 'Qty Sold', 'Sold Qty'), amt = r.num('Total Amount', 'Sales', 'Net Sales', 'Amount', 'Revenue'), up = r.get('Price', 'Unit Price', 'Selling Price'); return costRow({ SourceRow: r.row, Placement: r.text('Placement', 'Location', 'Branch'), Category: r.text('Category'), ItemCode: r.text('Item Code', 'SKU', 'Code'), ItemName: item, Quantity: qty, UnitPrice: up === '' ? qty ? amt / qty : null : num(up), SalesAmount: amt, GrossRevenue: amt, NetRevenue: amt, IsRefund: 0 }, master, rules); }).filter(Boolean) };
+}
+export const needsReview = s => !!s && !/^(ready|excluded|report generated)/i.test(s);
+
+/* projects and bank */
+export function ledger(invoices, payments, label, upTo) { const R = [...invoices.map(i => ({ Date: toDate(i.InvoiceDate), Type: 'Invoice', Reference: i.InvoiceNumber, Project: label(i.ProjectId), Description: i.Description, Debit: +i.Amount || 0, Credit: 0 })), ...payments.map(p => ({ Date: toDate(p.PaymentDate), Type: p.IsAdvance ? 'Advance' : 'Payment', Reference: p.ReceiptNo || p.Reference, Project: label(p.ProjectId), Description: p.Notes, Debit: 0, Credit: +p.Amount || 0 }))].filter(r => r.Date && r.Date <= upTo).sort((a, b) => a.Date.localeCompare(b.Date) || (a.Type !== 'Invoice') - (b.Type !== 'Invoice') || String(a.Reference).localeCompare(String(b.Reference))); let b = 0; for (const r of R) r.Balance = b = r2(b + r.Debit - r.Credit); return R; }
+export function readBank(rows) {
+  const t = table(rows, [['Date', 'Transaction Date', 'Txn Date', 'Posting Date', 'Value Date', 'Trans Date'], ['Description', 'Narration', 'Narrative', 'Details', 'Particulars', 'Transaction Details', 'Remarks']]); if (!t) throw new Error('No statement header found. It needs a date column and a description column.');
+  const out = [], bad = []; for (const r of t.rows) { const d = toDate(r.get('Transaction Date', 'Txn Date', 'Trans Date', 'Posting Date', 'Date', 'Value Date')); if (!d) { if (r.raw.some(v => typeof v === 'number')) bad.push(r.row); continue; } const amt = r.get('Amount', 'Transaction Amount', 'Net Amount'), dr = Math.abs(r.num('Debit', 'Debit Amount', 'Withdrawal', 'Withdrawals', 'Dr', 'Paid Out')), cr = Math.abs(r.num('Credit', 'Credit Amount', 'Deposit', 'Deposits', 'Cr', 'Paid In')); let a = dr || cr ? cr - dr : num(amt); if (!dr && !cr && /^(d|dr|debit)$/i.test(r.text('Type', 'Dr/Cr', 'DR/CR', 'CR/DR', 'Indicator'))) a = -Math.abs(a); const bal = r.get('Balance', 'Running Balance', 'Closing Balance', 'Available Balance'); if (!a) continue; out.push({ row: r.row, date: d, text: r.text('Description', 'Narration', 'Narrative', 'Transaction Details', 'Details', 'Particulars', 'Remarks'), ref: r.text('Reference', 'Ref', 'Ref No', 'Reference No', 'Cheque No', 'Transaction Reference'), amount: r2(a), balance: bal === '' ? null : num(bal) }); }
+  if (out.length > 1 && out[0].date > out[out.length - 1].date) out.reverse(); let breaks = 0; for (let i = 1; i < out.length; i++) if (out[i].balance != null && out[i - 1].balance != null && Math.abs(out[i - 1].balance + out[i].amount - out[i].balance) > 0.011) { out[i].gap = true; breaks++; }
+  const f = out[0], l = out[out.length - 1]; return { lines: out, bad, breaks, opening: f?.balance != null ? r2(f.balance - f.amount) : null, closing: l?.balance ?? null, movement: r2(sum(out, 'amount')) };
+}
+export const bankNorm = s => String(s ?? '').toUpperCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export function bankMatch(line, cands, rules) { const text = ' ' + bankNorm(line.text + ' ' + line.ref) + ' ', hit = r => { const n = bankNorm(r); return n.length >= 3 && text.includes(' ' + n + ' '); }; const c = cands.filter(x => Math.abs(x.amount - line.amount) < 0.005 && Math.abs(daysBetween(x.date, line.date)) <= 7).map(x => ({ ...x, score: (hit(x.ref) ? 4 : 0) + (hit(x.name) ? 2 : 0) + (x.date === line.date ? 1 : 0) })).sort((a, b) => b.score - a.score); const rule = rules.filter(r => text.includes(' ' + bankNorm(r.text) + ' ') && (!r.dir || r.dir === Math.sign(line.amount))).sort((a, b) => b.text.length - a.text.length)[0]; if (c.length && c[0].score >= 1 && (c.length === 1 || c[0].score > c[1].score)) return { kind: 'match', to: c[0] }; if (rule) return { kind: 'rule', rule }; if (c.length) return { kind: 'maybe', options: c }; return { kind: 'open' }; }

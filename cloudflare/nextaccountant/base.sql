@@ -1,0 +1,1534 @@
+CREATE TABLE IF NOT EXISTS SchemaVersion (
+  Version INTEGER NOT NULL,
+  AppliedAt TEXT NOT NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS AppSettings (
+  Key TEXT PRIMARY KEY,
+  Value TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS Entities (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  Name TEXT NOT NULL UNIQUE,
+  Code TEXT NOT NULL DEFAULT '',
+  LegalName TEXT NOT NULL DEFAULT '',
+  Country TEXT NOT NULL DEFAULT 'Qatar',
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  Source TEXT NOT NULL DEFAULT 'Native',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS LegacySources (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  Area TEXT NOT NULL,
+  SourcePath TEXT NOT NULL,
+  LastSeenAt TEXT NOT NULL,
+  FileCount INTEGER NOT NULL DEFAULT 0,
+  ReadOnly INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(Area, SourcePath)
+  );
+--;
+CREATE TABLE IF NOT EXISTS MigrationRuns (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  StartedAt TEXT NOT NULL,
+  CompletedAt TEXT,
+  LegacyRoot TEXT NOT NULL,
+  Scope TEXT NOT NULL,
+  Status TEXT NOT NULL,
+  Notes TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS Employees (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  EmployeeNo TEXT NOT NULL,
+  Name TEXT NOT NULL,
+  Position TEXT NOT NULL DEFAULT '',
+  Department TEXT NOT NULL DEFAULT '',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  LegacyJson TEXT,
+  UNIQUE(EntityId, EmployeeNo),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS PayrollPeriods (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  Status TEXT NOT NULL DEFAULT 'Draft',
+  SourceFile TEXT,
+  GrossTotal REAL NOT NULL DEFAULT 0,
+  DeductionTotal REAL NOT NULL DEFAULT 0,
+  NetPayable REAL NOT NULL DEFAULT 0,
+  UNIQUE(EntityId, Year, Month),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS PayrollLines (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  PayrollPeriodId INTEGER NOT NULL,
+  EmployeeId INTEGER,
+  EmployeeNo TEXT NOT NULL,
+  EmployeeName TEXT NOT NULL,
+  RegularPay REAL NOT NULL DEFAULT 0,
+  Arrears REAL NOT NULL DEFAULT 0,
+  AirTicket REAL NOT NULL DEFAULT 0,
+  OT REAL NOT NULL DEFAULT 0,
+  HOT REAL NOT NULL DEFAULT 0,
+  CashAdvance REAL NOT NULL DEFAULT 0,
+  Loan REAL NOT NULL DEFAULT 0,
+  OtherDeduction REAL NOT NULL DEFAULT 0,
+  GrossPay REAL NOT NULL DEFAULT 0,
+  TotalDeduction REAL NOT NULL DEFAULT 0,
+  NetPayable REAL NOT NULL DEFAULT 0,
+  Remarks TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT,
+  FOREIGN KEY(PayrollPeriodId) REFERENCES PayrollPeriods(Id),
+  FOREIGN KEY(EmployeeId) REFERENCES Employees(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS ProvisionPeriods (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  Status TEXT NOT NULL DEFAULT 'Draft',
+  SourceFile TEXT,
+  UNIQUE(EntityId, Year, Month),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS ProvisionLines (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ProvisionPeriodId INTEGER NOT NULL,
+  EmployeeNo TEXT NOT NULL,
+  EmployeeName TEXT NOT NULL,
+  LeaveSalary REAL NOT NULL DEFAULT 0,
+  Gratuity REAL NOT NULL DEFAULT 0,
+  AirTicket REAL NOT NULL DEFAULT 0,
+  SplitLeaveSalary REAL NOT NULL DEFAULT 0,
+  SplitGratuity REAL NOT NULL DEFAULT 0,
+  Status TEXT NOT NULL DEFAULT 'Matched',
+  LegacyJson TEXT,
+  FOREIGN KEY(ProvisionPeriodId) REFERENCES ProvisionPeriods(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS PaymentVouchers (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  RecordId TEXT NOT NULL UNIQUE,
+  VoucherNo TEXT NOT NULL,
+  VoucherDate TEXT,
+  Payee TEXT NOT NULL DEFAULT '',
+  Amount REAL NOT NULL DEFAULT 0,
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  Category TEXT NOT NULL DEFAULT 'Other',
+  PaymentMode TEXT NOT NULL DEFAULT '',
+  Purpose TEXT NOT NULL DEFAULT '',
+  InvoiceNo TEXT NOT NULL DEFAULT '',
+  InvoiceDate TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS PaymentAttachments (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  PaymentVoucherId INTEGER NOT NULL,
+  FilePath TEXT NOT NULL,
+  OriginalName TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(PaymentVoucherId) REFERENCES PaymentVouchers(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS ReceiptVouchers (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  RecordId TEXT NOT NULL UNIQUE,
+  ReceiptNo TEXT NOT NULL UNIQUE,
+  ReceiptDate TEXT,
+  ReceivedFrom TEXT NOT NULL DEFAULT '',
+  Amount REAL NOT NULL DEFAULT 0,
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  ReceiptType TEXT NOT NULL DEFAULT 'Cash Receipt Voucher',
+  ReceiptAgainst TEXT NOT NULL DEFAULT 'Other',
+  ReferenceNo TEXT NOT NULL DEFAULT '',
+  ReferenceDate TEXT NOT NULL DEFAULT '',
+  BankDetails TEXT NOT NULL DEFAULT '',
+  Purpose TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS ReceiptVoucherFiles (
+  ReceiptId INTEGER PRIMARY KEY,
+  AmountWords TEXT NOT NULL DEFAULT '',
+  RecordedAt TEXT NOT NULL DEFAULT '',
+  ReceiptHtml TEXT NOT NULL DEFAULT '',
+  ReceiptPdf TEXT NOT NULL DEFAULT '',
+  PackagePdf TEXT NOT NULL DEFAULT '',
+  FormatVersion TEXT NOT NULL DEFAULT '',
+  ReviewStatus TEXT NOT NULL DEFAULT 'Native - Complete',
+  FOREIGN KEY(ReceiptId) REFERENCES ReceiptVouchers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS ReceiptAttachments (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ReceiptId INTEGER NOT NULL,
+  FilePath TEXT NOT NULL,
+  OriginalName TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(ReceiptId) REFERENCES ReceiptVouchers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS Customers (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Reference TEXT NOT NULL,
+  ContactName TEXT NOT NULL,
+  NeedsReview INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(EntityId, ContactName),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS SalesInvoices (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  InvoiceNumber TEXT NOT NULL,
+  CustomerName TEXT NOT NULL,
+  CustomerReference TEXT NOT NULL DEFAULT '',
+  InvoiceDate TEXT NOT NULL,
+  Amount REAL NOT NULL DEFAULT 0,
+  IsCancelled INTEGER NOT NULL DEFAULT 0,
+  SourceFile TEXT,
+  UNIQUE(EntityId, InvoiceNumber),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS CustomerCenterHoldReviews (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  InvoiceNumber TEXT NOT NULL DEFAULT '',
+  InvoiceDate TEXT NOT NULL DEFAULT '',
+  SourcePage INTEGER NOT NULL DEFAULT 0,
+  ProjectCode TEXT NOT NULL DEFAULT '',
+  RawCustomer TEXT NOT NULL DEFAULT '',
+  Amount REAL NOT NULL DEFAULT 0,
+  Decision TEXT NOT NULL CHECK (Decision IN ('Ignore', 'Keep for review')),
+  SourceFile TEXT NOT NULL,
+  ReviewedBy TEXT NOT NULL DEFAULT '',
+  ReviewedAt TEXT NOT NULL,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS IntercompanyPeriods (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  Status TEXT NOT NULL DEFAULT 'Draft',
+  UNIQUE(Year, Month)
+  );
+--;
+CREATE TABLE IF NOT EXISTS IntercompanyBalances (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  IntercompanyPeriodId INTEGER NOT NULL,
+  ReportingEntityId INTEGER NOT NULL,
+  CounterpartyEntityId INTEGER NOT NULL,
+  OurBalance REAL NOT NULL DEFAULT 0,
+  CounterpartyBalance REAL NOT NULL DEFAULT 0,
+  Difference REAL NOT NULL DEFAULT 0,
+  Status TEXT NOT NULL DEFAULT 'Pending',
+  Notes TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL,
+  UNIQUE(IntercompanyPeriodId, ReportingEntityId, CounterpartyEntityId),
+  FOREIGN KEY(IntercompanyPeriodId) REFERENCES IntercompanyPeriods(Id),
+  FOREIGN KEY(ReportingEntityId) REFERENCES Entities(Id),
+  FOREIGN KEY(CounterpartyEntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS FormTemplates (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER,
+  FormType TEXT NOT NULL,
+  Name TEXT NOT NULL,
+  TemplatePath TEXT,
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS GeneratedForms (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  FormType TEXT NOT NULL,
+  GeneratedDate TEXT NOT NULL,
+  DocxPath TEXT,
+  PdfPath TEXT,
+  MetadataJson TEXT,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS StaticDocuments (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Category TEXT NOT NULL,
+  Name TEXT NOT NULL,
+  FilePath TEXT NOT NULL,
+  AddedAt TEXT NOT NULL,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS CostItems (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Category TEXT NOT NULL DEFAULT '',
+  ItemName TEXT NOT NULL,
+  Cost REAL,
+  CostMethod TEXT NOT NULL DEFAULT 'Fixed QAR',
+  ReportingCategory TEXT NOT NULL DEFAULT '',
+  Supplier TEXT NOT NULL DEFAULT '',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(EntityId, ItemName),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS PeriodLocks (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  IsLocked INTEGER NOT NULL DEFAULT 1,
+  LockedAt TEXT NOT NULL,
+  LockedBy TEXT NOT NULL DEFAULT '',
+  UNIQUE(EntityId, Year, Month),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS EntityAliases (
+  Alias TEXT PRIMARY KEY,
+  EntityId INTEGER NOT NULL,
+  Source TEXT NOT NULL DEFAULT 'Legacy',
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS CompanyDocuments (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  RecordId TEXT NOT NULL UNIQUE,
+  DocType TEXT NOT NULL DEFAULT '',
+  DocumentNumber TEXT NOT NULL DEFAULT '',
+  LegalName TEXT NOT NULL DEFAULT '',
+  IssueDate TEXT NOT NULL DEFAULT '',
+  ExpiryDate TEXT NOT NULL DEFAULT '',
+  CRNumber TEXT NOT NULL DEFAULT '',
+  LicenseNumber TEXT NOT NULL DEFAULT '',
+  EstablishmentNumber TEXT NOT NULL DEFAULT '',
+  TaxNumber TEXT NOT NULL DEFAULT '',
+  PersonName TEXT NOT NULL DEFAULT '',
+  Nationality TEXT NOT NULL DEFAULT '',
+  QIDNumber TEXT NOT NULL DEFAULT '',
+  PassportNumber TEXT NOT NULL DEFAULT '',
+  Phone TEXT NOT NULL DEFAULT '',
+  Address TEXT NOT NULL DEFAULT '',
+  Notes TEXT NOT NULL DEFAULT '',
+  AttachmentPath TEXT NOT NULL DEFAULT '',
+  SourceFilename TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS EmployeeDetails (
+  EmployeeId INTEGER PRIMARY KEY,
+  MD365EmpNo TEXT NOT NULL DEFAULT '',
+  CompanyRaw TEXT NOT NULL DEFAULT '',
+  PayerEntityRaw TEXT NOT NULL DEFAULT '',
+  Location TEXT NOT NULL DEFAULT '',
+  Sponsor TEXT NOT NULL DEFAULT '',
+  SalesUnit TEXT NOT NULL DEFAULT '',
+  Nationality TEXT NOT NULL DEFAULT '',
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  FinanceStatus TEXT NOT NULL DEFAULT '',
+  HRMgrStatus TEXT NOT NULL DEFAULT '',
+  PayCategory TEXT NOT NULL DEFAULT '',
+  Bank TEXT NOT NULL DEFAULT '',
+  AccountNo TEXT NOT NULL DEFAULT '',
+  BasicSalary REAL NOT NULL DEFAULT 0,
+  HRA REAL NOT NULL DEFAULT 0,
+  Transport REAL NOT NULL DEFAULT 0,
+  Telephone REAL NOT NULL DEFAULT 0,
+  Fuel REAL NOT NULL DEFAULT 0,
+  Skills REAL NOT NULL DEFAULT 0,
+  Merit REAL NOT NULL DEFAULT 0,
+  OtherAllowance REAL NOT NULL DEFAULT 0,
+  JoinDate TEXT NOT NULL DEFAULT '',
+  ServiceStart TEXT NOT NULL DEFAULT '',
+  LeaveOpeningDays REAL NOT NULL DEFAULT 0,
+  LeaveBalanceDays REAL NOT NULL DEFAULT 0,
+  LeaveBalanceAsOf TEXT NOT NULL DEFAULT '',
+  HRABalanceDays REAL NOT NULL DEFAULT 0,
+  LegacyJson TEXT,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(EmployeeId) REFERENCES Employees(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS SalaryHistory (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EmployeeNo TEXT NOT NULL,
+  EmployeeName TEXT NOT NULL DEFAULT '',
+  EntityId INTEGER,
+  EffectiveFrom TEXT NOT NULL DEFAULT '',
+  BasicSalary REAL NOT NULL DEFAULT 0,
+  HRA REAL NOT NULL DEFAULT 0,
+  Transport REAL NOT NULL DEFAULT 0,
+  Telephone REAL NOT NULL DEFAULT 0,
+  Fuel REAL NOT NULL DEFAULT 0,
+  Skills REAL NOT NULL DEFAULT 0,
+  Merit REAL NOT NULL DEFAULT 0,
+  OtherAllowance REAL NOT NULL DEFAULT 0,
+  Source TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT,
+  UNIQUE(EmployeeNo, EffectiveFrom),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS LeaveSettlementRecords (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  RecordId TEXT NOT NULL UNIQUE,
+  EmployeeNo TEXT NOT NULL DEFAULT '',
+  EmployeeName TEXT NOT NULL DEFAULT '',
+  EntityId INTEGER,
+  SettlementType TEXT NOT NULL DEFAULT '',
+  LeaveStart TEXT NOT NULL DEFAULT '',
+  LeaveEnd TEXT NOT NULL DEFAULT '',
+  LeaveDays REAL NOT NULL DEFAULT 0,
+  SalaryDays REAL NOT NULL DEFAULT 0,
+  CurrentMonthDivisor REAL NOT NULL DEFAULT 0,
+  CurrentMonthSalary REAL NOT NULL DEFAULT 0,
+  LeaveBasic REAL NOT NULL DEFAULT 0,
+  LeaveHRA REAL NOT NULL DEFAULT 0,
+  LeaveOtherFixed REAL NOT NULL DEFAULT 0,
+  TotalLeavePay REAL NOT NULL DEFAULT 0,
+  TotalPayable REAL NOT NULL DEFAULT 0,
+  Status TEXT NOT NULL DEFAULT 'Finalized',
+  GrossEarnings REAL NOT NULL DEFAULT 0,
+  TotalDeductions REAL NOT NULL DEFAULT 0,
+  NetPayable REAL NOT NULL DEFAULT 0,
+  FinalizedAt TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  LeaveBalanceBefore REAL NOT NULL DEFAULT 0,
+  LeaveBalanceDeducted REAL NOT NULL DEFAULT 0,
+  LeaveBalanceRemaining REAL NOT NULL DEFAULT 0,
+  Remarks TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS GratuitySettlementRecords (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  RecordId TEXT NOT NULL UNIQUE,
+  EmployeeNo TEXT NOT NULL DEFAULT '',
+  EmployeeName TEXT NOT NULL DEFAULT '',
+  EntityId INTEGER,
+  ServiceStart TEXT NOT NULL DEFAULT '',
+  ServiceEnd TEXT NOT NULL DEFAULT '',
+  ServiceYears REAL NOT NULL DEFAULT 0,
+  Gratuity REAL NOT NULL DEFAULT 0,
+  Remarks TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS MigrationRunItems (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  MigrationRunId INTEGER NOT NULL,
+  Area TEXT NOT NULL,
+  Status TEXT NOT NULL,
+  RecordCount INTEGER NOT NULL DEFAULT 0,
+  Notes TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(MigrationRunId) REFERENCES MigrationRuns(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS LegacyModuleSnapshots (
+  SnapshotKey TEXT PRIMARY KEY,
+  SourcePath TEXT NOT NULL DEFAULT '',
+  JsonText TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS PaymentVoucherFiles (
+  PaymentVoucherId INTEGER PRIMARY KEY,
+  PayPeriod TEXT NOT NULL DEFAULT '',
+  AmountWords TEXT NOT NULL DEFAULT '',
+  RecordedAt TEXT NOT NULL DEFAULT '',
+  VoucherHtml TEXT NOT NULL DEFAULT '',
+  VoucherPdf TEXT NOT NULL DEFAULT '',
+  PackagePdf TEXT NOT NULL DEFAULT '',
+  CaptureSource TEXT NOT NULL DEFAULT '',
+  CaptureConfidence TEXT NOT NULL DEFAULT '',
+  FormatVersion TEXT NOT NULL DEFAULT '',
+  ReviewStatus TEXT NOT NULL DEFAULT 'Migrated',
+  FOREIGN KEY(PaymentVoucherId) REFERENCES PaymentVouchers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS CustomerProjectCodes (
+  CustomerId INTEGER PRIMARY KEY,
+  ProjectCode TEXT NOT NULL DEFAULT '',
+  Source TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(CustomerId) REFERENCES Customers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS SalesInvoiceMeta (
+  SalesInvoiceId INTEGER PRIMARY KEY,
+  ProjectCode TEXT NOT NULL DEFAULT '',
+  RawCustomer TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(SalesInvoiceId) REFERENCES SalesInvoices(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS IntercompanyEntityMeta (
+  EntityId INTEGER PRIMARY KEY,
+  Code TEXT NOT NULL DEFAULT '',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  Source TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS IntercompanyBalanceMeta (
+  IntercompanyBalanceId INTEGER PRIMARY KEY,
+  OurBalanceKnown INTEGER NOT NULL DEFAULT 0,
+  CounterpartyBalanceKnown INTEGER NOT NULL DEFAULT 0,
+  Source TEXT NOT NULL DEFAULT '',
+  OurSourceAccount TEXT NOT NULL DEFAULT '',
+  CounterpartySourceAccount TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(IntercompanyBalanceId) REFERENCES IntercompanyBalances(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS CostItemMeta (
+  CostItemId INTEGER PRIMARY KEY,
+  SourceId TEXT NOT NULL DEFAULT '',
+  SourceRow INTEGER NOT NULL DEFAULT 0,
+  SourceNote TEXT NOT NULL DEFAULT '',
+  ReviewStatus TEXT NOT NULL DEFAULT '',
+  SourceFile TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(CostItemId) REFERENCES CostItems(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS CostBatchRules (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  RuleId TEXT NOT NULL,
+  MatchField TEXT NOT NULL DEFAULT '',
+  MatchText TEXT NOT NULL DEFAULT '',
+  CostMethod TEXT NOT NULL DEFAULT 'Percentage of Sale',
+  CostValue REAL,
+  Supplier TEXT NOT NULL DEFAULT '',
+  ReportingCategory TEXT NOT NULL DEFAULT '',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT NOT NULL DEFAULT '',
+  UNIQUE(EntityId, RuleId),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS CostCalculationRuns (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  RunType TEXT NOT NULL DEFAULT 'Sold Items',
+  SourceFile TEXT NOT NULL DEFAULT '',
+  SourceSheet TEXT NOT NULL DEFAULT '',
+  ImportedAt TEXT NOT NULL DEFAULT '',
+  RecalculatedAt TEXT NOT NULL DEFAULT '',
+  Status TEXT NOT NULL DEFAULT '',
+  TotalRows INTEGER NOT NULL DEFAULT 0,
+  ReadyRows INTEGER NOT NULL DEFAULT 0,
+  ReviewRows INTEGER NOT NULL DEFAULT 0,
+  TotalSales REAL NOT NULL DEFAULT 0,
+  TotalCost REAL NOT NULL DEFAULT 0,
+  ReportPath TEXT NOT NULL DEFAULT '',
+  UNIQUE(EntityId, Year, Month),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS CostCalculationItems (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  RunId INTEGER NOT NULL,
+  SourceRow INTEGER NOT NULL DEFAULT 0,
+  Placement TEXT NOT NULL DEFAULT '',
+  Category TEXT NOT NULL DEFAULT '',
+  ItemCode TEXT NOT NULL DEFAULT '',
+  ItemName TEXT NOT NULL DEFAULT '',
+  RevenueCategory TEXT NOT NULL DEFAULT '',
+  Quantity REAL NOT NULL DEFAULT 0,
+  QtyReturned REAL NOT NULL DEFAULT 0,
+  UnitPrice REAL,
+  SalesAmount REAL NOT NULL DEFAULT 0,
+  DiscountAmount REAL NOT NULL DEFAULT 0,
+  GrossRevenue REAL NOT NULL DEFAULT 0,
+  RefundedRevenue REAL NOT NULL DEFAULT 0,
+  NetRevenue REAL NOT NULL DEFAULT 0,
+  CostMethod TEXT NOT NULL DEFAULT '',
+  CostValue REAL,
+  CostToUse REAL,
+  TotalCost REAL,
+  ReportingCategory TEXT NOT NULL DEFAULT '',
+  Supplier TEXT NOT NULL DEFAULT '',
+  Status TEXT NOT NULL DEFAULT '',
+  Notes TEXT NOT NULL DEFAULT '',
+  MatchSource TEXT NOT NULL DEFAULT '',
+  IsRefund INTEGER NOT NULL DEFAULT 0,
+  ManualOverride TEXT NOT NULL DEFAULT '',
+  RawJson TEXT NOT NULL DEFAULT '',
+  UNIQUE(RunId, SourceRow),
+  FOREIGN KEY(RunId) REFERENCES CostCalculationRuns(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS Merchandisers (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Name TEXT NOT NULL,
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  AgreementRate REAL NOT NULL DEFAULT 0,
+  LegacyJson TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(EntityId, Name),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS MerchandiserItems (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  MerchandiserId INTEGER NOT NULL,
+  ItemName TEXT NOT NULL,
+  Price REAL NOT NULL DEFAULT 0,
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  SortOrder INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(MerchandiserId, ItemName),
+  FOREIGN KEY(MerchandiserId) REFERENCES Merchandisers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS MerchandiserSources (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  MerchandiserId INTEGER NOT NULL,
+  SourceName TEXT NOT NULL,
+  SortOrder INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(MerchandiserId, SourceName),
+  FOREIGN KEY(MerchandiserId) REFERENCES Merchandisers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS MerchandiserGroups (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  MerchandiserId INTEGER NOT NULL,
+  GroupName TEXT NOT NULL,
+  CommissionRate REAL NOT NULL DEFAULT 0,
+  SourcesCsv TEXT NOT NULL DEFAULT '',
+  SortOrder INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(MerchandiserId, GroupName),
+  FOREIGN KEY(MerchandiserId) REFERENCES Merchandisers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS MerchandiserDrafts (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  MerchandiserId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  QuantitiesJson TEXT NOT NULL DEFAULT '{}',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(MerchandiserId, Year, Month),
+  FOREIGN KEY(MerchandiserId) REFERENCES Merchandisers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS MerchReportHistory (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  ReportType TEXT NOT NULL DEFAULT '',
+  MerchName TEXT NOT NULL DEFAULT '',
+  FilePath TEXT NOT NULL DEFAULT '',
+  GeneratedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(EntityId, Year, Month, ReportType, MerchName, FilePath),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS AiAgentChatHistory (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  CreatedAt TEXT NOT NULL,
+  Role TEXT NOT NULL,
+  Text TEXT NOT NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS AiAgentPendingActions (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ActionId TEXT NOT NULL UNIQUE,
+  CreatedAt TEXT NOT NULL,
+  Company TEXT NOT NULL DEFAULT '',
+  ActionType TEXT NOT NULL,
+  PayloadJson TEXT NOT NULL,
+  Status TEXT NOT NULL DEFAULT 'Pending',
+  ApprovedAt TEXT NOT NULL DEFAULT '',
+  CompletedAt TEXT NOT NULL DEFAULT '',
+  Result TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerKpiConfiguration (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  Company TEXT NOT NULL,
+  KpiKey TEXT NOT NULL,
+  DisplayName TEXT NOT NULL,
+  Basis TEXT NOT NULL DEFAULT 'YTD',
+  IsEnabled INTEGER NOT NULL DEFAULT 1,
+  UpdatedAt TEXT NOT NULL,
+  UpdatedBy TEXT NOT NULL DEFAULT 'ZEE',
+  UNIQUE(Company, KpiKey)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditIcConfirmations (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ReportingEntityId INTEGER NOT NULL,
+  CounterpartyEntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  Direction TEXT NOT NULL DEFAULT '',
+  Balance REAL NOT NULL DEFAULT 0,
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  Status TEXT NOT NULL DEFAULT 'Not Generated',
+  DraftPath TEXT NOT NULL DEFAULT '',
+  ProofPath TEXT NOT NULL DEFAULT '',
+  BundlePath TEXT NOT NULL DEFAULT '',
+  GeneratedAt TEXT NOT NULL DEFAULT '',
+  ProofAttachedAt TEXT NOT NULL DEFAULT '',
+  SentAt TEXT NOT NULL DEFAULT '',
+  Notes TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(ReportingEntityId, CounterpartyEntityId, Year, Month),
+  FOREIGN KEY(ReportingEntityId) REFERENCES Entities(Id),
+  FOREIGN KEY(CounterpartyEntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditPartnerMappings (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ReportingEntityId INTEGER NOT NULL,
+  PartnerName TEXT NOT NULL,
+  AccountCode TEXT NOT NULL DEFAULT '',
+  AccountName TEXT NOT NULL DEFAULT '',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  CreatedAt TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(ReportingEntityId, PartnerName),
+  FOREIGN KEY(ReportingEntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditPartnerConfirmations (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  PartnerMappingId INTEGER NOT NULL,
+  ReportingEntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  Balance REAL NOT NULL DEFAULT 0,
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  PartnerPosition TEXT NOT NULL DEFAULT '',
+  Status TEXT NOT NULL DEFAULT 'Not Generated',
+  DraftPath TEXT NOT NULL DEFAULT '',
+  ProofPath TEXT NOT NULL DEFAULT '',
+  BundlePath TEXT NOT NULL DEFAULT '',
+  GeneratedAt TEXT NOT NULL DEFAULT '',
+  ProofAttachedAt TEXT NOT NULL DEFAULT '',
+  SentAt TEXT NOT NULL DEFAULT '',
+  Notes TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(PartnerMappingId, Year, Month),
+  FOREIGN KEY(PartnerMappingId) REFERENCES AuditPartnerMappings(Id),
+  FOREIGN KEY(ReportingEntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditMappedConfirmationMappings (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ReportingEntityId INTEGER NOT NULL,
+  ConfirmationType TEXT NOT NULL,
+  LineName TEXT NOT NULL,
+  AccountCode TEXT NOT NULL DEFAULT '',
+  AccountName TEXT NOT NULL DEFAULT '',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  CreatedAt TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(ReportingEntityId, ConfirmationType, LineName),
+  FOREIGN KEY(ReportingEntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditMappedConfirmations (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  MappingId INTEGER NOT NULL,
+  ReportingEntityId INTEGER NOT NULL,
+  ConfirmationType TEXT NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  Balance REAL NOT NULL DEFAULT 0,
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  Status TEXT NOT NULL DEFAULT 'Not Generated',
+  DraftPath TEXT NOT NULL DEFAULT '',
+  ProofPath TEXT NOT NULL DEFAULT '',
+  BundlePath TEXT NOT NULL DEFAULT '',
+  GeneratedAt TEXT NOT NULL DEFAULT '',
+  ProofAttachedAt TEXT NOT NULL DEFAULT '',
+  SentAt TEXT NOT NULL DEFAULT '',
+  Notes TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  UNIQUE(MappingId, Year, Month),
+  FOREIGN KEY(MappingId) REFERENCES AuditMappedConfirmationMappings(Id),
+  FOREIGN KEY(ReportingEntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditStatementTemplateLines (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ReportingEntityId INTEGER NOT NULL,
+  StatementType TEXT NOT NULL,
+  LineKey TEXT NOT NULL,
+  LineLabel TEXT NOT NULL,
+  NoteNo TEXT NOT NULL DEFAULT '',
+  SortOrder INTEGER NOT NULL DEFAULT 0,
+  RowType TEXT NOT NULL DEFAULT 'Detail',
+  AuditedBaseValue REAL,
+  AuditedBasePeriod TEXT NOT NULL DEFAULT '',
+  DefaultSourcesJson TEXT NOT NULL DEFAULT '[]',
+  FormulaJson TEXT NOT NULL DEFAULT '[]',
+  DisplayMultiplier REAL NOT NULL DEFAULT 1,
+  SourceDocument TEXT NOT NULL DEFAULT '',
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  UNIQUE(ReportingEntityId, StatementType, LineKey),
+  FOREIGN KEY(ReportingEntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditStatementMappingOverrides (
+  TemplateLineId INTEGER PRIMARY KEY,
+  SourceLinesJson TEXT NOT NULL DEFAULT '[]',
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(TemplateLineId) REFERENCES AuditStatementTemplateLines(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrLeaveComponents(
+  RecordId TEXT NOT NULL,
+  ComponentKey TEXT NOT NULL,
+  Item TEXT NOT NULL DEFAULT '',
+  Salary REAL NOT NULL DEFAULT 0,
+  Days REAL NOT NULL DEFAULT 0,
+  CalculatedAmount REAL NOT NULL DEFAULT 0,
+  FinalAmount REAL NOT NULL DEFAULT 0,
+  AdjustmentReason TEXT NOT NULL DEFAULT '',
+  SortOrder INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(RecordId,ComponentKey),
+  FOREIGN KEY(RecordId) REFERENCES LeaveSettlementRecords(RecordId) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrLeaveDeductions(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  RecordId TEXT NOT NULL,
+  LineNo INTEGER NOT NULL DEFAULT 0,
+  Type TEXT NOT NULL DEFAULT 'Other',
+  Description TEXT NOT NULL DEFAULT '',
+  Amount REAL NOT NULL DEFAULT 0,
+  Reference TEXT NOT NULL DEFAULT '',
+  LoanAdvanceId INTEGER,
+  CreatedAt TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(RecordId) REFERENCES LeaveSettlementRecords(RecordId) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrEmployeeLoanAdvances(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EmployeeId INTEGER NOT NULL,
+  Type TEXT NOT NULL DEFAULT 'Loan repayment',
+  Reference TEXT NOT NULL DEFAULT '',
+  Description TEXT NOT NULL DEFAULT '',
+  OriginalAmount REAL NOT NULL DEFAULT 0,
+  OutstandingBalance REAL NOT NULL DEFAULT 0,
+  Status TEXT NOT NULL DEFAULT 'Open',
+  CreatedAt TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(EmployeeId) REFERENCES Employees(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrLeaveLoanPostings(
+  RecordId TEXT NOT NULL,
+  LoanAdvanceId INTEGER NOT NULL,
+  PostedAmount REAL NOT NULL DEFAULT 0,
+  PostedAt TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY(RecordId,LoanAdvanceId),
+  FOREIGN KEY(RecordId) REFERENCES LeaveSettlementRecords(RecordId) ON DELETE CASCADE,
+  FOREIGN KEY(LoanAdvanceId) REFERENCES HrEmployeeLoanAdvances(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrEmployeeOnboardingEvidence (
+  EmployeeId INTEGER PRIMARY KEY,
+  EmployeeNo TEXT NOT NULL DEFAULT '',
+  EntityKey TEXT NOT NULL DEFAULT '',
+  OfferLetterPath TEXT NOT NULL DEFAULT '',
+  VerificationJson TEXT NOT NULL DEFAULT '',
+  VerificationModel TEXT NOT NULL DEFAULT '',
+  Confidence REAL NOT NULL DEFAULT 0,
+  VerifiedAt TEXT NOT NULL DEFAULT '',
+  AddedAt TEXT NOT NULL DEFAULT '',
+  SourcePayrollPeriodId INTEGER,
+  FOREIGN KEY(EmployeeId) REFERENCES Employees(Id) ON DELETE CASCADE,
+  FOREIGN KEY(SourcePayrollPeriodId) REFERENCES PayrollPeriods(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrPayrollReviewDecisions (
+  PayrollPeriodId INTEGER PRIMARY KEY,
+  Decision TEXT NOT NULL DEFAULT 'Pending Review',
+  Note TEXT NOT NULL DEFAULT '',
+  ReviewedAt TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(PayrollPeriodId) REFERENCES PayrollPeriods(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrEmployeeOnboardingRequests (
+  PayrollPeriodId INTEGER NOT NULL,
+  EntityId INTEGER NOT NULL,
+  EmployeeNo TEXT NOT NULL,
+  EmployeeName TEXT NOT NULL DEFAULT '',
+  Status TEXT NOT NULL DEFAULT 'Pending',
+  Reason TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY(PayrollPeriodId, EmployeeNo),
+  FOREIGN KEY(PayrollPeriodId) REFERENCES PayrollPeriods(Id) ON DELETE CASCADE,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS DailyTasks (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Title TEXT NOT NULL,
+  Details TEXT NOT NULL DEFAULT '',
+  Reference TEXT NOT NULL DEFAULT '',
+  Priority TEXT NOT NULL DEFAULT 'Medium',
+  AppliesToAllCompanies INTEGER NOT NULL DEFAULT 0,
+  RelatedCompany TEXT NOT NULL DEFAULT '',
+  Status TEXT NOT NULL DEFAULT 'Pending',
+  CreatedAt TEXT NOT NULL,
+  DueAt TEXT NOT NULL,
+  CompletedAt TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL,
+  AiCreated INTEGER NOT NULL DEFAULT 0,
+  AiModel TEXT NOT NULL DEFAULT '',
+  AiConfidence REAL NOT NULL DEFAULT 0,
+  AiInstruction TEXT NOT NULL DEFAULT '',
+  RepeatRule TEXT NOT NULL DEFAULT 'None',
+  RecurrenceAnchorAt TEXT NOT NULL DEFAULT '',
+  SeriesId TEXT NOT NULL DEFAULT '',
+  OccurrenceNumber INTEGER NOT NULL DEFAULT 1,
+  PreviousOccurrenceId INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS DailyTaskAttachments (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  TaskId INTEGER NOT NULL,
+  OriginalName TEXT NOT NULL DEFAULT '',
+  StoredRelativePath TEXT NOT NULL DEFAULT '',
+  Sha256 TEXT NOT NULL DEFAULT '',
+  AddedAt TEXT NOT NULL,
+  FOREIGN KEY(TaskId) REFERENCES DailyTasks(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS DailyTaskHistory (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  TaskId INTEGER NOT NULL,
+  Action TEXT NOT NULL,
+  Details TEXT NOT NULL DEFAULT '',
+  ActionAt TEXT NOT NULL,
+  FOREIGN KEY(TaskId) REFERENCES DailyTasks(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMCustomers (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  CustomerName TEXT NOT NULL,
+  CustomerReference TEXT NOT NULL DEFAULT '',
+  ContactPerson TEXT NOT NULL DEFAULT '',
+  Phone TEXT NOT NULL DEFAULT '',
+  Email TEXT NOT NULL DEFAULT '',
+  Address TEXT NOT NULL DEFAULT '',
+  Notes TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  UNIQUE(EntityId, CustomerName),
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMProjects (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerId INTEGER NOT NULL,
+  ProjectCode TEXT NOT NULL DEFAULT '',
+  ProjectName TEXT NOT NULL,
+  Status TEXT NOT NULL DEFAULT 'Active',
+  Notes TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(CustomerId) REFERENCES PMCustomers(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMInvoices (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerId INTEGER NOT NULL,
+  ProjectId INTEGER,
+  InvoiceNumber TEXT NOT NULL,
+  InvoiceDate TEXT NOT NULL,
+  Amount REAL NOT NULL DEFAULT 0,
+  Description TEXT NOT NULL DEFAULT '',
+  AttachmentPath TEXT NOT NULL DEFAULT '',
+  OriginalName TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(CustomerId) REFERENCES PMCustomers(Id) ON DELETE CASCADE,
+  FOREIGN KEY(ProjectId) REFERENCES PMProjects(Id) ON DELETE SET NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMPayments (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerId INTEGER NOT NULL,
+  ProjectId INTEGER,
+  PaymentDate TEXT NOT NULL,
+  Amount REAL NOT NULL DEFAULT 0,
+  Reference TEXT NOT NULL DEFAULT '',
+  PaymentMethod TEXT NOT NULL DEFAULT '',
+  IsAdvance INTEGER NOT NULL DEFAULT 0,
+  Notes TEXT NOT NULL DEFAULT '',
+  AttachmentPath TEXT NOT NULL DEFAULT '',
+  OriginalName TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(CustomerId) REFERENCES PMCustomers(Id) ON DELETE CASCADE,
+  FOREIGN KEY(ProjectId) REFERENCES PMProjects(Id) ON DELETE SET NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMProjectContracts (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ProjectId INTEGER NOT NULL UNIQUE,
+  ContractNumber TEXT NOT NULL DEFAULT '',
+  ContractDate TEXT NOT NULL DEFAULT '',
+  ContractValue REAL NOT NULL DEFAULT 0,
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  Summary TEXT NOT NULL DEFAULT '',
+  AttachmentPath TEXT NOT NULL DEFAULT '',
+  OriginalName TEXT NOT NULL DEFAULT '',
+  AiModel TEXT NOT NULL DEFAULT '',
+  AiConfidence REAL NOT NULL DEFAULT 0,
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(ProjectId) REFERENCES PMProjects(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMPaymentPlan (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ProjectId INTEGER NOT NULL,
+  SequenceNo INTEGER NOT NULL DEFAULT 0,
+  Title TEXT NOT NULL DEFAULT '',
+  DueDate TEXT NOT NULL DEFAULT '',
+  DueCondition TEXT NOT NULL DEFAULT '',
+  Percentage REAL NOT NULL DEFAULT 0,
+  Amount REAL NOT NULL DEFAULT 0,
+  Currency TEXT NOT NULL DEFAULT 'QAR',
+  Notes TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(ProjectId) REFERENCES PMProjects(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMPaymentReceipts (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  PaymentId INTEGER NOT NULL UNIQUE,
+  ReceiptNo TEXT NOT NULL DEFAULT '',
+  ReceiptPdf TEXT NOT NULL DEFAULT '',
+  ReceiptPackagePdf TEXT NOT NULL DEFAULT '',
+  ProofPath TEXT NOT NULL DEFAULT '',
+  Status TEXT NOT NULL DEFAULT 'Received',
+  ReceivedAt TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(PaymentId) REFERENCES PMPayments(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMPaymentPlanAllocations (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  PaymentPlanId INTEGER NOT NULL,
+  PaymentId INTEGER NOT NULL,
+  Amount REAL NOT NULL DEFAULT 0,
+  ReceivedDate TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UNIQUE(PaymentPlanId, PaymentId),
+  FOREIGN KEY(PaymentPlanId) REFERENCES PMPaymentPlan(Id) ON DELETE CASCADE,
+  FOREIGN KEY(PaymentId) REFERENCES PMPayments(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMPaymentReceiptPlanAssignments (
+  PaymentId INTEGER PRIMARY KEY,
+  PaymentPlanId INTEGER NOT NULL,
+  PlannedAmount REAL NOT NULL DEFAULT 0,
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(PaymentId) REFERENCES PMPayments(Id) ON DELETE CASCADE,
+  FOREIGN KEY(PaymentPlanId) REFERENCES PMPaymentPlan(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PdcContracts(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  Counterparty TEXT NOT NULL,AgreementNo TEXT NOT NULL DEFAULT '',StartDate TEXT NOT NULL DEFAULT '',
+  EndDate TEXT NOT NULL DEFAULT '',Currency TEXT NOT NULL DEFAULT 'QAR',TotalMinor INTEGER NOT NULL DEFAULT 0,
+  Notes TEXT NOT NULL DEFAULT '',AgreementFile TEXT NOT NULL DEFAULT '',ReviewStatus TEXT NOT NULL DEFAULT 'Manual',
+  CreatedAt TEXT NOT NULL DEFAULT (datetime('now')),UpdatedAt TEXT NOT NULL DEFAULT (datetime('now')));
+--;
+CREATE TABLE IF NOT EXISTS PdcCheques(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  ContractId INTEGER REFERENCES PdcContracts(Id),ChequeNo TEXT NOT NULL,Bank TEXT NOT NULL DEFAULT '',
+  Counterparty TEXT NOT NULL DEFAULT '',DueDate TEXT NOT NULL,AmountMinor INTEGER NOT NULL CHECK(AmountMinor>0),
+  Currency TEXT NOT NULL DEFAULT 'QAR',Direction TEXT NOT NULL CHECK(Direction IN ('Issued','Received')),
+  Status TEXT NOT NULL DEFAULT 'Pending' CHECK(Status IN ('Pending','Deposited','Cleared','Returned','Cancelled','Replaced')),
+  ScanPath TEXT NOT NULL DEFAULT '',SourcePage INTEGER NOT NULL DEFAULT 0,Notes TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL DEFAULT (datetime('now')),UpdatedAt TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(EntityId,ChequeNo,Bank,Direction));
+--;
+CREATE TABLE IF NOT EXISTS PdcAudit(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL,ChequeId INTEGER,
+  Action TEXT NOT NULL,Detail TEXT NOT NULL,CreatedAt TEXT NOT NULL DEFAULT (datetime('now')));
+--;
+CREATE TABLE IF NOT EXISTS CustomerInvoiceCorrectionBatches (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  EntityId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  StartingSequence INTEGER NOT NULL,
+  EndingSequence INTEGER,
+  IncludeCancelled INTEGER NOT NULL,
+  RemovedCount INTEGER NOT NULL,
+  ActiveAmountQar TEXT NOT NULL,
+  CancelledAmountQar TEXT NOT NULL,
+  BackupPath TEXT NOT NULL,
+  CreatedUtc TEXT NOT NULL,
+  CreatedBy TEXT NOT NULL,
+  FOREIGN KEY(EntityId) REFERENCES Entities(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS CustomerInvoiceCorrectionRows (
+  BatchId INTEGER NOT NULL,
+  OriginalInvoiceId INTEGER NOT NULL,
+  OriginalInvoiceJson TEXT NOT NULL,
+  PRIMARY KEY (BatchId, OriginalInvoiceId),
+  FOREIGN KEY (BatchId) REFERENCES CustomerInvoiceCorrectionBatches(Id)
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMProjectQuotations (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ProjectId INTEGER NOT NULL,
+  QuotationNumber TEXT NOT NULL DEFAULT '',
+  QuotationDate TEXT NOT NULL DEFAULT '',
+  Amount REAL NOT NULL DEFAULT 0 CHECK (Amount >= 0),
+  Currency TEXT NOT NULL DEFAULT 'QAR' CHECK (Currency='QAR'),
+  Notes TEXT NOT NULL DEFAULT '',
+  AttachmentPath TEXT NOT NULL DEFAULT '',
+  OriginalName TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(ProjectId) REFERENCES PMProjects(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS PMProjectCosts (
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ProjectId INTEGER NOT NULL,
+  CostDate TEXT NOT NULL,
+  Category TEXT NOT NULL CHECK (Category IN ('Factory','Freight','Other')),
+  Supplier TEXT NOT NULL DEFAULT '',
+  Reference TEXT NOT NULL DEFAULT '',
+  Amount REAL NOT NULL CHECK (Amount >= 0),
+  Currency TEXT NOT NULL DEFAULT 'QAR' CHECK (Currency='QAR'),
+  Notes TEXT NOT NULL DEFAULT '',
+  AttachmentPath TEXT NOT NULL DEFAULT '',
+  OriginalName TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL,
+  FOREIGN KEY(ProjectId) REFERENCES PMProjects(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS CompanyProfileAssignments (
+  EntityId INTEGER NOT NULL,
+  SlotNo TEXT NOT NULL,
+  RecordId TEXT NOT NULL,
+  AssignedAt TEXT NOT NULL,
+  PRIMARY KEY (EntityId, SlotNo),
+  FOREIGN KEY (EntityId) REFERENCES Entities(Id),
+  FOREIGN KEY (RecordId) REFERENCES CompanyDocuments(RecordId) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS CostHistoryControl (Id INTEGER PRIMARY KEY CHECK(Id=1), AdoptionPeriod TEXT NOT NULL, EffectivePeriod TEXT NOT NULL DEFAULT '');
+--;
+CREATE TABLE IF NOT EXISTS LegacyCostRunsProtected (RunId INTEGER PRIMARY KEY, Period TEXT NOT NULL);
+--;
+CREATE TABLE IF NOT EXISTS CostHistoryInitialized (Id INTEGER PRIMARY KEY CHECK(Id=1));
+--;
+CREATE TABLE IF NOT EXISTS CostItemsVersions(VersionId INTEGER PRIMARY KEY AUTOINCREMENT,Id INTEGER NOT NULL,EntityId INTEGER NOT NULL,Category TEXT NOT NULL,ItemName TEXT NOT NULL,Cost REAL,CostMethod TEXT NOT NULL,ReportingCategory TEXT NOT NULL,Supplier TEXT NOT NULL,IsActive INTEGER NOT NULL,EffectivePeriod TEXT NOT NULL,ChangedUtc TEXT NOT NULL,Deleted INTEGER NOT NULL DEFAULT 0,IsBaseline INTEGER NOT NULL DEFAULT 0);
+--;
+CREATE TABLE IF NOT EXISTS CostBatchRulesVersions(VersionId INTEGER PRIMARY KEY AUTOINCREMENT,Id INTEGER NOT NULL,EntityId INTEGER NOT NULL,RuleId TEXT NOT NULL,MatchField TEXT NOT NULL,MatchText TEXT NOT NULL,CostMethod TEXT NOT NULL,CostValue REAL,Supplier TEXT NOT NULL,ReportingCategory TEXT NOT NULL,IsActive INTEGER NOT NULL,UpdatedAt TEXT NOT NULL,LegacyJson TEXT NOT NULL,EffectivePeriod TEXT NOT NULL,ChangedUtc TEXT NOT NULL,Deleted INTEGER NOT NULL DEFAULT 0,IsBaseline INTEGER NOT NULL DEFAULT 0);
+--;
+CREATE TABLE IF NOT EXISTS ZeeGeneratedDocuments(
+  DocumentId TEXT PRIMARY KEY, ActionId TEXT NOT NULL UNIQUE, EntityId INTEGER NOT NULL, Entity TEXT NOT NULL,
+  Year INTEGER NOT NULL, Month INTEGER NOT NULL, ReportType TEXT NOT NULL, Format TEXT NOT NULL,
+  FilePath TEXT NOT NULL UNIQUE, Sha256 TEXT NOT NULL, GeneratedAt TEXT NOT NULL,
+  DeletedAt TEXT NOT NULL DEFAULT '', DeletedBackupPath TEXT NOT NULL DEFAULT '');
+--;
+CREATE TABLE IF NOT EXISTS AiAgentAudit(Id INTEGER PRIMARY KEY AUTOINCREMENT,CreatedAt TEXT NOT NULL,Entity TEXT NOT NULL DEFAULT '',Month INTEGER NOT NULL DEFAULT 0,Year INTEGER NOT NULL DEFAULT 0,UserPrompt TEXT NOT NULL DEFAULT '',ToolsUsed TEXT NOT NULL DEFAULT '',Answer TEXT NOT NULL DEFAULT '',Model TEXT NOT NULL DEFAULT '');
+--;
+CREATE TABLE IF NOT EXISTS AuditYearAccountMappingsV2(EntityId INTEGER NOT NULL, FinancialYear INTEGER NOT NULL, Revision INTEGER NOT NULL, MappingJson TEXT NOT NULL, ApprovedUtc TEXT NOT NULL, PRIMARY KEY(EntityId,FinancialYear,Revision));
+--;
+CREATE TABLE IF NOT EXISTS AuditMappingWorkingDraft(EntityId INTEGER NOT NULL, FinancialYear INTEGER NOT NULL, SourceHash TEXT NOT NULL, AccountIdentity TEXT NOT NULL, MappingKey TEXT NOT NULL, UpdatedUtc TEXT NOT NULL, PRIMARY KEY(EntityId,FinancialYear,SourceHash,AccountIdentity));
+--;
+CREATE TABLE IF NOT EXISTS BusinessChangeAudit(Id INTEGER PRIMARY KEY AUTOINCREMENT,ChangedUtc TEXT NOT NULL,Module TEXT NOT NULL,Location TEXT NOT NULL,Company TEXT NOT NULL,RecordKey TEXT NOT NULL,Action TEXT NOT NULL,EffectivePeriod TEXT NOT NULL,BeforeJson TEXT NOT NULL,AfterJson TEXT NOT NULL);
+--;
+CREATE TABLE IF NOT EXISTS ComplianceAudit(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,Area TEXT NOT NULL,EntityId INTEGER NOT NULL,
+  Action TEXT NOT NULL,Item TEXT NOT NULL,Detail TEXT NOT NULL,AtUtc TEXT NOT NULL);
+--;
+CREATE TABLE IF NOT EXISTS WhtVendors(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  Name TEXT NOT NULL,Country TEXT NOT NULL,ContractNo TEXT NOT NULL DEFAULT '',
+  SignedDate TEXT NOT NULL,StartDate TEXT NOT NULL DEFAULT '',ContractEvidence TEXT NOT NULL,
+  DeclarationEvidence TEXT NOT NULL DEFAULT '',DeclarationReference TEXT NOT NULL DEFAULT '',
+  TaxStatus TEXT NOT NULL DEFAULT 'Needs tax review',TaxReviewNote TEXT NOT NULL DEFAULT '',CreatedUtc TEXT NOT NULL,
+  UNIQUE(EntityId,Name,ContractNo), UNIQUE(Id,EntityId));
+--;
+CREATE TABLE IF NOT EXISTS WhtInvoices(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  VendorId INTEGER NOT NULL,InvoiceNo TEXT NOT NULL,
+  InvoiceDate TEXT NOT NULL,Currency TEXT NOT NULL,InvoiceMinor INTEGER NOT NULL CHECK(InvoiceMinor>0),
+  Evidence TEXT NOT NULL,Details TEXT NOT NULL DEFAULT '',CreatedUtc TEXT NOT NULL,
+  UNIQUE(EntityId,VendorId,InvoiceNo), UNIQUE(Id,EntityId),
+  FOREIGN KEY(VendorId,EntityId) REFERENCES WhtVendors(Id,EntityId));
+--;
+CREATE TABLE IF NOT EXISTS WhtPayments(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  InvoiceId INTEGER NOT NULL,PaidDate TEXT NOT NULL,
+  BankReference TEXT NOT NULL,GrossMinor INTEGER NOT NULL CHECK(GrossMinor>0),
+  TaxMinor INTEGER NOT NULL CHECK(TaxMinor>=0),SwiftEvidence TEXT NOT NULL,
+  FilingRef TEXT NOT NULL DEFAULT '',FilingEvidence TEXT NOT NULL DEFAULT '',CreatedUtc TEXT NOT NULL,
+  UNIQUE(EntityId,InvoiceId,BankReference),
+  FOREIGN KEY(InvoiceId,EntityId) REFERENCES WhtInvoices(Id,EntityId));
+--;
+CREATE TABLE IF NOT EXISTS HrEmployeeSifProfiles(
+  EmployeeId INTEGER PRIMARY KEY,
+  EmployeeQid TEXT NOT NULL DEFAULT '',
+  EmployeeVisaId TEXT NOT NULL DEFAULT '',
+  BankShortName TEXT NOT NULL DEFAULT '',
+  EmployeeAccount TEXT NOT NULL DEFAULT '',
+  PaymentMethod TEXT NOT NULL DEFAULT '',
+  SortOrder INTEGER NOT NULL DEFAULT 0,
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(EmployeeId) REFERENCES Employees(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrSifHistory(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  Entity TEXT NOT NULL,
+  PayrollPeriodId INTEGER NOT NULL,
+  Year INTEGER NOT NULL,
+  Month INTEGER NOT NULL,
+  PaymentMethod TEXT NOT NULL,
+  Revision INTEGER NOT NULL,
+  EmployeeCount INTEGER NOT NULL,
+  TotalAmount REAL NOT NULL,
+  GeneratedAt TEXT NOT NULL,
+  GeneratedFileName TEXT NOT NULL,
+  FilePath TEXT NOT NULL,
+  PayrollSnapshotSha256 TEXT NOT NULL DEFAULT '',
+  FileSha256 TEXT NOT NULL DEFAULT '',
+  UNIQUE(Entity,Year,Month,PaymentMethod,Revision)
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrPayrollLeavePayBasis(
+  PeriodId INTEGER NOT NULL,
+  EmployeeNo TEXT NOT NULL COLLATE NOCASE,
+  Mode TEXT NOT NULL CHECK(Mode='BasicHraThroughPayroll'),
+  Reason TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  ImportedLeaveSalaryConfirmedUnpaid INTEGER NOT NULL DEFAULT 0,
+  FinalizedSettlementConfirmedUnpaid INTEGER NOT NULL DEFAULT 0,
+  ImportedLeaveSalaryAmount REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY(PeriodId,EmployeeNo),
+  FOREIGN KEY(PeriodId) REFERENCES PayrollPeriods(Id) ON DELETE CASCADE);
+--;
+CREATE TABLE IF NOT EXISTS HrPayrollLeavePayBasisAudit(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  PeriodId INTEGER NOT NULL,
+  EmployeeNo TEXT NOT NULL,
+  PreviousMode TEXT NOT NULL DEFAULT 'Standard',
+  NewMode TEXT NOT NULL DEFAULT 'Standard',
+  Reason TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  ImportedLeaveSalaryConfirmedUnpaid INTEGER NOT NULL DEFAULT 0,
+  FinalizedSettlementConfirmedUnpaid INTEGER NOT NULL DEFAULT 0,
+  ImportedLeaveSalaryAmount REAL NOT NULL DEFAULT 0,
+  FinalizedSettlementReviewNote TEXT NOT NULL DEFAULT '');
+--;
+CREATE TABLE IF NOT EXISTS HrProvisionJournalAccountMappings(
+  EntityKey TEXT PRIMARY KEY, LeaveExpenseCode TEXT NOT NULL DEFAULT '',
+  LeaveProvisionCode TEXT NOT NULL DEFAULT '', GratuityExpenseCode TEXT NOT NULL DEFAULT '',
+  GratuityProvisionCode TEXT NOT NULL DEFAULT '', AirTicketExpenseCode TEXT NOT NULL DEFAULT '',
+  AirTicketProvisionCode TEXT NOT NULL DEFAULT '', IntercompanyReceivableCode TEXT NOT NULL DEFAULT '',
+  IntercompanyPayableCode TEXT NOT NULL DEFAULT '', UpdatedAt TEXT NOT NULL DEFAULT '');
+--;
+CREATE TABLE IF NOT EXISTS HrNativeEmployeeState(
+  EmployeeId INTEGER PRIMARY KEY,
+  LeaveManualAdjustment REAL NOT NULL DEFAULT 0,
+  HRABalanceSet INTEGER NOT NULL DEFAULT 0,
+  UpdatedAt TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY(EmployeeId) REFERENCES Employees(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrLeaveNativeMeta(
+  RecordId TEXT PRIMARY KEY,
+  CustomPaymentDetails TEXT NOT NULL DEFAULT '', CustomPaymentAmount REAL NOT NULL DEFAULT 0,
+  HRADaysBefore REAL NOT NULL DEFAULT 0, HRADaysPaid REAL NOT NULL DEFAULT 0, HRADaysRemaining REAL NOT NULL DEFAULT 0,
+  LeaveAccruedAsOf REAL NOT NULL DEFAULT 0, LeaveCalculatedAsOf TEXT NOT NULL DEFAULT '',
+  WorkingDaysSuggested REAL NOT NULL DEFAULT 0, WorkingDaysOverrideReason TEXT NOT NULL DEFAULT '',
+  WorkingPeriodStart TEXT NOT NULL DEFAULT '', WorkingPeriodEnd TEXT NOT NULL DEFAULT '',
+  HRABasis TEXT NOT NULL DEFAULT 'None', HRACoverageStart TEXT NOT NULL DEFAULT '', HRACoverageEnd TEXT NOT NULL DEFAULT '',
+  HRAFullMonths INTEGER NOT NULL DEFAULT 0, HRAPaymentAmount REAL NOT NULL DEFAULT 0,
+  GrossEarnings REAL NOT NULL DEFAULT 0, TotalDeductions REAL NOT NULL DEFAULT 0, NetPayable REAL NOT NULL DEFAULT 0,
+  LeaveOpeningBalance REAL NOT NULL DEFAULT 0, LeaveOpeningBalanceDate TEXT NOT NULL DEFAULT '', HistoricalLeaveTaken REAL NOT NULL DEFAULT 0,
+  LeaveManualAdjustment REAL NOT NULL DEFAULT 0, UnpaidServiceAdjustmentDays REAL NOT NULL DEFAULT 0,
+  LeaveAccrualMethod TEXT NOT NULL DEFAULT '', AccrualOverrideReason TEXT NOT NULL DEFAULT '',
+  CalculationDetails TEXT NOT NULL DEFAULT '', UpdatedAt TEXT NOT NULL DEFAULT ''
+  , LeaveSalaryViaPayrollExpected REAL NOT NULL DEFAULT 0, LeaveSalaryViaPayrollBasis TEXT NOT NULL DEFAULT '');
+--;
+CREATE TABLE IF NOT EXISTS HrPayrollEmployeeRules(
+  EntityKey TEXT NOT NULL, EmployeeNo TEXT NOT NULL,
+  DebitAccount TEXT NOT NULL DEFAULT '', AdvanceAccount TEXT NOT NULL DEFAULT '', UpdatedAt TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY(EntityKey,EmployeeNo)
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrPayrollPeriodOverrides(
+  PeriodId INTEGER NOT NULL, EmployeeNo TEXT NOT NULL,
+  DebitAccount TEXT NOT NULL DEFAULT '', AdvanceAccount TEXT NOT NULL DEFAULT '', UpdatedAt TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY(PeriodId,EmployeeNo), FOREIGN KEY(PeriodId) REFERENCES PayrollPeriods(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrPayrollEntitySettings(
+  EntityKey TEXT PRIMARY KEY, AirTicketProvisionAccount TEXT NOT NULL DEFAULT 'Air Ticket Provision', UpdatedAt TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS HrAirTicketManualPayments(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT, EntityKey TEXT NOT NULL, EmployeeNo TEXT NOT NULL, EmployeeName TEXT NOT NULL DEFAULT '',
+  PaidDate TEXT NOT NULL, Amount REAL NOT NULL DEFAULT 0, Reference TEXT NOT NULL DEFAULT '', Note TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL DEFAULT '', CreatedBy TEXT NOT NULL DEFAULT 'Manual HR'
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportMappingOverridesNative(
+  OverrideKey TEXT PRIMARY KEY, Company TEXT NOT NULL, AccountCode TEXT NOT NULL DEFAULT '', AccountName TEXT NOT NULL DEFAULT '',
+  SourceType TEXT NOT NULL DEFAULT '', SubMapping TEXT NOT NULL DEFAULT '', StatementType TEXT NOT NULL DEFAULT '', UpdatedAt TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportHiddenTemplateRowsNative(
+  Company TEXT NOT NULL, TemplateCode TEXT NOT NULL, TemplateName TEXT NOT NULL,
+  TemplateOrder INTEGER NOT NULL, TemplateRow INTEGER NOT NULL,
+  HiddenAt TEXT NOT NULL, HiddenBy TEXT NOT NULL,
+  PRIMARY KEY(Company,TemplateCode,TemplateName,TemplateOrder,TemplateRow)
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportTemplateRowAuditNative(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT, Company TEXT NOT NULL, TemplateCode TEXT NOT NULL,
+  TemplateName TEXT NOT NULL, TemplateOrder INTEGER NOT NULL, TemplateRow INTEGER NOT NULL,
+  Action TEXT NOT NULL, HappenedAt TEXT NOT NULL, Actor TEXT NOT NULL
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportProfilesV6A(
+  Company TEXT PRIMARY KEY, ReportingRequired INTEGER NOT NULL DEFAULT 1,
+  ConfigPath TEXT NOT NULL DEFAULT '', TemplatePath TEXT NOT NULL DEFAULT '',
+  LegacyConfigPath TEXT NOT NULL DEFAULT '', LegacyTemplatePath TEXT NOT NULL DEFAULT '',
+  SourceReport TEXT NOT NULL DEFAULT '', SheetNames TEXT NOT NULL DEFAULT '',
+  MigratedAt TEXT NOT NULL DEFAULT '', LegacyJson TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportTbSnapshotsV6A(
+  SnapshotId TEXT PRIMARY KEY, Company TEXT NOT NULL DEFAULT '', SnapshotDate TEXT NOT NULL DEFAULT '', Version INTEGER NOT NULL DEFAULT 1,
+  SourceFile TEXT NOT NULL DEFAULT '', LegacySourceFile TEXT NOT NULL DEFAULT '', ParsedJsonPath TEXT NOT NULL DEFAULT '',
+  AccountCount INTEGER NOT NULL DEFAULT 0, PeriodCount INTEGER NOT NULL DEFAULT 0, Balanced INTEGER NOT NULL DEFAULT 0,
+  UnmappedCount INTEGER NOT NULL DEFAULT 0, Active INTEGER NOT NULL DEFAULT 1, FinalLocked INTEGER NOT NULL DEFAULT 0,
+  ImportedAt TEXT NOT NULL DEFAULT '', LegacyJson TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportAccountsV6A(
+  SnapshotId TEXT NOT NULL, AccountKey TEXT NOT NULL, AccountCode TEXT NOT NULL DEFAULT '', AccountName TEXT NOT NULL DEFAULT '',
+  AccountType TEXT NOT NULL DEFAULT '', Element TEXT NOT NULL DEFAULT '', DebitYtd REAL NOT NULL DEFAULT 0,
+  CreditYtd REAL NOT NULL DEFAULT 0, CurrentBalance REAL NOT NULL DEFAULT 0, PeriodBalancesJson TEXT NOT NULL DEFAULT '',
+  LegacyJson TEXT NOT NULL DEFAULT '', PRIMARY KEY(SnapshotId, AccountKey)
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportMappingsV6A(
+  MappingKey TEXT PRIMARY KEY, Company TEXT NOT NULL DEFAULT '', AccountCode TEXT NOT NULL DEFAULT '', TemplateCode TEXT NOT NULL DEFAULT '',
+  AccountName TEXT NOT NULL DEFAULT '', SourceType TEXT NOT NULL DEFAULT '', SubMapping TEXT NOT NULL DEFAULT '',
+  StatementType TEXT NOT NULL DEFAULT '', TemplateRow INTEGER NOT NULL DEFAULT 0, TemplateOrder INTEGER NOT NULL DEFAULT 0,
+  SourceKind TEXT NOT NULL DEFAULT '', UpdatedAt TEXT NOT NULL DEFAULT '', LegacyJson TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportHistoryV6A(
+  HistoryKey TEXT PRIMARY KEY, Company TEXT NOT NULL DEFAULT '', CutoffDate TEXT NOT NULL DEFAULT '', Version INTEGER NOT NULL DEFAULT 1,
+  Format TEXT NOT NULL DEFAULT 'xlsx', ReportPath TEXT NOT NULL DEFAULT '', LegacyPath TEXT NOT NULL DEFAULT '',
+  SourceTbId TEXT NOT NULL DEFAULT '', GeneratedAt TEXT NOT NULL DEFAULT '', LegacyJson TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS ManagerReportEngineReferencesV6A(
+  Name TEXT PRIMARY KEY, LegacyPath TEXT NOT NULL DEFAULT '', LocalCopyPath TEXT NOT NULL DEFAULT '',
+  Sha256 TEXT NOT NULL DEFAULT '', CapturedAt TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS PosManagementRecords(
+  EntityId INTEGER NOT NULL REFERENCES Entities(Id), Kind TEXT NOT NULL CHECK(Kind IN ('Terminal','Agreement','Charge','Activity','Settlement')),
+  Id TEXT NOT NULL, UniqueKey TEXT, DataJson TEXT NOT NULL, UpdatedUtc TEXT NOT NULL,
+  PRIMARY KEY(EntityId,Kind,Id));
+--;
+CREATE TABLE IF NOT EXISTS PosSeedImports(EntityId INTEGER NOT NULL REFERENCES Entities(Id), Batch TEXT NOT NULL, PRIMARY KEY(EntityId,Batch));
+--;
+CREATE TABLE IF NOT EXISTS RemainingMigrationStatus(
+  Area TEXT PRIMARY KEY,
+  MigratedAt TEXT NOT NULL DEFAULT '',
+  RecordCount INTEGER NOT NULL DEFAULT 0,
+  Status TEXT NOT NULL DEFAULT '',
+  Notes TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS LegacyRemainingRecords(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  Area TEXT NOT NULL,
+  RecordKey TEXT NOT NULL,
+  EntityName TEXT NOT NULL DEFAULT '',
+  RecordType TEXT NOT NULL DEFAULT '',
+  Status TEXT NOT NULL DEFAULT '',
+  EventDate TEXT NOT NULL DEFAULT '',
+  SourcePath TEXT NOT NULL DEFAULT '',
+  FilePath TEXT NOT NULL DEFAULT '',
+  JsonText TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL,
+  UNIQUE(Area, RecordKey, SourcePath)
+  );
+--;
+CREATE TABLE IF NOT EXISTS LegacyFileIndex(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,
+  Area TEXT NOT NULL,
+  EntityName TEXT NOT NULL DEFAULT '',
+  Category TEXT NOT NULL DEFAULT '',
+  FileName TEXT NOT NULL,
+  FilePath TEXT NOT NULL,
+  Extension TEXT NOT NULL DEFAULT '',
+  Year INTEGER,
+  Month INTEGER,
+  ModifiedAt TEXT NOT NULL DEFAULT '',
+  SizeBytes INTEGER NOT NULL DEFAULT 0,
+  SourcePath TEXT NOT NULL DEFAULT '',
+  UNIQUE(Area, FilePath)
+  );
+--;
+CREATE TABLE IF NOT EXISTS AuditEntityProfilesV5(
+  EntityName TEXT PRIMARY KEY,
+  Filing2025 TEXT NOT NULL DEFAULT '',
+  Expected2026 TEXT NOT NULL DEFAULT '',
+  BaselineLocked INTEGER NOT NULL DEFAULT 0,
+  ReviewNote TEXT NOT NULL DEFAULT '',
+  JsonText TEXT NOT NULL DEFAULT '',
+  UpdatedAt TEXT NOT NULL DEFAULT ''
+  );
+--;
+CREATE TABLE IF NOT EXISTS SecurityAgreements(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT, EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  PartyType TEXT NOT NULL CHECK(PartyType IN ('Vendor','Customer','Related Party')),
+  Party TEXT NOT NULL, Number TEXT NOT NULL DEFAULT '', StartDate TEXT NOT NULL DEFAULT '', EndDate TEXT NOT NULL DEFAULT '',
+  Currency TEXT NOT NULL DEFAULT 'QAR', ValueMinor INTEGER NOT NULL DEFAULT 0, Document TEXT NOT NULL,
+  Terms TEXT NOT NULL DEFAULT '',ReviewStatus TEXT NOT NULL DEFAULT 'Reviewed manually', CreatedUtc TEXT NOT NULL,
+  UNIQUE(Id,EntityId));
+--;
+CREATE TABLE IF NOT EXISTS SecurityCheques(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  AgreementId INTEGER NOT NULL, Number TEXT NOT NULL,
+  Bank TEXT NOT NULL,Payee TEXT NOT NULL,ChequeDate TEXT NOT NULL,
+  Currency TEXT NOT NULL DEFAULT 'QAR',AmountMinor INTEGER NOT NULL CHECK(AmountMinor > 0),
+  Status TEXT NOT NULL DEFAULT 'Issued - held as security', Evidence TEXT NOT NULL,PdfPage INTEGER NOT NULL,
+  Notes TEXT NOT NULL DEFAULT '',CreatedUtc TEXT NOT NULL,
+  UNIQUE(EntityId,Bank,Number),
+  FOREIGN KEY(AgreementId,EntityId) REFERENCES SecurityAgreements(Id,EntityId));
+--;
+CREATE TABLE IF NOT EXISTS SdSessions(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL REFERENCES Entities(Id),
+  Company TEXT NOT NULL,DocumentType TEXT NOT NULL,FromDate TEXT NOT NULL,ToDate TEXT NOT NULL,
+  Status TEXT NOT NULL DEFAULT 'Draft',StatementCount INTEGER,StatementMinor INTEGER,CreatedUtc TEXT NOT NULL,UpdatedUtc TEXT NOT NULL);
+--;
+CREATE TABLE IF NOT EXISTS SdFiles(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,SessionId INTEGER NOT NULL REFERENCES SdSessions(Id),
+  EntityId INTEGER NOT NULL,Kind TEXT NOT NULL,OriginalName TEXT NOT NULL,Hash TEXT NOT NULL,
+  StoredPath TEXT NOT NULL,PageCount INTEGER NOT NULL DEFAULT 0,Status TEXT NOT NULL DEFAULT 'Pending',
+  CreatedUtc TEXT NOT NULL,UNIQUE(SessionId,Kind,Hash));
+--;
+CREATE TABLE IF NOT EXISTS SdLines(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,SessionId INTEGER NOT NULL REFERENCES SdSessions(Id),
+  Sequence INTEGER NOT NULL,Date TEXT NOT NULL,Invoice TEXT NOT NULL,Description TEXT NOT NULL,
+  AmountMinor INTEGER,Currency TEXT NOT NULL DEFAULT 'QAR',OriginalText TEXT NOT NULL,
+  SourcePage INTEGER NOT NULL,Status TEXT NOT NULL DEFAULT 'Pending',
+  UNIQUE(SessionId,Sequence));
+--;
+CREATE TABLE IF NOT EXISTS SdPages(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,SessionId INTEGER NOT NULL REFERENCES SdSessions(Id),
+  FileId INTEGER NOT NULL REFERENCES SdFiles(Id),Page INTEGER NOT NULL,Reference TEXT NOT NULL,
+  Date TEXT NOT NULL,Supplier TEXT NOT NULL,AmountMinor INTEGER,Currency TEXT NOT NULL,
+  ExtractedText TEXT NOT NULL,Status TEXT NOT NULL DEFAULT 'Pending',UNIQUE(FileId,Page));
+--;
+CREATE TABLE IF NOT EXISTS SdLinks(
+  LineId INTEGER NOT NULL REFERENCES SdLines(Id),PageId INTEGER NOT NULL REFERENCES SdPages(Id),
+  Status TEXT NOT NULL CHECK(Status IN ('Suggested','Confirmed')),Score INTEGER NOT NULL,Reason TEXT NOT NULL,
+  CreatedUtc TEXT NOT NULL,SortOrder INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(LineId,PageId));
+--;
+CREATE TABLE IF NOT EXISTS SdAudit(
+  Id INTEGER PRIMARY KEY AUTOINCREMENT,SessionId INTEGER NOT NULL,EntityId INTEGER NOT NULL,
+  Action TEXT NOT NULL,Details TEXT NOT NULL,Actor TEXT NOT NULL,AtUtc TEXT NOT NULL);
+--;
+CREATE TABLE IF NOT EXISTS DailyTaskNotifications (
+  TaskId INTEGER NOT NULL,
+  NotificationDate TEXT NOT NULL,
+  NotifiedAt TEXT NOT NULL,
+  PRIMARY KEY(TaskId, NotificationDate),
+  FOREIGN KEY(TaskId) REFERENCES DailyTasks(Id) ON DELETE CASCADE
+  );
+--;
+CREATE TABLE IF NOT EXISTS XeroAuditedBaselines(EntityId INTEGER NOT NULL,Year INTEGER NOT NULL CHECK(Year BETWEEN 1900 AND 2025),Currency TEXT NOT NULL,FileName TEXT NOT NULL,Hash TEXT NOT NULL,SavedAt TEXT NOT NULL,Profit TEXT NOT NULL,Assets TEXT NOT NULL,Liabilities TEXT NOT NULL,Equity TEXT NOT NULL,Document BLOB NOT NULL,PRIMARY KEY(EntityId,Year));
+--;
+CREATE TABLE IF NOT EXISTS XeroAuditChecks(Id INTEGER PRIMARY KEY AUTOINCREMENT,EntityId INTEGER NOT NULL,Year INTEGER NOT NULL,TenantId TEXT NOT NULL,At TEXT NOT NULL,Status TEXT NOT NULL,Details TEXT NOT NULL);
+--;
+CREATE TABLE IF NOT EXISTS XeroPvBills(TenantId TEXT NOT NULL,EntityId INTEGER NOT NULL,RecordId TEXT NOT NULL,VoucherNo TEXT NOT NULL,InvoiceRef TEXT NOT NULL,ContactId TEXT NOT NULL,RequestId TEXT NOT NULL,PayloadHash TEXT NOT NULL,BillId TEXT NOT NULL DEFAULT '',State TEXT NOT NULL,CreatedAt TEXT NOT NULL,PRIMARY KEY(TenantId,RecordId),UNIQUE(TenantId,EntityId,VoucherNo),UNIQUE(TenantId,ContactId,InvoiceRef));
+--;
+CREATE TABLE IF NOT EXISTS XeroPayrollSubmissions(TenantId TEXT NOT NULL, EntityId INTEGER NOT NULL, Period TEXT NOT NULL, RequestId TEXT NOT NULL, Status TEXT NOT NULL, JournalId TEXT NOT NULL DEFAULT '', CreatedAt TEXT NOT NULL, PRIMARY KEY(TenantId,Period));
+--;
+CREATE TABLE IF NOT EXISTS XeroPayrollSubmissionHistory(TenantId TEXT NOT NULL,EntityId INTEGER NOT NULL,Period TEXT NOT NULL,RequestId TEXT NOT NULL,Status TEXT NOT NULL,JournalId TEXT NOT NULL,CreatedAt TEXT NOT NULL,VerifiedAt TEXT NOT NULL,RemoteStatus TEXT NOT NULL,PRIMARY KEY(TenantId,Period,RequestId));
+--;
+CREATE TABLE IF NOT EXISTS XeroPayrollAccountMappings(
+  EntityId INTEGER NOT NULL,TenantId TEXT NOT NULL,SourceAccount TEXT NOT NULL,AccountId TEXT NOT NULL,Code TEXT NOT NULL,Name TEXT NOT NULL,Type TEXT NOT NULL,Class TEXT NOT NULL,Status TEXT NOT NULL,SystemAccount TEXT NOT NULL,ConfirmedAt TEXT NOT NULL,PRIMARY KEY(EntityId,TenantId,SourceAccount));
+--;
+CREATE TABLE IF NOT EXISTS XeroProvisionSubmissions(TenantId TEXT NOT NULL, Period TEXT NOT NULL, EntityId INTEGER NOT NULL, SourcePeriodId INTEGER NOT NULL, RequestId TEXT NOT NULL, Status TEXT NOT NULL, JournalId TEXT NOT NULL DEFAULT '', CreatedAt TEXT NOT NULL, PRIMARY KEY(TenantId,Period));
+--;
+CREATE TABLE IF NOT EXISTS XeroMappings(EntityId INTEGER PRIMARY KEY,TenantId TEXT NOT NULL UNIQUE,Name TEXT NOT NULL);
+--;
+CREATE TABLE IF NOT EXISTS XeroSnapshots(Id TEXT PRIMARY KEY,EntityId INTEGER NOT NULL,TenantId TEXT NOT NULL,Period TEXT NOT NULL,SavedAt TEXT NOT NULL,Status TEXT NOT NULL,Validation TEXT NOT NULL,Payload TEXT NOT NULL,Hash TEXT NOT NULL,UNIQUE(EntityId,TenantId,Period,Hash));
+--;
+CREATE TABLE IF NOT EXISTS XeroHistory(Id INTEGER PRIMARY KEY AUTOINCREMENT,At TEXT NOT NULL,Entity TEXT NOT NULL,Period TEXT NOT NULL,Result TEXT NOT NULL,Details TEXT NOT NULL);

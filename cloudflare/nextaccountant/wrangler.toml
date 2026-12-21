@@ -1,0 +1,27 @@
+# Local settings. The deploy workflow writes the live configuration with the real database id.
+name = "nextaccountant"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = false
+
+[vars]
+OWNER_USERNAME = "zeshan0727"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nextaccountant"
+database_id = "local"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "nextaccountant"
