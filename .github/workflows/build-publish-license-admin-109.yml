@@ -8,14 +8,6 @@ name: Build and Publish NS Admin 1.0.9
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'NextSolutionLicenseAdmin/Sources/**'
-      - 'NextSolutionLicenseAdmin/Info.plist'
-      - 'NextSolutionLicenseAdmin/project.yml'
-      - '.github/workflows/build-publish-license-admin-109.yml'
 
 permissions:
   contents: write

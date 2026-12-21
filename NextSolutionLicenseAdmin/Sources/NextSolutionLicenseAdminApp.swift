@@ -36,9 +36,17 @@ struct ProductConfig: Identifiable, Hashable {
         price: "$0.99"
     )
 
-    static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat]
+    static let nextNotify = ProductConfig(
+        id: "nextnotify",
+        name: "Next Notify",
+        packageID: "com.nextsolution.nextnotify",
+        registryPath: "licenses/nextnotify.json",
+        price: "$2.99"
+    )
+
+    static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat, .nextNotify]
     /// Products whose PayPal payments the GitHub license sync activates automatically.
-    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat]
+    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat, .nextNotify]
 
     static func resolve(name: String = "", packageID: String = "") -> ProductConfig {
         let normalized = name
@@ -59,6 +67,9 @@ struct ProductConfig: Identifiable, Hashable {
         if ["quickfloat", "quickfloatfolders", "qff"].contains(normalized)
             || package == quickFloat.packageID.lowercased() {
             return .quickFloat
+        }
+        if normalized == "nextnotify" || package == nextNotify.packageID.lowercased() {
+            return .nextNotify
         }
         return all.first(where: {
             $0.name.caseInsensitiveCompare(name) == .orderedSame || $0.packageID.caseInsensitiveCompare(packageID) == .orderedSame
@@ -569,7 +580,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.0.9", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.0", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -647,7 +658,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.0.9", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.0", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -1474,7 +1485,7 @@ struct RequestsView: View {
                                 .foregroundStyle(.secondary)
                             Text("No pending requests")
                                 .font(.headline)
-                            Text("Paid Module Glass and QuickFloat licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
+                            Text("Paid Module Glass, QuickFloat and Next Notify licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -1816,11 +1827,12 @@ struct SettingsView: View {
                 }
 
                 Section("Automatic Activation") {
-                    Text("GitHub checks PayPal every 10 minutes. Each verified Module Glass ($1.99) or QuickFloat Folders ($0.99) payment is activated automatically, added to History and announced by NS Admin Helper. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
+                    Text("GitHub checks PayPal every 10 minutes. Each verified Module Glass ($1.99), QuickFloat Folders ($0.99) or Next Notify ($2.99) payment is activated automatically, added to History and announced by NS Admin Helper. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Button("Send Module Glass Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .moduleGlass) } }
                     Button("Send QuickFloat Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .quickFloat) } }
+                    Button("Send Next Notify Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextNotify) } }
                     Button("Sync Automatic Activations Now") { Task { await model.syncFeed() } }
                     Button("Revoke All Test Devices", role: .destructive) { Task { await model.cleanUpTestDevices() } }
                     Link("Open License Workflow Runs", destination: URL(string: "https://github.com/zeshan0727/NextJailbreak/actions/workflows/license-paypal-sync.yml")!)
@@ -1873,7 +1885,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledContent("App", value: "NS Admin")
-                    LabeledContent("Version", value: "1.0.9")
+                    LabeledContent("Version", value: "1.1.0")
                     LabeledContent("Developer", value: "Next Jailbreak")
                 }
             }

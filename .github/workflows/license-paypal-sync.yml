@@ -1,6 +1,6 @@
 name: License PayPal Sync
 
-# Every 10 minutes: verified Module Glass and QuickFloat Folders payments are activated automatically
+# Every 10 minutes: verified Module Glass, QuickFloat Folders and Next Notify payments are activated automatically
 # and announced in licenses/feed.json (NS Admin Helper shows them as NS Admin
 # notifications). NS Admin's "Send Test Purchase" triggers the test mode through
 # repository_dispatch, so the whole path can be tested without paying.
@@ -28,6 +28,7 @@ on:
         options:
           - moduleglass
           - quickfloat
+          - nextnotify
         default: moduleglass
   repository_dispatch:
     types:

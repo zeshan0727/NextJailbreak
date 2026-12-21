@@ -2,7 +2,7 @@
 """Next Jailbreak license automation (runs in GitHub Actions).
 
 live          Reads completed PayPal payments (Transaction Search API), activates
-              every verified Module Glass / QuickFloat Folders purchase in its
+              every verified Module Glass / QuickFloat Folders / Next Notify purchase in its
               licenses/<product>.json registry,
               revokes refunded/reversed ones, and writes one event per change to
               licenses/feed.json. NS Admin Helper turns feed events into NS Admin
@@ -60,6 +60,15 @@ PRODUCTS = {
         "price": Decimal("0.99"),
         "legacy_price": Decimal("0.99"),
         "price_since": dt.datetime(2026, 12, 20, tzinfo=dt.timezone.utc),
+    },
+    "nextnotify": {
+        "name": "Next Notify",
+        "markers": {"NEXTNOTIFY"},
+        "package": "com.nextsolution.nextnotify",
+        "registry": ROOT / "licenses" / "nextnotify.json",
+        "price": Decimal("2.99"),
+        "legacy_price": Decimal("2.99"),
+        "price_since": dt.datetime(2026, 12, 21, tzinfo=dt.timezone.utc),
     },
 }
 
