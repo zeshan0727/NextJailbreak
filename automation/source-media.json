@@ -1512,18 +1512,28 @@
       "screenshots": []
     },
     "comparison.trollstore-jit-stikdebug-sidejitserver": {
-      "credit_label": "opa334 — official TrollStore app icon from the 2.1.1 tagged source",
-      "source_page_url": "https://github.com/opa334/TrollStore/releases/tag/2.1.1",
+      "credit_label": "StikDebug contributors and opa334 — exact official tagged project assets",
+      "source_page_url": "https://github.com/StikDebug/StikDebug/releases/tag/3.4.0",
       "official_source": true,
       "hero": {
-        "url": "https://raw.githubusercontent.com/opa334/TrollStore/2.1.1/TrollStore/Resources/AppIcon76x76%402x.png",
-        "alt": "Official TrollStore app icon with a blue rounded square and white shopping bag",
-        "local_path": "assets/articles/source-media/trollstore-official-app-icon.jpg",
-        "git_blob_sha": "166888316c7468f012c68a4df9f11aeed322961c",
-        "sha256": "1bb8e87576d24e72befa2d49e1bc9d0e4acfc671143520071aa27e0e2d7a2361",
-        "retrieval_status": "Previously retrieved from the official TrollStore 2.1.1 source tag, inspected and stored locally."
+        "url": "https://raw.githubusercontent.com/StikDebug/StikDebug/3.4.0/assets/StikDebug.png",
+        "alt": "Official StikDebug 3.4.0 app icon with a white lightning bolt on a blue grid background",
+        "local_path": "assets/articles/source-media/stikdebug-3-4-0-official-icon.png",
+        "git_blob_sha": "e0bfa9fdb9d7c0e71be28d236884dd35154ab0c0",
+        "sha256": "6cbde6094b20c27749a6a3b739e5179c01b05c5e9a25d37ef545c5d20396243b",
+        "width": 1024,
+        "height": 1024
       },
-      "screenshots": []
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/opa334/TrollStore/2.1.1/TrollStore/Resources/AppIcon76x76%402x.png",
+          "alt": "Official TrollStore 2.1.1 app icon",
+          "local_path": "assets/articles/source-media/trollstore-official-app-icon.jpg",
+          "git_blob_sha": "166888316c7468f012c68a4df9f11aeed322961c",
+          "sha256": "1bb8e87576d24e72befa2d49e1bc9d0e4acfc671143520071aa27e0e2d7a2361"
+        }
+      ],
+      "retrieval_note": "The StikDebug icon was retrieved unchanged from the exact 3.4.0 tag, hash-verified and visually inspected. The article retains the previously verified TrollStore 2.1.1 icon as a secondary project asset. Repository interface screenshots still display the retired StikJIT wording, so they were intentionally not embedded as current 3.4.0 UI evidence."
     },
     "moe.waru.jikan": {
       "credit_label": "waruhachi — official Jikan 1.0.2 tagged repository banner",
