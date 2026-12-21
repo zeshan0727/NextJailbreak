@@ -1,0 +1,138 @@
+ok   control Package = com.nextsolution.nextnotify
+ok   control Name = Next Notify
+ok   control Version = 1.1.0
+ok   control Depends = firmware (>= 15.0), preferenceloader, mobilesubstrate
+ok   control Conflicts = com.nextsolution.nextaura.notification-island, com.nextsolut
+ok   control Replaces = com.nextsolution.nextaura.notification-island, com.nextsolut
+ok   control Description = Notify Island, Notify Glow and Floating Icons in one tweak. 
+ok   architecture is iphoneos-arm64e
+ok   does not touch the shared Aura Preferences Runtime
+ok   RootHide layout
+Library/MobileSubstrate/DynamicLibraries/NextNotify.dylib
+Library/MobileSubstrate/DynamicLibraries/NextNotify.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Apps.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Fire.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Icon.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Info.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Lighting.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Locked.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Motion.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/NextNotifyPrefs
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Recovery.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Testing.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Timing.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/brand@2x.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/brand@3x.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/icon.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/icon@2x.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/icon@3x.png
+Library/PreferenceLoader/Preferences/NextNotify.plist
+ok   exactly the 19 expected files, no leftovers from the old packages
+ok   loads into SpringBoard only
+ok   one Settings entry opens the hub
+ok   NextNotify.dylib has arm64 and arm64e
+ok   NextNotify.dylib is signed
+ok   NextNotifyPrefs has arm64 and arm64e
+ok   NextNotifyPrefs is signed
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp74to350l/Library/MobileSubstrate/DynamicLibraries/NextNotify.dylib:
+@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/NextNotify.dylib (compatibility version 0.0.0, current version 0.0.0)
+@loader_path/.jbroot/usr/lib/libsubstrate.dylib (compatibility version 0.0.0, current version 0.0.0)
+name @loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/NextNotify.dylib (offset 24)
+name @loader_path/.jbroot/usr/lib/libsubstrate.dylib (offset 24)
+ok   library search paths match the jailbreak type
+ok   runs on iOS 15.0 and later
+ok   engine contains NANNotificationCard
+ok   engine contains NGFFloatEngine
+ok   engine contains NNCardGlowView
+ok   engine contains NextNotifyGlowFollowsCard
+ok   engine contains [Next Notify] 1.1.0 island engine loaded
+ok   engine contains [Next Notify] 1.1.0 glow engine loaded
+ok   engine contains attend: clear supported
+ok   engine contains previewTapped:
+ok   engine contains attendAllTapped:
+ok   engine contains NNWireView
+ok   engine contains resizePanel:
+ok   engine contains NNCardWindow
+ok   engine contains licenses/nextnotify.json
+ok   engine contains license active=
+ok   settings contain NNHubController
+ok   settings contain NNIslandController
+ok   settings contain NNGlowController
+ok   settings contain NNFloatingController
+ok   settings contain NGController
+ok   settings contain NGFloatingAppsController
+ok   settings contain license/nextnotify/
+ok   settings contain Buy License - 
+ok   settings show RootHide
+ok   settings link the system Preferences framework
+SHA256 64dae6b2395c448aac42ed05e18aef92432a84b612eb247ba2e1e9888b232343 NextNotify_1.1.0_RootHide.deb 279176 bytes
+ok   control Package = com.nextsolution.nextnotify
+ok   control Name = Next Notify
+ok   control Version = 1.1.0
+ok   control Depends = firmware (>= 15.0), preferenceloader, mobilesubstrate
+ok   control Conflicts = com.nextsolution.nextaura.notification-island, com.nextsolut
+ok   control Replaces = com.nextsolution.nextaura.notification-island, com.nextsolut
+ok   control Description = Notify Island, Notify Glow and Floating Icons in one tweak. 
+ok   architecture is iphoneos-arm64
+ok   does not touch the shared Aura Preferences Runtime
+ok   everything installs under /var/jb
+Library/MobileSubstrate/DynamicLibraries/NextNotify.dylib
+Library/MobileSubstrate/DynamicLibraries/NextNotify.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Apps.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Fire.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Icon.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Info.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Lighting.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Locked.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Motion.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/NextNotifyPrefs
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Recovery.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Testing.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/Timing.plist
+Library/PreferenceBundles/NextNotifyPrefs.bundle/brand@2x.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/brand@3x.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/icon.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/icon@2x.png
+Library/PreferenceBundles/NextNotifyPrefs.bundle/icon@3x.png
+Library/PreferenceLoader/Preferences/NextNotify.plist
+ok   exactly the 19 expected files, no leftovers from the old packages
+ok   loads into SpringBoard only
+ok   one Settings entry opens the hub
+ok   NextNotify.dylib has arm64 and arm64e
+ok   NextNotify.dylib is signed
+ok   NextNotifyPrefs has arm64 and arm64e
+ok   NextNotifyPrefs is signed
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmpy6sj62yl/var/jb/Library/MobileSubstrate/DynamicLibraries/NextNotify.dylib:
+@rpath/CydiaSubstrate.framework/CydiaSubstrate (compatibility version 0.0.0, current version 0.0.0)
+name @rpath/CydiaSubstrate.framework/CydiaSubstrate (offset 24)
+path /var/jb/Library/Frameworks (offset 12)
+path /var/jb/usr/lib (offset 12)
+path @loader_path/.jbroot/Library/Frameworks (offset 12)
+path @loader_path/.jbroot/usr/lib (offset 12)
+ok   library search paths match the jailbreak type
+ok   runs on iOS 15.0 and later
+ok   engine contains NANNotificationCard
+ok   engine contains NGFFloatEngine
+ok   engine contains NNCardGlowView
+ok   engine contains NextNotifyGlowFollowsCard
+ok   engine contains [Next Notify] 1.1.0 island engine loaded
+ok   engine contains [Next Notify] 1.1.0 glow engine loaded
+ok   engine contains attend: clear supported
+ok   engine contains previewTapped:
+ok   engine contains attendAllTapped:
+ok   engine contains NNWireView
+ok   engine contains resizePanel:
+ok   engine contains NNCardWindow
+ok   engine contains licenses/nextnotify.json
+ok   engine contains license active=
+ok   settings contain NNHubController
+ok   settings contain NNIslandController
+ok   settings contain NNGlowController
+ok   settings contain NNFloatingController
+ok   settings contain NGController
+ok   settings contain NGFloatingAppsController
+ok   settings contain license/nextnotify/
+ok   settings contain Buy License - 
+ok   settings show Rootless
+ok   settings link the system Preferences framework
+SHA256 8584ee0035e00ede499d4ae608cee6f09750b3e5d710904150ac4df4e402b585 NextNotify_1.1.0_Rootless.deb 278752 bytes
