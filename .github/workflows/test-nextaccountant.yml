@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [nextaccountant]
-    paths: ['cloudflare/nextaccountant/test/**', '.github/workflows/test-nextaccountant.yml']
+    paths: ['cloudflare/nextaccountant/test/run.txt'] # change this file to run: each run uses part of the free daily database allowance
 
 permissions:
   contents: read

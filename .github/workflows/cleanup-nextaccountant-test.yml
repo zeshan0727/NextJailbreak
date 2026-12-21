@@ -1,0 +1,59 @@
+name: Remove nextaccountant test copy
+
+# Touches only resources named exactly "nextaccountant-check".
+on:
+  push:
+    branches: [nextaccountant]
+    paths: ['.github/workflows/cleanup-nextaccountant-test.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextaccountant-test
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove and confirm
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,urllib.parse,datetime
+          N='nextaccountant-check'; B='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACC']
+          def call(m,u,b=None):
+              r=urllib.request.Request(u if u.startswith('http') else B+u,method=m,data=json.dumps(b).encode() if b is not None else None,headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(r,timeout=60) as x: t=x.read(); return x.status,(json.loads(t) if t[:1]==b'{' else {})
+              except urllib.error.HTTPError as e:
+                  t=e.read(); return e.code,(json.loads(t) if t[:1]==b'{' else {})
+          errs=lambda j:[x.get('message') for x in j.get('errors') or []]
+          names=lambda j:[x.get('id') for x in j.get('result') or []]
+          s,j=call('GET','/workers/scripts'); print('worker present before:',N in names(j))
+          if N in names(j): s,k=call('DELETE',f'/workers/scripts/{N}?force=true'); print('worker delete',s,errs(k))
+          s,j=call('GET','/workers/scripts'); print('worker present after:',N in names(j),'| live app present:','nextaccountant' in names(j))
+          s,j=call('GET','/workers/domains'); print('addresses:',[d['hostname'] for d in j.get('result') or [] if 'nextaccountant' in d['hostname']])
+          s,j=call('GET','/d1/database?per_page=100'); d=[x for x in j.get('result') or [] if x['name']==N]; print('database present before:',bool(d))
+          for x in d: s,k=call('DELETE','/d1/database/'+x['uuid']); print('database delete',s,errs(k))
+          s,j=call('GET',f'/r2/buckets/{N}'); print('storage lookup',s,errs(j))
+          if s==200:
+              n=0
+              while True:
+                  s,j=call('GET',f'/r2/buckets/{N}/objects?per_page=500'); keys=[o['key'] for o in j.get('result') or []]
+                  if s!=200: print('list',s,errs(j))
+                  if not keys: break
+                  bad=0
+                  for k in keys:
+                      s,x=call('DELETE',f'/r2/buckets/{N}/objects/'+urllib.parse.quote(k,safe='')); n+=s==200; bad+=s!=200
+                  if bad: print('object deletes failed:',bad,s,errs(x)); break
+              print('objects removed:',n); s,j=call('DELETE',f'/r2/buckets/{N}'); print('storage delete',s,errs(j))
+          t=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+          s,j=call('POST','https://api.cloudflare.com/client/v4/graphql',{'query':'{viewer{accounts(filter:{accountTag:"%s"}){d1AnalyticsAdaptiveGroups(limit:100,filter:{date:"%s"}){sum{rowsWritten rowsRead}}}}}'%(os.environ['ACC'],t)})
+          try: g=j['data']['viewer']['accounts'][0]['d1AnalyticsAdaptiveGroups']; print('D1 today, whole account: rows written',sum(x['sum']['rowsWritten'] for x in g),'rows read',sum(x['sum']['rowsRead'] for x in g))
+          except Exception: print('usage not available',s,[e.get('message') for e in j.get('errors') or []][:2])
+          PY
