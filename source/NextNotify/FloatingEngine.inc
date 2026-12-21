@@ -188,8 +188,17 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 @end
 
 #include "FloatingPanel.inc"
+#include "WireView.inc"
 
-@interface NGFFloatEngine : NSObject
+@interface NGFFloatEngine : NSObject <UIGestureRecognizerDelegate>
+@property(nonatomic,strong) NNWireView *wire;
+@property(nonatomic,weak) UIScrollView *panelList;
+@property(nonatomic,weak) UIView *resizeCorner;
+@property(nonatomic) BOOL panelMoved,panelHeld;   // placed by hand; finger on it now
+@property(nonatomic) CGSize panelSize;            // chosen by hand, zero = default
+@property(nonatomic) CGFloat panelChrome;         // height of everything but the list
+@property(nonatomic) CGPoint panelVelocity;
+@property(nonatomic) CGRect panelStart;
 @property(nonatomic,copy) NSString *expandedKey;
 @property(nonatomic,strong) NGFFloatWindow *window;
 @property(nonatomic,strong) CMMotionManager *motion;
@@ -285,7 +294,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if(!scene)return NO;
     if(self.window&&self.window.windowScene==scene)return YES;
     self.window.hidden=YES;
-    [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;[self spotlight:nil];
+    [self.panel removeFromSuperview];self.panel=nil;[self.wire removeFromSuperview];self.wire=nil;self.selected=nil;[self spotlight:nil];
     NGFFloatWindow *w=[[NGFFloatWindow alloc]initWithWindowScene:scene];
     w.frame=scene.coordinateSpace.bounds;w.windowLevel=UIWindowLevelAlert+119;
     w.backgroundColor=UIColor.clearColor;w.hidden=YES;w.opaque=NO;
@@ -307,7 +316,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if(expired.count){for(NSString *k in expired)[self attend:k];return;}
     if(self.groups.count==0){
         [self pause];self.suspendedForCenter=NO;self.sawCenter=NO;[self.stateTimer invalidate];self.stateTimer=nil;
-        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;[self spotlight:nil];self.window=nil;
+        [self.panel removeFromSuperview];self.panel=nil;[self.wire removeFromSuperview];self.wire=nil;self.selected=nil;[self spotlight:nil];self.window=nil;
         return;
     }
     if(!self.stateTimer){
@@ -322,7 +331,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     }
     if([self locked]||[self blanked]||!NGFScreenOn()||cover||self.suspendedForCenter||
        (!NGFModeAllowed()&&!UVNGFloatingPreview)){
-        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;[self spotlight:nil];
+        [self.panel removeFromSuperview];self.panel=nil;[self.wire removeFromSuperview];self.wire=nil;self.selected=nil;[self spotlight:nil];
         [self pause];return;
     }
     if(![self ensureWindow]){[self pause];return;}
@@ -593,7 +602,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     }else [self removeRequest:requests];
 }
 - (void)closePanel {
-    [self.panel removeFromSuperview];self.panel=nil;self.selected.held=NO;self.selected=nil;[self spotlight:nil];
+    [self.panel removeFromSuperview];self.panel=nil;[self.wire removeFromSuperview];self.wire=nil;self.selected.held=NO;self.selected=nil;[self spotlight:nil];
 }
 // Ring and glow on the tapped icon, everything else dimmed. nil restores all.
 - (void)spotlight:(NGFFloatBall *)chosen {
@@ -603,11 +612,13 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
         if(b!=chosen){if(ring){[ring removeFromSuperlayer];[self style:b];}continue;}
         [ring removeFromSuperlayer];
         CAShapeLayer *line=[CAShapeLayer layer];line.name=@"nn.ring";
-        line.path=[UIBezierPath bezierPathWithRoundedRect:CGRectInset(b.rotor.bounds,-3.5,-3.5) cornerRadius:b.image.layer.cornerRadius+3.5].CGPath;
+        CGFloat fill=1,d=b.rotor.bounds.size.width;UIColor *tint=NNIconColor(b.image.image,UVNGColorForIdentifier(b.section),&fill);
+        CGFloat inset=d*(1-fill)/2;
+        line.path=[UIBezierPath bezierPathWithRoundedRect:CGRectInset(b.rotor.bounds,inset-2,inset-2) cornerRadius:b.image.layer.cornerRadius*fill+2].CGPath;
         line.fillColor=UIColor.clearColor.CGColor;line.strokeColor=UIColor.whiteColor.CGColor;line.lineWidth=3;
         [b.rotor.layer addSublayer:line];
         [b.button.layer removeAnimationForKey:@"ng.shadowOpacity"];
-        b.button.layer.shadowOpacity=1;b.button.layer.shadowRadius=16;
+        b.button.layer.shadowColor=tint.CGColor;b.button.layer.shadowOpacity=1;b.button.layer.shadowRadius=16;
         [b.button.superview bringSubviewToFront:b.button];
     }
 }
@@ -620,8 +631,12 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 - (void)tap:(UIButton *)sender {
     NGFFloatBall *b=[self ballForButton:sender];if(!b)return;b.held=NO;
     if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}
-    self.expandedKey=b.keys.lastObject;
+    // Every new opening starts at the default place and size.
+    self.expandedKey=[self newestFirst:b].firstObject;self.panelMoved=NO;self.panelSize=CGSizeZero;self.panelVelocity=CGPointZero;
     [self showPanel:b];
+}
+- (NSArray<NSString *> *)newestFirst:(NGFFloatBall *)b {
+    return [b.keys.array sortedArrayUsingComparator:^NSComparisonResult(NSString *x,NSString *y){return [b.dates[y]?:NSDate.distantPast compare:b.dates[x]?:NSDate.distantPast];}];
 }
 - (UIButton *)panelButton:(NSString *)title action:(SEL)action tag:(NSInteger)tag {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];
@@ -642,12 +657,15 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 - (void)showPanel:(NGFFloatBall *)b {
     if(b.medicine){[self showMedicinePanel:b];return;}
     BOOL fresh=!self.panel||self.selected!=b;
+    NNWireView *wire=fresh?nil:self.wire;
     [self closePanel];if(!b||!b.keys.count||[self locked])return;
     UIView *root=self.window.rootViewController.view;if(!root)return;
     self.selected=b;b.held=YES;b.vel=CGPointZero;
-    CGFloat W=root.bounds.size.width,H=root.bounds.size.height,w=MIN(378,W-24),inner=w-36;
+    CGFloat W=root.bounds.size.width,w=MIN(378,W-24),inner;
+    if(self.panelSize.width>0)w=MIN(self.panelSize.width,W-16);
+    inner=w-32;
     NSUInteger count=b.keys.count;BOOL single=count==1;
-    if(![b.keys containsObject:self.expandedKey?:@""])self.expandedKey=b.keys.lastObject;
+    if(![b.keys containsObject:self.expandedKey?:@""])self.expandedKey=[self newestFirst:b].firstObject;
 
     // Header: whose notifications these are
     UIImageView *icon=[[UIImageView alloc]initWithImage:UVNGAppIcon(b.section)?:b.image.image];
@@ -673,12 +691,12 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 
     // Messages, newest first
     UIStackView *list=NNPanelStack(UILayoutConstraintAxisVertical,10,@[]);
-    for(NSInteger i=(NSInteger)count-1;i>=0;i--){
-        NSString *key=b.keys[(NSUInteger)i];
+    for(NSString *key in [self newestFirst:b]){
+        NSInteger i=(NSInteger)[b.keys indexOfObject:key];
         NSDictionary *text=b.preview?@{@"title":@"Sample message",@"body":@"The sender and the message of a real notification appear here."}:NNNotificationText([self.nativeRequests objectForKey:key]);
         BOOL expanded=single||[key isEqualToString:self.expandedKey];
         NSString *title=[text[@"title"] length]?text[@"title"]:NNAppName(b.section),*body=[text[@"body"] length]?text[@"body"]:@"New notification";
-        NNMessageCard *card=[[NNMessageCard alloc]initWithTitle:title body:body time:NNPanelTime(b.dates[key]?:NSDate.date) lines:expanded?4:1 width:inner
+        NNMessageCard *card=[[NNMessageCard alloc]initWithTitle:title body:body time:NNPanelTime(b.dates[key]?:NSDate.date) lines:expanded?(self.panelSize.height>0?0:4):1 width:inner
             buttons:expanded&&!single?[self actionsFor:b index:i large:NO]:nil];
         card.tag=i;if(!expanded)[card addTarget:self action:@selector(rowTapped:) forControlEvents:UIControlEventTouchUpInside];
         [list addArrangedSubview:card];
@@ -692,36 +710,129 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
         [list.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor]]];
 
     UIButton *center=NNPanelButton(b.preview?@"Close preview":@"Notification Centre",nil,UIColor.clearColor,NNTone(0x0a5fc4,0x6fb4ff),40,10,0,self,@selector(nativeTapped:));
-    // Beside the tapped icon: above it when there is room, otherwise below.
-    CGFloat chrome=18+46+12+(single?66+12:0)+4+40+8,gap=20,half=MAX(b.button.bounds.size.height,40)/2;
-    UIEdgeInsets safe=self.window.safeAreaInsets;
-    CGFloat top=MAX(safe.top,20)+6,bottom=H-MAX(safe.bottom,12)-6;
+    // Default place: above the tapped icon when there is room, otherwise below, with some wire showing.
+    CGFloat chrome=9+5+10+46+12+(single?66+12:0)+4+40+8,half=MAX(b.button.bounds.size.height,40)/2,gap=44;
+    CGRect area=[self panelArea];
+    CGFloat top=CGRectGetMinY(area),bottom=CGRectGetMaxY(area);
     CGFloat above=b.pos.y-half-gap-top,below=bottom-(b.pos.y+half+gap),need=chrome+listHeight;
     BOOL up=above>=need||above>=below;CGFloat room=up?above:below;
     BOOL detached=room<chrome+MIN(listHeight,84);
     if(detached)room=bottom-top;
-    CGFloat shown=MAX(40,MIN(listHeight,room-chrome)),h=chrome+shown;
-    CGFloat x=NGFClamp(b.pos.x-w/2,12,W-12-w),y=detached?top+(room-h)/2:(up?b.pos.y-half-gap-h:b.pos.y+half+gap);
-    [scroll.heightAnchor constraintEqualToConstant:shown].active=YES;scroll.scrollEnabled=shown<listHeight-.5;
+    CGFloat h=chrome+MAX(40,MIN(listHeight,room-chrome));
+    if(self.panelSize.height>0)h=MAX(chrome+64,MIN(self.panelSize.height,MIN(need,bottom-top)));
+    gap+=MIN(90,MAX(0,room-h));
+    CGFloat x=b.pos.x-w/2,y=detached?top+(room-h)/2:(up?b.pos.y-half-gap-h:b.pos.y+half+gap);
+    if(self.panelMoved){x=self.panelStart.origin.x;y=self.panelStart.origin.y;}
+    x=NGFClamp(x,CGRectGetMinX(area),CGRectGetMaxX(area)-w);y=NGFClamp(y,top,bottom-h);
 
     UIView *panel=[[UIView alloc]initWithFrame:CGRectMake(x,y,w,h)],*card=[[UIView alloc]initWithFrame:panel.bounds];
-    UIColor *ground=NNTone(0xf5f7fb,0x1d232d);
     panel.layer.shadowColor=UIColor.blackColor.CGColor;panel.layer.shadowOpacity=.3;panel.layer.shadowRadius=22;panel.layer.shadowOffset=CGSizeMake(0,12);
-    if(!detached){
-        UIView *arrow=[[UIView alloc]initWithFrame:CGRectMake(0,0,18,18)];arrow.backgroundColor=ground;arrow.layer.cornerRadius=3;
-        arrow.center=CGPointMake(NGFClamp(b.pos.x-x,34,w-34),up?h:0);arrow.transform=CGAffineTransformMakeRotation(M_PI_4);[panel addSubview:arrow];
-    }
-    card.backgroundColor=ground;card.layer.cornerRadius=30;card.layer.cornerCurve=kCACornerCurveContinuous;[panel addSubview:card];
-    UIStackView *body=NNPanelStack(UILayoutConstraintAxisVertical,12,single?@[header,scroll,[self actionsFor:b index:0 large:YES],center]:@[header,scroll,center]);
-    [body setCustomSpacing:4 afterView:body.arrangedSubviews[body.arrangedSubviews.count-2]];
+    card.backgroundColor=NNTone(0xf5f7fb,0x1d232d);card.layer.cornerRadius=30;card.layer.cornerCurve=kCACornerCurveContinuous;
+    card.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[panel addSubview:card];
+    UIView *grip=[UIView new],*bar=[UIView new];bar.backgroundColor=NNTone(0xc3c9d3,0x4a5463);bar.layer.cornerRadius=2.5;
+    bar.translatesAutoresizingMaskIntoConstraints=NO;[grip addSubview:bar];
+    [NSLayoutConstraint activateConstraints:@[[grip.heightAnchor constraintEqualToConstant:5],[bar.widthAnchor constraintEqualToConstant:38],[bar.heightAnchor constraintEqualToConstant:5],
+        [bar.centerXAnchor constraintEqualToAnchor:grip.centerXAnchor],[bar.topAnchor constraintEqualToAnchor:grip.topAnchor]]];
+    [header.heightAnchor constraintEqualToConstant:46].active=YES;
+    UIStackView *body=NNPanelStack(UILayoutConstraintAxisVertical,12,single?@[grip,header,scroll,[self actionsFor:b index:0 large:YES],center]:@[grip,header,scroll,center]);
+    [body setCustomSpacing:10 afterView:grip];[body setCustomSpacing:4 afterView:body.arrangedSubviews[body.arrangedSubviews.count-2]];
     body.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:body];
-    [NSLayoutConstraint activateConstraints:@[[body.topAnchor constraintEqualToAnchor:card.topAnchor constant:18],
-        [body.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],[body.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18]]];
-    self.panel=panel;[root addSubview:panel];[self spotlight:b];[root bringSubviewToFront:panel];
+    NSLayoutConstraint *foot=[body.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-8];foot.priority=999;
+    [NSLayoutConstraint activateConstraints:@[[body.topAnchor constraintEqualToAnchor:card.topAnchor constant:9],foot,
+        [body.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],[body.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16]]];
+    // Resize corner
+    UIView *corner=[[UIView alloc]initWithFrame:CGRectMake(w-44,h-44,44,44)];
+    corner.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleTopMargin;
+    CAShapeLayer *arc=[CAShapeLayer layer];arc.fillColor=UIColor.clearColor.CGColor;arc.lineWidth=3.5;arc.lineCap=kCALineCapRound;
+    arc.strokeColor=[NNTone(0xa7afbb,0x667285) resolvedColorWithTraitCollection:root.traitCollection].CGColor;
+    arc.path=[UIBezierPath bezierPathWithArcCenter:CGPointMake(14,14) radius:22 startAngle:M_PI*.1 endAngle:M_PI*.4 clockwise:YES].CGPath;
+    [corner.layer addSublayer:arc];corner.isAccessibilityElement=YES;corner.accessibilityLabel=@"Resize card";
+    [corner addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(resizePanel:)]];
+    [panel addSubview:corner];
+    UIPanGestureRecognizer *drag=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(dragPanel:)];drag.delegate=self;drag.maximumNumberOfTouches=1;
+    [panel addGestureRecognizer:drag];
+    self.panel=panel;self.panelList=scroll;self.resizeCorner=corner;self.panelChrome=chrome;self.panelStart=panel.frame;self.panelHeld=NO;
+    [root addSubview:panel];[self spotlight:b];
+    if(!wire)wire=[[NNWireView alloc]initWithFrame:root.bounds color:NNIconColor(b.image.image,UVNGColorForIdentifier(b.section),NULL)];
+    wire.frame=root.bounds;self.wire=wire;[self stackPanel];[self shapePanel];[self floatPanel:0];
     if(!fresh)return;
     panel.alpha=0;
-    if(!UIAccessibilityIsReduceMotionEnabled())panel.transform=CGAffineTransformTranslate(CGAffineTransformMakeScale(.92,.92),0,detached?0:(up?18:-18));
+    if(!UIAccessibilityIsReduceMotionEnabled())panel.transform=CGAffineTransformTranslate(CGAffineTransformMakeScale(.92,.92),0,up?18:-18);
     [UIView animateWithDuration:.28 delay:0 usingSpringWithDamping:.86 initialSpringVelocity:.2 options:UIViewAnimationOptionAllowUserInteraction animations:^{panel.alpha=1;panel.transform=CGAffineTransformIdentity;} completion:nil];
+}
+- (CGRect)panelArea {
+    UIEdgeInsets safe=self.window.safeAreaInsets;CGSize s=self.window.bounds.size;
+    CGFloat top=MAX(safe.top,20)+6;
+    return CGRectMake(8,top,s.width-16,s.height-top-MAX(safe.bottom,12)-6);
+}
+// Dimmed icons, then the wire, then the tapped icon in front of it, then the card.
+- (void)stackPanel {
+    UIView *root=self.panel.superview,*button=self.selected.button;if(!root||!self.wire)return;
+    NSArray *order=root.subviews;NSUInteger n=order.count;
+    if(n>=3&&order[n-1]==self.panel&&order[n-2]==button&&order[n-3]==self.wire)return;
+    [root addSubview:self.wire];[root bringSubviewToFront:button];[root bringSubviewToFront:self.panel];
+}
+- (void)shapePanel {
+    [self.panel layoutIfNeeded];
+    self.panel.layer.shadowPath=[UIBezierPath bezierPathWithRoundedRect:self.panel.bounds cornerRadius:30].CGPath;
+    self.panelList.scrollEnabled=self.panelList.contentSize.height>self.panelList.bounds.size.height+1;
+}
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldReceiveTouch:(UITouch *)touch {
+    for(UIView *v=touch.view;v&&v!=self.panel;v=v.superview)
+        if([v isKindOfClass:UIButton.class]||v==self.resizeCorner||(v==self.panelList&&self.panelList.scrollEnabled))return NO;
+    return YES;
+}
+- (void)dragPanel:(UIPanGestureRecognizer *)g {
+    UIView *panel=self.panel;if(!panel||g.view!=panel)return;
+    if(g.state==UIGestureRecognizerStateBegan){
+        [panel.layer removeAllAnimations];panel.transform=CGAffineTransformIdentity;panel.alpha=1;
+        self.panelStart=panel.frame;self.panelHeld=YES;self.panelMoved=YES;self.panelVelocity=CGPointZero;
+    }
+    if(!self.panelHeld)return;
+    CGPoint t=[g translationInView:panel.superview];CGRect area=[self panelArea];CGSize s=panel.bounds.size;
+    CGFloat x=NGFClamp(self.panelStart.origin.x+t.x,CGRectGetMinX(area),CGRectGetMaxX(area)-s.width),y=NGFClamp(self.panelStart.origin.y+t.y,CGRectGetMinY(area),CGRectGetMaxY(area)-s.height);
+    panel.center=CGPointMake(x+s.width/2,y+s.height/2);
+    if(g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled||g.state==UIGestureRecognizerStateFailed){
+        CGPoint v=[g velocityInView:panel.superview];CGFloat speed=hypot(v.x,v.y),cap=speed>2200?2200/speed:1;
+        self.panelVelocity=g.state==UIGestureRecognizerStateEnded&&speed>60&&!UIAccessibilityIsReduceMotionEnabled()?CGPointMake(v.x*cap,v.y*cap):CGPointZero;
+        self.panelHeld=NO;self.panelStart=panel.frame;
+    }
+}
+- (void)resizePanel:(UIPanGestureRecognizer *)g {
+    UIView *panel=self.panel;if(!panel||g.view!=self.resizeCorner)return;
+    if(g.state==UIGestureRecognizerStateBegan){
+        [panel.layer removeAllAnimations];panel.transform=CGAffineTransformIdentity;panel.alpha=1;
+        self.panelStart=panel.frame;self.panelHeld=YES;self.panelMoved=YES;self.panelVelocity=CGPointZero;
+        // A card sized by hand shows as much of the message as fits.
+        for(UIView *stack in self.panelList.subviews)for(UIView *v in stack.subviews)
+            if([v isKindOfClass:NNMessageCard.class]&&((NNMessageCard *)v).message.numberOfLines!=1)((NNMessageCard *)v).message.numberOfLines=0;
+    }
+    if(!self.panelHeld)return;
+    CGPoint t=[g translationInView:panel.superview];CGRect area=[self panelArea],from=self.panelStart;
+    CGFloat w=NGFClamp(from.size.width+t.x,MIN(296,area.size.width),CGRectGetMaxX(area)-from.origin.x);
+    CGFloat h=NGFClamp(from.size.height+t.y,self.panelChrome+64,CGRectGetMaxY(area)-from.origin.y);
+    panel.frame=CGRectMake(from.origin.x,from.origin.y,w,h);[panel layoutIfNeeded];[panel layoutIfNeeded];
+    // Never taller than its messages need.
+    CGFloat most=MAX(self.panelChrome+64,self.panelChrome+ceil(self.panelList.contentSize.height));
+    if(h>most)panel.frame=CGRectMake(from.origin.x,from.origin.y,w,most);
+    [self shapePanel];self.panelSize=panel.bounds.size;
+    if(g.state==UIGestureRecognizerStateEnded||g.state==UIGestureRecognizerStateCancelled||g.state==UIGestureRecognizerStateFailed){self.panelHeld=NO;self.panelStart=panel.frame;}
+}
+// Every frame while a card is open: glide after a flick, then move the wire.
+- (void)floatPanel:(CGFloat)dt {
+    UIView *panel=self.panel;NGFFloatBall *b=self.selected;if(!panel||!b||!self.wire)return;
+    [self stackPanel];
+    CGPoint v=self.panelVelocity,c=panel.center;CGSize s=panel.bounds.size;
+    if(!self.panelHeld&&hypot(v.x,v.y)>5){
+        CGFloat keep=exp(-4.3*dt);v.x*=keep;v.y*=keep;c.x+=v.x*dt;c.y+=v.y*dt;
+        CGRect area=CGRectInset([self panelArea],s.width/2,s.height/2);
+        if(!CGRectIsNull(area)){
+            if(c.x<CGRectGetMinX(area)){c.x=CGRectGetMinX(area);v.x=fabs(v.x)*.45;}else if(c.x>CGRectGetMaxX(area)){c.x=CGRectGetMaxX(area);v.x=-fabs(v.x)*.45;}
+            if(c.y<CGRectGetMinY(area)){c.y=CGRectGetMinY(area);v.y=fabs(v.y)*.45;}else if(c.y>CGRectGetMaxY(area)){c.y=CGRectGetMaxY(area);v.y=-fabs(v.y)*.45;}
+        }else v=CGPointZero;
+        panel.center=c;self.panelVelocity=v;self.panelStart=CGRectMake(c.x-s.width/2,c.y-s.height/2,s.width,s.height);
+    }else if(!self.panelHeld)self.panelVelocity=CGPointZero;
+    [self.wire linkCard:CGRectMake(c.x-s.width/2,c.y-s.height/2,s.width,s.height) icon:b.pos half:MAX(20,b.button.bounds.size.width/2) elapsed:dt still:UIAccessibilityIsReduceMotionEnabled()];
 }
 - (void)rowTapped:(UIControl *)sender {
     NGFFloatBall *b=self.selected;
@@ -1000,6 +1111,7 @@ static CGSize NGFMedicineExtents(NGFFloatBall *b,CGFloat d,CGSize size){
         for(NGFFloatBall *b in self.balls)[self style:b];
         if(self.panel&&self.selected)[self showPanel:self.selected];
     }
+    [self floatPanel:dt];
     CMDeviceMotion *m=self.motion.deviceMotion;
     CMAccelerometerData *accel=self.motion.accelerometerData;
     CMAcceleration g=m?m.gravity:(accel?accel.acceleration:(CMAcceleration){0,0,0});

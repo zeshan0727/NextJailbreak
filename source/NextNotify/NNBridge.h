@@ -3,7 +3,7 @@
 #pragma once
 #import <UIKit/UIKit.h>
 
-#define NN_VERSION "1.0.2"
+#define NN_VERSION "1.0.3"
 
 #ifdef __cplusplus
 extern "C" {

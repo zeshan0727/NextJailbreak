@@ -34,8 +34,23 @@ static NSString *NNPanelTime(NSDate *date) {
 }
 // Rounded message card. Tapping a collapsed one expands it.
 @interface NNMessageCard : UIControl
+@property(nonatomic,strong) UILabel *message;
 @end
+// Arabic, Hebrew and similar text reads from the right; the first letter decides.
+static BOOL NNReadsRightToLeft(NSString *text) {
+    for(NSUInteger i=0;i<text.length;i++){
+        unichar c=[text characterAtIndex:i];
+        if((c>=0x0590&&c<=0x08FF)||(c>=0xFB1D&&c<=0xFDFF)||(c>=0xFE70&&c<=0xFEFF))return YES;
+        if([NSCharacterSet.letterCharacterSet characterIsMember:c])return NO;
+    }
+    return NO;
+}
 @implementation NNMessageCard
+- (void)layoutSubviews {
+    // The panel can be resized, so wrap to the current width.
+    self.message.preferredMaxLayoutWidth=MAX(60,CGRectGetWidth(self.bounds)-28);
+    [super layoutSubviews];
+}
 - (instancetype)initWithTitle:(NSString *)title body:(NSString *)body time:(NSString *)time lines:(NSInteger)lines width:(CGFloat)width buttons:(UIView *)buttons {
     if(!(self=[super initWithFrame:CGRectZero]))return nil;
     self.backgroundColor=NNTone(0xffffff,0x2a323e);self.layer.cornerRadius=18;self.layer.cornerCurve=kCACornerCurveContinuous;
@@ -47,7 +62,12 @@ static NSString *NNPanelTime(NSDate *date) {
     if(body.length){
         UILabel *message=NNPanelLabel(body,15,UIFontWeightRegular,NNTone(0x33373d,0xdde3ea),lines);
         message.preferredMaxLayoutWidth=width-28; // the panel is measured before it is laid out
-        [text addArrangedSubview:message];
+        if(NNReadsRightToLeft(body)){
+            NSMutableParagraphStyle *style=[NSMutableParagraphStyle new];
+            style.baseWritingDirection=NSWritingDirectionRightToLeft;style.alignment=NSTextAlignmentRight;style.lineBreakMode=NSLineBreakByTruncatingTail;
+            message.attributedText=[[NSAttributedString alloc]initWithString:body attributes:@{NSParagraphStyleAttributeName:style,NSFontAttributeName:message.font,NSForegroundColorAttributeName:message.textColor}];
+        }
+        self.message=message;[text addArrangedSubview:message];
     }
     text.userInteractionEnabled=NO;
     UIStackView *all=NNPanelStack(UILayoutConstraintAxisVertical,11,@[text]);

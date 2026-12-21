@@ -39,9 +39,9 @@ jobs:
           set -euo pipefail
           make -C source/NextNotify clean package FINALPACKAGE=1 2>&1 | tee "$RUNNER_TEMP/build.log"
           mkdir -p dist
-          cp "$(find source/NextNotify/packages -name '*.deb' | head -1)" dist/NextNotify_1.0.2_RootHide.deb
+          cp "$(find source/NextNotify/packages -name '*.deb' | head -1)" dist/NextNotify_1.0.3_RootHide.deb
       - name: Verify package
-        run: python3 source/NextNotify/ci/verify.py dist/NextNotify_1.0.2_RootHide.deb | tee dist/verify.txt
+        run: python3 source/NextNotify/ci/verify.py dist/NextNotify_1.0.3_RootHide.deb | tee dist/verify.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
