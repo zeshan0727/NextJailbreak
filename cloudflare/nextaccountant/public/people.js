@@ -3,7 +3,7 @@ import { S, h, btn, grid, search, register, edit, dialog, ask, tabs, fields, dro
 import { reportPdf } from './pdf.js';
 import { localNow, openPdf } from './finance.js';
 const FL = ['Basic', 'HRA', 'Transport', 'Telephone', 'Fuel', 'Skills', 'Merit', 'Other allowance'];
-export async function matchEntity(names) { const al = await list('EntityAliases'), n = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''), out = {}; for (const x of new Set(names)) { const k = n(x); const e = S.entities.find(e => n(e.Name) === k) || S.entities.find(e => e.Id === al.find(a => n(a.Alias) === k)?.EntityId) || S.entities.find(e => k && n(e.Name).length > 3 && (k.startsWith(n(e.Name)) || n(e.Name).startsWith(k) || n(e.LegalName) === k)); if (!e) throw new Error(`"${x}" in the file does not match any company. Add it as an alias in Settings, Companies.`); out[x] = e.Id; } return out; }
+export async function matchEntity(names) { const al = await list('EntityAliases'), n = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''), out = {}; for (const x of new Set(names)) { const k = n(x); const e = S.all.find(e => n(e.Name) === k) || S.all.find(e => e.Id === al.find(a => n(a.Alias) === k)?.EntityId) || S.all.find(e => k && n(e.Name).length > 3 && (k.startsWith(n(e.Name)) || n(e.Name).startsWith(k) || n(e.LegalName) === k)); if (!e) throw new Error(`"${x}" in the file does not match any company. Add it as an alias in Settings, Companies.`); out[x] = e.Id; } return out; }
 const lockedMsg = { text: '' };
 const per = r => `${C.monthName(r.Month)} ${r.Year}`;
 let staff = []; const loadStaff = async all => (staff = await view('employees', all ? 0 : S.entity));

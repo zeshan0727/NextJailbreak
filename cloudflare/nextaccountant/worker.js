@@ -110,10 +110,11 @@ const NATIVE = { PaymentVouchers: /^PVNATIVE-/i, ReceiptVouchers: /^RVNATIVE-/i 
 const ADMIN_TABLES = new Set(['PeriodLocks', 'Entities', 'AppSettings', 'EntityAliases']);
 const PERIOD = { PaymentVouchers: 'VoucherDate', ReceiptVouchers: 'ReceiptDate', SalesInvoices: 'InvoiceDate', PayrollPeriods: '@', ProvisionPeriods: '@', CostCalculationRuns: '@' };
 const ym = v => { const m = /^(\d{4})-(\d\d)/.exec(v || '') || (d => isNaN(d) ? null : [0, d.getFullYear(), d.getMonth() + 1])(new Date(v || NaN)); return m && [+m[1], +m[2]]; };
-async function checkLock(env, table, row) {
+async function checkLock(env, table, row, seen = new Map()) {
   if (!row || !PERIOD[table]) return;
   const p = PERIOD[table] === '@' ? [+row.Year, +row.Month] : ym(row[PERIOD[table]]); if (!p) return;
-  if (await env.DB.prepare('SELECT 1 x FROM PeriodLocks WHERE EntityId=? AND Year=? AND Month=? AND IsLocked=1').bind(row.EntityId ?? 0, p[0], p[1]).first()) throw new Fail(423, `${p[0]}-${String(p[1]).padStart(2, '0')} is locked for this company. Unlock it in Settings first.`);
+  const key = `${row.EntityId}|${p}`; if (!seen.has(key)) seen.set(key, await env.DB.prepare('SELECT 1 x FROM PeriodLocks WHERE EntityId=? AND Year=? AND Month=? AND IsLocked=1').bind(row.EntityId ?? 0, p[0], p[1]).first());
+  if (seen.get(key)) throw new Fail(423, `${p[0]}-${String(p[1]).padStart(2, '0')} is locked for this company. Unlock it in Settings first.`);
 }
 const VIEWS = {
   vouchers: "SELECT v.*,f.AmountWords,f.PayPeriod,f.VoucherPdf,f.PackagePdf,f.RecordedAt,f.ReviewStatus,f.CaptureSource,f.CaptureConfidence,(SELECT COUNT(*) FROM PaymentAttachments a WHERE a.PaymentVoucherId=v.Id) Files FROM PaymentVouchers v LEFT JOIN PaymentVoucherFiles f ON f.PaymentVoucherId=v.Id WHERE (?1=0 OR v.EntityId=?1) ORDER BY v.Id DESC",
@@ -142,7 +143,7 @@ function valueSql(v, args, s) {
 }
 async function saveOps(env, user, ops) {
   if (!Array.isArray(ops) || !ops.length || ops.length > 400) throw new Fail(400, 'Nothing to save.');
-  const s = await schema(env), stmts = [], results = [], names = {};
+  const s = await schema(env), stmts = [], results = [], names = {}, seen = new Map();
   const company = async id => { if (id == null) return ''; if (!(id in names)) names[id] = (await env.DB.prepare('SELECT Name FROM Entities WHERE Id=?').bind(id).first('Name')) || ''; return names[id]; };
   const audit = async (table, action, key, before, after) => {
     const src = after || before || {}, p = PERIOD[table] && PERIOD[table] !== '@' ? ym(src[PERIOD[table]]) : src.Year && src.Month ? [src.Year, src.Month] : null;
@@ -157,13 +158,13 @@ async function saveOps(env, user, ops) {
       if (!op.key || !Object.keys(op.key).length) throw new Fail(400, 'Record key missing.');
       const a = [], w = where(op.key, a), old = (await env.DB.prepare(`SELECT * FROM ${T} WHERE ${w} LIMIT 200`).bind(...a).all()).results;
       if (!old.length) { if (op.optional) continue; throw new Fail(404, 'That record no longer exists. Refresh and try again.'); }
-      for (const o of old) await checkLock(env, op.table, o);
+      for (const o of old) await checkLock(env, op.table, o, seen);
       const own = NATIVE[op.table]; if (own && old.some(o => !own.test(o.RecordId || ''))) throw new Fail(403, 'This came from Accountants 4.x and is read only, the same as in Windows. Use Copy as new instead.');
       if (op.op === 'delete') { stmts.push(env.DB.prepare(`DELETE FROM ${T} WHERE ${w}`).bind(...a)); for (const o of old) await audit(op.table, 'DELETE', pk.map(k => o[k]).join('|'), o, null); continue; }
       const data = clean(op.data, cols, true), args = [], sets = Object.entries(data).map(([k, v]) => `${ident(k)}=${valueSql(v, args, s)}`);
       if (!sets.length) continue;
       if (op.base && (typeof op.base === 'object' ? Object.entries(op.base).some(([k, v]) => cols.some(c => c.name === k) && String(old[0][k] ?? '') !== String(v ?? '')) : cols.some(c => c.name === 'UpdatedAt') && old[0].UpdatedAt !== op.base)) throw new Fail(409, 'Someone else changed this record while you were editing. Refresh and try again.');
-      await checkLock(env, op.table, { ...old[0], ...data });
+      await checkLock(env, op.table, { ...old[0], ...data }, seen);
       const wa = []; const w2 = where(op.key, wa);
       stmts.push(env.DB.prepare(`UPDATE ${T} SET ${sets.join(',')} WHERE ${w2}`).bind(...args, ...wa));
       const changed = Object.fromEntries(Object.keys(data).filter(k => old[0][k] !== data[k]).map(k => [k, old[0][k]]));
@@ -171,7 +172,7 @@ async function saveOps(env, user, ops) {
     } else if (op.op === 'insert' || op.op === 'upsert') {
       const data = clean(op.data, cols, false), args = [], names2 = Object.keys(data), vals = names2.map(k => valueSql(data[k], args, s));
       if (!names2.length) throw new Fail(400, 'Nothing to save.');
-      await checkLock(env, op.table, data);
+      await checkLock(env, op.table, data, seen);
       let sql = `INSERT INTO ${T}(${names2.map(ident)}) VALUES(${vals})`;
       if (op.op === 'upsert') { const on = op.on || pk; const up = names2.filter(n => !on.includes(n)); sql += ` ON CONFLICT(${on.map(ident)}) DO ${up.length ? 'UPDATE SET ' + up.map(n => `${ident(n)}=excluded.${ident(n)}`) : 'NOTHING'}`; }
       if (op.unless) { sql = sql.replace(/ VALUES\((.*)\)$/s, (m, v) => ` SELECT ${v} WHERE NOT EXISTS(SELECT 1 FROM ${T} WHERE ${where(op.unless, args)})`); }
@@ -215,6 +216,9 @@ async function putBlob(env, req, sum) {
 const NO_KEY = 'AI is not connected yet. Add OPENAI_API_KEY in Cloudflare, as shown under Settings, AI.';
 const aiUrl = env => (env.OPENAI_BASE || 'https://api.openai.com') + '/v1/responses', aiHead = env => ({ authorization: 'Bearer ' + String(env.OPENAI_API_KEY).trim(), 'content-type': 'application/json' });
 const aiModel = async env => { const m = (await env.DB.prepare("SELECT Value FROM AppSettings WHERE Key='AIModel'").first('Value').catch(() => '') || '').trim(); return /^[\w.:-]{3,80}$/.test(m) ? m : AI.DEFAULT_MODEL; };
+// Archived companies keep all their records. They are only left out of "All companies" lists and totals.
+const ARCHIVED = "(SELECT value FROM json_each(COALESCE((SELECT Value FROM AppSettings WHERE Key='Web.Archived' AND json_valid(Value)),'[]')))";
+for (const k of Object.keys(VIEWS)) VIEWS[k] = VIEWS[k].replace(/\(\?1=0 OR ((?:\w+\.)?EntityId)=\?1/g, (m, c) => `((?1=0 AND COALESCE(${c},0) NOT IN ${ARCHIVED}) OR ${c}=?1`);
 const V = 1, W = 2, A = 3;
 const api = {
   'GET me': [V, async (env, u) => json({ id: u.Id, username: u.Username, name: u.FullName, role: u.Role, mustChange: !!u.MustChange, totp: !!u.TotpOn })],
@@ -255,10 +259,17 @@ const api = {
     const cols = tableOf(await schema(env), b.table), args = [], w = [];
     for (const [k, v] of Object.entries(b.where || {})) { if (!cols.some(c => c.name === k)) throw new Fail(400, 'Unknown column ' + k); if (Array.isArray(v)) { w.push(`${ident(k)} IN (SELECT value FROM json_each(?))`); args.push(JSON.stringify(v)); } else if (v === null) w.push(`${ident(k)} IS NULL`); else { w.push(`${ident(k)}=?`); args.push(bindable(v)); } }
     if (b.search) { const t = cols.filter(c => /TEXT|CHAR|^$/i.test(c.type) && !/Json$/.test(c.name)).slice(0, 14); if (t.length) { w.push('(' + t.map(c => `${ident(c.name)} LIKE ?`).join(' OR ') + ')'); t.forEach(() => args.push('%' + b.search + '%')); } }
+    if (!b.all && cols.some(c => c.name === 'EntityId') && !['EntityAliases', 'PeriodLocks'].includes(b.table) && !Object.keys(b.where || {}).some(k => /Id$/.test(k))) w.push(`COALESCE(EntityId,0) NOT IN ${ARCHIVED}`);
     if (b.table === 'AppSettings') w.push("Key NOT LIKE '%Dpapi%' AND Key NOT LIKE '%Token%' AND Key NOT LIKE '%Secret%'");
     const W = w.length ? ' WHERE ' + w.join(' AND ') : '', o = b.order ? ident(b.order) + (b.desc ? ' DESC' : '') : 'rowid DESC', lim = Math.min(+b.limit || 1000, 5000);
     const sel = b.columns ? b.columns.map(c => { if (!cols.some(x => x.name === c)) throw new Fail(400, 'Unknown column ' + c); return ident(c); }).join(',') : '*';
     return json((await env.DB.prepare(`SELECT ${sel} FROM ${ident(b.table)}${W} ORDER BY ${o} LIMIT ${lim} OFFSET ${+b.offset | 0}`).bind(...args).all()).results);
+  }],
+  'POST locks': [A, async (env, u, r, b) => { // lock or unlock many months in one step
+    const E = (b.entities || []).map(Number).filter(Number.isInteger), M = (b.months || []).map(Number).filter(m => m >= 1 && m <= 12), y = +b.year, on = b.on ? 1 : 0; if (!E.length || !M.length || !(y > 1999 && y < 2100)) throw new Fail(400, 'Choose at least one company and month.');
+    const names = (await env.DB.prepare('SELECT Name FROM Entities WHERE Id IN (SELECT value FROM json_each(?)) ORDER BY Name').bind(JSON.stringify(E)).all()).results.map(x => x.Name); if (names.length !== new Set(E).size) throw new Fail(400, 'A company was not found.');
+    await env.DB.batch([env.DB.prepare('INSERT INTO PeriodLocks(EntityId,Year,Month,IsLocked,LockedAt,LockedBy) SELECT e.value,?2,m.value,?3,?4,?5 FROM json_each(?1) e,json_each(?6) m WHERE true ON CONFLICT(EntityId,Year,Month) DO UPDATE SET IsLocked=excluded.IsLocked,LockedAt=excluded.LockedAt,LockedBy=excluded.LockedBy WHERE IsLocked<>excluded.IsLocked').bind(JSON.stringify(E), y, on, iso(), u.Username, JSON.stringify(M)),
+      env.DB.prepare('INSERT INTO BusinessChangeAudit(ChangedUtc,Module,Location,Company,RecordKey,Action,EffectivePeriod,BeforeJson,AfterJson) VALUES(?,?,?,?,?,?,?,?,?)').bind(iso(), 'Web · ' + u.Username, 'PeriodLocks', names.join(', '), `${y}: months ${M.join(', ')}`, on ? 'LOCK' : 'UNLOCK', String(y), '', JSON.stringify({ IsLocked: on, Year: y, Months: M, Companies: names }))]); return json({ ok: 1 });
   }],
   'POST save': [W, async (env, u, r, b) => json(await saveOps(env, u, b.ops))],
   // Voucher and receipt numbers: next free number in the PREFIX0001 series, same rule as Windows.

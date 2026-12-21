@@ -15,7 +15,7 @@ export const passwordProblem = (p, user) => p.length < 12 ? 'Use at least 12 cha
 let tt; export function toast(msg, err) { document.querySelector('.toast')?.remove(); const t = h('div', { class: 'toast' + (err ? ' err' : ''), role: err ? 'alert' : 'status' }, String(msg?.message || msg)); (document.querySelector('dialog[open]:last-of-type') || document.body).append(t); clearTimeout(tt); tt = setTimeout(() => t.remove(), err ? 8000 : 3500); }
 export const run = fn => async ev => { const b = ev?.currentTarget; if (b?.tagName === 'BUTTON') b.disabled = true; try { return await fn(ev); } catch (e) { console.error(e); toast(e, true); } finally { if (b?.tagName === 'BUTTON') b.disabled = false; } };
 export const btn = (label, fn, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, onclick: run(fn) }, label);
-export const ent = id => S.entities.find(e => e.Id === id)?.Name || '';
+export const ent = id => (S.all || S.entities).find(e => e.Id === id)?.Name || '';
 export const needEntity = () => { if (!S.entity) throw new Error('Choose one company at the top first.'); return S.entity; };
 export const setting = k => S.settings[k]; export async function setSetting(k, v) { v = typeof v === 'string' ? v : JSON.stringify(v); await save({ op: 'upsert', table: 'AppSettings', data: { Key: k, Value: v }, quiet: false }); S.settings[k] = v; }
 export const jset = (k, d) => { try { return JSON.parse(S.settings[k]) ?? d; } catch { return d; } }, parse = (s, d = {}) => { try { return JSON.parse(s) || d; } catch { return d; } };
