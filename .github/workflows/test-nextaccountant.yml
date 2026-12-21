@@ -1,0 +1,64 @@
+name: Test nextaccountant on Cloudflare
+
+# Temporary copy with invented data, tested in Chrome under the account's real limits, then removed.
+on:
+  workflow_dispatch:
+  push:
+    branches: [nextaccountant]
+    paths: ['cloudflare/nextaccountant/test/**', '.github/workflows/test-nextaccountant.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextaccountant-test
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: cloudflare/nextaccountant
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      WRANGLER_SEND_METRICS: 'false'
+      N: nextaccountant-check
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          npm install --global wrangler@4.176.0 >/dev/null
+          python3 -m pip install --user --quiet --break-system-packages playwright openpyxl pillow awscli
+      - name: Deploy the temporary copy
+        run: |
+          id() { wrangler d1 list --json | python3 -c "import json,sys,os; print(next((d['uuid'] for d in json.load(sys.stdin) if d['name']==os.environ['N']),''))"; }
+          test -n "$(id)" && wrangler d1 delete $N -y >/dev/null
+          wrangler d1 create $N >/dev/null; DB=$(id); test -n "$DB"; echo "::add-mask::$DB"
+          wrangler r2 bucket create $N >/dev/null 2>&1 || ~/.local/bin/aws s3api create-bucket --bucket $N --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" >/dev/null 2>&1 || true
+          sed -e "s/database_id = \"local\"/database_id = \"$DB\"/" -e "s/\"nextaccountant\"/\"$N\"/" -e 's/workers_dev = false/workers_dev = true/' wrangler.toml > check.toml
+          wrangler d1 execute $N --remote --yes --config check.toml --file=schema.sql >/dev/null
+          wrangler deploy --config check.toml > out.txt 2>&1 || { grep -iE 'error|✘' -A6 out.txt; exit 1; }
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' out.txt | head -1); test -n "$URL"; echo "::add-mask::$URL"; echo "NA_URL=$URL" >> $GITHUB_ENV
+          S=$(openssl rand -hex 12); P="Aa1-$(openssl rand -hex 14)"; echo "::add-mask::$S"; echo "::add-mask::$P"; echo "NA_SETUP=$S" >> $GITHUB_ENV; echo "NA_PASS=$P" >> $GITHUB_ENV
+          openssl rand -hex 32 | wrangler secret put AUTH_PEPPER --config check.toml >/dev/null; echo -n "$S" | wrangler secret put SETUP_PASSWORD --config check.toml >/dev/null
+          for i in $(seq 1 20); do curl -s "$URL/api/state" | grep -q '"ready":true' && break; sleep 6; done; curl -s "$URL/api/state"
+      - name: Import, records, backup and restore
+        run: |
+          mkdir -p run && cd run && python3 ../test/make_backup.py && python3 ../test/make_imports.py
+          timeout 300 python3 ../test/t1_import.py import; timeout 420 python3 ../test/t2_records_backup.py
+      - name: Every form and Excel import
+        if: always()
+        run: cd run && (timeout 420 python3 ../test/t3_every_form.py; timeout 300 python3 ../test/t4_excel_imports.py)
+      - name: Remove the temporary copy
+        if: always()
+        run: |
+          wrangler delete --name $N --force >/dev/null 2>&1 && echo "worker removed"
+          wrangler d1 delete $N -y >/dev/null 2>&1 && echo "database removed"
+          ~/.local/bin/aws s3 rm "s3://$N" --recursive --quiet --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" || true
+          (wrangler r2 bucket delete $N || ~/.local/bin/aws s3api delete-bucket --bucket $N --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com") >/dev/null 2>&1 && echo "storage removed" || echo "storage not removed"
