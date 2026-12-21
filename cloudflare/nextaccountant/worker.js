@@ -118,6 +118,7 @@ async function checkLock(env, table, row, seen = new Map()) {
 }
 const VIEWS = {
   vouchers: "SELECT v.*,f.AmountWords,f.PayPeriod,f.VoucherPdf,f.PackagePdf,f.RecordedAt,f.ReviewStatus,f.CaptureSource,f.CaptureConfidence,(SELECT COUNT(*) FROM PaymentAttachments a WHERE a.PaymentVoucherId=v.Id) Files FROM PaymentVouchers v LEFT JOIN PaymentVoucherFiles f ON f.PaymentVoucherId=v.Id WHERE (?1=0 OR v.EntityId=?1) ORDER BY v.Id DESC",
+  codes: "SELECT EntityId,MAX(substr(VoucherNo,4,instr(substr(VoucherNo,4),'-')-1)) c FROM PaymentVouchers WHERE VoucherNo GLOB 'PV-[A-Z][A-Z]*-[0-9]*' GROUP BY EntityId",
   dups: "SELECT Id,VoucherNo,EntityId,Payee,Currency,Amount,InvoiceNo,VoucherDate FROM PaymentVouchers WHERE (?1<>'' AND lower(trim(InvoiceNo))=lower(trim(?1))) OR (?2>0 AND abs(Amount-?2)<0.005 AND ?3<>'' AND lower(trim(Payee))=lower(trim(?3))) ORDER BY Id DESC LIMIT 6",
   rdups: "SELECT Id,ReceiptNo,EntityId,ReceivedFrom,Currency,Amount,ReferenceNo,ReceiptDate FROM ReceiptVouchers WHERE EntityId=?4 AND ((?1<>'' AND lower(trim(ReferenceNo))=lower(trim(?1))) OR (?2>0 AND abs(Amount-?2)<0.005 AND ?3<>'' AND lower(trim(ReceivedFrom))=lower(trim(?3)))) ORDER BY Id DESC LIMIT 6",
   receipts: "SELECT v.*,f.AmountWords,f.ReceiptPdf,f.PackagePdf,f.RecordedAt,f.ReviewStatus,(SELECT COUNT(*) FROM ReceiptAttachments a WHERE a.ReceiptId=v.Id) Files FROM ReceiptVouchers v LEFT JOIN ReceiptVoucherFiles f ON f.ReceiptId=v.Id WHERE (?1=0 OR v.EntityId=?1) ORDER BY v.Id DESC",
