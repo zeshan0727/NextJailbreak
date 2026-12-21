@@ -80,7 +80,7 @@ jobs:
       - run: |
           set -euo pipefail
           git switch --orphan agent/next-notify-results
-          rm -rf ./* && cp -R "$RUNNER_TEMP/results/." .
+          git sparse-checkout disable || true; rm -rf ./* && cp -R "$RUNNER_TEMP/results/." .
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A -f && git commit -qm "Next Notify results for ${GITHUB_SHA::8}"
