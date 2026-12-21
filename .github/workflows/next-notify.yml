@@ -49,24 +49,9 @@ jobs:
           path: |
             dist/
             ${{ runner.temp }}/build.log
-  simulate:
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: source/NextNotify
-      - name: Run engine and settings in the simulator
-        run: bash source/NextNotify/ci/simulate.sh "$PWD/shots"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: NextNotify-simulator
-          path: shots/
   results:
-    # Temporary: puts the DEB and screenshots on a scratch branch for review.
-    needs: [package, simulate]
-    if: always()
+    # Puts the finished DEB on a scratch branch.
+    needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
