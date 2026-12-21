@@ -1,7 +1,8 @@
 import * as C from './calc.js';
 import { S, h, api, list, btn, run, toast, stretch, passwordProblem, admin, base0, setSetting, sha256, view as rowsOf, markOf, dialog, icon } from './core.js';
 import { zeeDock } from './zee.js';
-import { theme, settings, company, pdc, security, pos, wht, petty, manager, audit, reports, trail, xero, zee } from './office.js';
+import { theme, settings, company, pdc, security, pos, wht, petty, manager, audit, reports, trail, zee } from './office.js';
+import { xero } from './xero.js';
 import { dashboard, tasks, bank } from './finance.js';
 import { payments } from './pay.js';
 import { hr } from './people.js';

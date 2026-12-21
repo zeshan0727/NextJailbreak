@@ -6,7 +6,7 @@ export async function api(name, body, opt = {}) {
   const m = opt.method || (body === undefined ? 'GET' : 'POST');
   const r = await fetch('/api/' + name, { method: m, headers: m === 'POST' ? { 'content-type': 'application/json' } : {}, body: m === 'POST' ? JSON.stringify(body) : body }).catch(() => { throw new Error('No connection. Check your internet and try again.'); });
   if (opt.raw && r.ok) return r; const d = await r.json().catch(() => ({ error: `Server error ${r.status}` }));
-  if (!r.ok) { const e = new Error(d.error || 'Request failed'); e.status = r.status; if (r.status === 401 && S.me) { S.me = null; setTimeout(() => location.reload(), 1200); } throw e; } return d;
+  if (!r.ok) { const e = new Error(d.error || 'Request failed'); e.status = r.status; e.retry = d.retry; if (r.status === 401 && S.me) { S.me = null; setTimeout(() => location.reload(), 1200); } throw e; } return d;
 }
 export const view = (name, ...args) => api('view', { name, args }), list = (table, o = {}) => api('list', { table, ...o }), save = ops => api('save', { ops: [].concat(ops) }), base0 = async () => { for (let from = 0; from != null;) from = (await api('base', { from })).next; };
 export const sha256 = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');

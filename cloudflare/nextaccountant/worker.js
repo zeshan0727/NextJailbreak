@@ -1,6 +1,7 @@
 // nextaccountant — private multi-company accounting workspace. Code only: no company data belongs in this repository.
 import BASE from './base.sql';
 import * as AI from './ai.js';
+import xeroRoutes from './xero.js';
 const enc = new TextEncoder();
 const IDLE = 3 * 3600, MAX_AGE = 14 * 3600;         // 3 h idle matches the Windows App Lock.
 const RANK = { viewer: 1, accountant: 2, admin: 3 };
@@ -326,6 +327,7 @@ const api = {
   }],
   'PUT file': [W, async (env, u, r, b, q) => { const p = cleanPath(q.get('p')), s = goodSha(q.get('sha')); if (q.get('new') && await env.DB.prepare('SELECT 1 x FROM WebFiles WHERE Path=?').bind(p).first()) throw new Fail(409, 'A file with that name already exists.'); const size = await putBlob(env, r, s); await env.DB.prepare('INSERT INTO WebFiles VALUES(?1,?2,?3,?4,?5) ON CONFLICT(Path) DO UPDATE SET Sha=?2,Size=?3,At=?4,ByUser=?5').bind(p, s, size, iso(), u.Username).run(); return json({ path: p }); }],
   'POST files': [V, async (env, u, r, b) => { const p = String(b.prefix || 'Data/').replace(/[%_\\]/g, '\\$&'); return json((await env.DB.prepare("SELECT Path,Size,At,ByUser FROM WebFiles WHERE Path LIKE ? ESCAPE '\\' ORDER BY Path LIMIT 6000").bind(p + '%').all()).results); }],
+  ...xeroRoutes({ Fail, json, log, iso, sha, V, W, A }),
   /* backup import and export */
   'PUT blob': [A, async (env, u, r, b, q) => json({ size: await putBlob(env, r, goodSha(q.get('sha'))) })],
   'GET blob': [A, async (env, u, r, b, q) => { const o = await env.FILES.get('blobs/' + goodSha(q.get('sha'))); if (!o) throw new Fail(404, 'Missing file.'); return new Response(o.body, { headers: { 'content-type': 'application/octet-stream', 'content-length': o.size, 'cache-control': 'private, no-store' } }); }],
@@ -372,7 +374,7 @@ export default {
       return await h[1](env, user, req, body, url.searchParams);
     } catch (e) {
       if (!(e instanceof Fail)) console.error(e.stack || e);
-      return json({ error: e instanceof Fail ? e.message : 'Something went wrong on the server.' }, e.status || 500);
+      return json({ error: e instanceof Fail ? e.message : 'Something went wrong on the server.', retry: e.retry }, e.status || 500);
     }
   }
 };
