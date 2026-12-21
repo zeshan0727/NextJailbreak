@@ -83,7 +83,7 @@ static BOOL SimLocked = NO;
 static void After(double seconds, void (^block)(void)) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)), dispatch_get_main_queue(), block); }
 
 @interface SimDelegate : UIResponder <UIApplicationDelegate>
-@property(strong) UIWindow *window;
+@property(nonatomic, strong) UIWindow *window;
 @property(strong) SBSystemApertureWindow *aperture;
 @property(strong) NCNotificationBannerSim *banner;
 @property NSUInteger serial;
@@ -162,9 +162,11 @@ static void After(double seconds, void (^block)(void)) { dispatch_after(dispatch
     self.window.rootViewController = root;
     [root.view addSubview:[self wallpaper:UIScreen.mainScreen.bounds]];
     [self.window makeKeyAndVisible];
-    self.aperture = [[SBSystemApertureWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    self.aperture.windowLevel = UIWindowLevelAlert + 10; self.aperture.backgroundColor = UIColor.clearColor; self.aperture.hidden = NO;
-    [self.aperture setNeedsLayout];
+    After(.3, ^{ // UIKit wants every launch-time window to have a root controller
+        self.aperture = [[SBSystemApertureWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+        self.aperture.windowLevel = UIWindowLevelAlert + 10; self.aperture.backgroundColor = UIColor.clearColor; self.aperture.hidden = NO;
+        [self.aperture setNeedsLayout];
+    });
     if ([scene isEqualToString:@"stress"]) { After(1, ^{ [self stress:0]; }); return YES; }
     After(1, ^{
         if (![scene isEqualToString:@"test"]) [self deliver:@"com.apple.MobileSMS" title:@"Sara" text:@"See you at seven tonight. Same place as last time?"];

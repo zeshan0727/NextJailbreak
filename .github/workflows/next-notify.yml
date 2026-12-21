@@ -63,3 +63,25 @@ jobs:
         with:
           name: NextNotify-simulator
           path: shots/
+  results:
+    # Temporary: puts the DEB and screenshots on a scratch branch for review.
+    needs: [package, simulate]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: source/NextNotify
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/results
+      - run: |
+          set -euo pipefail
+          git switch --orphan agent/next-notify-results
+          rm -rf ./* && cp -R "$RUNNER_TEMP/results/." .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -f && git commit -qm "Next Notify results for ${GITHUB_SHA::8}"
+          git push -f origin HEAD:refs/heads/agent/next-notify-results
