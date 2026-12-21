@@ -2,6 +2,34 @@
   "entries": [
     {
       "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iOS 15.0 or later, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide; rootless, iOS 15 and iPhones without a Dynamic Island not yet confirmed on a device.",
+      "description": "Next Notify turns iPhone notifications into Dynamic Island cards, adds a glow in 15 styles and keeps missed ones as floating icons. iOS 15+, RootHide and rootless, $2.99.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-notify-tweak/",
+      "image": "depictions/next-notify/card.jpg",
+      "media_alt": "Next Notify app icon above a glowing notification card",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-21T12:00:00+03:00",
+      "name": "Next Notify",
+      "package": "com.nextsolution.nextnotify",
+      "published_at": "2026-12-21T12:00:00+03:00",
+      "release": "Next Notify 1.1.0",
+      "route": "/next-notify-tweak/",
+      "slug": "next-notify-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-notify.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Notify 1.1: Island Cards, Glow and Floating Icons in One Tweak",
+      "version": "1.1.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.pairing-file-iloader-2.4.5-idevice_pair-1.2.0-stikdebug-3.4.0-2026-12-21",
       "category": {
         "id": "evergreen-jailbreak-guide",
