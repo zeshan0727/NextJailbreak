@@ -156,7 +156,7 @@
 			<key>label</key>
 			<string>GLOW</string>
 			<key>footerText</key>
-			<string>A soft glow around module icons and text. Their size, colour and position stay Apple's.</string>
+			<string>A soft white glow around module icons and text, used when Raised Icons (Layout page) is off.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

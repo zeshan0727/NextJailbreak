@@ -63,6 +63,9 @@ CATEGORIES = {
     "ModuleGlassLayout": ("Layout", [
         group("MODULE SHAPE", "Round Modules turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape."),
         switch("Round Modules", "CCModuleRoundModules", False),
+        group("ICONS & BUTTONS", "Raised Icons lifts Apple's icons off the photo with a soft shadow. Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy glass bubbles."),
+        switch("Raised Icons", "CCModuleGlassIcons", True),
+        switch("Glass Buttons", "CCModuleGlassButtons", True),
         group("SLIDERS", "Shows the level, like 47%, at the bottom of Brightness and Volume."),
         switch("Slider Percentage", "CCModuleSliderPercent", False),
         group("OTHER TWEAKS", "If another Control Center tweak (like Lynx) also rounds modules or shows slider percentages, turn that option off there so they don't double up."),
@@ -123,7 +126,7 @@ ROOT = ("Module Glass", [
     slider("Photo Opacity", "CCModuleBackgroundOpacity", 1.0, 0.25, 1.0),
     group("CONTROL CENTER LAYOUT", "Shape and slider options for Control Center."),
     link("Layout", "ModuleGlassLayout"),
-    group("GLOW", "A soft glow around module icons and text. Their size, colour and position stay Apple's."),
+    group("GLOW", "A soft white glow around module icons and text, used when Raised Icons (Layout page) is off."),
     switch("Glow Icons & Labels", "CCModuleControlGlowEnabled", True),
     slider("Glow Brightness", "CCModuleControlGlowIntensity", 0.8, 0.1, 1.0),
     slider("Glow Spread", "CCModuleControlGlowWidth", 1.5, 0.5, 4.0),

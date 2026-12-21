@@ -73,6 +73,8 @@ static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
 @property (nonatomic) BOOL removeBlur;
 @property (nonatomic) BOOL glow;
 @property (nonatomic) BOOL roundModules;
+@property (nonatomic) BOOL raisedIcons;
+@property (nonatomic) BOOL glassButtons;
 @property (nonatomic) BOOL sliderPercent;
 @property (nonatomic) CGFloat opacity;
 @property (nonatomic) CGFloat glowIntensity;
@@ -120,6 +122,8 @@ static void MGReloadSettings(void) {
     s.removeBlur = MGBoolSetting(@"CCModuleRemoveBlur", YES);
     s.glow = MGBoolSetting(@"CCModuleControlGlowEnabled", YES);
     s.roundModules = MGBoolSetting(@"CCModuleRoundModules", NO);
+    s.raisedIcons = MGBoolSetting(@"CCModuleGlassIcons", YES);
+    s.glassButtons = MGBoolSetting(@"CCModuleGlassButtons", YES);
     s.sliderPercent = MGBoolSetting(@"CCModuleSliderPercent", NO);
     s.opacity = MGFloatSetting(@"CCModuleBackgroundOpacity", 1.0, 0.25, 1.0);
     s.glowIntensity = MGFloatSetting(@"CCModuleControlGlowIntensity", 0.8, 0.1, 1.0);
@@ -501,6 +505,7 @@ static UIView *MGShapeSource(UIView *platter, UIView *root) {
 @property (nonatomic) NSUInteger imageGeneration;          // MGImageGeneration when photo.image was set
 @property (nonatomic) CFTimeInterval repairWindowStart;
 @property (nonatomic) NSUInteger repairsInWindow;
+@property (nonatomic, strong) NSHashTable<UIView *> *bubbleViews;
 @end
 
 @implementation MGlassTile
@@ -591,7 +596,7 @@ static void MGCollectGlyphs(UIView *node, NSInteger depth, NSMutableArray<UIView
 
 // A soft white shadow on each glyph and label. Only shadow properties change;
 // size, position, colour and visibility stay Apple's.
-static void MGApplyGlow(MGlassTile *tile, UIView *root) {
+static void MGApplyGlowStyle(MGlassTile *tile, UIView *root, BOOL raised) {
     NSMutableArray<UIView *> *glyphs = [NSMutableArray array];
     MGCollectGlyphs(root, 0, glyphs);
     CGFloat opacity = MGSettings.glowIntensity, radius = MGSettings.glowWidth * 2.0;
@@ -605,13 +610,22 @@ static void MGApplyGlow(MGlassTile *tile, UIView *root) {
             saved[@"offset"] = [NSValue valueWithCGSize:layer.shadowOffset];
             objc_setAssociatedObject(view, &MGGlowSavedKey, saved, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        layer.shadowColor = UIColor.whiteColor.CGColor;
-        layer.shadowOpacity = (float)opacity;
-        layer.shadowRadius = radius;
-        layer.shadowOffset = CGSizeZero;
+        if (raised) {
+            layer.shadowColor = UIColor.blackColor.CGColor;   // live icon lifted off the photo
+            layer.shadowOpacity = 0.55f;
+            layer.shadowRadius = 1.6;
+            layer.shadowOffset = CGSizeMake(0.0, 1.5);
+        } else {
+            layer.shadowColor = UIColor.whiteColor.CGColor;
+            layer.shadowOpacity = (float)opacity;
+            layer.shadowRadius = radius;
+            layer.shadowOffset = CGSizeZero;
+        }
         [tile.glowViews addObject:view];
     }
 }
+
+static void MGApplyGlow(MGlassTile *tile, UIView *root) { MGApplyGlowStyle(tile, root, NO); }
 
 static void MGRestoreGlyphTint(MGlassTile *tile) {
     UIImageView *glyph = tile.tintedGlyph;
@@ -658,6 +672,118 @@ static void MGApplyGlyphTint(MGlassTile *tile, UIView *slider, UIColor *color) {
     }
     if (glyph.image.renderingMode != UIImageRenderingModeAlwaysTemplate) glyph.image = [glyph.image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     if (![glyph.tintColor isEqual:color]) glyph.tintColor = color;
+}
+
+#pragma mark - Glass buttons and raised icons
+
+static NSString * const MGGlossLayerName = @"MGGloss";
+static char MGBubbleSavedKey;
+
+static CALayer *MGNamedSublayer(CALayer *parent, NSString *name) {
+    for (CALayer *layer in parent.sublayers) if ([layer.name isEqualToString:name]) return layer;
+    return nil;
+}
+
+// Glass bubbles in place of Apple's flat round buttons (Wi-Fi, Bluetooth, Focus...).
+static BOOL MGIsRoundButton(UIView *view) {
+    NSString *name = NSStringFromClass(view.class);
+    return [name hasSuffix:@"RoundButton"] && ![name containsString:@"Labeled"];
+}
+
+static void MGCollectRoundButtons(UIView *node, NSInteger depth, NSMutableArray<UIView *> *out) {
+    if (!node || depth > 16 || node.tag == MGPhotoTag || node.hidden) return;
+    if (MGIsRoundButton(node)) { [out addObject:node]; return; }
+    for (UIView *child in node.subviews) MGCollectRoundButtons(child, depth + 1, out);
+}
+
+static CALayer *MGMakeGloss(CGRect b) {
+    CALayer *gloss = [CALayer layer];
+    gloss.name = MGGlossLayerName;
+    gloss.frame = b;
+    gloss.cornerRadius = MIN(b.size.width, b.size.height) / 2.0;
+    gloss.masksToBounds = YES;
+    // shiny cap over the top half
+    CAGradientLayer *cap = [CAGradientLayer layer];
+    cap.type = kCAGradientLayerRadial;
+    cap.frame = CGRectMake(b.size.width * 0.08, -b.size.height * 0.06, b.size.width * 0.84, b.size.height * 0.62);
+    cap.colors = @[(id)[UIColor colorWithWhite:1.0 alpha:0.50].CGColor, (id)[UIColor colorWithWhite:1.0 alpha:0.0].CGColor];
+    cap.startPoint = CGPointMake(0.5, 0.42);
+    cap.endPoint = CGPointMake(1.0, 1.0);
+    [gloss addSublayer:cap];
+    // bright rim on top, fading out towards the bottom
+    CAShapeLayer *ringMask = [CAShapeLayer layer];
+    ringMask.frame = b;
+    ringMask.path = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(b, 0.9, 0.9)].CGPath;
+    ringMask.fillColor = UIColor.clearColor.CGColor;
+    ringMask.strokeColor = UIColor.blackColor.CGColor;
+    ringMask.lineWidth = 1.6;
+    CAGradientLayer *rim = [CAGradientLayer layer];
+    rim.frame = b;
+    rim.colors = @[(id)[UIColor colorWithWhite:1.0 alpha:0.85].CGColor, (id)[UIColor colorWithWhite:1.0 alpha:0.0].CGColor];
+    rim.locations = @[@0.0, @0.62];
+    rim.mask = ringMask;
+    [gloss addSublayer:rim];
+    // a little depth at the bottom
+    CAGradientLayer *base = [CAGradientLayer layer];
+    base.frame = b;
+    base.colors = @[(id)[UIColor colorWithWhite:0 alpha:0.0].CGColor, (id)[UIColor colorWithWhite:0 alpha:0.22].CGColor];
+    base.locations = @[@0.55, @1.0];
+    [gloss insertSublayer:base atIndex:0];
+    return gloss;
+}
+
+static void MGApplyBubble(MGlassTile *tile, UIView *button) {
+    if (!tile.bubbleViews) tile.bubbleViews = [NSHashTable weakObjectsHashTable];
+    for (UIView *bg in button.subviews) {
+        if (bg.tag == MGPhotoTag || MGIsForeground(bg) || bg.bounds.size.width < 16) continue;
+        if (fabs(bg.bounds.size.width - bg.bounds.size.height) > 3) continue;
+        NSMutableDictionary *saved = objc_getAssociatedObject(bg, &MGBubbleSavedKey);
+        if (!saved) {
+            saved = [NSMutableDictionary dictionary];
+            if (bg.backgroundColor) saved[@"color"] = bg.backgroundColor;
+            objc_setAssociatedObject(bg, &MGBubbleSavedKey, saved, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        // Apple's solid green/blue becomes a tint inside clear glass.
+        UIColor *original = saved[@"color"];
+        CGFloat h = 0, s = 0, v = 0, a = 0;
+        if (original && [original getHue:&h saturation:&s brightness:&v alpha:&a] && s > 0.3 && a > 0.5) {
+            UIColor *tint = [original colorWithAlphaComponent:0.55];
+            if (![bg.backgroundColor isEqual:tint]) bg.backgroundColor = tint;
+        }
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        CALayer *gloss = MGNamedSublayer(bg.layer, MGGlossLayerName);
+        if (!gloss || !CGRectEqualToRect(gloss.frame, bg.bounds)) {
+            [gloss removeFromSuperlayer];
+            gloss = MGMakeGloss(bg.bounds);
+            [bg.layer addSublayer:gloss];
+        } else if (bg.layer.sublayers.lastObject != gloss) {
+            [gloss removeFromSuperlayer];
+            [bg.layer addSublayer:gloss];
+        }
+        [CATransaction commit];
+        [tile.bubbleViews addObject:bg];
+    }
+}
+
+static void MGRemoveBubbles(MGlassTile *tile) {
+    for (UIView *bg in tile.bubbleViews.allObjects) {
+        [MGNamedSublayer(bg.layer, MGGlossLayerName) removeFromSuperlayer];
+        NSDictionary *saved = objc_getAssociatedObject(bg, &MGBubbleSavedKey);
+        if (saved) bg.backgroundColor = saved[@"color"];
+        objc_setAssociatedObject(bg, &MGBubbleSavedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    [tile.bubbleViews removeAllObjects];
+}
+
+static void MGApplyGlassButtons(MGlassTile *tile, UIView *root, BOOL showing) {
+    if (showing && MGSettings.glassButtons) {
+        NSMutableArray<UIView *> *buttons = [NSMutableArray array];
+        MGCollectRoundButtons(root, 0, buttons);
+        for (UIView *button in buttons) MGApplyBubble(tile, button);
+    } else {
+        MGRemoveBubbles(tile);
+    }
 }
 
 #pragma mark - Slider look (no grey empty part, rounded fill)
@@ -899,6 +1025,7 @@ static void MGShowNative(MGlassTile *tile) {
     MGRestorePlatter(tile);
     MGRemoveGlow(tile);
     MGRestoreGlyphTint(tile);
+    MGRemoveBubbles(tile);
 }
 
 #pragma mark - Layout extras (round modules, slider percentage)
@@ -1230,8 +1357,10 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
     if (MGIsSliderSlot(tile.slot)) MGApplySlider(tile, root, image);
     else MGApplyTile(tile, root, image);
 
-    if (MGSettings.glow) MGApplyGlow(tile, root);
+    if (image && MGSettings.raisedIcons) MGApplyGlowStyle(tile, root, YES);
+    else if (MGSettings.glow) MGApplyGlow(tile, root);
     else MGRemoveGlow(tile);
+    MGApplyGlassButtons(tile, root, image != nil);
 
     if (image && !tile.dumpedTree && MGDebugLogging && [@[@"connectivity", @"flashlight"] containsObject:tile.slot]) {
         tile.dumpedTree = YES;
