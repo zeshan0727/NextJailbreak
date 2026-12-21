@@ -33,7 +33,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "**BY NEXT SOLUTION**\n\nYour favorite apps and controls, one swipe away from anywhere. A slim dot handle waits on the edge of the screen. Tap it or swipe inward and a floating QuickFloat panel opens right where you are, over any app.\n\n- **Three app folders + a Control Center page**: swipe left or right to move between them, or tap a tab\n- **Dot handles on either edge**: show one or both, then hold and drag each one up or down to where your thumb rests\n- **A floating panel you control**: drag the title bar to move it, drag the corner to resize, pin it open or swipe down to close\n- **Built-in search** across the apps in a folder and your selected controls\n- **Control Center page** with vertical brightness and volume bars, flashlight, Wi‑Fi, Bluetooth, rotation lock and Low Power Mode, plus shortcuts to your installed CC modules\n- **Nexa Lens and Nexa Remote shortcuts** when those tweaks are installed\n- **Keyboard aware**: handles and panel move out of the keyboard's way\n- **Settings → QuickFloat pane** for sidebars, look and on/off, plus the **QuickFloat app** to name folders, add and reorder apps and pick controls\n\nThe touch area is only the visible handle plus a 2 pt margin, so buttons near the screen edge keep working.\n\n**$0.99 lifetime license for one iPhone.** Open Settings → QuickFloat (or the QuickFloat app) and tap **Buy License**. PayPal opens with your Device ID attached, and QuickFloat activates automatically, usually within 30 minutes."
+          "markdown": "**BY NEXT SOLUTION**\n\nYour favorite apps and controls, one swipe away from anywhere. A slim dot handle waits on the edge of the screen. Tap it or swipe inward and a floating QuickFloat panel opens right where you are, over any app.\n\n- **Three app folders + a Control Center page**: swipe left or right to move between them, or tap a tab\n- **Dot handles on either edge**: show one or both, then hold and drag each one up or down to where your thumb rests\n- **A floating panel you control**: drag the title bar to move it, drag the corner to resize, pin it open or swipe down to close\n- **Built-in search** across the apps in a folder and your selected controls\n- **Control Center page** with vertical brightness and volume bars, flashlight, Wi‑Fi, Bluetooth, rotation lock and Low Power Mode, plus shortcuts to your installed CC modules\n- **Nexa Lens and Nexa Remote shortcuts** when those tweaks are installed\n- **Keyboard aware**: handles and panel move out of the keyboard's way\n- **Settings → QuickFloat pane** for sidebars, look and on/off, plus the **QuickFloat app** to name folders, add and reorder apps and pick controls\n\nThe touch area is only the visible handle plus a 2 pt margin, so buttons near the screen edge keep working.\n\n**$0.99 lifetime license for one iPhone.** Open Settings → QuickFloat (or the QuickFloat app) and tap **Buy License**. PayPal opens with your Device ID attached, and QuickFloat activates automatically."
         },
         {
           "class": "DepictionSeparatorView"
@@ -41,7 +41,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.1"
+          "text": "1.2.2"
         },
         {
           "class": "DepictionTableTextView",
@@ -79,6 +79,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.2",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Simpler activation messages in Settings → QuickFloat and the QuickFloat app"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.1",

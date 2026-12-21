@@ -785,18 +785,18 @@ Author: Next Solution
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
 Architecture: iphoneos-arm64e
-Version: 1.2.1
+Version: 1.2.2
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Icon: https://nextjailbreak.com/icons/quickfloat-folders.png
 Depiction: https://nextjailbreak.com/depictions/quickfloat-folders.html
 Sileodepiction: https://nextjailbreak.com/depictions/quickfloat-folders.json
 Installed-Size: 2152
-Filename: ./debfiles/QuickFloatFolders_1.2.1_RootHide.deb
-Size: 1182320
-MD5sum: 7b9d77116bcd3deecd2e07c98c70b757
-SHA1: 0cbf24a20dff054b03888349e3f15c201a2d2aa6
-SHA256: 389866c213091c0c80e330e03b8c4557db2eb457b7aadaf82f4b8ae2b823fd0a
+Filename: ./debfiles/QuickFloatFolders_1.2.2_RootHide.deb
+Size: 1181904
+MD5sum: a10b45ed259c56b6270b3afda04f033b
+SHA1: 76b1efae49004f7614ccb296ce55d30762963f60
+SHA256: 62ab7dda7fd2a903438da922dc1b9fd2385de7a98e1c43a5a63830c9c4df0414
 
 Package: com.nextsolution.quickfloatfolders
 Name: QuickFloat Folders
@@ -806,18 +806,18 @@ Author: Next Solution
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
 Architecture: iphoneos-arm64
-Version: 1.2.1
+Version: 1.2.2
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Icon: https://nextjailbreak.com/icons/quickfloat-folders.png
 Depiction: https://nextjailbreak.com/depictions/quickfloat-folders.html
 Sileodepiction: https://nextjailbreak.com/depictions/quickfloat-folders.json
 Installed-Size: 2152
-Filename: ./debfiles/QuickFloatFolders_1.2.1_Rootless.deb
-Size: 1182970
-MD5sum: 951c36d21942c9a84d4b438c9a0bb1fc
-SHA1: 01ab83362a682114623593094a8b715d7ba82b0a
-SHA256: 3cddd53cc6c71e7cb6268dae07de6d6d947780b921e9bc687dfedf3fa686be7e
+Filename: ./debfiles/QuickFloatFolders_1.2.2_Rootless.deb
+Size: 1181922
+MD5sum: 22f3b53fe094a9380f5f74ff52609ec1
+SHA1: 470a23fb7a832de442928723a87123cebd69e266
+SHA256: 89d197d81c8d76f9a69436d8170d990fab91014621252ce4e88be35f62688ce7
 
 Package: com.nextsolution.nexalens
 Name: Nexa Lens (Test 5)
