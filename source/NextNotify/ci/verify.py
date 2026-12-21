@@ -42,7 +42,10 @@ check(re.search(r"minos 15\.0", run("vtool", "-show-build", dylib)) is not None,
 engine, ui = run("strings", "-a", dylib), run("strings", "-a", prefs)
 for marker in ("NANNotificationCard", "NGFFloatEngine", "NNCardGlowView", "NextNotifyGlowFollowsCard", f"[Next Notify] {control['Version']} island engine loaded", f"[Next Notify] {control['Version']} glow engine loaded", "attend: clear supported", "previewTapped:", "attendAllTapped:", "NNWireView", "resizePanel:", "NNCardWindow", "licenses/nextnotify.json", "license active="):
     check(marker in engine, "engine contains " + marker)
-for marker in ("NNHubController", "NNIslandController", "NNGlowController", "NNFloatingController", "NGController", "NGFloatingAppsController", "license/nextnotify/", "Buy License - ", "Rootless" if rootless else "RootHide"):
+for marker in ("NNHubController", "NNIslandController", "NNGlowController", "NNFloatingController", "NGController", "NGFloatingAppsController", "license/nextnotify/", "Buy License - "):
     check(marker in ui, "settings contain " + marker)
+label, other = ("Rootless", "RootHide") if rootless else ("RootHide", "Rootless")
+wide = prefs.read_bytes()  # the version line has a middle dot, so it is stored as UTF-16
+check(label.encode("utf-16-le") in wide and other.encode("utf-16-le") not in wide, "settings show " + label)
 check("Preferences.framework/Preferences" in run("otool", "-L", prefs), "settings link the system Preferences framework")
 print("SHA256", hashlib.sha256(deb.read_bytes()).hexdigest(), deb.name, deb.stat().st_size, "bytes")

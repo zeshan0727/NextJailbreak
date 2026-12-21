@@ -89,7 +89,8 @@
     NNLivePreview *_preview;
     NSArray<NNModuleRow *> *_modules;
     int _licenseToken;
-    BOOL _checking;
+    BOOL _checking, _shownActive;
+    NSString *_shownID;
 }
 - (id)specifiers {
     // The page is drawn by NNPageView; PSListController only hosts it.
@@ -107,9 +108,13 @@
     // Otherwise the bar watches the empty native table and never gets its background.
     [self setContentScrollView:_page forEdge:NSDirectionalRectEdgeTop];
     __weak typeof(self) weak = self;
-    notify_register_dispatch(NNLChangedNotification, &_licenseToken, dispatch_get_main_queue(), ^(__unused int t) { [weak rebuild]; });
+    notify_register_dispatch(NNLChangedNotification, &_licenseToken, dispatch_get_main_queue(), ^(__unused int t) { [weak licenseChanged]; });
     notify_post(NNLCheckNotification);
     [self rebuild];
+}
+- (void)licenseChanged { // redraw only when something on the page is different
+    NSString *identifier = NNLDeviceID();
+    if (NNLStoredActive() != _shownActive || (identifier != _shownID && ![identifier isEqual:_shownID])) [self rebuild];
 }
 - (void)dealloc { notify_cancel(_licenseToken); }
 - (void)say:(NSString *)title text:(NSString *)text {
@@ -166,7 +171,8 @@
     __weak typeof(self) weak = self;
     for (UIView *view in _page.stack.arrangedSubviews) [view removeFromSuperview];
     _modules = @[];
-    BOOL active = NNLStoredActive();
+    BOOL active = _shownActive = NNLStoredActive();
+    _shownID = NNLDeviceID();
 
     // Brand
     UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"brand" inBundle:NNBundle() compatibleWithTraitCollection:nil]];
