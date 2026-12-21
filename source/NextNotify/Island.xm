@@ -1620,6 +1620,13 @@ static void NANMaybePresent(UIViewController *controller) {
     }
 }
 
+NSString *NNAppName(NSString *bundleIdentifier) { return NANApplicationName(bundleIdentifier); }
+NSDictionary *NNNotificationText(id request) {
+    id content = NANSafeValue(request, @"content");
+    return @{@"title": NANString(content, @[@"title", @"header", @"primaryText"]),
+             @"body": NANString(content, @[@"message", @"body", @"secondaryText", @"summary"])};
+}
+
 BOOL NNIslandReplay(id request) {
     if (!request) {
         NANTest(NULL, NULL, NULL, NULL, NULL);

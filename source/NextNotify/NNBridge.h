@@ -3,7 +3,7 @@
 #pragma once
 #import <UIKit/UIKit.h>
 
-#define NN_VERSION "1.0.1"
+#define NN_VERSION "1.0.2"
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,6 +20,10 @@ UIBezierPath *NNIslandCardOutline(void);
 // request, so content, reply and app actions are the real ones. nil shows the
 // test notification. NO when it could not be shown.
 BOOL NNIslandReplay(id request);
+
+NSString *NNAppName(NSString *bundleIdentifier);
+// @{title, body} of a notification request.
+NSDictionary *NNNotificationText(id request);
 
 // Implemented by Glow.xm.
 // A notification controller appeared. Island always handles it first, so the

@@ -187,7 +187,10 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 @implementation NGFFloatBall
 @end
 
+#include "FloatingPanel.inc"
+
 @interface NGFFloatEngine : NSObject
+@property(nonatomic,copy) NSString *expandedKey;
 @property(nonatomic,strong) NGFFloatWindow *window;
 @property(nonatomic,strong) CMMotionManager *motion;
 @property(nonatomic,strong) CADisplayLink *link;
@@ -282,7 +285,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if(!scene)return NO;
     if(self.window&&self.window.windowScene==scene)return YES;
     self.window.hidden=YES;
-    [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;
+    [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;[self spotlight:nil];
     NGFFloatWindow *w=[[NGFFloatWindow alloc]initWithWindowScene:scene];
     w.frame=scene.coordinateSpace.bounds;w.windowLevel=UIWindowLevelAlert+119;
     w.backgroundColor=UIColor.clearColor;w.hidden=YES;w.opaque=NO;
@@ -304,7 +307,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if(expired.count){for(NSString *k in expired)[self attend:k];return;}
     if(self.groups.count==0){
         [self pause];self.suspendedForCenter=NO;self.sawCenter=NO;[self.stateTimer invalidate];self.stateTimer=nil;
-        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;self.window=nil;
+        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;[self spotlight:nil];self.window=nil;
         return;
     }
     if(!self.stateTimer){
@@ -319,7 +322,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     }
     if([self locked]||[self blanked]||!NGFScreenOn()||cover||self.suspendedForCenter||
        (!NGFModeAllowed()&&!UVNGFloatingPreview)){
-        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;
+        [self.panel removeFromSuperview];self.panel=nil;self.selected=nil;[self spotlight:nil];
         [self pause];return;
     }
     if(![self ensureWindow]){[self pause];return;}
@@ -570,16 +573,16 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     return nil;
 }
 // The same request SpringBoard makes when a notification is cleared by hand.
-- (void)clearNative:(id)request {
-    if(!request||[self locked])return;
+- (void)clearNative:(NSArray *)requests {
+    if(!requests.count||[self locked])return;
     id dispatcher=NGFGet(NGFGet(UIApplication.sharedApplication,@"notificationDispatcher"),@"dispatcher")?:NGFNativeDispatcher;
     SEL clear=NSSelectorFromString(@"destination:requestsClearingNotificationRequests:");
     BOOL supported=dispatcher&&NGFVoidMethod([dispatcher class],clear,4);
     NSLog(@"[Next Notify] attend: clear supported=%d",supported);
     if(!supported)return;
     @try {
-        id list=NGFClearUsesArray?(id)@[request]:(id)[NSSet setWithObject:request];
-        ((void(*)(id,SEL,id,id))objc_msgSend)(dispatcher,clear,[self destinationFor:request dispatcher:dispatcher],list);
+        id list=NGFClearUsesArray?(id)requests:(id)[NSSet setWithArray:requests];
+        ((void(*)(id,SEL,id,id))objc_msgSend)(dispatcher,clear,[self destinationFor:requests.firstObject dispatcher:dispatcher],list);
     }@catch(NSException *e){NSLog(@"[Next Notify] attend: clear failed %@",e.name);}
 }
 - (void)removeRequest:(id)request {[self attend:NGFRequestKey(request)];}
@@ -590,7 +593,23 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     }else [self removeRequest:requests];
 }
 - (void)closePanel {
-    [self.panel removeFromSuperview];self.panel=nil;self.selected.held=NO;self.selected=nil;
+    [self.panel removeFromSuperview];self.panel=nil;self.selected.held=NO;self.selected=nil;[self spotlight:nil];
+}
+// Ring and glow on the tapped icon, everything else dimmed. nil restores all.
+- (void)spotlight:(NGFFloatBall *)chosen {
+    for(NGFFloatBall *b in self.balls){
+        b.button.alpha=!chosen||b==chosen?1:.4;
+        CALayer *ring=nil;for(CALayer *l in b.rotor.layer.sublayers)if([l.name isEqualToString:@"nn.ring"]){ring=l;break;}
+        if(b!=chosen){if(ring){[ring removeFromSuperlayer];[self style:b];}continue;}
+        [ring removeFromSuperlayer];
+        CAShapeLayer *line=[CAShapeLayer layer];line.name=@"nn.ring";
+        line.path=[UIBezierPath bezierPathWithRoundedRect:CGRectInset(b.rotor.bounds,-3.5,-3.5) cornerRadius:b.image.layer.cornerRadius+3.5].CGPath;
+        line.fillColor=UIColor.clearColor.CGColor;line.strokeColor=UIColor.whiteColor.CGColor;line.lineWidth=3;
+        [b.rotor.layer addSublayer:line];
+        [b.button.layer removeAnimationForKey:@"ng.shadowOpacity"];
+        b.button.layer.shadowOpacity=1;b.button.layer.shadowRadius=16;
+        [b.button.superview bringSubviewToFront:b.button];
+    }
 }
 - (NGFFloatBall *)ballForButton:(UIButton *)button {
     for(NGFFloatBall *b in self.balls)if(b.button==button)return b;
@@ -601,6 +620,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 - (void)tap:(UIButton *)sender {
     NGFFloatBall *b=[self ballForButton:sender];if(!b)return;b.held=NO;
     if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}
+    self.expandedKey=b.keys.lastObject;
     [self showPanel:b];
 }
 - (UIButton *)panelButton:(NSString *)title action:(SEL)action tag:(NSInteger)tag {
@@ -611,43 +631,114 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     b.backgroundColor=UIColor.tertiarySystemBackgroundColor;b.layer.cornerRadius=10;b.tag=tag;
     [b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];return b;
 }
+- (UIStackView *)actionsFor:(NGFFloatBall *)b index:(NSInteger)i large:(BOOL)large {
+    UIColor *ink=UIColor.labelColor;CGFloat height=large?66:44,corner=large?18:14;
+    UIButton *open=NNPanelButton(@"Open",large?@"arrow.up.forward.app":nil,NNTone(0x0a72e8,0x0a72e8),UIColor.whiteColor,height,corner,i,self,@selector(openTapped:));
+    open.enabled=!b.preview;
+    UIButton *again=NNPanelButton(@"Preview",large?@"eye":nil,large?NNTone(0xe4e9f1,0x343c49):NNTone(0xe9edf4,0x3b4553),ink,height,corner,i,self,@selector(previewTapped:));
+    UIButton *done=NNPanelButton(@"Attend",large?@"checkmark.circle":nil,NNTone(0xd9f2e0,0x1f4a2d),NNTone(0x0d5b26,0x8bf0a8),height,corner,i,self,@selector(attendTapped:));
+    UIStackView *row=NNPanelStack(UILayoutConstraintAxisHorizontal,large?9:8,@[open,again,done]);row.distribution=UIStackViewDistributionFillEqually;return row;
+}
 - (void)showPanel:(NGFFloatBall *)b {
     if(b.medicine){[self showMedicinePanel:b];return;}
-    [self closePanel];if(!b||[self locked])return;
+    BOOL fresh=!self.panel||self.selected!=b;
+    [self closePanel];if(!b||!b.keys.count||[self locked])return;
+    UIView *root=self.window.rootViewController.view;if(!root)return;
     self.selected=b;b.held=YES;b.vel=CGPointZero;
-    UIView *root=self.window.rootViewController.view;
-    CGFloat w=MIN(330,root.bounds.size.width-24),h=MIN(360,root.bounds.size.height-44);
-    UIView *panel=[[UIView alloc]initWithFrame:CGRectMake((root.bounds.size.width-w)/2,(root.bounds.size.height-h)/2,w,h)];
-    panel.backgroundColor=UIColor.secondarySystemBackgroundColor;panel.layer.cornerRadius=20;
-    panel.layer.shadowColor=UIColor.blackColor.CGColor;panel.layer.shadowOpacity=.25;panel.layer.shadowRadius=16;
-    UILabel *title=[[UILabel alloc]initWithFrame:CGRectMake(16,12,w-64,32)];
-    title.font=[UIFont systemFontOfSize:19 weight:UIFontWeightBold];title.text=b.preview?@"Preview notifications":@"Notifications";
-    [panel addSubview:title];
-    UIButton *close=[self panelButton:@"×" action:@selector(closeTapped:) tag:0];close.frame=CGRectMake(w-47,12,35,32);[panel addSubview:close];
-    UILabel *subtitle=[[UILabel alloc]initWithFrame:CGRectMake(16,47,w-32,23)];
-    subtitle.font=[UIFont systemFontOfSize:12];subtitle.textColor=UIColor.secondaryLabelColor;
-    subtitle.text=[NSString stringWithFormat:@"%lu pending · Next Jailbreak",(unsigned long)b.keys.count];[panel addSubview:subtitle];
-    UIScrollView *scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(12,76,w-24,h-136)];
-    NSDateFormatter *fmt=[NSDateFormatter new];fmt.dateStyle=NSDateFormatterShortStyle;fmt.timeStyle=NSDateFormatterShortStyle;
-    NSUInteger i=0;
-    for(NSString *key in b.keys){
-        CGFloat y=i*88,gap=8,bw=(w-24-gap*2)/3;
-        UILabel *label=[[UILabel alloc]initWithFrame:CGRectMake(4,y,w-32,26)];
-        label.font=[UIFont systemFontOfSize:13];label.textColor=UIColor.labelColor;
-        label.text=[NSString stringWithFormat:@"Notification %lu · %@",(unsigned long)i+1,[fmt stringFromDate:b.dates[key]?:NSDate.date]];
-        [scroll addSubview:label];
-        UIButton *open=[self panelButton:@"Open" action:@selector(openTapped:) tag:(NSInteger)i];
-        UIButton *again=[self panelButton:@"Preview" action:@selector(previewTapped:) tag:(NSInteger)i];
-        UIButton *done=[self panelButton:@"Attend" action:@selector(attendTapped:) tag:(NSInteger)i];
-        open.enabled=!b.preview;open.alpha=b.preview?.4:1;
-        CGFloat x=0;
-        for(UIButton *button in @[open,again,done]){button.frame=CGRectMake(x,y+28,bw,44);[scroll addSubview:button];x+=bw+gap;}
-        i++;
+    CGFloat W=root.bounds.size.width,H=root.bounds.size.height,w=MIN(378,W-24),inner=w-36;
+    NSUInteger count=b.keys.count;BOOL single=count==1;
+    if(![b.keys containsObject:self.expandedKey?:@""])self.expandedKey=b.keys.lastObject;
+
+    // Header: whose notifications these are
+    UIImageView *icon=[[UIImageView alloc]initWithImage:UVNGAppIcon(b.section)?:b.image.image];
+    icon.contentMode=UIViewContentModeScaleAspectFill;icon.clipsToBounds=YES;icon.layer.cornerRadius=11;icon.layer.cornerCurve=kCACornerCurveContinuous;
+    [icon.widthAnchor constraintEqualToConstant:46].active=YES;[icon.heightAnchor constraintEqualToConstant:46].active=YES;
+    UILabel *name=NNPanelLabel(NNAppName(b.section),18,UIFontWeightBold,UIColor.labelColor,1);
+    name.adjustsFontSizeToFitWidth=YES;name.minimumScaleFactor=.8;name.accessibilityTraits=UIAccessibilityTraitHeader;
+    NSString *summary=[NSString stringWithFormat:@"%lu %@%@",(unsigned long)count,b.preview?@"sample ":@"",single?@"notification":@"notifications"];
+    UIStackView *who=NNPanelStack(UILayoutConstraintAxisVertical,1,@[name,NNPanelLabel(summary,13,UIFontWeightRegular,NNTone(0x5c6169,0xa9b2be),1)]);
+    UIStackView *header=NNPanelStack(UILayoutConstraintAxisHorizontal,12,@[icon,who]);header.alignment=UIStackViewAlignmentCenter;
+    if(!single){
+        UIButton *all=NNPanelButton(@"Attend all",nil,UIColor.clearColor,NNTone(0x147a34,0x6ce08c),44,10,0,self,@selector(attendAllTapped:));
+        [all setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [all setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [header addArrangedSubview:all];[header setCustomSpacing:4 afterView:who];
     }
-    scroll.contentSize=CGSizeMake(w-24,i*88);[panel addSubview:scroll];
-    UIButton *native=[self panelButton:b.preview?@"Close preview":@"Open Notification Centre" action:@selector(nativeTapped:) tag:0];
-    native.frame=CGRectMake(12,h-52,w-24,40);[panel addSubview:native];
-    self.panel=panel;[root addSubview:panel];
+    UIButton *close=[UIButton buttonWithType:UIButtonTypeSystem];
+    [close setImage:[UIImage systemImageNamed:@"xmark.circle.fill" withConfiguration:[[UIImageSymbolConfiguration configurationWithPointSize:26 weight:UIImageSymbolWeightRegular]
+        configurationByApplyingConfiguration:[UIImageSymbolConfiguration configurationWithPaletteColors:@[NNTone(0x5c6169,0xc4ccd6),NNTone(0xe1e5ec,0x343c49)]]]] forState:UIControlStateNormal];
+    close.accessibilityLabel=@"Close";[close addTarget:self action:@selector(closeTapped:) forControlEvents:UIControlEventTouchUpInside];
+    [close.widthAnchor constraintEqualToConstant:36].active=YES;[close.heightAnchor constraintEqualToConstant:44].active=YES;
+    [header addArrangedSubview:close];
+
+    // Messages, newest first
+    UIStackView *list=NNPanelStack(UILayoutConstraintAxisVertical,10,@[]);
+    for(NSInteger i=(NSInteger)count-1;i>=0;i--){
+        NSString *key=b.keys[(NSUInteger)i];
+        NSDictionary *text=b.preview?@{@"title":@"Sample message",@"body":@"The sender and the message of a real notification appear here."}:NNNotificationText([self.nativeRequests objectForKey:key]);
+        BOOL expanded=single||[key isEqualToString:self.expandedKey];
+        NSString *title=[text[@"title"] length]?text[@"title"]:NNAppName(b.section),*body=[text[@"body"] length]?text[@"body"]:@"New notification";
+        NNMessageCard *card=[[NNMessageCard alloc]initWithTitle:title body:body time:NNPanelTime(b.dates[key]?:NSDate.date) lines:expanded?4:1 width:inner
+            buttons:expanded&&!single?[self actionsFor:b index:i large:NO]:nil];
+        card.tag=i;if(!expanded)[card addTarget:self action:@selector(rowTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [list addArrangedSubview:card];
+    }
+    CGFloat listHeight=ceil([list systemLayoutSizeFittingSize:CGSizeMake(inner,0) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height);
+    UIScrollView *scroll=[UIScrollView new];scroll.showsHorizontalScrollIndicator=NO;
+    list.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:list];
+    [NSLayoutConstraint activateConstraints:@[
+        [list.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],[list.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor],
+        [list.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],[list.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
+        [list.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor]]];
+
+    UIButton *center=NNPanelButton(b.preview?@"Close preview":@"Notification Centre",nil,UIColor.clearColor,NNTone(0x0a5fc4,0x6fb4ff),40,10,0,self,@selector(nativeTapped:));
+    // Beside the tapped icon: above it when there is room, otherwise below.
+    CGFloat chrome=18+46+12+(single?66+12:0)+4+40+8,gap=20,half=MAX(b.button.bounds.size.height,40)/2;
+    UIEdgeInsets safe=self.window.safeAreaInsets;
+    CGFloat top=MAX(safe.top,20)+6,bottom=H-MAX(safe.bottom,12)-6;
+    CGFloat above=b.pos.y-half-gap-top,below=bottom-(b.pos.y+half+gap),need=chrome+listHeight;
+    BOOL up=above>=need||above>=below;CGFloat room=up?above:below;
+    BOOL detached=room<chrome+MIN(listHeight,84);
+    if(detached)room=bottom-top;
+    CGFloat shown=MAX(40,MIN(listHeight,room-chrome)),h=chrome+shown;
+    CGFloat x=NGFClamp(b.pos.x-w/2,12,W-12-w),y=detached?top+(room-h)/2:(up?b.pos.y-half-gap-h:b.pos.y+half+gap);
+    [scroll.heightAnchor constraintEqualToConstant:shown].active=YES;scroll.scrollEnabled=shown<listHeight-.5;
+
+    UIView *panel=[[UIView alloc]initWithFrame:CGRectMake(x,y,w,h)],*card=[[UIView alloc]initWithFrame:panel.bounds];
+    UIColor *ground=NNTone(0xf5f7fb,0x1d232d);
+    panel.layer.shadowColor=UIColor.blackColor.CGColor;panel.layer.shadowOpacity=.3;panel.layer.shadowRadius=22;panel.layer.shadowOffset=CGSizeMake(0,12);
+    if(!detached){
+        UIView *arrow=[[UIView alloc]initWithFrame:CGRectMake(0,0,18,18)];arrow.backgroundColor=ground;arrow.layer.cornerRadius=3;
+        arrow.center=CGPointMake(NGFClamp(b.pos.x-x,34,w-34),up?h:0);arrow.transform=CGAffineTransformMakeRotation(M_PI_4);[panel addSubview:arrow];
+    }
+    card.backgroundColor=ground;card.layer.cornerRadius=30;card.layer.cornerCurve=kCACornerCurveContinuous;[panel addSubview:card];
+    UIStackView *body=NNPanelStack(UILayoutConstraintAxisVertical,12,single?@[header,scroll,[self actionsFor:b index:0 large:YES],center]:@[header,scroll,center]);
+    [body setCustomSpacing:4 afterView:body.arrangedSubviews[body.arrangedSubviews.count-2]];
+    body.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:body];
+    [NSLayoutConstraint activateConstraints:@[[body.topAnchor constraintEqualToAnchor:card.topAnchor constant:18],
+        [body.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],[body.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18]]];
+    self.panel=panel;[root addSubview:panel];[self spotlight:b];[root bringSubviewToFront:panel];
+    if(!fresh)return;
+    panel.alpha=0;
+    if(!UIAccessibilityIsReduceMotionEnabled())panel.transform=CGAffineTransformTranslate(CGAffineTransformMakeScale(.92,.92),0,detached?0:(up?18:-18));
+    [UIView animateWithDuration:.28 delay:0 usingSpringWithDamping:.86 initialSpringVelocity:.2 options:UIViewAnimationOptionAllowUserInteraction animations:^{panel.alpha=1;panel.transform=CGAffineTransformIdentity;} completion:nil];
+}
+- (void)rowTapped:(UIControl *)sender {
+    NGFFloatBall *b=self.selected;
+    if(!b||sender.tag<0||(NSUInteger)sender.tag>=b.keys.count)return;
+    self.expandedKey=b.keys[(NSUInteger)sender.tag];[self showPanel:b];
+}
+- (void)attendAllTapped:(__unused UIButton *)sender {
+    if([self locked]||!NGFScreenOn()){[self refresh];return;}
+    NGFFloatBall *b=self.selected;if(!b)return;
+    NSArray *keys=b.keys.array.copy;NSMutableArray *requests=[NSMutableArray new];
+    for(NSString *key in keys){
+        id request=b.preview?nil:[self.nativeRequests objectForKey:key];NSString *stamp=[self stampKey:request];
+        if(request)[requests addObject:request];if(stamp)[self.attended addObject:stamp];
+    }
+    [self closePanel];
+    for(NSString *key in keys)[self attend:key];
+    [self clearNative:requests];
 }
 - (void)showMedicinePanel:(NGFFloatBall *)b {
     [self closePanel];if(!b||[self locked]||!NGFScreenOn()||NGFCoverVisible())return;
@@ -717,7 +808,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     NSString *stamp=[self stampKey:request];
     if(stamp)[self.attended addObject:stamp];
     [self attend:key];
-    [self clearNative:request];
+    if(request)[self clearNative:@[request]];
 }
 - (void)previewTapped:(UIButton *)sender {
     if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}
@@ -725,42 +816,47 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if(!b||sender.tag<0||(NSUInteger)sender.tag>=b.keys.count)return;
     id request=b.preview?nil:[self.nativeRequests objectForKey:b.keys[(NSUInteger)sender.tag]];
     if((b.preview||request)&&NNIslandReplay(request)){[self closePanel];return;}
-    [sender setTitle:@"Unavailable" forState:UIControlStateNormal];sender.enabled=NO;
+    UIButtonConfiguration *c=sender.configuration;c.title=@"Unavailable";sender.configuration=c;sender.enabled=NO;
+}
+static NSString *NGFFrontApp(void) {
+    SEL front=NSSelectorFromString(@"_accessibilityFrontMostApplication");
+    if(![UIApplication.sharedApplication respondsToSelector:front])return nil;
+    @try {return NGFString(((id(*)(id,SEL))objc_msgSend)(UIApplication.sharedApplication,front),@"bundleIdentifier");}
+    @catch(__unused NSException *e){return nil;}
+}
+static void NGFLaunch(NSString *bundle) {
+    // LaunchServices can block, so keep it off SpringBoard's main thread.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        @try {
+            Class c=NSClassFromString(@"LSApplicationWorkspace");SEL shared=NSSelectorFromString(@"defaultWorkspace"),open=NSSelectorFromString(@"openApplicationWithBundleID:");
+            id workspace=[c respondsToSelector:shared]?((id(*)(id,SEL))objc_msgSend)(c,shared):nil;
+            if([workspace respondsToSelector:open])((BOOL(*)(id,SEL,id))objc_msgSend)(workspace,open,bundle);
+        }@catch(__unused NSException *e){}
+    });
 }
 - (void)openTapped:(UIButton *)sender {
     if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}
     NGFFloatBall *b=self.selected;
-    if(!b||sender.tag<0||(NSUInteger)sender.tag>=b.keys.count)return;
-    NSString *key=b.keys[(NSUInteger)sender.tag];
-    id request=[self.nativeRequests objectForKey:key];
-    id wrapper=NGFGet(UIApplication.sharedApplication,@"notificationDispatcher");
-    id dispatcher=NGFGet(wrapper,@"dispatcher")?:NGFNativeDispatcher;
-    id action=NGFGet(request,@"defaultAction");
+    if(!b||b.preview||sender.tag<0||(NSUInteger)sender.tag>=b.keys.count)return;
+    NSString *bundle=b.section;
+    id request=[self.nativeRequests objectForKey:b.keys[(NSUInteger)sender.tag]];
+    [self closePanel];
+    // First the notification's own action, which lands on the exact chat or item.
+    BOOL sent=NO;id action=NGFGet(request,@"defaultAction");
+    id dispatcher=NGFGet(NGFGet(UIApplication.sharedApplication,@"notificationDispatcher"),@"dispatcher")?:NGFNativeDispatcher;
     SEL execute=NSSelectorFromString(@"destination:executeAction:forNotificationRequest:requestAuthentication:withParameters:completion:");
-    SEL registered=NSSelectorFromString(@"_isRegisteredDestination:");
-    id destination=nil;
-    @try {
-        if(request&&action&&dispatcher&&NGFVoidMethod([dispatcher class],execute,8)&&[dispatcher respondsToSelector:registered]){
-            NSMethodSignature *sig=[dispatcher methodSignatureForSelector:execute];
-            const char *auth=[sig getArgumentTypeAtIndex:5];
-            if(auth&&(auth[0]=='B'||auth[0]=='c')){
-                id destinations=NGFGet(request,@"requestDestinations");
-                for(NSString *name in @[@"notificationCenterDestination",@"lockScreenDestination",@"bannerDestination"]){
-                    id candidate=NGFGet(wrapper,name);
-                    NSString *identifier=NGFString(candidate,@"identifier");
-                    if(!identifier.length)identifier=NGFString(candidate,@"destinationIdentifier");
-                    if(!candidate||!identifier.length||![destinations respondsToSelector:@selector(containsObject:)]||![destinations containsObject:identifier])continue;
-                    if(((BOOL(*)(id,SEL,id))objc_msgSend)(dispatcher,registered,candidate)){destination=candidate;break;}
-                }
-            }
-        }
-    }@catch(__unused NSException *e){destination=nil;}
-    if(!destination){[self nativeTapped:sender];return;}
-    if([self locked]){[self refresh];return;}
-    @try {
-        ((void(*)(id,SEL,id,id,id,BOOL,id,id))objc_msgSend)(dispatcher,execute,destination,action,request,YES,nil,^{});
-        [self closePanel];
-    }@catch(__unused NSException *e){[self nativeTapped:sender];}
+    id destination=[self destinationFor:request dispatcher:dispatcher];
+    if(action&&destination&&NGFVoidMethod([dispatcher class],execute,8)){
+        const char *auth=[[dispatcher methodSignatureForSelector:execute] getArgumentTypeAtIndex:5];
+        if(auth&&(auth[0]=='B'||auth[0]=='c'))@try {
+            ((void(*)(id,SEL,id,id,id,BOOL,id,id))objc_msgSend)(dispatcher,execute,destination,action,request,YES,nil,^{});sent=YES;
+        }@catch(__unused NSException *e){}
+    }
+    // Then make sure the app really opened. Never fall back to Notification Centre.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((sent?.9:0)*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        if([self locked]||[NGFFrontApp() isEqualToString:bundle])return;
+        NGFLaunch(bundle);
+    });
 }
 - (void)nativeTapped:(__unused UIButton *)sender {
     if([self locked]||!NGFScreenOn()){[self refresh];return;}
