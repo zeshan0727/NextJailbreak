@@ -28,7 +28,7 @@ for binary in (dylib, prefs):
     check({"arm64", "arm64e"} <= set(run("lipo", "-archs", binary).split()), f"{binary.name} has arm64 and arm64e")
     check(run("codesign", "-dv", binary) is not None, f"{binary.name} is signed")
 engine, ui = run("strings", "-a", dylib), run("strings", "-a", prefs)
-for marker in ("NANNotificationCard", "NGFFloatEngine", "NNCardGlowView", "NextNotifyGlowFollowsCard", "[Next Notify] 1.0.0 island engine loaded", "[Next Notify] 1.0.0 glow engine loaded"):
+for marker in ("NANNotificationCard", "NGFFloatEngine", "NNCardGlowView", "NextNotifyGlowFollowsCard", f"[Next Notify] {control['Version']} island engine loaded", f"[Next Notify] {control['Version']} glow engine loaded", "attend: clear supported", "previewTapped:"):
     check(marker in engine, "engine contains " + marker)
 for marker in ("NNHubController", "NNIslandController", "NNGlowController", "NNFloatingController", "NGController", "NGFloatingAppsController"):
     check(marker in ui, "settings contain " + marker)

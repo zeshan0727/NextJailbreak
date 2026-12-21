@@ -6,6 +6,7 @@
 static BOOL UVNGFloatingPreview;
 static __weak id NGFNativeDispatcher;
 static BOOL NGFVoidMethod(Class c,SEL s,unsigned int arguments);
+static BOOL NGFClearUsesArray=NO;
 static CFStringRef const UVNGTestFloating=CFSTR("com.nextsolution.notifyglow/test-floating");
 static CFStringRef const UVNGStopFloating=CFSTR("com.nextsolution.notifyglow/stop-floating");
 
@@ -237,7 +238,7 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     if((self=[super init])){
         _groups=[NSMutableDictionary new];_keyGroups=[NSMutableDictionary new];
         _attended=[NSMutableOrderedSet new];_balls=@[];_images=[NSCache new];_images.countLimit=96;
-        _nativeRequests=[NSMapTable strongToWeakObjectsMapTable];
+        _nativeRequests=[NSMapTable strongToStrongObjectsMapTable];
         _lastMotionMode=-1;
         _motion=[CMMotionManager new];_motion.deviceMotionUpdateInterval=1.0/60.0;
         _motion.accelerometerUpdateInterval=1.0/60.0;
@@ -527,6 +528,8 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     NSString *key=NGFRequestKey(request),*section=NGFString(request,@"sectionIdentifier");
     if(!key||!UVNGAppAllowed(section)||!UVNGFloatingAppSelected(section))return;
     id stamp=NGFGet(request,@"timestamp");
+    // iOS can hand the same notification back under a new identifier after unlock.
+    if([self.attended containsObject:[self stampKey:request]?:@""])return;
     [self.nativeRequests setObject:request forKey:key];
     [self addKey:key section:section date:[stamp isKindOfClass:NSDate.class]?stamp:nil preview:NO];
 }
@@ -549,8 +552,39 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     for(NGFFloatBall *other in self.balls)if(other.preview&&!other.medicine){UVNGFloatingPreview=YES;break;}
     [self refresh];
 }
+- (NSString *)stampKey:(id)request {
+    id stamp=NGFGet(request,@"timestamp");NSString *section=NGFString(request,@"sectionIdentifier");
+    return section.length&&[stamp isKindOfClass:NSDate.class]?[NSString stringWithFormat:@"%@@%.3f",section,[stamp timeIntervalSince1970]]:nil;
+}
+// A destination the dispatcher knows and that holds this request.
+- (id)destinationFor:(id)request dispatcher:(id)dispatcher {
+    id wrapper=NGFGet(UIApplication.sharedApplication,@"notificationDispatcher"),holds=NGFGet(request,@"requestDestinations");
+    SEL registered=NSSelectorFromString(@"_isRegisteredDestination:");
+    if(![dispatcher respondsToSelector:registered])return nil;
+    for(NSString *name in @[@"notificationCenterDestination",@"lockScreenDestination",@"bannerDestination"]){
+        id candidate=NGFGet(wrapper,name);
+        NSString *identifier=NGFString(candidate,@"identifier")?:NGFString(candidate,@"destinationIdentifier");
+        if(!candidate||!identifier.length||![holds respondsToSelector:@selector(containsObject:)]||![holds containsObject:identifier])continue;
+        if(((BOOL(*)(id,SEL,id))objc_msgSend)(dispatcher,registered,candidate))return candidate;
+    }
+    return nil;
+}
+// The same request SpringBoard makes when a notification is cleared by hand.
+- (void)clearNative:(id)request {
+    if(!request||[self locked])return;
+    id dispatcher=NGFGet(NGFGet(UIApplication.sharedApplication,@"notificationDispatcher"),@"dispatcher")?:NGFNativeDispatcher;
+    SEL clear=NSSelectorFromString(@"destination:requestsClearingNotificationRequests:");
+    BOOL supported=dispatcher&&NGFVoidMethod([dispatcher class],clear,4);
+    NSLog(@"[Next Notify] attend: clear supported=%d",supported);
+    if(!supported)return;
+    @try {
+        id list=NGFClearUsesArray?(id)@[request]:(id)[NSSet setWithObject:request];
+        ((void(*)(id,SEL,id,id))objc_msgSend)(dispatcher,clear,[self destinationFor:request dispatcher:dispatcher],list);
+    }@catch(NSException *e){NSLog(@"[Next Notify] attend: clear failed %@",e.name);}
+}
 - (void)removeRequest:(id)request {[self attend:NGFRequestKey(request)];}
 - (void)removeKeys:(id)requests {
+    NGFClearUsesArray=[requests isKindOfClass:NSArray.class];
     if([requests conformsToProtocol:@protocol(NSFastEnumeration)]){
         for(id req in requests)[self removeRequest:req];
     }else [self removeRequest:requests];
@@ -597,21 +631,20 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
     NSDateFormatter *fmt=[NSDateFormatter new];fmt.dateStyle=NSDateFormatterShortStyle;fmt.timeStyle=NSDateFormatterShortStyle;
     NSUInteger i=0;
     for(NSString *key in b.keys){
-        CGFloat y=i*58;
-        UILabel *label=[[UILabel alloc]initWithFrame:CGRectMake(4,y,w-145,52)];
-        label.frame=CGRectMake(4,y,MAX(75,w-190),52);
-        label.numberOfLines=2;label.font=[UIFont systemFontOfSize:13];label.textColor=UIColor.labelColor;
-        label.text=[NSString stringWithFormat:@"Notification %lu\n%@",(unsigned long)i+1,[fmt stringFromDate:b.dates[key]?:NSDate.date]];
+        CGFloat y=i*88,gap=8,bw=(w-24-gap*2)/3;
+        UILabel *label=[[UILabel alloc]initWithFrame:CGRectMake(4,y,w-32,26)];
+        label.font=[UIFont systemFontOfSize:13];label.textColor=UIColor.labelColor;
+        label.text=[NSString stringWithFormat:@"Notification %lu · %@",(unsigned long)i+1,[fmt stringFromDate:b.dates[key]?:NSDate.date]];
         [scroll addSubview:label];
-        UIButton *done=[self panelButton:@"Attended" action:@selector(attendTapped:) tag:(NSInteger)i];
-        done.frame=CGRectMake(w-108,y+5,78,43);[scroll addSubview:done];
-        if(!b.preview){
-            UIButton *open=[self panelButton:@"Open" action:@selector(openTapped:) tag:(NSInteger)i];
-            open.frame=CGRectMake(w-172,y+5,58,43);[scroll addSubview:open];
-        }
+        UIButton *open=[self panelButton:@"Open" action:@selector(openTapped:) tag:(NSInteger)i];
+        UIButton *again=[self panelButton:@"Preview" action:@selector(previewTapped:) tag:(NSInteger)i];
+        UIButton *done=[self panelButton:@"Attend" action:@selector(attendTapped:) tag:(NSInteger)i];
+        open.enabled=!b.preview;open.alpha=b.preview?.4:1;
+        CGFloat x=0;
+        for(UIButton *button in @[open,again,done]){button.frame=CGRectMake(x,y+28,bw,44);[scroll addSubview:button];x+=bw+gap;}
         i++;
     }
-    scroll.contentSize=CGSizeMake(w-24,i*58);[panel addSubview:scroll];
+    scroll.contentSize=CGSizeMake(w-24,i*88);[panel addSubview:scroll];
     UIButton *native=[self panelButton:b.preview?@"Close preview":@"Open Notification Centre" action:@selector(nativeTapped:) tag:0];
     native.frame=CGRectMake(12,h-52,w-24,40);[panel addSubview:native];
     self.panel=panel;[root addSubview:panel];
@@ -678,7 +711,21 @@ static void NGFMedName(UIView *surface, NSString *name, CGRect safe, BOOL photo,
 - (void)attendTapped:(UIButton *)sender {
     if([self locked]||!NGFScreenOn()){[self refresh];return;}
     NGFFloatBall *b=self.selected;
-    if(b&&sender.tag>=0&&(NSUInteger)sender.tag<b.keys.count)[self attend:b.keys[(NSUInteger)sender.tag]];
+    if(!b||sender.tag<0||(NSUInteger)sender.tag>=b.keys.count)return;
+    NSString *key=b.keys[(NSUInteger)sender.tag];
+    id request=b.preview?nil:[self.nativeRequests objectForKey:key];
+    NSString *stamp=[self stampKey:request];
+    if(stamp)[self.attended addObject:stamp];
+    [self attend:key];
+    [self clearNative:request];
+}
+- (void)previewTapped:(UIButton *)sender {
+    if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}
+    NGFFloatBall *b=self.selected;
+    if(!b||sender.tag<0||(NSUInteger)sender.tag>=b.keys.count)return;
+    id request=b.preview?nil:[self.nativeRequests objectForKey:b.keys[(NSUInteger)sender.tag]];
+    if((b.preview||request)&&NNIslandReplay(request)){[self closePanel];return;}
+    [sender setTitle:@"Unavailable" forState:UIControlStateNormal];sender.enabled=NO;
 }
 - (void)openTapped:(UIButton *)sender {
     if([self locked]||!NGFScreenOn()||NGFCoverVisible()){[self refresh];return;}

@@ -3,7 +3,7 @@
 #pragma once
 #import <UIKit/UIKit.h>
 
-#define NN_VERSION "1.0.0"
+#define NN_VERSION "1.0.1"
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,6 +14,12 @@ extern "C" {
 // heading to (animations included). nil when no card is on screen, it is
 // closing, or the reply composer covers it.
 UIBezierPath *NNIslandCardOutline(void);
+
+// Shows an already delivered notification again, as it first arrived: the island
+// card when Notify Island is on, otherwise the native banner. Uses the original
+// request, so content, reply and app actions are the real ones. nil shows the
+// test notification. NO when it could not be shown.
+BOOL NNIslandReplay(id request);
 
 // Implemented by Glow.xm.
 // A notification controller appeared. Island always handles it first, so the

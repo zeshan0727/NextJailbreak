@@ -1,6 +1,6 @@
 Package: com.nextsolution.nextnotify
 Name: Next Notify
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm64e
 Description: Notify Island, Notify Glow and Floating Icons in one tweak. Dynamic Island notification cards with live replies, 15 glow effects, an Island glow that follows the card, and floating app icons, all from a single Settings page.
 Maintainer: Next Jailbreak

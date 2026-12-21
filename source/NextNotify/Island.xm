@@ -1620,6 +1620,33 @@ static void NANMaybePresent(UIViewController *controller) {
     }
 }
 
+BOOL NNIslandReplay(id request) {
+    if (!request) {
+        NANTest(NULL, NULL, NULL, NULL, NULL);
+        return YES;
+    }
+    if (NANIsUILocked()) return NO;
+    NSDictionary *model = NANModelForRequest(request);
+    NSString *fingerprint = NANFingerprint(model);
+    if (model && NANBool(@"NotificationIslandEnabled", YES)) {
+        // It was seen when it arrived; let this one through again.
+        [NANSeenFingerprints removeObject:fingerprint];
+        if (NANPresentModel(model, nil)) {
+            NNGlowTest(model[@"bundleID"]);
+            return YES;
+        }
+    }
+    // Native banner. Its appearance runs the glow through the usual hook.
+    id destination = NANSafeValue(NANSafeValue(UIApplication.sharedApplication, @"notificationDispatcher"), @"bannerDestination");
+    SEL post = NSSelectorFromString(@"postNotificationRequest:");
+    if (!NANActionMethodMatches(destination, post, 3)) return NO;
+    if (fingerprint.length) [NANReplacedBannerFingerprints removeObject:fingerprint];
+    @try {
+        ((void(*)(id,SEL,id))objc_msgSend)(destination, post, request);
+        return YES;
+    } @catch (__unused NSException *e) { return NO; }
+}
+
 static void NANPrivacyStateChanged(CFNotificationCenterRef c, void *o, CFStringRef n, const void *obj, CFDictionaryRef info) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if ([NANIslandView isKindOfClass:NANNotificationCard.class]) [(NANNotificationCard *)NANIslandView applyPrivacy];
