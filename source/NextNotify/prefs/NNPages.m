@@ -1,5 +1,5 @@
 #import "NNPrefs.h"
-#import "../NNBridge.h"
+#import "../NNLicense.h"
 
 #pragma mark - Hub
 
@@ -88,6 +88,8 @@
     NNPageView *_page;
     NNLivePreview *_preview;
     NSArray<NNModuleRow *> *_modules;
+    int _licenseToken;
+    BOOL _checking;
 }
 - (id)specifiers {
     // The page is drawn by NNPageView; PSListController only hosts it.
@@ -105,13 +107,73 @@
     // Otherwise the bar watches the empty native table and never gets its background.
     [self setContentScrollView:_page forEdge:NSDirectionalRectEdgeTop];
     __weak typeof(self) weak = self;
+    notify_register_dispatch(NNLChangedNotification, &_licenseToken, dispatch_get_main_queue(), ^(__unused int t) { [weak rebuild]; });
+    notify_post(NNLCheckNotification);
+    [self rebuild];
+}
+- (void)dealloc { notify_cancel(_licenseToken); }
+- (void)say:(NSString *)title text:(NSString *)text {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:text preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+- (void)buy {
+    if (!NNLDeviceID().length) { [self say:@"Device ID not ready" text:@"Respring, then open Settings, Next Notify again."]; return; }
+    [UIApplication.sharedApplication openURL:NNLPurchaseURL() options:@{} completionHandler:nil];
+}
+- (void)checkActivation {
+    if (_checking) return;
+    _checking = YES;
+    __weak typeof(self) weak = self;
+    NNLCheck(^(BOOL active, NSError *error) {
+        typeof(self) me = weak;
+        if (!me) return;
+        me->_checking = NO;
+        [me rebuild];
+        if (error) [me say:@"Couldn't check activation" text:error.localizedDescription];
+        else if (active) [me say:@"Next Notify is activated" text:@"Thank you! Everything is unlocked on this iPhone."];
+        else [me say:@"Not activated yet" text:@"If you just paid, Next Notify activates automatically once PayPal confirms your payment. This can take a while."];
+    });
+}
+- (void)copyDeviceID {
+    NSString *device = NNLDeviceID();
+    if (!device.length) { [self say:@"Device ID not ready" text:@"Respring, then open Settings, Next Notify again."]; return; }
+    UIPasteboard.generalPasteboard.string = device;
+    [self say:@"Device ID copied" text:device];
+}
+- (void)addActivation:(BOOL)active {
+    __weak typeof(self) weak = self;
+    NNLinkRow *status = [[NNLinkRow alloc] initWithTitle:@"Status" action:^{ [weak checkActivation]; }];
+    status.value = active ? @"Activated" : @"Not activated";
+    NNLinkRow *device = [[NNLinkRow alloc] initWithTitle:@"Copy Device ID" action:^{ [weak copyDeviceID]; }];
+    NSMutableArray *views = [NSMutableArray new];
+    if (!active) {
+        UILabel *price = NNLabel(NNLPriceText, 30, UIFontWeightBold), *offer = NNCaption(@"One payment, one iPhone, for life. Unlocks Notify Island, Notify Glow and Floating Icons.");
+        UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[price, offer]];
+        text.axis = UILayoutConstraintAxisVertical;
+        text.spacing = 4;
+        [views addObject:NNGroup(@[NNInset(text, UIEdgeInsetsMake(14, 16, 14, 16)), status, device])];
+        [views addObject:NNPrimaryButton([NSString stringWithFormat:@"Buy License - %@", NNLPriceText], ^{ [weak buy]; })];
+        [views addObject:NNSecondaryButton(@"Check Activation", ^{ [weak checkActivation]; })];
+    } else [views addObject:NNGroup(@[status, device])];
+    NSString *identifier = NNLDeviceID();
+    NSString *line = identifier.length ? [@"Device ID: " stringByAppendingString:identifier] : @"Device ID is not available yet. Respring, then open this page again.";
+    if (!active) line = [line stringByAppendingString:@"\n\nPay with PayPal and Next Notify turns on by itself after the payment is confirmed. All settings appear here once this iPhone is activated."];
+    [views addObject:NNInset(NNCaption(line), UIEdgeInsetsMake(0, 16, 0, 16))];
+    [_page addSection:@"Activation" views:views];
+}
+- (void)rebuild {
+    __weak typeof(self) weak = self;
+    for (UIView *view in _page.stack.arrangedSubviews) [view removeFromSuperview];
+    _modules = @[];
+    BOOL active = NNLStoredActive();
 
     // Brand
     UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"brand" inBundle:NNBundle() compatibleWithTraitCollection:nil]];
     [icon.widthAnchor constraintEqualToConstant:58].active = YES;
     [icon.heightAnchor constraintEqualToConstant:58].active = YES;
     UILabel *name = NNLabel(@"Next Notify", 23, UIFontWeightBold), *by = NNLabel(@"BY NEXT JAILBREAK", 11, UIFontWeightBold),
-            *version = NNLabel(@"Version " NN_VERSION " - RootHide", 12, UIFontWeightMedium);
+            *version = NNLabel([NSString stringWithFormat:@"Version " NN_VERSION " · " NN_SCHEME " · %@", active ? @"Activated" : @"Not activated"], 12, UIFontWeightMedium);
     name.textColor = UIColor.whiteColor;
     by.textColor = [UIColor colorWithRed:.30 green:.87 blue:.83 alpha:1];
     version.textColor = [UIColor colorWithWhite:.72 alpha:1];
@@ -128,6 +190,15 @@
 
     _preview = [NNLivePreview new];
     [_page.stack addArrangedSubview:_preview];
+
+    if (!active) {
+        [self addActivation:NO];
+        [_page addSection:nil views:@[NNGroup(@[[[NNLinkRow alloc] initWithTitle:@"nextjailbreak.com" action:^{
+            [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://nextjailbreak.com/next-notify-tweak/"] options:@{} completionHandler:nil];
+        }]])]];
+        [_preview refresh];
+        return;
+    }
 
     // Modules
     NNModuleRow *island = [[NNModuleRow alloc] initWithTitle:@"Notify Island" symbol:@"capsule.fill" tint:[UIColor colorWithWhite:.25 alpha:1]
@@ -165,10 +236,12 @@
         [[NNLinkRow alloc] initWithTitle:@"Testing Studio" action:^{ [weak push:NNGlowPage(@"Testing")]; }],
         [[NNLinkRow alloc] initWithTitle:@"Advanced & Recovery" action:^{ [weak push:NNGlowPage(@"Recovery")]; }],
         [[NNLinkRow alloc] initWithTitle:@"nextjailbreak.com" action:^{
-            NSURL *url = [NSURL URLWithString:@"https://nextjailbreak.com/depictions/next-notify.html"];
+            NSURL *url = [NSURL URLWithString:@"https://nextjailbreak.com/next-notify-tweak/"];
             [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
         }]
     ])]];
+    [self addActivation:YES];
+    [self refresh];
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];

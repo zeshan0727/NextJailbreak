@@ -3,13 +3,23 @@
 #pragma once
 #import <UIKit/UIKit.h>
 
-#define NN_VERSION "1.0.3"
+#define NN_VERSION "1.1.0"
+#ifdef NN_ROOTLESS
+#define NN_SCHEME "Rootless"
+#else
+#define NN_SCHEME "RootHide"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+// Implemented by License.m. NO until this iPhone is activated.
+BOOL NNLicensed(void);
+
 // Implemented by Island.xm.
+// The real cutout window was found (iPhone 14 Pro and later, iOS 16 and later).
+BOOL NNHasDynamicIsland(void);
 // Outline of the visible card in main-screen coordinates, at the size it is
 // heading to (animations included). nil when no card is on screen, it is
 // closing, or the reply composer covers it.

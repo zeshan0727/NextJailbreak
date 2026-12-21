@@ -1,15 +1,15 @@
 Package: com.nextsolution.nextnotify
 Name: Next Notify
-Version: 1.0.3
-Architecture: iphoneos-arm64e
-Description: Notify Island, Notify Glow and Floating Icons in one tweak. Dynamic Island notification cards with live replies, 15 glow effects, an Island glow that follows the card, and floating app icons, all from a single Settings page.
+Version: 1.1.0
+Architecture: iphoneos-arm
+Description: Notify Island, Notify Glow and Floating Icons in one tweak. Dynamic Island notification cards with live replies, 15 glow effects, an Island glow that follows the card, and floating app icons, all from a single Settings page. One-time $2.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
-Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
+Depends: firmware (>= 15.0), preferenceloader, mobilesubstrate
 Conflicts: com.nextsolution.nextaura.notification-island, com.nextsolution.nextaura.notification-glow, com.nextsolution.nextaura.runtime.island, com.nextsolution.nextaura.runtime.glow, com.nextsolution.medtrack.floating, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.notification-island, com.nextsolution.nextaura.notification-glow, com.nextsolution.nextaura.runtime.island, com.nextsolution.nextaura.runtime.glow
-Homepage: https://nextjailbreak.com/
+Homepage: https://nextjailbreak.com/next-notify-tweak/
 Icon: https://nextjailbreak.com/icons/next-notify.png
 Depiction: https://nextjailbreak.com/depictions/next-notify.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-notify.json

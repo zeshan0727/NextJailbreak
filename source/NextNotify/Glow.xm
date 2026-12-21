@@ -340,6 +340,8 @@ static CGRect UVNGDynamicIslandRect(UIWindow *window) {
     CGFloat width = MAX(112.0, MIN(130.0, screenWidth * 0.293));
     CGFloat height = MAX(34.0, MIN(40.0, screenHeight * 0.041));
     CGFloat top = MAX(8.0, MIN(13.0, screenHeight * 0.0115));
+    // No Dynamic Island: a pill under the status bar or notch instead.
+    if (!NNHasDynamicIsland()) top = MAX(24.0, window.safeAreaInsets.top + 6.0);
     return CGRectMake(
         CGRectGetMidX(bounds) - width / 2.0,
         top,
@@ -690,6 +692,7 @@ static void UVNGPresent(
     NSInteger requestedStyle,
     BOOL forceLocked
 ) {
+    if (!NNLicensed()) return;
     BOOL preview = requestedStyle != -1;
     if (!UVNGEnabled && !preview) return;
     if (!UVNGAppAllowed(identifier) && !preview) return;

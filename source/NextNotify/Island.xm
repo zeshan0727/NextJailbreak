@@ -19,7 +19,12 @@ static NSString * const NANPrefsDomain = @"com.nextsolution.unlockvibrate";
 static NSString * const NANPrefsChanged = @"com.nextsolution.unlockvibrate/preferences.changed";
 static NSString * const NANTestNotification = @"com.nextsolution.unlockvibrate/test-dynamic-island-suite";
 
-static __weak SBSystemApertureWindow *NANSystemWindow = nil;
+// Host for the card: the system's Dynamic Island window, or our own on other iPhones.
+static __weak UIWindow *NANSystemWindow = nil;
+static UIWindow *NANOwnWindow = nil;
+static BOOL NANHasAperture = NO;
+BOOL NNHasDynamicIsland(void) { return NANHasAperture; }
+static void NANReflow(UIWindow *window);
 static UIView *NANIslandView = nil;
 static NSDictionary *NANCurrentModel = nil;
 static __weak UIViewController *NANCurrentShortLook = nil;
@@ -298,6 +303,7 @@ static NSInteger NANShapeStyle(void) {
     return NANInteger(@"NotificationIslandShapeStyle",1,0,4);
 }
 static BOOL NANIsDocked(void) {
+    if (!NANHasAperture) return NO; // nothing to dock to
     if (NANShapeStyle()==2 || NANShapeStyle()==3) return NO;
     UIWindow *w = NANSystemWindow;
     if (!w || CGRectGetWidth(w.bounds) >= CGRectGetHeight(w.bounds) ||
@@ -335,7 +341,7 @@ static CGRect NANFrame(BOOL expanded) {
     // when the aperture window reports no safe-area inset.
     if (!landscape && !docked) {
         CGFloat bottom = CGRectGetMaxY(safe);
-        safe.origin.y = MAX(safe.origin.y, CGRectGetMinY(bounds)+62.0);
+        safe.origin.y = MAX(safe.origin.y, CGRectGetMinY(bounds)+(NANHasAperture ? 62.0 : 24.0));
         safe.size.height = MAX(0.0, bottom-safe.origin.y);
     }
     CGFloat maxWidth = CGRectGetWidth(safe), maxHeight = CGRectGetHeight(safe);
@@ -421,7 +427,7 @@ static void NANRestoreAllBanners(void) {
     for (UIView *view in NANSuppressedViews.allObjects) NANRestoreBanner(view);
 }
 static BOOL NANBannerReplacementEnabled(void) {
-    return NANBool(@"NotificationIslandEnabled",YES) &&
+    return NNLicensed() && NANBool(@"NotificationIslandEnabled",YES) &&
         NANBool(@"NotificationIslandReplaceStockBanner",YES);
 }
 static void NANSuppressBanner(UIViewController *controller,NSString *fingerprint) {
@@ -1437,9 +1443,44 @@ static void NANStartTimers(void) {
     }];
 }
 
+@interface NNCardWindow : UIWindow
+@end
+@implementation NNCardWindow
+- (BOOL)canBecomeKeyWindow { return NO; }
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    UIView *hit = [super hitTest:point withEvent:event];
+    return (hit == self || hit == self.rootViewController.view) ? nil : hit;
+}
+- (void)layoutSubviews { [super layoutSubviews]; NANReflow(self); }
+@end
+static void NANEnsureWindow(void) {
+    if (NANSystemWindow && (NANHasAperture || NANOwnWindow.windowScene)) return;
+    UIWindowScene *scene = nil;
+    for (UIScene *candidate in UIApplication.sharedApplication.connectedScenes) {
+        if (![candidate isKindOfClass:UIWindowScene.class] || ((UIWindowScene *)candidate).screen != UIScreen.mainScreen) continue;
+        scene = (UIWindowScene *)candidate;
+        if (candidate.activationState == UISceneActivationStateForegroundActive) break;
+    }
+    if (!scene) return;
+    NANOwnWindow.hidden = YES;
+    NNCardWindow *window = [[NNCardWindow alloc] initWithWindowScene:scene];
+    window.frame = scene.coordinateSpace.bounds;
+    window.windowLevel = UIWindowLevelAlert + 100.0;
+    window.backgroundColor = UIColor.clearColor;
+    UIViewController *root = [UIViewController new];
+    root.view.backgroundColor = UIColor.clearColor;
+    root.view.userInteractionEnabled = NO;
+    window.rootViewController = root;
+    window.hidden = NO;
+    NANOwnWindow = window;
+    NANSystemWindow = window;
+}
+
 static BOOL NANPresentModel(NSDictionary *model, UIViewController *shortLook) {
     // UIKit lifecycle callbacks and the preview handler run on the main queue.
-    if (!NSThread.isMainThread || !NANBool(@"NotificationIslandEnabled", YES) ||
+    if (!NSThread.isMainThread || !NNLicensed()) return NO;
+    NANEnsureWindow();
+    if ( !NANBool(@"NotificationIslandEnabled", YES) ||
         !model || !NANSystemWindow || CGRectIsEmpty(NANFrame(NO))) return NO;
     NSString *fingerprint = NANFingerprint(model);
     BOOL test = [model[@"test"] boolValue];
@@ -1660,15 +1701,7 @@ static void NANPrivacyStateChanged(CFNotificationCenterRef c, void *o, CFStringR
     });
 }
 
-%hook SBSystemApertureWindow
-- (void)didMoveToScreen:(UIScreen *)screen {
-    %orig;
-    if (screen == UIScreen.mainScreen) NANSystemWindow = self;
-}
-- (void)layoutSubviews {
-    %orig;
-    if (self.screen != UIScreen.mainScreen) return;
-    NANSystemWindow = self;
+static void NANReflow(UIWindow *self) {
     if (NANIslandView.superview == self) {
         CGRect target = NANFrame(NANExpanded);
         if (CGRectIsEmpty(target)) { NANRestoreAllBanners(); NANRemoveIslandOnMain(); return; }
@@ -1694,6 +1727,29 @@ static void NANPrivacyStateChanged(CFNotificationCenterRef c, void *o, CFStringR
         [self bringSubviewToFront:NANIslandView];
     }
 }
+static void NANUseAperture(UIWindow *window) {
+    if (!NANHasAperture) {
+        NANHasAperture = YES;
+        if (NANIslandView) NANRemoveIslandOnMain();
+        NANOwnWindow.hidden = YES;
+        NANOwnWindow = nil;
+    }
+    NANSystemWindow = window;
+}
+
+%group NNAperture
+%hook SBSystemApertureWindow
+- (void)didMoveToScreen:(UIScreen *)screen {
+    %orig;
+    if (screen == UIScreen.mainScreen) NANUseAperture(self);
+}
+- (void)layoutSubviews {
+    %orig;
+    if (self.screen != UIScreen.mainScreen) return;
+    NANUseAperture(self);
+    NANReflow(self);
+}
+%end
 %end
 
 %hook NCNotificationShortLookViewController
@@ -1725,8 +1781,12 @@ static void NANPrivacyStateChanged(CFNotificationCenterRef c, void *o, CFStringR
 }
 %end
 
-__attribute__((constructor)) static void NANInit(void) {
+%ctor {
     @autoreleasepool {
+        %init;
+        if (NSClassFromString(@"SBSystemApertureWindow")) {
+            %init(NNAperture);
+        }
         NANSeenFingerprints = [NSMutableOrderedSet orderedSet];
         NANSuppressedViews = [NSHashTable weakObjectsHashTable];
         NANSuppressedControllers=[NSHashTable weakObjectsHashTable];

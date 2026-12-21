@@ -55,7 +55,7 @@ static id NGFControllerRequest(id controller) {
     return nil;
 }
 static BOOL NGFModeAllowed(void) {
-    if(!UVNGEnabled||!UVNGShowAppIcon||!UVNGFloatingEnabled)return NO;
+    if(!NNLicensed()||!UVNGFloatingEnabled)return NO; // independent of the glow switch
     UIDevice *d=UIDevice.currentDevice;
     d.batteryMonitoringEnabled=YES;
     if(d.batteryLevel>=0&&d.batteryLevel*100<UVNGLowBatteryCutoff)return NO;
@@ -998,7 +998,7 @@ static void NGFLaunch(NSString *bundle) {
     for(NSString *k in keys)[self attend:k];UVNGFloatingPreview=NO;[self refresh];
 }
 - (void)preview {
-    [self stopPreview];if([self locked]||!NGFScreenOn())return;
+    [self stopPreview];if(!NNLicensed()||[self locked]||!NGFScreenOn())return;
     UVNGFloatingPreview=YES;
     for(NSString *app in @[@"com.apple.MobileSMS",@"com.apple.mobilemail",@"net.whatsapp.WhatsApp"]){
         NSUInteger count=[app isEqualToString:@"com.apple.MobileSMS"]?3:1;
@@ -1007,7 +1007,7 @@ static void NGFLaunch(NSString *bundle) {
     [self refresh];
 }
 - (void)reload {
-    if(!UVNGEnabled||!UVNGShowAppIcon||!UVNGFloatingEnabled){[self clear];return;}
+    if(!NNLicensed()||(!UVNGFloatingEnabled&&!UVNGFloatingPreview)){[self clear];return;}
     // Remove only the overlays for deselected apps; leave native notifications alone.
     NSMutableArray *remove=[NSMutableArray new];
     for(NGFFloatBall *b in self.balls)if(b.medicine?!UVNGFloatingMedicinePills:(!b.preview&&(!UVNGFloatingAppSelected(b.section)||(UVNGFloatingMedicinePills&&[b.section isEqualToString:NGFMedBundle]))))[remove addObjectsFromArray:b.keys.array];

@@ -34,18 +34,24 @@ jobs:
           curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz -o "$RUNNER_TEMP/sdk.tar.xz"
           tar -xJf "$RUNNER_TEMP/sdk.tar.xz" -C "$T/sdks"
           echo "THEOS=$T" >> "$GITHUB_ENV"
-      - name: Build
+      - name: Build RootHide and rootless
         run: |
           set -euo pipefail
-          make -C source/NextNotify clean package FINALPACKAGE=1 2>&1 | tee "$RUNNER_TEMP/build.log"
           mkdir -p dist
-          cp "$(find source/NextNotify/packages -name '*.deb' | head -1)" dist/NextNotify_1.0.3_RootHide.deb
-      - name: Verify package
-        run: python3 source/NextNotify/ci/verify.py dist/NextNotify_1.0.3_RootHide.deb | tee dist/verify.txt
+          VERSION="$(sed -n 's/^Version: //p' source/NextNotify/control)"
+          for pair in roothide:RootHide rootless:Rootless; do
+            rm -rf source/NextNotify/packages source/NextNotify/.theos source/NextNotify/prefs/.theos
+            make -C source/NextNotify clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME="${pair%%:*}" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+            cp "$(find source/NextNotify/packages -name '*.deb' | head -1)" "dist/NextNotify_${VERSION}_${pair##*:}.deb"
+          done
+      - name: Verify packages
+        run: |
+          set -euo pipefail
+          for deb in dist/*.deb; do python3 source/NextNotify/ci/verify.py "$deb"; done | tee dist/verify.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NextNotify-RootHide
+          name: NextNotify
           path: |
             dist/
             ${{ runner.temp }}/build.log
