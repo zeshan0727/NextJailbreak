@@ -1,7 +1,8 @@
 import * as C from './calc.js';
 import { S, h, api, list, btn, run, toast, stretch, passwordProblem, admin, base0 } from './core.js';
 import { theme, settings, company, pdc, security, pos, wht, petty, manager, audit, reports, trail, xero, zee } from './office.js';
-import { dashboard, tasks, payments, bank } from './finance.js';
+import { dashboard, tasks, bank } from './finance.js';
+import { payments } from './pay.js';
 import { hr } from './people.js';
 import { cost, merch, customers, projects } from './trade.js';
 import { backups, daily } from './backup.js';

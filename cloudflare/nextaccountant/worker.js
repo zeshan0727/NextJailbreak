@@ -1,5 +1,6 @@
 // nextaccountant — private multi-company accounting workspace. Code only: no company data belongs in this repository.
 import BASE from './base.sql';
+import * as AI from './ai.js';
 const enc = new TextEncoder();
 const IDLE = 3 * 3600, MAX_AGE = 14 * 3600;         // 3 h idle matches the Windows App Lock.
 const RANK = { viewer: 1, accountant: 2, admin: 3 };
@@ -105,6 +106,7 @@ async function schema(env, fresh) {
 const tableOf = (s, name) => { const c = s.t[name]; if (!c) throw new Fail(404, 'Unknown table ' + name); return c; };
 const pkOf = (cols, row) => { const p = cols.filter(c => c.pk); return p.length ? p.map(c => c.name) : ['rowid']; };
 const NOWRITE = new Set(['BusinessChangeAudit', 'SchemaVersion']);
+const NATIVE = { PaymentVouchers: /^PVNATIVE-/i, ReceiptVouchers: /^RVNATIVE-/i };
 const ADMIN_TABLES = new Set(['PeriodLocks', 'Entities', 'AppSettings', 'EntityAliases']);
 const PERIOD = { PaymentVouchers: 'VoucherDate', ReceiptVouchers: 'ReceiptDate', SalesInvoices: 'InvoiceDate', PayrollPeriods: '@', ProvisionPeriods: '@', CostCalculationRuns: '@' };
 const ym = v => { const m = /^(\d{4})-(\d\d)/.exec(v || '') || (d => isNaN(d) ? null : [0, d.getFullYear(), d.getMonth() + 1])(new Date(v || NaN)); return m && [+m[1], +m[2]]; };
@@ -114,7 +116,9 @@ async function checkLock(env, table, row) {
   if (await env.DB.prepare('SELECT 1 x FROM PeriodLocks WHERE EntityId=? AND Year=? AND Month=? AND IsLocked=1').bind(row.EntityId ?? 0, p[0], p[1]).first()) throw new Fail(423, `${p[0]}-${String(p[1]).padStart(2, '0')} is locked for this company. Unlock it in Settings first.`);
 }
 const VIEWS = {
-  vouchers: "SELECT v.*,f.AmountWords,f.PayPeriod,f.VoucherPdf,f.PackagePdf,f.RecordedAt,f.ReviewStatus,(SELECT COUNT(*) FROM PaymentAttachments a WHERE a.PaymentVoucherId=v.Id) Files FROM PaymentVouchers v LEFT JOIN PaymentVoucherFiles f ON f.PaymentVoucherId=v.Id WHERE (?1=0 OR v.EntityId=?1) ORDER BY v.Id DESC",
+  vouchers: "SELECT v.*,f.AmountWords,f.PayPeriod,f.VoucherPdf,f.PackagePdf,f.RecordedAt,f.ReviewStatus,f.CaptureSource,f.CaptureConfidence,(SELECT COUNT(*) FROM PaymentAttachments a WHERE a.PaymentVoucherId=v.Id) Files FROM PaymentVouchers v LEFT JOIN PaymentVoucherFiles f ON f.PaymentVoucherId=v.Id WHERE (?1=0 OR v.EntityId=?1) ORDER BY v.Id DESC",
+  dups: "SELECT Id,VoucherNo,EntityId,Payee,Currency,Amount,InvoiceNo,VoucherDate FROM PaymentVouchers WHERE (?1<>'' AND lower(trim(InvoiceNo))=lower(trim(?1))) OR (?2>0 AND abs(Amount-?2)<0.005 AND ?3<>'' AND lower(trim(Payee))=lower(trim(?3))) ORDER BY Id DESC LIMIT 6",
+  rdups: "SELECT Id,ReceiptNo,EntityId,ReceivedFrom,Currency,Amount,ReferenceNo,ReceiptDate FROM ReceiptVouchers WHERE EntityId=?4 AND ((?1<>'' AND lower(trim(ReferenceNo))=lower(trim(?1))) OR (?2>0 AND abs(Amount-?2)<0.005 AND ?3<>'' AND lower(trim(ReceivedFrom))=lower(trim(?3)))) ORDER BY Id DESC LIMIT 6",
   receipts: "SELECT v.*,f.AmountWords,f.ReceiptPdf,f.PackagePdf,f.RecordedAt,f.ReviewStatus,(SELECT COUNT(*) FROM ReceiptAttachments a WHERE a.ReceiptId=v.Id) Files FROM ReceiptVouchers v LEFT JOIN ReceiptVoucherFiles f ON f.ReceiptId=v.Id WHERE (?1=0 OR v.EntityId=?1) ORDER BY v.Id DESC",
   employees: "SELECT e.*,d.*,e.Id Id,s.LeaveManualAdjustment,s.HRABalanceSet,COALESCE((SELECT SUM(l.LeaveBalanceDeducted-COALESCE((SELECT CASE WHEN json_valid(a.Value) THEN json_extract(a.Value,'$.RestoredDays') ELSE 0 END FROM AppSettings a WHERE a.Key='HrLeaveEarlyReturn:'||l.RecordId),0)) FROM LeaveSettlementRecords l WHERE l.EmployeeNo=e.EmployeeNo COLLATE NOCASE AND l.EntityId=e.EntityId AND COALESCE(l.Status,'Finalized')='Finalized'),0) LeaveDeducted FROM Employees e LEFT JOIN EmployeeDetails d ON d.EmployeeId=e.Id LEFT JOIN HrNativeEmployeeState s ON s.EmployeeId=e.Id WHERE (?1=0 OR e.EntityId=?1) ORDER BY e.IsActive DESC,e.EntityId,e.Name",
   tasks: "SELECT t.*,(SELECT COUNT(*) FROM DailyTaskAttachments a WHERE a.TaskId=t.Id) Files FROM DailyTasks t WHERE (?1=0 OR t.EntityId=?1 OR t.AppliesToAllCompanies=1) ORDER BY t.Status='Completed',t.DueAt",
@@ -154,6 +158,7 @@ async function saveOps(env, user, ops) {
       const a = [], w = where(op.key, a), old = (await env.DB.prepare(`SELECT * FROM ${T} WHERE ${w} LIMIT 200`).bind(...a).all()).results;
       if (!old.length) { if (op.optional) continue; throw new Fail(404, 'That record no longer exists. Refresh and try again.'); }
       for (const o of old) await checkLock(env, op.table, o);
+      const own = NATIVE[op.table]; if (own && old.some(o => !own.test(o.RecordId || ''))) throw new Fail(403, 'This came from Accountants 4.x and is read only, the same as in Windows. Use Copy as new instead.');
       if (op.op === 'delete') { stmts.push(env.DB.prepare(`DELETE FROM ${T} WHERE ${w}`).bind(...a)); for (const o of old) await audit(op.table, 'DELETE', pk.map(k => o[k]).join('|'), o, null); continue; }
       const data = clean(op.data, cols, true), args = [], sets = Object.entries(data).map(([k, v]) => `${ident(k)}=${valueSql(v, args, s)}`);
       if (!sets.length) continue;
@@ -207,6 +212,9 @@ async function putBlob(env, req, sum) {
   return size;
 }
 
+const NO_KEY = 'AI is not connected yet. Add OPENAI_API_KEY in Cloudflare, as shown under Settings, AI.';
+const aiUrl = env => (env.OPENAI_BASE || 'https://api.openai.com') + '/v1/responses', aiHead = env => ({ authorization: 'Bearer ' + String(env.OPENAI_API_KEY).trim(), 'content-type': 'application/json' });
+const aiModel = async env => { const m = (await env.DB.prepare("SELECT Value FROM AppSettings WHERE Key='AIModel'").first('Value').catch(() => '') || '').trim(); return /^[\w.:-]{3,80}$/.test(m) ? m : AI.DEFAULT_MODEL; };
 const V = 1, W = 2, A = 3;
 const api = {
   'GET me': [V, async (env, u) => json({ id: u.Id, username: u.Username, name: u.FullName, role: u.Role, mustChange: !!u.MustChange, totp: !!u.TotpOn })],
@@ -247,6 +255,7 @@ const api = {
     const cols = tableOf(await schema(env), b.table), args = [], w = [];
     for (const [k, v] of Object.entries(b.where || {})) { if (!cols.some(c => c.name === k)) throw new Fail(400, 'Unknown column ' + k); if (Array.isArray(v)) { w.push(`${ident(k)} IN (SELECT value FROM json_each(?))`); args.push(JSON.stringify(v)); } else if (v === null) w.push(`${ident(k)} IS NULL`); else { w.push(`${ident(k)}=?`); args.push(bindable(v)); } }
     if (b.search) { const t = cols.filter(c => /TEXT|CHAR|^$/i.test(c.type) && !/Json$/.test(c.name)).slice(0, 14); if (t.length) { w.push('(' + t.map(c => `${ident(c.name)} LIKE ?`).join(' OR ') + ')'); t.forEach(() => args.push('%' + b.search + '%')); } }
+    if (b.table === 'AppSettings') w.push("Key NOT LIKE '%Dpapi%' AND Key NOT LIKE '%Token%' AND Key NOT LIKE '%Secret%'");
     const W = w.length ? ' WHERE ' + w.join(' AND ') : '', o = b.order ? ident(b.order) + (b.desc ? ' DESC' : '') : 'rowid DESC', lim = Math.min(+b.limit || 1000, 5000);
     const sel = b.columns ? b.columns.map(c => { if (!cols.some(x => x.name === c)) throw new Fail(400, 'Unknown column ' + c); return ident(c); }).join(',') : '*';
     return json((await env.DB.prepare(`SELECT ${sel} FROM ${ident(b.table)}${W} ORDER BY ${o} LIMIT ${lim} OFFSET ${+b.offset | 0}`).bind(...args).all()).results);
@@ -254,6 +263,27 @@ const api = {
   'POST save': [W, async (env, u, r, b) => json(await saveOps(env, u, b.ops))],
   // Voucher and receipt numbers: next free number in the PREFIX0001 series, same rule as Windows.
   'POST number': [V, async (env, u, r, b) => { const m = { pv: ['PaymentVouchers', 'VoucherNo'], rv: ['ReceiptVouchers', 'ReceiptNo'] }[b.kind]; if (!m || !/^[A-Z]+-[A-Z0-9]{2,4}-\d\d$/.test(b.prefix || '')) throw new Fail(400, 'Bad number prefix.'); const L = b.prefix.length; const x = await env.DB.prepare(`SELECT MAX(CAST(substr(${m[1]},${L + 1}) AS INTEGER)) n FROM ${m[0]} WHERE substr(${m[1]},1,${L})=? COLLATE NOCASE AND length(${m[1]})=${L + 4}`).bind(b.prefix).first('n'); return json({ number: b.prefix + String((x || 0) + 1).padStart(4, '0') }); }],
+  'GET ai': [V, async env => {
+    const m = iso().slice(0, 7), x = await env.DB.prepare("SELECT COUNT(*) n,COALESCE(SUM(json_extract(Detail,'$.in')),0) i,COALESCE(SUM(json_extract(Detail,'$.out')),0) o FROM WebLog WHERE Action='AI read' AND At>=?").bind(m).first();
+    return json({ ready: !!env.OPENAI_API_KEY, model: await aiModel(env), reads: x.n, tokensIn: x.i, tokensOut: x.o });
+  }],
+  'POST aicheck': [A, async (env, u) => { // a real, tiny request: proves the key, the credit and the model together
+    if (!env.OPENAI_API_KEY) throw new Fail(503, NO_KEY); const model = await aiModel(env), res = await fetch(aiUrl(env), { method: 'POST', headers: aiHead(env), body: JSON.stringify({ model, store: false, input: 'Reply with the single word OK.', max_output_tokens: 200 }) }), t = await res.text();
+    if (!res.ok) throw new Fail(502, AI.explain(res.status, t)); await log(env, u, 'AI key checked', model); return json({ ok: 1, model });
+  }],
+  // The file arrives as base64 text and is streamed straight through between the two halves of the request, so the server never holds or stores it.
+  'PUT ai': [W, async (env, u, r) => {
+    if (!env.OPENAI_API_KEY) throw new Fail(503, NO_KEY); let m; try { m = JSON.parse(decodeURIComponent(r.headers.get('x-ai') || '')); } catch { throw new Fail(400, 'Bad request.'); }
+    const k = Object.hasOwn(AI.KINDS, m.kind) && AI.KINDS[m.kind], len = +r.headers.get('content-length'); if (!k) throw new Fail(400, 'Unknown document kind.'); if (!(len > 0) || !r.body) throw new Fail(400, 'The document is empty.'); if (len > k.max * 1.37e6 + 1000) throw new Fail(413, `This document is over ${k.max} MB.`);
+    const today = await env.DB.prepare("SELECT COUNT(*) n FROM WebLog WHERE Action='AI read' AND At>=?").bind(iso().slice(0, 10)).first('n'); if (today >= 400) throw new Fail(429, 'Today\'s limit of 400 document reads is used up. This protects your OpenAI credit.');
+    const model = await aiModel(env), parts = AI.buildRequest(m.kind, model, m, m.entity); if (!parts) throw new Fail(415, m.kind === 'approval' ? 'Approval proof must be a screenshot, photo or PDF.' : 'Use a PDF, image, Word, Excel, CSV or text file.');
+    const [head, tail] = parts.map(x => enc.encode(x)), { readable, writable } = new FixedLengthStream(head.length + len + tail.length);
+    const pump = (async () => { let w = writable.getWriter(); await w.write(head); w.releaseLock(); await r.body.pipeTo(writable, { preventClose: true }); w = writable.getWriter(); await w.write(tail); await w.close(); })().catch(() => {});
+    let res, t; try { res = await fetch(aiUrl(env), { method: 'POST', headers: aiHead(env), body: readable, signal: AbortSignal.timeout(170000) }); t = await res.text(); await pump; } catch (e) { throw new Fail(504, 'OpenAI did not answer in time. Try again, or enter the details by hand.'); }
+    if (!res.ok) { await log(env, u, 'AI read failed', `${m.kind} ${res.status}`); throw new Fail(502, AI.explain(res.status, t)); }
+    let out, x; try { x = JSON.parse(t); out = JSON.parse(AI.outputText(x)); } catch { } await log(env, u, 'AI read', JSON.stringify({ kind: m.kind, file: String(m.name || '').slice(0, 120), model, in: x?.usage?.input_tokens || 0, out: x?.usage?.output_tokens || 0 }));
+    if (!out) throw new Fail(502, 'OpenAI returned no usable answer for this document. Enter the details by hand.'); return json({ model, result: out });
+  }],
   'GET file': [V, async (env, u, r, b, q) => {
     const p = cleanPath(q.get('p')), f = await env.DB.prepare('SELECT * FROM WebFiles WHERE Path=?').bind(p).first();
     if (!f) throw new Fail(404, 'This file is not in storage: ' + p.split('/').pop());
