@@ -162,50 +162,6 @@ Author: Next Jailbreak - zeshan0727
 Icon: https://nextjailbreak.com/icons/nextaura/feedback.png
 Name: Pulse
 
-Package: com.nextsolution.nextaura.notification-glow
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.glow (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_notification_glow_1.0.4_RootHide.deb
-Size: 1360
-MD5sum: 176121d961ed2167c509a11428edd71f
-SHA1: bdda13de6644574d2e29bf14b262e0840e177ab5
-SHA256: bca0529ddca83456df2c092543de26034c4cfa56895e5bbc6fc1304ec658765a
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Edge glow, pulse, ripple and lock-screen notification lighting effects.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/notification-glow.png
-Name: Notify Glow
-
-Package: com.nextsolution.nextaura.notification-island
-Name: Notify Island
-Version: 1.0.18
-Architecture: iphoneos-arm64e
-Description: Custom Dynamic Island notifications with five shapes, separate Compact and Expanded controls, swipe-down dismissal in compact view, live replies for supported app actions and adjustable appearance. By Next Jailbreak.
-Maintainer: Next Jailbreak
-Author: Next Jailbreak
-Section: Tweaks
-Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.runtime.island
-Replaces: com.nextsolution.nextaura.runtime.island
-Provides: com.nextsolution.nextaura.runtime.island (= 1.0.4)
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Icon: https://nextjailbreak.com/icons/notify-island.png
-Depiction: https://nextjailbreak.com/depictions/notify-island.html
-Sileodepiction: https://nextjailbreak.com/depictions/notify-island.json
-Tag: role::cydia
-Installed-Size: 621
-Filename: ./debfiles/NotifyIsland_1.0.18_RootHide.deb
-Size: 108724
-MD5sum: a509716efe08d770ce43efdd48e392a9
-SHA1: d14a44d64cf6d78dfd5d7b7ca0ca2061986206d8
-SHA256: 9b4c4a229f2479a9ec58906ecdcc66c6c9c4c7bdcf3b7bcd5f4635ca2bdd2a25
-
 Package: com.nextsolution.nextaura.notifications
 Version: 1.0.4
 Architecture: iphoneos-arm64e
@@ -306,48 +262,6 @@ Description: Internal feedback runtime shared by modular NextAura categories.
 Tag: role::cydia
 Author: Next Jailbreak - zeshan0727
 Name: NextAura Runtime (feedback)
-
-Package: com.nextsolution.nextaura.runtime.glow
-Version: 1.0.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_glow_1.0.0_RootHide.deb
-Size: 18316
-MD5sum: 111dde87914d3dd8b89bf97a2514a269
-SHA1: 9d74330197930219ddf58d828c2c55dd02fa245c
-SHA256: d73884abcb3a78d4893c6a8f6b6b74e5db9804d934139e3532b59fedf6779f03
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Internal glow runtime shared by modular NextAura categories.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: NextAura Runtime (glow)
-
-Package: com.nextsolution.nextaura.runtime.island
-Version: 1.0.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_island_1.0.0_RootHide.deb
-Size: 25240
-MD5sum: 7bcde25a74716ca00ac4538c65186447
-SHA1: 126aae9ce61cd15efc7e60265fd5edc3dd4d0365
-SHA256: 3dfe161ea13b295c84d8ccce5f1ff0e91a40379c1f8e73d5b6256c530a0a6949
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Internal island runtime shared by modular NextAura categories.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: NextAura Runtime (island)
 
 Package: com.nextsolution.nextaura.runtime.safe
 Version: 1.0.0

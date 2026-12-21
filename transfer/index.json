@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T08:13:14Z",
+  "updatedAt": "2026-12-21T12:06:16Z",
   "files": [
     {
       "id": "ns-admin-1.1.0",
@@ -194,54 +194,6 @@
       "notes": "Test companion tweak for NexaPlay 1.5.22 (46) or later. Enable in app Settings. On-device validation pending."
     },
     {
-      "id": "glowruntime-tight-contact-108",
-      "name": "Notify Glow Runtime 1.0.8 \u2014 Tight Pill and Icon Contacts",
-      "fileName": "GlowRuntime_1.0.8_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide \u00b7 iOS 16+",
-      "version": "1.0.8",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.12/GlowRuntime_1.0.8_RootHide.deb",
-      "sha256": "9e2411ef6fac617aca85f59530fc71547716cd419159ac7811939573b2135fcf",
-      "sizeBytes": 84364,
-      "notes": "Runtime-only update compatible with Notify Glow 1.0.11 and MedTrack 1.3.5. Shared shape-aware contacts target a 1.5-point gap; notification badges are separate local colliders. Accurate medicine edge bounds and silhouette hit-testing. Existing settings, motion, and dose actions retained. On-device verification required."
-    },
-    {
-      "id": "notifyglow-unified-1011",
-      "name": "Notify Glow 1.0.11 \u2014 Unified Medication Pills",
-      "fileName": "NotifyGlow_1.0.11_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide \u00b7 iOS 16+",
-      "version": "1.0.11",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/NotifyGlow_1.0.11_RootHide.deb",
-      "sha256": "be85899a4a60353571f6d41ea4df5afacdef39ffae7d0e842daf458508a95009",
-      "sizeBytes": 55394,
-      "notes": "One Notify Glow floating engine for medicine pills and app icons. Remove standalone MedTrack Floating Pills first. Install the matching runtime and settings packages. Enable MedTrack medicine pills under Notify Glow Floating Icons. Shared settings and native dose actions. On-device validation required."
-    },
-    {
-      "id": "glowruntime-unified-107",
-      "name": "Notify Glow Runtime 1.0.7 \u2014 Shared Physics",
-      "fileName": "GlowRuntime_1.0.7_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide \u00b7 iOS 16+",
-      "version": "1.0.7",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/GlowRuntime_1.0.7_RootHide.deb",
-      "sha256": "ecc9f1a780dcc7b64563211f83f683cce95175e2e4162c05f109474cfcd6d338",
-      "sizeBytes": 81226,
-      "notes": "One Notify Glow floating engine for medicine pills and app icons. Remove standalone MedTrack Floating Pills first. Install the matching runtime and settings packages. Enable MedTrack medicine pills under Notify Glow Floating Icons. Shared settings and native dose actions. On-device validation required."
-    },
-    {
-      "id": "notifyglow-unified-1011-zip",
-      "name": "Notify Glow 1.0.11 \u2014 Complete RootHide Bundle",
-      "fileName": "NotifyGlow_1.0.11_Unified_RootHide.zip",
-      "type": "zip",
-      "platform": "RootHide \u00b7 iOS 16+",
-      "version": "1.0.11",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyGlow/1.0.11/NotifyGlow_1.0.11_Unified_RootHide.zip",
-      "sha256": "d984b899b2e436ebc2899b1da2b2c45b52bebd86c6826405ac54b53afa3fb056",
-      "sizeBytes": 136949,
-      "notes": "One Notify Glow floating engine for medicine pills and app icons. Remove standalone MedTrack Floating Pills first. Install the matching runtime and settings packages. Enable MedTrack medicine pills under Notify Glow Floating Icons. Shared settings and native dose actions. On-device validation required."
-    },
-    {
       "id": "medtrack-1.3.5-b14-test",
       "name": "MedTrack 1.3.5 \u2014 Unified Notify Glow Handoff",
       "fileName": "MedTrack-1.3.5-b14.ipa",
@@ -410,18 +362,6 @@
       "notes": "Unofficial ChatGPT web companion. Simplified More menu: removed five sign-in and browser recovery shortcuts; optional browser mode in Connection settings. Existing password login, website data, live tabs, design and keyboard behavior unchanged. Physical-device login still requires testing. Not Apple Distribution signed."
     },
     {
-      "id": "notify-island-1.0.21-clean-island-roothide",
-      "name": "Notify Island 1.0.21 \u2014 Clean Island",
-      "fileName": "NotifyIsland_1.0.21_CleanIsland_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.21",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.21/NotifyIsland_1.0.21_CleanIsland_RootHide.deb",
-      "sha256": "3d310fb57947559047c329270fde8401f90ca934be2665a8c781ffcc5e9be79e",
-      "sizeBytes": 109408,
-      "notes": "Clean Notify Island test build. Removes Motion Bubbles and its settings completely; keeps separate faster Open, banner lifecycle fix, all approved gestures, replies and branding. Rollback: 1.0.19."
-    },
-    {
       "id": "next-chat-1.0.0-build12",
       "name": "Next Chat Advanced 1.0.0 - Build 12",
       "fileName": "NextChat_1.0.0_Build12.ipa",
@@ -432,18 +372,6 @@
       "sha256": "ef57ddb7892294e829c3a007dfdf4a22fe0865412d9fbfba0684bcd2b94ccf1e",
       "sizeBytes": 474856,
       "notes": "Unofficial ChatGPT web companion. Adaptive system light/dark native redesign, slide-out conversation sidebar, capsule action dock, navigation-based settings, optimized keyboard reconciliation and ProMotion opt-in. Live tabs and login retained. Physical-device login still requires testing. Not Apple Distribution signed."
-    },
-    {
-      "id": "notify-island-1.0.19-banner-lifecycle-roothide",
-      "name": "Notify Island 1.0.19 \u2014 Banner Lifecycle",
-      "fileName": "NotifyIsland_1.0.19_BannerLifecycle_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.19",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.19/NotifyIsland_1.0.19_BannerLifecycle_RootHide.deb",
-      "sha256": "85bd218a1c566f3b66c5d5a811c0489bb66ffe5a82725d47956ce83e14df0a5b",
-      "sizeBytes": 109356,
-      "notes": "Device-test build: keeps replaced native transient banner suppressed independently of the island timer, including early swipe or double-tap dismissal. Restores recycled list views and respects the Replace stock banner setting. Previous gestures and branding retained. Rollback: 1.0.18."
     },
     {
       "id": "next-chat-1.0.0-build11",
@@ -542,18 +470,6 @@
       "notes": "Unofficial ChatGPT web companion. Browser mode default after successful Google sign-in test; embedded mode optional. Physical-device login still requires testing. Not Apple Distribution signed."
     },
     {
-      "id": "notify-island-1.0.18-compact-swipe-roothide",
-      "name": "Notify Island 1.0.18 \u2014 Compact Swipe",
-      "fileName": "NotifyIsland_1.0.18_CompactSwipe_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.18",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.18/NotifyIsland_1.0.18_CompactSwipe_RootHide.deb",
-      "sha256": "b1ac910cb291a6596be1e8eb649b15821e650f85106ab8871761133083877f7f",
-      "sizeBytes": 108748,
-      "notes": "Device-test build: downward swipe dismisses only compact notification overlays. Existing tap, expanded double tap, hold, reply composer and Next Jailbreak branding preserved. No new gesture settings. Rollback: 1.0.17 public release."
-    },
-    {
       "id": "next-chat-1.0.0-build3",
       "name": "Next Chat Advanced 1.0.0 - Build 3",
       "fileName": "NextChat_1.0.0_Build3.ipa",
@@ -578,18 +494,6 @@
       "notes": "Unofficial ChatGPT web companion. Authentication navigation recovery and browser fallback. Physical-device login still requires testing. Not Apple Distribution signed."
     },
     {
-      "id": "notify-island-1.0.16-composer-studio-roothide",
-      "name": "Notify Island 1.0.16 \u2014 Composer Studio",
-      "fileName": "NotifyIsland_1.0.16_ComposerStudio_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.16",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.16/NotifyIsland_1.0.16_ComposerStudio_RootHide.deb",
-      "sha256": "36dcdcaee57ab9600fbf5ac08591204fbbdb7361c415537bb68adb8df9b5ee82",
-      "sizeBytes": 91572,
-      "notes": "Device-test build; removes duplicate visible inline input, uses fixed-layout dedicated composer with native input callbacks, document-range preview and character count. Compact and Expanded settings grouped separately; shared appearance remains shared. Preserves original-request Send and Full Cover. Compile/static checks only; verify iOS 16.0. Rollback: reinstall 1.0.15 Content Text."
-    },
-    {
       "id": "next-chat-1.0.0-build1",
       "name": "Next Chat Advanced 1.0.0 - Build 1",
       "fileName": "NextChat_1.0.0_Build1.ipa",
@@ -600,114 +504,6 @@
       "sha256": "1c4d6da1add46dc683575f4e2dc4f56626dfd9119c53ef306a450c788714a0ed",
       "sizeBytes": 250511,
       "notes": "Unofficial ChatGPT web companion. Compiled test build; physical-device login and widgets not verified. Not Apple Distribution signed."
-    },
-    {
-      "id": "notify-island-1.0.15-content-text-roothide",
-      "name": "Notify Island 1.0.15 \u2014 Content Text",
-      "fileName": "NotifyIsland_1.0.15_ContentText_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.15",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.15/NotifyIsland_1.0.15_ContentText_RootHide.deb",
-      "sha256": "4bf52c606f26f6809205f1e3fb847bf1f854e44b4d746f6d5b5e25712e78b6e6",
-      "sizeBytes": 94792,
-      "notes": "Device-test build; independent in-field bitmap renderer observes the actual reply buffer, with active-composer-only timer fallback; adds compact message-body size 75\u2013150% only; app name, icon and timestamp stay fixed. Preserves working keyboard, original-request Send, alignment, Full Cover and shuffle. Compile/static checks only; verify on iOS 16.0. Rollback: reinstall 1.0.13 Reply Visibility."
-    },
-    {
-      "id": "notify-island-1.0.13-reply-visibility-roothide",
-      "name": "Notify Island 1.0.13 \u2014 Reply Visibility",
-      "fileName": "NotifyIsland_1.0.13_ReplyVisibility_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.13",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.13/NotifyIsland_1.0.13_ReplyVisibility_RootHide.deb",
-      "sha256": "68ef0dcbc2649d2ccbb12650daa0d0e3807862f76996450dbafca7c6636fe8e6",
-      "sizeBytes": 88468,
-      "notes": "Device-test build; app icon aligns with app name and time in compact/expanded headers; explicit high-contrast reply text and live draft mirror of the actual input buffer. Preserves keyboard and original-request Send action, Full Cover shape, settings and shuffle. Compile/static checks only; verify on iOS 16.0. Rollback: reinstall 1.0.12 Full Cover Plus."
-    },
-    {
-      "id": "notify-island-1.0.12-full-cover-plus-roothide",
-      "name": "Notify Island 1.0.12 \u2014 Full Cover Plus",
-      "fileName": "NotifyIsland_1.0.12_FullCoverPlus_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.12",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.12/NotifyIsland_1.0.12_FullCoverPlus_RootHide.deb",
-      "sha256": "f6e1d55166ffda0f61e0f5c3f646ebfc1b157df9bee7caed9e24e0398848b6cb",
-      "sizeBytes": 86800,
-      "notes": "Device-test build; corrected Full Cover shape uses a single full-width rounded rectangle without a narrow top or shoulders, automatically selects Island position and includes matching preview. Retains dedicated keyboard composer, prior styles, rounding and shuffle. Compile/static checks only; verify on iOS 16.0. Rollback: reinstall 1.0.9 Inline Actions or 1.0.10 if available."
-    },
-    {
-      "id": "notify-island-1.0.10-island-studio-roothide",
-      "name": "Notify Island 1.0.10 \u2014 Island Studio",
-      "fileName": "NotifyIsland_1.0.10_IslandStudio_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.10",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.10/NotifyIsland_1.0.10_IslandStudio_RootHide.deb",
-      "sha256": "5eeff876b40a61c401b474136151c3b6d78ce9a85d8f6e00233d217a188664bc",
-      "sizeBytes": 85348,
-      "notes": "Device-test build; dedicated key-window reply composer, Classic/Fluid/Capsule/Floating styles, live settings preview. Preserves original-request actions, rounding and shuffle. Compile/static checks only; verify iOS 16.0 keyboard and reply delivery. Rollback: reinstall 1.0.9 Inline Actions."
-    },
-    {
-      "id": "notify-island-1.0.9-inline-actions-roothide",
-      "name": "Notify Island 1.0.9 \u2014 Inline Actions",
-      "fileName": "NotifyIsland_1.0.9_InlineActions_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.9",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.9/NotifyIsland_1.0.9_InlineActions_RootHide.deb",
-      "sha256": "54eec9849ec4d509f0290515b45c54f4fc8605815c9dc14437ea7d0d8d226d09",
-      "sizeBytes": 74760,
-      "notes": "Device-test build; original-request dispatcher and inline reply where supported, adjustable corner rounding, shuffled installed-app previews. No synthetic live actions; iOS authentication retained. Compile/static checks only; verify on iOS 16.0. Rollback: reinstall 1.0.8 Adaptive Actions."
-    },
-    {
-      "id": "notify-island-1.0.8-adaptive-actions-roothide",
-      "name": "Notify Island 1.0.8 \u2014 Adaptive Actions",
-      "fileName": "NotifyIsland_1.0.8_AdaptiveActions_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.8",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.8/NotifyIsland_1.0.8_AdaptiveActions_RootHide.deb",
-      "sha256": "39e63536f7a749ee2ef399328b6f81674b87445e2b60be18d7631db5c6c30f16",
-      "sizeBytes": 68676,
-      "notes": "Device-test build; compact single-page Studio controls, expanded double-tap dismissal, real app-defined action buttons with native quick-reply handoff when available. Guarded live-controller execution; unsupported contexts fall back to Notification Center. No fabricated medication actions. Compile/static checks only; verify on iOS 16.0. Rollback: reinstall 1.0.7 Island Integration."
-    },
-    {
-      "id": "notify-island-1.0.7-island-integration-roothide",
-      "name": "Notify Island 1.0.7 \u2014 Island Integration",
-      "fileName": "NotifyIsland_1.0.7_IslandIntegration_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.7",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.7/NotifyIsland_1.0.7_IslandIntegration_RootHide.deb",
-      "sha256": "de68dc6e6f60a954b0df1ffd640e1142d5d76d538138d62d39bbad2b7e5dacdb",
-      "sizeBytes": 55072,
-      "notes": "Device-test build; single-page Studio settings with master switch on top, aperture-aware docked card and protected text layout. Preserves 1.0.6 delivery and animation. Compile and static checks only; test on iOS 16.0 RootHide. Rollback: reinstall 1.0.6 Visual Studio."
-    },
-    {
-      "id": "notify-island-1.0.6-visual-studio-roothide",
-      "name": "Notify Island 1.0.6 \u2014 Visual Studio",
-      "fileName": "NotifyIsland_1.0.6_VisualStudio_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.6",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.6/NotifyIsland_1.0.6_VisualStudio_RootHide.deb",
-      "sha256": "32d38afd5a408b4fc7fa16c319103f3ffa31c3cb2d982caec75b68c3ea852e57",
-      "sizeBytes": 51460,
-      "notes": "Device-test build; visual Studio settings, full-range vertical placement and pop/retract animation. Preserves 1.0.5 notification logic. Compilation and static checks only; test on iOS 16.0 RootHide. Rollback: reinstall Notify Island 1.0.5 Test 2."
-    },
-    {
-      "id": "notify-island-1.0.5-test2-roothide",
-      "name": "Notify Island 1.0.5 \u2014 Test 2",
-      "fileName": "NotifyIsland_1.0.5_Test2_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide / iOS 16+",
-      "version": "1.0.5",
-      "url": "https://nextjailbreak.com/transfer/files/NotifyIsland/1.0.5/NotifyIsland_1.0.5_Test2_RootHide.deb",
-      "sha256": "2c9d96706892ad53842b7736ffbb1e99b1b6b6403777376b96c335c3ebf53a59",
-      "sizeBytes": 39724,
-      "notes": "Device-test build; compilation and static package checks only. Isolated Settings bundle; replaces old island-only runtime. Face ID preview, iOS preview policy, landscape and notification delivery require iOS 16.0 device testing. Rollback: remove this test and reinstall Notify Island 1.0.4 with original runtime via Sileo."
     },
     {
       "id": "nextcast-1.5.21",
