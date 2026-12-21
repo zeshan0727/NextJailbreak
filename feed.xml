@@ -14,6 +14,14 @@
       <category>Tweak Roundup &amp; Comparison</category>
     </item>
     <item>
+      <title>Watusi 2.0 brings WhatsApp Flags, 4K media controls, translation and broader backup support</title>
+      <link>https://nextjailbreak.com/watusi-for-whatsapp-2-0-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/watusi-for-whatsapp-2-0-update/</guid>
+      <pubDate>Mon, 21 Dec 2026 13:43:15 GMT</pubDate>
+      <description>Watusi for WhatsApp 2.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
+      <category>System &amp; Utilities</category>
+    </item>
+    <item>
       <title>Next Notify 1.1: Island Cards, Glow and Floating Icons in One Tweak</title>
       <link>https://nextjailbreak.com/next-notify-tweak/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/next-notify-tweak/</guid>
@@ -36,14 +44,6 @@
       <pubDate>Sun, 20 Dec 2026 20:54:43 GMT</pubDate>
       <description>Hotd0g is a public iOS 15–27.3 RC sandbox escape, not a jailbreak. See what Facet 0.2.6 and WorkTweaks do with it, signing rules and iOS 27.3 status.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>QuickFloat Folders 1.2: Your Apps and Controls One Swipe From the Screen Edge</title>
-      <link>https://nextjailbreak.com/quickfloat-folders-tweak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/quickfloat-folders-tweak/</guid>
-      <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
-      <description>QuickFloat Folders puts three app folders and a Control Center page in a floating panel you open from a slim edge handle on iOS 16. Install, activate for $0.99 and set up.</description>
-      <category>Next Jailbreak Original</category>
     </item>
     <item>
       <title>InfoBar 1.5.0 vs PowerTrace 1.0.3b: System Monitor or Battery HUD?</title>
@@ -243,38 +243,6 @@
       <guid isPermaLink="true">https://nextjailbreak.com/reset-nugget-mobilegestalt-before-erosion-guide/</guid>
       <pubDate>Sat, 12 Dec 2026 03:01:00 GMT</pubDate>
       <description>Reset Nugget 7.4.1 MobileGestalt changes before Erosion 1.0. Check exact iOS 17–27 limits, backup order, signing issues and safe recovery steps.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Erosion 1.0 Released: Official IPA, iPad UI and Exact iOS 27 Limits</title>
-      <link>https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/erosion-0-3-ios-27-sandbox-escape-toolbox/</guid>
-      <pubDate>Fri, 11 Dec 2026 21:02:53 GMT</pubDate>
-      <description>Erosion 1.0 now has an official IPA with a rewritten file browser, iPad UI, caching and navigation fixes. Check exact iOS 26–27 support and signing limits.</description>
-      <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>DynamicSeth 1.0.3 Adds RootHide and iOS 27 Support</title>
-      <link>https://nextjailbreak.com/dynamicseth-1-0-dynamic-notch-live-activities/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/dynamicseth-1-0-dynamic-notch-live-activities/</guid>
-      <pubDate>Fri, 11 Dec 2026 15:00:00 GMT</pubDate>
-      <description>DynamicSeth 1.0.3 adds built-in RootHide and iOS 27 support plus optimization and crash fixes. Check the current Havoc range, device limits and safe update steps.</description>
-      <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>Cydia vs Sileo vs Zebra in 2026: Stable Releases vs Zebra 2 Alpha</title>
-      <link>https://nextjailbreak.com/sileo-vs-zebra-package-manager/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/sileo-vs-zebra-package-manager/</guid>
-      <pubDate>Fri, 11 Dec 2026 09:01:27 GMT</pubDate>
-      <description>Compare Cydia 1.1.30, Sileo 2.5.1, Zebra 1.1.37 and Zebra 2 alpha4 by stability, rootless support, firmware limits and safe migration.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Stop Automatic iOS Updates Without Breaking Your Jailbreak</title>
-      <link>https://nextjailbreak.com/stop-automatic-ios-updates-jailbreak-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/stop-automatic-ios-updates-jailbreak-guide/</guid>
-      <pubDate>Fri, 11 Dec 2026 02:56:05 GMT</pubDate>
-      <description>Stop automatic iOS downloads and installs, delete a staged update, preserve your current jailbreak firmware, and understand what the Settings toggles cannot block.</description>
       <category>Evergreen Jailbreak Guide</category>
     </item>
   </channel>
