@@ -671,7 +671,6 @@ static void MGApplyGlyphTint(MGlassTile *tile, UIView *slider, UIColor *color) {
 static NSString * const MGDepthLayerName = @"MGDepth";
 static NSString * const MGGlassLayerName = @"MGGlass";
 static NSString * const MGGlossLayerName = @"MGGloss";
-static char MGGlassSavedKey;
 static char MGBubbleSavedKey;
 
 static CALayer *MGNamedSublayer(CALayer *parent, NSString *name) {
@@ -680,11 +679,23 @@ static CALayer *MGNamedSublayer(CALayer *parent, NSString *name) {
 }
 
 // The module's own outline (Apple's mask path, or its continuous rounded corners).
+static UIView *MGContentContainer(UIView *view) {
+    for (UIView *v = view.superview; v; v = v.superview) {
+        if ([NSStringFromClass(v.class) isEqualToString:@"CCUIContentModuleContentContainerView"]) return v;
+        if ([NSStringFromClass(v.class) isEqualToString:@"CCUIContentModuleContainerView"]) break;
+    }
+    return nil;
+}
+
 static CGPathRef MGCopyOutline(UIView *view) {
     CGRect b = view.bounds;
     CALayer *mask = view.layer.mask;
     if ([mask isKindOfClass:CAShapeLayer.class] && ((CAShapeLayer *)mask).path) return CGPathCreateCopy(((CAShapeLayer *)mask).path);
-    CGFloat r = MIN(view.layer.cornerRadius, MIN(b.size.width, b.size.height) / 2.0);
+    CGFloat r = view.layer.cornerRadius;
+    UIView *container = MGContentContainer(view);
+    if (container && fabs(container.bounds.size.width - b.size.width) < 3 && fabs(container.bounds.size.height - b.size.height) < 3)
+        r = MAX(r, container.layer.cornerRadius);
+    r = MIN(r, MIN(b.size.width, b.size.height) / 2.0);
     return CGPathCreateCopy([UIBezierPath bezierPathWithRoundedRect:b cornerRadius:MAX(0.0, r)].CGPath);
 }
 
@@ -739,11 +750,12 @@ static void MGLayoutDepth(MGlassTile *tile) {
         [depth removeFromSuperlayer];
         [photo.layer addSublayer:depth];
     }
-    // Soft shadow under the module so it looks lifted. It sits below Apple's view
-    // that the photo is placed on, so the photo's own placement never changes.
-    UIView *anchor = tile.depthAnchor;
-    UIView *parent = photo.superview;
-    if (anchor && anchor.superview == parent) {
+    // Soft shadow under the module so it looks lifted. Apple's content container
+    // clips, so the shadow sits just behind it, outside the clip. Sliders get none:
+    // their empty part is see-through and must stay clean.
+    UIView *container = tile.depthAnchor ? MGContentContainer(photo) : nil;
+    UIView *parent = container.superview;
+    if (container && parent) {
         if (!shadow) {
             shadow = [[UIView alloc] initWithFrame:CGRectZero];
             shadow.tag = MGPhotoTag;
@@ -755,21 +767,20 @@ static void MGLayoutDepth(MGlassTile *tile) {
             shadow.layer.shadowOffset = CGSizeMake(0.0, 6.0);
             tile.depthShadow = shadow;
         }
-        NSUInteger a = [parent.subviews indexOfObject:anchor];
-        NSUInteger s = shadow.superview == parent ? [parent.subviews indexOfObject:shadow] : NSNotFound;
-        if (s == NSNotFound || s + 1 != a) {
+        NSUInteger a = [parent.subviews indexOfObject:container];
+        NSUInteger idx = shadow.superview == parent ? [parent.subviews indexOfObject:shadow] : NSNotFound;
+        if (idx == NSNotFound || idx + 1 != a) {
             [shadow removeFromSuperview];
-            [parent insertSubview:shadow belowSubview:anchor];
+            [parent insertSubview:shadow belowSubview:container];
         }
         shadow.transform = CGAffineTransformIdentity;
-        shadow.bounds = photo.bounds;
-        shadow.center = photo.center;
-        shadow.transform = photo.transform;
-        if (![[shadow.layer valueForKey:@"mgKey"] isEqual:key]) {
-            CGPathRef outline = MGCopyOutline(photo);
-            shadow.layer.shadowPath = outline;
-            CGPathRelease(outline);
-            [shadow.layer setValue:key forKey:@"mgKey"];
+        shadow.bounds = container.bounds;
+        shadow.center = container.center;
+        shadow.transform = container.transform;
+        NSString *shadowKey = [NSString stringWithFormat:@"%@|%.1f", NSStringFromCGRect(container.bounds), container.layer.cornerRadius];
+        if (![[shadow.layer valueForKey:@"mgKey"] isEqual:shadowKey]) {
+            shadow.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:container.bounds cornerRadius:container.layer.cornerRadius].CGPath;
+            [shadow.layer setValue:shadowKey forKey:@"mgKey"];
         }
         shadow.hidden = NO;
     } else {
@@ -783,58 +794,62 @@ static void MGRemoveDepth(MGlassTile *tile) {
     [tile.depthShadow removeFromSuperview];
 }
 
-// Glass icon: a white-to-ice gradient painted only where the icon is (source-atop
-// inside the icon's own isolated layer group), so the shape stays Apple's.
+// Glass icon: a white-to-ice gradient masked by a snapshot of the icon itself,
+// so it covers the icon's exact shape and nothing else. If the snapshot comes out
+// empty, the mask is empty and Apple's white icon simply stays as it was.
+static BOOL MGLayerAnimating(CALayer *layer, NSInteger depth) {
+    if (!layer || depth > 8) return NO;
+    if (layer.animationKeys.count) return YES;
+    for (CALayer *sub in layer.sublayers) if (MGLayerAnimating(sub, depth + 1)) return YES;
+    return NO;
+}
+
+static void MGRemoveGlassFrom(UIView *view) {
+    [MGNamedSublayer(view.layer, MGGlassLayerName) removeFromSuperlayer];
+}
+
 static void MGAddGlass(MGlassTile *tile, UIView *view) {
     if (!view || view.tag == MGPhotoTag) return;
     CALayer *layer = view.layer;
-    if (layer.bounds.size.width < 2 || layer.bounds.size.height < 2) return;
-    if (!tile.glassViews) tile.glassViews = [NSHashTable weakObjectsHashTable];
-    if (!objc_getAssociatedObject(view, &MGGlassSavedKey)) {
-        NSMutableDictionary *saved = [NSMutableDictionary dictionary];
-        saved[@"raster"] = @(layer.shouldRasterize);
-        saved[@"scale"] = @(layer.rasterizationScale);
-        objc_setAssociatedObject(view, &MGGlassSavedKey, saved, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
+    CGSize size = layer.bounds.size;
+    if (size.width < 2 || size.height < 2 || size.width > 200 || size.height > 200) return;
+    CALayer *glass = MGNamedSublayer(layer, MGGlassLayerName);
+    // Moving icons (spinners) would leave a frozen copy behind: keep them Apple's.
+    BOOL hadGlass = glass != nil;
+    [glass removeFromSuperlayer];
+    if (MGLayerAnimating(layer, 0)) return;
+    CGFloat scale = UIScreen.mainScreen.scale;
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+    format.opaque = NO;
+    format.scale = scale;
+    UIImage *shape = [[[UIGraphicsImageRenderer alloc] initWithSize:size format:format] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        [layer renderInContext:context.CGContext];
+    }];
+    if (!shape.CGImage) return;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    CAGradientLayer *glass = (CAGradientLayer *)MGNamedSublayer(layer, MGGlassLayerName);
-    if (!glass) {
-        glass = [CAGradientLayer layer];
-        glass.name = MGGlassLayerName;
-        glass.colors = @[(id)[UIColor colorWithWhite:1.0 alpha:1.0].CGColor,
-                         (id)[UIColor colorWithWhite:1.0 alpha:1.0].CGColor,
-                         (id)[UIColor colorWithRed:0.88 green:0.94 blue:1.0 alpha:1.0].CGColor,
-                         (id)[UIColor colorWithRed:0.69 green:0.80 blue:0.93 alpha:1.0].CGColor];
-        glass.locations = @[@0.0, @0.36, @0.52, @1.0];
-        glass.compositingFilter = @"sourceAtop";
-        [layer addSublayer:glass];
-    } else if (layer.sublayers.lastObject != glass) {
-        [glass removeFromSuperlayer];
-        [layer addSublayer:glass];
-    }
-    if (!CGRectEqualToRect(glass.frame, layer.bounds)) glass.frame = layer.bounds;
-    // Isolate the icon so source-atop only sees the icon itself, never the photo.
-    if ([layer respondsToSelector:NSSelectorFromString(@"setAllowsGroupBlending:")]) [layer setValue:@NO forKey:@"allowsGroupBlending"];
-    else if (!layer.shouldRasterize) {
-        layer.shouldRasterize = YES;   // fallback isolation only where group blending can't be turned off
-        layer.rasterizationScale = UIScreen.mainScreen.scale;
-    }
+    CAGradientLayer *gradient = [CAGradientLayer layer];
+    gradient.name = MGGlassLayerName;
+    gradient.frame = layer.bounds;
+    gradient.colors = @[(id)[UIColor colorWithWhite:1.0 alpha:1.0].CGColor,
+                        (id)[UIColor colorWithWhite:1.0 alpha:1.0].CGColor,
+                        (id)[UIColor colorWithRed:0.88 green:0.94 blue:1.0 alpha:1.0].CGColor,
+                        (id)[UIColor colorWithRed:0.69 green:0.80 blue:0.93 alpha:1.0].CGColor];
+    gradient.locations = @[@0.0, @0.36, @0.52, @1.0];
+    CALayer *mask = [CALayer layer];
+    mask.frame = gradient.bounds;
+    mask.contents = (__bridge id)shape.CGImage;
+    mask.contentsScale = scale;
+    gradient.mask = mask;
+    [layer addSublayer:gradient];
     [CATransaction commit];
+    if (!tile.glassViews) tile.glassViews = [NSHashTable weakObjectsHashTable];
     [tile.glassViews addObject:view];
+    if (!hadGlass) MGTrace(@"slot=%@ glass icon on %@ %@", tile.slot, NSStringFromClass(view.class), NSStringFromCGSize(size));
 }
 
 static void MGRemoveGlass(MGlassTile *tile) {
-    for (UIView *view in tile.glassViews.allObjects) {
-        [MGNamedSublayer(view.layer, MGGlassLayerName) removeFromSuperlayer];
-        NSDictionary *saved = objc_getAssociatedObject(view, &MGGlassSavedKey);
-        if (saved) {
-            view.layer.shouldRasterize = [saved[@"raster"] boolValue];
-            view.layer.rasterizationScale = [saved[@"scale"] doubleValue];
-            if ([view.layer respondsToSelector:NSSelectorFromString(@"setAllowsGroupBlending:")]) [view.layer setValue:@YES forKey:@"allowsGroupBlending"];
-            objc_setAssociatedObject(view, &MGGlassSavedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-    }
+    for (UIView *view in tile.glassViews.allObjects) MGRemoveGlassFrom(view);
     [tile.glassViews removeAllObjects];
 }
 
@@ -849,15 +864,18 @@ static BOOL MGGlassCandidate(UIView *view) {
         return image.renderingMode == UIImageRenderingModeAlwaysTemplate || image.isSymbolImage;
     }
     if ([view isKindOfClass:UILabel.class]) return size.height <= 60;
-    return MGClassContains(view, @[@"packageview", @"glyph"]) && size.width <= 96 && size.height <= 96;
+    return MGClassContains(view, @[@"packageview", @"glyph"]) && size.width <= 200 && size.height <= 200;
 }
 
 static void MGCollectGlassViews(UIView *node, NSInteger depth, NSMutableArray<UIView *> *out) {
     if (!node || depth > 18 || node.tag == MGPhotoTag || node.hidden) return;
     if ([NSStringFromClass(node.class) containsString:@"Slider"]) return;   // sliders glaze their own icon
     if ([node isKindOfClass:UILabel.class] || [node isKindOfClass:UIImageView.class] || MGClassContains(node, @[@"packageview", @"glyph"])) {
-        if (MGGlassCandidate(node)) [out addObject:node];
-        return;
+        if (node.bounds.size.width >= 2 && node.bounds.size.height >= 2) {
+            if (MGGlassCandidate(node)) [out addObject:node];
+            return;
+        }
+        // zero-sized package views hold their real icon in a child
     }
     for (UIView *child in node.subviews) MGCollectGlassViews(child, depth + 1, out);
 }
@@ -1360,7 +1378,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         photo.alpha = MGSettings.opacity;
         photo.hidden = NO;
         tile.wantsSliderPhoto = YES;
-        tile.depthAnchor = material;
+        tile.depthAnchor = nil;       // sliders: no outside shadow
         MGLayoutDepth(tile);
         if (tile.sliderIssue) { MGTrace(@"slot=%@ photo back on the slider", tile.slot); tile.sliderIssue = nil; }
     }
@@ -1421,7 +1439,7 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
     photo.hidden = NO;
     if (MGSettings.removeBlur && platter) MGDimPlatter(tile, platter);
     else MGRestorePlatter(tile);
-    tile.depthAnchor = platter;   // no platter: no outside shadow (photo must stay first)
+    tile.depthAnchor = photo;     // tiles get the outside shadow
     MGLayoutDepth(tile);
 }
 
