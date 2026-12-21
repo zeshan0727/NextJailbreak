@@ -1,7 +1,8 @@
 {
   "active" : [
     "00fa93b9fbad967c2e04be4a857342d1b79c2d332cbb01d4af44e77725e5f10b",
-    "92f1756eaa4496eb3c561a9a5b1bf9d2cc2ca5a9dda08f3676c99452f274f382"
+    "92f1756eaa4496eb3c561a9a5b1bf9d2cc2ca5a9dda08f3676c99452f274f382",
+    "c67198a6260bfb026075fbfb4a57046be4ea6bf9390daa377a2d0c93fc53ed0a"
   ],
   "currency" : "USD",
   "devices" : [
@@ -9,6 +10,13 @@
       "activatedAt" : "2026-12-20T09:32:04Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "00fa93b9fbad967c2e04be4a857342d1b79c2d332cbb01d4af44e77725e5f10b"
+    },
+    {
+      "activatedAt" : "2026-12-21T08:40:40Z",
+      "deviceModel" : "iPhone15,3",
+      "iosVersion" : "16.4.1",
+      "maskedDeviceID" : "NJ-D671-••••-••••-••••-••••-2507",
+      "token" : "c67198a6260bfb026075fbfb4a57046be4ea6bf9390daa377a2d0c93fc53ed0a"
     },
     {
       "activatedAt" : "2026-12-20T20:56:37Z",
@@ -20,5 +28,5 @@
   "price" : "1.99",
   "product" : "Module Glass",
   "schema" : 1,
-  "updatedAt" : "2026-12-20T20:56:37Z"
+  "updatedAt" : "2026-12-21T08:40:40Z"
 }

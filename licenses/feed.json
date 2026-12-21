@@ -3,6 +3,23 @@
     {
       "activated": true,
       "amount": "1.99",
+      "at": "2026-12-21T08:40:40Z",
+      "currency": "USD",
+      "device": "NJ-D671-0EB5-894D-3E27-0162-2507",
+      "id": "paid-77ba4c6870f5",
+      "ios": "16.4.1",
+      "kind": "paid",
+      "model": "iPhone15,3",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.nextaura.cc-module-backgrounds",
+      "payment": "…6213",
+      "product": "moduleglass",
+      "productName": "Module Glass",
+      "test": false
+    },
+    {
+      "activated": true,
+      "amount": "1.99",
       "at": "2026-12-20T08:37:08Z",
       "currency": "USD",
       "device": "NJ-6FC3-1AEF-3237-E0C7-9303-CD22",
@@ -36,5 +53,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-20T08:37:08Z"
+  "updatedAt": "2026-12-21T08:40:40Z"
 }
