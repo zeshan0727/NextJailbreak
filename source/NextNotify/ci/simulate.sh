@@ -47,6 +47,7 @@ shot 05-glow 4 -scene glow
 shot 06-glow-end 4 -scene glow -scroll 2000
 shot 07-floating 4 -scene floating
 shot 08-floating-end 4 -scene floating -scroll 2000
+xcrun simctl ui "$DEV" appearance light; shot 08a-hub-light 4 -scene hub; shot 08b-island-light 4 -scene island; xcrun simctl ui "$DEV" appearance dark
 shot 10-card 4 -scene card
 pref NotificationGlowStyle -int 2; shot 11-expanded-full 5 -scene card -then expand
 reset; shot 12-locked-dot 4 -scene card -locked YES

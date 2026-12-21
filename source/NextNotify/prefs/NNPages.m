@@ -102,6 +102,8 @@
     _page = [[NNPageView alloc] initWithFrame:self.view.bounds];
     _page.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [self.view addSubview:_page];
+    // Otherwise the bar watches the empty native table and never gets its background.
+    [self setContentScrollView:_page forEdge:NSDirectionalRectEdgeTop];
     __weak typeof(self) weak = self;
 
     // Brand
