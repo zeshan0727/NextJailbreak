@@ -1,0 +1,29 @@
+// Next Notify - the only contact points between the Island and Glow engines.
+// Everything here must be called on the main thread.
+#pragma once
+#import <UIKit/UIKit.h>
+
+#define NN_VERSION "1.0.0"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Implemented by Island.xm.
+// Outline of the visible card in main-screen coordinates, at the size it is
+// heading to (animations included). nil when no card is on screen, it is
+// closing, or the reply composer covers it.
+UIBezierPath *NNIslandCardOutline(void);
+
+// Implemented by Glow.xm.
+// A notification controller appeared. Island always handles it first, so the
+// glow already knows the card it should wrap.
+void NNGlowNotificationObserved(id controller);
+// "Send test notification": runs the glow with the user's real settings.
+void NNGlowTest(NSString *bundleIdentifier);
+// The card appeared, changed size or shape, or went away.
+void NNGlowCardChanged(BOOL animated);
+
+#ifdef __cplusplus
+}
+#endif

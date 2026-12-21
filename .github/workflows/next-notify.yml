@@ -1,0 +1,65 @@
+name: Next Notify build
+on:
+  push:
+    branches: [agent/next-notify]
+    paths:
+      - 'source/NextNotify/**'
+      - '.github/workflows/next-notify.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: next-notify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: source/NextNotify
+      - name: Install tools
+        run: brew install dpkg ldid xz
+      - name: Install RootHide Theos and the iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/theos"
+          git init -q "$T"
+          git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" checkout -q --detach FETCH_HEAD
+          git -C "$T" submodule update --init --recursive --depth 1
+          mkdir -p "$T/sdks"
+          curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz -o "$RUNNER_TEMP/sdk.tar.xz"
+          tar -xJf "$RUNNER_TEMP/sdk.tar.xz" -C "$T/sdks"
+          echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          set -euo pipefail
+          make -C source/NextNotify clean package FINALPACKAGE=1 2>&1 | tee "$RUNNER_TEMP/build.log"
+          mkdir -p dist
+          cp "$(find source/NextNotify/packages -name '*.deb' | head -1)" dist/NextNotify_1.0.0_RootHide.deb
+      - name: Verify package
+        run: python3 source/NextNotify/ci/verify.py dist/NextNotify_1.0.0_RootHide.deb | tee dist/verify.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NextNotify-RootHide
+          path: |
+            dist/
+            ${{ runner.temp }}/build.log
+  simulate:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: source/NextNotify
+      - name: Run engine and settings in the simulator
+        run: bash source/NextNotify/ci/simulate.sh "$PWD/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NextNotify-simulator
+          path: shots/

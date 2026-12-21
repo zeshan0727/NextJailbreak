@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Preview duration is capped at six seconds.</string>
+			<key>label</key>
+			<string>Previews</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.notifyglow/test-selected</string>
+			<key>label</key>
+			<string>Selected animation</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.unlockvibrate/test-notification-island</string>
+			<key>label</key>
+			<string>Island</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.unlockvibrate/test-notification-screen</string>
+			<key>label</key>
+			<string>Screen edges</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.unlockvibrate/test-notification-aod</string>
+			<key>label</key>
+			<string>Locked dot</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.unlockvibrate/test-notification-burning</string>
+			<key>label</key>
+			<string>Burning</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.notifyglow/test-icon</string>
+			<key>label</key>
+			<string>Notification icon</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.notifyglow/stop</string>
+			<key>label</key>
+			<string>Stop preview</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Testing Studio</string>
+</dict>
+</plist>

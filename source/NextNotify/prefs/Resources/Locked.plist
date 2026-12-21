@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Turn locked-screen effects on or off, and OLED burn-in protection, under Screen &amp; Applications. The Dot moves below the island card when the glow follows it.</string>
+			<key>label</key>
+			<string>Lock screen</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowLockStyle</string>
+			<key>label</key>
+			<string>Effect</string>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+			<key>validTitles</key>
+			<array>
+				<string>Dot</string>
+				<string>Edges</string>
+				<string>Icon</string>
+				<string>Burning</string>
+				<string>Electric Lightning</string>
+				<string>Realistic Inferno</string>
+				<string>Aurora Wave</string>
+				<string>Neon Chase</string>
+				<string>Particle Explosion</string>
+				<string>Plasma Energy</string>
+				<string>Liquid Glow</string>
+				<string>Heartbeat Pulse</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>7</integer>
+				<integer>8</integer>
+				<integer>9</integer>
+				<integer>10</integer>
+				<integer>11</integer>
+				<integer>12</integer>
+				<integer>13</integer>
+				<integer>14</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.unlockvibrate/test-notification-aod</string>
+			<key>label</key>
+			<string>Preview locked dot</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Locked Effect</string>
+</dict>
+</plist>

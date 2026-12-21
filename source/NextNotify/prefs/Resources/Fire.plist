@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Layered animated flames and the recovered or selected fire photo. The photo is optional.</string>
+			<key>label</key>
+			<string>Fire renderer</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowFireMode</string>
+			<key>label</key>
+			<string>Fire appearance</string>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+			<key>validTitles</key>
+			<array>
+				<string>Classic fire + motion</string>
+				<string>Custom photo + fire</string>
+				<string>Custom photo + app tint</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Flame depth</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.7</real>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowFireDepth</string>
+			<key>label</key>
+			<string>Flame depth</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<real>0.2</real>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Particle density</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.7</real>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowFireDensity</string>
+			<key>label</key>
+			<string>Particle density</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<real>0.2</real>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowFireEmbers</string>
+			<key>label</key>
+			<string>Embers</string>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowFireBlack</string>
+			<key>label</key>
+			<string>Black background when locked</string>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Custom texture</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>pickPhoto:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Choose fire photo</string>
+			<key>photo</key>
+			<string>fire.png</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>removePhoto:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Remove fire photo</string>
+			<key>photo</key>
+			<string>fire.png</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.unlockvibrate/test-notification-burning</string>
+			<key>label</key>
+			<string>Test burning effect</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Burning Effects</string>
+</dict>
+</plist>

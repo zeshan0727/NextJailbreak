@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Power</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowChargingOnly</string>
+			<key>label</key>
+			<string>Charging only</string>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Low battery cutoff (%)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.unlockvibrate/preferences.changed</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>10</integer>
+			<key>defaults</key>
+			<string>com.nextsolution.unlockvibrate</string>
+			<key>get</key>
+			<string>readPreferenceValue:</string>
+			<key>key</key>
+			<string>NotificationGlowLowBattery</string>
+			<key>label</key>
+			<string>Low battery cutoff (%)</string>
+			<key>max</key>
+			<integer>50</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>set</key>
+			<string>setPreferenceValue:specifier:</string>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Recovery</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>test:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>event</key>
+			<string>com.nextsolution.notifyglow/stop</string>
+			<key>label</key>
+			<string>Stop current animation</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>resetGlow:</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Reset Notify Glow</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Advanced &amp; Recovery</string>
+</dict>
+</plist>
