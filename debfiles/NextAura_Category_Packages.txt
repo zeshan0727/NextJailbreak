@@ -12,22 +12,6 @@ Therma
   Package: com.nextsolution.nextaura.thermal-sweat
   File: NextAura_thermal_sweat_1.0.4_RootHide.deb
   Icon: https://nextjailbreak.com/icons/nextaura/thermal-sweat.png
-HomeFlow
-  Package: com.nextsolution.nextaura.home-screen
-  File: NextAura_home_screen_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/home-screen.png
-DockCraft
-  Package: com.nextsolution.nextaura.dock-folders
-  File: NextAura_dock_folders_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/dock-folders.png
-LockCraft
-  Package: com.nextsolution.nextaura.lock-screen
-  File: NextAura_lock_screen_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/lock-screen.png
-StatusKit
-  Package: com.nextsolution.nextaura.status-bar
-  File: NextAura_status_bar_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/status-bar.png
 ControlKit
   Package: com.nextsolution.nextaura.control-center
   File: NextAura_control_center_1.0.4_RootHide.deb
@@ -56,22 +40,10 @@ NotifyKit
   Package: com.nextsolution.nextaura.notifications
   File: NextAura_notifications_1.0.4_RootHide.deb
   Icon: https://nextjailbreak.com/icons/nextaura/notifications.png
-SwitchDeck
-  Package: com.nextsolution.nextaura.app-switcher
-  File: NextAura_app_switcher_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/app-switcher.png
-HUDKit
-  Package: com.nextsolution.nextaura.system-overlays
-  File: NextAura_system_overlays_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/system-overlays.png
 Motion
   Package: com.nextsolution.nextaura.animations
   File: NextAura_animations_1.0.4_RootHide.deb
   Icon: https://nextjailbreak.com/icons/nextaura/animations.png
-Rescue
-  Package: com.nextsolution.nextaura.safety-recovery
-  File: NextAura_safety_recovery_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/safety-recovery.png
 
 INTERNAL SHARED RUNTIMES
 Preferences

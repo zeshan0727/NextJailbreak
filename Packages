@@ -1,23 +1,3 @@
-Package: com.nextsolution.nextledger
-Version: 1.3.42
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 7848
-Depends: firmware (>= 16.0)
-Filename: ./debfiles/NextLedger_1.3.42_iphoneos-arm64e.deb
-Size: 1811192
-MD5sum: a9f7a3c5bcbe70f6328b779971155efd
-SHA1: ba58875673dc2b88a6126f72ff413e1f1bd0cc19
-SHA256: da1696de09ab7e50de92f1d3795c1b431dbaeabf44e201c924a7ed2018bf4b8d
-Section: Applications
-Priority: optional
-Homepage: https://nextjailbreak.com/applications/
-Description: Fast personal finance ledger with independent Net Balance and Income account filters, display-only custom summary cards, reports, budgets, backup and AI-assisted insights.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextledger.html
-Icon: https://nextjailbreak.com/CydiaIcon.png
-Name: Next Ledger
-
 Package: com.nextsolution.dailyledger.smsimport
 Version: 1.4.0
 Architecture: iphoneos-arm64e
@@ -34,84 +14,6 @@ Priority: optional
 Description: Native RootHide SpringBoard tweak that automatically imports matching bank SMS into Daily Ledger and vibrates after successful recording.
 Author: Next Jailbreak
 Name: Daily Ledger SMS Import
-
-Package: com.nextsolution.nextmessage
-Version: 1.1.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Installed-Size: 424
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextMessage_1.1.0_RootHide_iOS16.deb
-Size: 47158
-MD5sum: df278ca66df86b7c84b8888f5bed4efb
-SHA1: 671f048fbec9b121db96f9cbfaab30b466dbb5f6
-SHA256: 3a5d181776dbb892510f0cd18e02c3dc9aa53baa3403d290b3633ed248d49140
-Section: Tweaks
-Homepage: https://nextjailbreak.com/
-Description: A modern redesign for the iOS 16 Messages app with conversation cards, swipe actions, details, deletion, haptics and animations. Built for RootHide.
-Author: Next Jailbreak - zeshan0727
-Depiction: https://nextjailbreak.com/depictions/nextmessage.html
-Icon: https://nextjailbreak.com/CydiaIcon.png
-Name: Next Message
-
-Package: com.nextsolution.nextmessage
-Version: 1.1.0
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak
-Installed-Size: 424
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextMessage_1.1.0_Rootless_iOS16.deb
-Size: 47254
-MD5sum: 4c3f7e41e2581be203c03301489d353c
-SHA1: 0aa17520b2145c571f41c4e64b3f431e2f2cf3ee
-SHA256: b371c2cecc2c1955e6f8d7d3cddc7e573b3c31574ef907bebac6dc1ad595dae2
-Section: Tweaks
-Homepage: https://nextjailbreak.com/
-Description: A modern redesign for the iOS 16 Messages app with conversation cards, swipe actions, details, deletion, haptics and animations. Built for rootless jailbreaks.
-Author: Next Jailbreak - zeshan0727
-Depiction: https://nextjailbreak.com/depictions/nextmessage.html
-Icon: https://nextjailbreak.com/CydiaIcon.png
-Name: Next Message
-
-Package: com.nextsolution.unlockvibrate
-Version: 4.4.8
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak
-Installed-Size: 2332
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextAura_4.4.8_Rootless_iOS16.deb
-Size: 234716
-MD5sum: eb2afbe7c2d5811140e7be86f1e9a033
-SHA1: fa6485f07085bf29ad2f6409b324968d7f290554
-SHA256: efdbc4e146fde4fd4f49257f28d1ea49228c51e15226fa67bcc46c78b70e630f
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: The complete Next Jailbreak customization suite for iOS 16 with Dynamic Island notifications, Control Center tools, haptics, thermal battery colors and safety recovery controls.
-Author: Next Jailbreak - zeshan0727
-Depiction: https://nextjailbreak.com/depictions/nextaura.html
-Icon: https://nextjailbreak.com/CydiaIcon.png
-Name: NextAura
-
-Package: com.nextsolution.unlockvibrate
-Version: 4.4.8
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Installed-Size: 2332
-Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextAura_4.4.8_RootHide_iOS16.deb
-Size: 235030
-MD5sum: 3115feb2ec38ecdc934c4e6c3ef455af
-SHA1: 7eaef7d3ceb4220dd7914c5af7ce41ec437af779
-SHA256: 158d1f8b26992b879dbeef36d8c0e49de5a31d2b30b4e2a949d592a55ec437a3
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: The complete Next Jailbreak customization suite for iOS 16 with Dynamic Island notifications, Control Center tools, haptics, thermal battery colors and safety recovery controls.
-Author: Next Jailbreak - zeshan0727
-Depiction: https://nextjailbreak.com/depictions/nextaura.html
-Icon: https://nextjailbreak.com/CydiaIcon.png
-Name: NextAura
 
 Package: com.zeshan.phoneaura
 Version: 0.4.16
@@ -203,25 +105,6 @@ Author: Next Jailbreak - zeshan0727
 Icon: https://nextjailbreak.com/icons/nextaura/animations.png
 Name: Motion
 
-Package: com.nextsolution.nextaura.app-switcher
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_app_switcher_1.0.4_RootHide.deb
-Size: 1360
-MD5sum: 718d47d59ad5f2c8fbe38df52f5e88be
-SHA1: d3124f29e13e9b04909d6447741b7fa26c851998
-SHA256: 214cb116ae38407b99f42c340b8afdf8118d6104831b8a4ca973051b37ab0cfd
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: App Switcher card scale, opacity, spacing, labels, icons and background controls.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/app-switcher.png
-Name: SwitchDeck
-
 Package: com.nextsolution.nextaura.cc-second-page
 Version: 1.0.4
 Architecture: iphoneos-arm64e
@@ -260,25 +143,6 @@ Author: Next Jailbreak - zeshan0727
 Icon: https://nextjailbreak.com/icons/nextaura/control-center.png
 Name: ControlKit
 
-Package: com.nextsolution.nextaura.dock-folders
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.springboard (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_dock_folders_1.0.4_RootHide.deb
-Size: 1368
-MD5sum: ac6fab166dde49a4fb290102a385fbdd
-SHA1: 1a76fcb42231053ed9cf9b71d63109bc6e946559
-SHA256: 04ab591d0dc6fc7258da3d20a834b810bb29dc4db13538ea95ea38111de0ccaf
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Dock and folder backgrounds, labels, sizing, opacity and advanced layout controls.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/dock-folders.png
-Name: DockCraft
-
 Package: com.nextsolution.nextaura.feedback
 Version: 1.0.4
 Architecture: iphoneos-arm64e
@@ -297,44 +161,6 @@ Description: Unlock and call-connect vibration feedback.
 Author: Next Jailbreak - zeshan0727
 Icon: https://nextjailbreak.com/icons/nextaura/feedback.png
 Name: Pulse
-
-Package: com.nextsolution.nextaura.home-screen
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.springboard (>= 1.0.0), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_home_screen_1.0.4_RootHide.deb
-Size: 1372
-MD5sum: 606e354ecfcc931c54099ee6b703ac89
-SHA1: 7e98e3196194a93d8116e220633f84746e16e948
-SHA256: 293c2493393728322839a852d932b4128b95ae40020c10a7150886c082b06236
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Home Screen labels, badges, icon sizing, opacity and advanced visual controls.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/home-screen.png
-Name: HomeFlow
-
-Package: com.nextsolution.nextaura.lock-screen
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.springboard (>= 1.0.0), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_lock_screen_1.0.4_RootHide.deb
-Size: 1388
-MD5sum: 049d8d8e7987154040e851941d0b5754
-SHA1: 9b1dfd6cc6c23f52e1f4fed3d4ec7669a429c6d0
-SHA256: 8464f5a491bbbced35cd3a7cf98bf37aea9488d1115e45b7059e08b134555b30
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Lock Screen clock, quick actions, status elements, charging text and notification-list visuals.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/lock-screen.png
-Name: LockCraft
 
 Package: com.nextsolution.nextaura.notification-glow
 Version: 1.0.4
@@ -585,63 +411,6 @@ Description: Internal thermal runtime shared by modular NextAura categories.
 Tag: role::cydia
 Author: Next Jailbreak - zeshan0727
 Name: NextAura Runtime (thermal)
-
-Package: com.nextsolution.nextaura.safety-recovery
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_safety_recovery_1.0.4_RootHide.deb
-Size: 1352
-MD5sum: 7584b70e2d89f21bb25c95a9fd0758f7
-SHA1: d3016754a9529430c5fc93e2ff21fbd49808e4c9
-SHA256: 04ef5115b2452363d3c15902b4ca039ae1ef957233b07101e3d1b59ed793a8c0
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Crash-guard recovery and reset tools for advanced visual controls.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/safety-recovery.png
-Name: Rescue
-
-Package: com.nextsolution.nextaura.status-bar
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_status_bar_1.0.4_RootHide.deb
-Size: 1364
-MD5sum: 90aa47c1745a7318ed7ff6f87f966a8b
-SHA1: 5b3285c510468843ec6454b2c269bf6fa2b35bc8
-SHA256: 4f1af20c195d5031e977c1519556c87cba111156f2093d16ae3115ef48884e2e
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Status Bar visibility, opacity, scale, positioning and individual indicator controls.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/status-bar.png
-Name: StatusKit
-
-Package: com.nextsolution.nextaura.system-overlays
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_system_overlays_1.0.4_RootHide.deb
-Size: 1364
-MD5sum: 2dc3ea2900c2b72ee80eb6c1f17b8128
-SHA1: d4531e4d3421bec5638078e93995a1c7012e5944
-SHA256: 3ce671486466dd1555b0471c004b7bd3400e5e5ac1c22fdfe63d83a588ec0113
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Screenshot flash/preview controls plus Volume and Ringer HUD visibility options.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/system-overlays.png
-Name: HUDKit
 
 Package: com.nextsolution.nextaura.thermal-sweat
 Version: 1.0.4
