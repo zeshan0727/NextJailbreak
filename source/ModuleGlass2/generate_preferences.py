@@ -103,7 +103,7 @@ CATEGORIES = {
 
 ROOT = ("Module Glass", [
     *activation(
-        group("ACTIVATION", "Module Glass is a $1.99 USD lifetime license for this iPhone. Buy pays with PayPal; this Device ID is attached to the order and the license activates automatically, usually within 30 minutes (PayPal can take up to 3 hours). The other settings appear once it's active."),
+        group("ACTIVATION", "Module Glass is a $1.99 USD lifetime license for this iPhone. Buy pays with PayPal; this Device ID is attached to the order and the license activates automatically. The other settings appear once it's active."),
         value("Status", LICENSE_DOMAIN, "licenseStatusDisplay", "Unactivated"),
         value("Device ID", LICENSE_DOMAIN, "licenseDeviceID", "Respring to create"),
         button("Buy with PayPal — $1.99", "buyLicense:"),

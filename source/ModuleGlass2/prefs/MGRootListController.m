@@ -521,7 +521,7 @@ static void MGLicenseChangedInSettings(__unused CFNotificationCenterRef center, 
         } else if (active) {
             [weakSelf mg_alert:@"Activated" message:@"Module Glass is activated on this device."];
         } else {
-            [weakSelf mg_alert:@"Not Active Yet" message:@"No license for this Device ID yet. After paying, activation is automatic, usually within 30 minutes (PayPal can take up to 3 hours). Module Glass keeps checking by itself."];
+            [weakSelf mg_alert:@"Not Active Yet" message:@"No license for this Device ID yet. After paying, activation is automatic. Module Glass keeps checking by itself."];
         }
     });
 }
