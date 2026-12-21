@@ -47,3 +47,5 @@ tr.t0 td{background:color-mix(in srgb,#E8A33D 9%,var(--panel))}tr.t1 td{backgrou
 .ctx{position:fixed;z-index:80;min-width:190px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 36px rgba(10,20,35,.26);display:flex;flex-direction:column}.ctx button{border:0;background:none;text-align:left;padding:8px 11px;border-radius:6px;cursor:pointer}.ctx button:hover,.ctx button:focus-visible{background:var(--tint)}
 .away .shell,.away .zee,.away dialog:not(.relogin){filter:blur(16px);pointer-events:none;user-select:none}
 dialog.slim.ask{width:min(520px,calc(100vw - 24px))}
+.facts{display:grid;grid-template-columns:max-content 1fr max-content 1fr;gap:7px 18px;margin:12px 0 0}.facts dt{color:var(--mute)}.facts dd{margin:0;overflow-wrap:anywhere}@media(max-width:760px){.facts{grid-template-columns:max-content 1fr}}
+.stat.pickable{font:inherit;text-align:left;cursor:pointer;color:inherit}.stat.pickable[aria-pressed=true]{outline:2px solid var(--pri);outline-offset:-1px}
