@@ -65,7 +65,7 @@ async def main():
     # restore first
     await pg.wait_for_timeout(1800); await pg.locator('.view button:has-text("Restore")').last.click(); await pg.wait_for_timeout(1800); dg=pg.locator('dialog[open]').last; print('restore dlg',(await dg.inner_text())[:200].replace('\n',' | ')); i=dg.locator('input'); 
     if await i.count(): await i.first.fill('RESTORE')
-    await dg.locator('button').last.click(); await pg.wait_for_timeout(12000); v=await A('list',{'table':'PaymentVouchers','order':'Id','desc':True,'limit':1}); print('after restore last voucher',v[1][0]['VoucherNo'],await pg.locator('.toast').all_inner_texts()); await shot('restored')
+    import time; t0=time.time(); await dg.locator('button').last.click(); await pg.wait_for_selector('.toast:has-text("Backup restored"), .toast.err',timeout=240000); print('restore took',round(time.time()-t0),'s',await pg.locator('.toast').all_inner_texts()); await pg.wait_for_timeout(2000); v=await A('list',{'table':'PaymentVouchers','order':'Id','desc':True,'limit':1}); assert v[1][0]['VoucherNo'].endswith('899'), 'restore did not go back: '+v[1][0]['VoucherNo']; print('after restore last voucher',v[1][0]['VoucherNo'],await pg.locator('.toast').all_inner_texts()); await shot('restored')
     await b.close()
   print('\n'.join(dict.fromkeys(errs)) or 'NO PAGE ERRORS')
 asyncio.run(main())
