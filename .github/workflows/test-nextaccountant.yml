@@ -41,10 +41,10 @@ jobs:
           test -n "$(id)" && wrangler d1 delete $N -y >/dev/null
           wrangler d1 create $N >/dev/null; DB=$(id); test -n "$DB"; echo "::add-mask::$DB"
           wrangler r2 bucket create $N >/dev/null 2>&1 || ~/.local/bin/aws s3api create-bucket --bucket $N --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" >/dev/null 2>&1 || true
-          sed -e "s/database_id = \"local\"/database_id = \"$DB\"/" -e "s/\"nextaccountant\"/\"$N\"/" -e 's/workers_dev = false/workers_dev = true/' wrangler.toml > check.toml
+          sed -e "s/database_id = \"local\"/database_id = \"$DB\"/" -e "s/\"nextaccountant\"/\"$N\"/" -e "s#workers_dev = false#workers_dev = false\nroutes = [{ pattern = \"$N.nextjailbreak.com\", custom_domain = true }]#" wrangler.toml > check.toml
           wrangler d1 execute $N --remote --yes --config check.toml --file=schema.sql >/dev/null
           wrangler deploy --config check.toml > out.txt 2>&1 || { grep -iE 'error|✘' -A6 out.txt; exit 1; }
-          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' out.txt | head -1); test -n "$URL"; echo "::add-mask::$URL"; echo "NA_URL=$URL" >> $GITHUB_ENV
+          URL="https://$N.nextjailbreak.com"; echo "NA_URL=$URL" >> $GITHUB_ENV
           S=$(openssl rand -hex 12); P="Aa1-$(openssl rand -hex 14)"; echo "::add-mask::$S"; echo "::add-mask::$P"; echo "NA_SETUP=$S" >> $GITHUB_ENV; echo "NA_PASS=$P" >> $GITHUB_ENV
           openssl rand -hex 32 | wrangler secret put AUTH_PEPPER --config check.toml >/dev/null; echo -n "$S" | wrangler secret put SETUP_PASSWORD --config check.toml >/dev/null
           for i in $(seq 1 20); do curl -s "$URL/api/state" | grep -q '"ready":true' && break; sleep 6; done; curl -s "$URL/api/state"
@@ -59,6 +59,8 @@ jobs:
         if: always()
         run: |
           wrangler delete --name $N --force >/dev/null 2>&1 && echo "worker removed"
+          D=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" | python3 -c "import json,sys,os; print(next((d['id'] for d in (json.load(sys.stdin).get('result') or []) if d['hostname']==os.environ['N']+'.nextjailbreak.com'),''))")
+          if [ -n "$D" ]; then curl -s -o /dev/null -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains/$D"; echo "address removed"; else echo "address already gone"; fi
           wrangler d1 delete $N -y >/dev/null 2>&1 && echo "database removed"
           ~/.local/bin/aws s3 rm "s3://$N" --recursive --quiet --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" || true
           (wrangler r2 bucket delete $N || ~/.local/bin/aws s3api delete-bucket --bucket $N --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com") >/dev/null 2>&1 && echo "storage removed" || echo "storage not removed"
