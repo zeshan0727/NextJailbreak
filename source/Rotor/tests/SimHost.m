@@ -64,7 +64,8 @@ static void RTSimDied(NSException *e) { NSLog(@"SIMHOST DIED %@\n%@", e, [e.call
     [self.home scene:[scene isEqual:@"smallall"] ? @"all" : [scene isEqual:@"smallsearch"] ? @"search" : scene];
 }
 - (void)verify:(NSString *)scene {
-    RTData *d = RTData.shared; if (self.page && [self.window.rootViewController isKindOfClass:UINavigationController.class]) { UITableView *t = ((UITableViewController *)self.page).tableView; [self check:t.numberOfSections > 0 && t.contentSize.height > 300 text:[scene stringByAppendingString:@" page has content"]]; return; }
+    RTData *d = RTData.shared; if (self.page && [self.window.rootViewController isKindOfClass:UINavigationController.class]) { UITableView *t = ((UITableViewController *)self.page).tableView; [self check:t.numberOfSections > 0 && t.contentSize.height > 300 text:[scene stringByAppendingString:@" page has content"]];
+        UILabel *l = nil; for (UIView *v in t.subviews) for (UIView *x in v.subviews) if ([x isKindOfClass:UILabel.class] && ((UILabel *)x).text.length > 30 && [((UILabel *)x) sizeThatFits:CGSizeMake(x.bounds.size.width, 1000)].height > x.bounds.size.height + 1) l = (UILabel *)x; [self check:!l text:[@"no note is cut off " stringByAppendingString:l.text ?: @""]]; return; }
     RTDial *dial = [self ivar:@"_dial"]; UIView *stage = [self ivar:@"_stage"]; CGRect screen = self.window.bounds;
     if ([scene isEqual:@"home"]) {
         [self check:self.dock.layer.mask && self.icons.layer.mask text:@"Apple's dock and icons are hidden"]; RTHideStock(self.window.rootViewController.view, self.home.view, NO); [self check:!self.dock.layer.mask && !self.icons.layer.mask text:@"and come back when Rotor is off"];

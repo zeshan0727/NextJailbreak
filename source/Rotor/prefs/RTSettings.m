@@ -49,11 +49,12 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p { return _groups[p.section][@"rows"][p.row]; }
 - (UIView *)tableView:(UITableView *)t viewForHeaderInSection:(NSInteger)s { return [self words:_groups[s][@"title"] font:RTFont(17, UIFontWeightBold) color:RTWheel top:14 bottom:8]; }
 - (UIView *)tableView:(UITableView *)t viewForFooterInSection:(NSInteger)s { return [self words:_groups[s][@"note"] font:RTFont(14, UIFontWeightRegular) color:RTDim top:8 bottom:6]; }
-- (CGFloat)tableView:(UITableView *)t heightForHeaderInSection:(NSInteger)s { return _groups[s][@"title"] ? UITableViewAutomaticDimension : 14; }
-- (CGFloat)tableView:(UITableView *)t heightForFooterInSection:(NSInteger)s { return _groups[s][@"note"] ? UITableViewAutomaticDimension : 4; }
+- (CGFloat)tableView:(UITableView *)t heightForHeaderInSection:(NSInteger)s { return _groups[s][@"title"] ? 44 : 14; }
+- (CGFloat)tableView:(UITableView *)t heightForFooterInSection:(NSInteger)s { NSString *n = _groups[s][@"note"]; if (!n) return 4;      // measured here, because the automatic height can come out one line short
+    CGFloat w = t.bounds.size.width - t.layoutMargins.left - t.layoutMargins.right - 20; return ceil([n boundingRectWithSize:CGSizeMake(MAX(w, 200), 1000) options:NSStringDrawingUsesLineFragmentOrigin attributes:@{ NSFontAttributeName: RTFont(14, UIFontWeightRegular) } context:nil].size.height) + 18; }
 - (UIView *)words:(NSString *)text font:(UIFont *)f color:(UIColor *)c top:(CGFloat)top bottom:(CGFloat)bottom {
     UIView *v = [UIView new]; if (!text) return v; UILabel *l = RTText2(text, f, c); l.translatesAutoresizingMaskIntoConstraints = NO; [v addSubview:l];
-    [NSLayoutConstraint activateConstraints:@[[l.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:6], [l.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-6], [l.topAnchor constraintEqualToAnchor:v.topAnchor constant:top], [l.bottomAnchor constraintEqualToAnchor:v.bottomAnchor constant:-bottom]]]; return v;
+    [NSLayoutConstraint activateConstraints:@[[l.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:6], [l.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-6], [l.topAnchor constraintEqualToAnchor:v.topAnchor constant:top], [l.bottomAnchor constraintLessThanOrEqualToAnchor:v.bottomAnchor constant:-MIN(bottom, 4)]]]; return v;
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { [t deselectRowAtIndexPath:p animated:YES]; void (^tap)(void) = objc_getAssociatedObject([t cellForRowAtIndexPath:p], @selector(tap)); if (tap) tap(); }
 - (void)tap {}
