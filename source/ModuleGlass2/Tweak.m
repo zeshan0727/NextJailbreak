@@ -1067,7 +1067,7 @@ static BOOL MGTilePhotoInPlace(MGlassTile *tile, UIView *root) {
 // iOS fills a switched-on toggle (Rotation Lock, Silent, ...) with an opaque
 // white platter that hides the photo. Over a photo it becomes a soft glass
 // tint in the module's own shape; the coloured icon still shows the state.
-static CGFloat const MGHighlightTint = 0.24;
+static CGFloat const MGHighlightTint = 0.0;   // photo only; the coloured icon shows the state
 static char MGHighlightSavedKey;
 static BOOL MGWantsRound(NSString *slot);
 
