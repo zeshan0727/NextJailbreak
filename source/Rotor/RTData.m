@@ -55,11 +55,17 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 #endif
     return self;
 }
+- (void)loadIndicators {      // four at most; until some are chosen, the first four this iPhone reports
+    NSArray *missing = RTPref(@"missing"), *chosen = RTPref(@"indicators"); _missing = [missing isKindOfClass:NSArray.class] ? missing : @[]; NSMutableArray *show = [NSMutableArray new];
+    for (id k in [chosen isKindOfClass:NSArray.class] ? chosen : @[@"cpu", @"ram", @"chip", @"batt", @"health", @"power", @"disk"]) if (show.count < 4 && [RTMeter key:k] && ![show containsObject:k] && (chosen || ![_missing containsObject:k])) [show addObject:k];
+    _indicators = show;
+}
 - (void)loadPrefs {
     CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN));
     id on = RTPref(@"enabled"); _enabled = on ? [on boolValue] : YES;
     _leftHand = [RTPref(@"leftHand") boolValue]; id icons = RTPref(@"icons"); _icons = icons ? MAX(0, MIN(2, [icons integerValue])) : [RTPref(@"realIcons") boolValue] ? RTIconsRound : RTIconsLine;
     id speed = RTPref(@"folderSpeed"); _folderSpeed = [speed isKindOfClass:NSNumber.class] ? MAX(.5, MIN(3, [speed doubleValue])) : 1;
+    [self loadIndicators];
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
     NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
     for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
@@ -83,6 +89,8 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 - (void)resetSections { self.sections = nil; RTSetPref(@"sets", nil); if (self.apps.count) { [self fillSections]; [self tell]; } }
 - (void)setLeftHand:(BOOL)v { _leftHand = v; RTSetPref(@"leftHand", @(v)); }
 - (void)setIcons:(RTIcons)v { _icons = v; RTSetPref(@"icons", @(v)); }
+- (void)setIndicators:(NSArray<NSString *> *)v { _indicators = [v subarrayWithRange:NSMakeRange(0, MIN(4, v.count))]; RTSetPref(@"indicators", _indicators); }
+- (void)setMissing:(NSArray<NSString *> *)v { if ([_missing isEqual:v]) return; RTSetPref(@"missing", v); [self loadIndicators]; [self tell]; }
 - (void)setFolderSpeed:(double)v { _folderSpeed = MAX(.5, MIN(3, v)); RTSetPref(@"folderSpeed", @(_folderSpeed)); }
 - (void)setEnabled:(BOOL)v { _enabled = v; RTSetPref(@"enabled", @(v)); }
 - (void)tell { if (self.changed) self.changed(); }

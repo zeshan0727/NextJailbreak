@@ -140,8 +140,9 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
         @{ @"title": @"Apps on the rings", @"rows": @[[self link:@"Rings and folders" symbol:@"circle.circle.fill" value:[NSString stringWithFormat:@"%lu sections", (unsigned long)shown] tap:^{ [me push:[RTSectionsPage new] title:@"Rings"]; }], [self button:@"Reset the rings" symbol:@"arrow.counterclockwise" tap:^{ [me ask:@"Reset the rings?" text:@"All sections go back to Rotor's own choice of apps, and your folders are removed." button:@"Reset" run:^{ RTSetPref(@"sections", nil); RTSetPref(@"sets", nil); RTSend(@"reset"); [d resetSections]; [me rebuild]; }]; }]], @"note": @"Choose what sits on each ring, add apps and make folders. On the home screen, hold an app to take it off its ring." },
         @{ @"title": @"Look", @"rows": @[[self themes], [self choice:@[@"Tinted", @"Black", @"Wallpaper"] at:ground == NSNotFound ? 0 : ground label:@"Background" moved:^(NSInteger i) { RTSetPref(@"background", grounds[i]); [me look]; }], [self choice:@[@"Line", @"Round", @"Original"] at:d.icons label:@"App icons" moved:^(NSInteger i) { d.icons = i; [me look]; }]] },
         @{ @"title": @"Dial", @"rows": @[[self toggle:@"Dial on the left" symbol:@"hand.point.left.fill" on:d.leftHand moved:^(BOOL on) { d.leftHand = on; [me look]; }], [self option:@"Fade apps in and out" symbol:@"circle.lefthalf.filled" key:@"fade"], [self slider:@"Folder animation" from:.5 to:3 at:d.folderSpeed moved:^(double v) { d.folderSpeed = v; [me changed]; }]] },
+        @{ @"title": @"Live indicators", @"rows": @[[self option:@"Show next to the clock" symbol:@"gauge" key:@"showGauges"], [self link:@"Choose indicators" symbol:@"slider.horizontal.3" value:[NSString stringWithFormat:@"%lu of 4", (unsigned long)d.indicators.count] tap:^{ [me push:[RTIndicatorsPage new] title:@"Indicators"]; }]] },
         @{ @"title": @"App lock", @"rows": @[[self toggle:[@"Ask for " stringByAppendingString:face] symbol:RTTouchID() ? @"touchid" : @"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": [NSString stringWithFormat:@"Locked apps opened from Rotor need %@. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them.", face] },
-        @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"System gauges" symbol:@"gauge" key:@"showGauges"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"], [self option:@"App names" symbol:@"textformat.abc" key:@"showNames"], [self option:@"Settings button" symbol:@"gearshape.fill" key:@"showSettings"]] },
+        @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"], [self option:@"App names" symbol:@"textformat.abc" key:@"showNames"], [self option:@"Settings button" symbol:@"gearshape.fill" key:@"showSettings"]] },
         @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
         @{ @"title": @"Help", @"rows": @[[self button:@"Copy log" symbol:@"doc.on.doc.fill" tap:^{ RTSend(@"log"); [me ask:@"Log copied" text:@"Paste it in a message to support. It lists what Rotor found on this iPhone, without your notifications or messages." button:@"OK" run:nil]; }], [self button:@"Respring" symbol:@"arrow.clockwise" tap:^{ RTSend(@"respring"); }]] }];
     NSMutableArray *out = [all mutableCopy]; [out insertObject:[self license] atIndex:_licensed ? out.count : 0]; return out;
@@ -243,6 +244,66 @@ static NSString *RTCleanName(NSString *t) { t = [t stringByTrimmingCharactersInS
     NSUInteger row = MIN(to.row, (NSInteger)_keys[b].count); [_cells[b] insertObject:cell atIndex:row]; [_keys[b] insertObject:key atIndex:row]; NSMutableArray<RTSection *> *all = RTData.shared.sections, *order = [NSMutableArray new];
     for (NSInteger g = 0; g < 4; g++) for (NSString *k in _keys[g]) { RTSection *n = [RTData.shared section:k]; if (!n) continue; if (g < 3) n.ring = g; n.on = g < 3; [order addObject:n]; } for (RTSection *n in all) if (![order containsObject:n]) [order addObject:n];
     [all setArray:order]; [self save];
+}
+@end
+
+#pragma mark - Live indicators
+
+@interface RTPickSheet : UIViewController       // "Replace which one?", in Rotor's colors
+@property(nonatomic, copy) NSString *name;
+@property(nonatomic, copy) void (^picked)(NSString *key);
+@end
+@implementation RTPickSheet { UIView *_card; }
+- (instancetype)init { if ((self = [super init])) { self.modalPresentationStyle = UIModalPresentationOverFullScreen; self.modalTransitionStyle = UIModalTransitionStyleCrossDissolve; } return self; }
+- (void)viewDidLoad {
+    [super viewDidLoad]; self.view.backgroundColor = [UIColor colorWithWhite:0 alpha:.6]; __weak typeof(self) me = self; UIButton *back = RTButton(nil, nil, 15, RTText, ^{ [me close]; }); back.frame = self.view.bounds; back.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; back.accessibilityLabel = @"Cancel"; [self.view addSubview:back];
+    UILabel *head = RTText2(@"Replace which one?", RTFont(22, UIFontWeightBold), RTText), *text = RTText2([NSString stringWithFormat:@"Four indicators fit at a time. %@ takes the place you choose.", self.name], RTFont(16, UIFontWeightRegular), RTDim); head.textAlignment = text.textAlignment = NSTextAlignmentCenter;
+    UIStackView *list = [[UIStackView alloc] initWithArrangedSubviews:@[head, text]]; list.axis = UILayoutConstraintAxisVertical; list.spacing = 8; [list setCustomSpacing:18 afterView:text]; NSUInteger place = 0;
+    for (NSString *key in RTData.shared.indicators) {
+        RTMeter *k = [RTMeter key:key]; UIButton *b = RTButton(k.name, k.symbol, 17, RTText, ^{ [me choose:key]; }); b.backgroundColor = RTLine; b.layer.cornerRadius = 25; b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading; b.contentEdgeInsets = UIEdgeInsetsMake(0, 20, 0, 20); [b.heightAnchor constraintEqualToConstant:50].active = YES;
+        UILabel *n = RTText2([NSString stringWithFormat:@"Place %lu", (unsigned long)++place], RTFont(15, UIFontWeightMedium), RTDim); n.translatesAutoresizingMaskIntoConstraints = NO; [b addSubview:n]; [NSLayoutConstraint activateConstraints:@[[n.trailingAnchor constraintEqualToAnchor:b.trailingAnchor constant:-20], [n.centerYAnchor constraintEqualToAnchor:b.centerYAnchor]]]; [list addArrangedSubview:b];
+    }
+    UIButton *keep = RTButton(@"Cancel", nil, 17, RTWheel, ^{ [me close]; }); [keep.heightAnchor constraintEqualToConstant:48].active = YES; [list addArrangedSubview:keep];
+    _card = [UIView new]; _card.backgroundColor = RTCard(); _card.layer.cornerRadius = 30; _card.layer.borderWidth = 1.5; _card.layer.borderColor = RTLine.CGColor; _card.translatesAutoresizingMaskIntoConstraints = list.translatesAutoresizingMaskIntoConstraints = NO; [_card addSubview:list]; [self.view addSubview:_card]; NSLayoutConstraint *wide = [_card.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-24]; wide.priority = 900;
+    [NSLayoutConstraint activateConstraints:@[wide, [_card.widthAnchor constraintLessThanOrEqualToConstant:460], [_card.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor], [_card.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-8], [list.topAnchor constraintEqualToAnchor:_card.topAnchor constant:24], [list.leadingAnchor constraintEqualToAnchor:_card.leadingAnchor constant:18], [list.trailingAnchor constraintEqualToAnchor:_card.trailingAnchor constant:-18], [list.bottomAnchor constraintEqualToAnchor:_card.bottomAnchor constant:-10]]];
+}
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; _card.transform = CGAffineTransformMakeTranslation(0, 320); [UIView animateWithDuration:.38 delay:0 usingSpringWithDamping:.84 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ self->_card.transform = CGAffineTransformIdentity; } completion:nil]; }
+- (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
+- (void)choose:(NSString *)key { if (self.picked) self.picked(key); [self close]; }
+@end
+
+@implementation RTIndicatorsPage { NSMutableArray *_cells; NSMutableArray<NSString *> *_keys; }
+- (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; }
+- (UITableViewCell *)cell:(RTMeter *)k about:(NSString *)about {
+    UITableViewCell *c = [self row:nil symbol:k.symbol value:nil]; NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:k.name attributes:@{ NSFontAttributeName: RTFont(17, UIFontWeightMedium), NSForegroundColorAttributeName: RTText }];
+    [t appendAttributedString:[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:about] attributes:@{ NSFontAttributeName: RTFont(13, UIFontWeightRegular), NSForegroundColorAttributeName: RTDim }]]; c.textLabel.attributedText = t; c.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", k.name, about]; return c;
+}
+- (NSArray<NSDictionary *> *)groups {
+    __weak typeof(self) me = self; RTData *d = RTData.shared; _cells = [NSMutableArray new]; _keys = [d.indicators mutableCopy]; NSMutableArray *free = [NSMutableArray new], *gone = [NSMutableArray new]; UIImageSymbolConfiguration *size = [UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold];
+    for (NSString *key in _keys) { RTMeter *k = [RTMeter key:key]; UITableViewCell *c = [self cell:k about:[d.missing containsObject:key] ? @"Not on this iPhone, so it stays hidden" : k.about]; c.selectionStyle = UITableViewCellSelectionStyleNone; [_cells addObject:c]; }
+    for (RTMeter *k in RTMeter.all) {
+        if ([_keys containsObject:k.key]) continue; BOOL no = [d.missing containsObject:k.key]; UITableViewCell *c = [self cell:k about:no ? @"Not on this iPhone" : k.about]; [no ? gone : free addObject:c]; if (no) { c.selectionStyle = UITableViewCellSelectionStyleNone; c.contentView.alpha = .45; continue; }
+        UIImageView *plus = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"plus" withConfiguration:size]]; plus.tintColor = RTWheel; c.accessoryView = c.editingAccessoryView = plus; c.accessibilityTraits = UIAccessibilityTraitButton; NSString *key = k.key; objc_setAssociatedObject(c, @selector(tap), ^{ [me add:key]; }, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    }
+    NSUInteger n = _keys.count; [free addObjectsFromArray:gone];
+    return @[@{ @"title": [NSString stringWithFormat:@"On the home screen, %lu of 4", (unsigned long)n], @"rows": _cells, @"note": n == 4 ? @"Drag to change the order. Tap one below to put it in place of another." : n ? @"Drag to change the order. Tap one below to add it." : @"None yet. Tap one below to add it." }, @{ @"title": @"Available", @"rows": free }];
+}
+- (CGFloat)tableView:(UITableView *)t heightForRowAtIndexPath:(NSIndexPath *)p { return 60; }
+- (void)keep:(NSArray<NSString *> *)keys { RTData.shared.indicators = keys; RTSend(@"reload"); }
+- (void)add:(NSString *)key {
+    if (_keys.count < 4) { [self keep:[_keys arrayByAddingObject:key]]; [self refresh]; return; }
+    __weak typeof(self) me = self; RTPickSheet *s = [RTPickSheet new]; s.name = [RTMeter key:key].name; s.picked = ^(NSString *old) { [me put:key over:old]; }; [self presentViewController:s animated:YES completion:nil];
+}
+- (void)put:(NSString *)key over:(NSString *)old { NSMutableArray *now = [_keys mutableCopy]; NSUInteger i = [now indexOfObject:old]; if (i == NSNotFound || [now containsObject:key]) return; now[i] = key; [self keep:now]; [self refresh]; }
+- (void)refresh { [UIView transitionWithView:self.tableView duration:.25 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction animations:^{ [self rebuild]; } completion:nil]; }
+- (BOOL)mine:(NSIndexPath *)p { return p.section == 0 && p.row < (NSInteger)_keys.count; }
+- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return [self mine:p]; }
+- (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return [self mine:p]; }
+- (NSString *)tableView:(UITableView *)t titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)p { return @"Remove"; }
+- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self mine:p]) return; NSMutableArray *now = [_keys mutableCopy]; [now removeObjectAtIndex:p.row]; [self keep:now]; [self rebuild]; }
+- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section == 0 ? to : [NSIndexPath indexPathForRow:_keys.count - 1 inSection:0]; }
+- (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
+    if (![self mine:from]) return; id cell = _cells[from.row]; NSString *key = _keys[from.row]; [_cells removeObjectAtIndex:from.row]; [_keys removeObjectAtIndex:from.row]; NSUInteger row = MIN(to.row, (NSInteger)_keys.count); [_cells insertObject:cell atIndex:row]; [_keys insertObject:key atIndex:row]; [self keep:_keys.copy];
 }
 @end
 

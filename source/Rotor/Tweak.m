@@ -23,12 +23,12 @@ static BOOL RTVisible(void) {
     if (RTYes(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), @"isUILocked")) return NO;
     return RTGet(UIApplication.sharedApplication, @"_accessibilityFrontMostApplication") == nil;
 }
-static void RTPulse(void) {      // every 3 s; does nothing but this check while an app or the lock screen is in front
+static void RTPulse(void) {      // every 2 s; does nothing but this check while an app or the lock screen is in front
     static NSUInteger beat; BOOL showing = RTVisible();
-    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; } }
+    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); } }      // speeds need a second reading soon
     if (!showing) return;
     if (gDirty) { gDirty = NO; [gHome refresh]; }
-    if (beat++ % 20 == 0) { [RTData.shared reloadReminders]; if ([RTData.shared on:@"hideStatusBar"]) RTHideStatusBar(gHost.view.window, YES); }
+    if (beat++ % 30 == 0) { [RTData.shared reloadReminders]; if ([RTData.shared on:@"hideStatusBar"]) RTHideStatusBar(gHost.view.window, YES); }
     [gHome tick];
 }
 static void RTSoon(NSTimeInterval wait) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ RTPulse(); }); }
@@ -130,7 +130,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     RTHook(feed, @"destination:requestsClearingNotificationRequests:", (IMP)hClear, (IMP *)&oClear); RTHook(feed, @"destination:requestsClearingNotificationRequests:fromDestinations:", (IMP)hClearFrom, (IMP *)&oClearFrom);
 
     for (NSString *n in @[@"reload", @"respring", @"reset", @"log"]) CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RTSignal, (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:n], NULL, CFNotificationSuspensionBehaviorCoalesce);
-    gTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue()); dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), 3 * NSEC_PER_SEC, NSEC_PER_SEC / 2); dispatch_source_set_event_handler(gTimer, ^{ RTPulse(); }); dispatch_resume(gTimer);
+    gTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue()); dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), 2 * NSEC_PER_SEC, NSEC_PER_SEC / 4); dispatch_source_set_event_handler(gTimer, ^{ RTPulse(); }); dispatch_resume(gTimer);
     dispatch_async(dispatch_get_main_queue(), ^{ RTLicenseWatch(); });
     [NSNotificationCenter.defaultCenter addObserverForName:@"SBFrontmostDisplayChangedNotification" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) { RTPulse(); }];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{      // if the usual controller never showed up, find the home screen's window

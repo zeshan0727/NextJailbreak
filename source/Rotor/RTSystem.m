@@ -1,9 +1,13 @@
-// CPU, memory, battery and temperature readings, and the few system actions.
+// The live indicators and where their numbers come from, and the few system actions.
 #import "Rotor.h"
 #import <AVFoundation/AVFoundation.h>
 #import <dlfcn.h>
+#import <ifaddrs.h>
+#import <net/if.h>
+#import <net/if_dl.h>
 #import <mach/mach.h>
 #import <spawn.h>
+#import <sys/mount.h>
 #import <sys/sysctl.h>
 #import <sys/wait.h>
 
@@ -27,18 +31,25 @@ static void RTMemory(double *used, double *total) {
 
 #pragma mark Battery
 
+// Everything an IOKit service publishes, or just one entry of it. Nil if there is no such service.
+static id RTRegistry(const char *name, NSString *entry) {
+    static CFMutableDictionaryRef (*matching)(const char *); static mach_port_t (*service)(mach_port_t, CFDictionaryRef); static CFTypeRef (*property)(mach_port_t, CFStringRef, CFAllocatorRef, uint32_t);
+    static kern_return_t (*properties)(mach_port_t, CFMutableDictionaryRef *, CFAllocatorRef, uint32_t), (*release)(mach_port_t); static dispatch_once_t once;
+    dispatch_once(&once, ^{ void *io = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY); if (!io) return; matching = dlsym(io, "IOServiceMatching"); service = dlsym(io, "IOServiceGetMatchingService"); properties = dlsym(io, "IORegistryEntryCreateCFProperties"); property = dlsym(io, "IORegistryEntryCreateCFProperty"); release = dlsym(io, "IOObjectRelease"); });
+    if (!matching || !service || !properties || !property || !release) return nil;
+    mach_port_t s = service(MACH_PORT_NULL, matching(name)); if (!s) return nil; id out = nil;
+    if (entry) out = CFBridgingRelease(property(s, (__bridge CFStringRef)entry, kCFAllocatorDefault, 0));
+    else { CFMutableDictionaryRef d = NULL; if (properties(s, &d, kCFAllocatorDefault, 0) == KERN_SUCCESS) out = CFBridgingRelease(d); }
+    release(s); return out;
+}
 static NSDictionary *RTBattery(void) {
-    if (RTData.shared.sample) return @{ @"Temperature": @3110, @"CycleCount": @412, @"DesignCapacity": @4323, @"NominalChargeCapacity": @3934, @"CurrentCapacity": @82, @"MaxCapacity": @100, @"IsCharging": @NO };
-    static CFMutableDictionaryRef (*matching)(const char *); static mach_port_t (*service)(mach_port_t, CFDictionaryRef);
-    static kern_return_t (*properties)(mach_port_t, CFMutableDictionaryRef *, CFAllocatorRef, uint32_t), (*release)(mach_port_t);
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ void *io = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY); if (io) { matching = dlsym(io, "IOServiceMatching"); service = dlsym(io, "IOServiceGetMatchingService"); properties = dlsym(io, "IORegistryEntryCreateCFProperties"); release = dlsym(io, "IOObjectRelease"); } });
-    if (!matching || !service || !properties || !release) return nil;
-    mach_port_t s = service(MACH_PORT_NULL, matching("AppleSmartBattery")); if (!s) return nil;
-    CFMutableDictionaryRef d = NULL; kern_return_t kr = properties(s, &d, kCFAllocatorDefault, 0); release(s);
-    return kr == KERN_SUCCESS ? CFBridgingRelease(d) : nil;
+    if (RTData.shared.sample) return @{ @"Temperature": @3110, @"CycleCount": @412, @"DesignCapacity": @4323, @"NominalChargeCapacity": @3934, @"CurrentCapacity": @82, @"MaxCapacity": @100, @"IsCharging": @NO, @"Voltage": @3920, @"InstantAmperage": @-460 };
+    return RTRegistry("AppleSmartBattery", nil);
 }
 static double RTValue(NSDictionary *d, NSString *key) { id v = d[key]; return [v isKindOfClass:NSNumber.class] ? [v doubleValue] : NAN; }
+static double RTAmps(NSDictionary *d) {      // in amperes, negative while the battery drains; some iPhones store the minus as a huge number
+    id v = d[@"InstantAmperage"] ?: d[@"Amperage"]; if (![v isKindOfClass:NSNumber.class]) return NAN; int64_t n = [v longLongValue]; if (n > INT32_MAX && n <= UINT32_MAX) n = (int32_t)(uint32_t)n; return llabs(n) < 20000 ? n / 1000.0 : NAN;
+}
 
 #pragma mark Chip temperature
 // Reads the die sensors iOS exposes as HID services. If this phone gives none, the gauge is left out.
@@ -66,21 +77,107 @@ static double RTChip(void) {
     return top;
 }
 
+#pragma mark Graphics, network, storage, Wi-Fi, apps, uptime
+
+static double RTGPU(void) {
+    NSDictionary *d = RTRegistry("IOAccelerator", @"PerformanceStatistics"); if (![d isKindOfClass:NSDictionary.class]) return NAN;
+    double v = RTValue(d, @"Device Utilization %"); if (isnan(v)) v = RTValue(d, @"GPU Activity(%)"); return isnan(v) ? NAN : MAX(0, MIN(1, v / 100));
+}
+// Bytes a second over Wi-Fi and mobile data. VPN tunnels are left out: their traffic already passes through one of these.
+static void RTNetwork(double *down, double *up, BOOL *mobile) {
+    static NSMutableDictionary<NSString *, NSArray *> *last; static double when; double now = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / 1e9, gap = now - when; when = now; BOOL fresh = last && gap > .5 && gap < 12; *down = *up = fresh ? 0 : NAN;
+    NSMutableDictionary *next = [NSMutableDictionary new]; struct ifaddrs *list = NULL; if (getifaddrs(&list)) return; double wifi = 0, cell = 0;
+    for (struct ifaddrs *i = list; i; i = i->ifa_next) {
+        if (!i->ifa_addr || i->ifa_addr->sa_family != AF_LINK || !i->ifa_data || (strncmp(i->ifa_name, "en", 2) && strncmp(i->ifa_name, "pdp_ip", 6))) continue;
+        struct if_data *d = i->ifa_data; NSString *name = @(i->ifa_name); NSArray *old = last[name]; next[name] = @[@(d->ifi_ibytes), @(d->ifi_obytes)]; if (!fresh || !old) continue;
+        uint32_t in = d->ifi_ibytes - [old[0] unsignedIntValue], out = d->ifi_obytes - [old[1] unsignedIntValue]; if (in > 1u << 31) in = 0; if (out > 1u << 31) out = 0;      // 32-bit counters that start over at 4 GB
+        *down += in / gap; *up += out / gap; if (i->ifa_name[0] == 'e') wifi += in + out; else cell += in + out;
+    }
+    freeifaddrs(list); last = next; if (wifi + cell > 0) *mobile = cell > wifi;
+}
+static void RTDisk(double *used, double *total) { struct statfs f; if (statfs("/private/var", &f) || !f.f_blocks) { *used = *total = NAN; return; } *total = (double)f.f_blocks * f.f_bsize; *used = *total - (double)f.f_bavail * f.f_bsize; }
+static double RTUptime(void) { struct timeval t = {0}; size_t n = sizeof(t); int name[] = { CTL_KERN, KERN_BOOTTIME }; return sysctl(name, 2, &t, &n, NULL, 0) || !t.tv_sec ? NAN : MAX(0, NSDate.date.timeIntervalSince1970 - t.tv_sec); }
+static BOOL RTInt(id o, NSString *name, NSInteger *v) { SEL s = NSSelectorFromString(name); if (![o respondsToSelector:s]) return NO; *v = ((int (*)(id, SEL))objc_msgSend)(o, s); return YES; }
+static double RTSignal(void) {      // dBm (below zero), or bars if there is no more than that (above zero), or 0 without Wi-Fi
+    id wifi = RTGet(NSClassFromString(@"SBWiFiManager"), @"sharedInstance"); NSInteger rssi = 0, bars = 0; BOOL a = RTInt(wifi, @"signalStrengthRSSI", &rssi), b = RTInt(wifi, @"signalStrengthBars", &bars); if (!a && !b) return NAN;
+    if (labs(rssi) >= 10 && labs(rssi) <= 100) return -labs(rssi); if (bars > 0 && bars <= 5) return bars; return RTString(RTGet(wifi, @"currentNetworkName")).length ? NAN : 0;
+}
+static double RTApps(void) { NSArray *all = RTGet(RTGet(NSClassFromString(@"SBApplicationController"), @"sharedInstance"), @"runningApplications"); return [all respondsToSelector:@selector(count)] ? all.count : NAN; }
+
+#pragma mark - The indicators
+
+@implementation RTMeter
++ (NSArray<RTMeter *> *)all {
+    static NSArray *all; static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSMutableArray *out = [NSMutableArray new];
+        for (NSArray *k in @[@[@"cpu", @"CPU", @"How busy the processor is", @"cpu"], @[@"ram", @"RAM", @"Memory in use", @"memorychip"], @[@"chip", @"Chip", @"Processor temperature", @"thermometer"], @[@"batt", @"Battery temp", @"Battery temperature", @"battery.100"], @[@"health", @"Health", @"Battery capacity left", @"heart.fill"],
+            @[@"gpu", @"GPU", @"How busy the graphics are", @"cube.fill"], @[@"power", @"Power", @"Watts into or out of the battery", @"bolt.fill"], @[@"down", @"Download", @"Network speed coming in", @"arrow.down"], @[@"up", @"Upload", @"Network speed going out", @"arrow.up"], @[@"disk", @"Storage", @"Space used on this iPhone", @"internaldrive.fill"],
+            @[@"wifi", @"Wi-Fi", @"Signal strength", @"wifi"], @[@"apps", @"Open apps", @"Apps in memory right now", @"square.stack.3d.up.fill"], @[@"uptime", @"Uptime", @"Time since the last restart", @"clock.fill"], @[@"heat", @"Heat", @"iOS heat level", @"flame.fill"]]) { RTMeter *n = [RTMeter new]; n.key = k[0]; n.name = k[1]; n.about = k[2]; n.symbol = k[3]; [out addObject:n]; }
+        all = out;
+    });
+    return all;
+}
++ (RTMeter *)key:(NSString *)key { for (RTMeter *k in self.all) if ([k.key isEqual:key]) return k; return nil; }
+@end
+
+@implementation RTReading
++ (instancetype)of:(NSString *)k from:(RTStats)s {
+    RTReading *r = [RTReading new]; r.low = 0; r.part = NAN; r.title = [RTMeter key:k].name; r.detail = @""; NSString *(^percent)(double) = ^(double v) { return [NSString stringWithFormat:@"%.0f%%", v * 100]; };
+    if ([k isEqual:@"cpu"]) { r.raw = r.part = s.cpu; r.span = 1; r.hot = s.cpu > .9; r.value = percent(s.cpu); r.detail = [NSString stringWithFormat:@"Load %.1f on %lu cores", s.load, (unsigned long)NSProcessInfo.processInfo.processorCount]; }
+    else if ([k isEqual:@"gpu"]) { r.raw = r.part = s.gpu; r.span = 1; r.hot = s.gpu > .95; r.value = percent(s.gpu); r.detail = @"Graphics load"; }
+    else if ([k isEqual:@"ram"]) { r.raw = r.part = s.ramUsed / s.ramTotal; r.low = NAN; r.span = .08; r.hot = r.raw > .9; r.value = percent(r.raw); r.detail = [NSString stringWithFormat:@"%.1f of %.0f GB used", s.ramUsed / 1073741824, ceil(s.ramTotal / 1073741824)]; }
+    else if ([k isEqual:@"chip"]) { r.raw = s.chipTemp; r.part = r.raw / 100; r.low = NAN; r.span = 8; r.hot = r.raw > 80; r.title = @"Chip temperature"; r.value = [NSString stringWithFormat:@"%.0f°", r.raw]; r.detail = r.hot ? @"Hot" : @"Normal, hot at 80°"; }
+    else if ([k isEqual:@"batt"]) { r.raw = s.batteryTemp; r.part = r.raw / 50; r.low = NAN; r.span = 3; r.hot = r.raw > 40; r.value = [NSString stringWithFormat:@"%.0f°", r.raw]; r.detail = r.hot ? @"Hot" : @"Normal, hot at 40°"; }
+    else if ([k isEqual:@"health"]) { r.raw = r.part = s.health; r.hot = s.health < .8; r.title = @"Battery health"; r.value = percent(s.health); if (s.cycles >= 0) r.detail = [NSString stringWithFormat:@"%ld charge cycles", (long)s.cycles]; }
+    else if ([k isEqual:@"power"]) { r.raw = s.watts; r.part = r.raw / 15; r.span = 3; r.title = s.amps > 0 ? @"Charging" : @"Battery drain"; r.value = [NSString stringWithFormat:s.amps > 0 ? @"+%.1f" : @"%.1f", r.raw]; r.unit = @"W"; r.detail = [NSString stringWithFormat:@"W · %.0f mA at %.2f V", fabs(s.amps) * 1000, s.volts]; }
+    else if ([k isEqual:@"down"] || [k isEqual:@"up"]) {
+        double v = r.raw = [k isEqual:@"down"] ? s.down : s.up; r.span = 50000; r.part = isnan(v) ? NAN : log10(1 + v / 1000) / 5; BOOL mega = v >= 999500; r.unit = mega ? @"MB/s" : @"KB/s"; r.value = [NSString stringWithFormat:mega && v < 9950000 ? @"%.1f" : @"%.0f", v / (mega ? 1e6 : 1e3)]; r.detail = [r.unit stringByAppendingString:s.mobile ? @" over mobile data" : @" over Wi-Fi"];
+    }
+    else if ([k isEqual:@"disk"]) { r.raw = r.part = s.diskUsed / s.diskTotal; r.hot = r.raw > .95; r.value = percent(r.raw); r.detail = [NSString stringWithFormat:@"%.0f of %.0f GB used", s.diskUsed / 1e9, s.diskTotal / 1e9]; }
+    else if ([k isEqual:@"wifi"]) {
+        double v = s.signal; BOOL bars = v > 0; r.raw = v < 0 ? v : bars ? -90 + 15 * v : v; r.low = NAN; r.span = 20; double quality = r.part = v ? MAX(0, MIN(1, (r.raw + 90) / 40)) : 0; if (!v) r.raw = NAN;
+        r.value = v ? [NSString stringWithFormat:@"%.0f", v] : @"Off"; r.unit = !v ? nil : bars ? @"bars" : @"dBm"; r.detail = !v ? @"Not connected" : [r.unit stringByAppendingString:quality > .6 ? @" · strong signal" : quality > .3 ? @" · good signal" : @" · weak signal"]; if (isnan(v)) r.raw = NAN;
+    }
+    else if ([k isEqual:@"apps"]) { r.raw = s.apps; r.part = r.raw / 20; r.span = 10; r.value = [NSString stringWithFormat:@"%.0f", r.raw]; r.detail = @"in memory, open or paused"; }
+    else if ([k isEqual:@"uptime"]) {
+        r.raw = s.uptime; long m = isnan(r.raw) ? 0 : (long)(r.raw / 60), h = m / 60, d = h / 24; r.value = d ? [NSString stringWithFormat:@"%ldd %ldh", d, h % 24] : h ? [NSString stringWithFormat:@"%ldh %ldm", h, m % 60] : [NSString stringWithFormat:@"%ldm", m];
+        static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; [f setLocalizedDateFormatFromTemplate:@"EEEdMMMHHmm"]; } r.detail = [@"Since " stringByAppendingString:[f stringFromDate:[NSDate dateWithTimeIntervalSinceNow:isnan(r.raw) ? 0 : -r.raw]]];
+    }
+    else { NSInteger h = MAX(0, MIN(3, s.heat)); r.raw = h; r.part = (h + 1) / 4.0; r.hot = h > 1; r.title = @"iOS heat level"; r.value = @[@"Normal", @"Warm", @"Hot", @"Critical"][h]; r.detail = @[@"Nothing is slowed down", @"Slightly warm", @"iOS slows things down", @"iPhone must cool down"][h]; }
+    if (isnan(r.raw) && !([k isEqual:@"wifi"] && s.signal == 0)) { r.value = @"–"; r.unit = nil; r.part = NAN; r.hot = NO; r.detail = @"No reading yet"; }
+    return r;
+}
+@end
+
 @implementation RTSystem
-+ (void)sample:(void (^)(RTStats))done {
++ (void)sample:(NSArray<NSString *> *)chosen done:(void (^)(RTStats))done {
+    static NSUInteger turns; NSUInteger turn = turns++; BOOL probe = turn < 3 || turn == 20; BOOL (^want)(NSString *) = ^(NSString *k) { return (BOOL)(probe || [chosen containsObject:k]); };      // the first rounds try everything, and one more a while later
+    static double signal = NAN, apps = NAN; if (want(@"wifi")) signal = RTSignal(); if (want(@"apps") && (probe || turn % 3 == 0)) apps = RTApps();      // these belong to the main thread
     dispatch_async(RTSampleQueue(), ^{ @autoreleasepool {
-        static RTStats s; static NSUInteger turn; static BOOL logged;
-        s.cpu = RTCPU(); double load[1] = {0}; getloadavg(load, 1); s.load = load[0]; RTMemory(&s.ramUsed, &s.ramTotal); s.chipTemp = RTChip();
-        if (turn++ % 7 == 0) {      // the battery changes slowly
+        static RTStats s; if (!turn) s.gpu = s.watts = s.volts = s.amps = s.down = s.up = s.diskUsed = s.diskTotal = s.chipTemp = s.uptime = s.cpu = NAN;
+        s.signal = signal; s.apps = apps; s.heat = NSProcessInfo.processInfo.thermalState;
+        if (want(@"cpu")) { s.cpu = RTCPU(); double load[1] = {0}; getloadavg(load, 1); s.load = load[0]; }
+        if (want(@"ram")) RTMemory(&s.ramUsed, &s.ramTotal);
+        if (want(@"chip")) s.chipTemp = RTChip();
+        if (want(@"gpu")) s.gpu = RTGPU();
+        if (want(@"down") || want(@"up")) RTNetwork(&s.down, &s.up, &s.mobile);
+        if (want(@"uptime")) s.uptime = RTUptime();
+        if (want(@"disk") && (probe || turn % 20 == 0 || isnan(s.diskTotal))) RTDisk(&s.diskUsed, &s.diskTotal);
+        if (turn % 10 == 0 || (want(@"power") && turn % 2 == 0)) {      // the battery changes slowly
             NSDictionary *b = RTBattery(); double raw = RTValue(b, @"Temperature"), max = RTValue(b, @"MaxCapacity"), full = RTValue(b, @"NominalChargeCapacity"), design = RTValue(b, @"DesignCapacity");
             if (isnan(full)) full = RTValue(b, @"AppleRawMaxCapacity");
-            s.battery = RTValue(b, @"CurrentCapacity") / (max > 0 ? max : 100); s.batteryTemp = raw > 200 ? raw / 100 : raw;
+            s.battery = RTValue(b, @"CurrentCapacity") / (max > 0 ? max : 100); s.batteryTemp = raw > 200 ? raw / 100 : raw; s.volts = RTValue(b, @"Voltage") / 1000; s.amps = RTAmps(b); s.watts = fabs(s.volts * s.amps);
             s.health = design > 0 && full > 0 ? MIN(1, full / design) : NAN; double c = RTValue(b, @"CycleCount"); s.cycles = isnan(c) ? -1 : (NSInteger)c; s.charging = [b[@"IsCharging"] boolValue];
-            if (!logged) { logged = YES; RTLog(@"battery: %lu keys, temp %.1f, health %.3f, cycles %ld; chip %.1f; ram %.2f of %.2f GB", (unsigned long)b.count, s.batteryTemp, s.health, (long)s.cycles, s.chipTemp, s.ramUsed / 1e9, s.ramTotal / 1e9); }
         }
 #ifdef RT_SIM
-        s.cpu = .14; s.load = 1.2; s.ramTotal = 6442450944; s.ramUsed = .61 * s.ramTotal;      // the test Mac's own numbers mean nothing
+        double wave = sin(turn * .9) * .5 + sin(turn * 2.3) * .3; s.cpu = .3 + .14 * wave; s.load = 1.2; s.ramTotal = 6442450944; s.ramUsed = (.61 + .01 * wave) * s.ramTotal; s.gpu = .22 + .1 * wave; s.down = 2.4e6 + 9e5 * wave; s.up = 184000 + 60000 * wave; s.mobile = NO; s.diskTotal = 256e9; s.diskUsed = 182e9; s.signal = -52 + 4 * wave; s.apps = 9; s.uptime = 273600; s.heat = 0; s.watts = 1.8 + .3 * wave;      // the test Mac's own numbers mean nothing
 #endif
+        if (turn == 2 || turn == 20) {
+            RTLog(@"indicators: cpu %.2f, ram %.2f of %.2f GB, chip %.1f, battery %.1f, health %.3f, cycles %ld, gpu %.2f, %.2f V %.3f A, down %.0f up %.0f, disk %.1f of %.1f GB, wifi %.0f, apps %.0f, uptime %.0f, heat %ld", s.cpu, s.ramUsed / 1e9, s.ramTotal / 1e9, s.chipTemp, s.batteryTemp, s.health, (long)s.cycles, s.gpu, s.volts, s.amps, s.down, s.up, s.diskUsed / 1e9, s.diskTotal / 1e9, s.signal, s.apps, s.uptime, (long)s.heat);
+            NSMutableArray *missing = [NSMutableArray new]; for (RTMeter *k in RTMeter.all) if (![@[@"cpu", @"down", @"up"] containsObject:k.key] && !(s.signal == 0 && [k.key isEqual:@"wifi"]) && isnan([RTReading of:k.key from:s].raw)) [missing addObject:k.key];
+            if ([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) dispatch_async(dispatch_get_main_queue(), ^{ RTData.shared.missing = missing; });      // Settings can't see all of this itself
+        }
         RTStats out = s; dispatch_async(dispatch_get_main_queue(), ^{ done(out); });
     } });
 }

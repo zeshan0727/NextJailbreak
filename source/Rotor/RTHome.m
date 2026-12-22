@@ -47,9 +47,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 
     _core = [[RTCore alloc] initWithFrame:CGRectZero]; [_home addSubview:_core];
     _core.tapped = ^{ [me coreTapped]; }; _core.tool = ^(NSString *key) { [me run:key]; }; _core.held = ^{ [me copyLog]; };
-    NSMutableArray *gauges = [NSMutableArray new];
-    for (NSArray *g in @[@[@"cpu", @"CPU"], @[@"ram", @"RAM"], @[@"chip", @"Chip"], @[@"batt", @"Battery"], @[@"health", @"Health"]]) { RTGauge *v = [[RTGauge alloc] initWithKey:g[0] title:g[1]]; [v addTarget:self action:@selector(gaugeTapped:) forControlEvents:UIControlEventTouchUpInside]; [gauges addObject:v]; [_home addSubview:v]; }
-    _gauges = gauges;
+    _gauges = @[]; [self makeGauges];
     _event = RTButton(nil, nil, 15, RTText, ^{ [RTData.shared open:@"com.apple.mobilecal"]; }); [_home addSubview:_event];
     _gearButton = RTButton(nil, @"gearshape.fill", 21, RTWheel, ^{ [me run:@"settings"]; }); _gearButton.bounds = CGRectMake(0, 0, 44, 44); _gearButton.layer.cornerRadius = 22; _gearButton.backgroundColor = RTPanel; _gearButton.imageEdgeInsets = UIEdgeInsetsZero; _gearButton.accessibilityLabel = @"Rotor settings"; [_home addSubview:_gearButton];
 
@@ -129,11 +127,19 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _tableBox.frame = CGRectMake(0, y, 430, h); _table.frame = _tableBox.bounds; _table.contentInset = UIEdgeInsetsMake(0, 0, h - 54, 0);
     CAGradientLayer *fade = [CAGradientLayer layer]; fade.frame = _tableBox.bounds; fade.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor]; fade.locations = @[@0, @.86, @1]; _tableBox.layer.mask = fade;
 }
-- (void)placeGauges { CGFloat y = _height - 74 - 622; for (RTGauge *g in _gauges) if (!g.hidden) { g.frame = CGRectMake(_left ? 10 : 326, y, 94, 46); y += 48; } }
+- (void)makeGauges {      // the chosen indicators, keeping the ones already there with their lines
+    NSArray<NSString *> *keys = RTData.shared.indicators; if ([[_gauges valueForKey:@"key"] isEqual:keys]) return; NSMutableArray *now = [NSMutableArray new];
+    for (NSString *k in keys) {
+        RTGauge *g = nil; for (RTGauge *old in _gauges) if ([old.key isEqual:k]) g = old;
+        if (!g) { g = [[RTGauge alloc] initWithKey:k title:[RTMeter key:k].name]; [g addTarget:self action:@selector(gaugeTapped:) forControlEvents:UIControlEventTouchUpInside]; [_home addSubview:g]; if (_hasStats) [g show:[RTReading of:k from:_stats]]; }
+        [now addObject:g];
+    }
+    for (RTGauge *old in _gauges) if (![now containsObject:old]) [old removeFromSuperview]; _gauges = now; if (_picked && ![keys containsObject:_picked]) { _picked = nil; [self face]; }
+}
+- (void)placeGauges { CGFloat y = _height - 74 - 622; for (RTGauge *g in _gauges) if (!g.hidden) { g.frame = CGRectMake(_left ? 10 : 326, y, 94, 58); y += 60; } }
 - (void)showOptions {
     RTData *d = RTData.shared; _feed.hidden = ![d on:@"showFeed"]; BOOL gauges = [d on:@"showGauges"];
-    for (RTGauge *g in _gauges) { double v = [self number:g.key]; g.hidden = !gauges || (_hasStats && isnan(v) && ![g.key isEqual:@"cpu"]);     // CPU needs two readings
-    } [self placeGauges];
+    [self makeGauges]; for (RTGauge *g in _gauges) g.hidden = !gauges || [d.missing containsObject:g.key]; [self placeGauges];
     _gearButton.hidden = ![d on:@"showSettings"]; RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; _event.hidden = !e;
     if (e) { static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; f.dateFormat = @"HH:mm"; } NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:[[f stringFromDate:e.date] stringByAppendingString:@"\n"] attributes:@{ NSFontAttributeName: RTMono(14, UIFontWeightBold), NSForegroundColorAttributeName: RTWheel }]; [t appendAttributedString:[[NSAttributedString alloc] initWithString:e.text ?: @"" attributes:@{ NSFontAttributeName: RTFont(15, UIFontWeightSemibold), NSForegroundColorAttributeName: RTText }]]; [_event setAttributedTitle:t forState:UIControlStateNormal]; }
 }
@@ -172,26 +178,17 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     static NSDateFormatter *hour, *day; if (!hour) { hour = [NSDateFormatter new]; hour.dateFormat = @"HH:mm"; day = [NSDateFormatter new]; [day setLocalizedDateFormatFromTemplate:@"EEEdMMM"]; }
     _clock = [hour stringFromDate:NSDate.date]; _date = [day stringFromDate:NSDate.date]; [self face];
 }
-- (double)number:(NSString *)key { RTStats s = _stats; return [key isEqual:@"cpu"] ? s.cpu : [key isEqual:@"ram"] ? s.ramUsed / s.ramTotal : [key isEqual:@"chip"] ? s.chipTemp : [key isEqual:@"batt"] ? s.batteryTemp : s.health; }
 - (void)face {
     RTStats s = _stats; NSString *k = _picked;
     if (!k) { [_core top:_date main:_clock sub:!_hasStats || isnan(s.battery) ? @"Rotor" : [NSString stringWithFormat:@"%@ %.0f%%", s.charging ? @"Charging" : @"Battery", s.battery * 100] fill:_hasStats ? s.battery : 0 hot:_hasStats && s.battery < .15 && !s.charging]; return; }
-    double v = [self number:k]; BOOL hot = [self hot:k]; NSString *main = [self text:k];
-    if ([k isEqual:@"cpu"]) [_core top:@"CPU" main:main sub:[NSString stringWithFormat:@"Load %.1f on %lu cores", s.load, (unsigned long)NSProcessInfo.processInfo.processorCount] fill:v hot:hot];
-    else if ([k isEqual:@"ram"]) [_core top:@"RAM" main:main sub:[NSString stringWithFormat:@"%.1f of %.0f GB used", s.ramUsed / 1073741824, ceil(s.ramTotal / 1073741824)] fill:v hot:hot];
-    else if ([k isEqual:@"chip"]) [_core top:@"Chip temperature" main:main sub:hot ? @"Hot" : @"Normal, hot at 80°" fill:v / 100 hot:hot];
-    else if ([k isEqual:@"batt"]) [_core top:@"Battery temp" main:main sub:hot ? @"Hot" : @"Normal, hot at 40°" fill:v / 50 hot:hot];
-    else [_core top:@"Battery health" main:main sub:s.cycles >= 0 ? [NSString stringWithFormat:@"%ld charge cycles", (long)s.cycles] : @"" fill:v hot:hot];
+    RTReading *r = [RTReading of:k from:s]; [_core top:r.title main:r.value sub:r.detail fill:r.part hot:r.hot];
 }
-- (NSString *)text:(NSString *)k { double v = [self number:k]; if (isnan(v)) return @"–"; return [k isEqual:@"chip"] || [k isEqual:@"batt"] ? [NSString stringWithFormat:@"%.0f°", v] : [NSString stringWithFormat:@"%.0f%%", v * 100]; }
-- (BOOL)hot:(NSString *)k { double v = [self number:k]; return [k isEqual:@"cpu"] ? v > .9 : [k isEqual:@"ram"] ? v > .9 : [k isEqual:@"chip"] ? v > 80 : [k isEqual:@"batt"] ? v > 40 : v < .8; }
 - (void)tick {
-    [self clock]; __weak typeof(self) me = self; [RTSystem sample:^(RTStats s) { [me stats:s]; }];
+    [self clock]; __weak typeof(self) me = self; [RTSystem sample:[RTData.shared on:@"showGauges"] ? RTData.shared.indicators : @[] done:^(RTStats s) { [me stats:s]; }];
 }
 - (void)stats:(RTStats)s {
     BOOL first = !_hasStats; _stats = s; _hasStats = YES; if (first) [self showOptions];
-    for (RTGauge *g in _gauges) { double v = [self number:g.key]; if (isnan(v)) continue; if (g.hidden && [RTData.shared on:@"showGauges"]) [self showOptions]; [g value:[self text:g.key] fill:[g.key isEqual:@"chip"] ? v / 100 : [g.key isEqual:@"batt"] ? v / 50 : v hot:[self hot:g.key]]; }
-    [self face];
+    for (RTGauge *g in _gauges) [g show:[RTReading of:g.key from:s]]; [self face];
 }
 - (void)gaugeTapped:(RTGauge *)g { [_tick selectionChanged]; _core.showsTools = NO; _picked = [_picked isEqual:g.key] ? nil : g.key; for (RTGauge *o in _gauges) o.selected = [o.key isEqual:_picked]; [self face]; }
 - (void)coreTapped { [_tick selectionChanged]; if (_picked) { _picked = nil; for (RTGauge *o in _gauges) o.selected = NO; [self face]; return; } [self loadTools]; _core.showsTools = YES; }
@@ -338,6 +335,6 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
     if ([name isEqual:@"home"]) { [self goHome]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
     else if ([name isEqual:@"social"]) { [_dial spin:1 ring:0]; [_dial spin:-3 ring:1]; [_dial spin:4 ring:2]; } else if ([name isEqual:@"last"]) [_dial spin:-2 ring:2]; else if ([name isEqual:@"folder"]) [_dial openFolder]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
-    else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges[4]]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES];
+    else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges.lastObject]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES];
 }
 @end

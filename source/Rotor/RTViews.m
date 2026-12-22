@@ -105,21 +105,37 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 
 #pragma mark - Gauge
 
-@implementation RTGauge { UILabel *_title, *_value; UIView *_bar, *_fill; CGFloat _part; }
+@implementation RTGauge { UILabel *_title, *_value; UIView *_bar, *_fill; CGFloat _part; CAShapeLayer *_line, *_under, *_dot; NSMutableArray<NSNumber *> *_past; NSString *_text; }
 - (instancetype)initWithKey:(NSString *)key title:(NSString *)title {
-    if ((self = [super initWithFrame:CGRectMake(0, 0, 94, 46)])) {
-        _key = key; self.layer.cornerRadius = 10; self.accessibilityLabel = title;
-        _title = RTLabel(RTFont(14, UIFontWeightSemibold), RTDim, NSTextAlignmentLeft); _title.text = title; _title.frame = CGRectMake(6, 8, 50, 20); _title.adjustsFontSizeToFitWidth = YES; _title.minimumScaleFactor = .8;
-        _value = RTLabel(RTMono(16, UIFontWeightHeavy), RTText, NSTextAlignmentRight); _value.frame = CGRectMake(44, 7, 44, 20); _value.adjustsFontSizeToFitWidth = YES;
-        _bar = [[UIView alloc] initWithFrame:CGRectMake(6, 32, 82, 6)]; _bar.backgroundColor = RTLine; _fill = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 6)]; _bar.layer.cornerRadius = _fill.layer.cornerRadius = 3; _bar.userInteractionEnabled = NO; [_bar addSubview:_fill];
+    if ((self = [super initWithFrame:CGRectMake(0, 0, 94, 58)])) {
+        _key = key; _past = [NSMutableArray new]; self.layer.cornerRadius = 10; self.isAccessibilityElement = YES; self.accessibilityTraits = UIAccessibilityTraitButton; self.accessibilityLabel = title;
+        _title = RTLabel(RTFont(13, UIFontWeightSemibold), RTDim, NSTextAlignmentLeft); _title.text = title; _title.frame = CGRectMake(6, 2, 86, 16); _title.adjustsFontSizeToFitWidth = YES; _title.minimumScaleFactor = .8;
+        _value = RTLabel([UIFont monospacedDigitSystemFontOfSize:19 weight:UIFontWeightHeavy], RTText, NSTextAlignmentLeft); _value.frame = CGRectMake(6, 17, 86, 24); _value.adjustsFontSizeToFitWidth = YES; _value.minimumScaleFactor = .6; _value.text = @"–";
+        _bar = [[UIView alloc] initWithFrame:CGRectMake(6, 45, 82, 6)]; _bar.backgroundColor = RTLine; _fill = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 6)]; _bar.layer.cornerRadius = _fill.layer.cornerRadius = 3; _bar.userInteractionEnabled = NO; _bar.hidden = YES; [_bar addSubview:_fill];
         for (UIView *v in @[_title, _value, _bar]) [self addSubview:v];
+        NSDictionary *still = @{ @"path": NSNull.null, @"bounds": NSNull.null, @"position": NSNull.null, @"hidden": NSNull.null, @"strokeColor": NSNull.null, @"fillColor": NSNull.null }; CAShapeLayer *(^shape)(void) = ^{ CAShapeLayer *l = [CAShapeLayer layer]; l.frame = CGRectMake(6, 42, 82, 13); l.actions = still; l.hidden = YES; [self.layer addSublayer:l]; return l; };
+        _under = shape(); _under.opacity = .22; _line = shape(); _line.fillColor = nil; _line.lineWidth = 2; _line.lineJoin = kCALineJoinRound; _line.lineCap = kCALineCapRound;
+        _dot = shape(); _dot.bounds = CGRectZero; _dot.path = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(-3, -3, 6, 6)].CGPath; _dot.fillColor = RTText.CGColor;
     }
     return self;
 }
-- (void)value:(NSString *)value fill:(CGFloat)fill hot:(BOOL)hot {
-    if (![_value.text isEqualToString:value]) { _value.text = value; self.accessibilityValue = value; }
-    _fill.backgroundColor = hot ? RTHot : RTWheel; fill = MAX(0, MIN(1, isnan(fill) ? 0 : fill)); if (fabs(fill - _part) < .005) return;
-    _part = fill; [UIView animateWithDuration:.4 delay:0 options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_fill.frame = CGRectMake(0, 0, 82 * fill, 6); } completion:nil];
+- (void)show:(RTReading *)r {
+    if (isnan(r.raw) && r.span > 0 && _past.count && [r.value isEqual:@"–"]) return;      // the first moment back on the home screen: keep the last number
+    NSString *text = [r.value stringByAppendingString:r.unit ?: @""];
+    if (![_text isEqualToString:text]) {
+        _text = text; self.accessibilityValue = r.unit ? [NSString stringWithFormat:@"%@ %@", r.value, r.unit] : r.value; NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:r.value attributes:@{ NSForegroundColorAttributeName: RTText }];
+        if (r.unit) [t appendAttributedString:[[NSAttributedString alloc] initWithString:[@"\u2009" stringByAppendingString:r.unit] attributes:@{ NSFontAttributeName: RTFont(12, UIFontWeightBold), NSForegroundColorAttributeName: RTDim }]]; _value.attributedText = t;
+    }
+    UIColor *color = r.hot ? RTHot : RTWheel; BOOL live = r.span > 0; _bar.hidden = live || isnan(r.part); _line.hidden = _under.hidden = _dot.hidden = !live || _past.count + (isnan(r.raw) ? 0 : 1) < 2;
+    if (live) { if (!isnan(r.raw)) { [_past addObject:@(r.raw)]; if (_past.count > 28) [_past removeObjectAtIndex:0]; } if (!_line.hidden) [self drawFrom:r.low span:r.span color:color]; return; }
+    _fill.backgroundColor = color; CGFloat part = MAX(0, MIN(1, isnan(r.part) ? 0 : r.part)); if (fabs(part - _part) < .005) return;
+    _part = part; [UIView animateWithDuration:.4 delay:0 options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_fill.frame = CGRectMake(0, 0, 82 * part, 6); } completion:nil];
+}
+- (void)drawFrom:(double)low span:(double)span color:(UIColor *)color {      // newest on the right, 28 readings at most
+    double least = INFINITY, most = -INFINITY; for (NSNumber *n in _past) { least = MIN(least, n.doubleValue); most = MAX(most, n.doubleValue); }
+    double from = isnan(low) ? MIN(least, (least + most - span) / 2) : low, range = MAX(span, most - from); UIBezierPath *line = [UIBezierPath bezierPath]; NSUInteger count = _past.count; CGFloat step = 82.0 / 27; CGPoint p = CGPointZero, first = CGPointZero;
+    for (NSUInteger i = 0; i < count; i++) { p = CGPointMake(82 - step * (count - 1 - i), 11.5 - 10 * MAX(0, MIN(1, (_past[i].doubleValue - from) / range))); if (i) [line addLineToPoint:p]; else { first = p; [line moveToPoint:p]; } }
+    UIBezierPath *under = [line copy]; [under addLineToPoint:CGPointMake(82, 13)]; [under addLineToPoint:CGPointMake(first.x, 13)]; [under closePath]; _line.path = line.CGPath; _line.strokeColor = color.CGColor; _under.path = under.CGPath; _under.fillColor = color.CGColor; _dot.position = CGPointMake(6 + p.x, 42 + p.y);
 }
 - (void)setSelected:(BOOL)s { [super setSelected:s]; self.backgroundColor = s ? RTPanel : UIColor.clearColor; }
 @end

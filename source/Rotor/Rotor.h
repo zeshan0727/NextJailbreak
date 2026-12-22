@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.1.0"
+#define RT_VERSION "1.2.0~test1"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -70,6 +70,8 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic, readonly) NSMutableArray<RTSection *> *sections; // all of them, in the user's order
 @property(nonatomic) BOOL enabled, leftHand, sample;                  // sample: the preview in Settings, which opens and saves nothing
 @property(nonatomic) RTIcons icons;
+@property(nonatomic, strong) NSArray<NSString *> *indicators;      // the live indicators on the home screen, four at most
+@property(nonatomic, strong) NSArray<NSString *> *missing;         // the ones this iPhone doesn't report
 @property(nonatomic) double folderSpeed;       // how fast a folder opens and closes: 1 is normal, from .5 to 3
 @property(nonatomic, copy) void (^changed)(void), (^denied)(void);
 - (BOOL)on:(NSString *)option;                 // show and hide switches from Settings
@@ -101,10 +103,23 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)removeRequest:(id)request;
 @end
 
-typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chipTemp, health; NSInteger cycles; BOOL charging; } RTStats; // NAN = this phone doesn't say
+typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chipTemp, health, gpu, watts, volts, amps, down, up, diskUsed, diskTotal, signal, apps, uptime; NSInteger cycles, heat; BOOL charging, mobile; } RTStats; // NAN = this phone doesn't say
+
+@interface RTMeter : NSObject                   // one of the live indicators to choose from
+@property(nonatomic, copy) NSString *key, *name, *about, *symbol;
++ (NSArray<RTMeter *> *)all;
++ (RTMeter *)key:(NSString *)key;
+@end
+@interface RTReading : NSObject                // what an indicator shows right now
+@property(nonatomic, copy) NSString *value, *unit, *title, *detail;
+@property(nonatomic) double raw, part;         // the number itself, and how full the ring or bar is (NAN: neither)
+@property(nonatomic) double low, span;         // for the live line: where it starts (NAN: follows the values) and its smallest range; span 0 means a bar
+@property(nonatomic) BOOL hot;
++ (instancetype)of:(NSString *)key from:(RTStats)s;
+@end
 
 @interface RTSystem : NSObject
-+ (void)sample:(void (^)(RTStats stats))done;
++ (void)sample:(NSArray<NSString *> *)keys done:(void (^)(RTStats stats))done;      // measures only what these indicators need
 + (BOOL)toggleTorch;
 + (void)respring;
 + (void)uicache:(void (^)(NSString *result))done;
@@ -128,7 +143,7 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 @interface RTGauge : UIControl
 @property(nonatomic, copy) NSString *key;
 - (instancetype)initWithKey:(NSString *)key title:(NSString *)title;
-- (void)value:(NSString *)value fill:(CGFloat)fill hot:(BOOL)hot;
+- (void)show:(RTReading *)r;                   // a number with a live line, or with a bar if it hardly changes
 @end
 
 @interface RTFeed : UIView <UITableViewDataSource, UITableViewDelegate>
