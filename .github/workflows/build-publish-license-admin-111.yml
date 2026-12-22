@@ -1,0 +1,166 @@
+name: Build and Publish NS Admin 1.1.1
+
+# 1.1.1: Devices grouped by tweak, type "confirm" before any revoke, NextLock $1.99.
+# 1.1.0: Next Notify ($2.99) product and test purchase.
+# 1.0.9: QuickFloat Folders ($0.99) product, per-product test purchases.
+# 1.0.8: automatic Module Glass activation feed, Send Test Purchase, NS Admin
+# notification permission + test alert, $1.99 Module Glass, masked NJ IDs.
+# The Swift source in NextSolutionLicenseAdmin/Sources now contains every
+# earlier patch, so this workflow builds it directly.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'NextSolutionLicenseAdmin/Sources/**'
+      - 'NextSolutionLicenseAdmin/Info.plist'
+      - 'NextSolutionLicenseAdmin/project.yml'
+      - '.github/workflows/build-publish-license-admin-111.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nextsolution-license-admin-111
+  cancel-in-progress: true
+
+env:
+  VERSION: "1.1.1"
+  BUILD: "111"
+
+jobs:
+  build_publish:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+          echo "/tmp/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --break-system-packages --quiet pillow
+
+      - name: Check source
+        run: |
+          set -euo pipefail
+          SRC=NextSolutionLicenseAdmin/Sources/NextSolutionLicenseAdminApp.swift
+          grep -q 'struct LicenseFeedAPI' "$SRC"
+          grep -q 'license-test' "$SRC"
+          grep -q 'AdminAppDelegate' "$SRC"
+          grep -q 'price: "$1.99"' "$SRC"
+          grep -q 'NSAdmin/1.1.1' "$SRC"
+          grep -q 'LabeledContent("Version", value: "1.1.1")' "$SRC"
+          grep -q 'MARKETING_VERSION: "1.1.1"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'CURRENT_PROJECT_VERSION: "111"' NextSolutionLicenseAdmin/project.yml
+          xcodegen --version
+
+      - name: Generate icon assets
+        run: |
+          set -euo pipefail
+          python3 scripts/generate_ns_admin_icon.py
+          test -s NextSolutionLicenseAdmin/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+
+      - name: Generate Xcode project
+        working-directory: NextSolutionLicenseAdmin
+        run: xcodegen generate
+
+      - name: Build unsigned iPhone app
+        working-directory: NextSolutionLicenseAdmin
+        run: |
+          set -o pipefail
+          rm -rf build build-output Payload
+          mkdir -p build-output
+          xcodebuild \
+            -project NextSolutionLicenseAdmin.xcodeproj \
+            -scheme NextSolutionLicenseAdmin \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build-output/xcodebuild.log | grep -E 'error:|warning: .*NextSolutionLicenseAdminApp|BUILD (SUCCEEDED|FAILED)' || true
+          grep -q 'BUILD SUCCEEDED' build-output/xcodebuild.log
+
+      - name: Validate and ad-hoc sign
+        working-directory: NextSolutionLicenseAdmin
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/NextSolutionLicenseAdmin.app"
+          test -d "$APP"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.nextsolution.licenseadmin"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "$BUILD"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          file "$APP/$EXECUTABLE" | grep -q 'Mach-O 64-bit executable arm64'
+          /usr/bin/codesign --force --sign - --entitlements NextSolutionLicenseAdmin.entitlements --generate-entitlement-der "$APP"
+          /usr/bin/codesign --verify --verbose=2 "$APP"
+
+      - name: Package TIPA
+        working-directory: NextSolutionLicenseAdmin
+        run: |
+          set -euo pipefail
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/NextSolutionLicenseAdmin.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload "NS-Admin-$VERSION.tipa"
+          shasum -a 256 "NS-Admin-$VERSION.tipa" | tee "build-output/NS-Admin-$VERSION.sha256"
+          unzip -l "NS-Admin-$VERSION.tipa" | grep -q 'Payload/NextSolutionLicenseAdmin.app/NextSolutionLicenseAdmin'
+          cp "NS-Admin-$VERSION.tipa" "/tmp/NS-Admin-$VERSION.tipa"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NS-Admin-${{ env.VERSION }}
+          path: |
+            NextSolutionLicenseAdmin/NS-Admin-${{ env.VERSION }}.tipa
+            NextSolutionLicenseAdmin/build-output/xcodebuild.log
+          if-no-files-found: error
+
+      - name: Publish to NS Transfer
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git config user.name "Next Jailbreak Build Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git reset --hard HEAD
+          git clean -fdq NextSolutionLicenseAdmin
+          DEST="transfer/files/NextSolutionLicenseAdmin/$VERSION/NS-Admin-$VERSION.tipa"
+          for attempt in 1 2 3 4; do
+            git pull --rebase -q origin main
+            mkdir -p "$(dirname "$DEST")"
+            cp "/tmp/NS-Admin-$VERSION.tipa" "$DEST"
+            SHA=$(shasum -a 256 "$DEST" | awk '{print $1}')
+            python3 - "$SHA" <<'PY'
+          import json, os, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          version = os.environ["VERSION"]
+          p = Path('transfer/index.json')
+          data = json.loads(p.read_text()) if p.exists() else {'version': 1, 'files': []}
+          entry = {
+            'id': f'ns-admin-{version}', 'name': f'NS Admin {version}', 'fileName': f'NS-Admin-{version}.tipa',
+            'type': 'tipa', 'platform': 'TrollStore / iOS 16+', 'version': version,
+            'url': f'https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/{version}/NS-Admin-{version}.tipa',
+            'sha256': sys.argv[1],
+            'notes': 'Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs.'
+          }
+          files = [x for x in data.get('files', []) if not (x.get('id', '').startswith('nextsolution-license-admin-') or x.get('id', '').startswith('ns-admin-'))]
+          data['updatedAt'] = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+          data['files'] = [entry] + files
+          p.write_text(json.dumps(data, indent=2) + '\n')
+          PY
+            git add -f "$DEST" transfer/index.json
+            git commit -q -m "Publish NS Admin $VERSION" || exit 0
+            if git push -q origin HEAD:main; then exit 0; fi
+            git reset -q --hard origin/main
+            sleep $((attempt * 5))
+          done
+          exit 1

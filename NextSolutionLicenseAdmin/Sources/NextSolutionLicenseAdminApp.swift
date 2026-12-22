@@ -17,7 +17,7 @@ struct ProductConfig: Identifiable, Hashable {
         name: "NextLock",
         packageID: "com.nextsolution.lockglyphtime",
         registryPath: "licenses/nextlock.json",
-        price: "$1.00"
+        price: "$1.99"
     )
 
     static let moduleGlass = ProductConfig(
@@ -580,7 +580,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.1", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -658,7 +658,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.1", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -1604,8 +1604,128 @@ struct RequestRow: View {
     }
 }
 
+extension ProductConfig {
+    var iconURL: URL? {
+        switch id {
+        case "nextnotify": return URL(string: "https://nextjailbreak.com/icons/next-notify.png")
+        case "moduleglass": return URL(string: "https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png")
+        case "quickfloat": return URL(string: "https://nextjailbreak.com/icons/quickfloat-folders.png")
+        case "nextlock": return URL(string: "https://nextjailbreak.com/NextLockIcon.png")
+        default: return nil
+        }
+    }
+
+    var activationLabel: String {
+        ProductConfig.automatic.contains { $0.id == id } ? "automatic" : "approved by you"
+    }
+}
+
+func shortActivationDate(_ value: String) -> String {
+    let parser = ISO8601DateFormatter()
+    guard let date = parser.date(from: value) else { return value }
+    let formatter = DateFormatter()
+    formatter.dateFormat = "MMM d, yyyy"
+    return formatter.string(from: date)
+}
+
+/// Every revoke in NS Admin goes through this: the action runs only after "confirm" is typed.
+struct RevokeRequest: Identifiable {
+    let id = UUID()
+    let title: String
+    let detail: String
+    let warning: String
+    let action: () async -> Void
+}
+
+struct RevokeConfirmSheet: View {
+    let request: RevokeRequest
+    @Environment(\.dismiss) private var dismiss
+    @State private var typed = ""
+
+    private var confirmed: Bool {
+        typed.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "confirm"
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(request.title).font(.title3.bold())
+                        Text(request.detail)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                    Label(request.warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+                Section {
+                    TextField("confirm", text: $typed)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.system(.body, design: .monospaced))
+                } header: {
+                    Text("Type confirm to revoke")
+                } footer: {
+                    Text("Revoke stays greyed out until \u{201C}confirm\u{201D} is typed.")
+                }
+                Section {
+                    Button(role: .destructive) {
+                        let action = request.action
+                        dismiss()
+                        Task { await action() }
+                    } label: {
+                        Label("Revoke", systemImage: "xmark.shield.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .disabled(!confirmed)
+                }
+            }
+            .navigationTitle("Confirm Revoke")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct DeviceGroup: Identifiable {
+    let product: ProductConfig
+    let items: [ActiveDeviceItem]
+    var id: String { product.id }
+}
+
 struct ActiveDevicesView: View {
     @EnvironmentObject var model: AppModel
+    @State private var collapsed: Set<String> = []
+    @State private var revokeRequest: RevokeRequest?
+
+    private var groups: [DeviceGroup] {
+        ProductConfig.all
+            .sorted { $0.name < $1.name }
+            .map { product in DeviceGroup(product: product, items: model.activeDevices.filter { $0.productID == product.id }) }
+            .filter { !$0.items.isEmpty }
+    }
+
+    private func toggle(_ id: String) {
+        if collapsed.contains(id) { collapsed.remove(id) } else { collapsed.insert(id) }
+    }
+
+    private func askToRevoke(_ item: ActiveDeviceItem) {
+        let details = [item.deviceModel, item.iosVersion.map { "iOS \($0)" }].compactMap { $0 }.filter { !$0.isEmpty }
+        revokeRequest = RevokeRequest(
+            title: "Revoke \(item.product)?",
+            detail: ([item.displayDeviceID] + details).joined(separator: " \u{00B7} "),
+            warning: "\(item.product) turns off on this iPhone at its next license check. To undo it, you'd have to activate this Device ID again.",
+            action: { await model.revokeActiveDevice(item) }
+        )
+    }
 
     var body: some View {
         NavigationStack {
@@ -1616,7 +1736,7 @@ struct ActiveDevicesView: View {
                             Image(systemName: "iphone.slash")
                                 .font(.system(size: 34))
                                 .foregroundStyle(.secondary)
-                            Text(model.isRefreshingDevices ? "Refreshing…" : "No active devices")
+                            Text(model.isRefreshingDevices ? "Refreshing\u{2026}" : "No active devices")
                                 .font(.headline)
                             Text("Pull to refresh. Active licenses are read directly from the Next Jailbreak registry.")
                                 .font(.footnote)
@@ -1627,9 +1747,24 @@ struct ActiveDevicesView: View {
                         .padding(.vertical, 20)
                     }
                 } else {
-                    Section("Active · \(model.activeDevices.count)") {
-                        ForEach(model.activeDevices) { item in
-                            ActiveDeviceRow(item: item)
+                    Section {
+                        Text("\(model.activeDevices.count) active \u{00B7} \(groups.count) tweak\(groups.count == 1 ? "" : "s")")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(groups) { group in
+                        Section {
+                            Button {
+                                withAnimation { toggle(group.id) }
+                            } label: {
+                                TweakGroupHeader(product: group.product, count: group.items.count, expanded: !collapsed.contains(group.id))
+                            }
+                            .buttonStyle(.plain)
+                            if !collapsed.contains(group.id) {
+                                ForEach(group.items) { item in
+                                    ActiveDeviceRow(item: item) { askToRevoke(item) }
+                                }
+                            }
                         }
                     }
                 }
@@ -1667,67 +1802,99 @@ struct ActiveDevicesView: View {
                     await model.refreshActiveDevices(showStatus: false)
                 }
             }
+            .sheet(item: $revokeRequest) { request in
+                RevokeConfirmSheet(request: request)
+            }
         }
+    }
+}
+
+struct TweakGroupHeader: View {
+    let product: ProductConfig
+    let count: Int
+    let expanded: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            AsyncImage(url: product.iconURL) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.secondary.opacity(0.2))
+            }
+            .frame(width: 34, height: 34)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(product.name).font(.headline)
+                Text("\(product.price) \u{00B7} \(product.activationLabel)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text("\(count)")
+                .font(.subheadline.bold())
+                .foregroundStyle(.green)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .background(Color.green.opacity(0.14), in: Capsule())
+            Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(.tertiary)
+        }
+        .contentShape(Rectangle())
+        .padding(.vertical, 2)
     }
 }
 
 struct ActiveDeviceRow: View {
     @EnvironmentObject var model: AppModel
     let item: ActiveDeviceItem
+    let onRevoke: () -> Void
+
+    private var details: [String] {
+        [item.deviceModel, item.iosVersion.map { "iOS \($0)" }, item.activatedAt.map(shortActivationDate)]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                Text(item.product).font(.headline)
-                Spacer()
-                Label("Active", systemImage: "checkmark.circle.fill")
-                    .font(.caption.bold())
-                    .foregroundStyle(.green)
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.displayDeviceID)
+                    .font(.system(.subheadline, design: .monospaced).weight(.semibold))
+                    .textSelection(.enabled)
+                if !details.isEmpty {
+                    Text(details.joined(separator: " \u{00B7} "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if item.rawDeviceID == nil {
+                    Text(item.displayDeviceID.hasPrefix("Legacy") ? "Legacy activation \u{00B7} raw Device ID was never stored" : "Device ID masked in public registry")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
-            Text(item.displayDeviceID)
-                .font(.system(.body, design: .monospaced).weight(.semibold))
-                .textSelection(.enabled)
-            if let modelName = item.deviceModel, !modelName.isEmpty {
-                Label(modelName, systemImage: "iphone")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if let ios = item.iosVersion, !ios.isEmpty {
-                Label("iOS \(ios)", systemImage: "gearshape.2")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if item.rawDeviceID == nil {
-                Text(item.displayDeviceID.hasPrefix("Legacy") ? "Legacy activation · raw Device ID was never stored" : "Device ID masked in public registry")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            if let activatedAt = item.activatedAt, !activatedAt.isEmpty {
-                Label(activatedAt, systemImage: "clock")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            HStack {
+            Spacer(minLength: 6)
+            VStack(spacing: 6) {
+                Button(role: .destructive, action: onRevoke) {
+                    Text("Revoke")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(model.isWorking)
                 if let raw = item.rawDeviceID {
                     Button("Copy ID") { UIPasteboard.general.string = raw }
                         .buttonStyle(.bordered)
+                        .controlSize(.small)
                 }
-                Spacer()
-                Button(role: .destructive) {
-                    Task { await model.revokeActiveDevice(item) }
-                } label: {
-                    Label("Revoke", systemImage: "xmark.shield.fill")
-                }
-                .buttonStyle(.bordered)
-                .disabled(model.isWorking)
             }
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 3)
     }
 }
 
 struct ActivationView: View {
     @EnvironmentObject var model: AppModel
+    @State private var revokeRequest: RevokeRequest?
 
     var body: some View {
         NavigationStack {
@@ -1764,12 +1931,22 @@ struct ActivationView: View {
                     .disabled(model.isWorking)
 
                     Button(role: .destructive) {
-                        Task { await model.performActivation(activate: false) }
+                        let product = model.selectedProduct
+                        let device = model.deviceID.trimmingCharacters(in: .whitespacesAndNewlines)
+                        revokeRequest = RevokeRequest(
+                            title: "Revoke \(product.name)?",
+                            detail: device.isEmpty ? "No Device ID entered" : device,
+                            warning: "\(product.name) turns off on that iPhone at its next license check. To undo it, you'd have to activate this Device ID again.",
+                            action: { await model.performActivation(activate: false) }
+                        )
                     } label: {
                         Label("Revoke Device", systemImage: "xmark.shield.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .disabled(model.isWorking)
+                    .sheet(item: $revokeRequest) { request in
+                        RevokeConfirmSheet(request: request)
+                    }
                 }
 
                 if !model.operationStatus.isEmpty {
@@ -1799,6 +1976,7 @@ struct ActivationView: View {
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    @State private var revokeRequest: RevokeRequest?
 
     var body: some View {
         NavigationStack {
@@ -1834,7 +2012,17 @@ struct SettingsView: View {
                     Button("Send QuickFloat Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .quickFloat) } }
                     Button("Send Next Notify Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextNotify) } }
                     Button("Sync Automatic Activations Now") { Task { await model.syncFeed() } }
-                    Button("Revoke All Test Devices", role: .destructive) { Task { await model.cleanUpTestDevices() } }
+                    Button("Revoke All Test Devices", role: .destructive) {
+                        revokeRequest = RevokeRequest(
+                            title: "Revoke all test devices?",
+                            detail: "Every NJ-7E57 test Device ID, in every tweak",
+                            warning: "Test licenses are removed from all license lists. Real customer licenses are not touched.",
+                            action: { await model.cleanUpTestDevices() }
+                        )
+                    }
+                    .sheet(item: $revokeRequest) { request in
+                        RevokeConfirmSheet(request: request)
+                    }
                     Link("Open License Workflow Runs", destination: URL(string: "https://github.com/zeshan0727/NextJailbreak/actions/workflows/license-paypal-sync.yml")!)
                     if !model.automationStatus.isEmpty {
                         Text(model.automationStatus).font(.footnote)
@@ -1885,7 +2073,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledContent("App", value: "NS Admin")
-                    LabeledContent("Version", value: "1.1.0")
+                    LabeledContent("Version", value: "1.1.1")
                     LabeledContent("Developer", value: "Next Jailbreak")
                 }
             }
