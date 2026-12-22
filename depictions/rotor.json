@@ -1,0 +1,149 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#D98A0B",
+  "headerImage": "https://nextjailbreak.com/depictions/rotor/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "accessibilityText": "Rotor home screen in amber: notifications on top, a clock gear, five system gauges and a dial of favorite apps",
+              "url": "https://nextjailbreak.com/depictions/rotor/01-home.jpg"
+            },
+            {
+              "accessibilityText": "Two Rotor home screens, one in violet on the Social section and one in mint on the Tools section",
+              "url": "https://nextjailbreak.com/depictions/rotor/02-sections.jpg"
+            },
+            {
+              "accessibilityText": "All apps list at the letter N, with the alphabet around the dial and stars for favorites",
+              "url": "https://nextjailbreak.com/depictions/rotor/03-all-apps.jpg"
+            },
+            {
+              "accessibilityText": "Six of Rotor's themes: Amber, Violet, Mint, Sky, Rose and Mono",
+              "url": "https://nextjailbreak.com/depictions/rotor/04-themes.jpg"
+            },
+            {
+              "accessibilityText": "Locked apps page in Settings next to a home screen showing an Unauthorized message",
+              "url": "https://nextjailbreak.com/depictions/rotor/05-app-lock.jpg"
+            },
+            {
+              "accessibilityText": "Battery health at 91 percent with 412 charge cycles on the clock gear, with reminders listed above",
+              "url": "https://nextjailbreak.com/depictions/rotor/06-gauges.jpg"
+            },
+            {
+              "accessibilityText": "Rotor settings with a live preview of the home screen, theme colors, background and icon styles",
+              "url": "https://nextjailbreak.com/depictions/rotor/07-settings.jpg"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nA new home screen built around a dial you turn with your thumb. It covers Apple's home screen completely, and one switch brings Apple's back.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Rotor and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Rotor turns on by itself."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Spin to your apps",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Sections in your order: Favorites, Social, Banks, Dev, Media, Work, Shopping and Tools\n- Up to 14 apps in each, sorted for you at the start\n- Rename, hide or reorder sections, or add your own\n- Dial on the right or the left"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Every app in reach",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Slide along the letters to run through all apps\n- Search sits right on top of the keyboard\n- Type commands such as respring, uicache or torch"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "App lock",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Pick the apps that need Face ID or Touch ID. No match shows one message and the app stays closed. It covers apps opened from Rotor; Spotlight, the app switcher and notification banners can still open them."
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Make it yours",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Nine themes, or any color you pick\n- Tinted, black or wallpaper background\n- Line, round or original app icons\n- Apps fade in and out"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "At a glance",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- CPU, memory, chip and battery temperature, battery health\n- Notifications, today's reminders and your next event\n- Hide Apple's icons, dock, page dots and status bar"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 15+"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/rotor-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/rotor.html"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "First release\n\n- A home screen built around a dial you turn with your thumb\n- Eight ready-made sections; reorder, rename, hide or add your own\n- All apps from A to Z, and a search bar that sits on top of the keyboard\n- App lock with Face ID or Touch ID\n- Nine themes, any custom color, three backgrounds and three icon styles\n- Gauges for CPU, memory, chip and battery temperature, and battery health\n- Notifications, today's reminders and your next calendar event\n- Quick tools: respring, uicache, torch, switch hand and more\n- Settings with a live preview"
+        }
+      ]
+    }
+  ]
+}

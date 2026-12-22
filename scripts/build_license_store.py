@@ -18,6 +18,10 @@ PAYPAL_BUSINESS = "amara@zeshanbarvi.uk"
 
 # Order on the page. "auto": activated by the PayPal sync; otherwise approved in NS Admin.
 PRODUCTS = [
+    {"id": "rotor", "name": "Rotor", "marker": "ROTOR", "package": "com.nextsolution.rotor",
+     "price": "1.99", "icon": "/icons/rotor.png", "auto": True,
+     "blurb": "A new home screen on a dial you turn with your thumb.",
+     "points": ["App sections, search, Face ID app lock and nine themes", "RootHide and rootless, iOS 15+"]},
     {"id": "nextnotify", "name": "Next Notify", "marker": "NEXTNOTIFY", "package": "com.nextsolution.nextnotify",
      "price": "2.99", "icon": "/icons/next-notify.png", "auto": True,
      "blurb": "Dynamic Island cards, 15 glow effects and floating icons.",

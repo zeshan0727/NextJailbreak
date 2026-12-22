@@ -10,7 +10,7 @@
 const VERIFY_URL = 'https://ipnpb.paypal.com/cgi-bin/webscr';
 const DISPATCH_URL = 'https://api.github.com/repos/zeshan0727/NextJailbreak/dispatches';
 const MERCHANT = 'amara@zeshanbarvi.uk';
-const MARKERS = new Set(['MODULEGLASS', 'MODULEGLASSCC', 'CCMODULEBACKGROUNDS', 'QUICKFLOAT', 'QUICKFLOATFOLDERS', 'QFF', 'NEXTNOTIFY', 'NEXTLOCK', 'NSLOCK', 'LOCKGLYPHTIME']);
+const MARKERS = new Set(['MODULEGLASS', 'MODULEGLASSCC', 'CCMODULEBACKGROUNDS', 'QUICKFLOAT', 'QUICKFLOATFOLDERS', 'QFF', 'NEXTNOTIFY', 'NEXTLOCK', 'NSLOCK', 'LOCKGLYPHTIME', 'ROTOR']);
 const STATUSES = new Set(['Completed', 'Refunded', 'Reversed']);
 const MAX_BODY = 32768;
 
