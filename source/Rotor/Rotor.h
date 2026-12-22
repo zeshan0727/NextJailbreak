@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.1.0~test1"
+#define RT_VERSION "1.1.0~test2"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 #define RT_SLOTS   14      // places on one quarter of the dial: 3 + 5 + 6; a longer section goes on over the next quarter

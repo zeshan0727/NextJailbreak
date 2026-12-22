@@ -26,6 +26,7 @@ for b in (out / lib / "Rotor.dylib", out / bundle / "RotorPrefs"):
 engine, ui = (run("strings", "-a", p) for p in (out / lib / "Rotor.dylib", out / bundle / "RotorPrefs"))
 for m in ("licenses/rotor.json", "nextsolution-license-v1", "com.nextsolution.rotor/license.changed"): check(m in engine, "tweak has " + m)
 for m in ("license/rotor/", "$1.99", "Check activation"): check(m in ui, "settings have " + m)
+check(not any("valueForKey:@\"firstObject\"" in p.read_text() for p in [*src.glob("*.m"), *src.glob("prefs/*.m")]), "no list shortcut that crashes on text")      # crashed 1.1.0 test 1
 glyphs = next(pathlib.Path("/System/Library").glob("CoreServices/CoreGlyphs.bundle/Contents/Resources/name_availability.plist"), None)
 if glyphs:      # an icon newer than iOS 15 would be blank there
     known = plistlib.loads(glyphs.read_bytes()); new = {y for y, r in known["year_to_release"].items() if tuple(map(int, r["iOS"].split("."))) > (15, 0)}

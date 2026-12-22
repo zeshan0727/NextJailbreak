@@ -168,7 +168,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTData *d = RTData.shared; RTSection *now = _dial.current; NSMutableArray *drops = [NSMutableArray new]; NSInteger count = [d appsIn:now].count;
     for (NSInteger i = 0; i * RT_SLOTS < count; i++) if (count > RT_SLOTS && i != _dial.part) [drops addObject:@[[NSString stringWithFormat:@"%@ %ld", now.name, (long)i + 1], now.key, @(i * RT_SLOTS)]];
     for (RTSection *n in d.shownSections) if (![n.key isEqual:now.key]) [drops addObject:@[n.name, n.key, @(NSIntegerMax)]];
-    _drops = drops; [_core setTargets:[drops valueForKey:@"firstObject"]];
+    NSMutableArray *names = [NSMutableArray new]; for (NSArray *t in drops) [names addObject:t[0]]; _drops = drops; [_core setTargets:names];
 }
 - (NSInteger)dropAt:(CGPoint)p { NSInteger i = [_core targetAt:[_core convertPoint:CGPointMake(p.x, p.y - 34) fromView:_wheel]]; return i < (NSInteger)_drops.count ? i : -1; }      // just above the icon, so the name stays readable
 - (void)send:(RTApp *)a from:(NSString *)from to:(NSInteger)i { if (i < 0 || i >= (NSInteger)_drops.count) return; NSArray *t = _drops[i]; [RTData.shared place:a.bid from:from to:t[1] at:[t[2] unsignedIntegerValue]]; [_core flash:[@"Moved to " stringByAppendingString:t[0]]]; }
@@ -218,7 +218,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     else if ([key isEqual:@"torch"]) { _torch = [RTSystem toggleTorch]; [self loadTools]; }
     else if ([key isEqual:@"hand"]) { d.leftHand = !d.leftHand; [self refresh]; [self loadTools]; }
     else if ([key isEqual:@"icons"]) { d.icons = (d.icons + 1) % 3; [self refresh]; [self loadTools]; }
-    else if ([key isEqual:@"theme"]) { NSArray *ids = [RTThemes() valueForKey:@"firstObject"]; NSUInteger at = [ids indexOfObject:RTPref(@"theme") ?: @"amber"]; RTSetPref(@"theme", ids[at == NSNotFound ? 0 : (at + 1) % ids.count]); [self tellReload]; }
+    else if ([key isEqual:@"theme"]) { NSMutableArray *ids = [NSMutableArray new]; for (NSArray *t in RTThemes()) [ids addObject:t[0]]; NSUInteger at = [ids indexOfObject:RTPref(@"theme") ?: @"amber"]; RTSetPref(@"theme", ids[at == NSNotFound ? 0 : (at + 1) % ids.count]); [self tellReload]; }
     else if ([key isEqual:@"settings"]) { NSURL *u = [NSURL URLWithString:@"prefs:root=Rotor"]; id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"openSensitiveURL:withOptions:"); if ([space respondsToSelector:s]) dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ ((BOOL (*)(id, SEL, id, id))objc_msgSend)(space, s, u, nil); }); }
     else if ([key isEqual:@"stock"]) { _core.showsTools = NO; d.enabled = NO; [self tellReload]; }
     else if ([key isEqual:@"log"]) [self copyLog];
