@@ -2,6 +2,7 @@
   "active" : [
     "18c4b867b96471d17bbd83aa1b0b343625220278df7f0afd56ac22d264c912c3",
     "73d8896fa0188b47e72ea1b41f5fd52fa78024de05c1b2335eb78ff7f4245715",
+    "99c43b07664e23264a34911bf7a8edc9a6c17bd17d996ad84149dc811b789617",
     "9ac1f8984b20c8349347048d30746a6a5e9d798aef4ca6a013fc8268f68aa786"
   ],
   "currency" : "USD",
@@ -17,6 +18,13 @@
       "token" : "18c4b867b96471d17bbd83aa1b0b343625220278df7f0afd56ac22d264c912c3"
     },
     {
+      "activatedAt" : "2026-12-22T16:13:49Z",
+      "deviceModel" : "TEST-iPhone",
+      "iosVersion" : "16.0",
+      "maskedDeviceID" : "NJ-7E57-••••-••••-••••-••••-14B9",
+      "token" : "99c43b07664e23264a34911bf7a8edc9a6c17bd17d996ad84149dc811b789617"
+    },
+    {
       "activatedAt" : "2026-12-22T15:13:46Z",
       "maskedDeviceID" : "NJ-F5B2-••••-••••-••••-••••-6C91",
       "token" : "9ac1f8984b20c8349347048d30746a6a5e9d798aef4ca6a013fc8268f68aa786"
@@ -26,5 +34,5 @@
   "price" : "1.99",
   "product" : "NextLock",
   "schema" : 1,
-  "updatedAt" : "2026-12-22T15:40:23Z"
+  "updatedAt" : "2026-12-22T16:13:49Z"
 }

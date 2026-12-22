@@ -56,6 +56,13 @@
       "status": "activated",
       "test": true
     },
+    "9cd14769a16d501c479ef50ddb4afa50d82a19d1bb33ea5d7f97e31df7373573": {
+      "at": "2026-12-22T16:13:49Z",
+      "device": "NJ-7E57-AC5C-3977-A361-64DC-14B9",
+      "product": "nextlock",
+      "status": "activated",
+      "test": true
+    },
     "a191e0ed7370aa89ac2a0317593d466f397c6584a0c79143c98a35e7350fee31": {
       "at": "2026-12-22T00:50:19Z",
       "device": "NJ-41F2-0820-A0DE-F74A-1881-4C53",
@@ -79,7 +86,8 @@
     "NJ-7E57-2D02-6436-D909-C05E-580E",
     "NJ-7E57-B2E2-BCE4-676E-6D95-75EA",
     "NJ-7E57-7DEC-2E1D-BB21-EAE1-59C5",
-    "NJ-7E57-8948-4A5E-8DE9-784C-F655"
+    "NJ-7E57-8948-4A5E-8DE9-784C-F655",
+    "NJ-7E57-AC5C-3977-A361-64DC-14B9"
   ],
-  "updatedAt": "2026-12-22T16:12:50Z"
+  "updatedAt": "2026-12-22T16:13:49Z"
 }
