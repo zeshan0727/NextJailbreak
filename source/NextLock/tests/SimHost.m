@@ -216,8 +216,9 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
         // The slider itself drives the preview and the saved value.
         [t setContentOffset:CGPointMake(0, -t.adjustedContentInset.top) animated:NO]; Spin(0.2);
         for (UITableViewCell *cell in t.visibleCells) { UISlider *s = nil; for (UIView *v in cell.contentView.subviews) if ([v isKindOfClass:UISlider.class]) s = (UISlider *)v; if (!s) continue;
-            [page.preview reload]; NSString *key = [[cell valueForKey:@"_spec"] propertyForKey:@"nlKey"]; s.value = s.minimumValue + (s.maximumValue - s.minimumValue) * 0.62f; [s sendActionsForControlEvents:UIControlEventValueChanged]; Spin(0.15);
-            Check(fabs([NLRead(key) doubleValue] - s.value) < 1.01, [NSString stringWithFormat:@"dragging %@ saves %.2f", key, [NLRead(key) doubleValue]]); break; }
+            [page.preview reload]; NSString *key = [[cell valueForKey:@"_spec"] propertyForKey:@"nlKey"]; s.value = s.minimumValue + (s.maximumValue - s.minimumValue) * 0.62f; float want = s.value; [s sendActionsForControlEvents:UIControlEventValueChanged];
+            double waited = 0; do { Spin(0.1); waited += 0.1; } while (waited < 1.5 && fabs([NLRead(key) doubleValue] - want) >= 1.01);   // a busy test machine may need a moment
+            Check(fabs([NLRead(key) doubleValue] - want) < 1.01, [NSString stringWithFormat:@"dragging %@ saves %.2f after %.1f s", key, [NLRead(key) doubleValue], waited]); break; }
         [nav popViewControllerAnimated:NO]; Spin(0.2);
     }
     NSLog(@"SIMHOST sliders checked %d, dead %d, controls touched %d, unreachable %d", checked, dead, touched, unreachable);

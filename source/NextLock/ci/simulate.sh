@@ -46,6 +46,7 @@ shot() { local name="$1" wait="$2"; shift 2
   grep -h SIMHOST "$OUT/$name.log" | sed -E "s/.*SIMHOST/$name:/" || true; }
 full() { pref customTimeEnabled -bool YES; pref timeFont "System Rounded"; pref timeFontWeight -int 7; pref customDateEnabled -bool YES; pref dateColor '#FFD9B8FF'; pref customBatteryIconEnabled -bool YES; pref customBatteryPercentEnabled -bool YES; pref iconEnabled -bool YES; pref iconColor '#FFD9B8FF'
   pref photoFrame1Enabled -bool YES; pref photoFrameWidth -int 150; pref photoFrameHeight -int 200; pref photoFrame1OffsetX -int -90; pref photoFrame1OffsetY -int 80; pref photoFrame2Enabled -bool YES; pref photoFrame2Width -int 120; pref photoFrame2Height -int 110; pref photoFrame2OffsetX -int 100; pref photoFrame2OffsetY -int 40; }
+full; shot 00-warm-up 30 -scene lock
 reset; pref customTimeEnabled -bool YES; pref timeFont "Zapfino"; pref timeScale -float 3; pref timeItalic -bool YES; shot 07-huge-script 9 -scene lock
 reset; full
 pref photoFrame1Rotation -int -9; pref photoFrame1Border -int 9; pref photoFrame1OffsetX -int -95; pref photoFrame2Rotation -int 14; pref photoFrame2Border -int 6; pref photoFrame2BorderColor '#FFCF6BFF'; pref photoFrame2OffsetX -int 95; pref photoFrame2OffsetY -int 90
