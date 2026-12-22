@@ -27,7 +27,7 @@ PRODUCTS = [
      "blurb": "Your own photos behind every Control Center module.",
      "points": ["Photo backgrounds, glowing Brightness and Volume sliders", "RootHide and rootless, iOS 15+"]},
     {"id": "nextlock", "name": "NextLock", "marker": "NEXTLOCK", "package": "com.nextsolution.lockglyphtime",
-     "price": "1.99", "icon": "/NextLockIcon.png", "auto": False,
+     "price": "1.99", "icon": "/NextLockIcon.png", "auto": True,
      "blurb": "Lock screen clock, photo and sticker customization.",
      "points": ["Custom clock plus four photo and sticker frames", "RootHide and rootless, iOS 15+"]},
     {"id": "quickfloat", "name": "QuickFloat Folders", "marker": "QUICKFLOAT", "package": "com.nextsolution.quickfloatfolders",

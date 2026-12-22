@@ -2,7 +2,7 @@
 """Next Jailbreak license automation (runs in GitHub Actions).
 
 live          Reads completed PayPal payments (Transaction Search API), activates
-              every verified Module Glass / QuickFloat Folders / Next Notify purchase in its
+              every verified Module Glass / QuickFloat Folders / Next Notify / NextLock purchase in its
               licenses/<product>.json registry,
               revokes refunded/reversed ones, and writes one event per change to
               licenses/feed.json. NS Admin Helper turns feed events into NS Admin
@@ -69,6 +69,15 @@ PRODUCTS = {
         "price": Decimal("2.99"),
         "legacy_price": Decimal("2.99"),
         "price_since": dt.datetime(2026, 12, 21, tzinfo=dt.timezone.utc),
+    },
+    "nextlock": {
+        "name": "NextLock",
+        "markers": {"NEXTLOCK", "NSLOCK", "LOCKGLYPHTIME"},
+        "package": "com.nextsolution.lockglyphtime",
+        "registry": ROOT / "licenses" / "nextlock.json",
+        "price": Decimal("1.99"),
+        "legacy_price": Decimal("1.00"),
+        "price_since": dt.datetime(2026, 12, 23, tzinfo=dt.timezone.utc),  # price rose during 22 Dec; honour 1.00 that day
     },
 }
 
@@ -243,23 +252,13 @@ def paypal_transactions(client_id: str, secret: str) -> list[dict]:
 # ---------------------------------------------------------------- matching
 
 
-# NextLock is approved by hand in NS Admin, but owning it still counts toward the discount.
-OTHER_REGISTRIES = {"nextlock": (ROOT / "licenses" / "nextlock.json", "com.nextsolution.lockglyphtime")}
-
-
 def discounted(price: Decimal) -> Decimal:
     """Once an iPhone owns any tweak, every other tweak is 50% off (rounded half up to the cent)."""
     return (price / 2).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def owns_another(device: str, product_id: str, registries: dict) -> bool:
-    if any(pid != product_id and registry.is_active(device) for pid, registry in registries.items()):
-        return True
-    for path, package in OTHER_REGISTRIES.values():
-        tokens = {t.lower() for t in load_json(path, {}).get("active", [])}
-        if license_token(device, package) in tokens:
-            return True
-    return False
+    return any(pid != product_id and registry.is_active(device) for pid, registry in registries.items())
 
 
 def parse_purchase(detail: dict) -> dict | None:
@@ -372,7 +371,7 @@ def process(details: list[dict], registries: dict, feed: Feed, state: State, *, 
 
 def simulated_payment(device: str, product_id: str = "moduleglass") -> dict:
     product = PRODUCTS[product_id]
-    marker = sorted(product["markers"], key=len)[-1] if product_id != "moduleglass" else "MODULEGLASS"
+    marker = product_id.upper()
     return {
         "transaction_info": {
             "transaction_id": "TEST" + secrets.token_hex(8).upper(),
@@ -406,9 +405,11 @@ def main() -> int:
         print(f"TEST {PRODUCTS[product_id]['name']} purchase for {device} (simulated, no PayPal call)")
         process([simulated_payment(device, product_id)], registries, feed, state, test=True)
     elif mode == "cleanup-tests":
+        tested = {(r.get("device"), r.get("product")) for r in state.data["payments"].values() if r.get("test")}
         for device in list(state.data["tests"]):
             for product_id, registry in registries.items():
-                if registry.set_active(device, False):
+                # Only undo what a test activated; the same iPhone may really own another tweak.
+                if (device, product_id) in tested and registry.set_active(device, False):
                     print(f"Revoked test device {masked(device)} ({PRODUCTS[product_id]['name']})")
         state.data["tests"] = []
         state.changed = True
