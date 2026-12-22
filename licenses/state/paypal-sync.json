@@ -35,6 +35,13 @@
       "status": "activated",
       "test": true
     },
+    "5b9249ca58e842635a345369167afebf5bdb11a31b8aa62cc327ea7b02f70634": {
+      "at": "2026-12-22T18:06:16Z",
+      "device": "NJ-7E57-5BDB-10C9-36F8-AB8B-3AE3",
+      "product": "rotor",
+      "status": "activated",
+      "test": true
+    },
     "7152bf4bcc9e23b7b844c754df568436695154f0e62e649e79693255226d5705": {
       "at": "2026-12-22T16:10:36Z",
       "device": "NJ-7E57-B2E2-BCE4-676E-6D95-75EA",
@@ -79,6 +86,8 @@
     }
   },
   "schema": 1,
-  "tests": [],
-  "updatedAt": "2026-12-22T16:17:12Z"
+  "tests": [
+    "NJ-7E57-5BDB-10C9-36F8-AB8B-3AE3"
+  ],
+  "updatedAt": "2026-12-22T18:06:16Z"
 }

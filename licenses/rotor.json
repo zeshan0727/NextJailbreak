@@ -1,10 +1,20 @@
 {
-  "active" : [],
+  "active" : [
+    "679040562114dd10187084f763deb5a6d00b5ed1b7d599c489936fb7216f5fc5"
+  ],
   "currency" : "USD",
-  "devices" : [],
+  "devices" : [
+    {
+      "activatedAt" : "2026-12-22T18:06:16Z",
+      "deviceModel" : "TEST-iPhone",
+      "iosVersion" : "16.0",
+      "maskedDeviceID" : "NJ-7E57-••••-••••-••••-••••-3AE3",
+      "token" : "679040562114dd10187084f763deb5a6d00b5ed1b7d599c489936fb7216f5fc5"
+    }
+  ],
   "package" : "com.nextsolution.rotor",
   "price" : "1.99",
   "product" : "Rotor",
   "schema" : 1,
-  "updatedAt" : "2026-12-22T16:25:00Z"
+  "updatedAt" : "2026-12-22T18:06:16Z"
 }
