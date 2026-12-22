@@ -179,9 +179,10 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
             NSString *key = [spec propertyForKey:@"nlKey"], *also = [spec propertyForKey:@"nlAlso"]; id was = NLRead(key), wasAlso = also ? NLRead(also) : nil;
             double min, max; NLSliderRange(spec, &min, &max);
             NSMutableString *steps = [NSMutableString string]; NSData *last = nil; BOOL bad = max <= min;
+            NSDate *today = NSDate.date;   // the limits are worked out for the date on show
             for (int i = 0; i <= 8; i++) {
                 double v = min + (max - min) * i / 8; NLWrite(key, @(v)); if (also) NLWrite(also, @(v));
-                [canvas showConfig:[NLConfig configWithValues:NLReadAll()] anchors:page.preview.canvas.anchors]; [canvas showDate:[NSDate dateWithTimeIntervalSince1970:1798000860]]; Spin(i ? 0.02 : 0.15);
+                [canvas showConfig:[NLConfig configWithValues:NLReadAll()] anchors:page.preview.canvas.anchors]; [canvas showDate:today]; Spin(i ? 0.02 : 0.15);
                 NSData *now = Picture(back);
                 if (last) { int n = Difference(last, now); [steps appendFormat:@" %d", n]; if (n < 5) bad = YES; }
                 last = now;

@@ -1,1 +1,1 @@
-#define NL_VERSION "1.2.0~test3"
+#define NL_VERSION "1.2.0"

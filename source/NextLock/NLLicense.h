@@ -15,7 +15,7 @@ NLL_SHARED NSString *const NLLPath = @"/var/mobile/Library/Preferences/com.nexts
 NLL_SHARED NSString *const NLLRegistryURL = @"https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/nextlock.json";
 NLL_SHARED NSString *const NLLFreshURL = @"https://api.github.com/repos/zeshan0727/NextJailbreak/contents/licenses/nextlock.json?ref=main";
 NLL_SHARED NSString *const NLLBuyURL = @"https://nextjailbreak.com/license/nextlock/";
-NLL_SHARED NSString *const NLLPriceText = @"$1.00";
+NLL_SHARED NSString *const NLLPriceText = @"$1.99";
 NLL_SHARED NSString *const NLLSalt = @"nextsolution-license-v1";
 NLL_SHARED NSString *const NLLHardwareSalt = @"nextjailbreak-hardware-id-v2";
 NLL_SHARED const char *NLLChangedNotification = "com.nextsolution.lockglyphtime/license.changed";
