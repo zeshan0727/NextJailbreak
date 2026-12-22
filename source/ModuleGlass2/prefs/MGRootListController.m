@@ -16,6 +16,7 @@ extern char **environ;
 @interface PSSpecifier : NSObject
 @property (nonatomic, retain) NSString *name;
 - (id)propertyForKey:(NSString *)key;
+- (void)setProperty:(id)value forKey:(NSString *)key;
 @end
 
 @interface PSViewController : UIViewController
