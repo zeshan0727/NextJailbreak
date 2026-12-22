@@ -21,6 +21,13 @@
       "status": "activated",
       "test": true
     },
+    "a191e0ed7370aa89ac2a0317593d466f397c6584a0c79143c98a35e7350fee31": {
+      "at": "2026-12-22T00:50:19Z",
+      "device": "NJ-41F2-0820-A0DE-F74A-1881-4C53",
+      "product": "nextnotify",
+      "status": "activated",
+      "test": false
+    },
     "ef0a563517cdc15554b7b91b697b0a26a5d4bdd513d6a888547771998eae7a1f": {
       "at": "2026-12-18T19:25:59Z",
       "device": "NJ-7E57-0D83-B1F2-B02F-1208-1990",
@@ -34,5 +41,5 @@
     "NJ-6FC3-1AEF-3237-E0C7-9303-CD22",
     "NJ-7E57-2616-F9C4-9200-D556-BF53"
   ],
-  "updatedAt": "2026-12-21T09:34:36Z"
+  "updatedAt": "2026-12-22T00:50:20Z"
 }

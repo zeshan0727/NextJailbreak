@@ -2,6 +2,23 @@
   "events": [
     {
       "activated": true,
+      "amount": "2.99",
+      "at": "2026-12-22T00:50:19Z",
+      "currency": "USD",
+      "device": "NJ-41F2-0820-A0DE-F74A-1881-4C53",
+      "id": "paid-b8dda2f95005",
+      "ios": "17.0",
+      "kind": "paid",
+      "model": "iPhone15,4",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.nextnotify",
+      "payment": "…282G",
+      "product": "nextnotify",
+      "productName": "Next Notify",
+      "test": false
+    },
+    {
+      "activated": true,
       "amount": "1.99",
       "at": "2026-12-21T09:34:36Z",
       "currency": "USD",
@@ -70,5 +87,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-21T09:34:36Z"
+  "updatedAt": "2026-12-22T00:50:19Z"
 }
