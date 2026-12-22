@@ -1916,6 +1916,10 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
         BOOL wasLicensed = MGSettings.licensed;
         MGReloadSettings();
         if ([source isEqualToString:MGLicenseChangedName]) {
+            // Just bought (Settings marked the purchase): look again in a minute
+            // instead of waiting for the next slow check.
+            NSTimeInterval pending = [MGLicenseDefaults() doubleForKey:@"licensePendingSince"];
+            if (!MGSettings.licensed && pending > 0 && NSDate.date.timeIntervalSince1970 - pending < 120) MGScheduleLicenseRefresh(60.0);
             // Periodic checks post this too; only redraw when the state really changed.
             if (wasLicensed == MGSettings.licensed) return;
             MGInfo(@"license %@", MGSettings.licensed ? @"active" : @"not active");
@@ -1932,10 +1936,16 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
     });
 }
 
-// Re-reads the live registry shortly after launch, then every 20 minutes. A
-// network error keeps the stored state, so an offline phone stays activated.
+// Re-reads the live registry shortly after launch, then rarely: every 12 hours
+// once activated, every 3 hours before, and every 5 minutes only for the 6
+// hours after a purchase. One chain at a time (a newer schedule replaces an
+// older one). A network error keeps the stored state, so an offline phone
+// stays activated.
+static NSUInteger MGLicenseChain = 0;
 static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
+    NSUInteger chain = ++MGLicenseChain;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (chain != MGLicenseChain) return;
         MGPrepareLicenseDisplay();   // SpringBoard can read the hardware ID; Settings shows the stored copy
         static BOOL loggedID = NO;
         if (!loggedID) {
@@ -1945,10 +1955,10 @@ static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
         }
         MGCheckLicense(^(BOOL active, NSError *error) {
             if (error) MGInfo(@"license check skipped (%@); keeping stored state licensed=%d", error.localizedDescription, MGStoredLicenseActive());
-            // Just bought: check every 5 minutes for 6 hours, otherwise every 20 minutes.
+            if (chain != MGLicenseChain) return;
             NSTimeInterval pending = [MGLicenseDefaults() doubleForKey:@"licensePendingSince"];
             BOOL waiting = !active && pending > 0 && NSDate.date.timeIntervalSince1970 - pending < 6 * 3600;
-            MGScheduleLicenseRefresh(waiting ? 5.0 * 60.0 : 20.0 * 60.0);
+            MGScheduleLicenseRefresh(waiting ? 5.0 * 60.0 : (active ? 12.0 * 3600.0 : 3.0 * 3600.0));
         });
     });
 }

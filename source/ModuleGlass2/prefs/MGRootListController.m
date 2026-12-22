@@ -325,6 +325,21 @@ static UIImage *MGRowIcon(NSString *symbol, NSString *tintHex) {
                 if ([[specifier propertyForKey:@"mgSection"] isEqual:@"activation"]) [visible addObject:specifier];
             }
             specifiers = visible;
+        } else if ([self mg_isRoot]) {
+            // Already activated: the license details move to the bottom of the page,
+            // and there's nothing left to buy.
+            NSMutableArray *rest = [NSMutableArray array];
+            NSMutableArray *license = [NSMutableArray array];
+            for (PSSpecifier *specifier in specifiers) {
+                if (![[specifier propertyForKey:@"mgSection"] isEqual:@"activation"]) { [rest addObject:specifier]; continue; }
+                if ([[specifier propertyForKey:@"action"] isEqual:@"buyLicense:"]) continue;
+                [license addObject:specifier];
+            }
+            PSSpecifier *header = license.firstObject;
+            if ([[header propertyForKey:@"cell"] isEqual:@"PSGroupCell"]) {
+                [header setProperty:@"Module Glass is activated on this iPhone: a lifetime license linked to this Device ID." forKey:@"footerText"];
+            }
+            specifiers = [rest arrayByAddingObjectsFromArray:license];
         }
         // Mark modules that already have a photo.
         for (PSSpecifier *specifier in specifiers) {
