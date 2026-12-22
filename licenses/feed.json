@@ -2,6 +2,23 @@
   "events": [
     {
       "activated": true,
+      "amount": "2.99",
+      "at": "2026-12-22T16:12:50Z",
+      "currency": "USD",
+      "device": "NJ-7E57-8948-4A5E-8DE9-784C-F655",
+      "id": "test-c9f51386ce28",
+      "ios": "16.0",
+      "kind": "test",
+      "model": "TEST-iPhone",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.nextnotify",
+      "payment": "TEST-EC65",
+      "product": "nextnotify",
+      "productName": "Next Notify",
+      "test": true
+    },
+    {
+      "activated": true,
       "amount": "0.99",
       "at": "2026-12-22T16:11:51Z",
       "currency": "USD",
@@ -155,5 +172,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-22T16:11:51Z"
+  "updatedAt": "2026-12-22T16:12:50Z"
 }

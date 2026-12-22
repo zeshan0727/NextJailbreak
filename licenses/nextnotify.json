@@ -1,5 +1,6 @@
 {
   "active" : [
+    "9db113beb6e9b5ae64e9076d723530f93834d8499655d06e4ba1cf12204d6f0c",
     "ad3a2d68506ce7aa2c01080350c45dde5c5267ba83bf72364fcbf5bc4f8f81ef",
     "d6ddc0eeb3e34ae6ae4e64607587f590ccca65a049b3360f6a6855800bacaa96"
   ],
@@ -16,11 +17,18 @@
       "activatedAt" : "2026-12-21T08:24:36Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "d6ddc0eeb3e34ae6ae4e64607587f590ccca65a049b3360f6a6855800bacaa96"
+    },
+    {
+      "activatedAt" : "2026-12-22T16:12:50Z",
+      "deviceModel" : "TEST-iPhone",
+      "iosVersion" : "16.0",
+      "maskedDeviceID" : "NJ-7E57-••••-••••-••••-••••-F655",
+      "token" : "9db113beb6e9b5ae64e9076d723530f93834d8499655d06e4ba1cf12204d6f0c"
     }
   ],
   "package" : "com.nextsolution.nextnotify",
   "price" : "2.99",
   "product" : "Next Notify",
   "schema" : 1,
-  "updatedAt" : "2026-12-22T00:50:19Z"
+  "updatedAt" : "2026-12-22T16:12:50Z"
 }
