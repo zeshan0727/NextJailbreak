@@ -37,6 +37,7 @@ jobs:
         if: steps.first.outputs.go == 'yes'
         run: |
           set -euo pipefail
+          python3 source/Rotor/ci/spacing.py
           VERSION="$(sed -n 's/^Version: //p' source/Rotor/control)"
           for KIND in RootHide Rootless; do
             rm -rf source/Rotor/packages source/Rotor/.theos source/Rotor/prefs/.theos; make -C source/Rotor clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME="$(echo $KIND | tr A-Z a-z)" 2>&1 | tee "out/package/build-$KIND.log"

@@ -68,9 +68,9 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
     }
     return c;
 }
-- (UITableViewCell *)toggle:(NSString *)title symbol:(NSString *)symbol on:(BOOL)on moved:(void (^)(BOOL))moved { UITableViewCell *c = [self row:title symbol:symbol value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTSwitch *s = [[RTSwitch alloc] initWithOn:on moved:moved]; s.accessibilityLabel = title; c.accessoryView = s; return c; }
+- (UITableViewCell *)toggle:(NSString *)title symbol:(NSString *)symbol on:(BOOL)on moved:(void (^)(BOOL))moved { UITableViewCell *c = [self row:title symbol:symbol value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTSwitch *s = [[RTSwitch alloc] initWithOn:on moved:moved]; s.accessibilityLabel = title; c.accessoryView = c.editingAccessoryView = s; return c; }
 - (UITableViewCell *)option:(NSString *)title symbol:(NSString *)symbol key:(NSString *)key { __weak typeof(self) me = self; return [self toggle:title symbol:symbol on:[RTData.shared on:key] moved:^(BOOL on) { RTSetPref(key, @(on)); [me changed]; }]; }
-- (UITableViewCell *)link:(NSString *)title symbol:(NSString *)symbol value:(NSString *)value tap:(void (^)(void))tap { UITableViewCell *c = [self row:title symbol:symbol value:value]; UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightBold]]]; arrow.tintColor = RTDim; c.accessoryView = arrow; objc_setAssociatedObject(c, @selector(tap), tap, OBJC_ASSOCIATION_COPY_NONATOMIC); return c; }
+- (UITableViewCell *)link:(NSString *)title symbol:(NSString *)symbol value:(NSString *)value tap:(void (^)(void))tap { UITableViewCell *c = [self row:title symbol:symbol value:value]; UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightBold]]]; arrow.tintColor = RTDim; c.accessoryView = c.editingAccessoryView = arrow; objc_setAssociatedObject(c, @selector(tap), tap, OBJC_ASSOCIATION_COPY_NONATOMIC); return c; }
 - (UITableViewCell *)button:(NSString *)title symbol:(NSString *)symbol tap:(void (^)(void))tap { UITableViewCell *c = [self row:title symbol:symbol value:nil]; c.textLabel.textColor = RTWheel; objc_setAssociatedObject(c, @selector(tap), tap, OBJC_ASSOCIATION_COPY_NONATOMIC); return c; }
 - (UITableViewCell *)choice:(NSArray<NSString *> *)titles at:(NSInteger)at label:(NSString *)label moved:(void (^)(NSInteger))moved {
     UITableViewCell *c = [self row:nil symbol:nil value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTSegments *s = [[RTSegments alloc] initWithItems:titles]; s.selectedSegmentIndex = at; s.moved = moved; s.selectedSegmentTintColor = RTWheel; s.backgroundColor = RTLine; [s addTarget:s action:@selector(go) forControlEvents:UIControlEventValueChanged]; s.accessibilityLabel = label;
@@ -110,7 +110,7 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
     _home = [RTHome new]; [self addChildViewController:_home]; UIView *v = _home.view; v.autoresizingMask = 0; v.bounds = CGRectMake(0, 0, 430, 932); v.center = CGPointMake(215 * k, 466 * k); v.transform = CGAffineTransformMakeScale(k, k); v.userInteractionEnabled = NO; v.accessibilityElementsHidden = YES; [_phone addSubview:v]; [_home didMoveToParentViewController:self]; [v layoutIfNeeded]; [_home refresh]; [_home tick]; if (![_scene isEqual:@"home"]) [_home scene:_scene];
     CGFloat x = CGRectGetMaxX(_phone.frame) + 18, w = W - x - 18; UILabel *name = RTText2(@"Rotor", RTFont(34, UIFontWeightHeavy), RTWheel), *text = RTText2(@"Every change shows here and on your home screen right away.", RTFont(15, UIFontWeightRegular), RTDim), *version = RTText2([@"Version " stringByAppendingString:[@RT_VERSION stringByReplacingOccurrencesOfString:@"~" withString:@" "]], RTFont(13, UIFontWeightMedium), RTDim);
     name.frame = CGRectMake(x, 22, w, 42); CGFloat h = ceil([text sizeThatFits:CGSizeMake(w, 300)].height); text.frame = CGRectMake(x, 68, w, h); for (UIView *l in @[name, text, version]) [_head addSubview:l]; CGFloat y = 68 + h + 20; __weak typeof(self) me = self;
-    for (NSArray *s in @[@[@"home", @"Home"], @[@"social", @"Spin the dial"], @[@"all", @"All apps"], @[@"tools", @"Quick tools"]]) { NSString *key = s[0]; BOOL on = [_scene isEqual:key]; UIButton *b = RTButton(s[1], nil, 15, on ? RTInk : RTText, ^{ [me showScene:key]; }); b.frame = CGRectMake(x, y, w, 44); b.layer.cornerRadius = 22; b.backgroundColor = on ? RTWheel : RTCard(); [_head addSubview:b]; y += 51; }
+    for (NSArray *s in @[@[@"home", @"Home"], @[@"social", @"Spin the rings"], @[@"all", @"All apps"], @[@"tools", @"Quick tools"]]) { NSString *key = s[0]; BOOL on = [_scene isEqual:key]; UIButton *b = RTButton(s[1], nil, 15, on ? RTInk : RTText, ^{ [me showScene:key]; }); b.frame = CGRectMake(x, y, w, 44); b.layer.cornerRadius = 22; b.backgroundColor = on ? RTWheel : RTCard(); [_head addSubview:b]; y += 51; }
     version.frame = CGRectMake(x, CGRectGetMaxY(_phone.frame) - 20, w, 18); self.tableView.tableHeaderView = _head;
 }
 - (void)showScene:(NSString *)scene { _scene = scene; [self buildHead]; }
@@ -121,11 +121,11 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
     __weak typeof(self) me = self; RTData *d = RTData.shared; NSUInteger shown = d.shownSections.count, locked = [[d valueForKey:@"locked"] count]; NSArray *grounds = @[@"tinted", @"black", @"wallpaper"]; NSUInteger ground = [grounds indexOfObject:RTPref(@"background") ?: @"tinted"]; NSString *face = RTTouchID() ? @"Touch ID" : @"Face ID"; _licensed = RTLicensed();
     NSArray *all = @[
         @{ @"rows": @[[self toggle:@"Rotor home screen" symbol:@"circle.grid.cross.fill" on:d.enabled moved:^(BOOL on) { RTSetPref(@"enabled", @(on)); [me changed]; }]], @"note": _licensed ? @"Off brings Apple's home screen back at once." : @"Starts as soon as this iPhone is activated. Until then you can set everything up here." },
-        @{ @"title": @"Apps on the dial", @"rows": @[[self link:@"Arrange and add apps" symbol:@"square.grid.2x2.fill" value:[NSString stringWithFormat:@"%lu sections", (unsigned long)shown] tap:^{ [me push:[RTSectionsPage new] title:@"Sections"]; }], [self button:@"Reset apps on the dial" symbol:@"arrow.counterclockwise" tap:^{ [me ask:@"Reset the dial?" text:@"All sections go back to Rotor's own choice of apps." button:@"Reset" run:^{ RTSetPref(@"sections", nil); RTSetPref(@"sets", nil); RTSend(@"reset"); [d resetSections]; [me rebuild]; }]; }]], @"note": @"To take an app off the dial, you can also hold it on the home screen and tap the red button." },
+        @{ @"title": @"Apps on the rings", @"rows": @[[self link:@"Rings and folders" symbol:@"circle.circle.fill" value:[NSString stringWithFormat:@"%lu sections", (unsigned long)shown] tap:^{ [me push:[RTSectionsPage new] title:@"Rings"]; }], [self button:@"Reset the rings" symbol:@"arrow.counterclockwise" tap:^{ [me ask:@"Reset the rings?" text:@"All sections go back to Rotor's own choice of apps, and your folders are removed." button:@"Reset" run:^{ RTSetPref(@"sections", nil); RTSetPref(@"sets", nil); RTSend(@"reset"); [d resetSections]; [me rebuild]; }]; }]], @"note": @"Choose what sits on each ring, add apps and make folders. On the home screen, hold an app to take it off its ring." },
         @{ @"title": @"Look", @"rows": @[[self themes], [self choice:@[@"Tinted", @"Black", @"Wallpaper"] at:ground == NSNotFound ? 0 : ground label:@"Background" moved:^(NSInteger i) { RTSetPref(@"background", grounds[i]); [me look]; }], [self choice:@[@"Line", @"Round", @"Original"] at:d.icons label:@"App icons" moved:^(NSInteger i) { d.icons = i; [me look]; }]] },
         @{ @"title": @"Dial", @"rows": @[[self toggle:@"Dial on the left" symbol:@"hand.point.left.fill" on:d.leftHand moved:^(BOOL on) { d.leftHand = on; [me look]; }], [self option:@"Fade apps in and out" symbol:@"circle.lefthalf.filled" key:@"fade"]] },
         @{ @"title": @"App lock", @"rows": @[[self toggle:[@"Ask for " stringByAppendingString:face] symbol:RTTouchID() ? @"touchid" : @"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": [NSString stringWithFormat:@"Locked apps opened from Rotor need %@. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them.", face] },
-        @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"System gauges" symbol:@"gauge" key:@"showGauges"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"], [self option:@"Settings button" symbol:@"gearshape.fill" key:@"showSettings"]] },
+        @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"System gauges" symbol:@"gauge" key:@"showGauges"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"], [self option:@"App names" symbol:@"textformat.abc" key:@"showNames"], [self option:@"Settings button" symbol:@"gearshape.fill" key:@"showSettings"]] },
         @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
         @{ @"title": @"Help", @"rows": @[[self button:@"Copy log" symbol:@"doc.on.doc.fill" tap:^{ RTSend(@"log"); [me ask:@"Log copied" text:@"Paste it in a message to support. It lists what Rotor found on this iPhone, without your notifications or messages." button:@"OK" run:nil]; }], [self button:@"Respring" symbol:@"arrow.clockwise" tap:^{ RTSend(@"respring"); }]] }];
     NSMutableArray *out = [all mutableCopy]; [out insertObject:[self license] atIndex:_licensed ? out.count : 0]; return out;
@@ -182,75 +182,87 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 
 #pragma mark - Sections
 
-@implementation RTSectionsPage
+static UIImage *RTPicture(NSArray<RTApp *> *apps) {      // up to three app icons, one over the other
+    NSUInteger n = MIN(3, apps.count); return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(66, 32)] imageWithActions:^(UIGraphicsImageRendererContext *x) {
+        for (NSInteger i = n - 1; i >= 0; i--) { [RTCard() setFill]; [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(i * 17, 0, 32, 32)] fill]; RTHole *h = [[RTHole alloc] initWithSize:28 back:RTLine tint:RTWheel]; [h showApp:apps[i]]; CGContextSaveGState(x.CGContext); CGContextTranslateCTM(x.CGContext, i * 17 + 2, 2); [h.layer renderInContext:x.CGContext]; CGContextRestoreGState(x.CGContext); }
+    }];
+}
+static NSString *RTCleanName(NSString *t) { t = [t stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]; return t.length > 14 ? [t substringToIndex:14] : t; }
+
+@implementation RTPage (Names)
+- (void)askName:(NSString *)title now:(NSString *)now then:(void (^)(NSString *name))done {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleAlert]; [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = now; f.placeholder = @"Name"; f.autocapitalizationType = UITextAutocapitalizationTypeWords; }]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; __weak UIAlertController *box = a;
+    [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *t = RTCleanName(box.textFields.firstObject.text ?: @""); if (t.length) done(t); }]]; [self presentViewController:a animated:YES completion:nil];
+}
+@end
+
+// Three groups for the three rings, and one for what isn't shown. Rows move freely between them.
+@implementation RTSectionsPage { NSArray<NSMutableArray *> *_cells; NSArray<NSMutableArray<NSString *> *> *_keys; }
 - (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; }
 - (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self rebuild]; }
 - (NSArray<NSDictionary *> *)groups {
-    __weak typeof(self) me = self; NSMutableArray *rows = [NSMutableArray new];
+    __weak typeof(self) me = self; NSMutableArray *cells = [NSMutableArray new], *keys = [NSMutableArray new]; for (int i = 0; i < 4; i++) { [cells addObject:[NSMutableArray new]]; [keys addObject:[NSMutableArray new]]; }
     for (RTSection *n in RTData.shared.sections) {
-        UITableViewCell *c = [self row:n.name symbol:nil value:[NSString stringWithFormat:@"%lu apps", (unsigned long)[RTData.shared appsIn:n].count]]; BOOL fav = [n.key isEqual:@"fav"];
-        if (!fav) { NSString *key = n.key; RTSwitch *s = [[RTSwitch alloc] initWithOn:n.on moved:^(BOOL on) { [RTData.shared section:key].on = on; [me save]; }]; s.accessibilityLabel = [@"Show " stringByAppendingString:n.name]; c.editingAccessoryView = s; }
-        [rows addObject:c];
+        NSArray *apps = [RTData.shared appsIn:n]; UITableViewCell *c = [self row:n.name symbol:nil value:n.folder ? [NSString stringWithFormat:@"Folder, %lu", (unsigned long)apps.count] : @(apps.count).stringValue]; c.imageView.image = RTPicture(apps); NSInteger g = n.on ? n.ring : 3; [cells[g] addObject:c]; [keys[g] addObject:n.key];
     }
-    return @[@{ @"title": @"Order on the dial", @"rows": rows, @"note": @"Tap a section to arrange, add or remove its apps, or to rename it. Drag to change the order." }, @{ @"rows": @[[self button:@"Add a section" symbol:@"plus" tap:^{ [me name:nil]; }]] }];
+    _cells = cells; _keys = keys;
+    return @[@{ @"rows": @[[self button:@"New folder" symbol:@"folder.badge.plus" tap:^{ [me make:YES]; }], [self button:@"New section" symbol:@"plus" tap:^{ [me make:NO]; }]] },
+        @{ @"title": @"Inner ring, closest to your thumb", @"rows": cells[0] }, @{ @"title": @"Middle ring", @"rows": cells[1] }, @{ @"title": @"Outer ring", @"rows": cells[2], @"note": @"Drag a section or folder to another ring. Tap it to choose its apps, rename it or make it a folder." },
+        @{ @"title": @"Not shown", @"rows": cells[3], @"note": @"Drag here what you don’t want on the wheel." }];
 }
 - (void)save { [RTData.shared saveSections]; RTSend(@"reload"); }
-- (void)name:(RTSection *)n {
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:n ? @"Rename section" : @"New section" message:nil preferredStyle:UIAlertControllerStyleAlert]; [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = n.name; f.placeholder = @"Name"; f.autocapitalizationType = UITextAutocapitalizationTypeWords; }]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; __weak UIAlertController *box = a;
-    [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
-        NSString *t = [box.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; if (!t.length) return; if (t.length > 14) t = [t substringToIndex:14];
-        if (n) n.name = t; else { RTSection *s = [RTSection new]; s.key = NSUUID.UUID.UUIDString; s.name = t; s.on = YES; s.bids = [NSMutableArray new]; [RTData.shared.sections addObject:s]; } [self save]; [self rebuild];
-    }]]; [self presentViewController:a animated:YES completion:nil];
+- (void)make:(BOOL)folder { __weak typeof(self) me = self; [self askName:folder ? @"New folder" : @"New section" now:nil then:^(NSString *name) { RTSection *n = [RTData.shared makeSection:name folder:folder]; [me save]; [me rebuild]; [me openKey:n.key]; }]; }
+- (void)openKey:(NSString *)key { RTSection *n = [RTData.shared section:key]; if (!n) return; RTAppsPage *page = [RTAppsPage new]; page.key = key; page.title = n.name; [self.navigationController pushViewController:page animated:YES]; }
+- (BOOL)has:(NSIndexPath *)p { NSInteger g = p.section - 1; return g >= 0 && g < (NSInteger)_keys.count && p.row < (NSInteger)_keys[g].count; }
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { if ([self has:p]) { [t deselectRowAtIndexPath:p animated:YES]; [self openKey:_keys[p.section - 1][p.row]]; } else [super tableView:t didSelectRowAtIndexPath:p]; }
+- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return [self has:p]; }
+- (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return [self has:p]; }
+- (UITableViewCellEditingStyle)tableView:(UITableView *)t editingStyleForRowAtIndexPath:(NSIndexPath *)p { return UITableViewCellEditingStyleNone; }
+- (BOOL)tableView:(UITableView *)t shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)p { return NO; }
+- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to {
+    if (to.section < 1) return [NSIndexPath indexPathForRow:0 inSection:1]; return to.section == 4 && [self has:from] && [_keys[from.section - 1][from.row] isEqual:@"fav"] ? from : to;      // Favorites stays, because the stars in All apps fill it
 }
-- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { if (p.section == 0) { [t deselectRowAtIndexPath:p animated:YES]; if (p.row >= (NSInteger)RTData.shared.sections.count) return; RTSection *n = RTData.shared.sections[p.row]; RTAppsPage *page = [RTAppsPage new]; page.key = n.key; page.title = n.name; [self.navigationController pushViewController:page animated:YES]; } else [super tableView:t didSelectRowAtIndexPath:p]; }
-- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return p.section == 0; }
-- (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return p.section == 0; }
-- (BOOL)own:(NSIndexPath *)p { return p.section == 0 && RTData.shared.sections[p.row].key.length == 36; }       // sections the user added can be deleted
-- (UITableViewCellEditingStyle)tableView:(UITableView *)t editingStyleForRowAtIndexPath:(NSIndexPath *)p { return [self own:p] ? UITableViewCellEditingStyleDelete : UITableViewCellEditingStyleNone; }
-- (BOOL)tableView:(UITableView *)t shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)p { return [self own:p]; }
-- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self own:p]) return; [RTData.shared.sections removeObjectAtIndex:p.row]; [self save]; [self rebuild]; }
-- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section == 0 ? to : [NSIndexPath indexPathForRow:RTData.shared.sections.count - 1 inSection:0]; }
-- (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to { NSMutableArray *all = RTData.shared.sections; RTSection *n = all[from.row]; [all removeObjectAtIndex:from.row]; [all insertObject:n atIndex:to.row]; [self save]; dispatch_async(dispatch_get_main_queue(), ^{ [self rebuild]; }); }
+- (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
+    NSInteger a = from.section - 1, b = to.section - 1; if (![self has:from] || b < 0 || b >= (NSInteger)_keys.count) return; id cell = _cells[a][from.row]; NSString *key = _keys[a][from.row]; [_cells[a] removeObjectAtIndex:from.row]; [_keys[a] removeObjectAtIndex:from.row];      // the table counts these rows itself, so they move first
+    NSUInteger row = MIN(to.row, (NSInteger)_keys[b].count); [_cells[b] insertObject:cell atIndex:row]; [_keys[b] insertObject:key atIndex:row]; NSMutableArray<RTSection *> *all = RTData.shared.sections, *order = [NSMutableArray new];
+    for (NSInteger g = 0; g < 4; g++) for (NSString *k in _keys[g]) { RTSection *n = [RTData.shared section:k]; if (!n) continue; if (g < 3) n.ring = g; n.on = g < 3; [order addObject:n]; } for (RTSection *n in all) if (![order containsObject:n]) [order addObject:n];
+    [all setArray:order]; [self save];
+}
 @end
 
-#pragma mark - Apps in a section
+#pragma mark - Apps in a section or folder
 
-// One group for each ring of the dial, in the order the apps sit there.
-@implementation RTAppsPage { NSArray<NSMutableArray *> *_rings; NSArray<NSMutableArray<NSString *> *> *_bids; }
+@implementation RTAppsPage { NSMutableArray *_cells; NSMutableArray<NSString *> *_bids; }
 - (RTSection *)section { return [RTData.shared section:self.key]; }
 - (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; }
 - (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self rebuild]; }
 - (NSArray<NSDictionary *> *)groups {
-    __weak typeof(self) me = self; RTSection *n = [self section]; NSArray<RTApp *> *apps = n ? [RTData.shared appsIn:n] : @[]; NSMutableArray *groups = [NSMutableArray new], *rings = [NSMutableArray new], *bids = [NSMutableArray new]; NSArray *names = @[@"Closest to your thumb", @"Middle ring", @"Outer ring"]; NSUInteger sizes[3] = { 3, 5, 6 }, at = 0;
-    [groups addObject:@{ @"rows": @[[self button:@"Add apps" symbol:@"plus" tap:^{ [me add]; }], [self button:@"Sort A to Z" symbol:@"textformat" tap:^{ [RTData.shared sort:[me section]]; [me save]; [me rebuild]; }], [self button:@"Rename" symbol:@"pencil" tap:^{ [me rename]; }]] }];
-    for (NSUInteger g = 0; at < apps.count; g++) {
-        NSMutableArray *rows = [NSMutableArray new], *ids = [NSMutableArray new];
-        for (NSUInteger i = 0; i < sizes[g % 3] && at < apps.count; i++, at++) {
-            RTApp *a = apps[at]; UITableViewCell *c = [self row:a.name symbol:nil value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a];
-            c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; [rows addObject:c]; [ids addObject:a.bid];
-        }
-        [groups addObject:@{ @"title": g < 3 ? names[g] : [NSString stringWithFormat:@"%@, part %lu", names[g % 3], (unsigned long)g / 3 + 1], @"rows": rows }]; [rings addObject:rows]; [bids addObject:ids];
+    __weak typeof(self) me = self; RTSection *n = [self section]; if (!n) return @[]; _cells = [NSMutableArray new]; _bids = [NSMutableArray new]; NSString *what = n.folder ? @"folder" : @"section";
+    for (RTApp *a in [RTData.shared appsIn:n]) {
+        UITableViewCell *c = [self row:a.name symbol:nil value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a];
+        c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; [_cells addObject:c]; [_bids addObject:a.bid];
     }
-    _rings = rings; _bids = bids; if (!apps.count) [groups addObject:@{ @"rows": @[], @"note": @"No apps here yet." }]; else { NSMutableDictionary *last = [groups.lastObject mutableCopy]; last[@"note"] = apps.count > RT_SLOTS ? @"Drag to reorder. A section with more than 14 apps continues on the next turn of the dial." : @"Drag to reorder. The first three sit closest to your thumb."; groups[groups.count - 1] = last; }
-    return groups;
+    NSMutableArray *out = [@[
+        @{ @"rows": @[[self toggle:@"Show as a folder" symbol:@"folder.fill" on:n.folder moved:^(BOOL on) { [me section].folder = on; [me keep]; [me rebuild]; }], [self link:@"Name" symbol:@"pencil" value:n.name tap:^{ [me rename]; }], [self choice:@[@"Inner", @"Middle", @"Outer"] at:n.ring label:@"Ring" moved:^(NSInteger i) { RTSection *s = [me section]; s.ring = i; s.on = YES; [me keep]; }]], @"note": n.folder ? @"It sits on the ring as one icon and opens as a wheel of its own." : @"Its apps sit on the ring next to each other." },
+        @{ @"rows": @[[self button:@"Add apps" symbol:@"plus" tap:^{ [me add]; }], [self button:@"Sort A to Z" symbol:@"textformat" tap:^{ [RTData.shared sort:[me section]]; RTSend(@"reload"); [me rebuild]; }]] },
+        @{ @"title": @"Apps", @"rows": _cells, @"note": _cells.count ? @"Drag to reorder." : @"No apps here yet." }] mutableCopy];
+    if (![n.key isEqual:@"fav"]) [out addObject:@{ @"rows": @[[self button:[@"Delete this " stringByAppendingString:what] symbol:@"trash.fill" tap:^{ [me erase]; }]], @"note": @"The apps themselves stay on your iPhone." }]; return out;
 }
-- (void)save { RTSend(@"reload"); }
+- (void)keep { [RTData.shared saveSections]; RTSend(@"reload"); }
 - (void)add { RTAddPage *page = [RTAddPage new]; page.key = self.key; page.title = [@"Add to " stringByAppendingString:[self section].name ?: @"section"]; [self.navigationController pushViewController:page animated:YES]; }
-- (void)rename { __weak typeof(self) me = self; UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Rename section" message:nil preferredStyle:UIAlertControllerStyleAlert]; NSString *old = [self section].name; [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = old; f.autocapitalizationType = UITextAutocapitalizationTypeWords; }]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; __weak UIAlertController *box = a;
-    [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *t = [box.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; if (!t.length) return; if (t.length > 14) t = [t substringToIndex:14]; [me section].name = t; me.title = t; [RTData.shared saveSections]; [me save]; }]]; [self presentViewController:a animated:YES completion:nil];
+- (void)rename { __weak typeof(self) me = self; [self askName:@"Rename" now:[self section].name then:^(NSString *name) { [me section].name = name; me.title = name; [me keep]; [me rebuild]; }]; }
+- (void)erase {
+    RTSection *n = [self section]; if (!n) return; __weak typeof(self) me = self; NSString *key = self.key;
+    [self ask:[NSString stringWithFormat:@"Delete “%@”?", n.name] text:@"Its apps stay on your iPhone and in All apps." button:@"Delete" run:^{ RTSection *old = [RTData.shared section:key]; if (old) [RTData.shared.sections removeObject:old]; [me keep]; [me.navigationController popViewControllerAnimated:YES]; }];
 }
-- (BOOL)app:(NSIndexPath *)p { NSInteger g = p.section - 1; return g >= 0 && g < (NSInteger)_bids.count && p.row < (NSInteger)_bids[g].count; }
+- (BOOL)app:(NSIndexPath *)p { return p.section == 2 && p.row < (NSInteger)_bids.count; }
 - (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return [self app:p]; }
 - (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return [self app:p]; }
-- (NSString *)tableView:(UITableView *)t titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)p { return @"Remove"; }
-- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self app:p]) return; [RTData.shared remove:_bids[p.section - 1][p.row] from:[self section]]; [self save]; [self rebuild]; }
-- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section >= 1 ? to : [NSIndexPath indexPathForRow:0 inSection:1]; }
+- (NSString *)tableView:(UITableView *)t titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)p { return @"Take out"; }
+- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self app:p]) return; [RTData.shared remove:_bids[p.row] from:[self section]]; RTSend(@"reload"); [self rebuild]; }
+- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section == 2 ? to : [NSIndexPath indexPathForRow:to.section < 2 ? 0 : _bids.count - 1 inSection:2]; }
 - (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
-    NSInteger a = from.section - 1, b = to.section - 1; if (![self app:from] || b < 0 || b >= (NSInteger)_rings.count) return;
-    id cell = _rings[a][from.row]; NSString *bid = _bids[a][from.row]; [_rings[a] removeObjectAtIndex:from.row]; [_bids[a] removeObjectAtIndex:from.row];      // the table counts these rows itself, so they move first
-    NSUInteger row = MIN(to.row, (NSInteger)_rings[b].count); [_rings[b] insertObject:cell atIndex:row]; [_bids[b] insertObject:bid atIndex:row];
-    NSUInteger index = row; for (NSInteger i = 0; i < b; i++) index += _bids[i].count; [RTData.shared place:bid from:self.key to:self.key at:index]; [self save];
-    dispatch_async(dispatch_get_main_queue(), ^{ CGPoint at = t.contentOffset; [self rebuild]; [t layoutIfNeeded]; t.contentOffset = at; });       // every ring gets its own number of apps back
+    if (![self app:from]) return; id cell = _cells[from.row]; NSString *bid = _bids[from.row]; [_cells removeObjectAtIndex:from.row]; [_bids removeObjectAtIndex:from.row]; NSUInteger row = MIN(to.row, (NSInteger)_bids.count); [_cells insertObject:cell atIndex:row]; [_bids insertObject:bid atIndex:row]; [RTData.shared place:bid from:self.key to:self.key at:row]; RTSend(@"reload");
 }
 @end
 

@@ -31,7 +31,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTPass *_stage, *_home, *_all, *_search, *_wheel; CGSize _size; CGFloat _height, _scale; BOOL _left; RTMode _mode, _back;
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
-    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; UIView *_toast; UISelectionFeedbackGenerator *_tick;
+    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; UIView *_toast, *_sheet; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
 
@@ -59,6 +59,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _dial.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; };
     _dial.hold = ^{ [me edit:YES]; };
     _dial.turned = ^(CGFloat a) { [me turned:a]; };
+    _dial.folder = ^(BOOL open) { [me labelHub]; };
     _dial.scrub = ^(CGFloat p) { [me scrub:p]; };
 
     _hub = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 152, 152)]; _hub.backgroundColor = RTInk; _hub.layer.cornerRadius = 76; _hub.clipsToBounds = YES; [_wheel addSubview:_hub];
@@ -66,7 +67,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     for (UIView *v in @[_hubTop, _hubBottom, _hubLine]) [_hub addSubview:v];
 
     _tableBox = [UIView new]; [_all addSubview:_tableBox]; _table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain]; _table.backgroundColor = UIColor.clearColor; _table.separatorStyle = UITableViewCellSeparatorStyleNone; _table.rowHeight = 54; _table.dataSource = self; _table.delegate = self; _table.showsVerticalScrollIndicator = NO; _table.scrollsToTop = NO;
-    _table.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_table registerClass:RTAppCell.class forCellReuseIdentifier:@"a"]; [_tableBox addSubview:_table];
+    _table.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_table registerClass:RTAppCell.class forCellReuseIdentifier:@"a"]; [_tableBox addSubview:_table]; [_table addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)]];
     _big = [UILabel new]; _big.font = RTMono(100, UIFontWeightHeavy); _big.textColor = RTWheel; [_all addSubview:_big];
     _ring = [NSMutableArray new]; NSMutableArray *filters = [NSMutableArray new];
     for (NSString *t in @[@"A to Z", @"Recent", @"My apps"]) { NSInteger i = filters.count; UIButton *b = RTButton(t, nil, 14, RTInk, ^{ [me filter:i]; }); b.bounds = CGRectMake(0, 0, 72, 72); b.layer.cornerRadius = 36; b.layer.borderWidth = 2; b.layer.borderColor = RTInk.CGColor; [filters addObject:b]; [_wheel addSubview:b]; }
@@ -143,7 +144,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)show:(RTMode)mode {
     if (mode == _mode) return;
     if (mode == RTModeSearch) _back = _mode; else if (_mode == RTModeSearch) [_field resignFirstResponder];
-    _mode = mode; _core.showsTools = NO; if (_dial.editing) [self edit:NO];
+    _mode = mode; _core.showsTools = NO; if (_dial.editing) [self edit:NO]; [self closeSheet]; if (mode != RTModeHome) [_dial closeFolder:NO];
     BOOL all = mode == RTModeAll, search = mode == RTModeSearch; UIView *on = all ? _all : search ? _search : _home;
     if (all) { _filter = 0; [self loadRows]; [_table setContentOffset:CGPointZero animated:NO]; [RTData.shared reloadApps]; }
     if (search) { _field.text = @""; [self typed]; [self placeSearch]; [self focus:YES]; }
@@ -152,16 +153,16 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
         for (UIView *v in @[self->_home, self->_all, self->_search]) v.alpha = v == on; self->_wheel.transform = search ? CGAffineTransformMakeTranslation(0, 480) : CGAffineTransformIdentity;
     } completion:^(BOOL done) { for (UIView *v in @[self->_home, self->_all, self->_search]) v.hidden = v.alpha < .01; }];
 }
-- (void)goHome { [self show:RTModeHome]; _core.showsTools = NO; _feed.open = NO; if (_dial.editing) [self edit:NO]; }
+- (void)goHome { [self show:RTModeHome]; _core.showsTools = NO; _feed.open = NO; if (_dial.editing) [self edit:NO]; [self closeSheet]; [_dial closeFolder:YES]; }
 - (void)focus:(BOOL)again {      // the home screen window isn't always the key window
     if ([_field becomeFirstResponder] && self.view.window.isKeyWindow) return;
     [self.view.window makeKeyWindow]; [_field becomeFirstResponder]; if (!again) { RTLog(@"search field focus: %d, key window: %d", _field.isFirstResponder, self.view.window.isKeyWindow); return; }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (self->_mode == RTModeSearch && !self->_field.isFirstResponder) [self focus:NO]; });
 }
-- (void)hubTapped { if (_dial.editing) [self edit:NO]; else [self show:_mode == RTModeAll ? RTModeHome : RTModeAll]; }
+- (void)hubTapped { if (_dial.editing) [self edit:NO]; else if (_dial.folderOpen) [_dial closeFolder:YES]; else [self show:_mode == RTModeAll ? RTModeHome : RTModeAll]; }
 - (void)edit:(BOOL)on { if (on && !_dial.editing) [_core flash:@"Tap − to remove"]; _dial.editing = on; [self labelHub]; }
 - (void)labelHub {
-    NSString *t = _dial.editing ? @"Done" : _mode == RTModeAll ? @"Home" : @"All apps", *s = _dial.editing ? @"checkmark" : _mode == RTModeAll ? @"house.fill" : @"list.bullet";
+    NSString *t = _dial.editing ? @"Done" : _dial.folderOpen ? @"Close" : _mode == RTModeAll ? @"Home" : @"All apps", *s = _dial.editing ? @"checkmark" : _dial.folderOpen ? @"xmark" : _mode == RTModeAll ? @"house.fill" : @"list.bullet";
     [_hubTop setTitle:t forState:UIControlStateNormal]; [_hubTop setImage:[UIImage systemImageNamed:s withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]] forState:UIControlStateNormal];
 }
 
@@ -211,11 +212,12 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 }
 - (void)tellReload { CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFSTR(RT_RELOAD), NULL, NULL, YES); }
 - (void)say:(NSString *)text { [_core flash:text]; }
-- (void)toast:(NSString *)text {     // one message at a time
-    if (_toast) return;
-    UILabel *l = [UILabel new]; l.text = text; l.font = RTFont(17, UIFontWeightBold); l.textColor = RTInk; [l sizeToFit]; UIImageView *i = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"lock.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]]]; i.tintColor = RTInk;
-    CGFloat w = l.bounds.size.width + i.bounds.size.width + 50; UIView *t = [[UIView alloc] initWithFrame:CGRectMake((430 - w) / 2, _height * .5 - 25, w, 50)]; t.backgroundColor = RTHot; t.layer.cornerRadius = 25; t.userInteractionEnabled = NO; i.center = CGPointMake(20 + i.bounds.size.width / 2, 25); l.center = CGPointMake(w - 20 - l.bounds.size.width / 2, 25); [t addSubview:i]; [t addSubview:l]; [_stage addSubview:t]; _toast = t;
-    [[UINotificationFeedbackGenerator new] notificationOccurred:UINotificationFeedbackTypeError]; UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text); t.alpha = 0; t.transform = CGAffineTransformMakeScale(.85, .85);
+- (void)toast:(NSString *)text { [self toast:text symbol:@"lock.fill"]; }
+- (void)toast:(NSString *)text symbol:(NSString *)symbol {     // one message at a time
+    if (_toast) { if ([symbol isEqual:@"lock.fill"]) return; [_toast removeFromSuperview]; _toast = nil; }
+    UILabel *l = [UILabel new]; l.text = text; l.font = RTFont(17, UIFontWeightBold); l.textColor = RTInk; [l sizeToFit]; UIImageView *i = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]]]; i.tintColor = RTInk; BOOL bad = ![symbol isEqual:@"checkmark"]; l.lineBreakMode = NSLineBreakByTruncatingTail; if (l.bounds.size.width > 330) l.bounds = CGRectMake(0, 0, 330, l.bounds.size.height);
+    CGFloat w = l.bounds.size.width + i.bounds.size.width + 50; UIView *t = [[UIView alloc] initWithFrame:CGRectMake((430 - w) / 2, _height * .5 - 25, w, 50)]; t.backgroundColor = bad ? RTHot : RTWheel; t.layer.cornerRadius = 25; t.layer.borderWidth = bad ? 0 : 2; t.layer.borderColor = RTInk.CGColor; t.userInteractionEnabled = NO; i.center = CGPointMake(20 + i.bounds.size.width / 2, 25); l.center = CGPointMake(w - 20 - l.bounds.size.width / 2, 25); [t addSubview:i]; [t addSubview:l]; [_stage addSubview:t]; _toast = t;
+    [[UINotificationFeedbackGenerator new] notificationOccurred:bad ? UINotificationFeedbackTypeError : UINotificationFeedbackTypeSuccess]; UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text); t.alpha = 0; t.transform = CGAffineTransformMakeScale(.85, .85);
     [UIView animateWithDuration:.28 delay:0 usingSpringWithDamping:.7 initialSpringVelocity:0 options:0 animations:^{ t.alpha = 1; t.transform = CGAffineTransformIdentity; } completion:nil];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [UIView animateWithDuration:.3 animations:^{ t.alpha = 0; } completion:^(BOOL g) { [t removeFromSuperview]; if (self->_toast == t) self->_toast = nil; }]; });
 }
@@ -256,13 +258,37 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
 }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return _rows.count; }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p {
-    RTAppCell *c = [t dequeueReusableCellWithIdentifier:@"a" forIndexPath:p]; if (p.row >= (NSInteger)_rows.count) return c; RTApp *a = _rows[p.row]; BOOL head = _filter == 0 && (p.row == 0 || ![_rows[p.row - 1].letter isEqualToString:a.letter]);
+    RTAppCell *c = [t dequeueReusableCellWithIdentifier:@"a" forIndexPath:p]; c.backgroundColor = UIColor.clearColor; if (p.row >= (NSInteger)_rows.count) return c; RTApp *a = _rows[p.row]; BOOL head = _filter == 0 && (p.row == 0 || ![_rows[p.row - 1].letter isEqualToString:a.letter]);
     [c showApp:a head:head ? a.letter : nil]; NSString *bid = a.bid; c.starred = ^{ [RTData.shared toggleFavorite:bid]; }; return c;
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
     if (p.row >= (NSInteger)_rows.count) return;
     RTApp *a = _rows[p.row]; [_tick selectionChanged];
     [RTData.shared open:a.bid]; [self homeSoon];
+}
+#pragma mark Deleting an app
+// Only here, by holding a row in All apps. On the rings, holding an app just takes it off the ring.
+
+- (void)rowHeld:(UILongPressGestureRecognizer *)g {
+    if (g.state != UIGestureRecognizerStateBegan || _sheet) return; NSIndexPath *p = [_table indexPathForRowAtPoint:[g locationInView:_table]]; if (!p || p.row >= (NSInteger)_rows.count) return;
+    [[UIImpactFeedbackGenerator new] impactOccurred]; _asked = [_table cellForRowAtIndexPath:p]; _asked.backgroundColor = [RTHot colorWithAlphaComponent:.2]; [self askAbout:_rows[p.row]];
+}
+- (void)askAbout:(RTApp *)a {
+    BOOL can = a.kind == RTKindNormal; __weak typeof(self) me = self; NSString *bid = a.bid, *title = can ? [NSString stringWithFormat:@"Delete %@?", a.name] : [a.name stringByAppendingString:a.kind == RTKindSystem ? @" stays" : @" is a package"];
+    NSString *text = can ? @"The app and everything saved in it are removed from this iPhone." : a.kind == RTKindSystem ? @"It is part of iOS, so it can’t be deleted." : @"It was installed with a package manager. Remove it there, for example in Sileo.";
+    UIView *shade = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 430, _height)]; shade.backgroundColor = [UIColor colorWithWhite:0 alpha:.55]; [shade addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closeSheet)]];
+    UILabel *head = [UILabel new], *body = [UILabel new]; head.text = title; head.font = RTFont(22, UIFontWeightBold); head.textColor = RTText; body.text = text; body.font = RTFont(16, UIFontWeightRegular); body.textColor = RTDim; for (UILabel *l in @[head, body]) { l.numberOfLines = 0; l.textAlignment = NSTextAlignmentCenter; }
+    CGFloat w = 366, a1 = ceil([head sizeThatFits:CGSizeMake(w, 200)].height), a2 = ceil([body sizeThatFits:CGSizeMake(w, 200)].height), y = 24; head.frame = CGRectMake(20, y, w, a1); y += a1 + 8; body.frame = CGRectMake(20, y, w, a2); y += a2 + 20;
+    UIView *card = [[UIView alloc] initWithFrame:CGRectZero]; card.backgroundColor = [RTPanel colorWithAlphaComponent:1]; card.layer.cornerRadius = 30; card.layer.borderWidth = 1.5; card.layer.borderColor = RTLine.CGColor; [card addSubview:head]; [card addSubview:body]; [card addGestureRecognizer:[UITapGestureRecognizer new]];
+    if (can) { UIButton *go = RTButton(@"Delete app", nil, 17, RTInk, ^{ [me closeSheet]; [me eraseApp:bid]; }); go.backgroundColor = RTHot; go.layer.cornerRadius = 26; go.frame = CGRectMake(20, y, w, 52); [card addSubview:go]; y += 60; }
+    UIButton *keep = RTButton(can ? @"Keep it" : @"OK", nil, 17, RTText, ^{ [me closeSheet]; }); keep.backgroundColor = RTLine; keep.layer.cornerRadius = 26; keep.frame = CGRectMake(20, y, w, 52); [card addSubview:keep]; y += 72;
+    card.frame = CGRectMake(12, _height - y - 16, 406, y); [shade addSubview:card]; [_stage addSubview:shade]; _sheet = shade; shade.alpha = 0; card.transform = CGAffineTransformMakeTranslation(0, y + 30); UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, head);
+    [UIView animateWithDuration:.38 delay:0 usingSpringWithDamping:.82 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ shade.alpha = 1; card.transform = CGAffineTransformIdentity; } completion:nil];
+}
+- (void)closeSheet { UIView *s = _sheet; if (!s) return; _sheet = nil; _asked.backgroundColor = UIColor.clearColor; s.userInteractionEnabled = NO; [UIView animateWithDuration:.22 animations:^{ s.alpha = 0; s.subviews.lastObject.transform = CGAffineTransformMakeTranslation(0, 260); } completion:^(BOOL f) { [s removeFromSuperview]; }]; }
+- (void)eraseApp:(NSString *)bid {
+    NSString *name = [RTData.shared app:bid].name ?: @"App"; __weak typeof(self) me = self;
+    [RTData.shared prove:bid then:^(BOOL ok) { if (!ok) { [me toast:@"Unauthorized"]; return; } [RTData.shared erase:bid then:^(BOOL gone) { [me toast:gone ? [name stringByAppendingString:@" deleted"] : [NSString stringWithFormat:@"%@ couldn’t be deleted", name] symbol:gone ? @"checkmark" : @"exclamationmark.triangle.fill"]; }]; }];
 }
 - (void)homeSoon { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.7 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self show:RTModeHome]; }); }
 
@@ -311,7 +337,7 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
 - (void)scene:(NSString *)name {
     if ([name isEqual:@"home"]) { [self goHome]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
-    else if ([name isEqual:@"social"]) [_dial spin:1 animated:YES]; else if ([name isEqual:@"last"]) [_dial spin:-1 animated:YES]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
+    else if ([name isEqual:@"social"]) { [_dial spin:1 ring:0]; [_dial spin:-3 ring:1]; [_dial spin:4 ring:2]; } else if ([name isEqual:@"last"]) [_dial spin:-2 ring:2]; else if ([name isEqual:@"folder"]) [_dial openFolder]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
     else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges[4]]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES];
 }
 @end

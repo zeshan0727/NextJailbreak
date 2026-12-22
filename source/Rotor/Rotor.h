@@ -3,10 +3,9 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.1.0~test3"
+#define RT_VERSION "1.1.0~test4"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
-#define RT_SLOTS   14      // places on one quarter of the dial: 3 + 5 + 6; a longer section goes on over the next quarter
 
 #define RTHex(v) [UIColor colorWithRed:((v)>>16&255)/255. green:((v)>>8&255)/255. blue:((v)&255)/255. alpha:1]
 // The current theme (RTTheme.m)
@@ -38,14 +37,18 @@ NSString *RTLogText(void);
 id RTPref(NSString *key);
 void RTSetPref(NSString *key, id value);
 
+typedef NS_ENUM(NSInteger, RTKind) { RTKindNormal, RTKindSystem, RTKindPackage };
+
 @interface RTApp : NSObject
 @property(nonatomic, copy) NSString *bid, *name, *symbol, *letter;
 @property(nonatomic, copy) NSString *group;    // the section it starts in
+@property(nonatomic) RTKind kind;              // who installed it, which decides if it can be deleted here
 @end
 
-@interface RTSection : NSObject                // one quarter of the dial
+@interface RTSection : NSObject                // a named group of apps on one of the rings
 @property(nonatomic, copy) NSString *key, *name;
-@property(nonatomic) BOOL on;
+@property(nonatomic) BOOL on, folder;           // folder: one icon that opens as a wheel of its own
+@property(nonatomic) NSInteger ring;           // 0 is closest to the thumb, 2 the outer one
 @property(nonatomic, strong) NSMutableArray<NSString *> *bids;
 @end
 
@@ -74,6 +77,8 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)saveSections;
 - (NSArray<RTSection *> *)shownSections;
 - (RTSection *)section:(NSString *)key;
+- (NSArray<RTSection *> *)shownIn:(NSInteger)ring;
+- (RTSection *)makeSection:(NSString *)name folder:(BOOL)folder;
 - (BOOL)isLocked:(NSString *)bid;
 - (void)setLocked:(BOOL)locked bid:(NSString *)bid;
 - (void)reloadApps;
@@ -87,6 +92,8 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index;      // section keys; counts installed apps only
 - (void)sort:(RTSection *)section;
 - (void)open:(NSString *)bid;
+- (void)prove:(NSString *)bid then:(void (^)(BOOL ok))done;        // asks for Face ID if the app is locked
+- (void)erase:(NSString *)bid then:(void (^)(BOOL gone))done;      // deletes the app from the iPhone
 - (void)finish:(RTNote *)reminder;
 - (NSString *)badge:(NSString *)bid;
 - (void)postRequest:(id)request;
@@ -140,11 +147,12 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 @interface RTDial : UIView
 @property(nonatomic) BOOL left, letters, editing;
 @property(nonatomic) CGPoint hub;              // centre, in the superview
-@property(nonatomic, readonly) CGFloat angle;
-@property(nonatomic, readonly) RTSection *current;
-@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat angle), (^scrub)(CGFloat position);
+@property(nonatomic, readonly) BOOL folderOpen;
+@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat angle), (^scrub)(CGFloat position), (^folder)(BOOL open);
 - (void)reload;
-- (void)spin:(NSInteger)quarters animated:(BOOL)animated;
+- (void)spin:(NSInteger)places ring:(NSInteger)ring;
+- (void)openFolder;                            // the first one on screen, for the Settings preview and the tests
+- (void)closeFolder:(BOOL)animated;
 - (CGPoint)point:(CGFloat)theta radius:(CGFloat)radius;   // theta as for the right hand; mirrored for the left
 @end
 
@@ -154,7 +162,8 @@ void RTHideStatusBar(UIWindow *home, BOOL hide);
 
 @interface RTHome : UIViewController
 - (void)refresh;                               // settings or data changed
-- (void)toast:(NSString *)text;
+- (void)toast:(NSString *)text;                // with a lock
+- (void)toast:(NSString *)text symbol:(NSString *)symbol;
 - (void)tick;                                  // time and gauges, only while visible
 - (void)goHome;
 - (void)say:(NSString *)text;

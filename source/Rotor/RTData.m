@@ -2,6 +2,7 @@
 #import "Rotor.h"
 #import <EventKit/EventKit.h>
 #import <LocalAuthentication/LocalAuthentication.h>
+#import <dlfcn.h>
 #import <sqlite3.h>
 
 #pragma mark - Log and settings
@@ -26,6 +27,7 @@ void RTSetPref(NSString *key, id value) { CFPreferencesSetAppValue((__bridge CFS
 @implementation RTApp @end
 @implementation RTNote @end
 @implementation RTSection @end
+static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@[@"social", @"banks", @"dev"] containsObject:key] ? 1 : 2; }
 
 #pragma mark - Data
 
@@ -41,7 +43,7 @@ void RTSetPref(NSString *key, id value) { CFPreferencesSetAppValue((__bridge CFS
 @property(nonatomic, strong) NSArray<NSString *> *recents;
 @property(nonatomic, strong) EKEventStore *store;
 @property(nonatomic) dispatch_queue_t work;
-@property(nonatomic) BOOL loadingApps, loadingReminders, launching;
+@property(nonatomic) BOOL loadingApps, loadingReminders, launching, upgrade;     // upgrade: the sections were saved before there were rings
 @end
 
 @implementation RTData { NSDictionary<NSString *, NSNumber *> *_options; }
@@ -58,17 +60,23 @@ void RTSetPref(NSString *key, id value) { CFPreferencesSetAppValue((__bridge CFS
     id on = RTPref(@"enabled"); _enabled = on ? [on boolValue] : YES;
     _leftHand = [RTPref(@"leftHand") boolValue]; id icons = RTPref(@"icons"); _icons = icons ? MAX(0, MIN(2, [icons integerValue])) : [RTPref(@"realIcons") boolValue] ? RTIconsRound : RTIconsLine;
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
-    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
+    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
     for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
     _options = options;
     NSArray *recents = RTPref(@"recents"); _recents = [recents isKindOfClass:NSArray.class] ? recents : @[];
     NSArray *saved = RTPref(@"sections"); if (![saved isKindOfClass:NSArray.class] || !saved.count) { _sections = nil; return; }
-    NSMutableArray *sections = [NSMutableArray new];
+    NSMutableArray *sections = [NSMutableArray new]; BOOL rings = NO;
     for (NSDictionary *d in saved) {
         if (![d isKindOfClass:NSDictionary.class] || !RTString(d[@"key"])) continue;
         RTSection *n = [RTSection new]; n.key = d[@"key"]; n.name = RTString(d[@"name"]) ?: @"Section"; n.on = [d[@"on"] boolValue] || [n.key isEqual:@"fav"]; n.bids = [d[@"apps"] isKindOfClass:NSArray.class] ? [d[@"apps"] mutableCopy] : [NSMutableArray new]; [sections addObject:n];
+        id ring = d[@"ring"]; rings |= ring != nil; n.ring = [ring isKindOfClass:NSNumber.class] ? MAX(0, MIN(2, [ring integerValue])) : RTRingFor(n.key); n.folder = [d[@"folder"] isKindOfClass:NSNumber.class] && [d[@"folder"] boolValue];
     }
-    _sections = sections;
+    _sections = sections; _upgrade = !rings; [self finishUpgrade];
+}
+// Rotor 1.0 kept at most 14 apps in a section. The rings have room for all, so the rest join once.
+- (void)finishUpgrade {
+    if (!_upgrade || !_sections.count || _apps.count < 12) return; _upgrade = NO; NSMutableSet *there = [NSMutableSet new]; for (RTSection *n in _sections) [there addObjectsFromArray:n.bids];
+    for (RTApp *a in _apps) if (![there containsObject:a.bid]) { RTSection *n = [self section:a.group] ?: [self section:@"tools"] ?: _sections.lastObject; if (![n.key isEqual:@"fav"]) [n.bids addObject:a.bid]; } [self saveSections];
 }
 - (BOOL)on:(NSString *)option { return _options[option].boolValue; }
 - (void)resetSections { self.sections = nil; RTSetPref(@"sets", nil); if (self.apps.count) { [self fillSections]; [self tell]; } }
@@ -116,14 +124,14 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
 
 - (NSArray<RTApp *> *)readApps {
     NSMutableArray *out = [NSMutableArray new]; NSMutableSet *seen = [NSMutableSet new];
-    void (^put)(NSString *, NSString *, NSString *) = ^(NSString *bid, NSString *name, NSString *genre) {
-        RTApp *a = [RTApp new]; a.bid = bid; a.name = name; a.symbol = RTSymbol(bid, name); a.group = RTGroup(bid, name, genre);
+    void (^put)(NSString *, NSString *, NSString *, NSString *) = ^(NSString *bid, NSString *name, NSString *genre, NSString *path) {
+        RTApp *a = [RTApp new]; a.bid = bid; a.name = name; a.symbol = RTSymbol(bid, name); a.group = RTGroup(bid, name, genre); a.kind = [path containsString:@"jbroot"] || [path containsString:@"/var/jb/"] || [path containsString:@"/preboot/"] ? RTKindPackage : [path containsString:@"/Bundle/Application/"] ? RTKindNormal : RTKindSystem;
         NSString *first = [[name substringToIndex:1] stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:nil].uppercaseString;
         a.letter = [first compare:@"A"] != NSOrderedAscending && [first compare:@"Z"] != NSOrderedDescending && first.length == 1 ? first : @"#";
         [out addObject:a]; [seen addObject:bid];
     };
 #ifdef RT_SIM
-    for (NSString *line in [@"net.whatsapp.WhatsApp=WhatsApp,com.apple.mobilephone=Phone,com.apple.camera=Camera,com.apple.mobilesafari=Safari,com.apple.MobileSMS=Messages,com.apple.Maps=Maps,com.apple.mobileslideshow=Photos,com.apple.mobilemail=Mail,com.apple.mobilecal=Calendar,com.apple.Preferences=Settings,com.apple.reminders=Reminders,com.nextsolution.nexabuild=NexaBuild,com.nextsolution.nexio=Nexio,uk.zeshanbarvi.nextcast=Next Cast,com.nextsolution.nextledger=Next Ledger,com.tigisoftware.Filza=Filza,org.coolstar.SileoStore=Sileo,com.opa334.TrollStore=TrollStore,com.github.stormbreaker.prod=GitHub,ws.hbang.Terminal=NewTerm,com.nextsolution.nexalens=Nexa Lens,com.google.ios.youtube=YouTube,com.apple.Music=Music,com.apple.tv=TV,com.apple.podcasts=Podcasts,com.burbn.instagram=Instagram,com.xero.xero=Xero,com.microsoft.Office.Excel=Excel,com.apple.calculator=Calculator,com.apple.stocks=Stocks,com.apple.Passbook=Wallet,qa.example.bank=Bank,com.apple.weather=Weather,com.apple.mobiletimer=Clock,com.apple.mobilenotes=Notes,com.apple.AppStore=App Store,com.example.duolingo=Duolingo,com.example.uber=Uber,com.example.vpn=Turkey VPN,com.example.zain=Ooredoo,com.example.kahoot=Kahoot" componentsSeparatedByString:@","]) { NSArray *p = [line componentsSeparatedByString:@"="]; put(p[0], p[1], nil); }
+    for (NSString *line in [@"net.whatsapp.WhatsApp=WhatsApp,com.apple.mobilephone=Phone,com.apple.camera=Camera,com.apple.mobilesafari=Safari,com.apple.MobileSMS=Messages,com.apple.Maps=Maps,com.apple.mobileslideshow=Photos,com.apple.mobilemail=Mail,com.apple.mobilecal=Calendar,com.apple.Preferences=Settings,com.apple.reminders=Reminders,com.nextsolution.nexabuild=NexaBuild,com.nextsolution.nexio=Nexio,uk.zeshanbarvi.nextcast=Next Cast,com.nextsolution.nextledger=Next Ledger,com.tigisoftware.Filza=Filza,org.coolstar.SileoStore=Sileo,com.opa334.TrollStore=TrollStore,com.github.stormbreaker.prod=GitHub,ws.hbang.Terminal=NewTerm,com.nextsolution.nexalens=Nexa Lens,com.google.ios.youtube=YouTube,com.apple.Music=Music,com.apple.tv=TV,com.apple.podcasts=Podcasts,com.burbn.instagram=Instagram,com.xero.xero=Xero,com.microsoft.Office.Excel=Excel,com.apple.calculator=Calculator,com.apple.stocks=Stocks,com.apple.Passbook=Wallet,qa.example.bank=Bank,com.apple.weather=Weather,com.apple.mobiletimer=Clock,com.apple.mobilenotes=Notes,com.apple.AppStore=App Store,com.example.duolingo=Duolingo,com.example.uber=Uber,com.example.vpn=Turkey VPN,com.example.zain=Ooredoo,com.example.kahoot=Kahoot" componentsSeparatedByString:@","]) { NSArray *p = [line componentsSeparatedByString:@"="]; put(p[0], p[1], nil, [p[0] hasPrefix:@"com.apple."] ? @"/Applications/" : @"/Bundle/Application/"); }
 #else
     id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace");
     NSArray *proxies = RTGet(space, @"allInstalledApplications") ?: RTGet(space, @"allApplications");
@@ -134,7 +142,7 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
         if ([tags isKindOfClass:NSArray.class]) for (id tag in tags) hidden |= [tag isKindOfClass:NSString.class] && ([[tag lowercaseString] containsString:@"hidden"] || [tag containsString:@"Internal"]);
         NSString *type = RTString(RTGet(p, @"applicationType"));
         if (hidden || [type isEqualToString:@"Hidden"] || [type isEqualToString:@"Internal"]) continue;
-        put(bid, name, RTString(RTGet(p, @"genre")));
+        id where = RTGet(p, @"bundleURL"); put(bid, name, RTString(RTGet(p, @"genre")), [where isKindOfClass:NSURL.class] ? [where path] : @"");
     }
 #endif
     [out sortUsingComparator:^NSComparisonResult(RTApp *a, RTApp *b) {
@@ -156,7 +164,8 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
             RTLog(@"%lu apps", (unsigned long)apps.count);
             for (RTNote *n in self.posted) if (self.byID[n.bid ?: @""]) n.title = self.byID[n.bid].name;     // some arrive before the apps are known
             if (!self.sections && apps.count >= 12) [self fillSections];     // a short list means iOS is still starting up
-            else if (!self.sections) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self reloadApps]; });
+            else if (self.sections) [self finishUpgrade];
+            else dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self reloadApps]; });
             [self tell];
         });
     } });
@@ -164,18 +173,20 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
 - (void)fillSections {      // first run only; after that the sections are the user's
     NSMutableArray *sections = [NSMutableArray new]; NSArray *old = RTPref(@"sets"); if (![old isKindOfClass:NSArray.class] || old.count != 4) old = nil;
     for (NSArray *d in @[@[@"fav", @"Favorites"], @[@"social", @"Social"], @[@"banks", @"Banks"], @[@"dev", @"Dev"], @[@"media", @"Media"], @[@"work", @"Work"], @[@"shop", @"Shopping"], @[@"tools", @"Tools"]]) {
-        RTSection *n = [RTSection new]; n.key = d[0]; n.name = d[1]; n.on = YES; n.bids = [NSMutableArray new]; [sections addObject:n];
+        RTSection *n = [RTSection new]; n.key = d[0]; n.name = d[1]; n.on = YES; n.ring = RTRingFor(n.key); n.bids = [NSMutableArray new]; [sections addObject:n];
         if ([n.key isEqual:@"fav"]) {
             if (old) { [n.bids addObjectsFromArray:old[0]]; continue; }          // keep the favorites from test 1
             for (NSString *bid in @[@"net.whatsapp.WhatsApp", @"com.apple.mobilephone", @"com.apple.camera", @"com.apple.mobilesafari", @"com.apple.MobileSMS", @"com.apple.Maps", @"com.apple.mobileslideshow", @"com.apple.mobilemail", @"com.apple.mobilecal"]) if (self.byID[bid]) [n.bids addObject:bid];
             for (RTApp *a in self.apps) if (n.bids.count < 12 && [a.name hasPrefix:@"Nex"] && ![n.bids containsObject:a.bid]) [n.bids addObject:a.bid];
             if (self.byID[@"com.apple.Preferences"]) [n.bids addObject:@"com.apple.Preferences"];
-        } else for (RTApp *a in self.apps) if ([a.group isEqual:n.key] && n.bids.count < RT_SLOTS - 1) [n.bids addObject:a.bid];
+        } else for (RTApp *a in self.apps) if ([a.group isEqual:n.key]) [n.bids addObject:a.bid];
     }
     self.sections = sections; [self saveSections];
 }
-- (void)saveSections { if (self.sample && !_sections) return; NSMutableArray *plain = [NSMutableArray new]; for (RTSection *n in self.sections) [plain addObject:@{ @"key": n.key, @"name": n.name, @"on": @(n.on), @"apps": [n.bids copy] }]; RTSetPref(@"sections", plain); }
+- (void)saveSections { if (self.sample && !_sections) return; NSMutableArray *plain = [NSMutableArray new]; for (RTSection *n in self.sections) [plain addObject:@{ @"key": n.key, @"name": n.name, @"on": @(n.on), @"ring": @(n.ring), @"folder": @(n.folder), @"apps": [n.bids copy] }]; RTSetPref(@"sections", plain); }
 - (NSArray<RTSection *> *)shownSections { NSMutableArray *out = [NSMutableArray new]; for (RTSection *n in self.sections) if (n.on) [out addObject:n]; return out; }
+- (NSArray<RTSection *> *)shownIn:(NSInteger)ring { NSMutableArray *out = [NSMutableArray new]; for (RTSection *n in self.sections) if (n.on && n.ring == ring) [out addObject:n]; return out; }
+- (RTSection *)makeSection:(NSString *)name folder:(BOOL)folder { RTSection *n = [RTSection new]; n.key = NSUUID.UUID.UUIDString; n.name = name; n.on = YES; n.ring = 2; n.folder = folder; n.bids = [NSMutableArray new]; [self.sections insertObject:n atIndex:0]; [self saveSections]; return n; }
 - (RTSection *)favorites { for (RTSection *n in self.sections) if ([n.key isEqual:@"fav"]) return n; return nil; }
 - (RTApp *)app:(NSString *)bid { return bid ? self.byID[bid] : nil; }
 - (NSArray<RTApp *> *)appsIn:(RTSection *)n { NSMutableArray *out = [NSMutableArray new]; for (NSString *bid in n.bids) if (self.byID[bid]) [out addObject:self.byID[bid]]; return out; }
@@ -213,10 +224,10 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (self.face == face) { [face invalidate]; answer(NO, nil); } });
 }
 
+- (void)prove:(NSString *)bid then:(void (^)(BOOL))done { if ([self isLocked:bid]) [self check:[self app:bid].name ?: @"app" then:done]; else done(YES); }
 - (void)open:(NSString *)bid {
     if (!bid || self.launching || self.sample) return;
-    if (![self isLocked:bid]) { [self launch:bid]; return; }
-    [self check:[self app:bid].name ?: @"app" then:^(BOOL ok) { if (ok) [self launch:bid]; else if (self.denied) self.denied(); }];
+    [self prove:bid then:^(BOOL ok) { if (ok) [self launch:bid]; else if (self.denied) self.denied(); }];
 }
 - (void)launch:(NSString *)bid {
     NSMutableArray *r = [self.recents mutableCopy]; [r removeObject:bid]; [r insertObject:bid atIndex:0]; if (r.count > 12) [r removeLastObject];
@@ -234,6 +245,30 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
         });
     });
 }
+
+#pragma mark Deleting an app
+
+static NSArray *RTInstalled(void) { id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); NSMutableArray *out = [NSMutableArray new]; for (id p in RTGet(space, @"allInstalledApplications") ?: RTGet(space, @"allApplications")) { NSString *b = RTString(RTGet(p, @"bundleIdentifier")) ?: RTString(RTGet(p, @"applicationIdentifier")); if (b && !RTYes(p, @"isPlaceholder")) [out addObject:b]; } return out; }
+- (void)gone:(NSString *)bid tries:(int)tries then:(void (^)(BOOL))done {        // iOS says when it has finished, but its list of apps follows a little later
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.5 * NSEC_PER_SEC)), self.work, ^{ NSArray *all = nil; @try { all = RTInstalled(); } @catch (NSException *e) { } BOOL gone = all.count && ![all containsObject:bid];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!gone && tries > 0) { [self gone:bid tries:tries - 1 then:done]; return; } RTLog(@"delete %@: %@", bid, gone ? @"done" : @"still there"); if (!gone) { done(NO); return; }
+            for (RTSection *n in self.sections) [n.bids removeObject:bid]; [self saveSections]; if ([self.locked containsObject:bid]) [self setLocked:NO bid:bid];
+            NSMutableArray *apps = [NSMutableArray new]; for (RTApp *a in self.apps) if (![a.bid isEqual:bid]) [apps addObject:a]; self.apps = apps; self.byID = [NSDictionary dictionaryWithObjects:apps forKeys:[apps valueForKey:@"bid"]]; [self tell]; done(YES);
+        });
+    });
+}
+- (void)erase:(NSString *)bid then:(void (^)(BOOL))done {
+    RTApp *a = [self app:bid]; if (!a || a.kind != RTKindNormal || self.sample) { done(NO); return; } RTLog(@"delete %@", bid);
+    void (^older)(void) = ^{ dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"uninstallApplication:withOptions:"); @try { if ([space respondsToSelector:s]) ((BOOL (*)(id, SEL, id, id))objc_msgSend)(space, s, bid, nil); } @catch (NSException *e) { RTLog(@"delete: %@", e); }
+        dispatch_async(dispatch_get_main_queue(), ^{ [self gone:bid tries:6 then:done]; });
+    }); };
+    Class ix = NSClassFromString(@"IXAppInstallCoordinator"); if (!ix) { dlopen("/System/Library/PrivateFrameworks/InstallCoordination.framework/InstallCoordination", RTLD_LAZY); ix = NSClassFromString(@"IXAppInstallCoordinator"); }
+    SEL s = NSSelectorFromString(@"uninstallAppWithBundleID:requestUserConfirmation:completion:"); if (![ix respondsToSelector:s]) { older(); return; }
+    ((void (*)(id, SEL, id, BOOL, void (^)(NSError *)))objc_msgSend)(ix, s, bid, NO, ^(NSError *e) { dispatch_async(dispatch_get_main_queue(), ^{ if (e) { RTLog(@"delete: %@ %ld", e.domain, (long)e.code); older(); } else [self gone:bid tries:6 then:done]; }); });
+}
+
 - (NSString *)badge:(NSString *)bid {
     if (self.sample) return @{ @"net.whatsapp.WhatsApp": @"2", @"com.apple.mobilemail": @"3" }[bid];
     id control = RTGet(NSClassFromString(@"SBApplicationController"), @"sharedInstance"); SEL s = NSSelectorFromString(@"applicationWithBundleIdentifier:");
