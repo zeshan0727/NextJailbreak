@@ -1,5 +1,6 @@
-name: Build and Publish NS Admin 1.1.1
+name: Build and Publish NS Admin 1.1.2
 
+# 1.1.2: My iPhone section in Devices, NextLock automatic label and test purchase.
 # 1.1.1: Devices grouped by tweak, type "confirm" before any revoke, NextLock $1.99.
 # 1.1.0: Next Notify ($2.99) product and test purchase.
 # 1.0.9: QuickFloat Folders ($0.99) product, per-product test purchases.
@@ -17,18 +18,18 @@ on:
       - 'NextSolutionLicenseAdmin/Sources/**'
       - 'NextSolutionLicenseAdmin/Info.plist'
       - 'NextSolutionLicenseAdmin/project.yml'
-      - '.github/workflows/build-publish-license-admin-111.yml'
+      - '.github/workflows/build-publish-license-admin-112.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: nextsolution-license-admin-111
+  group: nextsolution-license-admin-112
   cancel-in-progress: true
 
 env:
-  VERSION: "1.1.1"
-  BUILD: "111"
+  VERSION: "1.1.2"
+  BUILD: "112"
 
 jobs:
   build_publish:
@@ -56,10 +57,11 @@ jobs:
           grep -q 'license-test' "$SRC"
           grep -q 'AdminAppDelegate' "$SRC"
           grep -q 'price: "$1.99"' "$SRC"
-          grep -q 'NSAdmin/1.1.1' "$SRC"
-          grep -q 'LabeledContent("Version", value: "1.1.1")' "$SRC"
-          grep -q 'MARKETING_VERSION: "1.1.1"' NextSolutionLicenseAdmin/project.yml
-          grep -q 'CURRENT_PROJECT_VERSION: "111"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'NSAdmin/1.1.2' "$SRC"
+          grep -q 'LabeledContent("Version", value: "1.1.2")' "$SRC"
+          grep -q 'MARKETING_VERSION: "1.1.2"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'CURRENT_PROJECT_VERSION: "112"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'struct MyDeviceSection' "$SRC"
           xcodegen --version
 
       - name: Generate icon assets
@@ -150,7 +152,7 @@ jobs:
             'type': 'tipa', 'platform': 'TrollStore / iOS 16+', 'version': version,
             'url': f'https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/{version}/NS-Admin-{version}.tipa',
             'sha256': sys.argv[1],
-            'notes': 'Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs.'
+            'notes': 'Your own iPhone in its own section, NextLock automatic activation and test purchase. Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs.'
           }
           files = [x for x in data.get('files', []) if not (x.get('id', '').startswith('nextsolution-license-admin-') or x.get('id', '').startswith('ns-admin-'))]
           data['updatedAt'] = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')

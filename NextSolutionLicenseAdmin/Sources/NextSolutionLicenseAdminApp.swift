@@ -46,7 +46,7 @@ struct ProductConfig: Identifiable, Hashable {
 
     static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat, .nextNotify]
     /// Products whose PayPal payments the GitHub license sync activates automatically.
-    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat, .nextNotify]
+    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat, .nextNotify, .nextLock]
 
     static func resolve(name: String = "", packageID: String = "") -> ProductConfig {
         let normalized = name
@@ -150,6 +150,9 @@ struct ActiveDeviceItem: Identifiable, Hashable {
     let activatedAt: String?
     let deviceModel: String?
     let iosVersion: String?
+
+    /// The same iPhone has a different license token in every tweak, but always the same masked ID.
+    var deviceKey: String { GitHubLicenseAPI.maskedDevice(rawDeviceID ?? displayDeviceID) }
 }
 
 struct GitHubContentResponse: Decodable {
@@ -580,7 +583,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.1.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.2", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -658,7 +661,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.1.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.2", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -837,6 +840,8 @@ final class AppModel: ObservableObject {
     @Published var devicesStatus = ""
     @Published var isRefreshingDevices = false
     @Published private(set) var knownDevices: [KnownDevice] = []
+    /// The admin's own iPhones (masked IDs), listed apart from customers on the Devices tab.
+    @Published private(set) var myDeviceKeys: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "NSAdminMyDevicesV1") ?? ["NJ-6FC3-••••-••••-••••-••••-CD22"])
     @Published var selectedTab: AppTab = .requests
     @Published var selectedProduct: ProductConfig = .nextLock
     @Published var deviceID = ""
@@ -868,6 +873,13 @@ final class AppModel: ObservableObject {
         for request in requests {
             rememberDevice(request.deviceID, product: ProductConfig.all.first(where: { $0.id == request.product.lowercased() || $0.name == request.product || $0.packageID == request.packageID }) ?? .nextLock)
         }
+    }
+
+    func isMyDevice(_ item: ActiveDeviceItem) -> Bool { myDeviceKeys.contains(item.deviceKey) }
+
+    func setMyDevice(_ key: String, _ mine: Bool) {
+        if mine { myDeviceKeys.insert(key) } else { myDeviceKeys.remove(key) }
+        UserDefaults.standard.set(myDeviceKeys.sorted(), forKey: "NSAdminMyDevicesV1")
     }
 
     func normalizeDevice(_ value: String) -> String {
@@ -1485,7 +1497,7 @@ struct RequestsView: View {
                                 .foregroundStyle(.secondary)
                             Text("No pending requests")
                                 .font(.headline)
-                            Text("Paid Module Glass, QuickFloat and Next Notify licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
+                            Text("Paid Module Glass, QuickFloat, Next Notify and NextLock licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -1701,15 +1713,29 @@ struct DeviceGroup: Identifiable {
     var id: String { product.id }
 }
 
+struct MyDevice: Identifiable {
+    let id: String
+    let items: [ActiveDeviceItem]
+}
+
 struct ActiveDevicesView: View {
     @EnvironmentObject var model: AppModel
     @State private var collapsed: Set<String> = []
     @State private var revokeRequest: RevokeRequest?
 
+    private var customers: [ActiveDeviceItem] { model.activeDevices.filter { !model.isMyDevice($0) } }
+
+    private var myDevices: [MyDevice] {
+        Dictionary(grouping: model.activeDevices.filter { model.isMyDevice($0) }, by: \.deviceKey)
+            .map { MyDevice(id: $0.key, items: $0.value.sorted { $0.product < $1.product }) }
+            .sorted { $0.id < $1.id }
+    }
+
     private var groups: [DeviceGroup] {
-        ProductConfig.all
+        let others = customers
+        return ProductConfig.all
             .sorted { $0.name < $1.name }
-            .map { product in DeviceGroup(product: product, items: model.activeDevices.filter { $0.productID == product.id }) }
+            .map { product in DeviceGroup(product: product, items: others.filter { $0.productID == product.id }) }
             .filter { !$0.items.isEmpty }
     }
 
@@ -1747,10 +1773,21 @@ struct ActiveDevicesView: View {
                         .padding(.vertical, 20)
                     }
                 } else {
+                    ForEach(myDevices) { device in
+                        MyDeviceSection(device: device, onRevoke: askToRevoke)
+                    }
                     Section {
-                        Text("\(model.activeDevices.count) active \u{00B7} \(groups.count) tweak\(groups.count == 1 ? "" : "s")")
+                        Text(customers.isEmpty
+                             ? "No customer licenses yet"
+                             : "\(customers.count) active \u{00B7} \(groups.count) tweak\(groups.count == 1 ? "" : "s")")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
+                    } header: {
+                        Text("Customers").textCase(nil)
+                    } footer: {
+                        if !customers.isEmpty {
+                            Text("Press and hold a device to mark it as yours.")
+                        }
                     }
                     ForEach(groups) { group in
                         Section {
@@ -1763,6 +1800,18 @@ struct ActiveDevicesView: View {
                             if !collapsed.contains(group.id) {
                                 ForEach(group.items) { item in
                                     ActiveDeviceRow(item: item) { askToRevoke(item) }
+                                        .contextMenu {
+                                            Button {
+                                                withAnimation { model.setMyDevice(item.deviceKey, true) }
+                                            } label: {
+                                                Label("This is mine", systemImage: "iphone")
+                                            }
+                                            Button {
+                                                UIPasteboard.general.string = item.rawDeviceID ?? item.displayDeviceID
+                                            } label: {
+                                                Label("Copy ID", systemImage: "doc.on.doc")
+                                            }
+                                        }
                                 }
                             }
                         }
@@ -1805,6 +1854,81 @@ struct ActiveDevicesView: View {
             .sheet(item: $revokeRequest) { request in
                 RevokeConfirmSheet(request: request)
             }
+        }
+    }
+}
+
+/// One of the admin's own iPhones with every tweak it has, kept out of the customer lists.
+struct MyDeviceSection: View {
+    @EnvironmentObject var model: AppModel
+    let device: MyDevice
+    let onRevoke: (ActiveDeviceItem) -> Void
+
+    private var summary: String {
+        let model = device.items.compactMap(\.deviceModel).first { !$0.isEmpty }
+        let ios = device.items.compactMap(\.iosVersion).first { !$0.isEmpty }.map { "iOS \($0)" }
+        let count = "\(device.items.count) tweak\(device.items.count == 1 ? "" : "s") active"
+        return [model, ios, count].compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+
+    var body: some View {
+        Section {
+            HStack(spacing: 12) {
+                Image(systemName: "iphone")
+                    .font(.title3)
+                    .foregroundStyle(.tint)
+                    .frame(width: 34, height: 34)
+                    .background(Color.indigo.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(device.id)
+                        .font(.system(.subheadline, design: .monospaced).weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+            .padding(.vertical, 2)
+            .contextMenu {
+                Button {
+                    withAnimation { model.setMyDevice(device.id, false) }
+                } label: {
+                    Label("Move to Customers", systemImage: "person.2")
+                }
+                Button {
+                    UIPasteboard.general.string = device.items.compactMap(\.rawDeviceID).first ?? device.id
+                } label: {
+                    Label("Copy ID", systemImage: "doc.on.doc")
+                }
+            }
+            ForEach(device.items) { item in
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.product).font(.subheadline.weight(.semibold))
+                        if let date = item.activatedAt {
+                            Text(shortActivationDate(date))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 6)
+                    Button(role: .destructive) { onRevoke(item) } label: { Text("Revoke") }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(model.isWorking)
+                }
+                .padding(.vertical, 2)
+            }
+        } header: {
+            HStack {
+                Text("My iPhone")
+                Spacer()
+                Text("Not counted as a customer")
+            }
+            .textCase(nil)
         }
     }
 }
@@ -1861,7 +1985,6 @@ struct ActiveDeviceRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.displayDeviceID)
                     .font(.system(.subheadline, design: .monospaced).weight(.semibold))
-                    .textSelection(.enabled)
                 if !details.isEmpty {
                     Text(details.joined(separator: " \u{00B7} "))
                         .font(.caption)
@@ -2005,12 +2128,13 @@ struct SettingsView: View {
                 }
 
                 Section("Automatic Activation") {
-                    Text("GitHub checks PayPal every 10 minutes. Each verified Module Glass ($1.99), QuickFloat Folders ($0.99) or Next Notify ($2.99) payment is activated automatically, added to History and announced by NS Admin Helper. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
+                    Text("PayPal announces each payment right away, and GitHub also checks PayPal on a schedule as a backup. Each verified Module Glass ($1.99), QuickFloat Folders ($0.99), Next Notify ($2.99) or NextLock ($1.99) payment is activated automatically, added to History and announced by NS Admin Helper within a few minutes. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Button("Send Module Glass Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .moduleGlass) } }
                     Button("Send QuickFloat Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .quickFloat) } }
                     Button("Send Next Notify Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextNotify) } }
+                    Button("Send NextLock Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextLock) } }
                     Button("Sync Automatic Activations Now") { Task { await model.syncFeed() } }
                     Button("Revoke All Test Devices", role: .destructive) {
                         revokeRequest = RevokeRequest(
@@ -2073,7 +2197,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledContent("App", value: "NS Admin")
-                    LabeledContent("Version", value: "1.1.1")
+                    LabeledContent("Version", value: "1.1.2")
                     LabeledContent("Developer", value: "Next Jailbreak")
                 }
             }
