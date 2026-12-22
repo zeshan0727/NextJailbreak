@@ -75,7 +75,6 @@ static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
 @property (nonatomic) BOOL roundModules;
 @property (nonatomic) NSUInteger columns;
 @property (nonatomic) BOOL realToggles;
-@property (nonatomic) BOOL hideToggleBackgrounds;
 @property (nonatomic) NSUInteger connectivityWidth;
 @property (nonatomic) NSUInteger connectivityHeight;
 @property (nonatomic) BOOL raisedIcons;
@@ -129,9 +128,14 @@ static void MGReloadSettings(void) {
     s.roundModules = MGBoolSetting(@"CCModuleRoundModules", NO);
     s.columns = MGBoolSetting(@"CCModuleFiveColumns", NO) ? 5 : 4;
     s.realToggles = MGBoolSetting(@"CCModuleRealToggles", NO);
-    s.hideToggleBackgrounds = MGBoolSetting(@"CCModuleHideToggleBackgrounds", NO);
-    s.connectivityWidth = (NSUInteger)lround(MGFloatSetting(@"CCModuleConnectivityWidth", 2, 2, 5));
-    s.connectivityHeight = (NSUInteger)lround(MGFloatSetting(@"CCModuleConnectivityHeight", 2, 2, 5));
+
+    s.connectivityWidth = 2; s.connectivityHeight = 2;
+    NSString *connSize = MGCopySetting(@"CCModuleConnectivitySize");
+    NSArray<NSString *> *parts = [connSize isKindOfClass:NSString.class] ? [connSize componentsSeparatedByString:@"x"] : nil;
+    if (parts.count == 2) {
+        s.connectivityWidth = (NSUInteger)MIN(5, MAX(2, parts[0].integerValue));
+        s.connectivityHeight = (NSUInteger)MIN(5, MAX(2, parts[1].integerValue));
+    }
     s.raisedIcons = MGBoolSetting(@"CCModuleGlassIcons", NO);
     s.glassButtons = MGBoolSetting(@"CCModuleGlassButtons", YES);
     s.sliderPercent = MGBoolSetting(@"CCModuleSliderPercent", NO);
@@ -780,46 +784,7 @@ static void MGRemoveBubbles(MGlassTile *tile) {
     [tile.bubbleViews removeAllObjects];
 }
 
-static char MGToggleBgSavedKey;
-static NSHashTable<UIView *> *MGHiddenToggleBgs;
-
-// Hide Toggle Backgrounds: the circles behind Wi-Fi, Bluetooth and the other
-// round buttons disappear, leaving the icon on the photo. Layer opacity is used
-// because iOS animates the views' own alpha for on/off.
-static void MGHideToggleBackgrounds(UIView *root, BOOL hide) {
-    if (!MGHiddenToggleBgs) MGHiddenToggleBgs = [NSHashTable weakObjectsHashTable];
-    if (!hide) return;
-    NSMutableArray<UIView *> *buttons = [NSMutableArray array];
-    MGCollectRoundButtons(root, 0, buttons);
-    for (UIView *button in buttons) {
-        for (UIView *bg in button.subviews) {
-            if (bg.tag == MGPhotoTag || MGIsForeground(bg) || bg.bounds.size.width < 16) continue;
-            if (fabs(bg.bounds.size.width - bg.bounds.size.height) > 3) continue;
-            if (!objc_getAssociatedObject(bg, &MGToggleBgSavedKey))
-                objc_setAssociatedObject(bg, &MGToggleBgSavedKey, @(bg.layer.opacity), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            if (bg.layer.opacity != 0.0f) bg.layer.opacity = 0.0f;
-            [MGHiddenToggleBgs addObject:bg];
-        }
-    }
-}
-
-static void MGRestoreToggleBackgrounds(UIView *root) {
-    for (UIView *bg in MGHiddenToggleBgs.allObjects) {
-        if (root && ![bg isDescendantOfView:root]) continue;
-        NSNumber *saved = objc_getAssociatedObject(bg, &MGToggleBgSavedKey);
-        bg.layer.opacity = saved ? saved.floatValue : 1.0f;
-        objc_setAssociatedObject(bg, &MGToggleBgSavedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [MGHiddenToggleBgs removeObject:bg];
-    }
-}
-
 static void MGApplyGlassButtons(MGlassTile *tile, UIView *root, BOOL showing) {
-    if (showing && MGSettings.hideToggleBackgrounds) {
-        MGRemoveBubbles(tile);
-        MGHideToggleBackgrounds(root, YES);
-        return;
-    }
-    MGRestoreToggleBackgrounds(root);
     if (showing && MGSettings.glassButtons) {
         NSMutableArray<UIView *> *buttons = [NSMutableArray array];
         MGCollectRoundButtons(root, 0, buttons);
@@ -828,6 +793,8 @@ static void MGApplyGlassButtons(MGlassTile *tile, UIView *root, BOOL showing) {
         MGRemoveBubbles(tile);
     }
 }
+
+static BOOL MGWantsRound(NSString *slot);
 
 #pragma mark - Slider look (no grey empty part, rounded fill)
 
@@ -1019,10 +986,14 @@ static void MGApplySliderLook(MGlassTile *tile, UIView *slider, UIView *fillHost
     } else if (slider.layer.backgroundColor && CGColorGetAlpha(slider.layer.backgroundColor) > 0.01) {
         slider.layer.backgroundColor = UIColor.clearColor.CGColor;
     }
-    CGFloat radius = MGModuleCornerRadius(slider);
-    if (fillHost) {
-        if (fabs(fillHost.layer.cornerRadius - radius) > 0.5) fillHost.layer.cornerRadius = radius;
-        if (![fillHost.layer.cornerCurve isEqualToString:kCACornerCurveContinuous]) fillHost.layer.cornerCurve = kCACornerCurveContinuous;
+    BOOL round = MGWantsRound(tile.slot);
+    CGFloat radius = round ? MIN(slider.bounds.size.width, slider.bounds.size.height) / 2.0 : MGModuleCornerRadius(slider);
+    CACornerCurve curve = round ? kCACornerCurveCircular : kCACornerCurveContinuous;
+    for (UIView *shape in @[fillHost ?: slider, slider]) {
+        if (shape != slider || round) {
+            if (fabs(shape.layer.cornerRadius - radius) > 0.5) shape.layer.cornerRadius = radius;
+            if (![shape.layer.cornerCurve isEqualToString:curve]) shape.layer.cornerCurve = curve;
+        }
     }
     if (changed) {
         NSMutableArray<NSString *> *names = [NSMutableArray array];
@@ -1074,6 +1045,10 @@ static void MGShowNative(MGlassTile *tile) {
 #pragma mark - Layout extras (round modules, slider percentage)
 
 static char MGRoundSavedKey;
+static BOOL MGWantsRound(NSString *slot) {
+    return MGSettings.enabled && MGSettings.roundModules && !MGPaused &&
+           ![slot isEqualToString:@"media"] && ![slot isEqualToString:@"connectivity"];
+}
 static char MGRoundWantedKey;
 static char MGRoundCurveKey;
 static char MGPercentLabelKey;
@@ -1278,6 +1253,7 @@ static void MGApplySlider(MGlassTile *tile, UIView *root, UIImage *image) {
         photo.transform = CGAffineTransformIdentity;
         photo.frame = material.frame;
         MGCopyShape(photo, material);
+        if (MGWantsRound(tile.slot)) { photo.layer.mask = nil; photo.layer.cornerCurve = kCACornerCurveCircular; photo.layer.cornerRadius = MIN(photo.bounds.size.width, photo.bounds.size.height) / 2.0; }
         [CATransaction commit];
         if (photo.image != image) photo.image = image;
         tile.imageGeneration = MGImageGeneration;
@@ -1331,7 +1307,13 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
     photo.center = platter ? platter.center : CGPointMake(CGRectGetMidX(root.bounds), CGRectGetMidY(root.bounds));
     photo.transform = platter ? platter.transform : CGAffineTransformIdentity;
     if (shapeSource) MGCopyShape(photo, shapeSource);
-    if (photo.layer.cornerRadius <= 0.5 && !photo.layer.mask) {
+    if (MGWantsRound(tile.slot)) {
+        // Round Modules: the photo is what you see, so the photo itself becomes the circle or pill.
+        photo.layer.mask = nil;
+        photo.layer.cornerCurve = kCACornerCurveCircular;
+        photo.layer.cornerRadius = MIN(photo.bounds.size.width, photo.bounds.size.height) / 2.0;
+        photo.clipsToBounds = YES;
+    } else if (photo.layer.cornerRadius <= 0.5 && !photo.layer.mask) {
         // Apple didn't expose a radius on that view; use the tile's continuous corner.
         photo.layer.cornerRadius = MIN(photo.bounds.size.width, photo.bounds.size.height) * 0.32;
         photo.layer.cornerCurve = kCACornerCurveContinuous;
@@ -1662,6 +1644,55 @@ static id MGHookSizesForModules(id self, SEL _cmd, NSArray *identifiers, NSDicti
 }
 
 
+
+#pragma mark - Bigger Connectivity: show every button
+
+// Apple's small Connectivity module shows 4 buttons and keeps AirDrop and
+// Hotspot for the expanded view. When the module is made bigger, all buttons
+// are laid out evenly across it.
+static void (*MGOrigConnLayout)(UIViewController *, SEL);
+static void MGHookConnLayout(UIViewController *self, SEL _cmd) {
+    MGOrigConnLayout(self, _cmd);
+    if (MGConnWidth <= 2 && MGConnHeight <= 2) return;
+    @try {
+        SEL expandedSel = NSSelectorFromString(@"isExpanded");
+        if ([self respondsToSelector:expandedSel] && ((BOOL (*)(id, SEL))objc_msgSend)(self, expandedSel)) return;
+        SEL listSel = NSSelectorFromString(@"buttonViewControllers");
+        NSArray *buttons = [self respondsToSelector:listSel] ? ((id (*)(id, SEL))objc_msgSend)(self, listSel) : nil;
+        if (![buttons isKindOfClass:NSArray.class] || buttons.count < 2) return;
+        UIView *host = self.view;
+        CGRect b = host.bounds;
+        if (b.size.width < 40 || b.size.height < 40) return;
+        NSUInteger n = buttons.count, bestCols = 1;
+        CGFloat bestCell = 0;
+        for (NSUInteger cols = 1; cols <= n; cols++) {
+            NSUInteger rows = (n + cols - 1) / cols;
+            CGFloat cell = MIN(b.size.width / cols, b.size.height / rows);
+            if (cell > bestCell + 0.5) { bestCell = cell; bestCols = cols; }
+        }
+        NSUInteger rows = (n + bestCols - 1) / bestCols;
+        CGFloat cellW = b.size.width / bestCols, cellH = b.size.height / rows;
+        CGSize appleSize = CGSizeZero;
+        SEL sizeSel = NSSelectorFromString(@"_buttonSize");
+        if ([self respondsToSelector:sizeSel]) appleSize = ((CGSize (*)(id, SEL))objc_msgSend)(self, sizeSel);
+        CGFloat side = MIN(MIN(cellW, cellH) * 0.86, appleSize.width > 10 ? appleSize.width : 60.0);
+        for (NSUInteger i = 0; i < n; i++) {
+            UIViewController *button = buttons[i];
+            if (![button isKindOfClass:UIViewController.class]) continue;
+            UIView *view = button.view;
+            if (!view.superview) [host addSubview:view];
+            view.hidden = NO;
+            view.alpha = 1.0;
+            NSUInteger row = i / bestCols, col = i % bestCols;
+            NSUInteger inRow = MIN(bestCols, n - row * bestCols);              // centre a short last row
+            CGFloat offset = (b.size.width - inRow * cellW) / 2.0;
+            CGRect cell = CGRectMake(offset + col * cellW, row * cellH, cellW, cellH);
+            CGRect frame = CGRectMake(CGRectGetMidX(cell) - side / 2.0, CGRectGetMidY(cell) - side / 2.0, side, side);
+            view.frame = view.superview == host ? frame : [host convertRect:frame toView:view.superview];
+        }
+    } @catch (__unused NSException *e) {}
+}
+
 #pragma mark - Real Wi-Fi and Bluetooth off
 
 // Apple's Control Center buttons only disconnect Wi-Fi and Bluetooth until
@@ -1871,6 +1902,9 @@ __attribute__((constructor)) static void MGInit(void) {
         }
         if (MGSettings.enabled && MGSettings.realToggles) MGInstallRealToggles();
         if (MGConnWidth != 2 || MGConnHeight != 2) {
+            NSBundle *connectivity = [NSBundle bundleWithPath:@"/System/Library/ControlCenter/Bundles/ConnectivityModule.bundle"];
+            if (!connectivity.loaded) [connectivity load];
+            MGOrigConnLayout = (void (*)(UIViewController *, SEL))MGHook(NSClassFromString(@"CCUIConnectivityModuleViewController"), @selector(viewWillLayoutSubviews), (IMP)MGHookConnLayout);
             MGOrigSizesForModules = (id (*)(id, SEL, NSArray *, NSDictionary *, long long))
                 MGHook(NSClassFromString(@"CCUIModuleCollectionViewController"), NSSelectorFromString(@"_sizesForModuleIdentifiers:moduleInstanceByIdentifier:interfaceOrientation:"), (IMP)MGHookSizesForModules);
         }

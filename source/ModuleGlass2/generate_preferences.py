@@ -61,21 +61,18 @@ def value(label, domain, key, default):
 
 CATEGORIES = {
     "ModuleGlassLayout": ("Layout", [
-        group("GRID", "Adds a fifth column by narrowing the gaps between modules. Respring after changing. Turn off column options in other Control Center tweaks first."),
+        group("GRID", "Adds a fifth column by narrowing the gaps between modules. Turn off column options in other Control Center tweaks first."),
         switch("5 Columns", "CCModuleFiveColumns", False),
-        group("CONNECTIVITY MODULE", "Size in grid cells (Apple's is 2 wide, 2 tall; respring after changing). Turn Off Completely makes the Wi-Fi and Bluetooth buttons power the radio off instead of only disconnecting until tomorrow (respring after turning on)."),
-        {"cell": "PSSegmentCell", "label": "Connectivity Width", "defaults": DOMAIN, "key": "CCModuleConnectivityWidth", "default": 2, "validValues": [2, 3, 4, 5], "validTitles": ["2 wide", "3 wide", "4 wide", "5 wide"], "PostNotification": NOTIFICATION},
-        {"cell": "PSSegmentCell", "label": "Connectivity Height", "defaults": DOMAIN, "key": "CCModuleConnectivityHeight", "default": 2, "validValues": [2, 3, 4, 5], "validTitles": ["2 tall", "3 tall", "4 tall", "5 tall"], "PostNotification": NOTIFICATION},
-        switch("Turn Off Wi-Fi & Bluetooth Completely", "CCModuleRealToggles", False),
-        group("BUTTONS", "Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy bubbles. Hide Toggle Backgrounds removes the circles so only the icons sit on your photo."),
-        switch("Glass Buttons", "CCModuleGlassButtons", True),
-        switch("Hide Toggle Backgrounds", "CCModuleHideToggleBackgrounds", False),
-        group("MODULE SHAPE", "Turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape."),
+        group("CONNECTIVITY", "When bigger than 2×2, all buttons (Airplane, Cellular, Wi-Fi, Bluetooth, AirDrop, Hotspot) are shown. Turn Off Completely powers Wi-Fi and Bluetooth off instead of only disconnecting until tomorrow."),
+        {"cell": "PSLinkListCell", "label": "Size", "detail": "PSListItemsController", "defaults": DOMAIN, "key": "CCModuleConnectivitySize", "default": "2x2",
+         "validValues": ['2x2', '3x2', '4x2', '5x2', '2x3', '3x3', '4x3', '5x3', '2x4', '3x4', '4x4', '5x4', '2x5', '3x5', '4x5', '5x5'], "validTitles": ['2×2 (Apple)', '3×2', '4×2', '5×2', '2×3', '3×3', '4×3', '5×3', '2×4', '3×4', '4×4', '5×4', '2×5', '3×5', '4×5', '5×5'], "PostNotification": NOTIFICATION},
+        switch("Turn Off Completely", "CCModuleRealToggles", False),
+        group("STYLE", "Round Modules turns small modules and sliders into circles and pills (Now Playing and Connectivity keep Apple's shape). Glass Buttons makes the round buttons glossy."),
         switch("Round Modules", "CCModuleRoundModules", False),
-        group("ICONS & SLIDERS", "Raised Icons adds a soft shadow under icons. Slider Percentage shows the level on Brightness and Volume."),
-        switch("Raised Icons", "CCModuleGlassIcons", False),
+        switch("Glass Buttons", "CCModuleGlassButtons", True),
         switch("Slider Percentage", "CCModuleSliderPercent", False),
-        group("", "Grid, Connectivity size and Turn Off Completely apply after a respring."),
+        switch("Raised Icons", "CCModuleGlassIcons", False),
+        group("", "5 Columns, Connectivity size and Turn Off Completely apply after a respring."),
         button("Respring to Apply", "respring:"),
     ]),
     "ModuleGlassCoreModules": ("Core Modules", [
@@ -170,10 +167,42 @@ ENTRY_PLIST = {"entry": {"bundle": "ModuleGlassPrefs", "cell": "PSLinkCell", "de
                          "isController": True, "icon": "ModuleGlass.png", "label": "Module Glass"}}
 
 
+# Settings-style row icons (SF Symbol on a coloured square), matched by key, action, page or slot.
+PURPLE, TEAL, CORAL, BLUE, AMBER, PINK, GREEN, GRAY = "#534AB7", "#0F6E56", "#D85A30", "#378ADD", "#BA7517", "#D4537E", "#1D9E75", "#878787"
+ICONS = {
+    "CCModuleFiveColumns": ("square.grid.3x3.fill", PURPLE), "CCModuleConnectivitySize": ("arrow.up.left.and.arrow.down.right", TEAL),
+    "CCModuleRealToggles": ("wifi.slash", TEAL), "CCModuleRoundModules": ("circle.grid.2x2.fill", CORAL),
+    "CCModuleGlassButtons": ("circle.circle.fill", CORAL), "CCModuleSliderPercent": ("percent", CORAL), "CCModuleGlassIcons": ("square.3.layers.3d", CORAL),
+    "CCModuleBackgroundsEnabled": ("photo.fill", PURPLE), "CCModuleRemoveBlur": ("drop.fill", PURPLE), "CCModuleBackgroundOpacity": ("circle.lefthalf.filled", PURPLE),
+    "CCModuleControlGlowEnabled": ("sparkles", AMBER), "CCModuleVolumeIconColorEnabled": ("paintpalette.fill", PINK), "CCModuleDebugLogging": ("ladybug.fill", GRAY),
+    "respring:": ("arrow.clockwise", GREEN), "applyNow:": ("checkmark.circle.fill", GREEN), "showCompatibility:": ("checkmark.shield.fill", BLUE),
+    "removeAllModuleImages:": ("trash.fill", "#E24B4A"), "chooseVolumeIconColor:": ("eyedropper", PINK),
+    "buyLicense:": ("cart.fill", GREEN), "checkActivation:": ("checkmark.seal.fill", BLUE), "copyLicenseDeviceID:": ("doc.on.doc.fill", GRAY),
+    "ModuleGlassLayout": ("rectangle.3.group.fill", PURPLE), "ModuleGlassCoreModules": ("square.grid.2x2.fill", BLUE),
+    "ModuleGlassQuickControls": ("switch.2", GREEN), "ModuleGlassDisplaySystem": ("sun.max.fill", AMBER),
+    "ModuleGlassAccessoriesApps": ("app.badge.fill", PINK), "ModuleGlassOtherReset": ("ellipsis.circle.fill", GRAY),
+    "connectivity": ("antenna.radiowaves.left.and.right", BLUE), "media": ("music.note", PINK), "brightness": ("sun.max.fill", AMBER), "volume": ("speaker.wave.2.fill", BLUE),
+}
+PAGE_TINT = {"ModuleGlassCoreModules": BLUE, "ModuleGlassQuickControls": GREEN, "ModuleGlassDisplaySystem": AMBER, "ModuleGlassAccessoriesApps": PINK, "ModuleGlassOtherReset": GRAY}
+
+
+def decorate(items, page=None):
+    out = []
+    for item in items:
+        if item.get("cell") != "PSGroupCell":
+            ref = item.get("key") or item.get("moduleSlot") or item.get("action") or item.get("mgPlist")
+            if ref in ICONS:
+                item = {**item, "mgSymbol": ICONS[ref][0], "mgTint": ICONS[ref][1]}
+            elif "moduleSlot" in item:
+                item = {**item, "mgSymbol": "photo.on.rectangle", "mgTint": PAGE_TINT.get(page, BLUE)}
+        out.append(item)
+    return out
+
+
 def outputs():
-    files = {RESOURCES / "Root.plist": {"title": ROOT[0], "items": ROOT[1]}, RESOURCES / "Info.plist": INFO, ENTRY: ENTRY_PLIST}
+    files = {RESOURCES / "Root.plist": {"title": ROOT[0], "items": decorate(ROOT[1])}, RESOURCES / "Info.plist": INFO, ENTRY: ENTRY_PLIST}
     for name, (title, items) in CATEGORIES.items():
-        files[RESOURCES / f"{name}.plist"] = {"title": title, "items": items}
+        files[RESOURCES / f"{name}.plist"] = {"title": title, "items": decorate(items, name)}
     return files
 
 

@@ -25,6 +25,10 @@
 			<string>hearing</string>
 			<key>moduleTitle</key>
 			<string>Hearing</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#D4537E</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -37,6 +41,10 @@
 			<string>notes</string>
 			<key>moduleTitle</key>
 			<string>Notes</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#D4537E</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -49,6 +57,10 @@
 			<string>home</string>
 			<key>moduleTitle</key>
 			<string>Home</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#D4537E</string>
 		</dict>
 	</array>
 </dict>

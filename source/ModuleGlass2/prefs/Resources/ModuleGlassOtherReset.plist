@@ -25,6 +25,10 @@
 			<string>other</string>
 			<key>moduleTitle</key>
 			<string>Other Modules</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#878787</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -41,6 +45,10 @@
 			<string>Remove All Module Photos</string>
 			<key>action</key>
 			<string>removeAllModuleImages:</string>
+			<key>mgSymbol</key>
+			<string>trash.fill</string>
+			<key>mgTint</key>
+			<string>#E24B4A</string>
 		</dict>
 	</array>
 </dict>

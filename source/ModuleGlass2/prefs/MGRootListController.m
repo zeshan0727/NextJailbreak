@@ -27,6 +27,7 @@ extern char **environ;
 }
 - (NSArray *)specifiers;
 - (NSArray *)loadSpecifiersFromPlistName:(NSString *)name target:(id)target;
+- (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier;
 - (void)reloadSpecifiers;
 - (UITableView *)table;
 @end
@@ -216,6 +217,81 @@ static BOOL MGSaveImage(UIImage *image, NSString *slot) {
 
 #pragma mark - Controller
 
+
+#pragma mark - Row icons and Layout preview
+
+// Settings-style row icons: a coloured rounded square with a white SF Symbol,
+// set per row from the plist ("mgSymbol", "mgTint").
+static UIImage *MGRowIcon(NSString *symbol, NSString *tintHex) {
+    static NSCache *cache;
+    if (!cache) cache = [NSCache new];
+    NSString *key = [NSString stringWithFormat:@"%@|%@", symbol, tintHex];
+    UIImage *cached = [cache objectForKey:key];
+    if (cached) return cached;
+    unsigned int rgb = 0;
+    [[NSScanner scannerWithString:[tintHex stringByReplacingOccurrencesOfString:@"#" withString:@""]] scanHexInt:&rgb];
+    UIColor *tint = [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0 green:((rgb >> 8) & 0xFF) / 255.0 blue:(rgb & 0xFF) / 255.0 alpha:1.0];
+    UIImage *glyph = [[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightSemibold]]
+                      imageWithTintColor:UIColor.whiteColor renderingMode:UIImageRenderingModeAlwaysOriginal];
+    CGSize size = CGSizeMake(29, 29);
+    UIImage *icon = [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [tint setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height) cornerRadius:7] fill];
+        if (glyph) {
+            CGSize g = glyph.size;
+            CGFloat scale = MIN(1.0, MIN(19.0 / g.width, 19.0 / g.height));
+            CGSize d = CGSizeMake(g.width * scale, g.height * scale);
+            [glyph drawInRect:CGRectMake((size.width - d.width) / 2, (size.height - d.height) / 2, d.width, d.height)];
+        }
+    }];
+    [cache setObject:icon forKey:key];
+    return icon;
+}
+
+// Header for the Layout page: a small live drawing of the Control Center grid.
+@interface MGGridPreviewView : UIView
+@end
+
+@implementation MGGridPreviewView
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) self.backgroundColor = UIColor.clearColor;
+    return self;
+}
+- (void)drawRect:(CGRect)rect {
+    BOOL five = [MGCopySetting(@"CCModuleFiveColumns") boolValue];
+    NSUInteger cols = five ? 5 : 4, cw = 2, ch = 2;
+    NSArray<NSString *> *parts = [MGCopySetting(@"CCModuleConnectivitySize") isKindOfClass:NSString.class] ? [MGCopySetting(@"CCModuleConnectivitySize") componentsSeparatedByString:@"x"] : nil;
+    if (parts.count == 2) { cw = MIN(cols, (NSUInteger)MAX(2, parts[0].integerValue)); ch = (NSUInteger)MIN(5, MAX(2, parts[1].integerValue)); }
+    BOOL round = [MGCopySetting(@"CCModuleRoundModules") boolValue];
+    CGRect card = CGRectInset(self.bounds, 16, 8);
+    [[UIColor secondarySystemGroupedBackgroundColor] setFill];
+    [[UIBezierPath bezierPathWithRoundedRect:card cornerRadius:12] fill];
+    CGFloat cell = 13, gap = five ? 2.5 : 3.5;
+    NSUInteger rows = MAX(ch + 2, (NSUInteger)4);
+    CGFloat gridW = cols * cell + (cols - 1) * gap, gridH = rows * cell + (rows - 1) * gap;
+    CGPoint o = CGPointMake(CGRectGetMinX(card) + 18, CGRectGetMidY(card) - gridH / 2);
+    UIColor *purple = [UIColor colorWithRed:0x53/255.0 green:0x4A/255.0 blue:0xB7/255.0 alpha:1];
+    UIColor *teal = [UIColor colorWithRed:0x1D/255.0 green:0x9E/255.0 blue:0x75/255.0 alpha:1];
+    NSMutableArray<NSMutableArray *> *used = [NSMutableArray array];
+    for (NSUInteger r = 0; r < rows; r++) { NSMutableArray *row = [NSMutableArray array]; for (NSUInteger c = 0; c < cols; c++) [row addObject:@NO]; [used addObject:row]; }
+    void (^block)(NSUInteger, NSUInteger, NSUInteger, NSUInteger, UIColor *, BOOL) = ^(NSUInteger c, NSUInteger r, NSUInteger w, NSUInteger h, UIColor *color, BOOL roundable) {
+        CGRect f = CGRectMake(o.x + c * (cell + gap), o.y + r * (cell + gap), w * cell + (w - 1) * gap, h * cell + (h - 1) * gap);
+        CGFloat radius = (round && roundable) ? MIN(f.size.width, f.size.height) / 2 : 4;
+        [color setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:f cornerRadius:radius] fill];
+        for (NSUInteger y = r; y < r + h && y < rows; y++) for (NSUInteger x = c; x < c + w && x < cols; x++) used[y][x] = @YES;
+    };
+    block(0, 0, cw, ch, teal, NO);
+    for (NSUInteger r = 0; r < rows; r++) for (NSUInteger c = 0; c < cols; c++) if (![used[r][c] boolValue]) block(c, r, 1, 1, [purple colorWithAlphaComponent:0.85], YES);
+    CGFloat textX = o.x + gridW + 16;
+    NSDictionary *title = @{NSFontAttributeName: [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold], NSForegroundColorAttributeName: UIColor.labelColor};
+    NSDictionary *sub = @{NSFontAttributeName: [UIFont systemFontOfSize:13], NSForegroundColorAttributeName: UIColor.secondaryLabelColor};
+    [@"Control Center layout" drawAtPoint:CGPointMake(textX, CGRectGetMidY(card) - 22) withAttributes:title];
+    NSString *detail = [NSString stringWithFormat:@"%lu columns · Connectivity %lu×%lu%@", (unsigned long)cols, (unsigned long)cw, (unsigned long)ch, round ? @" · Round" : @""];
+    [detail drawAtPoint:CGPointMake(textX, CGRectGetMidY(card) + 2) withAttributes:sub];
+}
+@end
+
 @interface MGRootListController : PSListController <PHPickerViewControllerDelegate, UIColorPickerViewControllerDelegate>
 @property (nonatomic, copy) NSString *pendingSlot;
 @property (nonatomic, copy) NSString *pendingTitle;
@@ -290,8 +366,31 @@ static void MGLicenseChangedInSettings(__unused CFNotificationCenterRef center, 
     }
 }
 
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell = [super tableView:tableView cellForRowAtIndexPath:indexPath];
+    PSSpecifier *spec = [cell respondsToSelector:@selector(specifier)] ? [(id)cell performSelector:@selector(specifier)] : nil;
+    NSString *symbol = [spec propertyForKey:@"mgSymbol"], *tint = [spec propertyForKey:@"mgTint"];
+    if ([symbol isKindOfClass:NSString.class] && [tint isKindOfClass:NSString.class]) cell.imageView.image = MGRowIcon(symbol, tint);
+    return cell;
+}
+
+- (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
+    [super setPreferenceValue:value specifier:specifier];
+    [self mg_refreshLayoutPreview];
+}
+
+- (void)mg_refreshLayoutPreview {
+    if (![[self mg_plistName] isEqualToString:@"ModuleGlassLayout"]) return;
+    UITableView *table = [self table];
+    CGFloat width = CGRectGetWidth(table.bounds) > 240.0 ? CGRectGetWidth(table.bounds) : CGRectGetWidth(UIScreen.mainScreen.bounds);
+    if (![table.tableHeaderView isKindOfClass:MGGridPreviewView.class] || fabs(CGRectGetWidth(table.tableHeaderView.frame) - width) > 0.5)
+        table.tableHeaderView = [[MGGridPreviewView alloc] initWithFrame:CGRectMake(0.0, 0.0, width, 112.0)];
+    [table.tableHeaderView setNeedsDisplay];
+}
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self mg_refreshLayoutPreview];
     if (![self mg_isRoot]) return;
     UITableView *table = [self table];
     CGFloat width = CGRectGetWidth(table.bounds) > 240.0 ? CGRectGetWidth(table.bounds) : CGRectGetWidth(UIScreen.mainScreen.bounds);
@@ -309,6 +408,7 @@ static void MGLicenseChangedInSettings(__unused CFNotificationCenterRef center, 
 
 - (void)mg_settingsChanged {
     MGPostDarwin(MGSettingsChangedName);
+    dispatch_async(dispatch_get_main_queue(), ^{ [self mg_refreshLayoutPreview]; });
 }
 
 #pragma mark Module photos

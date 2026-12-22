@@ -53,6 +53,10 @@
 			<string>buyLicense:</string>
 			<key>mgSection</key>
 			<string>activation</string>
+			<key>mgSymbol</key>
+			<string>cart.fill</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -63,6 +67,10 @@
 			<string>checkActivation:</string>
 			<key>mgSection</key>
 			<string>activation</string>
+			<key>mgSymbol</key>
+			<string>checkmark.seal.fill</string>
+			<key>mgTint</key>
+			<string>#378ADD</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -73,6 +81,10 @@
 			<string>copyLicenseDeviceID:</string>
 			<key>mgSection</key>
 			<string>activation</string>
+			<key>mgSymbol</key>
+			<string>doc.on.doc.fill</string>
+			<key>mgTint</key>
+			<string>#878787</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -95,6 +107,10 @@
 			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>photo.fill</string>
+			<key>mgTint</key>
+			<string>#534AB7</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -109,6 +125,10 @@
 			<true/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>drop.fill</string>
+			<key>mgTint</key>
+			<string>#534AB7</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -129,6 +149,10 @@
 			<true/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>circle.lefthalf.filled</string>
+			<key>mgTint</key>
+			<string>#534AB7</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -149,6 +173,10 @@
 			<true/>
 			<key>mgPlist</key>
 			<string>ModuleGlassLayout</string>
+			<key>mgSymbol</key>
+			<string>rectangle.3.group.fill</string>
+			<key>mgTint</key>
+			<string>#534AB7</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -171,6 +199,10 @@
 			<true/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>sparkles</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -231,6 +263,10 @@
 			<true/>
 			<key>mgPlist</key>
 			<string>ModuleGlassCoreModules</string>
+			<key>mgSymbol</key>
+			<string>square.grid.2x2.fill</string>
+			<key>mgTint</key>
+			<string>#378ADD</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -243,6 +279,10 @@
 			<true/>
 			<key>mgPlist</key>
 			<string>ModuleGlassQuickControls</string>
+			<key>mgSymbol</key>
+			<string>switch.2</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -255,6 +295,10 @@
 			<true/>
 			<key>mgPlist</key>
 			<string>ModuleGlassDisplaySystem</string>
+			<key>mgSymbol</key>
+			<string>sun.max.fill</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -267,6 +311,10 @@
 			<true/>
 			<key>mgPlist</key>
 			<string>ModuleGlassAccessoriesApps</string>
+			<key>mgSymbol</key>
+			<string>app.badge.fill</string>
+			<key>mgTint</key>
+			<string>#D4537E</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -279,6 +327,10 @@
 			<true/>
 			<key>mgPlist</key>
 			<string>ModuleGlassOtherReset</string>
+			<key>mgSymbol</key>
+			<string>ellipsis.circle.fill</string>
+			<key>mgTint</key>
+			<string>#878787</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -307,6 +359,10 @@
 			<string>Compatibility Details</string>
 			<key>action</key>
 			<string>showCompatibility:</string>
+			<key>mgSymbol</key>
+			<string>checkmark.shield.fill</string>
+			<key>mgTint</key>
+			<string>#378ADD</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -329,6 +385,10 @@
 			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>ladybug.fill</string>
+			<key>mgTint</key>
+			<string>#878787</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -343,6 +403,10 @@
 			<string>Apply Now</string>
 			<key>action</key>
 			<string>applyNow:</string>
+			<key>mgSymbol</key>
+			<string>checkmark.circle.fill</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -351,6 +415,10 @@
 			<string>Respring</string>
 			<key>action</key>
 			<string>respring:</string>
+			<key>mgSymbol</key>
+			<string>arrow.clockwise</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 	</array>
 </dict>

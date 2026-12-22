@@ -25,6 +25,10 @@
 			<string>connectivity</string>
 			<key>moduleTitle</key>
 			<string>Connectivity</string>
+			<key>mgSymbol</key>
+			<string>antenna.radiowaves.left.and.right</string>
+			<key>mgTint</key>
+			<string>#378ADD</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -37,6 +41,10 @@
 			<string>media</string>
 			<key>moduleTitle</key>
 			<string>Now Playing</string>
+			<key>mgSymbol</key>
+			<string>music.note</string>
+			<key>mgTint</key>
+			<string>#D4537E</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -49,6 +57,10 @@
 			<string>brightness</string>
 			<key>moduleTitle</key>
 			<string>Brightness</string>
+			<key>mgSymbol</key>
+			<string>sun.max.fill</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -61,6 +73,10 @@
 			<string>volume</string>
 			<key>moduleTitle</key>
 			<string>Volume</string>
+			<key>mgSymbol</key>
+			<string>speaker.wave.2.fill</string>
+			<key>mgTint</key>
+			<string>#378ADD</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -91,6 +107,10 @@
 			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>paintpalette.fill</string>
+			<key>mgTint</key>
+			<string>#D4537E</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -99,6 +119,10 @@
 			<string>Choose Volume Icon Color</string>
 			<key>action</key>
 			<string>chooseVolumeIconColor:</string>
+			<key>mgSymbol</key>
+			<string>eyedropper</string>
+			<key>mgTint</key>
+			<string>#D4537E</string>
 		</dict>
 	</array>
 </dict>

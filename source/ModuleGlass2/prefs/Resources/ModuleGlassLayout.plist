@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>GRID</string>
 			<key>footerText</key>
-			<string>Adds a fifth column by narrowing the gaps between modules. Respring after changing. Turn off column options in other Control Center tweaks first.</string>
+			<string>Adds a fifth column by narrowing the gaps between modules. Turn off column options in other Control Center tweaks first.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -27,76 +27,82 @@
 			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>square.grid.3x3.fill</string>
+			<key>mgTint</key>
+			<string>#534AB7</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>CONNECTIVITY MODULE</string>
+			<string>CONNECTIVITY</string>
 			<key>footerText</key>
-			<string>Size in grid cells (Apple's is 2 wide, 2 tall; respring after changing). Turn Off Completely makes the Wi-Fi and Bluetooth buttons power the radio off instead of only disconnecting until tomorrow (respring after turning on).</string>
+			<string>When bigger than 2×2, all buttons (Airplane, Cellular, Wi-Fi, Bluetooth, AirDrop, Hotspot) are shown. Turn Off Completely powers Wi-Fi and Bluetooth off instead of only disconnecting until tomorrow.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSegmentCell</string>
+			<string>PSLinkListCell</string>
 			<key>label</key>
-			<string>Connectivity Width</string>
+			<string>Size</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
 			<key>defaults</key>
 			<string>com.nextsolution.moduleglass.settings</string>
 			<key>key</key>
-			<string>CCModuleConnectivityWidth</string>
+			<string>CCModuleConnectivitySize</string>
 			<key>default</key>
-			<integer>2</integer>
+			<string>2x2</string>
 			<key>validValues</key>
 			<array>
-				<integer>2</integer>
-				<integer>3</integer>
-				<integer>4</integer>
-				<integer>5</integer>
+				<string>2x2</string>
+				<string>3x2</string>
+				<string>4x2</string>
+				<string>5x2</string>
+				<string>2x3</string>
+				<string>3x3</string>
+				<string>4x3</string>
+				<string>5x3</string>
+				<string>2x4</string>
+				<string>3x4</string>
+				<string>4x4</string>
+				<string>5x4</string>
+				<string>2x5</string>
+				<string>3x5</string>
+				<string>4x5</string>
+				<string>5x5</string>
 			</array>
 			<key>validTitles</key>
 			<array>
-				<string>2 wide</string>
-				<string>3 wide</string>
-				<string>4 wide</string>
-				<string>5 wide</string>
+				<string>2×2 (Apple)</string>
+				<string>3×2</string>
+				<string>4×2</string>
+				<string>5×2</string>
+				<string>2×3</string>
+				<string>3×3</string>
+				<string>4×3</string>
+				<string>5×3</string>
+				<string>2×4</string>
+				<string>3×4</string>
+				<string>4×4</string>
+				<string>5×4</string>
+				<string>2×5</string>
+				<string>3×5</string>
+				<string>4×5</string>
+				<string>5×5</string>
 			</array>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSegmentCell</string>
-			<key>label</key>
-			<string>Connectivity Height</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass.settings</string>
-			<key>key</key>
-			<string>CCModuleConnectivityHeight</string>
-			<key>default</key>
-			<integer>2</integer>
-			<key>validValues</key>
-			<array>
-				<integer>2</integer>
-				<integer>3</integer>
-				<integer>4</integer>
-				<integer>5</integer>
-			</array>
-			<key>validTitles</key>
-			<array>
-				<string>2 tall</string>
-				<string>3 tall</string>
-				<string>4 tall</string>
-				<string>5 tall</string>
-			</array>
-			<key>PostNotification</key>
-			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>arrow.up.left.and.arrow.down.right</string>
+			<key>mgTint</key>
+			<string>#0F6E56</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Turn Off Wi-Fi &amp; Bluetooth Completely</string>
+			<string>Turn Off Completely</string>
 			<key>defaults</key>
 			<string>com.nextsolution.moduleglass.settings</string>
 			<key>key</key>
@@ -105,50 +111,18 @@
 			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>wifi.slash</string>
+			<key>mgTint</key>
+			<string>#0F6E56</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>BUTTONS</string>
+			<string>STYLE</string>
 			<key>footerText</key>
-			<string>Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy bubbles. Hide Toggle Backgrounds removes the circles so only the icons sit on your photo.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Glass Buttons</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass.settings</string>
-			<key>key</key>
-			<string>CCModuleGlassButtons</string>
-			<key>default</key>
-			<true/>
-			<key>PostNotification</key>
-			<string>com.nextsolution.moduleglass/settings.changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Hide Toggle Backgrounds</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass.settings</string>
-			<key>key</key>
-			<string>CCModuleHideToggleBackgrounds</string>
-			<key>default</key>
-			<false/>
-			<key>PostNotification</key>
-			<string>com.nextsolution.moduleglass/settings.changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>MODULE SHAPE</string>
-			<key>footerText</key>
-			<string>Turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape.</string>
+			<string>Round Modules turns small modules and sliders into circles and pills (Now Playing and Connectivity keep Apple's shape). Glass Buttons makes the round buttons glossy.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -163,28 +137,28 @@
 			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>ICONS &amp; SLIDERS</string>
-			<key>footerText</key>
-			<string>Raised Icons adds a soft shadow under icons. Slider Percentage shows the level on Brightness and Volume.</string>
+			<key>mgSymbol</key>
+			<string>circle.grid.2x2.fill</string>
+			<key>mgTint</key>
+			<string>#D85A30</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Raised Icons</string>
+			<string>Glass Buttons</string>
 			<key>defaults</key>
 			<string>com.nextsolution.moduleglass.settings</string>
 			<key>key</key>
-			<string>CCModuleGlassIcons</string>
+			<string>CCModuleGlassButtons</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>circle.circle.fill</string>
+			<key>mgTint</key>
+			<string>#D85A30</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -199,6 +173,28 @@
 			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>percent</string>
+			<key>mgTint</key>
+			<string>#D85A30</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Raised Icons</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleGlassIcons</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+			<key>mgSymbol</key>
+			<string>square.3.layers.3d</string>
+			<key>mgTint</key>
+			<string>#D85A30</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -206,7 +202,7 @@
 			<key>label</key>
 			<string></string>
 			<key>footerText</key>
-			<string>Grid, Connectivity size and Turn Off Completely apply after a respring.</string>
+			<string>5 Columns, Connectivity size and Turn Off Completely apply after a respring.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -215,6 +211,10 @@
 			<string>Respring to Apply</string>
 			<key>action</key>
 			<string>respring:</string>
+			<key>mgSymbol</key>
+			<string>arrow.clockwise</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 	</array>
 </dict>

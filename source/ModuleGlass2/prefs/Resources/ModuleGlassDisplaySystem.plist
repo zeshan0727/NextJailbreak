@@ -25,6 +25,10 @@
 			<string>screenmirroring</string>
 			<key>moduleTitle</key>
 			<string>Screen Mirroring</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -37,6 +41,10 @@
 			<string>focus</string>
 			<key>moduleTitle</key>
 			<string>Focus</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -49,6 +57,10 @@
 			<string>orientation</string>
 			<key>moduleTitle</key>
 			<string>Orientation Lock</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -61,6 +73,10 @@
 			<string>screenrecording</string>
 			<key>moduleTitle</key>
 			<string>Screen Recording</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -73,6 +89,10 @@
 			<string>lowpower</string>
 			<key>moduleTitle</key>
 			<string>Low Power Mode</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -85,6 +105,10 @@
 			<string>darkmode</string>
 			<key>moduleTitle</key>
 			<string>Dark Mode</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#BA7517</string>
 		</dict>
 	</array>
 </dict>

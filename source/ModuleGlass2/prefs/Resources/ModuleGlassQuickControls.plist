@@ -25,6 +25,10 @@
 			<string>flashlight</string>
 			<key>moduleTitle</key>
 			<string>Flashlight</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -37,6 +41,10 @@
 			<string>timer</string>
 			<key>moduleTitle</key>
 			<string>Timer</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -49,6 +57,10 @@
 			<string>calculator</string>
 			<key>moduleTitle</key>
 			<string>Calculator</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -61,6 +73,10 @@
 			<string>camera</string>
 			<key>moduleTitle</key>
 			<string>Camera</string>
+			<key>mgSymbol</key>
+			<string>photo.on.rectangle</string>
+			<key>mgTint</key>
+			<string>#1D9E75</string>
 		</dict>
 	</array>
 </dict>
