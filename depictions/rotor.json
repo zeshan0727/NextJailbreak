@@ -2,7 +2,7 @@
   "minVersion": "0.1",
   "class": "DepictionTabView",
   "tintColor": "#D98A0B",
-  "headerImage": "https://nextjailbreak.com/depictions/rotor/header.jpg",
+  "headerImage": "https://nextjailbreak.com/depictions/rotor/1.1/header.jpg",
   "tabs": [
     {
       "class": "DepictionStackView",
@@ -14,50 +14,59 @@
           "itemSize": "{160, 346}",
           "screenshots": [
             {
-              "accessibilityText": "Rotor home screen in amber: notifications on top, a clock gear, five system gauges and a dial of favorite apps",
-              "url": "https://nextjailbreak.com/depictions/rotor/01-home.jpg"
+              "accessibilityText": "Rotor home screen in amber with three rings of apps: Favorites inside, Social, Banks and Dev in the middle, everything else outside",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.1/01-home.jpg"
             },
             {
-              "accessibilityText": "Two Rotor home screens, one in violet on the Social section and one in mint on the Tools section",
-              "url": "https://nextjailbreak.com/depictions/rotor/02-sections.jpg"
+              "accessibilityText": "A folder on the outer ring, and the same folder open as a dark wheel with its own apps",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.1/02-folders.jpg"
             },
             {
-              "accessibilityText": "All apps list at the letter N, with the alphabet around the dial and stars for favorites",
-              "url": "https://nextjailbreak.com/depictions/rotor/03-all-apps.jpg"
+              "accessibilityText": "All apps at the letter N, and the question Rotor asks before it deletes an app",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.1/03-all-apps.jpg"
             },
             {
               "accessibilityText": "Six of Rotor's themes: Amber, Violet, Mint, Sky, Rose and Mono",
-              "url": "https://nextjailbreak.com/depictions/rotor/04-themes.jpg"
+              "url": "https://nextjailbreak.com/depictions/rotor/1.1/04-themes.jpg"
             },
             {
               "accessibilityText": "Locked apps page in Settings next to a home screen showing an Unauthorized message",
-              "url": "https://nextjailbreak.com/depictions/rotor/05-app-lock.jpg"
+              "url": "https://nextjailbreak.com/depictions/rotor/1.1/05-app-lock.jpg"
             },
             {
               "accessibilityText": "Battery health at 91 percent with 412 charge cycles on the clock gear, with reminders listed above",
-              "url": "https://nextjailbreak.com/depictions/rotor/06-gauges.jpg"
+              "url": "https://nextjailbreak.com/depictions/rotor/1.1/06-gauges.jpg"
             },
             {
-              "accessibilityText": "Rotor settings with a live preview of the home screen, theme colors, background and icon styles",
-              "url": "https://nextjailbreak.com/depictions/rotor/07-settings.jpg"
+              "accessibilityText": "Rotor settings with a live preview, next to the page that fills each ring",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.1/07-settings.jpg"
             }
           ]
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "**BY NEXT JAILBREAK**\n\nA new home screen built around a dial you turn with your thumb. It covers Apple's home screen completely, and one switch brings Apple's back.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Rotor and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Rotor turns on by itself."
+          "markdown": "**BY NEXT JAILBREAK**\n\nA new home screen on three rings of apps that you turn with your thumb. It covers Apple's home screen completely, and one switch brings Apple's back.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Rotor and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Rotor turns on by itself."
         },
         {
           "class": "DepictionSeparatorView"
         },
         {
           "class": "DepictionSubheaderView",
-          "title": "Spin to your apps",
+          "title": "Three rings, one thumb",
           "useBoldText": true
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- Sections in your order: Favorites, Social, Banks, Dev, Media, Work, Shopping and Tools\n- Up to 14 apps in each, sorted for you at the start\n- Rename, hide or reorder sections, or add your own\n- Dial on the right or the left"
+          "markdown": "- Three rings turn separately and never end\n- Start with Favorites inside, Social, Banks and Dev in the middle, everything else outside\n- Move any section to any ring, rename or hide it, or add your own\n- Wheel on the right or the left"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Folders",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "A folder is a small gear on its ring. Tap it and it grows into a wheel of its own; Close takes it back the same way. Any section can be a folder, and a slider sets the speed."
         },
         {
           "class": "DepictionSubheaderView",
@@ -66,7 +75,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- Slide along the letters to run through all apps\n- Search sits right on top of the keyboard\n- Type commands such as respring, uicache or torch"
+          "markdown": "- Slide along the letters to run through all apps\n- Search sits right on top of the keyboard\n- Type commands such as respring, uicache or torch\n- Hold an app in All apps to delete it from your iPhone. Apps that are part of iOS, and apps from a package manager, can't be deleted here"
         },
         {
           "class": "DepictionSubheaderView",
@@ -101,7 +110,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.0.0"
+          "text": "1.1.0"
         },
         {
           "class": "DepictionTableTextView",
@@ -134,6 +143,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.1.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Three rings that turn separately and never end, instead of one dial with a section at a time\n- Choose what sits on each ring: sections, folders and their order, all in Settings\n- Folders: a small gear on the ring that grows into a wheel of its own, with a speed slider\n- A section holds any number of apps; before, one more than 14 pushed the last app out\n- Add many apps at once, sort them A to Z, or drag them into order\n- Delete an app: hold it in All apps, then confirm\n- Settings button on the home screen, in the color of your theme\n- App names have more room and no longer touch; you can also hide them\n- On the rings only the red button removes an app\n- Fixed: the Next theme command in search crashed the home screen\n- Fixed: icons that would have been blank on iOS 15"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.0.0",
