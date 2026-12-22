@@ -12,7 +12,7 @@ ipn           One payment or refund that PayPal announced instantly. cloudflare/
 test          Runs the exact same path with a simulated payment at the product's
               price (TEST_PRODUCT, default moduleglass) for a throw-away test
               Device ID (NJ-7E57-…). No PayPal call, no money.
-cleanup-tests Revokes every test Device ID that test mode activated.
+cleanup-tests Revokes every made-up NJ-7E57 test Device ID. A real iPhone is never touched.
 
 Nothing personal is published: no payer names or e-mails, PayPal transaction IDs
 are stored only as SHA-256 hashes, and the feed shows the last 4 characters.
@@ -40,6 +40,7 @@ SUMMARY = pathlib.Path(os.environ.get("LICENSE_SUMMARY_FILE", "/tmp/license-summ
 SALT = "nextsolution-license-v1"
 PAYPAL = "https://api-m.paypal.com"
 DEVICE_RE = re.compile(r"(NJ-[A-F0-9]{4}(?:-[A-F0-9]{4}){5}|NS-[A-F0-9]{4}(?:-[A-F0-9]{4}){3})")
+TEST_PREFIX = "NJ-7E57-"
 FEED_LIMIT = 100
 STATE_LIMIT = 5000
 LOOKBACK_DAYS = 4  # PayPal can take up to 3 hours to list a payment; also covers missed runs
@@ -406,7 +407,7 @@ def simulated_payment(device: str, product_id: str = "moduleglass") -> dict:
 
 def random_test_device() -> str:
     groups = [secrets.token_hex(2).upper() for _ in range(5)]
-    return "NJ-7E57-" + "-".join(groups)
+    return TEST_PREFIX + "-".join(groups)
 
 
 def main() -> int:
@@ -434,6 +435,9 @@ def main() -> int:
     elif mode == "cleanup-tests":
         tested = {(r.get("device"), r.get("product")) for r in state.data["payments"].values() if r.get("test")}
         for device in list(state.data["tests"]):
+            if not device.startswith(TEST_PREFIX):
+                print(f"Kept {masked(device)}: a real iPhone, not a made-up test ID")
+                continue
             for product_id, registry in registries.items():
                 # Only undo what a test activated; the same iPhone may really own another tweak.
                 if (device, product_id) in tested and registry.set_active(device, False):
