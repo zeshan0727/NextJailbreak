@@ -21,6 +21,13 @@
       "status": "activated",
       "test": false
     },
+    "3f8ff9aff17dc7d0c0044ce6bcb1402167c24af889afad090229584043027bad": {
+      "at": "2026-12-22T16:11:51Z",
+      "device": "NJ-7E57-7DEC-2E1D-BB21-EAE1-59C5",
+      "product": "quickfloat",
+      "status": "activated",
+      "test": true
+    },
     "7152bf4bcc9e23b7b844c754df568436695154f0e62e649e79693255226d5705": {
       "at": "2026-12-22T16:10:36Z",
       "device": "NJ-7E57-B2E2-BCE4-676E-6D95-75EA",
@@ -63,7 +70,8 @@
     "NJ-7E57-2616-F9C4-9200-D556-BF53",
     "NJ-7E57-F79C-E340-0D0F-817B-592C",
     "NJ-7E57-2D02-6436-D909-C05E-580E",
-    "NJ-7E57-B2E2-BCE4-676E-6D95-75EA"
+    "NJ-7E57-B2E2-BCE4-676E-6D95-75EA",
+    "NJ-7E57-7DEC-2E1D-BB21-EAE1-59C5"
   ],
-  "updatedAt": "2026-12-22T16:10:36Z"
+  "updatedAt": "2026-12-22T16:11:51Z"
 }

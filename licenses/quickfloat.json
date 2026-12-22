@@ -1,5 +1,6 @@
 {
   "active" : [
+    "2b5983a5f4ea86b97253cd1d2e7ea586ebed203b8345d25c80cd0c834b2f6e4f",
     "675dbf1f7d017ce27fdef819e1c64c08e68420c254398ac1a62e3af00e942c2e"
   ],
   "currency" : "USD",
@@ -8,11 +9,18 @@
       "activatedAt" : "2026-12-22T13:12:31Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "675dbf1f7d017ce27fdef819e1c64c08e68420c254398ac1a62e3af00e942c2e"
+    },
+    {
+      "activatedAt" : "2026-12-22T16:11:51Z",
+      "deviceModel" : "TEST-iPhone",
+      "iosVersion" : "16.0",
+      "maskedDeviceID" : "NJ-7E57-••••-••••-••••-••••-59C5",
+      "token" : "2b5983a5f4ea86b97253cd1d2e7ea586ebed203b8345d25c80cd0c834b2f6e4f"
     }
   ],
   "package" : "com.nextsolution.quickfloatfolders",
   "price" : "0.99",
   "product" : "QuickFloat Folders",
   "schema" : 1,
-  "updatedAt" : "2026-12-22T15:32:23Z"
+  "updatedAt" : "2026-12-22T16:11:51Z"
 }
