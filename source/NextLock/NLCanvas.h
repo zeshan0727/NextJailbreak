@@ -17,6 +17,7 @@
 @property(nonatomic, strong, readonly) NLConfig *config;
 @property(nonatomic, strong, readonly) NLAnchors *anchors;
 @property(nonatomic) CGFloat timeAlpha, dateAlpha;          // follow Apple's fades
+@property(nonatomic, copy) void (^photosLoaded)(void);     // decoded after showConfig returned
 @property(nonatomic) BOOL dimmed;                           // screen off or Always-On: no seconds
 - (void)showConfig:(NLConfig *)config anchors:(NLAnchors *)anchors;
 - (void)showDate:(NSDate *)date;
@@ -30,5 +31,8 @@
 - (void)resize:(NLElement)element to:(CGFloat)size;
 - (CGFloat)rotationOf:(NLElement)element;
 - (void)rotate:(NLElement)element to:(CGFloat)degrees;
+// The part of a setting's range that changes something on screen, so sliders have no dead ends.
+- (CGFloat)largestScaleOf:(NLElement)element;               // time and date; 0 when hidden
+- (CGRect)offsetRangeOf:(NLElement)element;                 // CGRectNull when hidden
 - (NLElement)elementAt:(CGPoint)point;                      // NLElementCount for none
 @end

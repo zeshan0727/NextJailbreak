@@ -2,7 +2,7 @@
 #import <notify.h>
 #import <objc/runtime.h>
 
-NSString *const NLChanged = @"NLChanged";
+NSString *const NLChanged = @"NLChanged", *const NLPreviewed = @"NLPreviewed";
 UIColor *NLTint(void) { return [UIColor colorWithRed:0.42 green:0.36 blue:0.94 alpha:1]; }
 
 #pragma mark - Saving
@@ -13,7 +13,7 @@ static void NLFlush(void) {
     if (!values.count) return;
     for (NSString *key in values) NLWrite(key, values[key] == NSNull.null ? nil : values[key]);
     NLNotify(NLReloadName);
-    [NSNotificationCenter.defaultCenter postNotificationName:NLChanged object:nil];
+    [NSNotificationCenter.defaultCenter postNotificationName:NLChanged object:nil userInfo:@{@"keys": values.allKeys}];
 }
 void NLSet(NSString *key, id value) {
     if (!gWaiting) gWaiting = [NSMutableDictionary dictionary];
@@ -56,7 +56,7 @@ NSDictionary *NLPreviewValues(void) {
     if (!(self = [super initWithFrame:frame])) return nil;
     _sky = [CAGradientLayer layer]; _far = [CAShapeLayer layer]; _near = [CAShapeLayer layer];
     UIColor *(^c)(int) = ^(int h) { return [UIColor colorWithRed:((h >> 16) & 255) / 255.0 green:((h >> 8) & 255) / 255.0 blue:(h & 255) / 255.0 alpha:1]; };
-    _sky.colors = @[(id)c(0x17133F).CGColor, (id)c(0x3A2F8F).CGColor, (id)c(0xA45A9E).CGColor, (id)c(0xF09A7C).CGColor];
+    _sky.colors = @[(id)c(0x37308F).CGColor, (id)c(0x5D4BB8).CGColor, (id)c(0xB266AD).CGColor, (id)c(0xF4A184).CGColor];
     _sky.locations = @[@0, @0.45, @0.72, @1];
     _far.fillColor = c(0x5B3A86).CGColor; _near.fillColor = c(0x21163F).CGColor;
     [self.layer addSublayer:_sky]; [self.layer addSublayer:_far]; [self.layer addSublayer:_near];
@@ -84,12 +84,14 @@ NSDictionary *NLPreviewValues(void) {
 @end
 
 @implementation NLPreview {
-    UIView *_screen; NLBackdrop *_backdrop; NLCanvas *_canvas; UIButton *_button; int _token;
+    UIView *_screen; NLBackdrop *_backdrop; NLCanvas *_canvas; UIButton *_button; int _token; BOOL _wide;
 }
+- (NLCanvas *)canvas { return _canvas; }
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
     self.layer.cornerRadius = 22; self.layer.cornerCurve = kCACornerCurveContinuous; self.clipsToBounds = YES;
-    _screen = [UIView new]; _backdrop = [NLBackdrop new]; _canvas = [NLCanvas new];
+    self.backgroundColor = [UIColor colorWithRed:0.09 green:0.07 blue:0.25 alpha:1];
+    _screen = [UIView new]; _screen.clipsToBounds = YES; _screen.layer.cornerCurve = kCACornerCurveContinuous; _backdrop = [NLBackdrop new]; _canvas = [NLCanvas new];
     [self addSubview:_screen]; [_screen addSubview:_backdrop]; [_screen addSubview:_canvas];
     UIButtonConfiguration *c = [UIButtonConfiguration filledButtonConfiguration];
     c.title = @"Arrange"; c.image = [UIImage systemImageNamed:@"arrow.up.and.down.and.arrow.left.and.right" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:12 weight:UIImageSymbolWeightSemibold]];
@@ -98,12 +100,23 @@ NSDictionary *NLPreviewValues(void) {
     __weak NLPreview *me = self;
     _button = [UIButton buttonWithConfiguration:c primaryAction:[UIAction actionWithHandler:^(__unused UIAction *a) { if (me.arrange) me.arrange(); }]];
     [self addSubview:_button];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:NLChanged object:nil];
+    _canvas.photosLoaded = ^{ [me setNeedsLayout]; [NSNotificationCenter.defaultCenter postNotificationName:NLPreviewed object:me]; };
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(changed:) name:NLChanged object:nil];
     notify_register_dispatch(NLStateName.UTF8String, &_token, dispatch_get_main_queue(), ^(__unused int t) { [me reload]; });
     return self;
 }
 - (void)dealloc { notify_cancel(_token); }
-- (void)setFocus:(NLElement)focus { _focus = focus; [self setNeedsLayout]; }
+- (void)setFocus:(NLElement)focus { _focus = focus; _wide = NO; [self setNeedsLayout]; }
+// Moving something: step back and show where it goes. Anything else: a close look.
+- (void)changed:(NSNotification *)n {
+    NSArray *keys = n.userInfo[@"keys"];
+    BOOL wide = _wide;
+    if (keys.count) { wide = NO; for (NSString *k in keys) wide |= [k hasSuffix:@"OffsetX"] || [k hasSuffix:@"OffsetY"]; for (NSString *k in keys) if ([k containsString:@"ShadowOffset"]) wide = NO; }
+    [self reload];
+    if (wide == _wide) return;
+    _wide = wide; [self setNeedsLayout];
+    [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ [self layoutIfNeeded]; } completion:nil];
+}
 - (void)reload {
     CGSize screen = UIScreen.mainScreen.bounds.size;
     if (screen.width > screen.height) screen = CGSizeMake(screen.height, screen.width);
@@ -114,6 +127,7 @@ NSDictionary *NLPreviewValues(void) {
     [_canvas showDate:NSDate.date];
     [_canvas showBattery:0.84 charging:NO];
     [self setNeedsLayout];
+    [NSNotificationCenter.defaultCenter postNotificationName:NLPreviewed object:self];
 }
 - (void)didMoveToWindow { [super didMoveToWindow]; if (self.window) [self reload]; }
 - (void)layoutSubviews {
@@ -128,7 +142,15 @@ NSDictionary *NLPreviewValues(void) {
         if (CGRectGetMaxY(item) + 16 > y + visible) y = CGRectGetMaxY(item) + 16 - visible;
         if (CGRectGetMinY(item) - 16 < y) y = CGRectGetMinY(item) - 16;
     }
-    y = MAX(0, MIN(s.height - visible, y));
+    CGFloat full = k;
+    if (_wide) {
+        CGFloat bottom = MAX(s.height * 0.55, CGRectIsNull(item) ? 0 : MIN(s.height, CGRectGetMaxY(item) + 30));
+        k = MIN(full, self.bounds.size.height / bottom); visible = self.bounds.size.height / k; y = 0;
+    } else if (!CGRectIsNull(item) && item.size.height + 32 > visible) {   // too tall for a close look
+        k = MIN(full, self.bounds.size.height / (item.size.height + 32)); visible = self.bounds.size.height / k; y = CGRectGetMinY(item) - 16;
+    }
+    _screen.layer.cornerRadius = k < full ? 40 : 0;
+    y = MAX(0, MIN(MAX(0, s.height - visible), y));
     _screen.transform = CGAffineTransformMakeScale(k, k);
     _screen.center = CGPointMake(self.bounds.size.width / 2, (s.height / 2 - y) * k);
     CGSize b = [_button sizeThatFits:self.bounds.size];
@@ -138,6 +160,13 @@ NSDictionary *NLPreviewValues(void) {
 @end
 
 #pragma mark - Cells
+
+void NLSliderRange(PSSpecifier *spec, double *min, double *max) {
+    *min = [[spec propertyForKey:@"nlMin"] doubleValue]; *max = [[spec propertyForKey:@"nlMax"] doubleValue];
+    NSArray *(^live)(void) = [spec propertyForKey:@"nlLive"];
+    NSArray *r = live ? live() : nil;
+    if (r.count == 2 && [r[1] doubleValue] > [r[0] doubleValue]) { *min = [r[0] doubleValue]; *max = [r[1] doubleValue]; }
+}
 
 @implementation NLSliderCell {
     UILabel *_title, *_value; UISlider *_slider; UIButton *_less, *_more; PSSpecifier *_spec;
@@ -153,6 +182,7 @@ NSDictionary *NLPreviewValues(void) {
     for (UIView *v in @[_title, _value, _slider, _less, _more]) [self.contentView addSubview:v];
     UITapGestureRecognizer *twice = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(restore)]; twice.numberOfTapsRequired = 2;
     _value.userInteractionEnabled = YES; [_value addGestureRecognizer:twice];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sync) name:NLPreviewed object:nil];
     [self refreshCellContentsWithSpecifier:specifier];
     return self;
 }
@@ -170,11 +200,18 @@ NSDictionary *NLPreviewValues(void) {
     _spec = specifier;
     self.textLabel.text = nil; self.textLabel.hidden = YES;
     _title.text = specifier.name; _slider.accessibilityLabel = specifier.name;
-    _slider.minimumValue = [self number:@"nlMin"]; _slider.maximumValue = [self number:@"nlMax"];
-    if (!_slider.tracking) _slider.value = [NLRead([specifier propertyForKey:@"nlKey"]) doubleValue];
+    [self sync];
+}
+// The range follows the other settings: a bigger clock has less room to move.
+- (void)sync {
+    if (!_spec || _slider.tracking) return;
+    double min, max; NLSliderRange(_spec, &min, &max);
+    if (_slider.minimumValue != (float)min) _slider.minimumValue = (float)min;
+    if (_slider.maximumValue != (float)max) _slider.maximumValue = (float)max;
+    _slider.value = [NLRead([_spec propertyForKey:@"nlKey"]) floatValue];
     [self describe];
 }
-- (double)rounded { double step = [self number:@"nlStep"]; return step > 0 ? round(_slider.value / step) * step : _slider.value; }
+- (double)rounded { double step = [self number:@"nlStep"], v = _slider.value; if (step > 0) v = round(v / step) * step; return MAX(_slider.minimumValue, MIN(_slider.maximumValue, v)); }
 - (void)describe {
     double v = self.rounded; NSArray *names = [_spec propertyForKey:@"nlNames"]; NSString *unit = [_spec propertyForKey:@"nlUnit"] ?: @"";
     NSInteger i = (NSInteger)lrint(v - _slider.minimumValue);
@@ -184,7 +221,12 @@ NSDictionary *NLPreviewValues(void) {
     else _value.text = [NSString stringWithFormat:[self number:@"nlStep"] < 1 ? @"%.1f%@" : @"%.0f%@", fabs(v) < 0.05 ? 0 : v, unit];
     _slider.accessibilityValue = _value.text;
 }
-- (void)moved { [self describe]; NLSetSoon([_spec propertyForKey:@"nlKey"], @(self.rounded)); }
+- (void)moved {
+    [self describe];
+    NLSetSoon([_spec propertyForKey:@"nlKey"], @(self.rounded));
+    NSString *also = [_spec propertyForKey:@"nlAlso"];
+    if (also) NLSetSoon(also, @(self.rounded));
+}
 - (void)stepped:(UIButton *)b { _slider.value = self.rounded + (b == _more ? 1 : -1) * MAX([self number:@"nlStep"], 0.01); [self moved]; }
 - (void)restore { _slider.value = [NLDefaults()[[_spec propertyForKey:@"nlKey"]] doubleValue]; [self moved]; [[UIImpactFeedbackGenerator new] impactOccurred]; }
 - (void)layoutSubviews {
@@ -243,8 +285,14 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
     [b addAction:[UIAction actionWithHandler:^(__unused UIAction *a) { [me picked:hex]; }] forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:b]; [_dots addObject:b];
 }
+// Choosing a border color while the border is 0 would show nothing, so it gets a width.
+- (void)needed {
+    NSDictionary *needs = [_spec propertyForKey:@"nlNeeds"];
+    for (NSString *key in needs) if ([NLRead(key) doubleValue] == 0) NLSet(key, needs[key]);
+}
 - (void)picked:(NSString *)hex {
     NSString *key = [_spec propertyForKey:@"nlKey"];
+    [self needed];
     if (hex) { NLSet(key, hex); [self refreshCellContentsWithSpecifier:_spec]; return; }
     UIColorPickerViewController *p = [UIColorPickerViewController new];
     p.title = _spec.name; p.supportsAlpha = YES; p.selectedColor = NLColor(NLRead(key)) ?: UIColor.whiteColor;
@@ -308,6 +356,7 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
 - (NSArray *)build { return @[]; }
 - (NSArray *)resetKeys { return @[]; }
 - (UIView *)headerExtra { return nil; }
+- (UIView *)headerExtraControl { return _head.extra; }
 - (NSArray *)specifiers { if (!_specifiers) _specifiers = [[self build] mutableCopy]; return _specifiers; }
 - (void)rebuild { _specifiers = nil; [self reloadSpecifiers]; [self fitHeader]; }
 
@@ -339,6 +388,23 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
     [s setProperty:@(min) forKey:@"nlMin"]; [s setProperty:@(max) forKey:@"nlMax"]; [s setProperty:@(step) forKey:@"nlStep"]; [s setProperty:unit forKey:@"nlUnit"];
     return s;
 }
+- (PSSpecifier *)size:(NSString *)name key:(NSString *)key {
+    PSSpecifier *s = [self slider:name key:key min:0.2 max:4 step:0.01 unit:@"%"];
+    __weak NLPage *me = self; NLElement e = self.focus;
+    [s setProperty:[^NSArray *{ CGFloat max = [me.preview.canvas largestScaleOf:e]; return max > 0.2 ? @[@0.2, @(max)] : nil; } copy] forKey:@"nlLive"];
+    return s;
+}
+- (PSSpecifier *)offset:(NSString *)name element:(NLElement)e vertical:(BOOL)vertical {
+    PSSpecifier *s = [self slider:name key:NLOffsetKey(e, vertical) min:-300 max:300 step:1 unit:@" pt"];
+    __weak NLPage *me = self;
+    [s setProperty:[^NSArray *{
+        CGRect r = [me.preview.canvas offsetRangeOf:e];
+        if (CGRectIsNull(r)) return nil;
+        return vertical ? @[@(floor(CGRectGetMinY(r))), @(ceil(CGRectGetMaxY(r)))] : @[@(floor(CGRectGetMinX(r))), @(ceil(CGRectGetMaxX(r)))];
+    } copy] forKey:@"nlLive"];
+    return s;
+}
+- (PSSpecifier *)tilt:(NSString *)key { return [self slider:@"Tilt" key:key min:-180 max:180 step:1 unit:@"°"]; }
 - (PSSpecifier *)color:(NSString *)name key:(NSString *)key automatic:(NSString *)automatic {
     PSSpecifier *s = [self custom:name key:key];
     [s setProperty:NLSwatchCell.class forKey:@"cellClass"]; [s setProperty:@88 forKey:@"height"];
@@ -418,5 +484,5 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
     [self pin:scrollView];
 }
 - (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; [self fitHeader]; }
-- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self rebuild]; [self.preview reload]; }
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self.preview reload]; [self rebuild]; }
 @end

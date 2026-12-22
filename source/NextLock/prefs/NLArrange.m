@@ -107,7 +107,7 @@
     CGPoint o = [_canvas offsetOf:self.selected];
     CGFloat size = [_canvas sizeOf:self.selected];
     NSString *how = self.selected <= NLElementDate ? [NSString stringWithFormat:@"%.0f%%", size * 100] : [NSString stringWithFormat:@"%.0f pt", size];
-    _hint.text = [NSString stringWithFormat:@"Size %@   Left/right %+.0f   Up/down %+.0f\nDrag to move, pinch to resize, twist to turn.", how, o.x, o.y];
+    _hint.text = [NSString stringWithFormat:@"Size %@   Left/right %+.0f   Up/down %+.0f\nDrag to move, pinch to resize, twist to tilt.", how, o.x, o.y];
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     _ring.frame = CGRectInset(r, -6, -4); _dash.frame = _ring.bounds; _dash.path = [UIBezierPath bezierPathWithRoundedRect:_ring.bounds cornerRadius:12].CGPath;
     [CATransaction commit];
@@ -160,8 +160,8 @@
     switch (e) {
         case NLElementTime: NLWrite(@"timeScale", @(size)); NLWrite(@"timeRotation", @(round([_canvas rotationOf:e]))); break;
         case NLElementDate: NLWrite(@"dateScale", @(size)); NLWrite(@"dateRotation", @(round([_canvas rotationOf:e]))); break;
-        case NLElementIcon: NLWrite(@"iconSize", @(size)); break;
-        case NLElementBattery: NLWrite(@"batterySize", @(size)); break;
+        case NLElementIcon: NLWrite(@"iconSize", @(size)); NLWrite(@"iconRotation", @(round([_canvas rotationOf:e]))); break;
+        case NLElementBattery: NLWrite(@"batterySize", @(size)); NLWrite(@"batteryRotation", @(round([_canvas rotationOf:e]))); break;
         default: {
             NSInteger n = e - NLElementPhoto1 + 1; CGSize s = _config.photos[n - 1].size; NSString *p = [NSString stringWithFormat:@"photoFrame%ld", (long)n];
             NLWrite(n == 1 ? @"photoFrameWidth" : [p stringByAppendingString:@"Width"], @(round(s.width)));

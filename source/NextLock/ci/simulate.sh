@@ -54,7 +54,15 @@ reset; pref customTimeEnabled -bool YES; pref timeLayout -int 1; pref timeFont "
 reset; pref customTimeEnabled -bool YES; pref timeFont "System Rounded"; pref timeOutline -int 2; pref timeOutlineWidth -float 3; pref timeShadowEnabled -bool YES; pref timeShadowColor '#9FD3FFFF'; pref timeShadowRadius -int 14; pref timeShadowOpacity -float 1; pref timeShadowOffsetY -int 0; pref timeRotation -int -8; pref customClockShowSeconds -bool YES; shot 06-glow 5 -scene lock
 reset; pref customTimeEnabled -bool YES; pref timeFont "Zapfino"; pref timeScale -float 3; pref timeItalic -bool YES; shot 07-huge-script 5 -scene lock
 reset; full
-shot 11-time 4 -scene time; shot 12-time-mid 4 -scene time -scroll 700; shot 15-photos 5 -scene photos; shot 17-icon 4 -scene icon; shot 21-arrange 5 -scene arrange
+shot 11-time 4 -scene time; shot 17-icon 4 -scene icon
+pref photoFrame1Rotation -int -9; pref photoFrame1Border -int 9; pref photoFrame1OffsetX -int -95; pref photoFrame2Rotation -int 14; pref photoFrame2Border -int 6; pref photoFrame2BorderColor '#FFCF6BFF'; pref photoFrame2OffsetX -int 95; pref photoFrame2OffsetY -int 90
+shot 08-tilt 5 -scene lock; shot 15-photos 5 -scene photos; shot 16-photos-mid 5 -scene photos -scroll 520; shot 21-arrange 5 -scene arrange
+reset; echo "=== Sliders ==="
+xcrun simctl launch --console-pty "$DEV" "$ID" -scene sliders > "$OUT/98-sliders.log" 2>&1 & P=$!
+for i in $(seq 1 240); do grep -qE 'TESTS OK|every slider' "$OUT/98-sliders.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+grep -h SIMHOST "$OUT/98-sliders.log" | sed -E 's/.*SIMHOST //'; SLIDERS=0; grep -q 'TESTS OK' "$OUT/98-sliders.log" && SLIDERS=1
+[ $SLIDERS = 1 ] || { tail -15 "$OUT/98-sliders.log"; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 5000; }
+xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
 reset; pref customTimeEnabled -bool YES; pref customDateEnabled -bool YES
 xcrun simctl launch --console-pty "$DEV" "$ID" -scene tests > "$OUT/99-tests.log" 2>&1 & P=$!
 for i in $(seq 1 90); do grep -qE 'TESTS OK|FAIL' "$OUT/99-tests.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
@@ -62,15 +70,4 @@ grep -h SIMHOST "$OUT/99-tests.log" | sed -E 's/.*SIMHOST //'
 grep -q 'TESTS OK' "$OUT/99-tests.log" || { echo 'FAIL: tests did not finish'; tail -50 "$OUT/99-tests.log"; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 7000; exit 1; }
 xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
 
-echo "=== The simulator's real SpringBoard ==="
-set +e
-xcrun clang "${FLAGS[@]}" -DNL_SIM_LOCK -dynamiclib Tweak.m NLConfig.m NLAssets.m NLCanvas.m tests/SpringBoardShim.m -o "$WORK/NextLock.dylib" "${LIBS[@]}" && codesign -s - -f "$WORK/NextLock.dylib"
-cp "$WORK/NextLock.dylib" /tmp/NextLockSim.dylib
-reset; full; pref photoFrame1Enabled -bool NO
-sb() { xcrun simctl spawn "$DEV" launchctl setenv DYLD_INSERT_LIBRARIES /tmp/NextLockSim.dylib; xcrun simctl spawn "$DEV" launchctl stop com.apple.SpringBoard; sleep 25; }
-( xcrun simctl spawn "$DEV" log stream --style compact --predicate 'eventMessage CONTAINS "NextLock"' > "$OUT/90-springboard.log" 2>&1 & echo $! > "$WORK/log.pid" )
-sb; xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/90-springboard.jpg"
-kill "$(cat "$WORK/log.pid")"; tail -80 "$OUT/90-springboard.log" | cut -c1-400
-ls ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -5
-cp ~/Library/Logs/DiagnosticReports/SpringBoard*.ips "$OUT/" 2>/dev/null
-true
+[ $SLIDERS = 1 ] || { echo "FAIL: sliders"; exit 1; }

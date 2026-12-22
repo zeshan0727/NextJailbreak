@@ -24,6 +24,17 @@ static UIFont *NLFamilyFont(NSString *family, NSInteger weight, BOOL italic, CGF
     return best;
 }
 
+NSArray<NSDictionary *> *NLFaces(NSString *family) {
+    NSMutableArray *faces = [NSMutableArray array];
+    for (NSString *name in [UIFont fontNamesForFamilyName:family]) {
+        UIFontDescriptor *d = [UIFont fontWithName:name size:20].fontDescriptor;
+        NSDictionary *traits = [d objectForKey:UIFontDescriptorTraitsAttribute];
+        if (d) [faces addObject:@{@"name": name, @"title": [d objectForKey:UIFontDescriptorFaceAttribute] ?: name,
+                                  @"order": @([traits[UIFontWeightTrait] doubleValue] + (d.symbolicTraits & UIFontDescriptorTraitItalic ? 0.01 : 0))}];
+    }
+    return [faces sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"order" ascending:YES]]];
+}
+
 UIFont *NLResolveFont(NLText *style, UIFont *nativeFont, CGFloat size, BOOL steadyDigits) {
     size = MAX(4, size);
     NSString *name = style.font;
@@ -42,7 +53,8 @@ UIFont *NLResolveFont(NLText *style, UIFont *nativeFont, CGFloat size, BOOL stea
         if (d) font = [UIFont fontWithDescriptor:d size:size];
         if (style.italic) font = NLWithTraits(font, UIFontDescriptorTraitItalic, size);
     } else {
-        font = NLFamilyFont(name, MAX(0, MIN(8, style.weight)), style.italic, size) ?: [UIFont fontWithName:name size:size];
+        if (style.face.length && [[UIFont fontNamesForFamilyName:name] containsObject:style.face]) font = [UIFont fontWithName:style.face size:size];
+        if (!font) font = NLFamilyFont(name, MAX(0, MIN(8, style.weight)), style.italic, size) ?: [UIFont fontWithName:name size:size];
         if (!font) font = [UIFont systemFontOfSize:size weight:weight];   // an imported font was deleted
         else if (style.italic && !(font.fontDescriptor.symbolicTraits & UIFontDescriptorTraitItalic)) {
             // No italic face: slant the regular one.
@@ -177,5 +189,19 @@ BOOL NLSavePhoto(NSData *original, NSInteger frame) {
     NSData *data = NLSeeThrough(image) ? UIImagePNGRepresentation(photo) : UIImageJPEGRepresentation(photo, 0.9);
     CGImageRelease(image);
     return NLStoreData(data, NLPhotoPath(frame));
+}
+BOOL NLIsSticker(NSInteger frame) {
+    static NSMutableDictionary *known;   // stamp -> answer, so a page can ask freely
+    NSString *stamp = NLStamp(frame);
+    if (!stamp) return NO;
+    if (!known) known = [NSMutableDictionary dictionary];
+    if (known[stamp]) return [known[stamp] boolValue];
+    CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:NLPhotoPath(frame)], NULL);
+    CGImageRef image = source ? NLThumbnail(source, 200) : NULL;
+    if (source) CFRelease(source);
+    BOOL sticker = image && NLSeeThrough(image);
+    if (image) CGImageRelease(image);
+    known[stamp] = @(sticker);
+    return sticker;
 }
 void NLRemovePhoto(NSInteger frame) { [NSFileManager.defaultManager removeItemAtPath:NLPhotoPath(frame) error:nil]; }

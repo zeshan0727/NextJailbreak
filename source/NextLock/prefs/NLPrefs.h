@@ -32,7 +32,9 @@
 enum { NLCellLink = 1, NLCellList = 2, NLCellValue = 4, NLCellSwitch = 6, NLCellStatic = 7, NLCellEdit = 8, NLCellButton = 13 };
 
 #pragma mark - Shared
-extern NSString *const NLChanged;                       // a value changed on this page
+extern NSString *const NLChanged;                       // values changed; userInfo keys: NSArray
+extern NSString *const NLPreviewed;                     // the preview was redrawn
+void NLSliderRange(PSSpecifier *spec, double *min, double *max);
 void NLSet(NSString *key, id value);                    // save now and tell the Lock Screen
 void NLSetSoon(NSString *key, id value);                // while a slider moves
 UIColor *NLTint(void);
@@ -40,6 +42,7 @@ UIColor *NLTint(void);
 @interface NLPreview : UIView                            // a window onto the Lock Screen
 @property(nonatomic) NLElement focus;
 @property(nonatomic, copy) void (^arrange)(void);
+@property(nonatomic, readonly) NLCanvas *canvas;
 - (void)reload;
 @end
 @interface NLBackdrop : UIView @end
@@ -61,6 +64,9 @@ NSDictionary *NLPreviewValues(void);                    // shows Apple's clock w
 - (PSSpecifier *)toggle:(NSString *)name key:(NSString *)key;
 - (PSSpecifier *)list:(NSString *)name key:(NSString *)key values:(NSArray *)values titles:(NSArray *)titles;
 - (PSSpecifier *)slider:(NSString *)name key:(NSString *)key min:(double)min max:(double)max step:(double)step unit:(NSString *)unit;
+- (PSSpecifier *)size:(NSString *)name key:(NSString *)key;                  // up to what fits
+- (PSSpecifier *)offset:(NSString *)name element:(NLElement)e vertical:(BOOL)vertical;   // only reachable places
+- (PSSpecifier *)tilt:(NSString *)key;
 - (PSSpecifier *)color:(NSString *)name key:(NSString *)key automatic:(NSString *)automatic;
 - (PSSpecifier *)button:(NSString *)name action:(SEL)action;
 - (PSSpecifier *)link:(NSString *)name summary:(NSString *)summary symbol:(NSString *)symbol tint:(UIColor *)tint page:(Class)page;

@@ -115,27 +115,67 @@ static BOOL NLSame(id a, id b) { return a == b || [a isEqual:b]; }
 
 @interface NLPhotoView : UIView
 @property(nonatomic, strong) UIImageView *picture;
+@property(nonatomic, strong) UIImage *photo;
 @property(nonatomic) BOOL sticker;
 @end
-@implementation NLPhotoView
+@implementation NLPhotoView { UIView *_rim; NSString *_outlineKey; }
 - (instancetype)initWithFrame:(CGRect)frame {
-    if ((self = [super initWithFrame:frame])) { _picture = [UIImageView new]; _picture.layer.cornerCurve = kCACornerCurveContinuous; [self addSubview:_picture]; }
+    if (!(self = [super initWithFrame:frame])) return nil;
+    _rim = [UIView new]; _picture = [UIImageView new];
+    for (UIView *v in @[_rim, _picture]) { v.layer.cornerCurve = kCACornerCurveContinuous; v.layer.allowsEdgeAntialiasing = YES; [self addSubview:v]; }   // clean edges when tilted
     return self;
+}
+// A sticker's border follows its own shape: its silhouette in the border color, spread in a circle behind it.
+- (UIImage *)outlined:(CGSize)size width:(CGFloat)w color:(UIColor *)color {
+    CGSize full = CGSizeMake(size.width + w * 2, size.height + w * 2);
+    UIGraphicsImageRendererFormat *f = [UIGraphicsImageRendererFormat preferredFormat];
+    f.opaque = NO; f.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
+    f.scale = MIN(UIScreen.mainScreen.scale, 760 / MAX(1, MAX(full.width, full.height)));
+    CGRect small = {CGPointZero, size};
+    UIImage *shape = [[[UIGraphicsImageRenderer alloc] initWithSize:size format:f] imageWithActions:^(UIGraphicsImageRendererContext *c) {
+        [self.photo drawInRect:small];
+        CGContextSetBlendMode(c.CGContext, kCGBlendModeSourceIn);
+        [[color colorWithAlphaComponent:1] setFill]; CGContextFillRect(c.CGContext, small);
+    }];
+    UIImage *spread = [[[UIGraphicsImageRenderer alloc] initWithSize:full format:f] imageWithActions:^(__unused UIGraphicsImageRendererContext *c) {
+        int steps = (int)MAX(16, MIN(48, w * f.scale * 2));
+        for (int i = 0; i < steps; i++) { CGFloat t = i * 2 * M_PI / steps; [shape drawAtPoint:CGPointMake(w + cos(t) * w, w + sin(t) * w)]; }
+        if (w > 6) for (int i = 0; i < 16; i++) { CGFloat t = i * M_PI / 8; [shape drawAtPoint:CGPointMake(w + cos(t) * w / 2, w + sin(t) * w / 2)]; }
+    }];
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:full format:f] imageWithActions:^(__unused UIGraphicsImageRendererContext *c) {
+        [spread drawAtPoint:CGPointZero blendMode:kCGBlendModeNormal alpha:CGColorGetAlpha(color.CGColor)];
+        [self.photo drawInRect:CGRectOffset(small, w, w)];
+    }];
 }
 - (void)arrange:(NLPhoto *)p {
     CGRect box = {CGPointZero, p.size};
     BOOL whole = p.mode == 2 || (p.mode == 0 && self.sticker);
-    CGSize s = self.picture.image.size;
+    CGSize s = self.photo.size;
     if (whole && s.width > 0 && s.height > 0) {   // fit the frame to the photo, so corners round the photo itself
         CGFloat k = MIN(p.size.width / s.width, p.size.height / s.height);
         CGSize fit = CGSizeMake(s.width * k, s.height * k);
         box = CGRectMake((p.size.width - fit.width) / 2, (p.size.height - fit.height) / 2, fit.width, fit.height);
     }
-    self.picture.frame = box;
-    self.picture.contentMode = p.mode == 1 || whole ? UIViewContentModeScaleToFill : UIViewContentModeScaleAspectFill;
     CGFloat radius = self.sticker ? 0 : MIN(box.size.width, box.size.height) * p.corner / 100;
-    self.picture.layer.cornerRadius = radius;
+    CGFloat border = MIN(p.border, MIN(box.size.width, box.size.height) / 2 - 3);
+    if (border < 0.25) border = 0;
+    _rim.hidden = self.sticker || border == 0;
     self.picture.clipsToBounds = !self.sticker;
+    if (self.sticker) {
+        NSString *key = border > 0 ? [NSString stringWithFormat:@"%p %.1f %.1f %.1f %@", self.photo, box.size.width, box.size.height, border, NLHex(p.borderColor)] : nil;
+        if (!key) { self.picture.image = self.photo; _outlineKey = nil; }
+        else if (![key isEqualToString:_outlineKey]) { self.picture.image = [self outlined:box.size width:border color:p.borderColor]; _outlineKey = key; }
+        self.picture.layer.cornerRadius = 0;
+        self.picture.frame = CGRectInset(box, -border, -border);
+        self.picture.contentMode = UIViewContentModeScaleToFill;
+    } else {
+        if (self.picture.image != self.photo) self.picture.image = self.photo;
+        _outlineKey = nil;
+        _rim.frame = box; _rim.backgroundColor = p.borderColor; _rim.layer.cornerRadius = radius;
+        self.picture.frame = CGRectInset(box, border, border);
+        self.picture.layer.cornerRadius = MAX(0, radius - border);
+        self.picture.contentMode = p.mode == 1 || (whole && border == 0) ? UIViewContentModeScaleToFill : UIViewContentModeScaleAspectFill;
+    }
     CALayer *l = self.layer;
     l.shadowOpacity = p.shadow ? 0.35f : 0;
     l.shadowRadius = 9; l.shadowOffset = CGSizeMake(0, 5); l.shadowColor = UIColor.blackColor.CGColor;
@@ -152,6 +192,7 @@ static BOOL NLSame(id a, id b) { return a == b || [a isEqual:b]; }
     UIView *_box[NLElementCount];
     CGPoint _base[NLElementCount];
     BOOL _shown[NLElementCount];
+    CGRect _reach[NLElementCount];   // where the centre may go
     UILabel *_timeLabel, *_dateLabel;
     UIImageView *_icon;
     NLBatteryView *_battery;
@@ -219,7 +260,7 @@ static BOOL NLSame(id a, id b) { return a == b || [a isEqual:b]; }
 // The last letter's extra tracking would push the text off centre.
 static void NLTrimTracking(NSMutableAttributedString *s, NSUInteger end) { if (end > 0) [s removeAttribute:NSKernAttributeName range:NSMakeRange(end - 1, 1)]; }
 
-- (NSAttributedString *)timeStringAtSize:(CGFloat)size {
+- (NSAttributedString *)timeStringAtSize:(CGFloat)size date:(NSDate *)now {
     NLText *t = _config.time;
     BOOL seconds = _config.showSeconds && !self.dimmed;
     UIFont *font = NLResolveFont(t, _anchors.timeFont, size, _config.showSeconds);
@@ -227,13 +268,13 @@ static void NLTrimTracking(NSMutableAttributedString *s, NSUInteger end) { if (e
     NSMutableAttributedString *(^part)(NSString *, UIColor *, UIFont *) = ^(NSString *text, UIColor *c, UIFont *f) { return [[NSMutableAttributedString alloc] initWithString:text ?: @"" attributes:[self attributes:t font:f color:c]]; };
     NSString *joint = _config.stacked ? @"\n" : _separator;
     UIColor *later = _config.minuteColor ?: color;
-    NSMutableAttributedString *s = part([_hour stringFromDate:_now], color, font);
+    NSMutableAttributedString *s = part([_hour stringFromDate:now], color, font);
     if (_config.stacked) NLTrimTracking(s, s.length);
     [s appendAttributedString:part(joint, color, font)];
-    [s appendAttributedString:part([_minute stringFromDate:_now], later, font)];
-    if (seconds) { if (_config.stacked) NLTrimTracking(s, s.length); [s appendAttributedString:part(joint, later, font)]; [s appendAttributedString:part([_second stringFromDate:_now], later, font)]; }
+    [s appendAttributedString:part([_minute stringFromDate:now], later, font)];
+    if (seconds) { if (_config.stacked) NLTrimTracking(s, s.length); [s appendAttributedString:part(joint, later, font)]; [s appendAttributedString:part([_second stringFromDate:now], later, font)]; }
     NLTrimTracking(s, s.length);
-    if (_period) [s appendAttributedString:part([_config.stacked ? @"\n" : @" " stringByAppendingString:[_period stringFromDate:_now]], later, NLResolveFont(t, _anchors.timeFont, size * 0.32, NO))];
+    if (_period) [s appendAttributedString:part([_config.stacked ? @"\n" : @" " stringByAppendingString:[_period stringFromDate:now]], later, NLResolveFont(t, _anchors.timeFont, size * 0.32, NO))];
     if (_config.stacked) {
         NSMutableParagraphStyle *p = [NSMutableParagraphStyle new];
         p.alignment = NSTextAlignmentCenter;
@@ -254,19 +295,38 @@ static void NLTrimTracking(NSMutableAttributedString *s, NSUInteger end) { if (e
 
 static CGSize NLMeasure(NSAttributedString *s) {
     CGRect r = [s boundingRectWithSize:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin context:nil];
-    return CGSizeMake(ceil(r.size.width), ceil(r.size.height));
+    // Script fonts can draw wider than they advance.
+    CGFloat ink = [s boundingRectWithSize:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesDeviceMetrics context:nil].size.width;
+    return CGSizeMake(ceil(MAX(r.size.width, isfinite(ink) ? ink : 0)), ceil(r.size.height));
 }
 static CGFloat NLRadians(CGFloat degrees) { return degrees * M_PI / 180; }
 
-- (CGSize)showText:(NSAttributedString *(^)(CGFloat))make in:(UILabel *)label style:(NLText *)t size:(CGFloat)size {
-    NSAttributedString *s = make(size);
-    CGSize box = NLMeasure(s);
+// A size that fits the screen. The time is measured as 22:48, so it keeps one size all day.
+- (CGFloat)fit:(NLElement)e size:(CGFloat)size {
     CGSize screen = _anchors.screen.size;
-    if (_config.keepOnScreen && screen.width > 0) {
-        CGSize turned = CGRectApplyAffineTransform((CGRect){CGPointZero, box}, CGAffineTransformMakeRotation(NLRadians(t.rotation))).size;
+    if (!_config.keepOnScreen || screen.width < 1) return size;
+    static NSDate *wide;
+    if (!wide) { NSDateComponents *d = [NSDateComponents new]; d.year = 2026; d.month = 9; d.day = 23; d.hour = 22; d.minute = 48; d.second = 48; wide = [NSCalendar.currentCalendar dateFromComponents:d]; }
+    CGFloat degrees = e == NLElementTime ? _config.time.rotation : _config.date.rotation;
+    for (int i = 0; i < 6; i++) {   // letter spacing doesn't scale, so one step isn't exact
+        CGSize box = NLMeasure(e == NLElementTime ? [self timeStringAtSize:size date:wide] : [self dateStringAtSize:size]);
+        CGSize turned = CGRectApplyAffineTransform((CGRect){CGPointZero, box}, CGAffineTransformMakeRotation(NLRadians(degrees))).size;
         CGFloat k = MIN((screen.width - 16) / MAX(turned.width, 1), (screen.height - 80) / MAX(turned.height, 1));
-        if (k < 1) { size *= k; s = make(size); box = NLMeasure(s); }
+        if (k >= 0.998 || size < 5) break;
+        size *= k;
     }
+    return size;
+}
+- (CGFloat)largestScaleOf:(NLElement)e {
+    if (e > NLElementDate || !_shown[e]) return 0;
+    CGFloat base = e == NLElementTime ? (_anchors.timeFont.pointSize ?: 90) : (_anchors.dateFont.pointSize ?: 22);
+    return MAX(0.25, MIN(4, [self fit:e size:base * 4] / base));
+}
+
+- (CGSize)showText:(NLElement)e in:(UILabel *)label style:(NLText *)t size:(CGFloat)size {
+    size = [self fit:e size:size];
+    NSAttributedString *s = e == NLElementTime ? [self timeStringAtSize:size date:_now] : [self dateStringAtSize:size];
+    CGSize box = NLMeasure(s);
     if (![label.attributedText isEqualToAttributedString:s]) label.attributedText = s;
     // Script and slanted fonts draw outside their measured box, so the label gets room around it.
     CGFloat room = ceil(size * 0.35);
@@ -295,14 +355,17 @@ static CGFloat NLRadians(CGFloat degrees) { return degrees * M_PI / 180; }
     _base[e] = base;
     CGPoint o = [self wanted:e], c = CGPointMake(base.x + o.x, base.y + o.y);
     CGRect s = _anchors.screen;
+    _reach[e] = s;
     if (_config.keepOnScreen && s.size.width > 0) {
         CGSize turned = CGRectApplyAffineTransform((CGRect){CGPointZero, size}, CGAffineTransformMakeRotation(NLRadians(degrees))).size;
         BOOL text = e <= NLElementBattery;
         // Text stays fully visible, clear of the notch or Dynamic Island. Photos may run off an edge but never disappear.
         CGFloat mx = text ? turned.width / 2 + 4 : 44 - turned.width / 2, my = text ? turned.height / 2 + 4 : 44 - turned.height / 2;
         CGFloat top = CGRectGetMinY(s) + my + (text ? MAX(0, _anchors.safeTop - 8) : 0);
-        c.x = MAX(CGRectGetMinX(s) + mx, MIN(CGRectGetMaxX(s) - mx, c.x));
-        c.y = MAX(top, MIN(MAX(top, CGRectGetMaxY(s) - my), c.y));
+        CGFloat left = CGRectGetMinX(s) + mx, right = MAX(left, CGRectGetMaxX(s) - mx), bottom = MAX(top, CGRectGetMaxY(s) - my);
+        c.x = MAX(left, MIN(right, c.x));
+        c.y = MAX(top, MIN(bottom, c.y));
+        _reach[e] = CGRectMake(left, top, right - left, bottom - top);
     }
     box.transform = CGAffineTransformIdentity;
     box.bounds = (CGRect){CGPointZero, size};
@@ -326,17 +389,16 @@ static CGPoint NLBeside(CGRect a, CGSize s, NSInteger place, CGFloat gap) {
 - (void)arrange {
     if (!_config || !_anchors) return;
     NLConfig *c = _config; NLAnchors *a = _anchors;
-    __weak NLCanvas *me = self;
     CGRect time = a.time, date = a.date;
     if (c.time.enabled) {
-        CGSize s = [self showText:^(CGFloat size) { return [me timeStringAtSize:size]; } in:_timeLabel style:c.time size:(a.timeFont.pointSize ?: 90) * c.time.scale];
+        CGSize s = [self showText:NLElementTime in:_timeLabel style:c.time size:(a.timeFont.pointSize ?: 90) * c.time.scale];
         // Bigger clocks grow downwards, away from the date and the Dynamic Island.
         CGFloat y = s.height > a.time.size.height ? CGRectGetMinY(a.time) + s.height / 2 : CGRectGetMidY(a.time);
         [self place:NLElementTime size:s base:CGPointMake(CGRectGetMidX(a.time), y) rotation:c.time.rotation alpha:c.time.opacity * self.timeAlpha];
         time = _box[NLElementTime].frame;
     } else [self hide:NLElementTime];
     if (c.date.enabled) {
-        CGSize s = [self showText:^(CGFloat size) { return [me dateStringAtSize:size]; } in:_dateLabel style:c.date size:(a.dateFont.pointSize ?: 22) * c.date.scale];
+        CGSize s = [self showText:NLElementDate in:_dateLabel style:c.date size:(a.dateFont.pointSize ?: 22) * c.date.scale];
         [self place:NLElementDate size:s base:CGPointMake(CGRectGetMidX(a.date), CGRectGetMidY(a.date)) rotation:c.date.rotation alpha:c.date.opacity * self.dateAlpha];
         date = _box[NLElementDate].frame;
     } else [self hide:NLElementDate];
@@ -348,7 +410,7 @@ static CGPoint NLBeside(CGRect a, CGSize s, NSInteger place, CGFloat gap) {
         _icon.image = [symbol imageByApplyingSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:c.iconSize]];
         _icon.tintColor = c.iconColor;
         _icon.frame = (CGRect){CGPointZero, s};
-        [self place:NLElementIcon size:s base:NLBeside(target(c.iconAttach), s, c.iconPlace, 8) rotation:0 alpha:self.timeAlpha];
+        [self place:NLElementIcon size:s base:NLBeside(target(c.iconAttach), s, c.iconPlace, 8) rotation:c.iconRotation alpha:self.timeAlpha];
     } else [self hide:NLElementIcon];
 
     if (c.batteryIcon || c.batteryPercent) {
@@ -360,14 +422,14 @@ static CGPoint NLBeside(CGRect a, CGSize s, NSInteger place, CGFloat gap) {
         // Under the clock, or under the widget row when there is one.
         CGFloat y = CGRectGetMaxY(a.time) + 6;
         if (!CGRectIsNull(a.widgets)) y = MAX(y, CGRectGetMaxY(a.widgets) + 12);
-        [self place:NLElementBattery size:s base:CGPointMake(CGRectGetMidX(a.time), y + s.height / 2) rotation:0 alpha:self.timeAlpha];
+        [self place:NLElementBattery size:s base:CGPointMake(CGRectGetMidX(a.time), y + s.height / 2) rotation:c.batteryRotation alpha:self.timeAlpha];
     } else [self hide:NLElementBattery];
 
     for (int i = 0; i < 4; i++) {
         NLElement e = NLElementPhoto1 + i;
         NLPhoto *p = c.photos[i];
         NLPhotoView *v = (NLPhotoView *)_box[e];
-        if (!p.enabled || !v.picture.image) { [self hide:e]; continue; }
+        if (!p.enabled || !v.photo) { [self hide:e]; continue; }
         [v arrange:p];
         [self place:e size:p.size base:NLBeside(target(p.attach), p.size, p.place, 12) rotation:p.rotation alpha:p.opacity * self.timeAlpha];
     }
@@ -378,13 +440,15 @@ static CGPoint NLBeside(CGRect a, CGSize s, NSInteger place, CGFloat gap) {
     __weak NLCanvas *weakSelf = self;
     for (int i = 0; i < 4; i++) {
         NLPhotoView *v = (NLPhotoView *)_box[NLElementPhoto1 + i];
-        if (!_config.photos[i].enabled) { v.picture.image = nil; continue; }
+        if (!_config.photos[i].enabled) { v.photo = nil; v.picture.image = nil; continue; }
         __block BOOL now = YES;
         NLLoadPhoto(i + 1, _config.photos[i].size, ^(UIImage *image, BOOL sticker) {
             NLCanvas *me = weakSelf;
             if (!me || me->_photoTurn != turn) return;
-            v.picture.image = image; v.sticker = sticker;
-            if (!now) [UIView performWithoutAnimation:^{ [me arrange]; }];
+            v.photo = image; v.sticker = sticker;
+            if (now) return;
+            [UIView performWithoutAnimation:^{ [me arrange]; }];
+            if (me.photosLoaded) me.photosLoaded();
         });
         now = NO;
     }
@@ -431,6 +495,7 @@ static CGPoint NLBeside(CGRect a, CGSize s, NSInteger place, CGFloat gap) {
 
 - (CGRect)frameOf:(NLElement)e { return e >= 0 && e < NLElementCount && _shown[e] ? _box[e].frame : CGRectNull; }
 - (CGPoint)offsetOf:(NLElement)e { return CGPointMake(_box[e].center.x - _base[e].x, _box[e].center.y - _base[e].y); }
+- (CGRect)offsetRangeOf:(NLElement)e { return e < NLElementCount && _shown[e] ? CGRectOffset(_reach[e], -_base[e].x, -_base[e].y) : CGRectNull; }
 - (void)rearrange { [UIView performWithoutAnimation:^{ [self arrange]; }]; }
 - (void)move:(NLElement)e to:(CGPoint)o {
     switch (e) {
@@ -453,8 +518,10 @@ static CGPoint NLBeside(CGRect a, CGSize s, NSInteger place, CGFloat gap) {
 }
 - (void)resize:(NLElement)e to:(CGFloat)size {
     switch (e) {
-        case NLElementTime: _config.time.scale = MAX(0.2, MIN(4, size)); break;
-        case NLElementDate: _config.date.scale = MAX(0.2, MIN(4, size)); break;
+        case NLElementTime: case NLElementDate: {
+            NLText *t = e == NLElementTime ? _config.time : _config.date;
+            t.scale = MAX(0.2, MIN([self largestScaleOf:e] ?: 4, size)); break;
+        }
         case NLElementIcon: _config.iconSize = MAX(8, MIN(200, size)); break;
         case NLElementBattery: _config.batterySize = MAX(8, MIN(80, size)); break;
         default: {
@@ -468,13 +535,17 @@ static CGPoint NLBeside(CGRect a, CGSize s, NSInteger place, CGFloat gap) {
 - (CGFloat)rotationOf:(NLElement)e {
     if (e == NLElementTime) return _config.time.rotation;
     if (e == NLElementDate) return _config.date.rotation;
-    return e >= NLElementPhoto1 && e < NLElementCount ? _config.photos[e - NLElementPhoto1].rotation : 0;
+    if (e == NLElementIcon) return _config.iconRotation;
+    if (e == NLElementBattery) return _config.batteryRotation;
+    return e < NLElementCount ? _config.photos[e - NLElementPhoto1].rotation : 0;
 }
 - (void)rotate:(NLElement)e to:(CGFloat)degrees {
     degrees = remainder(degrees, 360);
     if (e == NLElementTime) _config.time.rotation = degrees;
     else if (e == NLElementDate) _config.date.rotation = degrees;
-    else if (e >= NLElementPhoto1 && e < NLElementCount) _config.photos[e - NLElementPhoto1].rotation = degrees;
+    else if (e == NLElementIcon) _config.iconRotation = degrees;
+    else if (e == NLElementBattery) _config.batteryRotation = degrees;
+    else if (e < NLElementCount) _config.photos[e - NLElementPhoto1].rotation = degrees;
     [self rearrange];
 }
 - (NLElement)elementAt:(CGPoint)point {

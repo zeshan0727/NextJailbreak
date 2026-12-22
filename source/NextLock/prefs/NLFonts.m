@@ -65,6 +65,7 @@
     [self choose:[self rows:p.section][p.row][@"name"]];
 }
 - (void)choose:(NSString *)name {
+    NLSet([_prefix stringByAppendingString:@"FontFace"], nil);
     NLSet(_key, name);
     NLSet([_prefix isEqualToString:@"date"] ? @"customDateEnabled" : @"customTimeEnabled", @YES);
     [_list reloadData];

@@ -15,7 +15,7 @@ typedef NS_ENUM(NSInteger, NLPlace) { NLPlaceLeft, NLPlaceRight, NLPlaceAbove, N
 
 @interface NLText : NSObject
 @property(nonatomic) BOOL enabled, italic, shadow;
-@property(nonatomic, copy) NSString *font;
+@property(nonatomic, copy) NSString *font, *face;   // face: one style of a family, empty = automatic
 @property(nonatomic) NSInteger weight, outline;
 @property(nonatomic) CGFloat scale, tracking, opacity, rotation, outlineWidth, shadowOpacity, shadowRadius;
 @property(nonatomic) CGPoint offset;
@@ -28,7 +28,8 @@ typedef NS_ENUM(NSInteger, NLPlace) { NLPlaceLeft, NLPlaceRight, NLPlaceAbove, N
 @property(nonatomic) CGSize size;
 @property(nonatomic) CGPoint offset;
 @property(nonatomic) NSInteger attach, place, mode;
-@property(nonatomic) CGFloat corner, opacity, rotation;
+@property(nonatomic) CGFloat corner, opacity, rotation, border;
+@property(nonatomic, strong) UIColor *borderColor;
 @end
 
 @interface NLConfig : NSObject
@@ -41,12 +42,12 @@ typedef NS_ENUM(NSInteger, NLPlace) { NLPlaceLeft, NLPlaceRight, NLPlaceAbove, N
 @property(nonatomic) NSInteger dateCase;
 @property(nonatomic) BOOL iconEnabled;
 @property(nonatomic, copy) NSString *iconName;
-@property(nonatomic) CGFloat iconSize;
+@property(nonatomic) CGFloat iconSize, iconRotation;
 @property(nonatomic, strong) UIColor *iconColor;
 @property(nonatomic) CGPoint iconOffset;
 @property(nonatomic) NSInteger iconAttach, iconPlace;
 @property(nonatomic) BOOL batteryIcon, batteryPercent;
-@property(nonatomic) CGFloat batterySize;
+@property(nonatomic) CGFloat batterySize, batteryRotation;
 @property(nonatomic) CGPoint batteryOffset;
 @property(nonatomic, strong) UIColor *batteryColor;
 @property(nonatomic, copy) NSArray<NLPhoto *> *photos;

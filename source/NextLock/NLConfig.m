@@ -16,7 +16,7 @@ NSDictionary *NLDefaults(void) {
     dispatch_once(&once, ^{
         NSMutableDictionary *d = [@{
             @"enabled": @YES, @"keepOnScreen": @YES,
-            @"customTimeEnabled": @NO, @"timeFont": @"Original", @"timeFontWeight": @5, @"timeItalic": @NO,
+            @"customTimeEnabled": @NO, @"timeFont": @"Original", @"timeFontWeight": @5, @"timeFontFace": @"", @"timeItalic": @NO,
             @"timeScale": @1, @"timeTracking": @0, @"timeOpacity": @1, @"timeRotation": @0,
             @"timeOffsetX": @0, @"timeOffsetY": @0, @"timeColor": @"", @"timeMinuteColor": @"",
             @"timeOutline": @0, @"timeOutlineWidth": @3, @"timeOutlineColor": @"#000000FF",
@@ -24,7 +24,7 @@ NSDictionary *NLDefaults(void) {
             @"timeShadowRadius": @6, @"timeShadowOffsetX": @0, @"timeShadowOffsetY": @2,
             @"customClockTimeMode": @"system", @"customClockShowSeconds": @NO, @"timeLeadingZero": @NO,
             @"timeShowAMPM": @NO, @"timeLayout": @0, @"timeLineSpacing": @0.82,
-            @"customDateEnabled": @NO, @"dateFont": @"Original", @"dateFontWeight": @5, @"dateItalic": @NO,
+            @"customDateEnabled": @NO, @"dateFont": @"Original", @"dateFontWeight": @5, @"dateFontFace": @"", @"dateItalic": @NO,
             @"dateScale": @1, @"dateTracking": @0, @"dateOpacity": @1, @"dateRotation": @0,
             @"dateOffsetX": @0, @"dateOffsetY": @0, @"dateColor": @"",
             @"dateOutline": @0, @"dateOutlineWidth": @3, @"dateOutlineColor": @"#000000FF",
@@ -32,8 +32,8 @@ NSDictionary *NLDefaults(void) {
             @"dateShadowRadius": @4, @"dateShadowOffsetX": @0, @"dateShadowOffsetY": @1,
             @"dateFormat": @"system", @"customDateFormat": @"EEEE, MMMM d", @"dateCase": @0,
             @"iconEnabled": @NO, @"iconName": @"sparkles", @"iconSize": @26, @"iconColor": @"#FFFFFFFF",
-            @"anchorTarget": @0, @"iconPosition": @0, @"iconOffsetX": @0, @"iconOffsetY": @0,
-            @"customBatteryIconEnabled": @NO, @"customBatteryPercentEnabled": @NO, @"batterySize": @17,
+            @"anchorTarget": @0, @"iconPosition": @0, @"iconRotation": @0, @"iconOffsetX": @0, @"iconOffsetY": @0,
+            @"customBatteryIconEnabled": @NO, @"customBatteryPercentEnabled": @NO, @"batterySize": @17, @"batteryRotation": @0,
             @"batteryColor": @"#FFFFFFFF", @"batteryOffsetX": @0, @"batteryOffsetY": @0,
             @"hideLockScreenTime": @NO, @"hideLockScreenDate": @NO, @"hideLockScreenCamera": @NO,
             @"hideLockScreenFlashlight": @NO, @"hideLockScreenStatusBar": @NO, @"hideLockScreenOtherText": @NO,
@@ -44,7 +44,8 @@ NSDictionary *NLDefaults(void) {
             [d addEntriesFromDictionary:@{
                 [p stringByAppendingString:@"Enabled"]: @NO, [p stringByAppendingString:@"OffsetX"]: @0, [p stringByAppendingString:@"OffsetY"]: @0,
                 [p stringByAppendingString:@"AnchorTarget"]: @2, [p stringByAppendingString:@"Position"]: @3, [p stringByAppendingString:@"ContentMode"]: @0,
-                [p stringByAppendingString:@"Corner"]: @22, [p stringByAppendingString:@"Opacity"]: @1, [p stringByAppendingString:@"Rotation"]: @0, [p stringByAppendingString:@"Shadow"]: @YES
+                [p stringByAppendingString:@"Corner"]: @22, [p stringByAppendingString:@"Opacity"]: @1, [p stringByAppendingString:@"Rotation"]: @0, [p stringByAppendingString:@"Shadow"]: @YES,
+                [p stringByAppendingString:@"Border"]: @0, [p stringByAppendingString:@"BorderColor"]: @"#FFFFFFFF"
             }];
             // Frame 1 kept the original key names from the single-photo versions.
             d[i == 1 ? @"photoFrameWidth" : [p stringByAppendingString:@"Width"]] = @140;
@@ -171,6 +172,7 @@ NSString *NLHex(UIColor *color) {
     BOOL date = [p isEqualToString:@"date"];
     t.enabled = [v yes:date ? @"customDateEnabled" : @"customTimeEnabled"];
     t.font = [v string:k(@"Font")];
+    t.face = [v string:k(@"FontFace")];
     t.weight = (NSInteger)[v number:k(@"FontWeight") min:0 max:8];
     t.italic = [v yes:k(@"Italic")];
     t.scale = [v number:k(@"Scale") min:0.2 max:4];
@@ -210,6 +212,7 @@ NSString *NLHex(UIColor *color) {
     c.iconEnabled = [v yes:@"iconEnabled"];
     c.iconName = [v string:@"iconName"];
     c.iconSize = [v number:@"iconSize" min:8 max:200];
+    c.iconRotation = [v number:@"iconRotation" min:-180 max:180];
     c.iconColor = NLColor([v string:@"iconColor"]) ?: UIColor.whiteColor;
     c.iconOffset = [v offset:@"icon"];
     c.iconAttach = (NSInteger)[v number:@"anchorTarget" min:0 max:2];
@@ -217,6 +220,7 @@ NSString *NLHex(UIColor *color) {
     c.batteryIcon = [v yes:@"customBatteryIconEnabled"];
     c.batteryPercent = [v yes:@"customBatteryPercentEnabled"];
     c.batterySize = [v number:@"batterySize" min:8 max:80];
+    c.batteryRotation = [v number:@"batteryRotation" min:-180 max:180];
     c.batteryOffset = [v offset:@"battery"];
     c.batteryColor = NLColor([v string:@"batteryColor"]) ?: UIColor.whiteColor;
     NSMutableArray *photos = [NSMutableArray array];
@@ -234,6 +238,8 @@ NSString *NLHex(UIColor *color) {
         f.opacity = [v number:k(@"Opacity") min:0.05 max:1];
         f.rotation = [v number:k(@"Rotation") min:-180 max:180];
         f.shadow = [v yes:k(@"Shadow")];
+        f.border = [v number:k(@"Border") min:0 max:60];
+        f.borderColor = NLColor([v string:k(@"BorderColor")]) ?: UIColor.whiteColor;
         [photos addObject:f];
     }
     c.photos = photos;

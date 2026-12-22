@@ -132,29 +132,30 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 @implementation NLTextPage
 - (NSString *)prefix { return @"time"; }
 - (NSString *)k:(NSString *)s { return [self.prefix stringByAppendingString:s]; }
-- (void)styleInto:(NSMutableArray *)a sizeMax:(double)max {
+- (void)styleInto:(NSMutableArray *)a {
     BOOL original = [NLRead([self k:@"Font"]) isEqualToString:@"Original"];
     [a addObject:[self group:@"Font" footer:original ? @"Original follows the font you chose in Apple's Lock Screen editor. Choose another font to change its weight." : nil]];
     PSSpecifier *font = [self link:@"Font" summary:NLRead([self k:@"Font"]) symbol:nil tint:nil page:NLFontController.class];
     [font setProperty:self.prefix forKey:@"nlPrefix"];
     [a addObject:font];
-    if (!original) {
+    NSArray *faces = NLFaces(NLRead([self k:@"Font"]));
+    if (faces.count > 1) {
+        [a addObject:[self list:@"Style" key:[self k:@"FontFace"] values:[@[@""] arrayByAddingObjectsFromArray:[faces valueForKey:@"name"]] titles:[@[@"Automatic"] arrayByAddingObjectsFromArray:[faces valueForKey:@"title"]]]];
+    } else if ([NLRead([self k:@"Font"]) hasPrefix:@"System"]) {
         PSSpecifier *w = [self slider:@"Weight" key:[self k:@"FontWeight"] min:0 max:8 step:1 unit:@""];
         [w setProperty:NLWeightNames() forKey:@"nlNames"]; [a addObject:w];
     }
     [a addObject:[self toggle:@"Italic" key:[self k:@"Italic"]]];
     [a addObject:[self group:@"Size" footer:@"Use - and + for small steps. Double-tap a value to put it back to default."]];
-    [a addObject:[self slider:@"Size" key:[self k:@"Scale"] min:0.2 max:max step:0.01 unit:@"%"]];
+    [a addObject:[self size:@"Size" key:[self k:@"Scale"]]];
     [a addObject:[self slider:@"Letter Spacing" key:[self k:@"Tracking"] min:-15 max:40 step:0.5 unit:@" pt"]];
 }
 - (void)placeInto:(NSMutableArray *)a {
-    CGSize s = UIScreen.mainScreen.bounds.size;
-    double x = MIN(s.width, s.height), y = MAX(s.width, s.height);
-    [a addObject:[self group:@"Location" footer:@"Positions are measured from Apple's own spot, so 0 is always the original place. Keep On Screen also keeps text clear of the Dynamic Island, and shrinks it if it would be cut off."]];
+    [a addObject:[self group:@"Location" footer:@"Positions are measured from Apple's own spot, so 0 is always the original place. Keep On Screen keeps text clear of the Dynamic Island and the edges, and the sliders stop where the screen does."]];
     [a addObject:[self button:@"Arrange on Screen" action:@selector(openArrange)]];
-    [a addObject:[self slider:@"Left / Right" key:[self k:@"OffsetX"] min:-x max:x step:1 unit:@" pt"]];
-    [a addObject:[self slider:@"Up / Down" key:[self k:@"OffsetY"] min:-200 max:y step:1 unit:@" pt"]];
-    [a addObject:[self slider:@"Rotation" key:[self k:@"Rotation"] min:-180 max:180 step:1 unit:@"°"]];
+    [a addObject:[self offset:@"Left / Right" element:self.focus vertical:NO]];
+    [a addObject:[self offset:@"Up / Down" element:self.focus vertical:YES]];
+    [a addObject:[self tilt:[self k:@"Rotation"]]];
     [a addObject:[self toggle:@"Keep On Screen" key:@"keepOnScreen"]];
 }
 - (void)effectsInto:(NSMutableArray *)a {
@@ -189,7 +190,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     [a addObject:[self group:nil footer:on ? nil : @"Turn this on to choose the font, size, color and place of the clock. While it is off, Apple's clock is untouched."]];
     [a addObject:[self toggle:@"Custom Time" key:@"customTimeEnabled"]];
     if (!on) return a;
-    [self styleInto:a sizeMax:4];
+    [self styleInto:a];
     [a addObject:[self list:@"Layout" key:@"timeLayout" values:@[@0, @1] titles:@[@"One line", @"Stacked"]]];
     if (NLOn(@"timeLayout")) [a addObject:[self slider:@"Line Spacing" key:@"timeLineSpacing" min:0.5 max:1.6 step:0.01 unit:@"%"]];
     [self placeInto:a];
@@ -230,7 +231,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
         [s setProperty:@"customDateFormat" forKey:@"nlKey"]; [s setProperty:@YES forKey:@"noAutoCorrect"]; [a addObject:s];
     }
     [a addObject:[self list:@"Letters" key:@"dateCase" values:@[@0, @1, @2] titles:@[@"Normal", @"UPPERCASE", @"lowercase"]]];
-    [self styleInto:a sizeMax:4];
+    [self styleInto:a];
     [self placeInto:a];
     [a addObject:[self group:@"Color" footer:nil]];
     [a addObject:[self color:@"Date Color" key:@"dateColor" automatic:@"Automatic"]];
@@ -248,7 +249,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 @implementation NLPhotosController { NSInteger _frame; }
 - (NLElement)focus { return NLElementPhoto1 + MAX(1, _frame) - 1; }
 - (NSString *)k:(NSString *)s { return [NSString stringWithFormat:@"photoFrame%ld%@", (long)MAX(1, _frame), s]; }
-- (NSString *)size:(NSString *)s { return _frame <= 1 ? [@"photoFrame" stringByAppendingString:s] : [self k:s]; }
+- (NSString *)sideKey:(NSString *)s { return _frame <= 1 ? [@"photoFrame" stringByAppendingString:s] : [self k:s]; }
 - (UIView *)headerExtra {
     UISegmentedControl *s = [[UISegmentedControl alloc] initWithItems:@[@"Frame 1", @"Frame 2", @"Frame 3", @"Frame 4"]];
     s.selectedSegmentIndex = 0;
@@ -258,27 +259,43 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 - (void)choseFrame:(UISegmentedControl *)s { _frame = s.selectedSegmentIndex + 1; self.preview.focus = self.focus; [self rebuild]; }
 - (NSArray *)build {
     NSMutableArray *a = [NSMutableArray array];
-    BOOL photo = NLHasPhoto(MAX(1, _frame));
-    [a addObject:[self group:nil footer:photo ? nil : @"Choose a photo or a transparent sticker. The whole image is kept; nothing is cropped."]];
-    if (photo) [a addObject:[self toggle:@"Show This Frame" key:[self k:@"Enabled"]]];
-    [a addObject:[self button:photo ? @"Change Photo" : @"Choose Photo" action:@selector(choose)]];
-    if (!photo) return a;
-    [a addObject:[self button:@"Remove Photo" action:@selector(removePhoto)]];
+    BOOL photo = NLHasPhoto(MAX(1, _frame)), on = photo && NLOn([self k:@"Enabled"]);
+    NSMutableArray *source = [NSMutableArray array];
+    [source addObject:[self group:on ? @"Photo" : nil footer:photo ? (on ? nil : @"Turn this frame on to edit it.") : @"Choose a photo or a transparent sticker. The whole image is kept; nothing is cropped."]];
+    if (photo) [source addObject:[self toggle:@"Show This Frame" key:[self k:@"Enabled"]]];
+    [source addObject:[self button:photo ? @"Change Photo" : @"Choose Photo" action:@selector(choose)]];
+    if (photo) [source addObject:[self button:@"Remove Photo" action:@selector(removePhoto)]];
+    if (!on) return source;
+    BOOL sticker = NLIsSticker(MAX(1, _frame));
+    NSInteger mode = [NLRead([self k:@"ContentMode"]) integerValue];
+    [a addObject:[self group:@"Tilt and Border" footer:sticker ? @"The border follows the shape of the sticker." : nil]];
+    [a addObject:[self tilt:[self k:@"Rotation"]]];
+    [a addObject:[self slider:@"Border Width" key:[self k:@"Border"] min:0 max:30 step:0.5 unit:@" pt"]];
+    PSSpecifier *rim = [self color:@"Border Color" key:[self k:@"BorderColor"] automatic:nil];
+    [rim setProperty:@{[self k:@"Border"]: @6} forKey:@"nlNeeds"]; [a addObject:rim];
     [a addObject:[self group:@"Look" footer:@"Auto shows stickers whole and fills the frame with normal photos."]];
-    [a addObject:[self list:@"Photo Display" key:[self k:@"ContentMode"] values:@[@0, @2, @3, @1] titles:@[@"Auto", @"Full Photo", @"Fill and Crop", @"Stretch"]]];
-    [a addObject:[self slider:@"Corner Rounding" key:[self k:@"Corner"] min:0 max:50 step:1 unit:@"%%"]];
+    if (!sticker) [a addObject:[self slider:@"Corner Rounding" key:[self k:@"Corner"] min:0 max:50 step:1 unit:@"%%"]];
     [a addObject:[self slider:@"Opacity" key:[self k:@"Opacity"] min:0.05 max:1 step:0.01 unit:@"%"]];
+    [a addObject:[self list:@"Photo Display" key:[self k:@"ContentMode"] values:@[@0, @2, @3, @1] titles:@[@"Auto", @"Full Photo", @"Fill and Crop", @"Stretch"]]];
     [a addObject:[self toggle:@"Shadow" key:[self k:@"Shadow"]]];
-    [a addObject:[self group:@"Size" footer:nil]];
-    [a addObject:[self slider:@"Width" key:[self size:@"Width"] min:20 max:600 step:1 unit:@" pt"]];
-    [a addObject:[self slider:@"Height" key:[self size:@"Height"] min:20 max:600 step:1 unit:@" pt"]];
+    [a addObjectsFromArray:source];
+    CGSize screen = UIScreen.mainScreen.bounds.size;
+    double w = MIN(screen.width, screen.height), h = MAX(screen.width, screen.height);
+    BOOL whole = mode == 2 || (mode == 0 && sticker);
+    [a addObject:[self group:@"Size" footer:whole ? @"The whole picture is shown, so one size sets both sides." : nil]];
+    if (whole) {
+        PSSpecifier *s = [self slider:@"Size" key:[self sideKey:@"Width"] min:20 max:w step:1 unit:@" pt"];
+        [s setProperty:[self sideKey:@"Height"] forKey:@"nlAlso"]; [a addObject:s];
+    } else {
+        [a addObject:[self slider:@"Width" key:[self sideKey:@"Width"] min:20 max:w step:1 unit:@" pt"]];
+        [a addObject:[self slider:@"Height" key:[self sideKey:@"Height"] min:20 max:h step:1 unit:@" pt"]];
+    }
     [a addObject:[self group:@"Location" footer:@"Attach a frame to the time or date and it moves along with it."]];
     [a addObject:[self button:@"Arrange on Screen" action:@selector(openArrange)]];
+    [a addObject:[self offset:@"Left / Right" element:self.focus vertical:NO]];
+    [a addObject:[self offset:@"Up / Down" element:self.focus vertical:YES]];
     [a addObject:[self list:@"Attach To" key:[self k:@"AnchorTarget"] values:@[@2, @0, @1] titles:@[@"Nothing", @"Time", @"Date"]]];
     [a addObject:[self list:@"Placement" key:[self k:@"Position"] values:@[@0, @1, @2, @3] titles:@[@"Left", @"Right", @"Above", @"Below"]]];
-    [a addObject:[self slider:@"Left / Right" key:[self k:@"OffsetX"] min:-600 max:600 step:1 unit:@" pt"]];
-    [a addObject:[self slider:@"Up / Down" key:[self k:@"OffsetY"] min:-900 max:900 step:1 unit:@" pt"]];
-    [a addObject:[self slider:@"Rotation" key:[self k:@"Rotation"] min:-180 max:180 step:1 unit:@"°"]];
     return a;
 }
 - (void)choose {
@@ -310,7 +327,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 
 @implementation NLIconController
 - (NLElement)focus { return NLElementIcon; }
-- (NSArray *)resetKeys { return @[@"iconEnabled", @"iconName", @"iconSize", @"iconColor", @"anchorTarget", @"iconPosition", @"iconOffsetX", @"iconOffsetY"]; }
+- (NSArray *)resetKeys { return @[@"iconEnabled", @"iconName", @"iconSize", @"iconColor", @"iconRotation", @"anchorTarget", @"iconPosition", @"iconOffsetX", @"iconOffsetY"]; }
 - (NSArray *)build {
     NSMutableArray *a = [NSMutableArray array];
     [a addObject:[self group:nil footer:nil]];
@@ -325,12 +342,13 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     [s setProperty:@"iconName" forKey:@"nlKey"]; [s setProperty:@YES forKey:@"noAutoCorrect"]; [a addObject:s];
     [a addObject:[self color:@"Color" key:@"iconColor" automatic:nil]];
     [a addObject:[self slider:@"Size" key:@"iconSize" min:8 max:200 step:1 unit:@" pt"]];
+    [a addObject:[self tilt:@"iconRotation"]];
     [a addObject:[self group:@"Location" footer:nil]];
     [a addObject:[self button:@"Arrange on Screen" action:@selector(openArrange)]];
     [a addObject:[self list:@"Attach To" key:@"anchorTarget" values:@[@0, @1, @2] titles:@[@"Time", @"Date", @"Nothing"]]];
     [a addObject:[self list:@"Placement" key:@"iconPosition" values:@[@0, @1, @2, @3] titles:@[@"Left", @"Right", @"Above", @"Below"]]];
-    [a addObject:[self slider:@"Left / Right" key:@"iconOffsetX" min:-400 max:400 step:1 unit:@" pt"]];
-    [a addObject:[self slider:@"Up / Down" key:@"iconOffsetY" min:-300 max:900 step:1 unit:@" pt"]];
+    [a addObject:[self offset:@"Left / Right" element:NLElementIcon vertical:NO]];
+    [a addObject:[self offset:@"Up / Down" element:NLElementIcon vertical:YES]];
     return a;
 }
 - (void)viewDidLoad { [super viewDidLoad]; self.title = @"Icon"; }
@@ -338,7 +356,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 
 @implementation NLBatteryController
 - (NLElement)focus { return NLElementBattery; }
-- (NSArray *)resetKeys { return @[@"customBatteryIconEnabled", @"customBatteryPercentEnabled", @"batterySize", @"batteryColor", @"batteryOffsetX", @"batteryOffsetY"]; }
+- (NSArray *)resetKeys { return @[@"customBatteryIconEnabled", @"customBatteryPercentEnabled", @"batterySize", @"batteryRotation", @"batteryColor", @"batteryOffsetX", @"batteryOffsetY"]; }
 - (NSArray *)build {
     NSMutableArray *a = [NSMutableArray array];
     [a addObject:[self group:nil footer:@"Starts under the clock, or under your widgets when you have a widget row."]];
@@ -347,11 +365,12 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     if (!NLOn(@"customBatteryIconEnabled") && !NLOn(@"customBatteryPercentEnabled")) return a;
     [a addObject:[self group:@"Look" footer:nil]];
     [a addObject:[self slider:@"Size" key:@"batterySize" min:8 max:80 step:1 unit:@" pt"]];
+    [a addObject:[self tilt:@"batteryRotation"]];
     [a addObject:[self color:@"Color" key:@"batteryColor" automatic:nil]];
     [a addObject:[self group:@"Location" footer:nil]];
     [a addObject:[self button:@"Arrange on Screen" action:@selector(openArrange)]];
-    [a addObject:[self slider:@"Left / Right" key:@"batteryOffsetX" min:-400 max:400 step:1 unit:@" pt"]];
-    [a addObject:[self slider:@"Up / Down" key:@"batteryOffsetY" min:-300 max:900 step:1 unit:@" pt"]];
+    [a addObject:[self offset:@"Left / Right" element:NLElementBattery vertical:NO]];
+    [a addObject:[self offset:@"Up / Down" element:NLElementBattery vertical:YES]];
     return a;
 }
 - (void)viewDidLoad { [super viewDidLoad]; self.title = @"Battery"; }
