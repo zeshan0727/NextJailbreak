@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Just enough dpkg-deb to build, list and unpack a tweak, so CI needs no Homebrew."""
+import io, os, sys, tarfile, lzma
+def pack(root, control):
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.GNU_FORMAT) as tar:
+        def own(i): i.uid = i.gid = 0; i.uname, i.gname = "root", "wheel"; return i
+        for base, dirs, files in os.walk(root):
+            dirs.sort(); rel = os.path.relpath(base, root)
+            if not control and rel == ".": dirs[:] = [d for d in dirs if d != "DEBIAN"]
+            tar.add(base, "./" if rel == "." else "./" + rel, recursive=False, filter=own)
+            for name in sorted(files + [d for d in dirs if os.path.islink(os.path.join(base, d))]):
+                if name != ".DS_Store": tar.add(os.path.join(base, name), "./" + os.path.normpath(os.path.join(rel, name)), recursive=False, filter=own)
+    return lzma.compress(raw.getvalue(), format=lzma.FORMAT_XZ, preset=6)
+def members(deb):
+    data = open(deb, "rb").read(); assert data[:8] == b"!<arch>\n"; at = 8; out = {}
+    while at + 60 <= len(data):
+        name, size = data[at:at + 16].decode().strip().rstrip("/"), int(data[at + 48:at + 58]); out[name] = data[at + 60:at + 60 + size]; at += 60 + size + size % 2
+    return out
+def tar(deb, kind): return tarfile.open(fileobj=io.BytesIO(next(v for k, v in members(deb).items() if k.startswith(kind + ".tar"))), mode="r:*")
+args = [a for a in sys.argv[1:] if not (a.startswith(("-Z", "-z", "--root", "--uniform")))]
+action, rest = args[0], args[1:]
+if action in ("-b", "--build"):
+    root, out = rest[0], rest[1]; body = b"!<arch>\n"
+    for name, data in (("debian-binary", b"2.0\n"), ("control.tar.xz", pack(os.path.join(root, "DEBIAN"), True)), ("data.tar.xz", pack(root, False))):
+        body += f"{name:<16}{0:<12}{0:<6}{0:<6}{'100644':<8}{len(data):<10}`\n".encode() + data + b"\n" * (len(data) % 2)
+    open(out, "wb").write(body); print("built", out, len(body), "bytes")
+elif action in ("-f", "--field"):
+    t = tar(rest[0], "control"); text = t.extractfile(next(m for m in t if os.path.basename(m.name) == "control")).read().decode()
+    for key in rest[1:]: print(next((l.split(": ", 1)[1] for l in text.splitlines() if l.lower().startswith(key.lower() + ":")), ""))
+    if not rest[1:]: print(text, end="")
+elif action in ("-x", "--extract"): tar(rest[0], "data").extractall(rest[1])
+elif action in ("-e", "--control"): tar(rest[0], "control").extractall(rest[1] if rest[1:] else "DEBIAN")
+elif action in ("-c", "--contents"): [print(m.name) for m in tar(rest[0], "data")]
+else: sys.exit("dpkg-deb: not supported: " + " ".join(sys.argv[1:]))

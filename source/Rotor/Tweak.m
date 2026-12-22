@@ -1,0 +1,107 @@
+// Rotor for SpringBoard: covers Apple's home screen with the dial and feeds it notifications.
+#import "Rotor.h"
+
+extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
+
+static RTHome *gHome;
+static __weak UIViewController *gHost;
+static BOOL gActive, gShowing, gDirty;
+static dispatch_source_t gTimer;
+
+static BOOL RTHook(Class cls, NSString *name, IMP imp, IMP *original) {
+    SEL sel = NSSelectorFromString(name); Method m = cls ? class_getInstanceMethod(cls, sel) : NULL; if (!m) { RTLog(@"no %@ %@", cls, name); return NO; }
+    class_addMethod(cls, sel, method_getImplementation(m), method_getTypeEncoding(m));     // only when inherited
+    MSHookMessageEx(cls, sel, imp, original); return YES;
+}
+
+#pragma mark - On screen
+
+static BOOL RTVisible(void) {
+    if (!gActive || !gHome.view.window) return NO;
+    if (RTYes(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), @"isUILocked")) return NO;
+    return RTGet(UIApplication.sharedApplication, @"_accessibilityFrontMostApplication") == nil;
+}
+static void RTPulse(void) {      // every 3 s; does nothing but this check while an app or the lock screen is in front
+    static NSUInteger beat; BOOL showing = RTVisible();
+    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; } }
+    if (!showing) return;
+    if (gDirty) { gDirty = NO; [gHome refresh]; }
+    if (beat++ % 20 == 0) { [RTData.shared reloadReminders]; if ([RTData.shared on:@"hideStatusBar"]) RTHideStatusBar(gHost.view.window, YES); }
+    [gHome tick];
+}
+static void RTSoon(NSTimeInterval wait) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ RTPulse(); }); }
+
+static void RTAttach(UIViewController *host) {
+    if (!host.isViewLoaded) return;
+    gHost = host; UIView *view = host.view; if (!gActive) return;
+    if (!gHome) { gHome = [RTHome new]; RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; }
+    UIView *rotor = gHome.view; if (rotor.superview != view) [view addSubview:rotor]; else if (view.subviews.lastObject != rotor) [view bringSubviewToFront:rotor];
+    if (!CGRectEqualToRect(rotor.frame, view.bounds)) rotor.frame = view.bounds; rotor.hidden = NO; RTHideStock(view, rotor, YES);
+}
+static void RTApply(void) {      // settings changed
+    [RTData.shared loadPrefs]; BOOL was = gActive; gActive = RTData.shared.enabled; UIViewController *host = gHost;
+    if (gActive) { if (host) RTAttach(host); [gHome refresh]; }
+    else { gHome.view.hidden = YES; [gHome.view endEditing:YES]; if (host) RTHideStock(host.view, gHome.view, NO); RTHideStatusBar(host.view.window, NO); }
+    if (was != gActive) RTLog(@"turned %@", gActive ? @"on" : @"off"); gShowing = NO; RTPulse();
+}
+
+static void (*oLoad)(id, SEL), (*oLayout)(id, SEL), (*oAppear)(id, SEL, BOOL), (*oGone)(id, SEL, BOOL);
+static void hLoad(UIViewController *self, SEL _cmd) { oLoad(self, _cmd); RTAttach(self); }
+static void hLayout(UIViewController *self, SEL _cmd) { oLayout(self, _cmd); RTAttach(self); }
+static void hAppear(UIViewController *self, SEL _cmd, BOOL animated) { oAppear(self, _cmd, animated); RTAttach(self); RTSoon(.3); }
+static void hGone(UIViewController *self, SEL _cmd, BOOL animated) { oGone(self, _cmd, animated); RTSoon(0); }
+static BOOL (*oHomeTap)(id, SEL);
+static BOOL hHomeTap(id self, SEL _cmd) { if (RTVisible()) [gHome goHome]; return oHomeTap(self, _cmd); }
+
+#pragma mark - Notifications
+
+static void RTMain(dispatch_block_t work) { if (NSThread.isMainThread) work(); else dispatch_async(dispatch_get_main_queue(), work); }
+static void (*oPost)(id, SEL, id), (*oRemove)(id, SEL, id), (*oWithdraw)(id, SEL, id), (*oClear)(id, SEL, id, id), (*oClearFrom)(id, SEL, id, id, id);
+static void RTGone(id requests) { if ([requests conformsToProtocol:@protocol(NSFastEnumeration)]) for (id r in requests) [RTData.shared removeRequest:r]; }
+static void hPost(id self, SEL _cmd, id request) { oPost(self, _cmd, request); RTMain(^{ [RTData.shared postRequest:request]; }); }
+static void hRemove(id self, SEL _cmd, id request) { oRemove(self, _cmd, request); RTMain(^{ [RTData.shared removeRequest:request]; }); }
+static void hWithdraw(id self, SEL _cmd, id request) { oWithdraw(self, _cmd, request); RTMain(^{ [RTData.shared removeRequest:request]; }); }
+static void hClear(id self, SEL _cmd, id destination, id requests) { oClear(self, _cmd, destination, requests); RTMain(^{ RTGone(requests); }); }
+static void hClearFrom(id self, SEL _cmd, id destination, id requests, id from) { oClearFrom(self, _cmd, destination, requests, from); RTMain(^{ RTGone(requests); }); }
+
+#pragma mark - Start
+
+static void RTSignal(CFNotificationCenterRef c, void *o, CFStringRef name, const void *object, CFDictionaryRef info) {
+    NSString *n = [(__bridge NSString *)name lastPathComponent];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if ([n isEqualToString:@"reload"]) RTApply(); else if ([n isEqualToString:@"respring"]) [RTSystem respring]; else if ([n isEqualToString:@"reset"]) [RTData.shared resetSets];
+        else if ([n isEqualToString:@"log"]) UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()];
+    });
+}
+// Two starts in a row that never reached 25 quiet seconds mean Rotor may be crashing SpringBoard: stay off.
+static BOOL RTGuard(void) {
+    NSInteger starts = [RTPref(@"starts") integerValue];
+    if (starts >= 2) { RTSetPref(@"starts", @0); RTSetPref(@"enabled", @NO); RTLog(@"crash guard: Rotor turned itself off"); return NO; }
+    RTSetPref(@"starts", @(starts + 1));
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 25 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ RTSetPref(@"starts", @0); });
+    return YES;
+}
+
+__attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
+    if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
+    RTLog(@"%s on iOS %@", RT_VERSION, NSProcessInfo.processInfo.operatingSystemVersionString);
+    gActive = RTData.shared.enabled && RTGuard(); if (!gActive) [RTData.shared loadPrefs];
+    RTData.shared.changed = ^{ if (gDirty) return; gDirty = YES; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (gShowing && gDirty) { gDirty = NO; [gHome refresh]; } }); };
+
+    Class home = NSClassFromString(@"SBHomeScreenViewController");
+    RTHook(home, @"viewDidLoad", (IMP)hLoad, (IMP *)&oLoad); RTHook(home, @"viewDidLayoutSubviews", (IMP)hLayout, (IMP *)&oLayout); RTHook(home, @"viewWillAppear:", (IMP)hAppear, (IMP *)&oAppear); RTHook(home, @"viewDidDisappear:", (IMP)hGone, (IMP *)&oGone);
+    RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap);
+    Class feed = NSClassFromString(@"NCNotificationDispatcher");
+    if (!RTHook(feed, @"_didPostNotificationRequest:", (IMP)hPost, (IMP *)&oPost)) RTHook(feed, @"postNotificationWithRequest:", (IMP)hPost, (IMP *)&oPost);
+    RTHook(feed, @"_didRemoveNotificationRequest:", (IMP)hRemove, (IMP *)&oRemove); RTHook(feed, @"withdrawNotificationWithRequest:", (IMP)hWithdraw, (IMP *)&oWithdraw);
+    RTHook(feed, @"destination:requestsClearingNotificationRequests:", (IMP)hClear, (IMP *)&oClear); RTHook(feed, @"destination:requestsClearingNotificationRequests:fromDestinations:", (IMP)hClearFrom, (IMP *)&oClearFrom);
+
+    for (NSString *n in @[@"reload", @"respring", @"reset", @"log"]) CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RTSignal, (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:n], NULL, CFNotificationSuspensionBehaviorCoalesce);
+    gTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue()); dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), 3 * NSEC_PER_SEC, NSEC_PER_SEC / 2); dispatch_source_set_event_handler(gTimer, ^{ RTPulse(); }); dispatch_resume(gTimer);
+    [NSNotificationCenter.defaultCenter addObserverForName:@"SBFrontmostDisplayChangedNotification" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) { RTPulse(); }];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{      // if the usual controller never showed up, find the home screen's window
+        if (gHost) return;
+        for (UIWindow *w in UIApplication.sharedApplication.windows) if ([NSStringFromClass(w.class) containsString:@"HomeScreen"] && w.rootViewController) { RTLog(@"fallback attach"); RTAttach(w.rootViewController); return; }
+        RTLog(@"no home screen found in: %@", [[UIApplication.sharedApplication.windows valueForKey:@"class"] componentsJoinedByString:@", "]);
+    });
+} }

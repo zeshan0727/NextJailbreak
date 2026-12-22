@@ -1,0 +1,16 @@
+ARCHS = arm64 arm64e
+TARGET = iphone:clang:16.5:15.0
+THEOS_PACKAGE_SCHEME ?= roothide
+INSTALL_TARGET_PROCESSES = SpringBoard
+
+include $(THEOS)/makefiles/common.mk
+
+TWEAK_NAME = Rotor
+Rotor_FILES = Tweak.m RTData.m RTSystem.m RTViews.m RTDial.m RTStock.m RTHome.m
+Rotor_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-nullability-completeness
+Rotor_FRAMEWORKS = AVFoundation CoreFoundation CoreGraphics EventKit Foundation QuartzCore UIKit
+Rotor_LIBRARIES = substrate sqlite3
+
+include $(THEOS_MAKE_PATH)/tweak.mk
+SUBPROJECTS += prefs
+include $(THEOS_MAKE_PATH)/aggregate.mk

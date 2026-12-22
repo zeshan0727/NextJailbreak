@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Off brings Apple's home screen back at once.</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Rotor home screen</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Dial</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>leftHand</string>
+			<key>label</key>
+			<string>Dial on the left</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>realIcons</string>
+			<key>label</key>
+			<string>Real app icons</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>resetApps</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Reset apps on the dial</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Show on Rotor</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>showFeed</string>
+			<key>label</key>
+			<string>Notifications and reminders</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>showGauges</string>
+			<key>label</key>
+			<string>System gauges</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>showEvent</string>
+			<key>label</key>
+			<string>Next calendar event</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Keeps Apple's home screen from flashing or showing through when Rotor loads. The status bar is hidden only on the home screen.</string>
+			<key>label</key>
+			<string>Hide Apple's items</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>hideIcons</string>
+			<key>label</key>
+			<string>App icons and widgets</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>hideDock</string>
+			<key>label</key>
+			<string>Dock</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>hideDots</string>
+			<key>label</key>
+			<string>Page dots and Search button</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.nextsolution.rotor/reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.nextsolution.rotor</string>
+			<key>key</key>
+			<string>hideStatusBar</string>
+			<key>label</key>
+			<string>Status bar</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Holding the clock on Rotor also copies the log.</string>
+			<key>label</key>
+			<string>Test build</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>copyLog</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Copy test log</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>respring</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Respring</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Rotor</string>
+</dict>
+</plist>

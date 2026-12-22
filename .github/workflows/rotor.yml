@@ -1,0 +1,48 @@
+name: Rotor build
+on:
+  push:
+    branches: ['build/rotor-*']
+    paths: ['source/Rotor/**', '.github/workflows/rotor.yml']
+permissions:
+  contents: write
+concurrency:
+  group: rotor-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: source/Rotor }
+      - name: Tools, RootHide Theos and the iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools" out/package; cp source/Rotor/ci/dpkg-deb "$RUNNER_TEMP/tools/"
+          curl -fsSL --retry 3 "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_$(uname -m)" -o "$RUNNER_TEMP/tools/ldid"
+          chmod +x "$RUNNER_TEMP/tools/"*; echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
+          mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build and verify the RootHide DEB
+        id: deb
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^Version: //p' source/Rotor/control)"; make -C source/Rotor clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide 2>&1 | tee out/package/build.log
+          DEB="out/package/Rotor_${VERSION/\~/-}_RootHide.deb"; cp "$(find source/Rotor/packages -name '*.deb' | head -1)" "$DEB"; python3 source/Rotor/ci/verify.py "$DEB" 2>&1 | tee out/package/verify.txt
+      - name: Direct link, before the longer test
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash source/Rotor/ci/results.sh out "package=${{ steps.deb.outcome }} simulate=running"
+      - name: Simulator test
+        id: sim
+        if: steps.deb.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          mkdir -p out/shots; bash source/Rotor/ci/simulate.sh "$PWD/out/shots" 2>&1 | tee out/shots/simulate.txt
+      - name: Test pictures and logs
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash source/Rotor/ci/results.sh out "package=${{ steps.deb.outcome }} simulate=${{ steps.sim.outcome }}"

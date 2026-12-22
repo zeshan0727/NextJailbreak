@@ -1,0 +1,304 @@
+// The home screen: puts the pieces together and moves between home, all apps and search.
+#import "Rotor.h"
+
+typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
+
+@interface RTPass : UIView                     // a layer that lets touches through where it is empty
+@end
+@implementation RTPass
+- (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e { UIView *v = [super hitTest:p withEvent:e]; return v == self ? nil : v; }
+@end
+
+@interface RTRow : UIControl
+@property(nonatomic, strong) RTApp *app;
+@end
+@implementation RTRow { RTHole *_hole; UILabel *_name, *_kind; }
+- (instancetype)initWithFrame:(CGRect)f {
+    if ((self = [super initWithFrame:CGRectMake(14, 0, 402, 52)])) {
+        _hole = [[RTHole alloc] initWithSize:40 back:RTPanel tint:RTWheel]; _hole.center = CGPointMake(30, 26); _name = [[UILabel alloc] initWithFrame:CGRectMake(64, 0, 240, 52)]; _name.font = RTFont(19, UIFontWeightSemibold); _name.textColor = RTText;
+        _kind = [[UILabel alloc] initWithFrame:CGRectMake(300, 0, 92, 52)]; _kind.font = RTFont(14, UIFontWeightMedium); _kind.textColor = RTDim; _kind.textAlignment = NSTextAlignmentRight; for (UIView *v in @[_hole, _name, _kind]) [self addSubview:v];
+    }
+    return self;
+}
+- (void)setApp:(RTApp *)app { _app = app; [_hole showApp:app]; _name.text = app.name; _kind.text = [app.bid hasPrefix:@"cmd:"] ? @"command" : [RTData.shared isFavorite:app.bid] ? @"favorite" : nil; self.accessibilityLabel = app.name; }
+- (void)setHighlighted:(BOOL)h { [super setHighlighted:h]; self.alpha = h ? .55 : 1; }
+@end
+
+@interface RTHome () <UITableViewDataSource, UITableViewDelegate, UITextFieldDelegate>
+@end
+
+@implementation RTHome {
+    RTPass *_stage, *_home, *_all, *_search, *_wheel; CGSize _size; CGFloat _height, _scale; BOOL _left; RTMode _mode, _back;
+    RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
+    UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
+    UITableView *_table; UIView *_tableBox; UILabel *_big, *_pick; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter, _pickSet; UISelectionFeedbackGenerator *_tick;
+    UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
+}
+
+#pragma mark - Build
+
+- (void)loadView { UIView *v = [[UIView alloc] initWithFrame:UIScreen.mainScreen.bounds]; v.backgroundColor = RTBack; v.clipsToBounds = YES; self.view = v; }
+- (UIStatusBarStyle)preferredStatusBarStyle { return UIStatusBarStyleLightContent; }
+
+- (void)viewDidLoad {
+    [super viewDidLoad]; __weak typeof(self) me = self; _pickSet = -1; _tick = [UISelectionFeedbackGenerator new];
+    RTPass *(^layer)(UIView *) = ^(UIView *in) { RTPass *p = [RTPass new]; p.frame = in.bounds; p.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; [in addSubview:p]; return p; };
+    _stage = [RTPass new]; [self.view addSubview:_stage]; _home = layer(_stage); _all = layer(_stage); _wheel = layer(_stage); _search = layer(_stage);
+
+    _core = [[RTCore alloc] initWithFrame:CGRectZero]; [_home addSubview:_core];
+    _core.tapped = ^{ [me coreTapped]; }; _core.tool = ^(NSString *key) { [me run:key]; }; _core.held = ^{ [me copyLog]; };
+    NSMutableArray *gauges = [NSMutableArray new];
+    for (NSArray *g in @[@[@"cpu", @"CPU"], @[@"ram", @"RAM"], @[@"chip", @"Chip"], @[@"batt", @"Battery"], @[@"health", @"Health"]]) { RTGauge *v = [[RTGauge alloc] initWithKey:g[0] title:g[1]]; [v addTarget:self action:@selector(gaugeTapped:) forControlEvents:UIControlEventTouchUpInside]; [gauges addObject:v]; [_home addSubview:v]; }
+    _gauges = gauges;
+    _event = RTButton(nil, nil, 15, RTText, ^{ [RTData.shared open:@"com.apple.mobilecal"]; }); [_home addSubview:_event];
+
+    _dial = [[RTDial alloc] initWithFrame:CGRectZero]; [_wheel addSubview:_dial];
+    _dial.open = ^(RTApp *a) { [RTData.shared open:a.bid]; };
+    _dial.add = ^(NSInteger set) { [me pickFor:set]; };
+    _dial.remove = ^(RTApp *a, NSInteger set) { [RTData.shared remove:a.bid fromSet:set]; };
+    _dial.hold = ^{ [me edit:YES]; };
+    _dial.turned = ^(CGFloat a) { [me turned:a]; };
+    _dial.scrub = ^(CGFloat p) { [me scrub:p]; };
+
+    _hub = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 152, 152)]; _hub.backgroundColor = RTInk; _hub.layer.cornerRadius = 76; _hub.clipsToBounds = YES; [_wheel addSubview:_hub];
+    _hubTop = RTButton(@"All apps", @"list.bullet", 16, RTWheel, ^{ [me hubTapped]; }); _hubBottom = RTButton(@"Search", @"magnifyingglass", 16, RTWheel, ^{ [me show:RTModeSearch]; }); _hubLine = [UIView new]; _hubLine.backgroundColor = RTWheel;
+    for (UIView *v in @[_hubTop, _hubBottom, _hubLine]) [_hub addSubview:v];
+
+    _tableBox = [UIView new]; [_all addSubview:_tableBox]; _table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain]; _table.backgroundColor = UIColor.clearColor; _table.separatorStyle = UITableViewCellSeparatorStyleNone; _table.rowHeight = 54; _table.dataSource = self; _table.delegate = self; _table.showsVerticalScrollIndicator = NO; _table.scrollsToTop = NO;
+    _table.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_table registerClass:RTAppCell.class forCellReuseIdentifier:@"a"]; [_tableBox addSubview:_table];
+    _big = [UILabel new]; _big.font = RTMono(100, UIFontWeightHeavy); _big.textColor = RTWheel; [_all addSubview:_big]; _pick = [UILabel new]; _pick.font = RTFont(18, UIFontWeightBold); _pick.textColor = RTWheel; [_all addSubview:_pick];
+    _ring = [NSMutableArray new]; NSMutableArray *filters = [NSMutableArray new];
+    for (NSString *t in @[@"A to Z", @"Recent", @"My apps"]) { NSInteger i = filters.count; UIButton *b = RTButton(t, nil, 14, RTInk, ^{ [me filter:i]; }); b.bounds = CGRectMake(0, 0, 72, 72); b.layer.cornerRadius = 36; b.layer.borderWidth = 2; b.layer.borderColor = RTInk.CGColor; [filters addObject:b]; [_wheel addSubview:b]; }
+    _filters = filters;
+    [self buildSearch];
+
+    _all.alpha = _search.alpha = 0; _all.hidden = _search.hidden = YES; for (UIView *v in _filters) v.hidden = YES;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboard:) name:UIKeyboardWillChangeFrameNotification object:nil]; [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboard:) name:UIKeyboardWillHideNotification object:nil];
+    [self clock];
+}
+- (void)buildSearch {
+    __weak typeof(self) me = self;
+    _count = [UILabel new]; _count.font = RTFont(16, UIFontWeightMedium); _count.textColor = RTDim; _close = RTButton(@"Close", nil, 16, RTWheel, ^{ [me show:me.backMode]; });
+    NSMutableArray *rows = [NSMutableArray new]; for (int i = 0; i < 6; i++) { RTRow *r = [RTRow new]; [r addTarget:self action:@selector(rowTapped:) forControlEvents:UIControlEventTouchUpInside]; [rows addObject:r]; [_search addSubview:r]; } _results = rows;
+    _hero = [[UIView alloc] initWithFrame:CGRectMake(10, 0, 410, 132)]; _hero.backgroundColor = RTWheel; _hero.layer.cornerRadius = 24;
+    _heroHole = [[RTHole alloc] initWithSize:60 back:RTInk tint:RTWheel]; _heroHole.center = CGPointMake(42, 42); _heroName = [[UILabel alloc] initWithFrame:CGRectMake(86, 12, 312, 60)]; _heroName.font = RTFont(28, UIFontWeightBold); _heroName.textColor = RTInk; _heroName.adjustsFontSizeToFitWidth = YES; _heroName.minimumScaleFactor = .6;
+    _heroOpen = RTButton(@"Open", nil, 17, RTWheel, ^{ [me openFirst]; }); _heroOpen.backgroundColor = RTInk; _heroOpen.layer.cornerRadius = 23; _heroStar = RTButton(@"Star", nil, 16, RTInk, ^{ [me starFirst]; }); _heroStar.layer.cornerRadius = 23; _heroStar.layer.borderWidth = 2; _heroStar.layer.borderColor = RTInk.CGColor;
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(openFirst)]; [_hero addGestureRecognizer:tap]; for (UIView *v in @[_heroHole, _heroName, _heroOpen, _heroStar]) [_hero addSubview:v];
+    _bar = [[UIView alloc] initWithFrame:CGRectMake(10, 0, 410, 54)]; _bar.backgroundColor = RTPanel; _bar.layer.cornerRadius = 27; _bar.layer.borderWidth = 2; _bar.layer.borderColor = RTWheel.CGColor;
+    UILabel *prompt = [[UILabel alloc] initWithFrame:CGRectMake(20, 0, 40, 54)]; prompt.text = @"~ ›"; prompt.font = RTMono(19, UIFontWeightHeavy); prompt.textColor = RTWheel; [_bar addSubview:prompt];
+    _field = [[UITextField alloc] initWithFrame:CGRectMake(66, 0, 334, 54)]; _field.font = RTMono(19, UIFontWeightBold); _field.textColor = RTText; _field.tintColor = RTWheel; _field.keyboardAppearance = UIKeyboardAppearanceDark; _field.autocorrectionType = UITextAutocorrectionTypeNo; _field.autocapitalizationType = UITextAutocapitalizationTypeNone; _field.spellCheckingType = UITextSpellCheckingTypeNo; _field.returnKeyType = UIReturnKeyGo; _field.clearButtonMode = UITextFieldViewModeWhileEditing; _field.delegate = self; _field.accessibilityLabel = @"Search apps or run a command";
+    _field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"app or command" attributes:@{ NSForegroundColorAttributeName: RTDim }]; [_field addTarget:self action:@selector(typed) forControlEvents:UIControlEventEditingChanged]; [_bar addSubview:_field];
+    for (UIView *v in @[_count, _close, _hero, _bar]) [_search addSubview:v];
+    NSMutableArray *commands = [NSMutableArray new];
+    for (NSArray *c in @[@[@"respring", @"Respring"], @[@"uicache", @"uicache"], @[@"torch", @"Torch"], @[@"hand", @"Switch hand"], @[@"icons", @"Real icons"], @[@"stock", @"Stock home screen"], @[@"log", @"Copy test log"]]) { RTApp *a = [RTApp new]; a.bid = [@"cmd:" stringByAppendingString:c[0]]; a.name = c[1]; a.symbol = @"terminal.fill"; [commands addObject:a]; }
+    _commands = commands;
+}
+- (RTMode)backMode { return _back; }
+
+#pragma mark - Layout
+// Everything is placed on a stage 430 points wide, measured up from the dial, then scaled to the phone.
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews]; if (CGSizeEqualToSize(_size, self.view.bounds.size) && _left == RTData.shared.leftHand) return;
+    [self place];
+}
+- (void)place {
+    _size = self.view.bounds.size; if (_size.width < 10) return;
+    _left = RTData.shared.leftHand; BOOL L = _left; _scale = _size.width / 430; _height = _size.height / _scale; _stage.transform = CGAffineTransformIdentity; _stage.bounds = CGRectMake(0, 0, 430, _height); _stage.center = CGPointMake(_size.width / 2, _size.height / 2); _stage.transform = CGAffineTransformMakeScale(_scale, _scale); [_stage layoutIfNeeded];
+    CGPoint hub = CGPointMake(L ? 52 : 378, _height - 74); CGFloat dy = sqrt(519.4 * 519.4 - 214 * 214), top = MAX(24, self.view.safeAreaInsets.top / _scale) + 1; if (self.view.safeAreaInsets.top < 1) top = _height > 800 ? 60 : 24;
+
+    CGPoint gear = CGPointMake(L ? 266 : 164, hub.y - dy); CGFloat al = atan2(gear.y - hub.y, gear.x - hub.x) * 180 / M_PI, pitch = 7.5;      // set so the teeth mesh
+    _core.phase = al + 180 - pitch / 4 - pitch * (.5 - (al - .75) / 3); _core.center = gear;
+    _dial.left = L; _dial.hub = hub; [_dial reload]; _hub.center = hub;
+    CGFloat in = L ? 24 : 0, w = 128; _hubTop.frame = CGRectMake(in, 8, w, 68); _hubBottom.frame = CGRectMake(in, 77, w, 46); _hubLine.frame = CGRectMake(0, 75, 152, 2);
+
+    CGFloat space = gear.y - 155 - top - 8; [_feed removeFromSuperview]; BOOL reminders = _feed.showsReminders; _feed = nil;
+    if (space > 92) { _feed = [[RTFeed alloc] initWithFrame:CGRectMake(14, top, 402, MIN(space, 260))]; _feed.showsReminders = reminders; [_home addSubview:_feed]; __weak typeof(self) me = self; _feed.picked = ^(RTNote *n, BOOL reminder) { [me picked:n reminder:reminder]; }; }
+    [self placeGauges]; _event.frame = CGRectMake(L ? 320 : 22, hub.y - 314, 88, 48); _event.contentHorizontalAlignment = L ? UIControlContentHorizontalAlignmentRight : UIControlContentHorizontalAlignmentLeft; _event.titleLabel.textAlignment = L ? NSTextAlignmentRight : NSTextAlignmentLeft;
+
+    [self placeTable:top]; _big.frame = CGRectMake(L ? 288 : 20, hub.y - 366, 122, 96); _big.textAlignment = L ? NSTextAlignmentRight : NSTextAlignmentLeft;
+    for (NSUInteger i = 0; i < 3; i++) _filters[i].center = [_dial point:200 + 25 * i radius:200];
+    [self placeRing]; [self placeSearch]; [self showOptions];
+}
+- (void)placeTable:(CGFloat)top {
+    BOOL picking = _pickSet >= 0; _pick.hidden = !picking; _pick.frame = CGRectMake(22, top, 380, 34); CGFloat y = top + (picking ? 36 : 0), h = _height - 74 - 376 + 8 - y;
+    _tableBox.frame = CGRectMake(0, y, 430, h); _table.frame = _tableBox.bounds; _table.contentInset = UIEdgeInsetsMake(0, 0, h - 54, 0);
+    CAGradientLayer *fade = [CAGradientLayer layer]; fade.frame = _tableBox.bounds; fade.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor]; fade.locations = @[@0, @.86, @1]; _tableBox.layer.mask = fade;
+}
+- (void)placeGauges { CGFloat y = _height - 74 - 622; for (RTGauge *g in _gauges) if (!g.hidden) { g.frame = CGRectMake(_left ? 10 : 326, y, 94, 46); y += 48; } }
+- (void)showOptions {
+    RTData *d = RTData.shared; _feed.hidden = ![d on:@"showFeed"]; BOOL gauges = [d on:@"showGauges"];
+    for (RTGauge *g in _gauges) { double v = [self number:g.key]; g.hidden = !gauges || (_hasStats && isnan(v)); } [self placeGauges];
+    RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; _event.hidden = !e;
+    if (e) { static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; f.dateFormat = @"HH:mm"; } NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:[[f stringFromDate:e.date] stringByAppendingString:@"\n"] attributes:@{ NSFontAttributeName: RTMono(14, UIFontWeightBold), NSForegroundColorAttributeName: RTWheel }]; [t appendAttributedString:[[NSAttributedString alloc] initWithString:e.text ?: @"" attributes:@{ NSFontAttributeName: RTFont(15, UIFontWeightSemibold), NSForegroundColorAttributeName: RTText }]]; [_event setAttributedTitle:t forState:UIControlStateNormal]; }
+}
+- (void)turned:(CGFloat)a { _core.gearAngle = a * -2.5; }
+
+#pragma mark - Modes
+
+- (void)show:(RTMode)mode {
+    if (mode == _mode) return;
+    if (mode == RTModeSearch) _back = _mode; else if (_mode == RTModeSearch) [_field resignFirstResponder];
+    _mode = mode; if (mode != RTModeAll) _pickSet = -1; _core.showsTools = NO; if (_dial.editing) [self edit:NO];
+    BOOL all = mode == RTModeAll, search = mode == RTModeSearch; UIView *on = all ? _all : search ? _search : _home;
+    if (all) { _filter = 0; [self placeTable:_tableBox.frame.origin.y ? CGRectGetMinY(_pick.frame) : 60]; [self loadRows]; [_table setContentOffset:CGPointZero animated:NO]; [RTData.shared reloadApps]; }
+    if (search) { _field.text = @""; [self typed]; [self placeSearch]; [self focus:YES]; }
+    for (UIView *v in _filters) v.hidden = !all; for (UIView *v in _ring) v.hidden = !all; _dial.letters = all; [self labelHub]; on.hidden = NO;
+    [UIView animateWithDuration:.32 delay:0 usingSpringWithDamping:.9 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{
+        for (UIView *v in @[self->_home, self->_all, self->_search]) v.alpha = v == on; self->_wheel.transform = search ? CGAffineTransformMakeTranslation(0, 480) : CGAffineTransformIdentity;
+    } completion:^(BOOL done) { for (UIView *v in @[self->_home, self->_all, self->_search]) v.hidden = v.alpha < .01; }];
+}
+- (void)goHome { [self show:RTModeHome]; _core.showsTools = NO; if (_dial.editing) [self edit:NO]; }
+- (void)focus:(BOOL)again {      // the home screen window isn't always the key window
+    if ([_field becomeFirstResponder] && self.view.window.isKeyWindow) return;
+    [self.view.window makeKeyWindow]; [_field becomeFirstResponder]; if (!again) { RTLog(@"search field focus: %d, key window: %d", _field.isFirstResponder, self.view.window.isKeyWindow); return; }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (self->_mode == RTModeSearch && !self->_field.isFirstResponder) [self focus:NO]; });
+}
+- (void)hubTapped { if (_dial.editing) [self edit:NO]; else [self show:_mode == RTModeAll ? RTModeHome : RTModeAll]; }
+- (void)edit:(BOOL)on { _dial.editing = on; [self labelHub]; }
+- (void)labelHub {
+    NSString *t = _dial.editing ? @"Done" : _mode == RTModeAll ? @"Home" : @"All apps", *s = _dial.editing ? @"checkmark" : _mode == RTModeAll ? @"house.fill" : @"list.bullet";
+    [_hubTop setTitle:t forState:UIControlStateNormal]; [_hubTop setImage:[UIImage systemImageNamed:s withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]] forState:UIControlStateNormal];
+}
+- (void)pickFor:(NSInteger)set { _dial.editing = NO; _pickSet = set; _pick.text = [NSString stringWithFormat:@"Pick an app for %@", @[@"Favorites", @"Dev", @"Media", @"Money"][set]]; NSInteger keep = set; [self show:RTModeAll]; _pickSet = keep; [self placeTable:CGRectGetMinY(_pick.frame)]; }
+
+#pragma mark - Clock, gauges, tools
+
+- (void)clock {
+    static NSDateFormatter *hour, *day; if (!hour) { hour = [NSDateFormatter new]; hour.dateFormat = @"HH:mm"; day = [NSDateFormatter new]; [day setLocalizedDateFormatFromTemplate:@"EEEdMMM"]; }
+    _clock = [hour stringFromDate:NSDate.date]; _date = [day stringFromDate:NSDate.date]; [self face];
+}
+- (double)number:(NSString *)key { RTStats s = _stats; return [key isEqual:@"cpu"] ? s.cpu : [key isEqual:@"ram"] ? s.ramUsed / s.ramTotal : [key isEqual:@"chip"] ? s.chipTemp : [key isEqual:@"batt"] ? s.batteryTemp : s.health; }
+- (void)face {
+    RTStats s = _stats; NSString *k = _picked;
+    if (!k) { [_core top:_date main:_clock sub:!_hasStats || isnan(s.battery) ? @"Rotor" : [NSString stringWithFormat:@"%@ %.0f%%", s.charging ? @"Charging" : @"Battery", s.battery * 100] fill:_hasStats ? s.battery : 0 hot:_hasStats && s.battery < .15 && !s.charging]; return; }
+    double v = [self number:k]; BOOL hot = [self hot:k]; NSString *main = [self text:k];
+    if ([k isEqual:@"cpu"]) [_core top:@"CPU" main:main sub:[NSString stringWithFormat:@"Load %.1f on %lu cores", s.load, (unsigned long)NSProcessInfo.processInfo.processorCount] fill:v hot:hot];
+    else if ([k isEqual:@"ram"]) [_core top:@"RAM" main:main sub:[NSString stringWithFormat:@"%.1f of %.0f GB used", s.ramUsed / 1073741824, ceil(s.ramTotal / 1073741824)] fill:v hot:hot];
+    else if ([k isEqual:@"chip"]) [_core top:@"Chip temperature" main:main sub:hot ? @"Hot" : @"Normal, hot at 80°" fill:v / 100 hot:hot];
+    else if ([k isEqual:@"batt"]) [_core top:@"Battery temp" main:main sub:hot ? @"Hot" : @"Normal, hot at 40°" fill:v / 50 hot:hot];
+    else [_core top:@"Battery health" main:main sub:s.cycles >= 0 ? [NSString stringWithFormat:@"%ld charge cycles", (long)s.cycles] : @"" fill:v hot:hot];
+}
+- (NSString *)text:(NSString *)k { double v = [self number:k]; if (isnan(v)) return @"–"; return [k isEqual:@"chip"] || [k isEqual:@"batt"] ? [NSString stringWithFormat:@"%.0f°", v] : [NSString stringWithFormat:@"%.0f%%", v * 100]; }
+- (BOOL)hot:(NSString *)k { double v = [self number:k]; return [k isEqual:@"cpu"] ? v > .9 : [k isEqual:@"ram"] ? v > .9 : [k isEqual:@"chip"] ? v > 80 : [k isEqual:@"batt"] ? v > 40 : v < .8; }
+- (void)tick {
+    [self clock]; __weak typeof(self) me = self; [RTSystem sample:^(RTStats s) { [me stats:s]; }];
+}
+- (void)stats:(RTStats)s {
+    BOOL first = !_hasStats; _stats = s; _hasStats = YES; if (first) [self showOptions];
+    for (RTGauge *g in _gauges) { double v = [self number:g.key]; if (isnan(v)) continue; if (g.hidden && [RTData.shared on:@"showGauges"]) [self showOptions]; [g value:[self text:g.key] fill:[g.key isEqual:@"chip"] ? v / 100 : [g.key isEqual:@"batt"] ? v / 50 : v hot:[self hot:g.key]]; }
+    [self face];
+}
+- (void)gaugeTapped:(RTGauge *)g { [_tick selectionChanged]; _core.showsTools = NO; _picked = [_picked isEqual:g.key] ? nil : g.key; for (RTGauge *o in _gauges) o.selected = [o.key isEqual:_picked]; [self face]; }
+- (void)coreTapped { [_tick selectionChanged]; if (_picked) { _picked = nil; for (RTGauge *o in _gauges) o.selected = NO; [self face]; return; } [self loadTools]; _core.showsTools = YES; }
+- (void)loadTools { RTData *d = RTData.shared; [_core setTools:@[@[@"respring", @"Respring", @NO], @[@"uicache", @"uicache", @NO], @[@"torch", @"Torch", @(_torch)], @[@"hand", d.leftHand ? @"Right hand" : @"Left hand", @NO], @[@"icons", @"Real icons", @(d.realIcons)], @[@"stock", @"Stock home", @NO]]]; }
+- (void)run:(NSString *)key {
+    RTData *d = RTData.shared; __weak typeof(self) me = self; [_tick selectionChanged];
+    if ([key isEqual:@"close"]) { _core.showsTools = NO; return; }
+    if (_mode != RTModeHome) [self show:RTModeHome];
+    if ([key isEqual:@"respring"]) [RTSystem respring];
+    else if ([key isEqual:@"uicache"]) { _core.showsTools = NO; [_core flash:@"Running uicache"]; [RTSystem uicache:^(NSString *r) { [me say:r]; }]; }
+    else if ([key isEqual:@"torch"]) { _torch = [RTSystem toggleTorch]; [self loadTools]; }
+    else if ([key isEqual:@"hand"]) { d.leftHand = !d.leftHand; [self refresh]; [self loadTools]; }
+    else if ([key isEqual:@"icons"]) { d.realIcons = !d.realIcons; [self refresh]; [self loadTools]; }
+    else if ([key isEqual:@"stock"]) { _core.showsTools = NO; d.enabled = NO; CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFSTR(RT_RELOAD), NULL, NULL, YES); }
+    else if ([key isEqual:@"log"]) [self copyLog];
+}
+- (void)say:(NSString *)text { [_core flash:text]; }
+- (void)copyLog { UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()]; [_tick selectionChanged]; [_core flash:@"Test log copied"]; }
+- (void)picked:(RTNote *)n reminder:(BOOL)reminder { if (reminder && n.source) { [_tick selectionChanged]; [RTData.shared finish:n]; } else [RTData.shared open:n.bid]; }
+
+#pragma mark - All apps
+
+static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b containsString:@"nextsolution"] || [b containsString:@"nextjailbreak"] || [b containsString:@"zeshan"] || [a.name hasPrefix:@"Nex"]; }
+- (void)loadRows {
+    RTData *d = RTData.shared; NSMutableArray *rows = [NSMutableArray new];
+    if (_filter == 1) { for (NSString *b in d.recents) if ([d app:b]) [rows addObject:[d app:b]]; } else for (RTApp *a in d.apps) if (_filter == 0 || RTMine(a)) [rows addObject:a];
+    _rows = rows; NSArray *letters = [NSOrderedSet orderedSetWithArray:[d.apps valueForKey:@"letter"]].array;
+    if (![letters isEqualToArray:_letters]) {
+        _letters = letters; for (UILabel *l in _ring) [l removeFromSuperview]; [_ring removeAllObjects];
+        for (NSString *t in letters) { UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 38, 38)]; l.text = t; l.textAlignment = NSTextAlignmentCenter; l.layer.cornerRadius = 19; l.clipsToBounds = YES; l.hidden = _mode != RTModeAll; [_ring addObject:l]; [_wheel insertSubview:l aboveSubview:_dial]; }
+    }
+    if (![_letters containsObject:_letter ?: @""]) _letter = _letters.firstObject;
+    [_table reloadData]; [self placeRing]; for (NSUInteger i = 0; i < 3; i++) { BOOL on = (NSInteger)i == _filter; _filters[i].backgroundColor = on ? RTInk : UIColor.clearColor; [_filters[i] setTitleColor:on ? RTWheel : RTInk forState:UIControlStateNormal]; }
+}
+- (void)placeRing {
+    NSInteger n = _ring.count, at = [_letters indexOfObject:_letter ?: @""]; _big.text = _filter == 0 && _letter ? _letter : @"";
+    for (NSInteger i = 0; i < n; i++) {
+        NSInteger d = i - at; BOOL on = d == 0 && _filter == 0; UILabel *l = _ring[i]; l.center = [_dial point:188 + (n > 1 ? 74.0 * i / (n - 1) : 37) + (d ? (d > 0 ? 1.8 : -1.8) : 0) radius:322];
+        l.backgroundColor = on ? RTInk : UIColor.clearColor; l.textColor = on ? RTWheel : RTInk; l.font = RTMono(on ? 24 : labs(d) < 2 ? 19 : 16, UIFontWeightHeavy); l.layer.zPosition = on;
+    }
+}
+- (void)filter:(NSInteger)i { [_tick selectionChanged]; _filter = i; _letter = _letters.firstObject; [self loadRows]; [_table setContentOffset:CGPointZero animated:NO]; }
+- (void)scrub:(CGFloat)p {
+    if (!_letters.count) return; NSString *l = _letters[lround(p * (_letters.count - 1))]; if ([l isEqualToString:_letter] && _filter == 0) return;
+    if (_filter) { _filter = 0; [self loadRows]; }
+    _letter = l; [_tick selectionChanged]; [self placeRing];
+    NSUInteger row = [_rows indexOfObjectPassingTest:^BOOL(RTApp *a, NSUInteger i, BOOL *stop) { return [a.letter isEqualToString:l]; }]; if (row != NSNotFound) [_table setContentOffset:CGPointMake(0, row * 54.0) animated:NO];
+}
+- (void)scrollViewDidScroll:(UIScrollView *)s {
+    if (s != _table || _filter || !_rows.count || !(s.dragging || s.decelerating)) return;
+    NSInteger row = MAX(0, MIN((NSInteger)_rows.count - 1, (NSInteger)((s.contentOffset.y + 8) / 54))); NSString *l = _rows[row].letter; if (![l isEqualToString:_letter]) { _letter = l; [self placeRing]; }
+}
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return _rows.count; }
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p {
+    RTAppCell *c = [t dequeueReusableCellWithIdentifier:@"a" forIndexPath:p]; RTApp *a = _rows[p.row]; BOOL head = _filter == 0 && (p.row == 0 || ![_rows[p.row - 1].letter isEqualToString:a.letter]);
+    [c showApp:a head:head ? a.letter : nil]; NSString *bid = a.bid; c.starred = ^{ [RTData.shared toggleFavorite:bid]; }; return c;
+}
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
+    RTApp *a = _rows[p.row]; [_tick selectionChanged];
+    if (_pickSet >= 0) { NSInteger set = _pickSet; [self show:RTModeHome]; [RTData.shared add:a.bid toSet:set]; return; }
+    [RTData.shared open:a.bid]; [self homeSoon];
+}
+- (void)homeSoon { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.7 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self show:RTModeHome]; }); }
+
+#pragma mark - Search
+
+- (void)keyboard:(NSNotification *)n {
+    if (_mode != RTModeSearch) { _keyboard = 0; return; }
+    CGRect end = [self.view convertRect:[n.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue] fromView:nil]; BOOL hiding = [n.name isEqualToString:UIKeyboardWillHideNotification];
+    _keyboard = hiding ? 0 : MAX(0, (_size.height - end.origin.y) / _scale); double time = [n.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue]; NSUInteger curve = [n.userInfo[UIKeyboardAnimationCurveUserInfoKey] unsignedIntegerValue];
+    [UIView animateWithDuration:time delay:0 options:curve << 16 | UIViewAnimationOptionBeginFromCurrentState animations:^{ [self placeSearch]; } completion:nil];
+}
+- (void)placeSearch {
+    CGFloat top = CGRectGetMinY(_pick.frame) ?: 60, bottom = _height - MAX(_keyboard, 34) - 8; _bar.frame = CGRectMake(10, bottom - 54, 410, 54); BOOL any = _found.count > 0; _hero.hidden = !any; CGFloat y = bottom - 54 - 8;
+    if (any) { y -= 132; _hero.frame = CGRectMake(10, y, 410, 132); BOOL command = [_found[0].bid hasPrefix:@"cmd:"]; _heroStar.hidden = command; _heroOpen.frame = CGRectMake(12, 76, command ? 386 : 240, 46); _heroStar.frame = CGRectMake(260, 76, 138, 46); y -= 8; }
+    _count.frame = CGRectMake(24, top, 260, 44); _close.frame = CGRectMake(340, top, 80, 44);
+    for (NSUInteger i = 0; i < _results.count; i++) { RTRow *r = _results[i]; y -= 52; BOOL fits = i + 1 < _found.count && y >= top + 44; r.hidden = !fits; if (fits) { r.app = _found[i + 1]; r.frame = CGRectMake(14, y, 402, 52); } }
+}
+- (void)typed {
+    RTData *d = RTData.shared; NSString *q = [_field.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; NSMutableArray *found = [NSMutableArray new];
+    if (!q.length) { for (NSString *b in d.recents) if ([d app:b]) [found addObject:[d app:b]]; if (!found.count) [found addObjectsFromArray:[d set:0]]; }
+    else {
+        NSStringCompareOptions o = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch; NSMutableDictionary *rank = [NSMutableDictionary new];
+        for (RTApp *a in [d.apps arrayByAddingObjectsFromArray:_commands]) {
+            NSRange r = [a.name rangeOfString:q options:o]; if (r.location == NSNotFound) continue;
+            NSUInteger recent = [d.recents indexOfObject:a.bid]; BOOL word = r.location == 0 || [a.name characterAtIndex:r.location - 1] == ' ';
+            rank[a.bid] = @((r.location == 0 ? 0 : word ? 100 : 200) + (recent == NSNotFound ? 50 : recent) + ([d isFavorite:a.bid] ? 0 : 10)); [found addObject:a];
+        }
+        [found sortUsingComparator:^NSComparisonResult(RTApp *a, RTApp *b) { return [rank[a.bid] compare:rank[b.bid]] ?: [a.name localizedCaseInsensitiveCompare:b.name]; }];
+    }
+    _found = found; RTApp *first = found.firstObject; if (first) { [_heroHole showApp:first]; _heroName.text = first.name; [_heroOpen setTitle:[first.bid hasPrefix:@"cmd:"] ? @"Run" : @"Open" forState:UIControlStateNormal]; [_heroStar setTitle:[d isFavorite:first.bid] ? @"Unstar" : @"Star" forState:UIControlStateNormal]; }
+    _count.text = !q.length ? @"Recent" : found.count == 1 ? @"1 match" : [NSString stringWithFormat:@"%lu matches", (unsigned long)found.count]; [self placeSearch];
+}
+- (void)choose:(RTApp *)a { if (!a) return; [_field resignFirstResponder]; if ([a.bid hasPrefix:@"cmd:"]) { [self run:[a.bid substringFromIndex:4]]; return; } [_tick selectionChanged]; [RTData.shared open:a.bid]; _back = RTModeHome; [self homeSoon]; }
+- (void)rowTapped:(RTRow *)r { [self choose:r.app]; }
+- (void)openFirst { [self choose:_found.firstObject]; }
+- (void)starFirst { RTApp *a = _found.firstObject; if (a) { [_tick selectionChanged]; [RTData.shared toggleFavorite:a.bid]; [self typed]; } }
+- (BOOL)textFieldShouldReturn:(UITextField *)f { [self openFirst]; return NO; }
+
+#pragma mark - Changes
+
+- (void)refresh {
+    if (!self.isViewLoaded || _size.width < 10) return;
+    if (_left != RTData.shared.leftHand) [self place]; else { [_dial reload]; [self showOptions]; }
+    [_feed reload]; if (_mode == RTModeAll) { CGPoint at = _table.contentOffset; [self loadRows]; _table.contentOffset = at; } else if (_mode == RTModeSearch) [self typed];
+}
+- (void)scene:(NSString *)name {
+#ifdef RT_SIM
+    if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
+    else if ([name isEqual:@"dev"]) [_dial spin:1 animated:YES]; else if ([name isEqual:@"tools"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
+    else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges[4]]; _feed.showsReminders = YES; } else if ([name isEqual:@"edit"]) [self edit:YES]; else if ([name isEqual:@"pick"]) [self pickFor:1];
+#endif
+}
+@end

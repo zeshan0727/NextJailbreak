@@ -1,0 +1,283 @@
+// Apps, sets, notifications and reminders.
+#import "Rotor.h"
+#import <EventKit/EventKit.h>
+#import <sqlite3.h>
+
+#pragma mark - Log and settings
+
+static NSMutableArray<NSString *> *gLines;
+static dispatch_queue_t RTLogQueue(void) { static dispatch_queue_t q; static dispatch_once_t once; dispatch_once(&once, ^{ q = dispatch_queue_create("rotor.log", DISPATCH_QUEUE_SERIAL); gLines = [NSMutableArray new]; }); return q; }
+void RTLog(NSString *format, ...) {
+    va_list args; va_start(args, format); NSString *text = [[NSString alloc] initWithFormat:format arguments:args]; va_end(args);
+    NSLog(@"[Rotor] %@", text);
+    NSDate *now = NSDate.date;
+    dispatch_async(RTLogQueue(), ^{
+        static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; f.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]; f.dateFormat = @"HH:mm:ss.SSS"; }
+        [gLines addObject:[NSString stringWithFormat:@"%@ %@", [f stringFromDate:now], text]];
+        if (gLines.count > 400) [gLines removeObjectsInRange:NSMakeRange(0, 100)];
+    });
+}
+NSString *RTLogText(void) { __block NSString *t; dispatch_sync(RTLogQueue(), ^{ t = [gLines componentsJoinedByString:@"\n"]; }); return t; }
+
+id RTPref(NSString *key) { return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, CFSTR(RT_DOMAIN))); }
+void RTSetPref(NSString *key, id value) { CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, CFSTR(RT_DOMAIN)); CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN)); }
+
+@implementation RTApp @end
+@implementation RTNote @end
+
+#pragma mark - Data
+
+@interface RTData ()
+@property(nonatomic, strong) NSArray<RTApp *> *apps;
+@property(nonatomic, strong) NSDictionary<NSString *, RTApp *> *byID;
+@property(nonatomic, strong) NSMutableArray<NSMutableArray<NSString *> *> *sets;
+@property(nonatomic, strong) NSMutableArray<RTNote *> *posted;
+@property(nonatomic, strong) NSArray<RTNote *> *reminders;
+@property(nonatomic, strong) RTNote *nextEvent;
+@property(nonatomic, strong) NSArray<NSString *> *recents;
+@property(nonatomic, strong) EKEventStore *store;
+@property(nonatomic) dispatch_queue_t work;
+@property(nonatomic) BOOL loadingApps, loadingReminders, launching;
+@end
+
+@implementation RTData { NSDictionary<NSString *, NSNumber *> *_options; }
++ (instancetype)shared { static RTData *d; static dispatch_once_t once; dispatch_once(&once, ^{ d = [RTData new]; }); return d; }
+- (instancetype)init {
+    if ((self = [super init])) { _work = dispatch_queue_create("rotor.data", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0)); _posted = [NSMutableArray new]; _apps = @[]; _reminders = @[]; [self loadPrefs]; }
+    return self;
+}
+- (void)loadPrefs {
+    CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN));
+    id on = RTPref(@"enabled"); _enabled = on ? [on boolValue] : YES;
+    _leftHand = [RTPref(@"leftHand") boolValue]; _realIcons = [RTPref(@"realIcons") boolValue];
+    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO } mutableCopy];
+    for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
+    _options = options;
+    NSArray *recents = RTPref(@"recents"); _recents = [recents isKindOfClass:NSArray.class] ? recents : @[];
+    NSArray *sets = RTPref(@"sets");
+    if ([sets isKindOfClass:NSArray.class] && sets.count == 4) { _sets = [NSMutableArray new]; for (id s in sets) [_sets addObject:[s isKindOfClass:NSArray.class] ? [s mutableCopy] : [NSMutableArray new]]; }
+}
+- (BOOL)on:(NSString *)option { return _options[option].boolValue; }
+- (void)resetSets { self.sets = nil; if (self.apps.count) { [self fillSets]; [self tell]; } }
+- (void)setLeftHand:(BOOL)v { _leftHand = v; RTSetPref(@"leftHand", @(v)); }
+- (void)setRealIcons:(BOOL)v { _realIcons = v; RTSetPref(@"realIcons", @(v)); }
+- (void)setEnabled:(BOOL)v { _enabled = v; RTSetPref(@"enabled", @(v)); }
+- (void)tell { if (self.changed) self.changed(); }
+
+#pragma mark Apps
+
+static BOOL RTHas(NSString *text, NSArray *words) { for (NSString *w in words) if ([text containsString:w]) return YES; return NO; }
+
+static NSString *RTSymbol(NSString *bid, NSString *name) {
+    static NSDictionary *exact; static NSArray *words; static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        exact = @{ @"com.apple.mobilephone": @"phone.fill", @"com.apple.MobileSMS": @"message.fill", @"com.apple.mobilesafari": @"safari.fill", @"com.apple.camera": @"camera.fill", @"com.apple.mobileslideshow": @"photo.fill", @"com.apple.mobilemail": @"envelope.fill",
+            @"com.apple.mobilecal": @"calendar", @"com.apple.Maps": @"map.fill", @"com.apple.mobiletimer": @"clock.fill", @"com.apple.mobilenotes": @"note.text", @"com.apple.Music": @"music.note", @"com.apple.weather": @"cloud.sun.fill", @"com.apple.Preferences": @"gearshape.fill",
+            @"com.apple.reminders": @"checklist", @"com.apple.DocumentsApp": @"folder.fill", @"com.apple.AppStore": @"bag.fill", @"com.apple.tv": @"tv.fill", @"com.apple.podcasts": @"mic.fill", @"com.apple.iBooks": @"book.fill", @"com.apple.VoiceMemos": @"waveform", @"com.apple.Passbook": @"wallet.pass.fill",
+            @"com.apple.calculator": @"plus.forwardslash.minus", @"com.apple.stocks": @"chart.line.uptrend.xyaxis", @"com.apple.MobileAddressBook": @"person.crop.circle.fill", @"com.apple.Health": @"heart.fill", @"com.apple.Fitness": @"figure.walk", @"com.apple.facetime": @"video.fill", @"com.apple.Bridge": @"applewatch",
+            @"com.apple.Home": @"house.fill", @"com.apple.compass": @"location.north.line.fill", @"com.apple.shortcuts": @"square.stack.3d.up.fill", @"com.apple.Translate": @"character.bubble.fill", @"com.apple.findmy": @"location.circle.fill", @"com.apple.news": @"newspaper.fill", @"com.apple.tips": @"lightbulb.fill",
+            @"com.apple.measure": @"ruler.fill", @"com.apple.Magnifier": @"plus.magnifyingglass", @"com.apple.MobileStore": @"star.fill", @"net.whatsapp.WhatsApp": @"phone.bubble.left.fill", @"net.whatsapp.WhatsAppSMB": @"phone.bubble.left.fill" };
+        words = @[@[@"filza", @"folder.fill"], @[@"sileo", @"shippingbox.fill"], @[@"zebra", @"shippingbox.fill"], @[@"nexio", @"shippingbox.fill"], @[@"trollstore", @"key.fill"], @[@"term", @"terminal.fill"], @[@"ssh", @"terminal.fill"], @[@"github", @"arrow.triangle.branch"], @[@"nexabuild", @"hammer.fill"], @[@"build", @"hammer.fill"],
+            @[@"lens", @"eye.fill"], @[@"ledger", @"chart.bar.fill"], @[@"accountant", @"percent"], @[@"cast", @"play.rectangle.fill"], @[@"youtube", @"play.rectangle.fill"], @[@"netflix", @"play.rectangle.fill"], @[@"vpn", @"lock.shield.fill"], @[@"bank", @"building.columns.fill"], @[@"wallet", @"wallet.pass.fill"], @[@"pay", @"creditcard.fill"],
+            @[@"excel", @"tablecells.fill"], @[@"xero", @"chart.bar.fill"], @[@"outlook", @"envelope.fill"], @[@"gmail", @"envelope.fill"], @[@"teams", @"person.3.fill"], @[@"zoom", @"video.fill"], @[@"instagram", @"camera.circle.fill"], @[@"tiktok", @"music.note.tv.fill"], @[@"facebook", @"person.2.fill"], @[@"telegram", @"paperplane.fill"],
+            @[@"messenger", @"bubble.left.fill"], @[@"snapchat", @"bolt.circle.fill"], @[@"drive", @"externaldrive.fill"], @[@"chatgpt", @"bubble.left.and.bubble.right.fill"], @[@"claude", @"sparkles"], @[@"translate", @"character.bubble.fill"], @[@"map", @"map.fill"], @[@"scan", @"doc.viewfinder.fill"], @[@"trade", @"chart.line.uptrend.xyaxis"],
+            @[@"dopamine", @"bolt.fill"], @[@"roothide", @"bolt.fill"], @[@"quickfloat", @"square.on.square"], @[@"admin", @"person.badge.key.fill"], @[@"log", @"doc.text.fill"], @[@"chrome", @"globe"], @[@"browser", @"globe"], @[@"spotify", @"music.note"], @[@"uber", @"car.fill"], @[@"talabat", @"takeoutbag.and.cup.and.straw.fill"], @[@"amazon", @"cart.fill"]];
+    });
+    if (exact[bid]) return exact[bid];
+    NSString *t = [NSString stringWithFormat:@"%@ %@", bid, name].lowercaseString;
+    for (NSArray *w in words) if ([t containsString:w[0]]) return w[1];
+    return nil;   // no symbol: the hole shows the app's initials
+}
+static NSInteger RTGroup(NSString *bid, NSString *name, NSString *genre) {
+    NSString *t = [NSString stringWithFormat:@"%@ %@", bid, name].lowercaseString, *g = (genre ?: @"").lowercaseString;
+    if (RTHas(t, @[@"ledger", @"accountant", @"trade", @"xero", @"excel", @"bank", @"passbook", @"stocks", @"calculator", @"paypal", @"outlook", @"teams"]) || RTHas(g, @[@"finance", @"business"])) return 3;
+    if (RTHas(t, @[@"cast", @"youtube", @"music", @"slideshow", @"camera", @"com.apple.tv", @"podcast", @"ibooks", @"voicememos", @"netflix", @"spotify", @"motion"]) || RTHas(g, @[@"photo", @"entertainment", @"music", @"social", @"news", @"games", @"book"])) return 2;
+    if (RTHas(t, @[@"filza", @"sileo", @"zebra", @"trollstore", @"term", @"ssh", @"github", @"roothide", @"dopamine", @"nexa", @"nexio", @"nextsolution", @"nextjailbreak", @"zeshan", @"shortcuts", @"claude", @"chatgpt", @"openai", @"testflight", @"documentsapp"]) || RTHas(g, @[@"developer"])) return 1;
+    return 0;
+}
+
+- (NSArray<RTApp *> *)readApps {
+    NSMutableArray *out = [NSMutableArray new]; NSMutableSet *seen = [NSMutableSet new];
+    void (^put)(NSString *, NSString *, NSString *) = ^(NSString *bid, NSString *name, NSString *genre) {
+        RTApp *a = [RTApp new]; a.bid = bid; a.name = name; a.symbol = RTSymbol(bid, name); a.group = RTGroup(bid, name, genre);
+        NSString *first = [[name substringToIndex:1] stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:nil].uppercaseString;
+        a.letter = [first compare:@"A"] != NSOrderedAscending && [first compare:@"Z"] != NSOrderedDescending && first.length == 1 ? first : @"#";
+        [out addObject:a]; [seen addObject:bid];
+    };
+#ifdef RT_SIM
+    for (NSString *line in [@"net.whatsapp.WhatsApp=WhatsApp,com.apple.mobilephone=Phone,com.apple.camera=Camera,com.apple.mobilesafari=Safari,com.apple.MobileSMS=Messages,com.apple.Maps=Maps,com.apple.mobileslideshow=Photos,com.apple.mobilemail=Mail,com.apple.mobilecal=Calendar,com.apple.Preferences=Settings,com.apple.reminders=Reminders,com.nextsolution.nexabuild=NexaBuild,com.nextsolution.nexio=Nexio,uk.zeshanbarvi.nextcast=Next Cast,com.nextsolution.nextledger=Next Ledger,com.tigisoftware.Filza=Filza,org.coolstar.SileoStore=Sileo,com.opa334.TrollStore=TrollStore,com.github.stormbreaker.prod=GitHub,ws.hbang.Terminal=NewTerm,com.nextsolution.nexalens=Nexa Lens,com.google.ios.youtube=YouTube,com.apple.Music=Music,com.apple.tv=TV,com.apple.podcasts=Podcasts,com.burbn.instagram=Instagram,com.xero.xero=Xero,com.microsoft.Office.Excel=Excel,com.apple.calculator=Calculator,com.apple.stocks=Stocks,com.apple.Passbook=Wallet,qa.example.bank=Bank,com.apple.weather=Weather,com.apple.mobiletimer=Clock,com.apple.mobilenotes=Notes,com.apple.AppStore=App Store,com.example.duolingo=Duolingo,com.example.uber=Uber,com.example.vpn=Turkey VPN,com.example.zain=Ooredoo,com.example.kahoot=Kahoot" componentsSeparatedByString:@","]) { NSArray *p = [line componentsSeparatedByString:@"="]; put(p[0], p[1], nil); }
+#else
+    id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace");
+    NSArray *proxies = RTGet(space, @"allInstalledApplications") ?: RTGet(space, @"allApplications");
+    for (id p in proxies) {
+        NSString *bid = RTString(RTGet(p, @"bundleIdentifier")) ?: RTString(RTGet(p, @"applicationIdentifier")), *name = RTString(RTGet(p, @"localizedName"));
+        if (!bid || !name || [seen containsObject:bid] || RTYes(p, @"isLaunchProhibited") || RTYes(p, @"isPlaceholder")) continue;
+        NSArray *tags = RTGet(p, @"appTags"); BOOL hidden = NO;
+        if ([tags isKindOfClass:NSArray.class]) for (id tag in tags) hidden |= [tag isKindOfClass:NSString.class] && ([[tag lowercaseString] containsString:@"hidden"] || [tag containsString:@"Internal"]);
+        NSString *type = RTString(RTGet(p, @"applicationType"));
+        if (hidden || [type isEqualToString:@"Hidden"] || [type isEqualToString:@"Internal"]) continue;
+        put(bid, name, RTString(RTGet(p, @"genre")));
+    }
+#endif
+    [out sortUsingComparator:^NSComparisonResult(RTApp *a, RTApp *b) {
+        if ([a.letter isEqualToString:@"#"] != [b.letter isEqualToString:@"#"]) return [a.letter isEqualToString:@"#"] ? NSOrderedDescending : NSOrderedAscending;
+        NSComparisonResult r = [a.letter compare:b.letter]; return r ?: [a.name localizedCaseInsensitiveCompare:b.name];
+    }];
+    return out;
+}
+- (void)reloadApps {
+    if (self.loadingApps) return;
+    self.loadingApps = YES;
+    dispatch_async(self.work, ^{ @autoreleasepool {
+        NSArray<RTApp *> *apps = nil; @try { apps = [self readApps]; } @catch (NSException *e) { RTLog(@"apps failed: %@", e); }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.loadingApps = NO; if (!apps.count) return;
+            BOOL same = [[apps valueForKey:@"bid"] isEqualToArray:[self.apps valueForKey:@"bid"]] && [[apps valueForKey:@"name"] isEqualToArray:[self.apps valueForKey:@"name"]];
+            if (same) return;
+            self.apps = apps; self.byID = [NSDictionary dictionaryWithObjects:apps forKeys:[apps valueForKey:@"bid"]];
+            RTLog(@"%lu apps", (unsigned long)apps.count);
+            if (!self.sets && apps.count >= 12) [self fillSets];     // a short list means iOS is still starting up
+            else if (!self.sets) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self reloadApps]; });
+            [self tell];
+        });
+    } });
+}
+- (void)fillSets {      // first run only; after that the sets are the user's
+    self.sets = [NSMutableArray arrayWithObjects:[NSMutableArray new], [NSMutableArray new], [NSMutableArray new], [NSMutableArray new], nil];
+    NSArray *first = @[@"net.whatsapp.WhatsApp", @"com.apple.mobilephone", @"com.apple.camera", @"com.apple.mobilesafari", @"com.apple.MobileSMS", @"com.apple.Maps", @"com.apple.mobileslideshow", @"com.apple.mobilemail", @"com.apple.mobilecal"];
+    for (NSString *bid in first) if (self.byID[bid]) [self.sets[0] addObject:bid];
+    for (RTApp *a in self.apps) if (self.sets[0].count < 12 && ([a.name hasPrefix:@"Next "] || [a.name hasPrefix:@"Nex"]) && ![self.sets[0] containsObject:a.bid]) [self.sets[0] addObject:a.bid];
+    if (self.byID[@"com.apple.Preferences"]) [self.sets[0] addObject:@"com.apple.Preferences"];
+    for (RTApp *a in self.apps) if (a.group && self.sets[a.group].count < RT_SLOTS - 1) [self.sets[a.group] addObject:a.bid];
+    [self saveSets];
+}
+- (void)saveSets { NSMutableArray *plain = [NSMutableArray new]; for (NSArray *s in self.sets) [plain addObject:[s copy]]; RTSetPref(@"sets", plain); }
+- (RTApp *)app:(NSString *)bid { return bid ? self.byID[bid] : nil; }
+- (NSArray<RTApp *> *)set:(NSInteger)i { NSMutableArray *out = [NSMutableArray new]; if (i < (NSInteger)self.sets.count) for (NSString *bid in self.sets[i]) if (self.byID[bid] && out.count < RT_SLOTS) [out addObject:self.byID[bid]]; return out; }
+- (BOOL)isFavorite:(NSString *)bid { return self.sets.count && [self.sets[0] containsObject:bid]; }
+- (void)toggleFavorite:(NSString *)bid { [self isFavorite:bid] ? [self remove:bid fromSet:0] : [self add:bid toSet:0]; }
+- (void)add:(NSString *)bid toSet:(NSInteger)i {
+    if (!bid || i >= (NSInteger)self.sets.count || [self.sets[i] containsObject:bid]) return;
+    NSMutableArray *gone = [NSMutableArray new]; for (NSString *b in self.sets[i]) if (!self.byID[b]) [gone addObject:b];
+    [self.sets[i] removeObjectsInArray:gone];
+    if (self.sets[i].count >= RT_SLOTS) [self.sets[i] removeLastObject];
+    [self.sets[i] addObject:bid]; [self saveSets]; [self tell];
+}
+- (void)remove:(NSString *)bid fromSet:(NSInteger)i { if (i < (NSInteger)self.sets.count) { [self.sets[i] removeObject:bid]; [self saveSets]; [self tell]; } }
+
+- (void)open:(NSString *)bid {
+    if (!bid || self.launching) return;
+    NSMutableArray *r = [self.recents mutableCopy]; [r removeObject:bid]; [r insertObject:bid atIndex:0]; if (r.count > 12) [r removeLastObject];
+    self.recents = r; RTSetPref(@"recents", r);
+#ifndef RT_SIM
+    self.launching = YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{     // LaunchServices can block, so never on the main thread
+        BOOL ok = NO; id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"openApplicationWithBundleID:");
+        @try { ok = [space respondsToSelector:s] && ((BOOL (*)(id, SEL, id))objc_msgSend)(space, s, bid); } @catch (NSException *e) { RTLog(@"open: %@", e); }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.launching = NO; if (ok) return;
+            RTLog(@"open fallback %@", bid);
+            SEL f = NSSelectorFromString(@"_launchApplicationWithIdentifier:suspended:"); id app = UIApplication.sharedApplication;
+            if (![app respondsToSelector:f]) f = NSSelectorFromString(@"launchApplicationWithIdentifier:suspended:");
+            if ([app respondsToSelector:f]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(app, f, bid, NO);
+        });
+    });
+#endif
+}
+- (NSString *)badge:(NSString *)bid {
+#ifdef RT_SIM
+    return @{ @"net.whatsapp.WhatsApp": @"2", @"com.apple.mobilemail": @"3", @"com.nextsolution.nexio": @"1" }[bid];
+#else
+    id control = RTGet(NSClassFromString(@"SBApplicationController"), @"sharedInstance"); SEL s = NSSelectorFromString(@"applicationWithBundleIdentifier:");
+    id v = [control respondsToSelector:s] ? RTGet(((id (*)(id, SEL, id))objc_msgSend)(control, s, bid), @"badgeValue") : nil;
+    if ([v isKindOfClass:NSNumber.class]) return [v integerValue] > 0 ? ([v integerValue] > 99 ? @"99+" : [v stringValue]) : nil;
+    NSString *t = RTString(v); return [t isEqualToString:@"0"] ? nil : t;
+#endif
+}
+
+#pragma mark Notifications
+
+static NSString *RTKey(id request) { NSString *n = RTString(RTGet(request, @"notificationIdentifier")); return n ? [NSString stringWithFormat:@"%@|%@", RTString(RTGet(request, @"sectionIdentifier")) ?: @"", n] : nil; }
+- (NSArray<RTNote *> *)notes { return self.posted; }
+- (void)postRequest:(id)request {
+    NSString *key = RTKey(request); if (!key) return;
+    id content = RTGet(request, @"content"); NSDate *date = RTGet(request, @"timestamp");
+    RTNote *n = [RTNote new]; n.key = key; n.bid = RTString(RTGet(request, @"sectionIdentifier"));
+    NSString *title = RTString(RTGet(content, @"title")), *message = RTString(RTGet(content, @"message"));
+    n.title = [self app:n.bid].name ?: RTString(RTGet(content, @"header")) ?: RTString(RTGet(content, @"defaultHeader")) ?: @"Notice";
+    n.text = title && message ? [NSString stringWithFormat:@"%@: %@", title, message] : title ?: message ?: @""; n.date = [date isKindOfClass:NSDate.class] ? date : NSDate.date;
+    [self drop:key]; [self.posted insertObject:n atIndex:0]; if (self.posted.count > 200) [self.posted removeLastObject];
+    [self tell];
+}
+- (void)drop:(NSString *)key { NSUInteger i = [self.posted indexOfObjectPassingTest:^BOOL(RTNote *n, NSUInteger idx, BOOL *stop) { return [n.key isEqualToString:key]; }]; if (i != NSNotFound) [self.posted removeObjectAtIndex:i]; }
+- (void)removeRequest:(id)request { NSString *key = RTKey(request); if (key) { [self drop:key]; [self tell]; } }
+
+#pragma mark Reminders
+// Uses EventKit when iOS already lets SpringBoard read reminders. It never asks, because SpringBoard has no
+// usage text and asking would crash it. Otherwise it reads the Reminders database, read only.
+
+- (NSArray<RTNote *> *)remindersFromDatabase:(NSDate *)end {
+    static NSArray<NSString *> *stores; NSFileManager *fm = NSFileManager.defaultManager;
+    if (!stores.count) {
+        NSMutableArray *found = [NSMutableArray new]; NSString *root = @"/var/mobile/Containers/Shared/AppGroup";
+        NSMutableArray *folders = [NSMutableArray arrayWithObject:@"/var/mobile/Library/Reminders/Container_v1/Stores"];
+        for (NSString *g in [fm contentsOfDirectoryAtPath:root error:nil]) [folders addObject:[NSString stringWithFormat:@"%@/%@/Container_v1/Stores", root, g]];
+        for (NSString *f in folders) for (NSString *file in [fm contentsOfDirectoryAtPath:f error:nil]) if ([file hasPrefix:@"Data-"] && [file hasSuffix:@".sqlite"]) [found addObject:[f stringByAppendingPathComponent:file]];
+        stores = found; RTLog(@"reminder stores: %lu", (unsigned long)found.count);
+    }
+    NSMutableArray *out = [NSMutableArray new];
+    for (NSString *path in stores) {
+        sqlite3 *db = NULL; sqlite3_stmt *q = NULL;
+        if (sqlite3_open_v2(path.fileSystemRepresentation, &db, SQLITE_OPEN_READONLY, NULL) == SQLITE_OK) {
+            sqlite3_busy_timeout(db, 200);
+            if (sqlite3_prepare_v2(db, "SELECT ZTITLE, ZDUEDATE FROM ZREMCDREMINDER WHERE ZCOMPLETED = 0 AND ZMARKEDFORDELETION = 0 AND ZDUEDATE IS NOT NULL AND ZDUEDATE < ? ORDER BY ZDUEDATE LIMIT 60", -1, &q, NULL) == SQLITE_OK) {
+                sqlite3_bind_double(q, 1, end.timeIntervalSinceReferenceDate);
+                while (sqlite3_step(q) == SQLITE_ROW) {
+                    const unsigned char *t = sqlite3_column_text(q, 0); if (!t) continue;
+                    RTNote *n = [RTNote new]; n.text = @((const char *)t); n.date = [NSDate dateWithTimeIntervalSinceReferenceDate:sqlite3_column_double(q, 1)]; n.bid = @"com.apple.reminders"; [out addObject:n];
+                }
+            } else RTLog(@"reminders query: %s", sqlite3_errmsg(db));
+            sqlite3_finalize(q);
+        }
+        sqlite3_close(db);
+    }
+    return out;
+}
+- (void)reloadReminders {
+    if (self.loadingReminders) return;
+    self.loadingReminders = YES;
+    dispatch_async(self.work, ^{ @autoreleasepool {
+        NSDate *end = [NSCalendar.currentCalendar dateByAddingUnit:NSCalendarUnitDay value:1 toDate:[NSCalendar.currentCalendar startOfDayForDate:NSDate.date] options:0];
+        void (^give)(NSArray *, RTNote *) = ^(NSArray<RTNote *> *list, RTNote *event) {
+            NSArray *sorted = [list sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"date" ascending:YES]]];
+            dispatch_async(dispatch_get_main_queue(), ^{ self.loadingReminders = NO; self.reminders = sorted; self.nextEvent = event; [self tell]; });
+        };
+#ifdef RT_SIM
+        NSMutableArray *list = [NSMutableArray new]; NSArray *names = @[@"Send the invoice", @"Charge the watch", @"Back up tweak sources"];
+        for (NSUInteger i = 0; i < 3; i++) { RTNote *n = [RTNote new]; n.text = names[i]; n.date = [NSDate dateWithTimeInterval:-3600.0 * (4 - i) sinceDate:end]; [list addObject:n]; }
+        RTNote *event = [RTNote new]; event.text = @"Team call"; event.date = [NSDate dateWithTimeInterval:-3600 sinceDate:end]; give(list, event);
+#else
+        EKAuthorizationStatus forReminders = [EKEventStore authorizationStatusForEntityType:EKEntityTypeReminder], forEvents = [EKEventStore authorizationStatusForEntityType:EKEntityTypeEvent];
+        static dispatch_once_t once; dispatch_once(&once, ^{ RTLog(@"EventKit access: reminders %ld, calendar %ld", (long)forReminders, (long)forEvents); });
+        RTNote *event = nil;
+        if ((forReminders == EKAuthorizationStatusAuthorized || forEvents == EKAuthorizationStatusAuthorized) && !self.store) self.store = [EKEventStore new];
+        if (forEvents == EKAuthorizationStatusAuthorized) {
+            NSPredicate *p = [self.store predicateForEventsWithStartDate:NSDate.date endDate:[NSDate dateWithTimeIntervalSinceNow:86400] calendars:nil];
+            for (EKEvent *e in [[self.store eventsMatchingPredicate:p] sortedArrayUsingSelector:@selector(compareStartDateWithEvent:)]) if (!e.allDay && e.startDate.timeIntervalSinceNow > 0) { event = [RTNote new]; event.text = e.title; event.date = e.startDate; event.bid = @"com.apple.mobilecal"; break; }
+        }
+        if (forReminders != EKAuthorizationStatusAuthorized) { give([self remindersFromDatabase:end], event); return; }
+        [self.store fetchRemindersMatchingPredicate:[self.store predicateForIncompleteRemindersWithDueDateStarting:nil ending:end calendars:nil] completion:^(NSArray<EKReminder *> *found) {
+            NSMutableArray *list = [NSMutableArray new];
+            for (EKReminder *r in found) { NSDate *due = r.dueDateComponents ? [NSCalendar.currentCalendar dateFromComponents:r.dueDateComponents] : nil; if (!due) continue; RTNote *n = [RTNote new]; n.text = r.title ?: @""; n.date = due; n.source = r; n.bid = @"com.apple.reminders"; [list addObject:n]; }
+            give(list, event);
+        }];
+#endif
+    } });
+}
+- (void)finish:(RTNote *)n {
+    if (!n.source) return;
+    n.done = !n.done; BOOL done = n.done;
+    dispatch_async(self.work, ^{ NSError *e = nil; ((EKReminder *)n.source).completed = done; if (![self.store saveReminder:n.source commit:YES error:&e]) RTLog(@"reminder save: %@", e); });
+    [self tell];
+}
+@end
