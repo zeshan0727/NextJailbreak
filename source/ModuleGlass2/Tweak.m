@@ -1559,29 +1559,40 @@ typedef struct { unsigned long long width; unsigned long long height; } MGLayout
 static NSUInteger MGGridColumns = 4;
 static NSUInteger MGConnWidth = 2, MGConnHeight = 2;
 
-static BOOL MGPortraitNow(void) {
-    CGSize s = UIScreen.mainScreen.bounds.size;
-    return s.height > s.width;
+// Apple packs Control Center into 4 columns; every packing rule reports that
+// limit through -sizeLimit, so 4 becomes 5 wherever iOS asks.
+static MGLayoutSize (*MGOrigSizeLimit)(id, SEL);
+static MGLayoutSize MGHookSizeLimit(id self, SEL _cmd) {
+    MGLayoutSize limit = MGOrigSizeLimit(self, _cmd);
+    if (MGGridColumns == 5 && limit.width == 4) limit.width = 5;
+    return limit;
 }
 
-// Apple packs portrait Control Center into 4 columns; the packing rule carries that limit.
-static id (*MGOrigPackingRuleInit)(id, SEL, unsigned long long, unsigned long long, MGLayoutSize);
-static id MGHookPackingRuleInit(id self, SEL _cmd, unsigned long long from, unsigned long long order, MGLayoutSize limit) {
-    static NSUInteger logged = 0;
-    if (logged < 12) { logged += 1; MGInfo(@"grid packing rule from=%llu order=%llu limit=%llux%llu", from, order, limit.width, limit.height); }
-    if (MGGridColumns == 5 && limit.width == 4 && limit.height > 4) limit.width = 5;
-    return MGOrigPackingRuleInit(self, _cmd, from, order, limit);
+// Modules keep Apple's size; the gaps between them shrink so five fit.
+static const double MGFiveColumnSpacing = 4.0;
+static id (*MGOrigCollectionInit)(id, SEL, CGRect, id);
+static id MGHookCollectionInit(id self, SEL _cmd, CGRect frame, id options) {
+    SEL setSpacing = NSSelectorFromString(@"setItemSpacing:");
+    if (MGGridColumns == 5 && [options respondsToSelector:setSpacing])
+        ((void (*)(id, SEL, double))objc_msgSend)(options, setSpacing, MGFiveColumnSpacing);
+    return MGOrigCollectionInit(self, _cmd, frame, options);
 }
 
-// Smaller modules so 5 columns fit the same width Apple uses for 4.
-static double (*MGOrigItemEdgeSize)(id, SEL);
-static double (*MGOrigItemSpacing)(id, SEL);
-static double MGHookItemEdgeSize(id self, SEL _cmd) {
-    double edge = MGOrigItemEdgeSize(self, _cmd);
-    if (MGGridColumns != 5 || !MGPortraitNow() || !MGOrigItemSpacing) return edge;
-    double spacing = MGOrigItemSpacing(self, @selector(itemSpacing));
-    double fitted = (4.0 * edge - spacing) / 5.0;
-    return fitted > 20.0 ? fitted : edge;
+// Centre the five columns: equal left and right margins inside Control Center.
+static void (*MGOrigCollectionInsets)(id, SEL, UIEdgeInsets);
+static void MGHookCollectionInsets(UIView *self, SEL _cmd, UIEdgeInsets insets) {
+    @try {
+        Ivar ivar = class_getInstanceVariable(object_getClass(self), "_layoutOptions");
+        id options = ivar ? object_getIvar(self, ivar) : nil;
+        UIView *outer = self.superview.superview;
+        SEL edgeSel = NSSelectorFromString(@"itemEdgeSize");
+        if (MGGridColumns == 5 && options && outer && [options respondsToSelector:edgeSel]) {
+            double edge = ((double (*)(id, SEL))objc_msgSend)(options, edgeSel);
+            double side = (outer.frame.size.width - 5.0 * edge - 4.0 * MGFiveColumnSpacing) / 2.0;
+            if (side > 0) { insets.left = side; insets.right = side; }
+        }
+    } @catch (__unused NSException *e) {}
+    MGOrigCollectionInsets(self, _cmd, insets);
 }
 
 static NSValue *MGLayoutSizeValue(MGLayoutSize size) {
@@ -1761,19 +1772,17 @@ __attribute__((constructor)) static void MGInit(void) {
             MGConnHeight = MGSettings.connectivityHeight;
         }
         if (MGGridColumns == 5) {
-            MGOrigPackingRuleInit = (id (*)(id, SEL, unsigned long long, unsigned long long, MGLayoutSize))
-                MGHook(NSClassFromString(@"CCUIControlCenterPositionProviderPackingRule"), NSSelectorFromString(@"initWithPackFrom:packingOrder:sizeLimit:"), (IMP)MGHookPackingRuleInit);
-            Class options = NSClassFromString(@"CCUILayoutOptions");
-            Method spacing = options ? class_getInstanceMethod(options, NSSelectorFromString(@"itemSpacing")) : NULL;
-            if (spacing) MGOrigItemSpacing = (double (*)(id, SEL))method_getImplementation(spacing);
-            MGOrigItemEdgeSize = (double (*)(id, SEL))MGHook(options, NSSelectorFromString(@"itemEdgeSize"), (IMP)MGHookItemEdgeSize);
+            MGOrigSizeLimit = (MGLayoutSize (*)(id, SEL))MGHook(NSClassFromString(@"CCUIControlCenterPositionProviderPackingRule"), NSSelectorFromString(@"sizeLimit"), (IMP)MGHookSizeLimit);
+            Class collection = NSClassFromString(@"CCUIModuleCollectionView");
+            MGOrigCollectionInit = (id (*)(id, SEL, CGRect, id))MGHook(collection, NSSelectorFromString(@"initWithFrame:layoutOptions:"), (IMP)MGHookCollectionInit);
+            MGOrigCollectionInsets = (void (*)(id, SEL, UIEdgeInsets))MGHook(collection, NSSelectorFromString(@"setEdgeInsets:"), (IMP)MGHookCollectionInsets);
         }
         if (MGConnWidth != 2 || MGConnHeight != 2) {
             MGOrigSizesForModules = (id (*)(id, SEL, NSArray *, NSDictionary *, long long))
                 MGHook(NSClassFromString(@"CCUIModuleCollectionViewController"), NSSelectorFromString(@"_sizesForModuleIdentifiers:moduleInstanceByIdentifier:interfaceOrientation:"), (IMP)MGHookSizesForModules);
         }
-        MGInfoNow(@"grid columns=%lu connectivity=%lux%lu rule=%d edge=%d sizes=%d", (unsigned long)MGGridColumns, (unsigned long)MGConnWidth, (unsigned long)MGConnHeight,
-                  MGOrigPackingRuleInit != NULL, MGOrigItemEdgeSize != NULL, MGOrigSizesForModules != NULL);
+        MGInfoNow(@"grid columns=%lu connectivity=%lux%lu limit=%d init=%d insets=%d sizes=%d", (unsigned long)MGGridColumns, (unsigned long)MGConnWidth, (unsigned long)MGConnHeight,
+                  MGOrigSizeLimit != NULL, MGOrigCollectionInit != NULL, MGOrigCollectionInsets != NULL, MGOrigSizesForModules != NULL);
 
         dlopen("/System/Library/PrivateFrameworks/MediaRemoteUI.framework/MediaRemoteUI", RTLD_LAZY);
         MGOrigCCSliderLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"CCUIContinuousSliderView"), @selector(layoutSubviews), (IMP)MGHookCCSliderLayout);

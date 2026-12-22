@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>GRID</string>
 			<key>footerText</key>
-			<string>Columns: 4 is Apple's layout, 5 fits a fifth column by making modules a little smaller. Connectivity size is in grid cells (Apple's is 2 wide, 2 tall). Respring after changing these. Turn off grid options in other Control Center tweaks (like Lynx) first.</string>
+			<string>Columns: 4 is Apple's layout, 5 adds a fifth column by narrowing the gaps between modules. Connectivity size is in grid cells (Apple's is 2 wide, 2 tall). Respring after changing these. Turn off grid options in other Control Center tweaks (like Lynx) first.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

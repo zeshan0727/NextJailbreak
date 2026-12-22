@@ -61,7 +61,7 @@ def value(label, domain, key, default):
 
 CATEGORIES = {
     "ModuleGlassLayout": ("Layout", [
-        group("GRID", "Columns: 4 is Apple's layout, 5 fits a fifth column by making modules a little smaller. Connectivity size is in grid cells (Apple's is 2 wide, 2 tall). Respring after changing these. Turn off grid options in other Control Center tweaks (like Lynx) first."),
+        group("GRID", "Columns: 4 is Apple's layout, 5 adds a fifth column by narrowing the gaps between modules. Connectivity size is in grid cells (Apple's is 2 wide, 2 tall). Respring after changing these. Turn off grid options in other Control Center tweaks (like Lynx) first."),
         {"cell": "PSSegmentCell", "label": "Columns", "defaults": DOMAIN, "key": "CCModuleColumns", "default": 4, "validValues": [4, 5], "validTitles": ["4 Columns", "5 Columns"], "PostNotification": NOTIFICATION},
         group("CONNECTIVITY WIDTH", "Columns the Connectivity module spans (2 to 5)."),
         {"cell": "PSSegmentCell", "label": "Connectivity Width", "defaults": DOMAIN, "key": "CCModuleConnectivityWidth", "default": 2, "validValues": [2, 3, 4, 5], "validTitles": ["2", "3", "4", "5"], "PostNotification": NOTIFICATION},
