@@ -373,7 +373,7 @@ Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Homepage: https://nextjailbreak.com/depictions/rotor.html
+Homepage: https://nextjailbreak.com/rotor-tweak/
 Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
@@ -393,7 +393,7 @@ Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Homepage: https://nextjailbreak.com/depictions/rotor.html
+Homepage: https://nextjailbreak.com/rotor-tweak/
 Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json

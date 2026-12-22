@@ -7,6 +7,34 @@
         "label": "Next Jailbreak Original"
       },
       "channel": "original-release",
+      "compat": "iPhone, iOS 15.0 or later, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build, iOS 15 and iPhones with a Home button are not yet confirmed on a device.",
+      "description": "Rotor replaces the iPhone home screen with a thumb dial: app sections, A to Z list, search, Face ID app lock, themes and system gauges. iOS 15+, RootHide and rootless, $1.99.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "rotor-tweak/",
+      "image": "depictions/rotor/card.jpg",
+      "media_alt": "Rotor banner with the app icon and three themed home screens built around a thumb dial",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-22T19:30:00+03:00",
+      "name": "Rotor",
+      "package": "com.nextsolution.rotor",
+      "published_at": "2026-12-22T19:30:00+03:00",
+      "release": "Rotor 1.0.0",
+      "route": "/rotor-tweak/",
+      "slug": "rotor-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/rotor.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Rotor: A New iPhone Home Screen You Spin With Your Thumb",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
       "compat": "iOS 15.0 or later, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and iOS 15 are not yet confirmed on a device.",
       "description": "NextLock puts any font, size, color and position on the iPhone Lock Screen time and date, and adds photo frames and stickers. iOS 15+, RootHide and rootless, $1.99.",
       "developer": "Next Jailbreak",
@@ -14548,5 +14576,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-22T17:16:00+03:00"
+  "updated_at": "2026-12-22T19:30:00+03:00"
 }

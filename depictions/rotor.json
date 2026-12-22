@@ -120,6 +120,11 @@
         },
         {
           "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/rotor-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
           "title": "Full description",
           "action": "https://nextjailbreak.com/depictions/rotor.html"
         }
