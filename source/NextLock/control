@@ -1,0 +1,10 @@
+Package: com.nextsolution.lockglyphtime
+Name: NextLock
+Version: 1.2.0~test1
+Architecture: iphoneos-arm
+Description: Lock Screen customization. Any font, size, color and place for the time and date, four photo or sticker frames, an icon, battery, and options to hide Apple's items. Arrange everything by hand on a live preview.
+Maintainer: Next Jailbreak - Zeeshan Barvi
+Author: Next Jailbreak - Zeeshan Barvi
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com

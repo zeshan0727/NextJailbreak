@@ -1,0 +1,78 @@
+name: NextLock build
+on:
+  push:
+    branches: ['build/nextlock-1.2.0']
+    paths: ['source/NextLock/**', '.github/workflows/nextlock.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nextlock-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: source/NextLock }
+      - run: brew install dpkg ldid xz
+      - name: Install RootHide Theos and the iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/theos"
+          git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7
+          git -C "$T" checkout -q --detach FETCH_HEAD
+          git -C "$T" submodule update --init --recursive --depth 1
+          mkdir -p "$T/sdks"
+          curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"
+          echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build RootHide and rootless
+        run: |
+          set -euo pipefail
+          mkdir -p dist; VERSION="$(sed -n 's/^Version: //p' source/NextLock/control)"
+          for pair in roothide:RootHide rootless:Rootless; do
+            rm -rf source/NextLock/packages source/NextLock/.theos source/NextLock/prefs/.theos
+            make -C source/NextLock clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME="${pair%%:*}" 2>&1 | tee -a dist/build.log
+            cp "$(find source/NextLock/packages -name '*.deb' | head -1)" "dist/NextLock_${VERSION/\~/-}_${pair##*:}.deb"
+          done
+      - name: Verify packages
+        run: |
+          set -euo pipefail
+          for deb in dist/*.deb; do python3 source/NextLock/ci/verify.py "$deb"; done | tee dist/verify.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: package, path: dist/ }
+  simulate:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: source/NextLock }
+      - run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/theos/sdks"
+          curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$RUNNER_TEMP/theos/sdks"
+          mkdir -p shots; THEOS="$RUNNER_TEMP/theos" bash source/NextLock/ci/simulate.sh "$PWD/shots" 2>&1 | tee shots/simulate.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots/ }
+  results:
+    needs: [package, simulate]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: source/NextLock }
+      - uses: actions/download-artifact@v4
+        with: { path: '${{ runner.temp }}/results' }
+      - run: |
+          set -euo pipefail
+          git switch --orphan build/nextlock-1.2.0-results; git sparse-checkout disable || true; rm -rf ./*
+          cp -R "$RUNNER_TEMP/results/." .
+          echo "package=${{ needs.package.result }} simulate=${{ needs.simulate.result }} sha=${GITHUB_SHA}" > STATUS.txt
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -f && git commit -qm "NextLock results for ${GITHUB_SHA::8}"
+          git push -f origin HEAD:refs/heads/build/nextlock-1.2.0-results
