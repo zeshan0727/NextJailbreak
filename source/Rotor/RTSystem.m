@@ -28,9 +28,7 @@ static void RTMemory(double *used, double *total) {
 #pragma mark Battery
 
 static NSDictionary *RTBattery(void) {
-#ifdef RT_SIM
-    return @{ @"Temperature": @3110, @"CycleCount": @412, @"DesignCapacity": @4323, @"NominalChargeCapacity": @3934, @"CurrentCapacity": @82, @"MaxCapacity": @100, @"IsCharging": @NO };
-#else
+    if (RTData.shared.sample) return @{ @"Temperature": @3110, @"CycleCount": @412, @"DesignCapacity": @4323, @"NominalChargeCapacity": @3934, @"CurrentCapacity": @82, @"MaxCapacity": @100, @"IsCharging": @NO };
     static CFMutableDictionaryRef (*matching)(const char *); static mach_port_t (*service)(mach_port_t, CFDictionaryRef);
     static kern_return_t (*properties)(mach_port_t, CFMutableDictionaryRef *, CFAllocatorRef, uint32_t), (*release)(mach_port_t);
     static dispatch_once_t once;
@@ -39,7 +37,6 @@ static NSDictionary *RTBattery(void) {
     mach_port_t s = service(MACH_PORT_NULL, matching("AppleSmartBattery")); if (!s) return nil;
     CFMutableDictionaryRef d = NULL; kern_return_t kr = properties(s, &d, kCFAllocatorDefault, 0); release(s);
     return kr == KERN_SUCCESS ? CFBridgingRelease(d) : nil;
-#endif
 }
 static double RTValue(NSDictionary *d, NSString *key) { id v = d[key]; return [v isKindOfClass:NSNumber.class] ? [v doubleValue] : NAN; }
 
@@ -47,9 +44,7 @@ static double RTValue(NSDictionary *d, NSString *key) { id v = d[key]; return [v
 // Reads the die sensors iOS exposes as HID services. If this phone gives none, the gauge is left out.
 
 static double RTChip(void) {
-#ifdef RT_SIM
-    return 41;
-#else
+    if (RTData.shared.sample) return 41;
     static CFArrayRef (*services)(CFTypeRef); static CFTypeRef (*event)(CFTypeRef, int64_t, int32_t, int64_t), (*property)(CFTypeRef, CFStringRef); static double (*number)(CFTypeRef, int32_t);
     static NSArray *sensors; static CFTypeRef client; static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -69,7 +64,6 @@ static double RTChip(void) {
     double top = NAN;
     for (id s in sensors) { CFTypeRef e = event((__bridge CFTypeRef)s, 15, 0, 0); if (!e) continue; double t = number(e, 15 << 16); CFRelease(e); if (t > 5 && t < 125 && !(top > t)) top = t; }
     return top;
-#endif
 }
 
 @implementation RTSystem

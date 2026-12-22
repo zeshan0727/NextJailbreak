@@ -1,0 +1,192 @@
+// Rotor's settings: a live preview on top, then every option. Changes reach the home screen at once.
+#import "RTSettings.h"
+#import <LocalAuthentication/LocalAuthentication.h>
+
+static void RTSend(NSString *what) { CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:what], NULL, NULL, YES); }
+static UIColor *RTPageBack(void) { CGFloat w, a = 1; [RTBack getWhite:&w alpha:&a]; return a < 1 ? RTInk : RTBack; }
+static UIColor *RTCard(void) { return [RTPanel colorWithAlphaComponent:1]; }
+static UILabel *RTText2(NSString *t, UIFont *f, UIColor *c) { UILabel *l = [UILabel new]; l.text = t; l.font = f; l.textColor = c; l.numberOfLines = 0; return l; }
+
+@interface RTSwitch : UISwitch
+@property(nonatomic, copy) void (^moved)(BOOL on);
+@end
+@implementation RTSwitch
+- (instancetype)initWithOn:(BOOL)on moved:(void (^)(BOOL))moved { if ((self = [super init])) { self.on = on; self.onTintColor = RTWheel; _moved = [moved copy]; [self addTarget:self action:@selector(go) forControlEvents:UIControlEventValueChanged]; } return self; }
+- (void)go { if (_moved) _moved(self.on); }
+@end
+@interface RTSegments : UISegmentedControl
+@property(nonatomic, copy) void (^moved)(NSInteger index);
+@end
+@implementation RTSegments
+- (void)go { if (_moved) _moved(self.selectedSegmentIndex); }
+@end
+
+#pragma mark - Page
+
+@implementation RTPage { NSArray<NSDictionary *> *_groups; }
+- (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
+- (void)viewDidLoad { [super viewDidLoad]; self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark; self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag; [self rebuild]; }
+- (UINavigationItem *)bar { UIViewController *p = self.parentViewController; return p && ![p isKindOfClass:UINavigationController.class] ? p.navigationItem : self.navigationItem; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self paint]; }
+- (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; self.navigationController.navigationBar.tintColor = nil; }
+- (void)paint {
+    self.view.backgroundColor = self.tableView.backgroundColor = RTPageBack(); self.view.tintColor = RTWheel;
+    UINavigationBarAppearance *look = [UINavigationBarAppearance new]; [look configureWithOpaqueBackground]; look.backgroundColor = RTPageBack(); look.shadowColor = UIColor.clearColor; look.titleTextAttributes = @{ NSForegroundColorAttributeName: RTText }; look.largeTitleTextAttributes = look.titleTextAttributes;
+    UINavigationItem *bar = [self bar]; bar.standardAppearance = bar.scrollEdgeAppearance = bar.compactAppearance = look; bar.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever; self.navigationController.navigationBar.tintColor = RTWheel;
+}
+- (NSArray<NSDictionary *> *)groups { return @[]; }
+- (void)rebuild { _groups = [self groups]; [self paint]; [self.tableView reloadData]; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return _groups.count; }
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return [_groups[s][@"rows"] count]; }
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p { return _groups[p.section][@"rows"][p.row]; }
+- (UIView *)tableView:(UITableView *)t viewForHeaderInSection:(NSInteger)s { return [self words:_groups[s][@"title"] font:RTFont(17, UIFontWeightBold) color:RTWheel top:14 bottom:8]; }
+- (UIView *)tableView:(UITableView *)t viewForFooterInSection:(NSInteger)s { return [self words:_groups[s][@"note"] font:RTFont(14, UIFontWeightRegular) color:RTDim top:8 bottom:6]; }
+- (CGFloat)tableView:(UITableView *)t heightForHeaderInSection:(NSInteger)s { return _groups[s][@"title"] ? UITableViewAutomaticDimension : 14; }
+- (CGFloat)tableView:(UITableView *)t heightForFooterInSection:(NSInteger)s { return _groups[s][@"note"] ? UITableViewAutomaticDimension : 4; }
+- (UIView *)words:(NSString *)text font:(UIFont *)f color:(UIColor *)c top:(CGFloat)top bottom:(CGFloat)bottom {
+    UIView *v = [UIView new]; if (!text) return v; UILabel *l = RTText2(text, f, c); l.translatesAutoresizingMaskIntoConstraints = NO; [v addSubview:l];
+    [NSLayoutConstraint activateConstraints:@[[l.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:6], [l.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-6], [l.topAnchor constraintEqualToAnchor:v.topAnchor constant:top], [l.bottomAnchor constraintEqualToAnchor:v.bottomAnchor constant:-bottom]]]; return v;
+}
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { [t deselectRowAtIndexPath:p animated:YES]; void (^tap)(void) = objc_getAssociatedObject([t cellForRowAtIndexPath:p], @selector(tap)); if (tap) tap(); }
+- (void)tap {}
+
+- (UITableViewCell *)row:(NSString *)title symbol:(NSString *)symbol value:(NSString *)value {
+    UITableViewCell *c = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil]; c.backgroundColor = RTCard(); c.textLabel.text = title; c.textLabel.textColor = RTText; c.textLabel.font = RTFont(17, UIFontWeightMedium); c.textLabel.numberOfLines = 2; c.detailTextLabel.text = value; c.detailTextLabel.textColor = RTDim; UIView *on = [UIView new]; on.backgroundColor = RTLine; c.selectedBackgroundView = on;
+    if (symbol) {
+        CGSize size = CGSizeMake(30, 30); UIImage *glyph = [[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightSemibold]] imageWithTintColor:RTInk renderingMode:UIImageRenderingModeAlwaysOriginal];
+        c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [RTWheel setFill]; [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(0, 0, 30, 30)] fill]; [glyph drawAtPoint:CGPointMake((30 - glyph.size.width) / 2, (30 - glyph.size.height) / 2)]; }];
+    }
+    return c;
+}
+- (UITableViewCell *)toggle:(NSString *)title symbol:(NSString *)symbol on:(BOOL)on moved:(void (^)(BOOL))moved { UITableViewCell *c = [self row:title symbol:symbol value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTSwitch *s = [[RTSwitch alloc] initWithOn:on moved:moved]; s.accessibilityLabel = title; c.accessoryView = s; return c; }
+- (UITableViewCell *)option:(NSString *)title symbol:(NSString *)symbol key:(NSString *)key { __weak typeof(self) me = self; return [self toggle:title symbol:symbol on:[RTData.shared on:key] moved:^(BOOL on) { RTSetPref(key, @(on)); [me changed]; }]; }
+- (UITableViewCell *)link:(NSString *)title symbol:(NSString *)symbol value:(NSString *)value tap:(void (^)(void))tap { UITableViewCell *c = [self row:title symbol:symbol value:value]; UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightBold]]]; arrow.tintColor = RTDim; c.accessoryView = arrow; objc_setAssociatedObject(c, @selector(tap), tap, OBJC_ASSOCIATION_COPY_NONATOMIC); return c; }
+- (UITableViewCell *)button:(NSString *)title symbol:(NSString *)symbol tap:(void (^)(void))tap { UITableViewCell *c = [self row:title symbol:symbol value:nil]; c.textLabel.textColor = RTWheel; objc_setAssociatedObject(c, @selector(tap), tap, OBJC_ASSOCIATION_COPY_NONATOMIC); return c; }
+- (UITableViewCell *)choice:(NSArray<NSString *> *)titles at:(NSInteger)at label:(NSString *)label moved:(void (^)(NSInteger))moved {
+    UITableViewCell *c = [self row:nil symbol:nil value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTSegments *s = [[RTSegments alloc] initWithItems:titles]; s.selectedSegmentIndex = at; s.moved = moved; s.selectedSegmentTintColor = RTWheel; s.backgroundColor = RTLine; [s addTarget:s action:@selector(go) forControlEvents:UIControlEventValueChanged]; s.accessibilityLabel = label;
+    [s setTitleTextAttributes:@{ NSForegroundColorAttributeName: RTText, NSFontAttributeName: RTFont(15, UIFontWeightSemibold) } forState:UIControlStateNormal]; [s setTitleTextAttributes:@{ NSForegroundColorAttributeName: RTInk, NSFontAttributeName: RTFont(15, UIFontWeightBold) } forState:UIControlStateSelected];
+    UILabel *l = RTText2(label, RTFont(15, UIFontWeightMedium), RTDim); UIStackView *v = [[UIStackView alloc] initWithArrangedSubviews:@[l, s]]; v.axis = UILayoutConstraintAxisVertical; v.spacing = 8; v.translatesAutoresizingMaskIntoConstraints = NO; [c.contentView addSubview:v];
+    [NSLayoutConstraint activateConstraints:@[[v.leadingAnchor constraintEqualToAnchor:c.contentView.leadingAnchor constant:16], [v.trailingAnchor constraintEqualToAnchor:c.contentView.trailingAnchor constant:-16], [v.topAnchor constraintEqualToAnchor:c.contentView.topAnchor constant:12], [v.bottomAnchor constraintEqualToAnchor:c.contentView.bottomAnchor constant:-14], [s.heightAnchor constraintEqualToConstant:38]]]; return c;
+}
+- (void)changed { [RTData.shared loadPrefs]; RTSend(@"reload"); }
+- (void)ask:(NSString *)title text:(NSString *)text button:(NSString *)button run:(void (^)(void))run { UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:text preferredStyle:UIAlertControllerStyleAlert]; if (run) [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; [a addAction:[UIAlertAction actionWithTitle:button style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { if (run) run(); }]]; [self presentViewController:a animated:YES completion:nil]; }
+@end
+
+#pragma mark - Main page
+
+@interface RTSettings () <UIColorPickerViewControllerDelegate>
+@end
+@implementation RTSettings { UIView *_head, *_phone; RTHome *_home; NSTimer *_timer; NSString *_scene; BOOL _filled; }
+- (void)viewDidLoad { _scene = @"home"; [self sampleNotes]; [super viewDidLoad]; [RTData.shared reloadApps]; [RTData.shared reloadReminders]; __weak typeof(self) me = self; RTData.shared.changed = ^{ [me dataChanged]; }; }
+- (void)viewDidAppear:(BOOL)a { [super viewDidAppear:a]; __weak typeof(self) me = self; [_timer invalidate]; _timer = [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *t) { [me beat]; }]; [self beat]; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self bar].title = @"Rotor"; if (_home) [self rebuild]; }
+- (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; [_timer invalidate]; _timer = nil; }
+- (void)beat { [_home tick]; }
+- (void)dataChanged { if (!_filled && RTData.shared.sections) { _filled = YES; [self rebuild]; } else [_home refresh]; }
+- (void)sampleNotes {
+    NSMutableArray *list = [NSMutableArray new]; NSInteger i = 0;
+    for (NSArray *n in @[@[@"net.whatsapp.WhatsApp", @"WhatsApp", @"2 chats waiting"], @[@"com.apple.mobilemail", @"Mail", @"3 unread"], @[@"com.apple.mobilecal", @"Calendar", @"Team call at 17:30"]]) { RTNote *x = [RTNote new]; x.key = n[1]; x.bid = n[0]; x.title = n[1]; x.text = n[2]; x.date = [NSDate dateWithTimeIntervalSinceNow:-420.0 * ++i]; [list addObject:x]; }
+    [RTData.shared setValue:list forKey:@"posted"];
+}
+- (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; if (_head && fabs(_head.bounds.size.width - self.view.bounds.size.width) > 1) [self buildHead]; }
+- (void)buildHead {        // the real home screen, small
+    [_home willMoveToParentViewController:nil]; [_home.view removeFromSuperview]; [_home removeFromParentViewController]; CGFloat k = .4, W = self.view.bounds.size.width, left = MAX(16, W * .06);
+    _head = [[UIView alloc] initWithFrame:CGRectMake(0, 0, W, 932 * k + 34)]; _phone = [[UIView alloc] initWithFrame:CGRectMake(left, 16, 430 * k, 932 * k)]; _phone.layer.cornerRadius = 24; _phone.layer.borderWidth = 2; _phone.layer.borderColor = RTLine.CGColor; _phone.clipsToBounds = YES; _phone.backgroundColor = RTPageBack(); [_head addSubview:_phone];
+    _home = [RTHome new]; [self addChildViewController:_home]; UIView *v = _home.view; v.autoresizingMask = 0; v.bounds = CGRectMake(0, 0, 430, 932); v.center = CGPointMake(215 * k, 466 * k); v.transform = CGAffineTransformMakeScale(k, k); v.userInteractionEnabled = NO; v.accessibilityElementsHidden = YES; [_phone addSubview:v]; [_home didMoveToParentViewController:self]; [v layoutIfNeeded]; [_home refresh]; [_home tick]; if (![_scene isEqual:@"home"]) [_home scene:_scene];
+    CGFloat x = CGRectGetMaxX(_phone.frame) + 18, w = W - x - 18; UILabel *name = RTText2(@"Rotor", RTFont(34, UIFontWeightHeavy), RTWheel), *text = RTText2(@"Every change shows here and on your home screen right away.", RTFont(15, UIFontWeightRegular), RTDim), *version = RTText2([@"Version " stringByAppendingString:[@RT_VERSION stringByReplacingOccurrencesOfString:@"~" withString:@" "]], RTFont(13, UIFontWeightMedium), RTDim);
+    name.frame = CGRectMake(x, 22, w, 42); CGFloat h = ceil([text sizeThatFits:CGSizeMake(w, 300)].height); text.frame = CGRectMake(x, 68, w, h); for (UIView *l in @[name, text, version]) [_head addSubview:l]; CGFloat y = 68 + h + 20; __weak typeof(self) me = self;
+    for (NSArray *s in @[@[@"home", @"Home"], @[@"social", @"Spin the dial"], @[@"all", @"All apps"], @[@"tools", @"Quick tools"]]) { NSString *key = s[0]; BOOL on = [_scene isEqual:key]; UIButton *b = RTButton(s[1], nil, 15, on ? RTInk : RTText, ^{ [me showScene:key]; }); b.frame = CGRectMake(x, y, w, 44); b.layer.cornerRadius = 22; b.backgroundColor = on ? RTWheel : RTCard(); [_head addSubview:b]; y += 51; }
+    version.frame = CGRectMake(x, CGRectGetMaxY(_phone.frame) - 20, w, 18); self.tableView.tableHeaderView = _head;
+}
+- (void)showScene:(NSString *)scene { _scene = scene; [self buildHead]; }
+- (void)rebuild { RTLoadTheme(); [super rebuild]; [self buildHead]; }
+- (void)look { [self changed]; CGPoint at = self.tableView.contentOffset; [UIView transitionWithView:self.view duration:.25 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction animations:^{ [self rebuild]; [self.tableView layoutIfNeeded]; self.tableView.contentOffset = at; } completion:nil]; }
+
+- (NSArray<NSDictionary *> *)groups {
+    __weak typeof(self) me = self; RTData *d = RTData.shared; NSUInteger shown = d.shownSections.count, locked = [[d valueForKey:@"locked"] count]; NSArray *grounds = @[@"tinted", @"black", @"wallpaper"]; NSUInteger ground = [grounds indexOfObject:RTPref(@"background") ?: @"tinted"];
+    return @[
+        @{ @"rows": @[[self toggle:@"Rotor home screen" symbol:@"circle.grid.cross.fill" on:d.enabled moved:^(BOOL on) { RTSetPref(@"enabled", @(on)); [me changed]; }]], @"note": @"Off brings Apple's home screen back at once." },
+        @{ @"title": @"Look", @"rows": @[[self themes], [self choice:@[@"Tinted", @"Black", @"Wallpaper"] at:ground == NSNotFound ? 0 : ground label:@"Background" moved:^(NSInteger i) { RTSetPref(@"background", grounds[i]); [me look]; }], [self choice:@[@"Line", @"Round", @"Original"] at:d.icons label:@"App icons" moved:^(NSInteger i) { d.icons = i; [me look]; }]] },
+        @{ @"title": @"Dial", @"rows": @[[self link:@"Sections" symbol:@"chart.pie.fill" value:[NSString stringWithFormat:@"%lu shown", (unsigned long)shown] tap:^{ [me push:[RTSectionsPage new] title:@"Sections"]; }], [self toggle:@"Dial on the left" symbol:@"hand.point.left.fill" on:d.leftHand moved:^(BOOL on) { d.leftHand = on; [me look]; }], [self option:@"Fade apps in and out" symbol:@"circle.lefthalf.filled" key:@"fade"], [self button:@"Reset apps on the dial" symbol:@"arrow.counterclockwise" tap:^{ [me ask:@"Reset the dial?" text:@"All sections go back to Rotor's own choice of apps." button:@"Reset" run:^{ RTSetPref(@"sections", nil); RTSetPref(@"sets", nil); RTSend(@"reset"); [d resetSections]; [me rebuild]; }]; }]] },
+        @{ @"title": @"App lock", @"rows": @[[self toggle:@"Ask for Face ID" symbol:@"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": @"Locked apps opened from Rotor need your face. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them." },
+        @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"System gauges" symbol:@"gauge" key:@"showGauges"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"]] },
+        @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
+        @{ @"title": @"Test build", @"rows": @[[self button:@"Copy test log" symbol:@"doc.on.doc.fill" tap:^{ RTSend(@"log"); [me ask:@"Test log copied" text:@"Paste it in a message to share what Rotor found on this iPhone." button:@"OK" run:nil]; }], [self button:@"Respring" symbol:@"arrow.clockwise" tap:^{ RTSend(@"respring"); }]] }];
+}
+- (void)changed { [super changed]; [_home refresh]; }
+- (void)push:(UIViewController *)page title:(NSString *)title { page.title = title; [self.navigationController pushViewController:page animated:YES]; }
+
+- (UITableViewCell *)themes {
+    UITableViewCell *c = [self row:nil symbol:nil value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; UIScrollView *s = [UIScrollView new]; s.showsHorizontalScrollIndicator = NO; s.translatesAutoresizingMaskIntoConstraints = NO; [c.contentView addSubview:s]; __weak typeof(self) me = self;
+    [NSLayoutConstraint activateConstraints:@[[s.leadingAnchor constraintEqualToAnchor:c.contentView.leadingAnchor], [s.trailingAnchor constraintEqualToAnchor:c.contentView.trailingAnchor], [s.topAnchor constraintEqualToAnchor:c.contentView.topAnchor], [s.bottomAnchor constraintEqualToAnchor:c.contentView.bottomAnchor], [s.heightAnchor constraintEqualToConstant:102]]];
+    NSString *now = RTString(RTPref(@"theme")) ?: @"amber"; CGFloat x = 12, at = 0; NSArray *all = [RTThemes() arrayByAddingObject:@[@"custom", @"Custom", RTString(RTPref(@"customColor")) ?: @"ffffff"]];
+    for (NSArray *t in all) {
+        NSString *key = t[0]; BOOL on = [key isEqual:now], custom = [key isEqual:@"custom"]; UIButton *b = RTButton(nil, on ? @"checkmark" : custom ? @"eyedropper" : nil, 19, RTHex(0x14100a), ^{ if (custom) [me pickColor]; else { RTSetPref(@"theme", key); [me look]; } });
+        b.frame = CGRectMake(x + 6, 12, 52, 52); b.layer.cornerRadius = 26; b.backgroundColor = RTFromHex(t[2]); b.imageEdgeInsets = UIEdgeInsetsZero; b.accessibilityLabel = t[1]; if (on) { b.layer.borderWidth = 3; b.layer.borderColor = RTText.CGColor; at = x; } [s addSubview:b];
+        UILabel *l = RTText2(t[1], RTFont(13, on ? UIFontWeightBold : UIFontWeightMedium), on ? RTText : RTDim); l.textAlignment = NSTextAlignmentCenter; l.frame = CGRectMake(x, 70, 64, 18); [s addSubview:l]; x += 68;
+    }
+    s.contentSize = CGSizeMake(x + 8, 102); dispatch_async(dispatch_get_main_queue(), ^{ CGFloat max = s.contentSize.width - s.bounds.size.width; if (max > 0) s.contentOffset = CGPointMake(MAX(0, MIN(max, at - 120)), 0); }); return c;
+}
+- (void)pickColor { UIColorPickerViewController *p = [UIColorPickerViewController new]; p.supportsAlpha = NO; p.selectedColor = RTWheel; p.delegate = self; p.title = @"Dial color"; [self presentViewController:p animated:YES completion:nil]; }
+- (void)colorPickerViewControllerDidFinish:(UIColorPickerViewController *)p { [self useColor:p.selectedColor]; }
+- (void)colorPickerViewControllerDidSelectColor:(UIColorPickerViewController *)p { [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(useColor:) object:nil]; [NSObject cancelPreviousPerformRequestsWithTarget:self]; [self performSelector:@selector(useColor:) withObject:p.selectedColor afterDelay:.35]; }
+- (void)useColor:(UIColor *)c { NSString *hex = RTToHex(c); if ([RTPref(@"theme") isEqual:@"custom"] && [RTPref(@"customColor") isEqual:hex]) return; RTSetPref(@"customColor", hex); RTSetPref(@"theme", @"custom"); [self look]; }
+
+- (void)proveThen:(void (^)(void))go {      // once something is locked, changing the lock needs Face ID or the passcode
+    if (![RTData.shared on:@"lockApps"] || ![[RTData.shared valueForKey:@"locked"] count]) { go(); return; }
+    LAContext *c = [LAContext new]; NSError *e = nil; if (![c canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&e]) { [self ask:@"App lock" text:@"Set a passcode on this iPhone to change locked apps." button:@"OK" run:nil]; return; }
+    [c evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:@"Change locked apps" reply:^(BOOL ok, NSError *error) { dispatch_async(dispatch_get_main_queue(), ^{ if (ok) go(); else [self rebuild]; }); }];
+}
+- (void)lock:(BOOL)on { void (^set)(void) = ^{ RTSetPref(@"lockApps", @(on)); [self changed]; [self rebuild]; }; if (on) set(); else [self proveThen:set]; }
+@end
+
+#pragma mark - Sections
+
+@implementation RTSectionsPage
+- (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; }
+- (NSArray<NSDictionary *> *)groups {
+    __weak typeof(self) me = self; NSMutableArray *rows = [NSMutableArray new];
+    for (RTSection *n in RTData.shared.sections) {
+        UITableViewCell *c = [self row:n.name symbol:nil value:[NSString stringWithFormat:@"%lu apps", (unsigned long)[RTData.shared appsIn:n].count]]; BOOL fav = [n.key isEqual:@"fav"];
+        if (!fav) { RTSwitch *s = [[RTSwitch alloc] initWithOn:n.on moved:^(BOOL on) { n.on = on; [me save]; }]; s.accessibilityLabel = [@"Show " stringByAppendingString:n.name]; c.editingAccessoryView = s; }
+        [rows addObject:c];
+    }
+    return @[@{ @"title": @"Order on the dial", @"rows": rows, @"note": @"Drag to reorder. Tap a name to rename it. Add or remove apps on the dial itself: hold an app, or tap Add." }, @{ @"rows": @[[self button:@"Add a section" symbol:@"plus" tap:^{ [me name:nil]; }]] }];
+}
+- (void)save { [RTData.shared saveSections]; RTSend(@"reload"); }
+- (void)name:(RTSection *)n {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:n ? @"Rename section" : @"New section" message:nil preferredStyle:UIAlertControllerStyleAlert]; [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = n.name; f.placeholder = @"Name"; f.autocapitalizationType = UITextAutocapitalizationTypeWords; }]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; __weak UIAlertController *box = a;
+    [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        NSString *t = [box.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; if (!t.length) return; if (t.length > 14) t = [t substringToIndex:14];
+        if (n) n.name = t; else { RTSection *s = [RTSection new]; s.key = NSUUID.UUID.UUIDString; s.name = t; s.on = YES; s.bids = [NSMutableArray new]; [RTData.shared.sections addObject:s]; } [self save]; [self rebuild];
+    }]]; [self presentViewController:a animated:YES completion:nil];
+}
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { if (p.section == 0) { [t deselectRowAtIndexPath:p animated:YES]; [self name:RTData.shared.sections[p.row]]; } else [super tableView:t didSelectRowAtIndexPath:p]; }
+- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return p.section == 0; }
+- (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return p.section == 0; }
+- (BOOL)own:(NSIndexPath *)p { return p.section == 0 && RTData.shared.sections[p.row].key.length == 36; }       // sections the user added can be deleted
+- (UITableViewCellEditingStyle)tableView:(UITableView *)t editingStyleForRowAtIndexPath:(NSIndexPath *)p { return [self own:p] ? UITableViewCellEditingStyleDelete : UITableViewCellEditingStyleNone; }
+- (BOOL)tableView:(UITableView *)t shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)p { return [self own:p]; }
+- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self own:p]) return; [RTData.shared.sections removeObjectAtIndex:p.row]; [self save]; [self rebuild]; }
+- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section == 0 ? to : [NSIndexPath indexPathForRow:RTData.shared.sections.count - 1 inSection:0]; }
+- (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to { NSMutableArray *all = RTData.shared.sections; RTSection *n = all[from.row]; [all removeObjectAtIndex:from.row]; [all insertObject:n atIndex:to.row]; [self save]; dispatch_async(dispatch_get_main_queue(), ^{ [self rebuild]; }); }
+@end
+
+#pragma mark - Locked apps
+
+@interface RTLockedPage () <UISearchBarDelegate>
+@end
+@implementation RTLockedPage { NSString *_find; }
+- (void)viewDidLoad { [super viewDidLoad]; UISearchBar *b = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, 320, 56)]; b.searchBarStyle = UISearchBarStyleMinimal; b.placeholder = @"Find an app"; b.delegate = self; b.tintColor = RTWheel; b.searchTextField.textColor = RTText; b.autocapitalizationType = UITextAutocapitalizationTypeNone; self.tableView.tableHeaderView = b; }
+- (void)searchBar:(UISearchBar *)b textDidChange:(NSString *)t { _find = t; [self rebuild]; }
+- (void)searchBarSearchButtonClicked:(UISearchBar *)b { [b resignFirstResponder]; }
+- (NSArray<NSDictionary *> *)groups {
+    NSMutableArray *on = [NSMutableArray new], *off = [NSMutableArray new]; NSSet *locked = [[RTData.shared valueForKey:@"locked"] copy];
+    for (RTApp *a in RTData.shared.apps) {
+        if (_find.length && [a.name rangeOfString:_find options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location == NSNotFound) continue;
+        UITableViewCell *c = [self toggle:a.name symbol:nil on:[locked containsObject:a.bid] moved:^(BOOL lock) { [RTData.shared setLocked:lock bid:a.bid]; RTSend(@"reload"); }]; RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a];
+        c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; [[locked containsObject:a.bid] ? on : off addObject:c];
+    }
+    NSMutableArray *out = [NSMutableArray new]; if (on.count) [out addObject:@{ @"title": @"Locked", @"rows": on }]; if (off.count) [out addObject:@{ @"title": @"Not locked", @"rows": off }]; return out;
+}
+@end

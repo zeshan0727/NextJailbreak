@@ -3,20 +3,27 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "0.1.0~test1"
+#define RT_VERSION "0.2.0~test2"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 #define RT_SLOTS   14      // apps on one quarter of the dial: 3 + 5 + 6
 
 #define RTHex(v) [UIColor colorWithRed:((v)>>16&255)/255. green:((v)>>8&255)/255. blue:((v)&255)/255. alpha:1]
-#define RTWheel  RTHex(0xffb02e)
-#define RTInk    RTHex(0x171006)
-#define RTBack   RTHex(0x120d06)
-#define RTPanel  RTHex(0x2a1f10)
-#define RTLine   RTHex(0x4d3b1e)
-#define RTText   RTHex(0xfbecd0)
-#define RTDim    RTHex(0xc9b183)
-#define RTHot    RTHex(0xff5c3d)
+// The current theme (RTTheme.m)
+UIColor *RTTint(NSInteger index);
+void RTLoadTheme(void);
+NSString *RTLook(void);                        // changes when the screen has to be redrawn in other colors
+NSArray<NSArray<NSString *> *> *RTThemes(void); // [id, name, hex]
+UIColor *RTFromHex(NSString *hex);
+NSString *RTToHex(UIColor *color);
+#define RTWheel  RTTint(0)
+#define RTInk    RTTint(1)
+#define RTBack   RTTint(2)
+#define RTPanel  RTTint(3)
+#define RTLine   RTTint(4)
+#define RTText   RTTint(5)
+#define RTDim    RTTint(6)
+#define RTHot    RTTint(7)
 #define RTMono(s, w) [UIFont monospacedSystemFontOfSize:(s) weight:(w)]
 #define RTFont(s, w) [UIFont systemFontOfSize:(s) weight:(w)]
 #define RTRad(d) ((d) * M_PI / 180.0)
@@ -33,8 +40,16 @@ void RTSetPref(NSString *key, id value);
 
 @interface RTApp : NSObject
 @property(nonatomic, copy) NSString *bid, *name, *symbol, *letter;
-@property(nonatomic) NSInteger group;          // 1 Dev, 2 Media, 3 Money, 0 anything else
+@property(nonatomic, copy) NSString *group;    // the section it starts in
 @end
+
+@interface RTSection : NSObject                // one quarter of the dial
+@property(nonatomic, copy) NSString *key, *name;
+@property(nonatomic) BOOL on;
+@property(nonatomic, strong) NSMutableArray<NSString *> *bids;
+@end
+
+typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal };
 
 @interface RTNote : NSObject                   // a notification or a reminder
 @property(nonatomic, copy) NSString *key, *bid, *title, *text;
@@ -49,19 +64,25 @@ void RTSetPref(NSString *key, id value);
 @property(nonatomic, readonly) NSArray<RTNote *> *notes, *reminders; // newest first; soonest first
 @property(nonatomic, readonly) RTNote *nextEvent;
 @property(nonatomic, readonly) NSArray<NSString *> *recents;
-@property(nonatomic) BOOL enabled, leftHand, realIcons;
-@property(nonatomic, copy) void (^changed)(void);
+@property(nonatomic, readonly) NSMutableArray<RTSection *> *sections; // all of them, in the user's order
+@property(nonatomic) BOOL enabled, leftHand, sample;                  // sample: the preview in Settings, which opens and saves nothing
+@property(nonatomic) RTIcons icons;
+@property(nonatomic, copy) void (^changed)(void), (^denied)(void);
 - (BOOL)on:(NSString *)option;                 // show and hide switches from Settings
 - (void)loadPrefs;
-- (void)resetSets;
+- (void)resetSections;
+- (void)saveSections;
+- (NSArray<RTSection *> *)shownSections;
+- (BOOL)isLocked:(NSString *)bid;
+- (void)setLocked:(BOOL)locked bid:(NSString *)bid;
 - (void)reloadApps;
 - (void)reloadReminders;
 - (RTApp *)app:(NSString *)bid;
-- (NSArray<RTApp *> *)set:(NSInteger)index;
+- (NSArray<RTApp *> *)appsIn:(RTSection *)section;
 - (BOOL)isFavorite:(NSString *)bid;
 - (void)toggleFavorite:(NSString *)bid;
-- (void)add:(NSString *)bid toSet:(NSInteger)set;
-- (void)remove:(NSString *)bid fromSet:(NSInteger)set;
+- (void)add:(NSString *)bid to:(RTSection *)section;
+- (void)remove:(NSString *)bid from:(RTSection *)section;
 - (void)open:(NSString *)bid;
 - (void)finish:(RTNote *)reminder;
 - (NSString *)badge:(NSString *)bid;
@@ -116,8 +137,8 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 @property(nonatomic) BOOL left, letters, editing;
 @property(nonatomic) CGPoint hub;              // centre, in the superview
 @property(nonatomic, readonly) CGFloat angle;
-@property(nonatomic, readonly) NSInteger current;
-@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(NSInteger set), (^remove)(RTApp *app, NSInteger set), (^hold)(void), (^turned)(CGFloat angle), (^scrub)(CGFloat position);
+@property(nonatomic, readonly) RTSection *current;
+@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(RTSection *section), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat angle), (^scrub)(CGFloat position);
 - (void)reload;
 - (void)spin:(NSInteger)quarters animated:(BOOL)animated;
 - (CGPoint)point:(CGFloat)theta radius:(CGFloat)radius;   // theta as for the right hand; mirrored for the left
@@ -128,10 +149,11 @@ void RTHideStock(UIView *host, UIView *rotor, BOOL active);
 void RTHideStatusBar(UIWindow *home, BOOL hide);
 
 @interface RTHome : UIViewController
-- (void)refresh;                               // settings changed
+- (void)refresh;                               // settings or data changed
+- (void)toast:(NSString *)text;
 - (void)tick;                                  // time and gauges, only while visible
 - (void)goHome;
 - (void)say:(NSString *)text;
 - (void)copyLog;
-- (void)scene:(NSString *)name;                // simulator only
+- (void)scene:(NSString *)name;                // shows one state, for the Settings preview and the tests
 @end

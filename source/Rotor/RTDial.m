@@ -1,4 +1,5 @@
-// The thumb dial: four quarters of apps on a wheel, or the letter ring for the full list.
+// The thumb dial: sections of apps on a wheel, or the letter ring for the full list.
+// The wheel has four quarters but any number of sections. The quarter behind the screen is refilled while it is out of sight.
 #import "Rotor.h"
 
 static const CGFloat kRadius = 376;            // out to the tips of the teeth
@@ -7,10 +8,11 @@ static const int kPerRing[3] = { 3, 5, 6 };
 
 @interface RTTile : UIView
 @property(nonatomic, strong) RTApp *app;       // nil is the Add tile
-@property(nonatomic) NSInteger set;
+@property(nonatomic, strong) RTSection *section;
 @property(nonatomic) CGFloat theta, radius;    // on the wheel, already mirrored for the left hand
 @property(nonatomic, strong) RTHole *hole;
 @property(nonatomic, strong) UILabel *name, *badge;
+@property(nonatomic, strong) UIImageView *lock;
 @end
 @implementation RTTile
 - (instancetype)init {
@@ -19,6 +21,7 @@ static const int kPerRing[3] = { 3, 5, 6 };
         _hole = [[RTHole alloc] initWithSize:52 back:RTInk tint:RTText]; _hole.center = CGPointMake(35, 26); [self addSubview:_hole];
         _name = [[UILabel alloc] initWithFrame:CGRectMake(2, 53, 66, 15)]; _name.font = RTFont(12, UIFontWeightSemibold); _name.textColor = RTInk; _name.textAlignment = NSTextAlignmentCenter; _name.adjustsFontSizeToFitWidth = YES; _name.minimumScaleFactor = .85; [self addSubview:_name];
         _badge = [UILabel new]; _badge.font = RTFont(12, UIFontWeightBold); _badge.textAlignment = NSTextAlignmentCenter; _badge.layer.borderWidth = 2; _badge.layer.borderColor = RTInk.CGColor; _badge.layer.cornerRadius = 10.5; _badge.clipsToBounds = YES; _badge.hidden = YES; [self addSubview:_badge];
+        _lock = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"lock.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:9 weight:UIImageSymbolWeightBold]]]; _lock.contentMode = UIViewContentModeCenter; _lock.backgroundColor = RTWheel; _lock.tintColor = RTInk; _lock.layer.cornerRadius = 9; _lock.layer.borderWidth = 2; _lock.layer.borderColor = RTInk.CGColor; _lock.hidden = YES; [self addSubview:_lock];
     }
     return self;
 }
@@ -30,7 +33,7 @@ static const int kPerRing[3] = { 3, 5, 6 };
 @end
 
 @implementation RTDial {
-    NSMutableArray<RTTile *> *_tiles; NSMutableArray<UILabel *> *_rims; CALayer *_disc; CADisplayLink *_link;
+    NSMutableArray<RTTile *> *_tiles; NSMutableArray<UILabel *> *_rims; NSArray<RTSection *> *_sections; NSInteger _held[4]; CALayer *_disc; CADisplayLink *_link;
     CGFloat _velocity, _target, _startAngle, _grab, _lastMove; CFTimeInterval _lastTime, _lastHaptic; NSInteger _quarter, _tooth; CGPoint _down; BOOL _dragging, _scrubbing; __weak RTTile *_pressed; NSUInteger _press; UISelectionFeedbackGenerator *_tick; UIImpactFeedbackGenerator *_thud;
 }
 - (instancetype)initWithFrame:(CGRect)f {
@@ -41,8 +44,10 @@ static const int kPerRing[3] = { 3, 5, 6 };
         CAShapeLayer *teeth = [CAShapeLayer layer]; teeth.path = [UIBezierPath bezierPathWithArcCenter:c radius:371 startAngle:0 endAngle:2 * M_PI clockwise:YES].CGPath; teeth.fillColor = nil; teeth.strokeColor = RTWheel.CGColor; teeth.lineWidth = 10; NSNumber *p = @(2 * M_PI * 371 / 240); teeth.lineDashPattern = @[p, p];
         [_disc addSublayer:face]; [_disc addSublayer:teeth];
         for (NSNumber *r in @[@181, @272]) { CAShapeLayer *g = [CAShapeLayer layer]; g.path = [UIBezierPath bezierPathWithArcCenter:c radius:r.doubleValue startAngle:0 endAngle:2 * M_PI clockwise:YES].CGPath; g.fillColor = nil; g.strokeColor = [RTInk colorWithAlphaComponent:.28].CGColor; g.lineWidth = 1.5; [_disc addSublayer:g]; }
+        for (int i = 0; i < 4 * RT_SLOTS; i++) { RTTile *t = [RTTile new]; t.hidden = YES; [_tiles addObject:t]; }
         _disc.shouldRasterize = YES; _disc.rasterizationScale = UIScreen.mainScreen.scale; [self.layer addSublayer:_disc];      // drawn once, then only turned
-        for (NSString *t in @[@"Favorites", @"Dev", @"Media", @"Money"]) { UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 140, 18)]; l.text = [NSString stringWithFormat:@"‹  %@  ›", t]; l.font = RTFont(15, UIFontWeightBold); l.textColor = RTInk; l.textAlignment = NSTextAlignmentCenter; [_rims addObject:l]; [self addSubview:l]; }
+        for (int i = 0; i < 4; i++) { UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 160, 18)]; l.font = RTFont(15, UIFontWeightBold); l.textColor = RTInk; l.textAlignment = NSTextAlignmentCenter; [_rims addObject:l]; [self addSubview:l]; }
+        for (RTTile *t in _tiles) [self addSubview:t];
     }
     return self;
 }
@@ -55,7 +60,8 @@ static const int kPerRing[3] = { 3, 5, 6 };
 - (CGPoint)point:(CGFloat)theta radius:(CGFloat)r { CGFloat t = RTRad([self mirror:theta]); return CGPointMake(self.hub.x + r * cos(t), self.hub.y + r * sin(t)); }
 - (void)polar:(CGPoint)p angle:(CGFloat *)a radius:(CGFloat *)r { CGFloat x = p.x - self.hub.x, y = p.y - self.hub.y; *a = atan2(y, x) * 180 / M_PI; *r = hypot(x, y); }
 - (CGFloat)rest:(NSInteger)quarter { return (self.left ? 90 : -90) * quarter; }
-- (NSInteger)current { return ((_quarter % 4) + 4) % 4; }
+- (NSInteger)index:(NSInteger)quarter { NSInteger n = _sections.count; return n ? ((quarter % n) + n) % n : -1; }
+- (RTSection *)current { NSInteger i = [self index:_quarter]; return i < 0 ? nil : _sections[i]; }
 - (void)setHub:(CGPoint)h { _hub = h; self.center = h; }
 - (void)setLeft:(BOOL)v { if (_left == v) return; _left = v; [self stop]; _angle = _target = [self rest:_quarter]; }
 - (void)setLetters:(BOOL)v { _letters = v; [self stop]; _angle = _target = [self rest:_quarter]; for (UIView *l in _rims) l.hidden = v; [self apply]; }
@@ -64,27 +70,32 @@ static const int kPerRing[3] = { 3, 5, 6 };
 #pragma mark Tiles
 
 - (void)reload {
-    NSUInteger used = 0;
-    for (NSInteger set = 0; set < 4; set++) {
-        NSArray<RTApp *> *apps = [RTData.shared set:set]; NSUInteger slot = 0;
-        for (int ring = 0; ring < 3; ring++) for (int j = 0; j < kPerRing[ring]; j++, slot++) {
-            if (slot > apps.count) continue;       // the slot after the last app is Add
-            RTTile *t = used < _tiles.count ? _tiles[used] : nil; if (!t) { t = [RTTile new]; [_tiles addObject:t]; [self addSubview:t]; } used++;
-            t.set = set; t.app = slot < apps.count ? apps[slot] : nil; t.radius = kRings[ring]; t.theta = [self mirror:180 + 90 * set + 90 * (j + .5) / kPerRing[ring]];
-            if (t.app) [t.hole showApp:t.app]; else [t.hole showSymbol:@"plus"];
-            t.name.text = t.app ? t.app.name : @"Add"; t.isAccessibilityElement = YES; t.accessibilityLabel = t.name.text; t.accessibilityTraits = UIAccessibilityTraitButton;
-            CGFloat a = RTRad(t.theta); t.transform = CGAffineTransformIdentity; t.layer.position = CGPointMake(kRadius + t.radius * cos(a), kRadius + t.radius * sin(a));
-            NSString *count = t.app && !_editing ? [RTData.shared badge:t.app.bid] : nil;
-            [t badge:_editing && t.app ? @"−" : count back:_editing ? RTHot : UIColor.whiteColor left:self.left];
-        }
+    NSString *key = self.current.key; _sections = [RTData.shared shownSections];
+    if (key && ![self.current.key isEqual:key] && !_dragging && !_link) {        // the order changed: stay on the same section
+        NSUInteger at = [_sections indexOfObjectPassingTest:^BOOL(RTSection *n, NSUInteger i, BOOL *stop) { return [n.key isEqual:key]; }]; _quarter = at == NSNotFound ? 0 : at; _angle = _target = [self rest:_quarter];
     }
-    while (_tiles.count > used) { [_tiles.lastObject removeFromSuperview]; [_tiles removeLastObject]; }
-    for (NSUInteger i = 0; i < 4; i++) { CGFloat t = [self mirror:225 + 90 * i], a = RTRad(t); _rims[i].center = CGPointMake(kRadius + 352 * cos(a), kRadius + 352 * sin(a)); _rims[i].transform = CGAffineTransformMakeRotation(RTRad(t + 90)); }
+    for (int i = 0; i < 4; i++) _held[i] = NSNotFound;
     [self apply];
 }
+- (void)fill:(int)quarter with:(NSInteger)index {      // puts one section on one physical quarter
+    _held[quarter] = index; RTSection *n = index < 0 ? nil : _sections[index]; NSArray<RTApp *> *apps = n ? [RTData.shared appsIn:n] : @[]; NSUInteger slot = 0;
+    UILabel *rim = _rims[quarter]; rim.text = n ? [NSString stringWithFormat:@"‹  %@  ›", n.name] : nil; CGFloat mid = [self mirror:225 + 90 * quarter]; rim.center = CGPointMake(kRadius + 352 * cos(RTRad(mid)), kRadius + 352 * sin(RTRad(mid))); rim.transform = CGAffineTransformMakeRotation(RTRad(mid + 90));
+    for (int ring = 0; ring < 3; ring++) for (int j = 0; j < kPerRing[ring]; j++, slot++) {
+        RTTile *t = _tiles[quarter * RT_SLOTS + slot]; RTApp *app = slot < apps.count ? apps[slot] : nil; BOOL used = n && slot <= apps.count; t.section = used ? n : nil; if (!used) { t.app = nil; t.hidden = YES; continue; }     // the slot after the last app is Add
+        t.app = app; t.radius = kRings[ring]; t.theta = [self mirror:180 + 90 * quarter + 90 * (j + .5) / kPerRing[ring]];
+        if (app) [t.hole showApp:app]; else [t.hole showSymbol:@"plus"];
+        t.name.text = app ? app.name : @"Add"; t.isAccessibilityElement = YES; t.accessibilityLabel = t.name.text; t.accessibilityTraits = UIAccessibilityTraitButton;
+        CGFloat a = RTRad(t.theta); t.transform = CGAffineTransformIdentity; t.layer.position = CGPointMake(kRadius + t.radius * cos(a), kRadius + t.radius * sin(a));
+        NSString *count = app && !_editing ? [RTData.shared badge:app.bid] : nil; [t badge:_editing && app ? @"−" : count back:_editing ? RTHot : UIColor.whiteColor left:self.left];
+        t.lock.hidden = _editing || ![RTData.shared isLocked:app.bid]; t.lock.frame = CGRectMake(self.left ? 9 : 43, 35, 18, 18);
+    }
+}
 - (void)apply {        // one frame: turn the wheel, keep every tile upright, skip the ones off screen
+    NSInteger now = lround(_angle / (self.left ? 90 : -90));
+    for (int i = 0; i < 4; i++) { NSInteger ahead = (((i - now) % 4) + 4) % 4, index = [self index:now + (ahead == 3 ? -1 : ahead)]; if (_held[i] != index) [self fill:i with:index]; }
     self.transform = CGAffineTransformMakeRotation(RTRad(_angle)); CGAffineTransform back = CGAffineTransformMakeRotation(RTRad(-_angle)); CGSize s = self.superview.bounds.size;
     for (RTTile *t in _tiles) {
+        if (!t.section) continue;
         CGFloat a = RTRad(t.theta + _angle), x = self.hub.x + t.radius * cos(a), y = self.hub.y + t.radius * sin(a);
         BOOL off = _letters || x < -40 || x > s.width + 40 || y > s.height + 40; if (t.hidden != off) t.hidden = off; if (!off) t.transform = back;
     }
@@ -137,7 +148,7 @@ static const int kPerRing[3] = { 3, 5, 6 };
     RTTile *t = _pressed; [self press:nil];
     if (_dragging) { [self settle:touches.anyObject.timestamp - _lastTime > .08 ? 0 : _velocity]; return; }
     if (!t) return;
-    [_tick selectionChanged]; if (!t.app) { if (self.add) self.add(t.set); } else if (_editing) { if (self.remove) self.remove(t.app, t.set); } else if (self.open) self.open(t.app);
+    [_tick selectionChanged]; if (!t.app) { if (self.add) self.add(t.section); } else if (_editing) { if (self.remove) self.remove(t.app, t.section); } else if (self.open) self.open(t.app);
 }
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; [self press:nil]; _scrubbing = NO; if (_dragging) [self settle:0]; }
 - (void)settle:(CGFloat)v {

@@ -20,16 +20,18 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 
 #pragma mark - Hole
 
-@implementation RTHole { UIImageView *_image; UILabel *_initials; CGFloat _size; }
+@implementation RTHole { UIImageView *_image; UILabel *_initials; CGFloat _size; UIColor *_back; }
 - (instancetype)initWithSize:(CGFloat)s back:(UIColor *)back tint:(UIColor *)tint {
     if ((self = [super initWithFrame:CGRectMake(0, 0, s, s)])) {
-        _size = s; self.backgroundColor = back; self.layer.cornerRadius = s / 2; self.clipsToBounds = YES; self.userInteractionEnabled = NO;
+        _size = s; _back = back; self.backgroundColor = back; self.layer.cornerRadius = s / 2; self.clipsToBounds = YES; self.userInteractionEnabled = NO;
         _image = [[UIImageView alloc] initWithFrame:self.bounds]; _image.tintColor = tint; [self addSubview:_image];
         _initials = RTLabel(RTMono(s * .34, UIFontWeightHeavy), tint, NSTextAlignmentCenter); _initials.frame = self.bounds; [self addSubview:_initials];
     }
     return self;
 }
+- (void)shape:(BOOL)round { self.layer.cornerRadius = round ? _size / 2 : 0; self.backgroundColor = round ? _back : UIColor.clearColor; }
 - (void)showSymbol:(NSString *)symbol {
+    [self shape:YES];
     _initials.text = nil; _image.contentMode = UIViewContentModeCenter; _image.frame = self.bounds;
     _image.image = [[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:_size * .42 weight:UIImageSymbolWeightSemibold]] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
@@ -41,8 +43,9 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     if (i) [cache setObject:i forKey:bid]; return i;
 }
 - (void)showApp:(RTApp *)app {
-    UIImage *real = RTData.shared.realIcons ? [RTHole icon:app.bid] : nil;
-    if (real) { _initials.text = nil; _image.contentMode = UIViewContentModeScaleAspectFill; _image.frame = CGRectInset(self.bounds, -1, -1); _image.image = [real imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]; return; }
+    RTIcons style = RTData.shared.icons; UIImage *real = style == RTIconsLine ? nil : [RTHole icon:app.bid]; BOOL round = style == RTIconsRound || !real; [self shape:round];
+    if (real) { _initials.text = nil; _image.contentMode = UIViewContentModeScaleAspectFill; _image.frame = CGRectInset(self.bounds, round ? -2.5 : 0, round ? -2.5 : 0);     // round: cut inside the icon's own corners
+        _image.image = [real imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]; return; }
     if (app.symbol && [UIImage systemImageNamed:app.symbol]) { [self showSymbol:app.symbol]; return; }
     _image.image = nil; NSArray<NSString *> *w = [[app.name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] componentsSeparatedByString:@" "];
     #define RTCut(t, n) [(t) substringWithRange:[(t) rangeOfComposedCharacterSequencesForRange:NSMakeRange(0, MIN((n), (t).length))]]
@@ -140,11 +143,11 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     _check.hidden = !reminder; _title.hidden = reminder; CGFloat x = 68;
     if (reminder) { _check.image = [UIImage systemImageNamed:n.done ? @"checkmark.circle.fill" : @"circle" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold]]; _check.frame = CGRectMake(x - 2, 0, 24, 44); x += 32; }
     else { _title.text = n.title; CGFloat t = MIN(130, ceil([_title sizeThatFits:CGSizeMake(200, 44)].width)); _title.frame = CGRectMake(x, 0, t, 44); x += t + 8; }
-    _text.attributedText = [[NSAttributedString alloc] initWithString:n.text ?: @"" attributes:@{ NSStrikethroughStyleAttributeName: @(n.done ? 1 : 0) }]; _text.frame = CGRectMake(x, 0, w - x - 10, 44);
+    _text.attributedText = [[NSAttributedString alloc] initWithString:[RTData.shared isLocked:n.bid] && !reminder ? @"New notification" : n.text ?: @"" attributes:@{ NSStrikethroughStyleAttributeName: @(n.done ? 1 : 0) }]; _text.frame = CGRectMake(x, 0, w - x - 10, 44);
 }
 @end
 
-@implementation RTFeed { UIButton *_tabs[2]; UILabel *_counts[2], *_empty; UITableView *_table; UIView *_box; CAGradientLayer *_fade; }
+@implementation RTFeed { NSArray<RTNote *> *_items; UIButton *_tabs[2]; UILabel *_counts[2], *_empty; UITableView *_table; UIView *_box; CAGradientLayer *_fade; }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
         __weak typeof(self) me = self; CGFloat w = (f.size.width - 8) / 2;
@@ -158,9 +161,10 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     }
     return self;
 }
-- (NSArray<RTNote *> *)items { return self.showsReminders ? RTData.shared.reminders : RTData.shared.notes; }
 - (void)setShowsReminders:(BOOL)v { _showsReminders = v; _table.contentOffset = CGPointZero; [self reload]; }
+// The table only ever reads _items, which changes together with reloadData. Notifications can vanish at any moment.
 - (void)reload {
+    _items = [(self.showsReminders ? RTData.shared.reminders : RTData.shared.notes) copy] ?: @[];
     NSUInteger left = 0; for (RTNote *n in RTData.shared.reminders) left += !n.done;
     NSUInteger numbers[2] = { RTData.shared.notes.count, left };
     for (int i = 0; i < 2; i++) {
@@ -168,11 +172,11 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
         UILabel *n = _counts[i]; n.text = numbers[i] > 99 ? @"99+" : @(numbers[i]).stringValue; n.backgroundColor = on ? RTInk : RTWheel; n.textColor = on ? RTWheel : RTInk; CGFloat w = MAX(30, ceil([n sizeThatFits:CGSizeMake(80, 30)].width) + 14); n.frame = CGRectMake(b.bounds.size.width - w - 7, 7, w, 30);
         b.accessibilityValue = n.text;
     }
-    _empty.text = self.showsReminders ? @"Nothing due today" : @"No notifications"; _empty.hidden = [self items].count > 0; [_table reloadData];
+    _empty.text = self.showsReminders ? @"Nothing due today" : @"No notifications"; _empty.hidden = _items.count > 0; [_table reloadData];
 }
-- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return [self items].count; }
-- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p { RTFeedCell *c = [t dequeueReusableCellWithIdentifier:@"n" forIndexPath:p]; [c show:[self items][p.row] reminder:self.showsReminders width:t.bounds.size.width]; return c; }
-- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { NSArray *items = [self items]; if (p.row < (NSInteger)items.count && self.picked) self.picked(items[p.row], self.showsReminders); }
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return _items.count; }
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p { RTFeedCell *c = [t dequeueReusableCellWithIdentifier:@"n" forIndexPath:p]; if (p.row < (NSInteger)_items.count) [c show:_items[p.row] reminder:self.showsReminders width:t.bounds.size.width]; return c; }
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { if (p.row < (NSInteger)_items.count && self.picked) self.picked(_items[p.row], self.showsReminders); }
 @end
 
 #pragma mark - App row

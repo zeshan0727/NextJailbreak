@@ -2,10 +2,12 @@
 #import "Rotor.h"
 
 extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
+extern void MSHookFunction(void *symbol, void *replace, void **result);
 
 static RTHome *gHome;
 static __weak UIViewController *gHost;
 static BOOL gActive, gShowing, gDirty;
+static NSString *gLook;
 static dispatch_source_t gTimer;
 
 static BOOL RTHook(Class cls, NSString *name, IMP imp, IMP *original) {
@@ -34,12 +36,13 @@ static void RTSoon(NSTimeInterval wait) { dispatch_after(dispatch_time(DISPATCH_
 static void RTAttach(UIViewController *host) {
     if (!host.isViewLoaded) return;
     gHost = host; UIView *view = host.view; if (!gActive) return;
-    if (!gHome) { gHome = [RTHome new]; RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; }
+    if (gHome && ![gLook isEqualToString:RTLook()]) { [gHome.view endEditing:YES]; [gHome.view removeFromSuperview]; gHome = nil; RTLoadTheme(); }      // new colors: draw it again
+    if (!gHome) { gHome = [RTHome new]; gLook = RTLook(); RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; }
     UIView *rotor = gHome.view; if (rotor.superview != view) [view addSubview:rotor]; else if (view.subviews.lastObject != rotor) [view bringSubviewToFront:rotor];
     if (!CGRectEqualToRect(rotor.frame, view.bounds)) rotor.frame = view.bounds; rotor.hidden = NO; RTHideStock(view, rotor, YES);
 }
 static void RTApply(void) {      // settings changed
-    [RTData.shared loadPrefs]; BOOL was = gActive; gActive = RTData.shared.enabled; UIViewController *host = gHost;
+    [RTData.shared loadPrefs]; if (!RTData.shared.sections && RTData.shared.apps.count) [RTData.shared resetSections]; BOOL was = gActive; gActive = RTData.shared.enabled; UIViewController *host = gHost;
     if (gActive) { if (host) RTAttach(host); [gHome refresh]; }
     else { gHome.view.hidden = YES; [gHome.view endEditing:YES]; if (host) RTHideStock(host.view, gHome.view, NO); RTHideStatusBar(host.view.window, NO); }
     if (was != gActive) RTLog(@"turned %@", gActive ? @"on" : @"off"); gShowing = NO; RTPulse();
@@ -64,12 +67,24 @@ static void hWithdraw(id self, SEL _cmd, id request) { oWithdraw(self, _cmd, req
 static void hClear(id self, SEL _cmd, id destination, id requests) { oClear(self, _cmd, destination, requests); RTMain(^{ RTGone(requests); }); }
 static void hClearFrom(id self, SEL _cmd, id destination, id requests, id from) { oClearFrom(self, _cmd, destination, requests, from); RTMain(^{ RTGone(requests); }); }
 
+#pragma mark - Fade
+// SpringBoard already has a cross-fade for apps: the one it uses with Reduce Motion. Rotor asks for that one,
+// because zooming into an icon that isn't on screen looks wrong. Only SpringBoard is told, not your apps.
+static BOOL (*oCalm)(void), (*oFade)(void);
+static BOOL RTFades(void) { return gActive && [RTData.shared on:@"fade"]; }
+static BOOL hCalm(void) { return RTFades() || oCalm(); }
+static BOOL hFade(void) { return RTFades() || oFade(); }
+
+// Face ID needs a reason text from the app that asks. SpringBoard has none of its own.
+static id (*oInfo)(id, SEL, NSString *);
+static id hInfo(NSBundle *self, SEL _cmd, NSString *key) { id v = oInfo(self, _cmd, key); return !v && [key isEqualToString:@"NSFaceIDUsageDescription"] && self == NSBundle.mainBundle ? @"Opens the apps you locked in Rotor." : v; }
+
 #pragma mark - Start
 
 static void RTSignal(CFNotificationCenterRef c, void *o, CFStringRef name, const void *object, CFDictionaryRef info) {
     NSString *n = [(__bridge NSString *)name lastPathComponent];
     dispatch_async(dispatch_get_main_queue(), ^{
-        if ([n isEqualToString:@"reload"]) RTApply(); else if ([n isEqualToString:@"respring"]) [RTSystem respring]; else if ([n isEqualToString:@"reset"]) [RTData.shared resetSets];
+        if ([n isEqualToString:@"reload"]) RTApply(); else if ([n isEqualToString:@"respring"]) [RTSystem respring]; else if ([n isEqualToString:@"reset"]) [RTData.shared resetSections];
         else if ([n isEqualToString:@"log"]) UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()];
     });
 }
@@ -86,6 +101,9 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
     RTLog(@"%s on iOS %@", RT_VERSION, NSProcessInfo.processInfo.operatingSystemVersionString);
     gActive = RTData.shared.enabled && RTGuard(); if (!gActive) [RTData.shared loadPrefs];
+    RTData.shared.denied = ^{ [gHome toast:@"Unauthorized"]; };
+    MSHookFunction((void *)UIAccessibilityIsReduceMotionEnabled, (void *)hCalm, (void **)&oCalm); MSHookFunction((void *)UIAccessibilityPrefersCrossFadeTransitions, (void *)hFade, (void **)&oFade);
+    RTHook(NSBundle.class, @"objectForInfoDictionaryKey:", (IMP)hInfo, (IMP *)&oInfo);
     RTData.shared.changed = ^{ if (gDirty) return; gDirty = YES; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (gShowing && gDirty) { gDirty = NO; [gHome refresh]; } }); };
 
     Class home = NSClassFromString(@"SBHomeScreenViewController");

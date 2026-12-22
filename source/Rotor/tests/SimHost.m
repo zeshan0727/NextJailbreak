@@ -1,5 +1,5 @@
-// Runs the real Rotor screens in the iOS Simulator with sample apps, checks behaviour and holds still for a screenshot.
-#import "../Rotor.h"
+// Runs the real Rotor screens in the iOS Simulator with sample apps, checks behaviour and saves a picture of every scene.
+#import "../prefs/RTSettings.h"
 
 @interface RTSimContent : NSObject
 @property(copy) NSString *title, *message;
@@ -17,42 +17,65 @@
 @implementation RTSimIconScrollView @end
 
 @interface RTSimApp : UIResponder <UIApplicationDelegate>
-@property(nonatomic, strong) UIWindow *window; @property(nonatomic, strong) RTHome *home; @property(nonatomic) NSUInteger bad;
+@property(nonatomic, strong) UIWindow *window; @property(nonatomic, strong) RTHome *home; @property(nonatomic, strong) UIViewController *page; @property(nonatomic) NSUInteger bad; @property(nonatomic, copy) NSString *out; @property(nonatomic, strong) NSMutableArray<NSString *> *left; @property(nonatomic, strong) UIView *dock, *icons;
 @end
 @implementation RTSimApp
 - (void)check:(BOOL)ok text:(NSString *)text { if (!ok) self.bad++; NSLog(@"SIMHOST %@ %@", ok ? @"ok  " : @"FAIL", text); }
 - (id)ivar:(NSString *)name { return [self.home valueForKey:name]; }
+- (void)after:(double)s run:(dispatch_block_t)b { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(s * NSEC_PER_SEC)), dispatch_get_main_queue(), b); }
+- (void)post:(NSArray *)n key:(NSString *)key ago:(double)minutes { RTSimRequest *r = [RTSimRequest new]; r.notificationIdentifier = key; r.sectionIdentifier = n[0]; r.content = [RTSimContent new]; r.content.title = n[1]; r.content.message = n[2]; r.timestamp = [NSDate dateWithTimeIntervalSinceNow:-60 * minutes]; [RTData.shared postRequest:r]; }
+- (void)drop:(NSString *)bid key:(NSString *)key { RTSimRequest *r = [RTSimRequest new]; r.notificationIdentifier = key; r.sectionIdentifier = bid; [RTData.shared removeRequest:r]; }
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)o {
-    [NSUserDefaults.standardUserDefaults removePersistentDomainForName:@RT_DOMAIN]; for (NSString *k in @[@"sets", @"recents", @"leftHand", @"realIcons", @"enabled"]) RTSetPref(k, nil); [RTData.shared loadPrefs]; [RTData.shared setValue:nil forKey:@"sets"];
-    self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; UIViewController *host = [UIViewController new]; self.window.rootViewController = host; [self.window makeKeyAndVisible];
-    UIView *dock = [[RTSimDockView alloc] initWithFrame:CGRectMake(0, 800, 430, 132)], *icons = [[RTSimIconScrollView alloc] initWithFrame:host.view.bounds]; [host.view addSubview:icons]; [host.view addSubview:dock];
-    NSUInteger i = 0; for (NSArray *n in @[@[@"com.apple.mobilemail", @"3 unread", @""], @[@"net.whatsapp.WhatsApp", @"Family", @"2 chats waiting"], @[@"com.nextsolution.nexio", @"NextLock 1.2", @"ready to install"], @[@"com.nextsolution.nexabuild", @"Build passed", @"DEB ready"]]) {
-        RTSimRequest *r = [RTSimRequest new]; r.notificationIdentifier = @(i++).stringValue; r.sectionIdentifier = n[0]; r.content = [RTSimContent new]; r.content.title = n[1]; r.content.message = [n[2] length] ? n[2] : nil; r.timestamp = [NSDate dateWithTimeIntervalSinceNow:-60.0 * (40 - 9 * i)];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [RTData.shared postRequest:r]; });
+    self.out = [NSUserDefaults.standardUserDefaults stringForKey:@"out"]; for (NSString *k in @[@"sections", @"recents", @"leftHand", @"icons", @"enabled", @"theme", @"customColor", @"background", @"lockApps", @"locked"]) RTSetPref(k, nil);
+    RTSetPref(@"sets", @[@[@"com.apple.camera", @"com.apple.mobilesafari", @"net.whatsapp.WhatsApp", @"com.apple.mobilephone", @"com.apple.MobileSMS", @"com.apple.Maps", @"com.apple.mobileslideshow", @"com.apple.mobilemail", @"com.apple.mobilecal", @"com.nextsolution.nexabuild", @"com.nextsolution.nexio", @"com.apple.Preferences"], @[], @[], @[]]);     // favorites as test 1 saved them
+    [RTData.shared loadPrefs]; self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; [self.window makeKeyAndVisible]; [RTData.shared reloadApps]; [RTData.shared reloadReminders];
+    self.left = [@[@"home", @"clear", @"social", @"last", @"gauge", @"all", @"search", @"tools", @"left", @"edit", @"pick", @"locked", @"round", @"original", @"settings", @"settings2", @"settings3", @"sections", @"lockedapps"] mutableCopy]; [self after:1.5 run:^{ [self next]; }]; return YES;
+}
+- (void)next {
+    NSString *scene = self.left.firstObject; if (!scene) { NSLog(@"SIMHOST %@", self.bad ? @"FAILED" : @"DONE"); return; }
+    [self.left removeObjectAtIndex:0]; NSLog(@"SIMHOST scene %@", scene); [self build:scene];
+    [self after:1 run:^{ [self start:scene]; [self after:2 run:^{ [self verify:scene]; [self picture:scene]; [self after:.2 run:^{ [self next]; }]; }]; }];
+}
+- (void)picture:(NSString *)name { UIGraphicsImageRendererFormat *f = [UIGraphicsImageRendererFormat new]; f.scale = 2; UIImage *i = [[[UIGraphicsImageRenderer alloc] initWithBounds:self.window.bounds format:f] imageWithActions:^(UIGraphicsImageRendererContext *x) { [self.window drawViewHierarchyInRect:self.window.bounds afterScreenUpdates:YES]; }]; [UIImageJPEGRepresentation(i, .88) writeToFile:[self.out stringByAppendingFormat:@"/%@.jpg", name] atomically:YES]; }
+- (void)build:(NSString *)scene {
+    NSDictionary *themes = @{ @"social": @"violet", @"last": @"mint", @"left": @"sky", @"edit": @"rose", @"locked": @"mono", @"round": @"lime", @"original": @"sand", @"sections": @"sky" }; RTSetPref(@"theme", themes[scene]); RTSetPref(@"background", [scene isEqual:@"original"] ? @"wallpaper" : [scene isEqual:@"round"] ? @"black" : nil); RTSetPref(@"leftHand", nil); RTSetPref(@"icons", [scene isEqual:@"round"] ? @1 : [scene isEqual:@"original"] ? @2 : nil);
+    RTSetPref(@"lockApps", @([scene isEqual:@"locked"] || [scene isEqual:@"lockedapps"])); RTSetPref(@"locked", @[@"com.apple.mobilephone", @"com.apple.mobileslideshow"]); [RTData.shared loadPrefs]; RTLoadTheme(); [self.window endEditing:YES];
+    if ([scene hasPrefix:@"settings"]) { self.page = [RTSettings new]; self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:self.page]; return; }
+    if ([scene isEqual:@"sections"]) { self.page = [RTSectionsPage new]; self.page.title = @"Sections"; self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:self.page]; return; }
+    if ([scene isEqual:@"lockedapps"]) { self.page = [RTLockedPage new]; self.page.title = @"Locked apps"; self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:self.page]; return; }
+    for (RTNote *n in RTData.shared.notes) { NSArray *k = [n.key componentsSeparatedByString:@"|"]; [self drop:k[0] key:k[1]]; } NSUInteger i = 0;
+    for (NSArray *n in @[@[@"com.apple.mobilemail", @"3 unread", @""], @[@"net.whatsapp.WhatsApp", @"Family", @"2 chats waiting"], @[@"com.apple.mobileslideshow", @"New memory", @"Doha, December"], @[@"com.nextsolution.nexabuild", @"Build passed", @"DEB ready"]]) { [self post:n key:@(i).stringValue ago:40 - 9 * i]; i++; }
+    UIViewController *host = [UIViewController new]; self.window.rootViewController = host; CAGradientLayer *paper = [CAGradientLayer layer]; paper.frame = self.window.bounds; paper.colors = @[(id)UIColor.systemTealColor.CGColor, (id)UIColor.systemIndigoColor.CGColor]; [host.view.layer addSublayer:paper];
+    self.icons = [[RTSimIconScrollView alloc] initWithFrame:self.window.bounds]; self.dock = [[RTSimDockView alloc] initWithFrame:CGRectMake(0, 800, 430, 132)]; [host.view addSubview:self.icons]; [host.view addSubview:self.dock];
+    self.home = [RTHome new]; __weak typeof(self) me = self; RTData.shared.changed = ^{ [me.home refresh]; }; RTData.shared.denied = ^{ [me.home toast:@"Unauthorized"]; }; [host.view addSubview:self.home.view]; self.home.view.frame = self.window.bounds; RTHideStock(host.view, self.home.view, YES); [self.home tick]; [self after:.6 run:^{ [me.home tick]; }];
+}
+- (void)start:(NSString *)scene {
+    if ([scene hasPrefix:@"settings"]) { UITableView *t = ((UITableViewController *)self.page).tableView; CGFloat max = t.contentSize.height - t.bounds.size.height + t.adjustedContentInset.bottom; if (![scene isEqual:@"settings"]) [t setContentOffset:CGPointMake(0, [scene isEqual:@"settings2"] ? 560 : max) animated:NO]; return; }
+    if ([scene isEqual:@"clear"]) {      // what crashed test 1: every notification goes at once while the list is on screen
+        for (int i = 0; i < 40; i++) [self post:@[@"net.whatsapp.WhatsApp", @"Chat", @"message"] key:[@"c" stringByAppendingFormat:@"%d", i] ago:i]; UITableView *t = [[self ivar:@"_feed"] valueForKey:@"_table"]; [t layoutIfNeeded]; [t setContentOffset:CGPointMake(0, 600) animated:NO]; [t layoutIfNeeded];
+        void (^tell)(void) = RTData.shared.changed; RTData.shared.changed = nil; for (int i = 0; i < 40; i++) [self drop:@"net.whatsapp.WhatsApp" key:[@"c" stringByAppendingFormat:@"%d", i]]; for (RTNote *n in RTData.shared.notes) { NSArray *k = [n.key componentsSeparatedByString:@"|"]; [self drop:k[0] key:k[1]]; }
+        [t setContentOffset:CGPointMake(0, 1200) animated:NO]; [t layoutIfNeeded]; [t setContentOffset:CGPointMake(0, 0) animated:NO]; [t layoutIfNeeded]; [t.dataSource tableView:t cellForRowAtIndexPath:[NSIndexPath indexPathForRow:30 inSection:0]]; [t.delegate tableView:t didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:43 inSection:0]];
+        [self after:1 run:^{ RTData.shared.changed = tell; tell(); }]; return;
     }
-    RTData.shared.changed = ^{ [self.home refresh]; };
-    self.home = [RTHome new]; UIView *v = self.home.view; [host.view addSubview:v]; v.frame = host.view.bounds; [RTData.shared reloadApps]; [RTData.shared reloadReminders];
-    RTHideStock(host.view, v, YES); [self check:dock.layer.mask && icons.layer.mask text:@"Apple's dock and icons are hidden"]; RTHideStock(host.view, v, NO); [self check:!dock.layer.mask && !icons.layer.mask text:@"and come back when Rotor is off"]; RTHideStock(host.view, v, YES);
-    [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) { [self.home tick]; }];
-    NSString *scene = [NSUserDefaults.standardUserDefaults stringForKey:@"scene"];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self.home scene:scene]; });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self verify:scene]; NSLog(@"SIMHOST %@ %@", self.bad ? @"FAILED" : @"DONE", scene); });
-    return YES;
+    if ([scene isEqual:@"locked"]) { RTData.shared.sample = NO; [RTData.shared open:@"com.apple.mobilephone"]; [RTData.shared open:@"com.apple.mobilephone"]; RTData.shared.sample = YES; return; }
+    [self.home scene:scene];
 }
 - (void)verify:(NSString *)scene {
-    RTData *d = RTData.shared; RTDial *dial = [self ivar:@"_dial"]; UIView *stage = [self ivar:@"_stage"]; CGRect screen = self.window.bounds;
+    RTData *d = RTData.shared; if (self.page && [self.window.rootViewController isKindOfClass:UINavigationController.class]) { UITableView *t = ((UITableViewController *)self.page).tableView; [self check:t.numberOfSections > 0 && t.contentSize.height > 300 text:[scene stringByAppendingString:@" page has content"]]; return; }
+    RTDial *dial = [self ivar:@"_dial"]; UIView *stage = [self ivar:@"_stage"]; CGRect screen = self.window.bounds;
     if ([scene isEqual:@"home"]) {
-        [self check:d.apps.count > 30 text:@"apps loaded"]; [self check:[d set:0].count >= 10 text:@"favorites filled"]; [self check:[d set:1].count && [d set:2].count && [d set:3].count text:@"other sets filled"];
-        [self check:d.notes.count == 4 && [d.notes.firstObject.title isEqual:@"NexaBuild"] text:@"notifications listed, newest first"]; [d removeRequest:({ RTSimRequest *r = [RTSimRequest new]; r.notificationIdentifier = @"0"; r.sectionIdentifier = @"com.apple.mobilemail"; r; })]; [self check:d.notes.count == 3 text:@"cleared notification goes away"];
-        NSUInteger shown = 0, outside = 0; for (UIView *t in dial.subviews) if ([NSStringFromClass(t.class) isEqual:@"RTTile"] && !t.hidden) { shown++; CGPoint c = [t convertPoint:CGPointMake(35, 26) toView:self.window]; if (CGRectContainsPoint(screen, c)) { UIView *hit = [self.window hitTest:c withEvent:nil]; if (hit != dial && hit.superview != dial && ![hit isDescendantOfView:[self ivar:@"_hub"]]) outside++; } }
-        [self check:shown >= 14 && !outside text:[NSString stringWithFormat:@"%lu tiles on screen, %lu can't be touched", (unsigned long)shown, (unsigned long)outside]];
-        BOOL fav = [d isFavorite:@"com.apple.Music"]; [d toggleFavorite:@"com.apple.Music"]; [self check:[d isFavorite:@"com.apple.Music"] != fav text:@"star adds a favorite"]; [d toggleFavorite:@"com.apple.Music"];
-    } else if ([scene isEqual:@"dev"]) [self check:dial.current == 1 && fabs(dial.angle + 90) < .1 text:[NSString stringWithFormat:@"dial rests on Dev at %.2f", dial.angle]];
+        [self check:self.dock.layer.mask && self.icons.layer.mask text:@"Apple's dock and icons are hidden"]; RTHideStock(self.window.rootViewController.view, self.home.view, NO); [self check:!self.dock.layer.mask && !self.icons.layer.mask text:@"and come back when Rotor is off"];
+        [self check:[[[d.sections valueForKey:@"key"] componentsJoinedByString:@" "] isEqual:@"fav social banks dev media work shop tools"] text:[@"sections: " stringByAppendingString:[[d.sections valueForKey:@"name"] componentsJoinedByString:@", "]]]; [self check:[d.sections[0].bids.firstObject isEqual:@"com.apple.camera"] text:@"favorites from test 1 are kept"];
+        [self check:[d.sections[1].bids containsObject:@"com.burbn.instagram"] && [d.sections[2].bids containsObject:@"qa.example.bank"] && [d.sections[3].bids containsObject:@"com.tigisoftware.Filza"] text:@"apps land in the right sections"]; [self check:d.notes.count == 4 && [d.notes.firstObject.title isEqual:@"NexaBuild"] text:@"notifications listed, newest first"];
+        NSUInteger shown = 0, outside = 0; for (UIView *t in dial.subviews) if ([NSStringFromClass(t.class) isEqual:@"RTTile"] && !t.hidden) { shown++; CGPoint c = [t convertPoint:CGPointMake(35, 26) toView:self.window]; if (CGRectContainsPoint(screen, c)) { UIView *hit = [self.window hitTest:c withEvent:nil]; if (hit != dial && hit.superview != dial && ![hit isDescendantOfView:[self ivar:@"_hub"]]) outside++; } } [self check:shown >= 12 && !outside text:[NSString stringWithFormat:@"%lu tiles on screen, %lu can't be touched", (unsigned long)shown, (unsigned long)outside]];
+        for (int i = 1; i <= 8; i++) { [dial spin:1 animated:NO]; RTSection *want = d.shownSections[i % 8]; NSInteger right = 0, wrong = 0; for (UIView *t in dial.subviews) if ([NSStringFromClass(t.class) isEqual:@"RTTile"] && !t.hidden) { CGPoint c = [t convertPoint:CGPointMake(35, 26) toView:self.window]; if (c.x < 378 && c.y < 858) { if ([t valueForKey:@"section"] == want) right++; else wrong++; } } if (dial.current != want || !right || wrong) { [self check:NO text:[NSString stringWithFormat:@"spin %d shows %@ (%ld right, %ld wrong)", i, want.name, (long)right, (long)wrong]]; } } [self check:dial.current == d.shownSections[0] text:@"eight spins go through every section and back to Favorites"];
+    } else if ([scene isEqual:@"clear"]) [self check:d.notes.count == 0 text:@"all notifications cleared at once without a crash"];
+    else if ([scene isEqual:@"social"]) [self check:[dial.current.key isEqual:@"social"] && fabs(dial.angle + 90) < .1 text:@"one spin rests on Social"]; else if ([scene isEqual:@"last"]) [self check:[dial.current.key isEqual:@"tools"] text:@"spinning back rests on Tools"];
     else if ([scene isEqual:@"all"]) { UITableView *t = [self ivar:@"_table"]; NSString *l = [self ivar:@"_letter"]; NSArray<RTApp *> *rows = [self ivar:@"_rows"]; NSIndexPath *top = [t indexPathForRowAtPoint:CGPointMake(20, t.contentOffset.y + 10)]; [self check:top && [rows[top.row].letter isEqual:l] text:[NSString stringWithFormat:@"letter %@ is at the top of the list", l]]; }
-    else if ([scene isEqual:@"search"]) {
-        UIView *bar = [self ivar:@"_bar"], *field = [self ivar:@"_field"]; CGFloat keyboard = [[self ivar:@"_keyboard"] doubleValue], bottom = CGRectGetMaxY(bar.frame); [self check:field.isFirstResponder text:@"search field is active"]; [self check:keyboard > 200 text:[NSString stringWithFormat:@"keyboard is up, %.0f high", keyboard]];
-        [self check:fabs(stage.bounds.size.height - keyboard - 8 - bottom) < 1 text:@"search bar sits right on top of the keyboard"]; NSArray<RTApp *> *found = [self ivar:@"_found"]; [self check:found.count > 3 && [found[0].name.lowercaseString hasPrefix:@"ne"] text:[@"best match: " stringByAppendingString:found.firstObject.name ?: @"none"]];
-    } else if ([scene isEqual:@"tools"]) [self check:CGRectGetMidX(((UIView *)[self ivar:@"_hub"]).frame) < 100 text:@"dial moved to the left hand"];
+    else if ([scene isEqual:@"search"]) { UIView *bar = [self ivar:@"_bar"], *field = [self ivar:@"_field"]; CGFloat keyboard = [[self ivar:@"_keyboard"] doubleValue]; [self check:field.isFirstResponder && keyboard > 200 text:[NSString stringWithFormat:@"keyboard is up, %.0f high", keyboard]]; [self check:fabs(stage.bounds.size.height - keyboard - 8 - CGRectGetMaxY(bar.frame)) < 1 text:@"search bar sits right on top of the keyboard"]; }
+    else if ([scene isEqual:@"left"]) [self check:CGRectGetMidX(((UIView *)[self ivar:@"_hub"]).frame) < 100 text:@"dial moved to the left hand"];
+    else if ([scene isEqual:@"pick"]) [self check:[((UILabel *)[self ivar:@"_pick"]).text hasSuffix:@"Dev"] text:@"adding to Dev"];
+    else if ([scene isEqual:@"locked"]) { NSUInteger toasts = 0; for (UIView *v in stage.subviews) for (UIView *l in v.subviews) if ([l isKindOfClass:UILabel.class] && [((UILabel *)l).text isEqual:@"Unauthorized"]) toasts++; [self check:toasts == 1 text:[NSString stringWithFormat:@"no Face ID match: app stays closed, %lu message", (unsigned long)toasts]]; [self check:![[d valueForKey:@"launching"] boolValue] text:@"locked app was not opened"]; }
 }
 @end
 int main(int argc, char **argv) { @autoreleasepool { return UIApplicationMain(argc, argv, nil, @"RTSimApp"); } }

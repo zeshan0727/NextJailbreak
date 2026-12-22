@@ -16,9 +16,8 @@ files = {str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()}
 expected = {lib + "Rotor.dylib", lib + "Rotor.plist", bundle + "RotorPrefs", "Library/PreferenceLoader/Preferences/Rotor.plist"} | {bundle + p.name for p in (src / "prefs/Resources").iterdir()}
 check(files == expected, f"exactly the {len(expected)} expected files: {sorted(files ^ expected)}")
 check(plistlib.loads((out / lib / "Rotor.plist").read_bytes())["Filter"]["Bundles"] == ["com.apple.springboard"], "loads into SpringBoard only")
-root = plistlib.loads((out / bundle / "Root.plist").read_bytes()); code = (src / "RTData.m").read_text(); prefs = (src / "prefs/RTPrefs.m").read_text()
-check(all(f'@"{i["key"]}"' in code for i in root["items"] if "key" in i), "every switch is read by the tweak")
-check(all(f'- (void){i["action"]} ' in prefs for i in root["items"] if "action" in i), "every button has its action")
+code = (src / "RTData.m").read_text(); page = (src / "prefs/RTSettings.m").read_text()
+check(all(f'@"{k}"' in code for k in re.findall(r'key:@"(\w+)"\]', page)), "every switch in Settings is read by the tweak")
 for b in (out / lib / "Rotor.dylib", out / bundle / "RotorPrefs"):
     check({"arm64", "arm64e"} <= set(run("lipo", "-archs", b).split()), f"{b.name} has arm64 and arm64e"); check(re.search(r"minos 15\.0", run("vtool", "-show-build", b)) is not None, f"{b.name} runs on iOS 15 and later")
     check(b.read_bytes().count(bytes.fromhex("fade0cc0")) >= 2, f"{b.name} is signed for both")

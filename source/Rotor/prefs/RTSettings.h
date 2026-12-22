@@ -1,0 +1,11 @@
+#import "../Rotor.h"
+@interface RTPage : UITableViewController      // a page in Rotor's own colors, built from a list of groups
+- (NSArray<NSDictionary *> *)groups;           // { title, rows, note }
+- (void)rebuild;
+@end
+@interface RTSettings : RTPage
+@end
+@interface RTSectionsPage : RTPage
+@end
+@interface RTLockedPage : RTPage
+@end
