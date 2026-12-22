@@ -988,7 +988,7 @@ static void MGApplySliderLook(MGlassTile *tile, UIView *slider, UIView *fillHost
     }
     BOOL round = MGWantsRound(tile.slot);
     CGFloat radius = round ? MIN(slider.bounds.size.width, slider.bounds.size.height) / 2.0 : MGModuleCornerRadius(slider);
-    CACornerCurve curve = round ? kCACornerCurveCircular : kCACornerCurveContinuous;
+    NSString *curve = round ? kCACornerCurveCircular : kCACornerCurveContinuous;
     for (UIView *shape in @[fillHost ?: slider, slider]) {
         if (shape != slider || round) {
             if (fabs(shape.layer.cornerRadius - radius) > 0.5) shape.layer.cornerRadius = radius;
