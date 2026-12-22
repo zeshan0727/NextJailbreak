@@ -50,12 +50,6 @@ reset; pref customTimeEnabled -bool YES; pref timeFont "Zapfino"; pref timeScale
 reset; full
 pref photoFrame1Rotation -int -9; pref photoFrame1Border -int 9; pref photoFrame1OffsetX -int -95; pref photoFrame2Rotation -int 14; pref photoFrame2Border -int 6; pref photoFrame2BorderColor '#FFCF6BFF'; pref photoFrame2OffsetX -int 95; pref photoFrame2OffsetY -int 90
 shot 08-tilt 5 -scene lock; shot 15-photos 5 -scene photos; shot 16-photos-mid 5 -scene photos -scroll 520; shot 21-arrange 5 -scene arrange
-reset; echo "=== Sliders ==="
-xcrun simctl launch --console-pty "$DEV" "$ID" -scene sliders > "$OUT/98-sliders.log" 2>&1 & P=$!
-for i in $(seq 1 240); do grep -qE 'TESTS OK|every slider' "$OUT/98-sliders.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
-grep -h SIMHOST "$OUT/98-sliders.log" | sed -E 's/.*SIMHOST //'; SLIDERS=0; grep -q 'TESTS OK' "$OUT/98-sliders.log" && SLIDERS=1
-[ $SLIDERS = 1 ] || { tail -15 "$OUT/98-sliders.log"; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 5000; }
-xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
 reset; pref customTimeEnabled -bool YES; pref customDateEnabled -bool YES
 xcrun simctl launch --console-pty "$DEV" "$ID" -scene tests > "$OUT/99-tests.log" 2>&1 & P=$!
 for i in $(seq 1 90); do grep -qE 'TESTS OK|FAIL' "$OUT/99-tests.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
@@ -63,4 +57,10 @@ grep -h SIMHOST "$OUT/99-tests.log" | sed -E 's/.*SIMHOST //'
 grep -q 'TESTS OK' "$OUT/99-tests.log" || { echo 'FAIL: tests did not finish'; tail -50 "$OUT/99-tests.log"; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 7000; exit 1; }
 xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
 
+reset; echo "=== Sliders ==="
+xcrun simctl launch --console-pty "$DEV" "$ID" -scene sliders > "$OUT/98-sliders.log" 2>&1 & P=$!
+for i in $(seq 1 240); do grep -qE 'TESTS OK|every slider' "$OUT/98-sliders.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+grep -h SIMHOST "$OUT/98-sliders.log" | sed -E 's/.*SIMHOST //'; SLIDERS=0; grep -q 'TESTS OK' "$OUT/98-sliders.log" && SLIDERS=1
+[ $SLIDERS = 1 ] || { tail -15 "$OUT/98-sliders.log"; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 5000 || true; }
+xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
 [ $SLIDERS = 1 ] || { echo "FAIL: sliders"; exit 1; }

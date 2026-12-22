@@ -148,6 +148,7 @@ static NSData *Picture(UIView *v) {
 static int Difference(NSData *a, NSData *b) { const uint8_t *x = a.bytes, *y = b.bytes; int n = 0; for (NSUInteger i = 0; i < a.length; i += 4) if (abs(x[i] - y[i]) + abs(x[i + 1] - y[i + 1]) + abs(x[i + 2] - y[i + 2]) > 7) n++; return n; }
 static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
 - (void)sliders {
+    UIApplication.sharedApplication.idleTimerDisabled = YES;   // a sleeping simulator gives blank pictures
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:[UIViewController new]];
     self.window.rootViewController = nav; [self.window makeKeyAndVisible];
     UIWindow *stage = [[UIWindow alloc] initWithFrame:self.window.bounds]; stage.windowLevel = 5; stage.rootViewController = [UIViewController new];
