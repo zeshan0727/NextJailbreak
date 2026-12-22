@@ -2,6 +2,23 @@
   "events": [
     {
       "activated": true,
+      "amount": "1.99",
+      "at": "2026-12-22T15:29:22Z",
+      "currency": "USD",
+      "device": "NJ-7E57-2D02-6436-D909-C05E-580E",
+      "id": "test-3b70cb3ab93b",
+      "ios": "16.0",
+      "kind": "test",
+      "model": "TEST-iPhone",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.lockglyphtime",
+      "payment": "TEST-47F6",
+      "product": "nextlock",
+      "productName": "NextLock",
+      "test": true
+    },
+    {
+      "activated": true,
       "amount": "0.99",
       "at": "2026-12-22T15:17:58Z",
       "currency": "USD",
@@ -104,5 +121,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-22T15:17:58Z"
+  "updatedAt": "2026-12-22T15:29:22Z"
 }
