@@ -20,6 +20,14 @@
 </script>
 <!-- google-analytics-auto:end -->
   <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+  <script data-clean-url-redirect>
+    (function () {
+      var path = window.location.pathname;
+      if (/\.html$/i.test(path) && path.toLowerCase() !== '/index.html') {
+        window.location.replace(path.slice(0, -5) + '/' + window.location.search + window.location.hash);
+      }
+    }());
+  </script>
   <!-- legacy-route-noindex:start -->
   <meta name="robots" content="noindex,follow,max-image-preview:large">
   <!-- legacy-route-noindex:end -->
