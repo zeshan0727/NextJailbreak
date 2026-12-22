@@ -4,7 +4,7 @@
 Every tweak's Buy License button opens /license/<product>/?device=...&model=...&ios=...
 Each of those pages, and /license/ itself, is the same store: the tweak the buyer came
 from is shown first, the other paid tweaks are listed below, and tweaks this iPhone
-already owns are marked from the public license lists.
+already owns are marked from the same live license lists the tweaks check.
 
 Run from the repository root:  python3 scripts/build_license_store.py
 The success pages (/license/<product>/success/) are not touched.
@@ -93,7 +93,7 @@ JS = """
   if(!valid||!(window.crypto&&crypto.subtle))return;
   P.forEach(function(p){
     var text=new TextEncoder().encode(d+'|'+p.package+'|nextsolution-license-v1');
-    Promise.all([crypto.subtle.digest('SHA-256',text),fetch('/licenses/'+p.id+'.json',{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
+    Promise.all([crypto.subtle.digest('SHA-256',text),fetch('https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/'+p.id+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
       var hex=Array.prototype.map.call(new Uint8Array(r[0]),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
       var active=(r[1].active||[]).map(function(t){return String(t).toLowerCase();});
       if(active.indexOf(hex)<0)return;

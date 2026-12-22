@@ -83,7 +83,7 @@ h2{font-size:17px;margin:24px 2px 10px;color:#dfe8e2}
   if(!valid||!(window.crypto&&crypto.subtle))return;
   P.forEach(function(p){
     var text=new TextEncoder().encode(d+'|'+p.package+'|nextsolution-license-v1');
-    Promise.all([crypto.subtle.digest('SHA-256',text),fetch('/licenses/'+p.id+'.json',{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
+    Promise.all([crypto.subtle.digest('SHA-256',text),fetch('https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/'+p.id+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
       var hex=Array.prototype.map.call(new Uint8Array(r[0]),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
       var active=(r[1].active||[]).map(function(t){return String(t).toLowerCase();});
       if(active.indexOf(hex)<0)return;
