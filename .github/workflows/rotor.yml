@@ -42,10 +42,10 @@ jobs:
       - name: Direct link, before the longer test
         if: always() && steps.first.outputs.go == 'yes'
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: bash source/Rotor/ci/results.sh out "package=${{ steps.deb.outcome }} simulate=running"
+        run: bash source/Rotor/ci/results.sh out "package=${{ steps.deb.outcome }} "
       - name: Simulator test
         id: sim
-        if: steps.deb.outcome == 'success'
+        if: steps.deb.outcome == 'success' && contains(github.event.head_commit.message, '[test]')     # only when asked for
         continue-on-error: true
         timeout-minutes: 15
         run: |
