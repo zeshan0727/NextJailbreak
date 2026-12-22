@@ -33,7 +33,8 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 
 @implementation RTPage { NSArray<NSDictionary *> *_groups; }
 - (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
-- (void)viewDidLoad { [super viewDidLoad]; self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark; self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag; [self rebuild]; }
+- (void)viewDidLoad { [super viewDidLoad]; self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark; self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag; [self rebuild]; [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(back) name:UIApplicationWillEnterForegroundNotification object:nil]; }
+- (void)back { if (!self.view.window || self.presentedViewController) return; [RTData.shared loadPrefs]; [self rebuild]; }      // the dial may have been rearranged meanwhile
 - (UINavigationItem *)bar { UIViewController *p = self.parentViewController; return p && ![p isKindOfClass:UINavigationController.class] ? p.navigationItem : self.navigationItem; }
 - (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self paint]; }
 - (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; self.navigationController.navigationBar.tintColor = nil; }
@@ -182,14 +183,15 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 
 @implementation RTSectionsPage
 - (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self rebuild]; }
 - (NSArray<NSDictionary *> *)groups {
     __weak typeof(self) me = self; NSMutableArray *rows = [NSMutableArray new];
     for (RTSection *n in RTData.shared.sections) {
         UITableViewCell *c = [self row:n.name symbol:nil value:[NSString stringWithFormat:@"%lu apps", (unsigned long)[RTData.shared appsIn:n].count]]; BOOL fav = [n.key isEqual:@"fav"];
-        if (!fav) { RTSwitch *s = [[RTSwitch alloc] initWithOn:n.on moved:^(BOOL on) { n.on = on; [me save]; }]; s.accessibilityLabel = [@"Show " stringByAppendingString:n.name]; c.editingAccessoryView = s; }
+        if (!fav) { NSString *key = n.key; RTSwitch *s = [[RTSwitch alloc] initWithOn:n.on moved:^(BOOL on) { [RTData.shared section:key].on = on; [me save]; }]; s.accessibilityLabel = [@"Show " stringByAppendingString:n.name]; c.editingAccessoryView = s; }
         [rows addObject:c];
     }
-    return @[@{ @"title": @"Order on the dial", @"rows": rows, @"note": @"Drag to reorder. Tap a name to rename it. Add or remove apps on the dial itself: hold an app, or tap Add." }, @{ @"rows": @[[self button:@"Add a section" symbol:@"plus" tap:^{ [me name:nil]; }]] }];
+    return @[@{ @"title": @"Order on the dial", @"rows": rows, @"note": @"Tap a section to arrange, add or remove its apps, or to rename it. Drag to change the order." }, @{ @"rows": @[[self button:@"Add a section" symbol:@"plus" tap:^{ [me name:nil]; }]] }];
 }
 - (void)save { [RTData.shared saveSections]; RTSend(@"reload"); }
 - (void)name:(RTSection *)n {
@@ -199,7 +201,7 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
         if (n) n.name = t; else { RTSection *s = [RTSection new]; s.key = NSUUID.UUID.UUIDString; s.name = t; s.on = YES; s.bids = [NSMutableArray new]; [RTData.shared.sections addObject:s]; } [self save]; [self rebuild];
     }]]; [self presentViewController:a animated:YES completion:nil];
 }
-- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { if (p.section == 0) { [t deselectRowAtIndexPath:p animated:YES]; [self name:RTData.shared.sections[p.row]]; } else [super tableView:t didSelectRowAtIndexPath:p]; }
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { if (p.section == 0) { [t deselectRowAtIndexPath:p animated:YES]; if (p.row >= (NSInteger)RTData.shared.sections.count) return; RTSection *n = RTData.shared.sections[p.row]; RTAppsPage *page = [RTAppsPage new]; page.key = n.key; page.title = n.name; [self.navigationController pushViewController:page animated:YES]; } else [super tableView:t didSelectRowAtIndexPath:p]; }
 - (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return p.section == 0; }
 - (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return p.section == 0; }
 - (BOOL)own:(NSIndexPath *)p { return p.section == 0 && RTData.shared.sections[p.row].key.length == 36; }       // sections the user added can be deleted
@@ -208,6 +210,53 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 - (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self own:p]) return; [RTData.shared.sections removeObjectAtIndex:p.row]; [self save]; [self rebuild]; }
 - (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section == 0 ? to : [NSIndexPath indexPathForRow:RTData.shared.sections.count - 1 inSection:0]; }
 - (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to { NSMutableArray *all = RTData.shared.sections; RTSection *n = all[from.row]; [all removeObjectAtIndex:from.row]; [all insertObject:n atIndex:to.row]; [self save]; dispatch_async(dispatch_get_main_queue(), ^{ [self rebuild]; }); }
+@end
+
+#pragma mark - Apps in a section
+
+// One group for each ring of the dial, in the order the apps sit there.
+@implementation RTAppsPage { NSArray<NSMutableArray *> *_rings; NSArray<NSMutableArray<NSString *> *> *_bids; }
+- (RTSection *)section { return [RTData.shared section:self.key]; }
+- (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self rebuild]; }
+- (NSArray<NSDictionary *> *)groups {
+    __weak typeof(self) me = self; RTSection *n = [self section]; NSArray<RTApp *> *apps = n ? [RTData.shared appsIn:n] : @[]; NSMutableArray *groups = [NSMutableArray new], *rings = [NSMutableArray new], *bids = [NSMutableArray new]; NSArray *names = @[@"Closest to your thumb", @"Middle ring", @"Outer ring"]; NSUInteger sizes[3] = { 3, 5, 6 }, at = 0;
+    [groups addObject:@{ @"rows": @[[self button:@"Add apps" symbol:@"plus" tap:^{ [me add]; }], [self button:@"Sort A to Z" symbol:@"textformat" tap:^{ [RTData.shared sort:[me section]]; [me save]; [me rebuild]; }], [self button:@"Rename" symbol:@"pencil" tap:^{ [me rename]; }]] }];
+    for (NSUInteger g = 0; at < apps.count; g++) {
+        NSMutableArray *rows = [NSMutableArray new], *ids = [NSMutableArray new];
+        for (NSUInteger i = 0; i < sizes[g % 3] && at < apps.count; i++, at++) {
+            RTApp *a = apps[at]; UITableViewCell *c = [self row:a.name symbol:nil value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a];
+            c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; [rows addObject:c]; [ids addObject:a.bid];
+        }
+        [groups addObject:@{ @"title": g < 3 ? names[g] : [NSString stringWithFormat:@"%@, part %lu", names[g % 3], (unsigned long)g / 3 + 1], @"rows": rows }]; [rings addObject:rows]; [bids addObject:ids];
+    }
+    _rings = rings; _bids = bids; if (!apps.count) [groups addObject:@{ @"rows": @[], @"note": @"No apps here yet." }]; else { NSMutableDictionary *last = [groups.lastObject mutableCopy]; last[@"note"] = apps.count > RT_SLOTS ? @"Drag to reorder. A section with more than 14 apps continues on the next turn of the dial." : @"Drag to reorder. You can also hold and drag an app on the dial itself."; groups[groups.count - 1] = last; }
+    return groups;
+}
+- (void)save { RTSend(@"reload"); }
+- (void)add { RTAddPage *page = [RTAddPage new]; page.key = self.key; page.title = [@"Add to " stringByAppendingString:[self section].name ?: @"section"]; [self.navigationController pushViewController:page animated:YES]; }
+- (void)rename { __weak typeof(self) me = self; UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Rename section" message:nil preferredStyle:UIAlertControllerStyleAlert]; NSString *old = [self section].name; [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = old; f.autocapitalizationType = UITextAutocapitalizationTypeWords; }]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; __weak UIAlertController *box = a;
+    [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *t = [box.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; if (!t.length) return; if (t.length > 14) t = [t substringToIndex:14]; [me section].name = t; me.title = t; [RTData.shared saveSections]; [me save]; }]]; [self presentViewController:a animated:YES completion:nil];
+}
+- (BOOL)app:(NSIndexPath *)p { NSInteger g = p.section - 1; return g >= 0 && g < (NSInteger)_bids.count && p.row < (NSInteger)_bids[g].count; }
+- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return [self app:p]; }
+- (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return [self app:p]; }
+- (NSString *)tableView:(UITableView *)t titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)p { return @"Remove"; }
+- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self app:p]) return; [RTData.shared remove:_bids[p.section - 1][p.row] from:[self section]]; [self save]; [self rebuild]; }
+- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section >= 1 ? to : [NSIndexPath indexPathForRow:0 inSection:1]; }
+- (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
+    NSInteger a = from.section - 1, b = to.section - 1; if (![self app:from] || b < 0 || b >= (NSInteger)_rings.count) return;
+    id cell = _rings[a][from.row]; NSString *bid = _bids[a][from.row]; [_rings[a] removeObjectAtIndex:from.row]; [_bids[a] removeObjectAtIndex:from.row];      // the table counts these rows itself, so they move first
+    NSUInteger row = MIN(to.row, (NSInteger)_rings[b].count); [_rings[b] insertObject:cell atIndex:row]; [_bids[b] insertObject:bid atIndex:row];
+    NSUInteger index = row; for (NSInteger i = 0; i < b; i++) index += _bids[i].count; [RTData.shared place:bid from:self.key to:self.key at:index]; [self save];
+    dispatch_async(dispatch_get_main_queue(), ^{ CGPoint at = t.contentOffset; [self rebuild]; [t layoutIfNeeded]; t.contentOffset = at; });       // every ring gets its own number of apps back
+}
+@end
+
+@implementation RTAddPage
+- (BOOL)has:(NSString *)bid { return [[RTData.shared section:self.key].bids containsObject:bid]; }
+- (void)set:(BOOL)on bid:(NSString *)bid { RTSection *n = [RTData.shared section:self.key]; if (on) [RTData.shared add:bid to:n]; else [RTData.shared remove:bid from:n]; }
+- (NSArray<NSString *> *)titles { return @[@"Already there", @"Other apps"]; }
 @end
 
 #pragma mark - Locked apps
@@ -219,12 +268,15 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 - (void)searchBar:(UISearchBar *)b textDidChange:(NSString *)t { _find = t; [self rebuild]; }
 - (void)searchBarSearchButtonClicked:(UISearchBar *)b { [b resignFirstResponder]; }
 - (NSArray<NSDictionary *> *)groups {
-    NSMutableArray *on = [NSMutableArray new], *off = [NSMutableArray new]; NSSet *locked = [[RTData.shared valueForKey:@"locked"] copy];
+    NSMutableArray *on = [NSMutableArray new], *off = [NSMutableArray new]; __weak typeof(self) me = self;
     for (RTApp *a in RTData.shared.apps) {
         if (_find.length && [a.name rangeOfString:_find options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location == NSNotFound) continue;
-        UITableViewCell *c = [self toggle:a.name symbol:nil on:[locked containsObject:a.bid] moved:^(BOOL lock) { [RTData.shared setLocked:lock bid:a.bid]; RTSend(@"reload"); }]; RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a];
-        c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; [[locked containsObject:a.bid] ? on : off addObject:c];
+        BOOL has = [self has:a.bid]; UITableViewCell *c = [self toggle:a.name symbol:nil on:has moved:^(BOOL now) { [me set:now bid:a.bid]; RTSend(@"reload"); }]; RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a];
+        c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; [has ? on : off addObject:c];
     }
-    NSMutableArray *out = [NSMutableArray new]; if (on.count) [out addObject:@{ @"title": @"Locked", @"rows": on }]; if (off.count) [out addObject:@{ @"title": @"Not locked", @"rows": off }]; return out;
+    NSMutableArray *out = [NSMutableArray new]; NSArray *titles = [self titles]; if (on.count) [out addObject:@{ @"title": titles[0], @"rows": on }]; if (off.count) [out addObject:@{ @"title": titles[1], @"rows": off }]; return out;
 }
+- (BOOL)has:(NSString *)bid { return [[RTData.shared valueForKey:@"locked"] containsObject:bid]; }
+- (void)set:(BOOL)on bid:(NSString *)bid { [RTData.shared setLocked:on bid:bid]; }
+- (NSArray<NSString *> *)titles { return @[@"Locked", @"Not locked"]; }
 @end

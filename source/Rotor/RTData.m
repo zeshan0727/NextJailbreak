@@ -178,16 +178,24 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
 - (NSArray<RTSection *> *)shownSections { NSMutableArray *out = [NSMutableArray new]; for (RTSection *n in self.sections) if (n.on) [out addObject:n]; return out; }
 - (RTSection *)favorites { for (RTSection *n in self.sections) if ([n.key isEqual:@"fav"]) return n; return nil; }
 - (RTApp *)app:(NSString *)bid { return bid ? self.byID[bid] : nil; }
-- (NSArray<RTApp *> *)appsIn:(RTSection *)n { NSMutableArray *out = [NSMutableArray new]; for (NSString *bid in n.bids) if (self.byID[bid] && out.count < RT_SLOTS) [out addObject:self.byID[bid]]; return out; }
+- (NSArray<RTApp *> *)appsIn:(RTSection *)n { NSMutableArray *out = [NSMutableArray new]; for (NSString *bid in n.bids) if (self.byID[bid]) [out addObject:self.byID[bid]]; return out; }
 - (BOOL)isFavorite:(NSString *)bid { return [[self favorites].bids containsObject:bid]; }
 - (void)toggleFavorite:(NSString *)bid { [self isFavorite:bid] ? [self remove:bid from:[self favorites]] : [self add:bid to:[self favorites]]; }
 - (void)add:(NSString *)bid to:(RTSection *)n {
     if (!bid || !n || [n.bids containsObject:bid]) return;
-    NSMutableArray *gone = [NSMutableArray new]; for (NSString *b in n.bids) if (!self.byID[b]) [gone addObject:b];
-    [n.bids removeObjectsInArray:gone]; if (n.bids.count >= RT_SLOTS) [n.bids removeLastObject];
     [n.bids addObject:bid]; [self saveSections]; [self tell];
 }
-- (void)remove:(NSString *)bid from:(RTSection *)n { if (n) { [n.bids removeObject:bid]; [self saveSections]; [self tell]; } }
+- (void)remove:(NSString *)bid from:(RTSection *)n { if (n && bid) { [n.bids removeObject:bid]; [self saveSections]; [self tell]; } }
+- (RTSection *)section:(NSString *)key { for (RTSection *n in self.sections) if ([n.key isEqual:key]) return n; return nil; }
+- (void)order:(NSArray<NSString *> *)shown in:(RTSection *)n {      // apps that aren't installed right now keep a place at the end
+    NSMutableArray *all = [shown mutableCopy]; for (NSString *b in n.bids) if (![all containsObject:b]) [all addObject:b];
+    n.bids = all; [self saveSections]; [self tell];
+}
+- (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index {
+    RTSection *a = [self section:from], *b = [self section:to]; if (!bid || !a || !b) return;
+    [a.bids removeObject:bid]; NSMutableArray *shown = [[[self appsIn:b] valueForKey:@"bid"] mutableCopy]; [shown removeObject:bid]; [shown insertObject:bid atIndex:MIN(index, shown.count)]; [self order:shown in:b];
+}
+- (void)sort:(RTSection *)n { if (n) [self order:[[[self appsIn:n] sortedArrayUsingComparator:^NSComparisonResult(RTApp *a, RTApp *b) { return [a.name localizedCaseInsensitiveCompare:b.name]; }] valueForKey:@"bid"] in:n]; }
 
 #pragma mark App lock
 // Only covers apps opened from Rotor. Anything other than a clear yes from Face ID keeps the app closed.

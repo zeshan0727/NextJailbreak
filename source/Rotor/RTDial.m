@@ -1,6 +1,13 @@
 // The thumb dial: sections of apps on a wheel, or the letter ring for the full list.
 // The wheel has four quarters but any number of sections. The quarter behind the screen is refilled while it is out of sight.
+// Hold an app to pick it up: the others make room as it moves, and the clock shows the sections it can be dropped on.
 #import "Rotor.h"
+
+@interface RTLeaf : NSObject                   // what one quarter shows: a section, or a part of a long one
+@property(nonatomic, strong) RTSection *section;
+@property(nonatomic) NSInteger start, number, of;
+@end
+@implementation RTLeaf @end
 
 static const CGFloat kRadius = 376;            // out to the tips of the teeth
 static const CGFloat kRings[3] = { 134, 226, 309 };
@@ -33,8 +40,9 @@ static const int kPerRing[3] = { 3, 5, 6 };
 @end
 
 @implementation RTDial {
-    NSMutableArray<RTTile *> *_tiles; NSMutableArray<UILabel *> *_rims; NSArray<RTSection *> *_sections; NSInteger _held[4]; CALayer *_disc; CADisplayLink *_link;
+    NSMutableArray<RTTile *> *_tiles; NSMutableArray<UILabel *> *_rims; NSArray<RTLeaf *> *_leaves; NSInteger _held[4]; CALayer *_disc; CADisplayLink *_link;
     CGFloat _velocity, _target, _startAngle, _grab, _lastMove; CFTimeInterval _lastTime, _lastHaptic; NSInteger _quarter, _tooth; CGPoint _down; BOOL _dragging, _scrubbing; __weak RTTile *_pressed; NSUInteger _press; UISelectionFeedbackGenerator *_tick; UIImpactFeedbackGenerator *_thud;
+    RTApp *_lift; NSString *_liftFrom, *_liftKey; NSInteger _liftIndex, _liftOver; UIView *_ghost; CGVector _grip;       // the app in hand, where it came from and where it would land
 }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:CGRectMake(0, 0, kRadius * 2, kRadius * 2)])) {
@@ -51,7 +59,7 @@ static const int kPerRing[3] = { 3, 5, 6 };
     }
     return self;
 }
-- (void)didMoveToWindow { [super didMoveToWindow]; if (!self.window) [self stop]; }
+- (void)didMoveToWindow { [super didMoveToWindow]; if (!self.window) { [self stop]; if (_lift) [self drop:NO]; } }
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { return hypot(p.x - kRadius, p.y - kRadius) <= kRadius; }
 
 #pragma mark Geometry
@@ -60,33 +68,47 @@ static const int kPerRing[3] = { 3, 5, 6 };
 - (CGPoint)point:(CGFloat)theta radius:(CGFloat)r { CGFloat t = RTRad([self mirror:theta]); return CGPointMake(self.hub.x + r * cos(t), self.hub.y + r * sin(t)); }
 - (void)polar:(CGPoint)p angle:(CGFloat *)a radius:(CGFloat *)r { CGFloat x = p.x - self.hub.x, y = p.y - self.hub.y; *a = atan2(y, x) * 180 / M_PI; *r = hypot(x, y); }
 - (CGFloat)rest:(NSInteger)quarter { return (self.left ? 90 : -90) * quarter; }
-- (NSInteger)index:(NSInteger)quarter { NSInteger n = _sections.count; return n ? ((quarter % n) + n) % n : -1; }
-- (RTSection *)current { NSInteger i = [self index:_quarter]; return i < 0 ? nil : _sections[i]; }
+- (NSInteger)index:(NSInteger)quarter { NSInteger n = _leaves.count; return n ? ((quarter % n) + n) % n : -1; }
+- (RTLeaf *)leaf { NSInteger i = [self index:_quarter]; return i < 0 ? nil : _leaves[i]; }
+- (RTSection *)current { return [self leaf].section; }
+- (NSInteger)part { return [self leaf].start / RT_SLOTS; }
 - (void)setHub:(CGPoint)h { _hub = h; self.center = h; }
 - (void)setLeft:(BOOL)v { if (_left == v) return; _left = v; [self stop]; _angle = _target = [self rest:_quarter]; }
-- (void)setLetters:(BOOL)v { _letters = v; [self stop]; _angle = _target = [self rest:_quarter]; for (UIView *l in _rims) l.hidden = v; [self apply]; }
-- (void)setEditing:(BOOL)v { if (_editing == v) return; _editing = v; [self reload]; }
+- (void)setLetters:(BOOL)v { if (_lift) [self drop:YES]; _letters = v; [self stop]; _angle = _target = [self rest:_quarter]; for (UIView *l in _rims) l.hidden = v; [self apply]; }
+- (void)setEditing:(BOOL)v { if (_editing == v) return; if (_lift) [self drop:YES]; _editing = v; [self reload]; }
 
 #pragma mark Tiles
 
 - (void)reload {
-    NSString *key = self.current.key; _sections = [RTData.shared shownSections];
-    if (key && ![self.current.key isEqual:key] && !_dragging && !_link) {        // the order changed: stay on the same section
-        NSUInteger at = [_sections indexOfObjectPassingTest:^BOOL(RTSection *n, NSUInteger i, BOOL *stop) { return [n.key isEqual:key]; }]; _quarter = at == NSNotFound ? 0 : at; _angle = _target = [self rest:_quarter];
+    RTLeaf *was = [self leaf]; NSString *key = was.section.key; NSMutableArray<RTLeaf *> *leaves = [NSMutableArray new];
+    for (RTSection *n in [RTData.shared shownSections]) {      // while editing, a full section gets one more part, so there is always room to add
+        NSInteger count = [RTData.shared appsIn:n].count, parts = MAX(1, (count + (_editing ? 1 : 0) + RT_SLOTS - 1) / RT_SLOTS);
+        for (NSInteger i = 0; i < parts; i++) { RTLeaf *l = [RTLeaf new]; l.section = n; l.start = i * RT_SLOTS; l.number = i + 1; l.of = parts; [leaves addObject:l]; }
+    }
+    _leaves = leaves; RTLeaf *now = [self leaf];
+    if (key && !_dragging && !_link && !([now.section.key isEqual:key] && now.start == was.start)) {        // the order changed: stay on the same section
+        NSInteger at = -1; for (NSUInteger i = 0; i < leaves.count; i++) if ([leaves[i].section.key isEqual:key] && leaves[i].start <= was.start) at = i;
+        _quarter = MAX(0, at); _angle = _target = [self rest:_quarter];
     }
     for (int i = 0; i < 4; i++) _held[i] = NSNotFound;
     [self apply];
 }
+- (NSArray<RTApp *> *)apps:(RTSection *)n {      // with the app in hand already in its new place
+    NSArray<RTApp *> *apps = [RTData.shared appsIn:n]; if (!_lift || !([n.key isEqual:_liftFrom] || [n.key isEqual:_liftKey])) return apps;
+    NSMutableArray<RTApp *> *out = [NSMutableArray new]; for (RTApp *a in apps) if (![a.bid isEqual:_lift.bid]) [out addObject:a];
+    if ([n.key isEqual:_liftKey]) [out insertObject:_lift atIndex:MAX(0, MIN(_liftIndex, (NSInteger)out.count))]; return out;
+}
 - (void)fill:(int)quarter with:(NSInteger)index {      // puts one section on one physical quarter
-    _held[quarter] = index; RTSection *n = index < 0 ? nil : _sections[index]; NSArray<RTApp *> *apps = n ? [RTData.shared appsIn:n] : @[]; NSUInteger slot = 0;
-    UILabel *rim = _rims[quarter]; rim.text = n ? [NSString stringWithFormat:@"‹  %@  ›", n.name] : nil; CGFloat mid = [self mirror:225 + 90 * quarter]; rim.center = CGPointMake(kRadius + 352 * cos(RTRad(mid)), kRadius + 352 * sin(RTRad(mid))); rim.transform = CGAffineTransformMakeRotation(RTRad(mid + 90));
+    _held[quarter] = index; RTLeaf *leaf = index < 0 ? nil : _leaves[index]; RTSection *n = leaf.section; NSArray<RTApp *> *apps = n ? [self apps:n] : @[]; NSUInteger slot = 0;
+    apps = (NSInteger)apps.count > leaf.start ? [apps subarrayWithRange:NSMakeRange(leaf.start, apps.count - leaf.start)] : @[];
+    UILabel *rim = _rims[quarter]; rim.text = !n ? nil : leaf.of > 1 ? [NSString stringWithFormat:@"‹  %@ %ld/%ld  ›", n.name, (long)leaf.number, (long)leaf.of] : [NSString stringWithFormat:@"‹  %@  ›", n.name]; CGFloat mid = [self mirror:225 + 90 * quarter]; rim.center = CGPointMake(kRadius + 352 * cos(RTRad(mid)), kRadius + 352 * sin(RTRad(mid))); rim.transform = CGAffineTransformMakeRotation(RTRad(mid + 90));
     for (int ring = 0; ring < 3; ring++) for (int j = 0; j < kPerRing[ring]; j++, slot++) {
         RTTile *t = _tiles[quarter * RT_SLOTS + slot]; RTApp *app = slot < apps.count ? apps[slot] : nil; BOOL used = n && slot <= apps.count; t.section = used ? n : nil; if (!used) { t.app = nil; t.hidden = YES; continue; }     // the slot after the last app is Add
-        t.app = app; t.radius = kRings[ring]; t.theta = [self mirror:180 + 90 * quarter + 90 * (j + .5) / kPerRing[ring]];
+        BOOL held = _lift && [app.bid isEqual:_lift.bid] && [n.key isEqual:_liftKey]; t.alpha = held ? .28 : 1; t.app = app; t.radius = kRings[ring]; t.theta = [self mirror:180 + 90 * quarter + 90 * (j + .5) / kPerRing[ring]];
         if (app) [t.hole showApp:app]; else [t.hole showSymbol:@"plus"];
         t.name.text = app ? app.name : @"Add"; t.isAccessibilityElement = YES; t.accessibilityLabel = t.name.text; t.accessibilityTraits = UIAccessibilityTraitButton;
         CGFloat a = RTRad(t.theta); t.transform = CGAffineTransformIdentity; t.layer.position = CGPointMake(kRadius + t.radius * cos(a), kRadius + t.radius * sin(a));
-        NSString *count = app && !_editing ? [RTData.shared badge:app.bid] : nil; [t badge:_editing && app ? @"−" : count back:_editing ? RTHot : UIColor.whiteColor left:self.left];
+        NSString *count = app && !_editing ? [RTData.shared badge:app.bid] : nil; [t badge:held ? nil : _editing && app ? @"−" : count back:_editing ? RTHot : UIColor.whiteColor left:self.left];
         t.lock.hidden = _editing || ![RTData.shared isLocked:app.bid]; t.lock.frame = CGRectMake(self.left ? 9 : 43, 35, 18, 18);
     }
 }
@@ -125,6 +147,9 @@ static const int kPerRing[3] = { 3, 5, 6 };
 #pragma mark Touch
 
 - (RTTile *)tileAt:(CGPoint)p { RTTile *best = nil; CGFloat d = 40; for (RTTile *t in _tiles) { if (t.hidden) continue; CGFloat a = RTRad(t.theta + _angle), e = hypot(self.hub.x + t.radius * cos(a) - p.x, self.hub.y + t.radius * sin(a) + 7 - p.y); if (e < d) { d = e; best = t; } } return best; }
+- (BOOL)minus:(RTTile *)t at:(CGPoint)p {        // the red button, with a larger area than it shows
+    CGFloat a = RTRad(t.theta + _angle), x = self.hub.x + t.radius * cos(a) + (self.left ? 20 : -20), y = self.hub.y + t.radius * sin(a) - 19; return hypot(x - p.x, y - p.y) < 21;
+}
 - (void)press:(RTTile *)t { if (_pressed == t) return; RTTile *old = _pressed; _pressed = t; [UIView animateWithDuration:.12 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ old.hole.transform = CGAffineTransformIdentity; t.hole.transform = CGAffineTransformMakeScale(.86, .86); } completion:nil]; }
 - (void)slide:(CGPoint)p {
     CGFloat a, r; [self polar:p angle:&a radius:&r]; CGFloat t = fmod(a + 360, 360); if (self.left) t = fmod(540 - t, 360);
@@ -135,22 +160,66 @@ static const int kPerRing[3] = { 3, 5, 6 };
     if (_letters) { if (r > 268) { _scrubbing = YES; [self slide:p]; } return; }
     BOOL moving = _link != nil; [self stop]; _startAngle = _angle; _grab = a; _lastMove = 0; _lastTime = touches.anyObject.timestamp;
     [self press:moving ? nil : [self tileAt:p]]; NSUInteger mine = ++_press; if (moving) { _dragging = YES; return; }
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.55 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (mine != self->_press || self->_dragging || !self->_pressed.app || self->_editing) return; [self press:nil]; self->_press++; self->_dragging = YES; [self->_thud impactOccurred]; if (self.hold) self.hold(); });
+    RTTile *t = _pressed; if (!t.app || (_editing && [self minus:t at:p])) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((_editing ? .14 : .45) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (mine == self->_press && !self->_dragging && self->_pressed == t && t.app) [self lift:t]; });      // a quick swipe still spins the dial
 }
+
+#pragma mark Moving an app
+
+- (CGPoint)spot:(RTTile *)t { CGFloat a = RTRad(t.theta + _angle); return CGPointMake(self.hub.x + t.radius * cos(a), self.hub.y + t.radius * sin(a)); }
+- (void)lift:(RTTile *)t {
+    RTApp *app = t.app; RTSection *n = t.section; CGPoint at = [self spot:t]; if (!app || !n || !self.superview) return; NSString *key = n.key;
+    [self press:nil]; _press++; [_thud impactOccurred]; if (!_editing && self.hold) self.hold();        // switches editing on, which reloads
+    NSUInteger index = [[[RTData.shared appsIn:[RTData.shared section:key]] valueForKey:@"bid"] indexOfObject:app.bid]; if (index == NSNotFound) { _dragging = YES; return; }
+    _lift = app; _liftFrom = _liftKey = key; _liftIndex = index; _liftOver = -1; _grip = CGVectorMake(at.x - _down.x, at.y - _down.y - 10); _dragging = YES;
+    RTHole *hole = [[RTHole alloc] initWithSize:52 back:RTInk tint:RTText]; [hole showApp:app]; hole.userInteractionEnabled = NO; hole.layer.shadowColor = UIColor.blackColor.CGColor; hole.layer.shadowOpacity = .5; hole.layer.shadowRadius = 9; hole.layer.shadowOffset = CGSizeMake(0, 7); hole.layer.shadowPath = [UIBezierPath bezierPathWithOvalInRect:hole.bounds].CGPath; hole.center = at; [self.superview addSubview:hole]; _ghost = hole;
+    for (int i = 0; i < 4; i++) _held[i] = NSNotFound; [self apply]; if (self.lifting) self.lifting(YES);
+    [UIView animateWithDuration:.22 delay:0 usingSpringWithDamping:.7 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ hole.transform = CGAffineTransformMakeScale(1.36, 1.36); hole.center = CGPointMake(at.x, at.y - 10); } completion:nil];
+    UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, [@"Moving " stringByAppendingString:app.name]);
+}
+- (void)carry:(CGPoint)p {        // p is where the icon is, not the finger
+    _ghost.center = p; NSInteger over = self.over ? self.over(p) : -1; if (over != _liftOver) { _liftOver = over; [_tick selectionChanged]; } if (over >= 0) return;
+    RTLeaf *leaf = [self leaf]; if (!leaf) return; NSInteger q = ((_quarter % 4) + 4) % 4, best = -1; CGFloat near = 46;
+    for (NSInteger i = 0; i < RT_SLOTS; i++) { RTTile *t = _tiles[q * RT_SLOTS + i]; if (!t.section) continue; CGPoint s = [self spot:t]; CGFloat d = hypot(s.x - p.x, s.y - p.y); if (d < near) { near = d; best = i; } }
+    if (best < 0) return; NSInteger others = 0; for (RTApp *a in [RTData.shared appsIn:leaf.section]) others += ![a.bid isEqual:_lift.bid];
+    [self land:leaf.section.key index:MIN(leaf.start + best, others)];
+}
+- (void)land:(NSString *)key index:(NSInteger)index {      // the others slide over to make room
+    if ([key isEqual:_liftKey] && index == _liftIndex) return; NSMutableDictionary<NSString *, NSValue *> *was = [NSMutableDictionary new];
+    for (RTTile *t in _tiles) if (t.app && !t.hidden) was[[NSString stringWithFormat:@"%@|%@", t.section.key, t.app.bid]] = [NSValue valueWithCGPoint:(t.layer.presentationLayer ?: t.layer).position];
+    _liftKey = key; _liftIndex = index; for (int i = 0; i < 4; i++) _held[i] = NSNotFound; [self apply]; [_tick selectionChanged];
+    for (RTTile *t in _tiles) {
+        NSValue *v = t.app && !t.hidden && ![t.app.bid isEqual:_lift.bid] ? was[[NSString stringWithFormat:@"%@|%@", t.section.key, t.app.bid]] : nil; if (!v) continue;
+        CGPoint to = t.center, from = v.CGPointValue; if (hypot(to.x - from.x, to.y - from.y) < 1) continue;
+        t.center = from; [UIView animateWithDuration:.2 delay:0 options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionAllowUserInteraction animations:^{ t.center = to; } completion:nil];
+    }
+}
+- (void)drop:(BOOL)keep {
+    RTApp *app = _lift; NSString *from = _liftFrom, *key = _liftKey; NSInteger index = _liftIndex, over = keep ? _liftOver : -1; UIView *ghost = _ghost; if (!app) return;
+    _lift = nil; _ghost = nil; _liftFrom = _liftKey = nil; _liftOver = -1; _dragging = NO; [_thud impactOccurredWithIntensity:.7];
+    if (over >= 0) { if (self.sent) self.sent(app, from, over); } else if (keep) [RTData.shared place:app.bid from:from to:key at:index];
+    [self reload]; if (self.lifting) self.lifting(NO);
+    CGPoint to = ghost.center; CGFloat size = .2; if (over < 0) for (RTTile *t in _tiles) if (t.app && !t.hidden && [t.app.bid isEqual:app.bid] && [t.section.key isEqual:keep ? key : from]) { to = [self spot:t]; size = 1; break; }
+    [UIView animateWithDuration:.2 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ ghost.center = to; ghost.transform = CGAffineTransformMakeScale(size, size); if (size < 1) ghost.alpha = 0; } completion:^(BOOL f) { [ghost removeFromSuperview]; }];
+}
+
+#pragma mark Spinning
+
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
     UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self.superview]; if (_scrubbing) { [self slide:p]; return; } if (_letters) return;
+    if (_lift) { [self carry:CGPointMake(p.x + _grip.dx, p.y + _grip.dy)]; return; }
     if (!_dragging) { if (hypot(p.x - _down.x, p.y - _down.y) < 9) return; _dragging = YES; [self press:nil]; CGFloat r; [self polar:p angle:&_grab radius:&r]; _startAngle = _angle; return; }
     CGFloat a, r; [self polar:p angle:&a radius:&r]; if (r < 40) return; CGFloat d = remainder(a - _grab, 360), next = _startAngle + d, dt = touch.timestamp - _lastTime;
     if (dt > .001) { CGFloat v = (next - _angle) / dt; _velocity = _velocity * .4 + v * .6; _lastTime = touch.timestamp; } [self setAngleTo:next];
 }
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
-    _press++; if (_scrubbing || _letters) { _scrubbing = NO; return; }
+    _press++; if (_lift) { [self drop:YES]; return; } if (_scrubbing || _letters) { _scrubbing = NO; return; }
     RTTile *t = _pressed; [self press:nil];
     if (_dragging) { [self settle:touches.anyObject.timestamp - _lastTime > .08 ? 0 : _velocity]; return; }
     if (!t) return;
-    [_tick selectionChanged]; if (!t.app) { if (self.add) self.add(t.section); } else if (_editing) { if (self.remove) self.remove(t.app, t.section); } else if (self.open) self.open(t.app);
+    [_tick selectionChanged]; if (!t.app) { if (self.add) self.add(t.section); } else if (_editing) { if (self.remove && [self minus:t at:_down]) self.remove(t.app, t.section); } else if (self.open) self.open(t.app);
 }
-- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; [self press:nil]; _scrubbing = NO; if (_dragging) [self settle:0]; }
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; if (_lift) { _liftOver = -1; [self drop:YES]; return; } [self press:nil]; _scrubbing = NO; if (_dragging) [self settle:0]; }
 - (void)settle:(CGFloat)v {
     CGFloat unit = self.left ? 90 : -90, turns = (_angle + v * .16) / unit; NSInteger next = lround(turns);
     if (next == _quarter && fabs(_angle - [self rest:_quarter]) > 14) next += turns > _quarter ? 1 : -1;       // a small deliberate turn is enough

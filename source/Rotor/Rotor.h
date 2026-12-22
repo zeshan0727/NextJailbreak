@@ -3,10 +3,10 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.0.0"
+#define RT_VERSION "1.1.0~test1"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
-#define RT_SLOTS   14      // apps on one quarter of the dial: 3 + 5 + 6
+#define RT_SLOTS   14      // places on one quarter of the dial: 3 + 5 + 6; a longer section goes on over the next quarter
 
 #define RTHex(v) [UIColor colorWithRed:((v)>>16&255)/255. green:((v)>>8&255)/255. blue:((v)&255)/255. alpha:1]
 // The current theme (RTTheme.m)
@@ -73,6 +73,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)resetSections;
 - (void)saveSections;
 - (NSArray<RTSection *> *)shownSections;
+- (RTSection *)section:(NSString *)key;
 - (BOOL)isLocked:(NSString *)bid;
 - (void)setLocked:(BOOL)locked bid:(NSString *)bid;
 - (void)reloadApps;
@@ -83,6 +84,8 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)toggleFavorite:(NSString *)bid;
 - (void)add:(NSString *)bid to:(RTSection *)section;
 - (void)remove:(NSString *)bid from:(RTSection *)section;
+- (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index;      // section keys; counts installed apps only
+- (void)sort:(RTSection *)section;
 - (void)open:(NSString *)bid;
 - (void)finish:(RTNote *)reminder;
 - (NSString *)badge:(NSString *)bid;
@@ -112,6 +115,8 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 - (void)top:(NSString *)top main:(NSString *)main sub:(NSString *)sub fill:(CGFloat)fill hot:(BOOL)hot;
 - (void)flash:(NSString *)text;
 - (void)setTools:(NSArray<NSArray *> *)tools;  // [key, title, on]
+- (void)setTargets:(NSArray<NSString *> *)names; // section names to drop an app on; nil puts the clock back
+- (NSInteger)targetAt:(CGPoint)point;            // lights up the name under the point; -1 for none
 @end
 
 @interface RTGauge : UIControl
@@ -130,6 +135,7 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 @interface RTAppCell : UITableViewCell
 @property(nonatomic, copy) void (^starred)(void);
 - (void)showApp:(RTApp *)app head:(NSString *)head;
+- (void)showPicked:(BOOL)picked;               // a tick instead of the star
 @end
 
 UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *color, void (^action)(void));
@@ -139,7 +145,10 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 @property(nonatomic) CGPoint hub;              // centre, in the superview
 @property(nonatomic, readonly) CGFloat angle;
 @property(nonatomic, readonly) RTSection *current;
+@property(nonatomic, readonly) NSInteger part;     // 0, or more on the further quarters of a long section
 @property(nonatomic, copy) void (^open)(RTApp *app), (^add)(RTSection *section), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat angle), (^scrub)(CGFloat position);
+@property(nonatomic, copy) void (^lifting)(BOOL on), (^sent)(RTApp *app, NSString *from, NSInteger target);     // an app is being dragged; it was dropped on a section name
+@property(nonatomic, copy) NSInteger (^over)(CGPoint point);                                                      // which section name is under it
 - (void)reload;
 - (void)spin:(NSInteger)quarters animated:(BOOL)animated;
 - (CGPoint)point:(CGFloat)theta radius:(CGFloat)radius;   // theta as for the right hand; mirrored for the left

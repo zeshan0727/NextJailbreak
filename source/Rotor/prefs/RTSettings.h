@@ -7,5 +7,11 @@
 @end
 @interface RTSectionsPage : RTPage
 @end
+@interface RTAppsPage : RTPage               // the apps in one section
+@property(nonatomic, copy) NSString *key;
+@end
 @interface RTLockedPage : RTPage
+@end
+@interface RTAddPage : RTLockedPage          // every app with a switch: is it in this section?
+@property(nonatomic, copy) NSString *key;
 @end

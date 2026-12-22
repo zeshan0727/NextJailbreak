@@ -100,11 +100,21 @@ RTL_SHARED NSString *RTLToken(NSString *deviceID) {
     return [RTLSHA256([NSString stringWithFormat:@"%@|%@|%@", deviceID, RTLPackageID, RTLSalt]) lowercaseString];
 }
 
+#ifndef RT_SIM
+// Test builds also start on the developer's own iPhone, recognized by its NextLock activation. Release builds don't.
+RTL_SHARED BOOL RTLTester(NSString *deviceID) {
+    static BOOL yes; static dispatch_once_t once; if (!deviceID.length || !strstr(RT_VERSION, "test")) return NO;
+    dispatch_once(&once, ^{ yes = [RTLSHA256([NSString stringWithFormat:@"%@|com.nextsolution.lockglyphtime|%@", deviceID, RTLSalt]).lowercaseString isEqualToString:@"18c4b867b96471d17bbd83aa1b0b343625220278df7f0afd56ac22d264c912c3"]; }); return yes;
+}
+#else
+RTL_SHARED BOOL RTLTester(NSString *deviceID) { return NO; }
+#endif
+
 // Saved activation only counts for this device: the stored token must match its Device ID.
 RTL_SHARED BOOL RTLStoredActive(void) {
     NSDictionary *saved = RTLRead();
     NSString *deviceID = RTLDeviceID();
-    return deviceID.length && [saved[@"active"] boolValue] && [saved[@"token"] isEqual:RTLToken(deviceID)];
+    return RTLTester(deviceID) || (deviceID.length && [saved[@"active"] boolValue] && [saved[@"token"] isEqual:RTLToken(deviceID)]);
 }
 
 RTL_SHARED void RTLRememberDeviceID(void) {
