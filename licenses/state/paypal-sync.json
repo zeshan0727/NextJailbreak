@@ -21,6 +21,13 @@
       "status": "activated",
       "test": false
     },
+    "7152bf4bcc9e23b7b844c754df568436695154f0e62e649e79693255226d5705": {
+      "at": "2026-12-22T16:10:36Z",
+      "device": "NJ-7E57-B2E2-BCE4-676E-6D95-75EA",
+      "product": "moduleglass",
+      "status": "activated",
+      "test": true
+    },
     "72360dfed05b0d35db1ce0ad7b393329d060af939356532d23893ea872fa4682": {
       "at": "2026-12-22T15:29:22Z",
       "device": "NJ-7E57-2D02-6436-D909-C05E-580E",
@@ -55,7 +62,8 @@
     "NJ-6FC3-1AEF-3237-E0C7-9303-CD22",
     "NJ-7E57-2616-F9C4-9200-D556-BF53",
     "NJ-7E57-F79C-E340-0D0F-817B-592C",
-    "NJ-7E57-2D02-6436-D909-C05E-580E"
+    "NJ-7E57-2D02-6436-D909-C05E-580E",
+    "NJ-7E57-B2E2-BCE4-676E-6D95-75EA"
   ],
-  "updatedAt": "2026-12-22T15:29:22Z"
+  "updatedAt": "2026-12-22T16:10:36Z"
 }
