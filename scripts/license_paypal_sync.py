@@ -29,7 +29,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FEED = ROOT / "licenses" / "feed.json"
@@ -243,6 +243,25 @@ def paypal_transactions(client_id: str, secret: str) -> list[dict]:
 # ---------------------------------------------------------------- matching
 
 
+# NextLock is approved by hand in NS Admin, but owning it still counts toward the discount.
+OTHER_REGISTRIES = {"nextlock": (ROOT / "licenses" / "nextlock.json", "com.nextsolution.lockglyphtime")}
+
+
+def discounted(price: Decimal) -> Decimal:
+    """Once an iPhone owns any tweak, every other tweak is 50% off (rounded half up to the cent)."""
+    return (price / 2).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def owns_another(device: str, product_id: str, registries: dict) -> bool:
+    if any(pid != product_id and registry.is_active(device) for pid, registry in registries.items()):
+        return True
+    for path, package in OTHER_REGISTRIES.values():
+        tokens = {t.lower() for t in load_json(path, {}).get("active", [])}
+        if license_token(device, package) in tokens:
+            return True
+    return False
+
+
 def parse_purchase(detail: dict) -> dict | None:
     """Returns the product/device a payment is for, or None if it's not a tweak license."""
     info = detail.get("transaction_info") or {}
@@ -296,6 +315,7 @@ def process(details: list[dict], registries: dict, feed: Feed, state: State, *, 
         elif code.startswith("T00") and amount_of(info)[0] > 0:
             payments.append(detail)
 
+    payments.sort(key=lambda d: paid_at(d["transaction_info"]))  # oldest first, so a full-price buy unlocks the discount
     for detail in payments:
         info = detail["transaction_info"]
         txid = info.get("transaction_id") or ""
@@ -309,6 +329,8 @@ def process(details: list[dict], registries: dict, feed: Feed, state: State, *, 
         amount, currency = amount_of(info)
         minimum = product["price"] if paid_at(info) >= product["price_since"] else product["legacy_price"]
         device = purchase["device"]
+        if device and owns_another(device, purchase["product"], registries):
+            minimum = min(minimum, discounted(product["price"]))
         common = dict(product=purchase["product"], productName=product["name"], package=product["package"],
                       model=purchase["model"], ios=purchase["ios"], amount=str(amount), currency=currency,
                       payment=("TEST-" if test else "…") + txid[-4:], test=test)

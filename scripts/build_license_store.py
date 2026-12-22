@@ -60,6 +60,9 @@ h2{font-size:17px;margin:24px 2px 10px;color:#dfe8e2}
 .row img{width:52px;height:52px;border-radius:13px;flex:none}.row .t{flex:1;min-width:0}.row b{font-size:16px;display:block}.row p{margin:2px 0 0;color:#a9b8ae;font-size:12.5px;line-height:1.35}
 .buy{flex:none;border:0;border-radius:12px;padding:9px 12px;font-weight:800;font-size:14px;background:#ffc439;color:#111;min-width:74px;text-align:center;cursor:pointer}
 .own{flex:none;border-radius:12px;padding:8px 10px;font-weight:800;font-size:12.5px;color:var(--green);background:rgba(113,249,148,.1);border:1px solid rgba(113,249,148,.35);text-align:center;line-height:1.25}
+.offer{margin:0 0 4px;padding:11px 13px;border-radius:14px;background:rgba(255,196,57,.1);border:1px solid rgba(255,196,57,.35);color:#ffd77a;font-size:13.5px;font-weight:700;line-height:1.4}
+.was{text-decoration:line-through;opacity:.55;font-weight:700;margin-right:5px}.price .was{font-size:24px;opacity:.5}
+.off{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:8px;background:#ffc439;color:#111;font-size:11px;font-weight:900;vertical-align:2px}
 .fine{font-size:12px;color:#87988d;line-height:1.55;margin-top:16px}.back{display:inline-block;margin-top:14px;color:var(--green);text-decoration:none;font-weight:700;font-size:14px}
 """
 
@@ -78,12 +81,15 @@ JS = """
     var s=document.getElementById('deviceState'); s.className='ok'; s.textContent='Every purchase on this page is attached to this iPhone.';
     Array.prototype.forEach.call(document.querySelectorAll('[data-buy]'),function(b){b.disabled=false;});
   }
+  var price={}; P.forEach(function(p){price[p.id]=p.price;});
+  var cut={};
+  function half(v){return (Math.round(Math.round(parseFloat(v)*100)/2)/100).toFixed(2);}
   function field(f,n,v){var i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i);}
   function buy(id){
     if(!valid)return; var p=P.filter(function(x){return x.id===id;})[0]; if(!p)return;
     var f=document.createElement('form'); f.method='post'; f.action='https://www.paypal.com/cgi-bin/webscr';
-    field(f,'cmd','_xclick'); field(f,'business',window.NJ_BUSINESS); field(f,'item_name',p.name+' License \\u2014 '+d);
-    field(f,'amount',p.price); field(f,'currency_code','USD'); field(f,'no_shipping','1'); field(f,'charset','utf-8');
+    field(f,'cmd','_xclick'); field(f,'business',window.NJ_BUSINESS); field(f,'item_name',p.name+' License \\u2014 '+d+(cut[id]?' (50% off)':''));
+    field(f,'amount',price[id]); field(f,'currency_code','USD'); field(f,'no_shipping','1'); field(f,'charset','utf-8');
     field(f,'custom',[p.marker,d,p.package,model,ios].join('|'));
     field(f,'return','https://nextjailbreak.com/license/'+p.id+'/success/?'+back.toString());
     field(f,'cancel_return',here);
@@ -91,16 +97,33 @@ JS = """
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-buy]'),function(b){b.addEventListener('click',function(){buy(b.getAttribute('data-buy'));});});
   if(!valid||!(window.crypto&&crypto.subtle))return;
-  P.forEach(function(p){
+  var owned={};
+  Promise.all(P.map(function(p){
     var text=new TextEncoder().encode(d+'|'+p.package+'|nextsolution-license-v1');
-    Promise.all([crypto.subtle.digest('SHA-256',text),fetch('https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/'+p.id+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
+    return Promise.all([crypto.subtle.digest('SHA-256',text),fetch('https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/'+p.id+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
       var hex=Array.prototype.map.call(new Uint8Array(r[0]),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
-      var active=(r[1].active||[]).map(function(t){return String(t).toLowerCase();});
-      if(active.indexOf(hex)<0)return;
-      var b=document.querySelector('[data-buy="'+p.id+'"]'); if(!b)return;
-      if(p.id===SEL){b.disabled=true;b.textContent='\\u2713 Already active on this iPhone';}
-      else{var o=document.createElement('div');o.className='own';o.innerHTML='\\u2713 Active on<br>this iPhone';b.replaceWith(o);}
+      if((r[1].active||[]).map(function(t){return String(t).toLowerCase();}).indexOf(hex)>=0)owned[p.id]=true;
     }).catch(function(){});
+  })).then(function(){
+    var count=Object.keys(owned).length;
+    P.forEach(function(p){
+      var b=document.querySelector('[data-buy="'+p.id+'"]'); if(!b)return;
+      if(owned[p.id]){
+        if(p.id===SEL){b.disabled=true;b.textContent='\u2713 Already active on this iPhone';}
+        else{var o=document.createElement('div');o.className='own';o.innerHTML='\u2713 Active on<br>this iPhone';b.replaceWith(o);}
+        return;
+      }
+      if(!count)return;
+      cut[p.id]=true; price[p.id]=half(p.price);
+      var tag=document.createElement('span'); tag.className='off'; tag.textContent='50% OFF';
+      var n=document.getElementById('name-'+p.id); if(n)n.appendChild(tag);
+      if(p.id===SEL){
+        b.textContent='Pay $'+price[p.id]+' with PayPal';
+        var hp=document.getElementById('heroPrice'); if(hp)hp.innerHTML='<span class="was">$'+p.price+'</span>$'+price[p.id]+' <small>USD \u00b7 lifetime</small>';
+      } else b.innerHTML='<span class="was">$'+p.price+'</span>$'+price[p.id];
+    });
+    var offer=document.getElementById('offer');
+    if(count&&offer)offer.textContent='You own '+count+' tweak'+(count>1?'s':'')+' on this iPhone, so every other tweak is 50% off.';
   });
 })();
 """
@@ -127,17 +150,18 @@ def page(selected):
     hero = ""
     if sel:
         hero = f"""<div class="hero"><div class="flag">YOU'RE BUYING</div>
-<div class="top"><img src="{sel['icon']}" alt="" width="66" height="66"><div><b>{esc(sel['name'])}</b><p>{esc(sel['blurb'])}</p></div></div>
-<div class="price">${sel['price']} <small>USD \u00b7 lifetime</small></div>
+<div class="top"><img src="{sel['icon']}" alt="" width="66" height="66"><div><b id="name-{sel['id']}">{esc(sel['name'])}</b><p>{esc(sel['blurb'])}</p></div></div>
+<div class="price" id="heroPrice">${sel['price']} <small>USD \u00b7 lifetime</small></div>
 <ul class="feat">{''.join(f'<li>{esc(x)}</li>' for x in sel['points'])}</ul>
 <button class="pay" type="button" data-buy="{sel['id']}" disabled>Pay ${sel['price']} with PayPal</button>
 <div class="note">{activation_note(sel)}</div></div>
 <h2>More tweaks for this iPhone</h2>"""
-    rows = "".join(f"""<div class="row"><img src="{p['icon']}" alt="" width="52" height="52"><div class="t"><b>{esc(p['name'])}</b><p>{esc(p['blurb'])}</p></div><button class="buy" type="button" data-buy="{p['id']}" disabled>${p['price']}</button></div>""" for p in others)
+    rows = "".join(f"""<div class="row"><img src="{p['icon']}" alt="" width="52" height="52"><div class="t"><b id="name-{p['id']}">{esc(p['name'])}</b><p>{esc(p['blurb'])}</p></div><button class="buy" type="button" data-buy="{p['id']}" disabled>${p['price']}</button></div>""" for p in others)
     manual = [p["name"] for p in PRODUCTS if not p["auto"]]
     auto = [p["name"] for p in PRODUCTS if p["auto"]]
     fine = (f"Each tweak is a separate PayPal payment to {PAYPAL_BUSINESS}. {', '.join(auto[:-1])} and {auto[-1]} activate by themselves once PayPal confirms the payment"
-            + (f"; {' and '.join(manual)} is activated once Next Jailbreak approves your Device ID." if manual else "."))
+            + (f"; {' and '.join(manual)} is activated once Next Jailbreak approves your Device ID." if manual else ".")
+            + " Once this iPhone owns any tweak, every other tweak is 50% off, applied automatically.")
     data = [{k: p[k] for k in ("id", "name", "marker", "package", "price")} for p in PRODUCTS]
     return f"""<!doctype html>
 <html lang="en">
@@ -156,6 +180,7 @@ def page(selected):
 <p class="lead">One-time payment, lifetime license for this iPhone.</p>
 <div class="dev"><div class="label">Your Device ID</div><div class="device" id="device">Missing Device ID</div><div class="meta" id="deviceMeta"></div>
 <div class="bad" id="deviceState">Open this page from {esc(where)}.</div></div>
+<div class="offer" id="offer">Buy any tweak and every other tweak is 50% off on this iPhone.</div>
 {hero}
 {rows}
 <p class="fine">{esc(fine)}</p>

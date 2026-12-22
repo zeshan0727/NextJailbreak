@@ -29,6 +29,9 @@ h2{font-size:17px;margin:24px 2px 10px;color:#dfe8e2}
 .row img{width:52px;height:52px;border-radius:13px;flex:none}.row .t{flex:1;min-width:0}.row b{font-size:16px;display:block}.row p{margin:2px 0 0;color:#a9b8ae;font-size:12.5px;line-height:1.35}
 .buy{flex:none;border:0;border-radius:12px;padding:9px 12px;font-weight:800;font-size:14px;background:#ffc439;color:#111;min-width:74px;text-align:center;cursor:pointer}
 .own{flex:none;border-radius:12px;padding:8px 10px;font-weight:800;font-size:12.5px;color:var(--green);background:rgba(113,249,148,.1);border:1px solid rgba(113,249,148,.35);text-align:center;line-height:1.25}
+.offer{margin:0 0 4px;padding:11px 13px;border-radius:14px;background:rgba(255,196,57,.1);border:1px solid rgba(255,196,57,.35);color:#ffd77a;font-size:13.5px;font-weight:700;line-height:1.4}
+.was{text-decoration:line-through;opacity:.55;font-weight:700;margin-right:5px}.price .was{font-size:24px;opacity:.5}
+.off{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:8px;background:#ffc439;color:#111;font-size:11px;font-weight:900;vertical-align:2px}
 .fine{font-size:12px;color:#87988d;line-height:1.55;margin-top:16px}.back{display:inline-block;margin-top:14px;color:var(--green);text-decoration:none;font-weight:700;font-size:14px}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
@@ -41,15 +44,16 @@ h2{font-size:17px;margin:24px 2px 10px;color:#dfe8e2}
 <p class="lead">One-time payment, lifetime license for this iPhone.</p>
 <div class="dev"><div class="label">Your Device ID</div><div class="device" id="device">Missing Device ID</div><div class="meta" id="deviceMeta"></div>
 <div class="bad" id="deviceState">Open this page from Settings → Module Glass → Buy License.</div></div>
+<div class="offer" id="offer">Buy any tweak and every other tweak is 50% off on this iPhone.</div>
 <div class="hero"><div class="flag">YOU'RE BUYING</div>
-<div class="top"><img src="/icons/nextaura/cc-module-backgrounds.png" alt="" width="66" height="66"><div><b>Module Glass</b><p>Your own photos behind every Control Center module.</p></div></div>
-<div class="price">$1.99 <small>USD · lifetime</small></div>
+<div class="top"><img src="/icons/nextaura/cc-module-backgrounds.png" alt="" width="66" height="66"><div><b id="name-moduleglass">Module Glass</b><p>Your own photos behind every Control Center module.</p></div></div>
+<div class="price" id="heroPrice">$1.99 <small>USD · lifetime</small></div>
 <ul class="feat"><li>Photo backgrounds, glowing Brightness and Volume sliders</li><li>RootHide and rootless, iOS 15+</li></ul>
 <button class="pay" type="button" data-buy="moduleglass" disabled>Pay $1.99 with PayPal</button>
 <div class="note">Activates by itself once PayPal confirms the payment. Settings → Module Glass → Check Activation shows it right away.</div></div>
 <h2>More tweaks for this iPhone</h2>
-<div class="row"><img src="/icons/next-notify.png" alt="" width="52" height="52"><div class="t"><b>Next Notify</b><p>Dynamic Island cards, 15 glow effects and floating icons.</p></div><button class="buy" type="button" data-buy="nextnotify" disabled>$2.99</button></div><div class="row"><img src="/NextLockIcon.png" alt="" width="52" height="52"><div class="t"><b>NextLock</b><p>Lock screen clock, photo and sticker customization.</p></div><button class="buy" type="button" data-buy="nextlock" disabled>$1.99</button></div><div class="row"><img src="/icons/quickfloat-folders.png" alt="" width="52" height="52"><div class="t"><b>QuickFloat Folders</b><p>Apps and controls in a floating panel, one swipe away.</p></div><button class="buy" type="button" data-buy="quickfloat" disabled>$0.99</button></div>
-<p class="fine">Each tweak is a separate PayPal payment to amara@zeshanbarvi.uk. Next Notify, Module Glass and QuickFloat Folders activate by themselves once PayPal confirms the payment; NextLock is activated once Next Jailbreak approves your Device ID.</p>
+<div class="row"><img src="/icons/next-notify.png" alt="" width="52" height="52"><div class="t"><b id="name-nextnotify">Next Notify</b><p>Dynamic Island cards, 15 glow effects and floating icons.</p></div><button class="buy" type="button" data-buy="nextnotify" disabled>$2.99</button></div><div class="row"><img src="/NextLockIcon.png" alt="" width="52" height="52"><div class="t"><b id="name-nextlock">NextLock</b><p>Lock screen clock, photo and sticker customization.</p></div><button class="buy" type="button" data-buy="nextlock" disabled>$1.99</button></div><div class="row"><img src="/icons/quickfloat-folders.png" alt="" width="52" height="52"><div class="t"><b id="name-quickfloat">QuickFloat Folders</b><p>Apps and controls in a floating panel, one swipe away.</p></div><button class="buy" type="button" data-buy="quickfloat" disabled>$0.99</button></div>
+<p class="fine">Each tweak is a separate PayPal payment to amara@zeshanbarvi.uk. Next Notify, Module Glass and QuickFloat Folders activate by themselves once PayPal confirms the payment; NextLock is activated once Next Jailbreak approves your Device ID. Once this iPhone owns any tweak, every other tweak is 50% off, applied automatically.</p>
 <a class="back" href="https://nextjailbreak.com/">← Next Jailbreak</a>
 </div>
 <script>window.NJ_PRODUCTS=[{"id": "nextnotify", "name": "Next Notify", "marker": "NEXTNOTIFY", "package": "com.nextsolution.nextnotify", "price": "2.99"}, {"id": "moduleglass", "name": "Module Glass", "marker": "MODULEGLASS", "package": "com.nextsolution.nextaura.cc-module-backgrounds", "price": "1.99"}, {"id": "nextlock", "name": "NextLock", "marker": "NEXTLOCK", "package": "com.nextsolution.lockglyphtime", "price": "1.99"}, {"id": "quickfloat", "name": "QuickFloat Folders", "marker": "QUICKFLOAT", "package": "com.nextsolution.quickfloatfolders", "price": "0.99"}];window.NJ_BUSINESS="amara@zeshanbarvi.uk";</script>
@@ -68,12 +72,15 @@ h2{font-size:17px;margin:24px 2px 10px;color:#dfe8e2}
     var s=document.getElementById('deviceState'); s.className='ok'; s.textContent='Every purchase on this page is attached to this iPhone.';
     Array.prototype.forEach.call(document.querySelectorAll('[data-buy]'),function(b){b.disabled=false;});
   }
+  var price={}; P.forEach(function(p){price[p.id]=p.price;});
+  var cut={};
+  function half(v){return (Math.round(Math.round(parseFloat(v)*100)/2)/100).toFixed(2);}
   function field(f,n,v){var i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i);}
   function buy(id){
     if(!valid)return; var p=P.filter(function(x){return x.id===id;})[0]; if(!p)return;
     var f=document.createElement('form'); f.method='post'; f.action='https://www.paypal.com/cgi-bin/webscr';
-    field(f,'cmd','_xclick'); field(f,'business',window.NJ_BUSINESS); field(f,'item_name',p.name+' License \u2014 '+d);
-    field(f,'amount',p.price); field(f,'currency_code','USD'); field(f,'no_shipping','1'); field(f,'charset','utf-8');
+    field(f,'cmd','_xclick'); field(f,'business',window.NJ_BUSINESS); field(f,'item_name',p.name+' License \u2014 '+d+(cut[id]?' (50% off)':''));
+    field(f,'amount',price[id]); field(f,'currency_code','USD'); field(f,'no_shipping','1'); field(f,'charset','utf-8');
     field(f,'custom',[p.marker,d,p.package,model,ios].join('|'));
     field(f,'return','https://nextjailbreak.com/license/'+p.id+'/success/?'+back.toString());
     field(f,'cancel_return',here);
@@ -81,16 +88,33 @@ h2{font-size:17px;margin:24px 2px 10px;color:#dfe8e2}
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-buy]'),function(b){b.addEventListener('click',function(){buy(b.getAttribute('data-buy'));});});
   if(!valid||!(window.crypto&&crypto.subtle))return;
-  P.forEach(function(p){
+  var owned={};
+  Promise.all(P.map(function(p){
     var text=new TextEncoder().encode(d+'|'+p.package+'|nextsolution-license-v1');
-    Promise.all([crypto.subtle.digest('SHA-256',text),fetch('https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/'+p.id+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
+    return Promise.all([crypto.subtle.digest('SHA-256',text),fetch('https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/'+p.id+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})]).then(function(r){
       var hex=Array.prototype.map.call(new Uint8Array(r[0]),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
-      var active=(r[1].active||[]).map(function(t){return String(t).toLowerCase();});
-      if(active.indexOf(hex)<0)return;
-      var b=document.querySelector('[data-buy="'+p.id+'"]'); if(!b)return;
-      if(p.id===SEL){b.disabled=true;b.textContent='\u2713 Already active on this iPhone';}
-      else{var o=document.createElement('div');o.className='own';o.innerHTML='\u2713 Active on<br>this iPhone';b.replaceWith(o);}
+      if((r[1].active||[]).map(function(t){return String(t).toLowerCase();}).indexOf(hex)>=0)owned[p.id]=true;
     }).catch(function(){});
+  })).then(function(){
+    var count=Object.keys(owned).length;
+    P.forEach(function(p){
+      var b=document.querySelector('[data-buy="'+p.id+'"]'); if(!b)return;
+      if(owned[p.id]){
+        if(p.id===SEL){b.disabled=true;b.textContent='✓ Already active on this iPhone';}
+        else{var o=document.createElement('div');o.className='own';o.innerHTML='✓ Active on<br>this iPhone';b.replaceWith(o);}
+        return;
+      }
+      if(!count)return;
+      cut[p.id]=true; price[p.id]=half(p.price);
+      var tag=document.createElement('span'); tag.className='off'; tag.textContent='50% OFF';
+      var n=document.getElementById('name-'+p.id); if(n)n.appendChild(tag);
+      if(p.id===SEL){
+        b.textContent='Pay $'+price[p.id]+' with PayPal';
+        var hp=document.getElementById('heroPrice'); if(hp)hp.innerHTML='<span class="was">$'+p.price+'</span>$'+price[p.id]+' <small>USD · lifetime</small>';
+      } else b.innerHTML='<span class="was">$'+p.price+'</span>$'+price[p.id];
+    });
+    var offer=document.getElementById('offer');
+    if(count&&offer)offer.textContent='You own '+count+' tweak'+(count>1?'s':'')+' on this iPhone, so every other tweak is 50% off.';
   });
 })();
 </script>
