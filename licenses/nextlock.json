@@ -1,10 +1,16 @@
 {
   "active" : [
     "18c4b867b96471d17bbd83aa1b0b343625220278df7f0afd56ac22d264c912c3",
+    "73d8896fa0188b47e72ea1b41f5fd52fa78024de05c1b2335eb78ff7f4245715",
     "9ac1f8984b20c8349347048d30746a6a5e9d798aef4ca6a013fc8268f68aa786"
   ],
   "currency" : "USD",
   "devices" : [
+    {
+      "activatedAt" : "2026-12-22T15:40:23Z",
+      "maskedDeviceID" : "NJ-1424-••••-••••-••••-••••-36B6",
+      "token" : "73d8896fa0188b47e72ea1b41f5fd52fa78024de05c1b2335eb78ff7f4245715"
+    },
     {
       "activatedAt" : "2026-12-22T08:19:50Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
@@ -20,5 +26,5 @@
   "price" : "1.99",
   "product" : "NextLock",
   "schema" : 1,
-  "updatedAt" : "2026-12-22T15:32:32Z"
+  "updatedAt" : "2026-12-22T15:40:23Z"
 }
