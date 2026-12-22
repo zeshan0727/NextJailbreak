@@ -1909,6 +1909,8 @@ static void MGCheckCompatibility(void) {
 
 #pragma mark - Notifications
 
+static void MGScheduleLicenseRefresh(NSTimeInterval delay);
+
 static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused void *observer, CFStringRef name,
                               __unused const void *object, __unused CFDictionaryRef info) {
     NSString *source = [(__bridge NSString *)name copy];
