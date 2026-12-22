@@ -222,6 +222,36 @@ static void MGResetImages(void) {
     MGImageRevision += 1;
 }
 
+// The photo files as they are on disk (name, size, change time). Settings
+// notifications arrive for many reasons, NextAura's included; photos are only
+// thrown away and reloaded when this really changes.
+static NSString *MGLastPhotoSignature;
+static NSString *MGPhotoSignature(void) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSArray *names = [[fm contentsOfDirectoryAtPath:MGImageDirectory error:nil] sortedArrayUsingSelector:@selector(compare:)];
+    NSMutableString *signature = [NSMutableString string];
+    for (NSString *name in names) {
+        NSDictionary *a = [fm attributesOfItemAtPath:[MGImageDirectory stringByAppendingPathComponent:name] error:nil];
+        [signature appendFormat:@"%@:%llu:%.3f;", name, a.fileSize, a.fileModificationDate.timeIntervalSince1970];
+    }
+    return signature;
+}
+
+// Decodes every photo in the background, so opening Control Center never waits
+// for a file (the module would show Apple's grey background meanwhile).
+static void MGPreloadPhotos(void) {
+    for (NSString *slot in MGModuleSlots()) {
+        if ([NSFileManager.defaultManager fileExistsAtPath:MGImagePathForSlot(slot)]) MGImageForSlot(slot);
+    }
+}
+
+static BOOL MGPhotosChanged(void) {
+    NSString *now = MGPhotoSignature();
+    if ([now isEqualToString:MGLastPhotoSignature ?: @""]) return NO;
+    MGLastPhotoSignature = now;
+    return YES;
+}
+
 #pragma mark - Module identity
 
 static NSString *MGNormalize(NSString *input) {
@@ -1032,7 +1062,79 @@ static BOOL MGTilePhotoInPlace(MGlassTile *tile, UIView *root) {
 }
 
 // Returns the module to Apple's look: photo hidden, platter, glow and tint restored.
+#pragma mark - Switched-on toggles
+
+// iOS fills a switched-on toggle (Rotation Lock, Silent, ...) with an opaque
+// white platter that hides the photo. Over a photo it becomes a soft glass
+// tint in the module's own shape; the coloured icon still shows the state.
+static CGFloat const MGHighlightTint = 0.24;
+static char MGHighlightSavedKey;
+static BOOL MGWantsRound(NSString *slot);
+
+static UIView *MGHighlightView(UIView *button) {
+    Ivar ivar = class_getInstanceVariable(object_getClass(button), "_highlightedBackgroundView");
+    id view = ivar ? object_getIvar(button, ivar) : nil;
+    return [view isKindOfClass:UIView.class] ? view : nil;
+}
+
+static void MGCollectByClass(UIView *node, NSString *name, NSMutableArray *out, NSInteger depth) {
+    if (!node || depth > 8) return;
+    if ([NSStringFromClass(node.class) isEqualToString:name]) { [out addObject:node]; return; }
+    for (UIView *child in node.subviews) MGCollectByClass(child, name, out, depth + 1);
+}
+
+static void MGStyleHighlightView(UIView *bg, NSString *slot) {
+    UIColor *tint = [UIColor colorWithWhite:1.0 alpha:MGHighlightTint];
+    if (![bg.backgroundColor isEqual:tint]) bg.backgroundColor = tint;
+    CGSize size = bg.bounds.size;
+    if (MGWantsRound(slot) && size.width > 1.0 && size.height > 1.0) {
+        bg.layer.cornerCurve = kCACornerCurveCircular;
+        bg.layer.cornerRadius = MIN(size.width, size.height) / 2.0;
+    }
+}
+
+static void MGSetHighlightGlass(UIView *root, NSString *slot, BOOL glass) {
+    NSMutableArray<UIView *> *buttons = [NSMutableArray array];
+    MGCollectByClass(root, @"CCUIButtonModuleView", buttons, 0);
+    for (UIView *button in buttons) {
+        UIView *bg = MGHighlightView(button);
+        if (!bg) continue;
+        NSArray *saved = objc_getAssociatedObject(bg, &MGHighlightSavedKey);
+        if (glass) {
+            if (!saved) {
+                saved = @[bg.backgroundColor ?: (id)NSNull.null, @(bg.layer.cornerRadius), bg.layer.cornerCurve ?: kCACornerCurveContinuous, slot ?: @""];
+                objc_setAssociatedObject(bg, &MGHighlightSavedKey, saved, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
+            MGStyleHighlightView(bg, slot);
+        } else if (saved) {
+            bg.backgroundColor = saved[0] == (id)NSNull.null ? nil : saved[0];
+            bg.layer.cornerRadius = [saved[1] doubleValue];
+            bg.layer.cornerCurve = saved[2];
+            objc_setAssociatedObject(bg, &MGHighlightSavedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+}
+
+// iOS may set the platter up again when the toggle changes state or lays out.
+static void (*MGOrigButtonStateChange)(UIView *, SEL);
+static void (*MGOrigButtonLayout)(UIView *, SEL);
+static void MGReapplyHighlight(UIView *button) {
+    UIView *bg = MGHighlightView(button);
+    NSArray *saved = bg ? objc_getAssociatedObject(bg, &MGHighlightSavedKey) : nil;
+    if (saved) MGStyleHighlightView(bg, saved[3]);
+}
+static void MGHookButtonStateChange(UIView *self, SEL _cmd) {
+    MGOrigButtonStateChange(self, _cmd);
+    @try { MGReapplyHighlight(self); } @catch (__unused NSException *e) {}
+}
+static void MGHookButtonLayout(UIView *self, SEL _cmd) {
+    MGOrigButtonLayout(self, _cmd);
+    @try { MGReapplyHighlight(self); } @catch (__unused NSException *e) {}
+}
+
 static void MGShowNative(MGlassTile *tile) {
+    UIViewController *controller = tile.controller;
+    if (controller.isViewLoaded) MGSetHighlightGlass(controller.view, tile.slot, NO);
     tile.wantsSliderPhoto = NO;
     MGRestoreSliderLook(tile);
     if (tile.photo) tile.photo.hidden = YES;
@@ -1273,6 +1375,7 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
     if (!image) {
         if (tile.photo) tile.photo.hidden = YES;
         MGRestorePlatter(tile);
+        MGSetHighlightGlass(root, tile.slot, NO);
         return;
     }
     UIView *scope = MGTileView(root) ?: root;
@@ -1325,6 +1428,7 @@ static void MGApplyTile(MGlassTile *tile, UIView *root, UIImage *image) {
     photo.hidden = NO;
     if (MGSettings.removeBlur && platter) MGDimPlatter(tile, platter);
     else MGRestorePlatter(tile);
+    MGSetHighlightGlass(root, tile.slot, YES);
 }
 
 static BOOL MGApplying = NO;
@@ -1359,15 +1463,21 @@ static void MGApplyUnsafe(UIViewController *controller, NSString *reason) {
         MGTrace(@"module tracked slot=%@ class=%@", tile.slot, NSStringFromClass(controller.class));
     }
     UIView *root = controller.view;
+    // Off screen (Control Center closed): leave the module exactly as it is.
+    // Switching it to Apple's look here showed the grey background for a
+    // moment the next time Control Center opened.
+    if (!root.window && !MGPaused && MGSettings.enabled && !tile.transitioning && tile.photo.image) return;
     BOOL compact = !MGPaused && MGIsCompact(tile, root);
     UIImage *image = nil;
     if (compact && MGSettings.enabled) {
         image = MGImageForSlot(tile.slot);
         // iOS may empty the image cache under memory pressure; the photo that is
         // already on this module is still valid unless photos were changed.
-        if (!image && tile.photo.image && tile.imageGeneration == MGImageGeneration && ![MGMissingImages containsObject:tile.slot]) {
+        // While a new copy loads, keep showing the one already there instead of
+        // Apple's grey background; the reload swaps it in when it's ready.
+        if (!image && tile.photo.image && ![MGMissingImages containsObject:tile.slot]) {
             image = tile.photo.image;
-            MGImageCache[tile.slot] = image;
+            if (tile.imageGeneration == MGImageGeneration && ![MGLoadingImages containsObject:tile.slot]) MGImageCache[tile.slot] = image;
         }
     }
     BOOL active = compact && MGSettings.enabled;
@@ -1812,7 +1922,11 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
             MGRefreshAll(source);
             return;
         }
-        MGResetImages();
+        if (MGPhotosChanged()) {
+            MGInfo(@"photos changed on disk; reloading them");
+            MGResetImages();
+            MGPreloadPhotos();
+        }
         if ([source isEqualToString:MGLegacyChangedName]) MGCheckCompatibility();
         MGRefreshAll(source);
     });
@@ -1869,6 +1983,7 @@ __attribute__((constructor)) static void MGInit(void) {
         MGMissingImages = [NSMutableSet set];
         MGLoadingImages = [NSMutableSet set];
         MGImageQueue = dispatch_queue_create("com.nextsolution.moduleglass.images", DISPATCH_QUEUE_SERIAL);
+        MGLastPhotoSignature = MGPhotoSignature();
 
         MGMigrateLegacySettings();
         MGReloadSettings();
@@ -1914,6 +2029,9 @@ __attribute__((constructor)) static void MGInit(void) {
         dlopen("/System/Library/PrivateFrameworks/MediaRemoteUI.framework/MediaRemoteUI", RTLD_LAZY);
         MGOrigCCSliderLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"CCUIContinuousSliderView"), @selector(layoutSubviews), (IMP)MGHookCCSliderLayout);
         MGOrigMRUSliderLayout = (void (*)(UIView *, SEL))MGHook(NSClassFromString(@"MRUContinuousSliderView"), @selector(layoutSubviews), (IMP)MGHookMRUSliderLayout);
+        Class buttonClass = NSClassFromString(@"CCUIButtonModuleView");
+        MGOrigButtonStateChange = (void (*)(UIView *, SEL))MGHook(buttonClass, NSSelectorFromString(@"_updateForStateChange"), (IMP)MGHookButtonStateChange);
+        MGOrigButtonLayout = (void (*)(UIView *, SEL))MGHook(buttonClass, @selector(layoutSubviews), (IMP)MGHookButtonLayout);
 
         CFNotificationCenterRef darwin = CFNotificationCenterGetDarwinNotifyCenter();
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGSettingsChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
@@ -1921,6 +2039,9 @@ __attribute__((constructor)) static void MGInit(void) {
         CFNotificationCenterAddObserver(darwin, NULL, MGSettingsChanged, (__bridge CFStringRef)MGLicenseChangedName, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         MGScheduleLicenseRefresh(8.0);
 
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (MGSettings.enabled && !MGPaused) MGPreloadPhotos();
+        });
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(12.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             CFPreferencesSetAppValue(CFSTR("MGLaunchState"), CFSTR("stable"), MGSettingsDomain);
             CFPreferencesAppSynchronize(MGSettingsDomain);
