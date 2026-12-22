@@ -221,12 +221,15 @@ jobs:
           echo "${{ job.status }}" > "$DEST/STATUS.txt"
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add "$DEST"
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "ci: publish Module Glass ${VERSION} build result"
-          for attempt in 1 2 3; do
-            if git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
+          rm -rf /tmp/mgdest && cp -R "$DEST" /tmp/mgdest
+          for attempt in 1 2 3 4; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset -q --hard FETCH_HEAD
+            rm -rf "$DEST" && mkdir -p "$(dirname "$DEST")" && cp -R /tmp/mgdest "$DEST"
+            git add -A "$DEST"
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -q -m "ci: publish Module Glass ${VERSION} build result"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
             sleep $((attempt * 5))
           done
           exit 1
