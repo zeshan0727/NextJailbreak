@@ -78,6 +78,9 @@ static double RTChip(void) {
             s.health = design > 0 && full > 0 ? MIN(1, full / design) : NAN; double c = RTValue(b, @"CycleCount"); s.cycles = isnan(c) ? -1 : (NSInteger)c; s.charging = [b[@"IsCharging"] boolValue];
             if (!logged) { logged = YES; RTLog(@"battery: %lu keys, temp %.1f, health %.3f, cycles %ld; chip %.1f; ram %.2f of %.2f GB", (unsigned long)b.count, s.batteryTemp, s.health, (long)s.cycles, s.chipTemp, s.ramUsed / 1e9, s.ramTotal / 1e9); }
         }
+#ifdef RT_SIM
+        s.cpu = .14; s.load = 1.2; s.ramTotal = 6442450944; s.ramUsed = .61 * s.ramTotal;      // the test Mac's own numbers mean nothing
+#endif
         RTStats out = s; dispatch_async(dispatch_get_main_queue(), ^{ done(out); });
     } });
 }

@@ -1,12 +1,12 @@
 // Rotor for SpringBoard: covers Apple's home screen with the dial and feeds it notifications.
-#import "Rotor.h"
+#import "RTLicense.h"
 
 extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
 extern void MSHookFunction(void *symbol, void *replace, void **result);
 
 static RTHome *gHome;
 static __weak UIViewController *gHost;
-static BOOL gActive, gShowing, gDirty;
+static BOOL gActive, gShowing, gDirty, gLicensed;
 static NSString *gLook;
 static dispatch_source_t gTimer;
 
@@ -42,7 +42,7 @@ static void RTAttach(UIViewController *host) {
     if (!CGRectEqualToRect(rotor.frame, view.bounds)) rotor.frame = view.bounds; rotor.hidden = NO; RTHideStock(view, rotor, YES);
 }
 static void RTApply(void) {      // settings changed
-    [RTData.shared loadPrefs]; if (!RTData.shared.sections && RTData.shared.apps.count) [RTData.shared resetSections]; BOOL was = gActive; gActive = RTData.shared.enabled; UIViewController *host = gHost;
+    [RTData.shared loadPrefs]; if (!RTData.shared.sections && RTData.shared.apps.count) [RTData.shared resetSections]; BOOL was = gActive; gActive = RTData.shared.enabled && gLicensed; UIViewController *host = gHost;
     if (gActive) { if (host) RTAttach(host); [gHome refresh]; }
     else { gHome.view.hidden = YES; [gHome.view endEditing:YES]; if (host) RTHideStock(host.view, gHome.view, NO); RTHideStatusBar(host.view.window, NO); }
     if (was != gActive) RTLog(@"turned %@", gActive ? @"on" : @"off"); gShowing = NO; RTPulse();
@@ -79,6 +79,20 @@ static BOOL hFade(void) { return RTFades() || oFade(); }
 static id (*oInfo)(id, SEL, NSString *);
 static id hInfo(NSBundle *self, SEL _cmd, NSString *key) { id v = oInfo(self, _cmd, key); return !v && [key isEqualToString:@"NSFaceIDUsageDescription"] && self == NSBundle.mainBundle ? @"Opens the apps you locked in Rotor." : v; }
 
+#pragma mark - License
+
+static void RTLicenseChanged(void) { BOOL now = RTLStoredActive(); if (now == gLicensed) return; gLicensed = now; RTLog(@"license: %@", now ? @"active" : @"not active"); RTApply(); }
+static void RTLicenseCheck(void) {
+    static BOOL checking; if (checking) return; checking = YES;
+    RTLCheck(^(BOOL active, NSError *e) { checking = NO; if (e) RTLog(@"license check: %@", e.localizedDescription); RTLicenseChanged(); });
+}
+static void RTLicenseWatch(void) {      // activated: once a day; not activated: every half hour, so a purchase unlocks by itself
+    RTLRememberDeviceID(); int token;
+    notify_register_dispatch(RTLChangedNotification, &token, dispatch_get_main_queue(), ^(int t) { RTLicenseChanged(); }); notify_register_dispatch(RTLCheckNotification, &token, dispatch_get_main_queue(), ^(int t) { RTLicenseCheck(); });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 12 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (!gLicensed) RTLicenseCheck(); });
+    NSTimer *timer = [NSTimer timerWithTimeInterval:1800 repeats:YES block:^(NSTimer *t) { if (!gLicensed || fabs(NSDate.date.timeIntervalSince1970 - RTLLastCheck()) > 86400) RTLicenseCheck(); }]; timer.tolerance = 300; [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+}
+
 #pragma mark - Start
 
 static void RTSignal(CFNotificationCenterRef c, void *o, CFStringRef name, const void *object, CFDictionaryRef info) {
@@ -98,9 +112,10 @@ static BOOL RTGuard(void) {
 }
 
 __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
-    if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
-    RTLog(@"%s on iOS %@", RT_VERSION, NSProcessInfo.processInfo.operatingSystemVersionString);
-    gActive = RTData.shared.enabled && RTGuard(); if (!gActive) [RTData.shared loadPrefs];
+    if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"] || [RTLMachine() hasPrefix:@"iPad"]) return;      // the dial is made for iPhone
+    gLicensed = RTLStoredActive();
+    RTLog(@"%s on iOS %@, %@, license %@", RT_VERSION, NSProcessInfo.processInfo.operatingSystemVersionString, RTLMachine(), gLicensed ? @"active" : @"not active");
+    gActive = RTData.shared.enabled && gLicensed && RTGuard(); if (!gActive) [RTData.shared loadPrefs];
     RTData.shared.denied = ^{ [gHome toast:@"Unauthorized"]; };
     MSHookFunction((void *)UIAccessibilityIsReduceMotionEnabled, (void *)hCalm, (void **)&oCalm); MSHookFunction((void *)UIAccessibilityPrefersCrossFadeTransitions, (void *)hFade, (void **)&oFade);
     RTHook(NSBundle.class, @"objectForInfoDictionaryKey:", (IMP)hInfo, (IMP *)&oInfo);
@@ -116,6 +131,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
 
     for (NSString *n in @[@"reload", @"respring", @"reset", @"log"]) CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RTSignal, (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:n], NULL, CFNotificationSuspensionBehaviorCoalesce);
     gTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue()); dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), 3 * NSEC_PER_SEC, NSEC_PER_SEC / 2); dispatch_source_set_event_handler(gTimer, ^{ RTPulse(); }); dispatch_resume(gTimer);
+    dispatch_async(dispatch_get_main_queue(), ^{ RTLicenseWatch(); });
     [NSNotificationCenter.defaultCenter addObserverForName:@"SBFrontmostDisplayChangedNotification" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) { RTPulse(); }];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{      // if the usual controller never showed up, find the home screen's window
         if (gHost) return;

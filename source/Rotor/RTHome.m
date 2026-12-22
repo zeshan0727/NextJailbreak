@@ -90,7 +90,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"app or command" attributes:@{ NSForegroundColorAttributeName: RTDim }]; [_field addTarget:self action:@selector(typed) forControlEvents:UIControlEventEditingChanged]; [_bar addSubview:_field];
     for (UIView *v in @[_count, _close, _hero, _bar]) [_search addSubview:v];
     NSMutableArray *commands = [NSMutableArray new];
-    for (NSArray *c in @[@[@"respring", @"Respring"], @[@"uicache", @"uicache"], @[@"torch", @"Torch"], @[@"hand", @"Switch hand"], @[@"theme", @"Next theme"], @[@"icons", @"Change icons"], @[@"settings", @"Rotor settings"], @[@"stock", @"Stock home screen"], @[@"log", @"Copy test log"]]) { RTApp *a = [RTApp new]; a.bid = [@"cmd:" stringByAppendingString:c[0]]; a.name = c[1]; a.symbol = @"terminal.fill"; [commands addObject:a]; }
+    for (NSArray *c in @[@[@"respring", @"Respring"], @[@"uicache", @"uicache"], @[@"torch", @"Torch"], @[@"hand", @"Switch hand"], @[@"theme", @"Next theme"], @[@"icons", @"Change icons"], @[@"settings", @"Rotor settings"], @[@"stock", @"Stock home screen"], @[@"log", @"Copy log"]]) { RTApp *a = [RTApp new]; a.bid = [@"cmd:" stringByAppendingString:c[0]]; a.name = c[1]; a.symbol = @"terminal.fill"; [commands addObject:a]; }
     _commands = commands;
 }
 - (RTMode)backMode { return _back; }
@@ -104,7 +104,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 }
 - (void)place {
     _size = self.view.bounds.size; if (_size.width < 10) return;
-    _left = RTData.shared.leftHand; BOOL L = _left; _scale = _size.width / 430; _height = _size.height / _scale; _stage.transform = CGAffineTransformIdentity; _stage.bounds = CGRectMake(0, 0, 430, _height); _stage.center = CGPointMake(_size.width / 2, _size.height / 2); _stage.transform = CGAffineTransformMakeScale(_scale, _scale); [_stage layoutIfNeeded];
+    _left = RTData.shared.leftHand; BOOL L = _left; _scale = MIN(_size.width / 430, _size.height / 760); _height = _size.height / _scale; _stage.transform = CGAffineTransformIdentity; _stage.bounds = CGRectMake(0, 0, 430, _height); _stage.center = CGPointMake(_size.width / 2, _size.height / 2); _stage.transform = CGAffineTransformMakeScale(_scale, _scale); [_stage layoutIfNeeded];
     CGPoint hub = CGPointMake(L ? 52 : 378, _height - 74); CGFloat dy = sqrt(519.4 * 519.4 - 214 * 214), top = MAX(24, self.view.safeAreaInsets.top / _scale) + 1; if (self.view.safeAreaInsets.top < 1) top = _height > 800 ? 60 : 24;
 
     CGPoint gear = CGPointMake(L ? 266 : 164, hub.y - dy); CGFloat al = atan2(gear.y - hub.y, gear.x - hub.x) * 180 / M_PI, pitch = 7.5;      // set so the teeth mesh
@@ -113,7 +113,8 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     CGFloat in = L ? 24 : 0, w = 128; _hubTop.frame = CGRectMake(in, 8, w, 68); _hubBottom.frame = CGRectMake(in, 77, w, 46); _hubLine.frame = CGRectMake(0, 75, 152, 2);
 
     CGFloat space = gear.y - 155 - top - 8; [_feed removeFromSuperview]; BOOL reminders = _feed.showsReminders; _feed = nil;
-    if (space > 92) { _feed = [[RTFeed alloc] initWithFrame:CGRectMake(14, top, 402, MIN(space, 260))]; _feed.showsReminders = reminders; [_home addSubview:_feed]; __weak typeof(self) me = self; _feed.picked = ^(RTNote *n, BOOL reminder) { [me picked:n reminder:reminder]; }; }
+    BOOL small = space <= 92;      // iPhones with a Home button
+    { _feed = [[RTFeed alloc] initWithFrame:CGRectMake(14, top, 402, small ? 270 : MIN(space, 260)) compact:small]; _feed.showsReminders = reminders; [_home addSubview:_feed]; __weak typeof(self) me = self; _feed.picked = ^(RTNote *n, BOOL reminder) { [me picked:n reminder:reminder]; }; }
     [self placeGauges]; _event.frame = CGRectMake(L ? 320 : 22, hub.y - 314, 88, 48); _event.contentHorizontalAlignment = L ? UIControlContentHorizontalAlignmentRight : UIControlContentHorizontalAlignmentLeft; _event.titleLabel.textAlignment = L ? NSTextAlignmentRight : NSTextAlignmentLeft;
 
     [self placeTable:top]; _big.frame = CGRectMake(L ? 288 : 20, hub.y - 366, 122, 96); _big.textAlignment = L ? NSTextAlignmentRight : NSTextAlignmentLeft;
@@ -149,7 +150,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
         for (UIView *v in @[self->_home, self->_all, self->_search]) v.alpha = v == on; self->_wheel.transform = search ? CGAffineTransformMakeTranslation(0, 480) : CGAffineTransformIdentity;
     } completion:^(BOOL done) { for (UIView *v in @[self->_home, self->_all, self->_search]) v.hidden = v.alpha < .01; }];
 }
-- (void)goHome { [self show:RTModeHome]; _core.showsTools = NO; if (_dial.editing) [self edit:NO]; }
+- (void)goHome { [self show:RTModeHome]; _core.showsTools = NO; _feed.open = NO; if (_dial.editing) [self edit:NO]; }
 - (void)focus:(BOOL)again {      // the home screen window isn't always the key window
     if ([_field becomeFirstResponder] && self.view.window.isKeyWindow) return;
     [self.view.window makeKeyWindow]; [_field becomeFirstResponder]; if (!again) { RTLog(@"search field focus: %d, key window: %d", _field.isFirstResponder, self.view.window.isKeyWindow); return; }
@@ -216,8 +217,8 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     [[UINotificationFeedbackGenerator new] notificationOccurred:UINotificationFeedbackTypeError]; UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text); t.alpha = 0; t.transform = CGAffineTransformMakeScale(.85, .85);
     [UIView animateWithDuration:.28 delay:0 usingSpringWithDamping:.7 initialSpringVelocity:0 options:0 animations:^{ t.alpha = 1; t.transform = CGAffineTransformIdentity; } completion:^(BOOL f) { [UIView animateWithDuration:.3 delay:1.6 options:0 animations:^{ t.alpha = 0; } completion:^(BOOL g) { [t removeFromSuperview]; if (self->_toast == t) self->_toast = nil; }]; }];
 }
-- (void)copyLog { UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()]; [_tick selectionChanged]; [_core flash:@"Test log copied"]; }
-- (void)picked:(RTNote *)n reminder:(BOOL)reminder { if (reminder && n.source) { [_tick selectionChanged]; [RTData.shared finish:n]; } else [RTData.shared open:n.bid]; }
+- (void)copyLog { UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()]; [_tick selectionChanged]; [_core flash:@"Log copied"]; }
+- (void)picked:(RTNote *)n reminder:(BOOL)reminder { if (reminder && n.source) { [_tick selectionChanged]; [RTData.shared finish:n]; return; } _feed.open = NO; [RTData.shared open:n.bid]; }
 
 #pragma mark - All apps
 
@@ -310,6 +311,6 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
     if ([name isEqual:@"home"]) { [self goHome]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
     else if ([name isEqual:@"social"]) [_dial spin:1 animated:YES]; else if ([name isEqual:@"last"]) [_dial spin:-1 animated:YES]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
-    else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges[4]]; _feed.showsReminders = YES; } else if ([name isEqual:@"edit"]) [self edit:YES]; else if ([name isEqual:@"pick"]) [self pickFor:RTData.shared.shownSections[3]];
+    else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges[4]]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES]; else if ([name isEqual:@"pick"]) [self pickFor:RTData.shared.shownSections[3]];
 }
 @end

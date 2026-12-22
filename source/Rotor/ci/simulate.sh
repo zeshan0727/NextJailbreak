@@ -11,11 +11,13 @@ plistlib.dump(dict(CFBundleIdentifier=sys.argv[2], CFBundleExecutable="SimHost",
 P
 codesign -s - -f "$APP"; defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
 RUNTIME="$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[0]["identifier"])')"; echo "Runtime: $RUNTIME"
-DEV="$(xcrun simctl create Rotor com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro-Max "$RUNTIME")"; trap 'xcrun simctl shutdown "$DEV" >/dev/null 2>&1 || true; xcrun simctl delete "$DEV" >/dev/null 2>&1 || true' EXIT
+for TYPE in iPhone-14-Pro-Max iPhone-SE-3rd-generation; do
+DEV="$(xcrun simctl create Rotor com.apple.CoreSimulator.SimDeviceType.$TYPE "$RUNTIME")"; trap 'xcrun simctl shutdown "$DEV" >/dev/null 2>&1 || true; xcrun simctl delete "$DEV" >/dev/null 2>&1 || true' EXIT
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun simctl install "$DEV" "$APP"; 
 # One launch goes through every scene; the app writes its own pictures.
-xcrun simctl launch --console-pty "$DEV" "$ID" -out "$OUT" > "$OUT/run.log" 2>&1 & P=$!
-for i in $(seq 1 240); do grep -qE 'SIMHOST (DONE|FAILED)' "$OUT/run.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
-grep -h SIMHOST "$OUT/run.log" | sed -E 's/.*SIMHOST //' || true
-if ! grep -qE 'SIMHOST (DONE|FAILED)' "$OUT/run.log"; then echo "FAIL the app stopped early"; tail -45 "$OUT/run.log"; sleep 5; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 6000; exit 1; fi
-xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; grep -q 'SIMHOST DONE' "$OUT/run.log"
+xcrun simctl launch --console-pty "$DEV" "$ID" -out "$OUT" > "$OUT/run-$TYPE.log" 2>&1 & P=$!
+for i in $(seq 1 240); do grep -qE 'SIMHOST (DONE|FAILED)' "$OUT/run-$TYPE.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+grep -h SIMHOST "$OUT/run-$TYPE.log" | sed -E 's/.*SIMHOST //' || true
+if ! grep -qE 'SIMHOST (DONE|FAILED)' "$OUT/run-$TYPE.log"; then echo "FAIL the app stopped early"; tail -45 "$OUT/run-$TYPE.log"; sleep 5; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 6000; exit 1; fi
+xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; grep -q 'SIMHOST DONE' "$OUT/run-$TYPE.log"; xcrun simctl shutdown "$DEV" >/dev/null 2>&1 || true; xcrun simctl delete "$DEV" >/dev/null 2>&1 || true
+done

@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "0.2.0~test2"
+#define RT_VERSION "1.0.0"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 #define RT_SLOTS   14      // apps on one quarter of the dial: 3 + 5 + 6
@@ -121,8 +121,9 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 @end
 
 @interface RTFeed : UIView <UITableViewDataSource, UITableViewDelegate>
-@property(nonatomic) BOOL showsReminders;
+@property(nonatomic) BOOL showsReminders, open;  // open: only for the compact one, whose list drops down over the clock
 @property(nonatomic, copy) void (^picked)(RTNote *note, BOOL reminder);
+- (instancetype)initWithFrame:(CGRect)frame compact:(BOOL)compact;    // compact: just the two counts, for small iPhones
 - (void)reload;
 @end
 

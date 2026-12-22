@@ -32,13 +32,16 @@ jobs:
           T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
           git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
           mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
-      - name: Build and verify the RootHide DEB
+      - name: Build and verify the RootHide and rootless DEBs
         id: deb
         if: steps.first.outputs.go == 'yes'
         run: |
           set -euo pipefail
-          VERSION="$(sed -n 's/^Version: //p' source/Rotor/control)"; make -C source/Rotor clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide 2>&1 | tee out/package/build.log
-          DEB="out/package/Rotor_${VERSION/\~/-}_RootHide.deb"; cp "$(find source/Rotor/packages -name '*.deb' | head -1)" "$DEB"; python3 source/Rotor/ci/verify.py "$DEB" 2>&1 | tee out/package/verify.txt
+          VERSION="$(sed -n 's/^Version: //p' source/Rotor/control)"
+          for KIND in RootHide Rootless; do
+            rm -rf source/Rotor/packages source/Rotor/.theos source/Rotor/prefs/.theos; make -C source/Rotor clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME="$(echo $KIND | tr A-Z a-z)" 2>&1 | tee "out/package/build-$KIND.log"
+            DEB="out/package/Rotor_${VERSION/\~/-}_$KIND.deb"; cp "$(find source/Rotor/packages -name '*.deb' | head -1)" "$DEB"; python3 source/Rotor/ci/verify.py "$DEB" 2>&1 | tee "out/package/verify-$KIND.txt"
+          done
       - name: Direct link, before the longer test
         if: always() && steps.first.outputs.go == 'yes'
         env: { GH_TOKEN: '${{ github.token }}' }
@@ -47,7 +50,7 @@ jobs:
         id: sim
         if: steps.deb.outcome == 'success' && contains(github.event.head_commit.message, '[test]')     # only when asked for
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           mkdir -p out/shots; bash source/Rotor/ci/simulate.sh "$PWD/out/shots" 2>&1 | tee out/shots/simulate.txt

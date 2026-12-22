@@ -1,11 +1,19 @@
 // Rotor's settings: a live preview on top, then every option. Changes reach the home screen at once.
 #import "RTSettings.h"
+#import "../RTLicense.h"
 #import <LocalAuthentication/LocalAuthentication.h>
 
 static void RTSend(NSString *what) { CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:what], NULL, NULL, YES); }
 static UIColor *RTPageBack(void) { CGFloat w, a = 1; [RTBack getWhite:&w alpha:&a]; return a < 1 ? RTInk : RTBack; }
 static UIColor *RTCard(void) { return [RTPanel colorWithAlphaComponent:1]; }
 static UILabel *RTText2(NSString *t, UIFont *f, UIColor *c) { UILabel *l = [UILabel new]; l.text = t; l.font = f; l.textColor = c; l.numberOfLines = 0; return l; }
+
+#ifdef RT_SIM
+static BOOL RTLicensed(void) { return ![RTPref(@"simBuy") boolValue]; }
+#else
+static BOOL RTLicensed(void) { return RTLStoredActive(); }
+#endif
+static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; dispatch_once(&once, ^{ LAContext *c = [LAContext new]; [c canEvaluatePolicy:LAPolicyDeviceOwnerAuthenticationWithBiometrics error:nil]; touch = c.biometryType == LABiometryTypeTouchID; }); return touch; }
 
 @interface RTSwitch : UISwitch
 @property(nonatomic, copy) void (^moved)(BOOL on);
@@ -76,12 +84,17 @@ static UILabel *RTText2(NSString *t, UIFont *f, UIColor *c) { UILabel *l = [UILa
 
 @interface RTSettings () <UIColorPickerViewControllerDelegate>
 @end
-@implementation RTSettings { UIView *_head, *_phone; RTHome *_home; NSTimer *_timer; NSString *_scene; BOOL _filled; }
+@implementation RTSettings { UIView *_head, *_phone; RTHome *_home; NSTimer *_timer; NSString *_scene; BOOL _filled, _licensed, _checking; NSUInteger _beats; }
 - (void)viewDidLoad { _scene = @"home"; [self sampleNotes]; [super viewDidLoad]; [RTData.shared reloadApps]; [RTData.shared reloadReminders]; __weak typeof(self) me = self; RTData.shared.changed = ^{ [me dataChanged]; }; }
 - (void)viewDidAppear:(BOOL)a { [super viewDidAppear:a]; __weak typeof(self) me = self; [_timer invalidate]; _timer = [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *t) { [me beat]; }]; [self beat]; }
 - (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self bar].title = @"Rotor"; if (_home) [self rebuild]; }
 - (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; [_timer invalidate]; _timer = nil; }
-- (void)beat { [_home tick]; }
+- (void)beat {         // while this page waits for a payment, it looks once a minute
+    [_home tick]; BOOL now = RTLicensed(); if (now != _licensed) { [self rebuild]; if (now) [self ask:@"Rotor is activated" text:@"Go to your home screen to use it." button:@"OK" run:nil]; }
+#ifndef RT_SIM
+    else if (!now && ++_beats % 21 == 0) RTLCheck(nil);
+#endif
+}
 - (void)dataChanged { if (!_filled && RTData.shared.sections) { _filled = YES; [self rebuild]; } else [_home refresh]; }
 - (void)sampleNotes {
     NSMutableArray *list = [NSMutableArray new]; NSInteger i = 0;
@@ -103,15 +116,39 @@ static UILabel *RTText2(NSString *t, UIFont *f, UIColor *c) { UILabel *l = [UILa
 - (void)look { [self changed]; CGPoint at = self.tableView.contentOffset; [UIView transitionWithView:self.view duration:.25 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction animations:^{ [self rebuild]; [self.tableView layoutIfNeeded]; self.tableView.contentOffset = at; } completion:nil]; }
 
 - (NSArray<NSDictionary *> *)groups {
-    __weak typeof(self) me = self; RTData *d = RTData.shared; NSUInteger shown = d.shownSections.count, locked = [[d valueForKey:@"locked"] count]; NSArray *grounds = @[@"tinted", @"black", @"wallpaper"]; NSUInteger ground = [grounds indexOfObject:RTPref(@"background") ?: @"tinted"];
-    return @[
-        @{ @"rows": @[[self toggle:@"Rotor home screen" symbol:@"circle.grid.cross.fill" on:d.enabled moved:^(BOOL on) { RTSetPref(@"enabled", @(on)); [me changed]; }]], @"note": @"Off brings Apple's home screen back at once." },
+    __weak typeof(self) me = self; RTData *d = RTData.shared; NSUInteger shown = d.shownSections.count, locked = [[d valueForKey:@"locked"] count]; NSArray *grounds = @[@"tinted", @"black", @"wallpaper"]; NSUInteger ground = [grounds indexOfObject:RTPref(@"background") ?: @"tinted"]; NSString *face = RTTouchID() ? @"Touch ID" : @"Face ID"; _licensed = RTLicensed();
+    NSArray *all = @[
+        @{ @"rows": @[[self toggle:@"Rotor home screen" symbol:@"circle.grid.cross.fill" on:d.enabled moved:^(BOOL on) { RTSetPref(@"enabled", @(on)); [me changed]; }]], @"note": _licensed ? @"Off brings Apple's home screen back at once." : @"Starts as soon as this iPhone is activated. Until then you can set everything up here." },
         @{ @"title": @"Look", @"rows": @[[self themes], [self choice:@[@"Tinted", @"Black", @"Wallpaper"] at:ground == NSNotFound ? 0 : ground label:@"Background" moved:^(NSInteger i) { RTSetPref(@"background", grounds[i]); [me look]; }], [self choice:@[@"Line", @"Round", @"Original"] at:d.icons label:@"App icons" moved:^(NSInteger i) { d.icons = i; [me look]; }]] },
         @{ @"title": @"Dial", @"rows": @[[self link:@"Sections" symbol:@"chart.pie.fill" value:[NSString stringWithFormat:@"%lu shown", (unsigned long)shown] tap:^{ [me push:[RTSectionsPage new] title:@"Sections"]; }], [self toggle:@"Dial on the left" symbol:@"hand.point.left.fill" on:d.leftHand moved:^(BOOL on) { d.leftHand = on; [me look]; }], [self option:@"Fade apps in and out" symbol:@"circle.lefthalf.filled" key:@"fade"], [self button:@"Reset apps on the dial" symbol:@"arrow.counterclockwise" tap:^{ [me ask:@"Reset the dial?" text:@"All sections go back to Rotor's own choice of apps." button:@"Reset" run:^{ RTSetPref(@"sections", nil); RTSetPref(@"sets", nil); RTSend(@"reset"); [d resetSections]; [me rebuild]; }]; }]] },
-        @{ @"title": @"App lock", @"rows": @[[self toggle:@"Ask for Face ID" symbol:@"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": @"Locked apps opened from Rotor need your face. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them." },
+        @{ @"title": @"App lock", @"rows": @[[self toggle:[@"Ask for " stringByAppendingString:face] symbol:RTTouchID() ? @"touchid" : @"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": [NSString stringWithFormat:@"Locked apps opened from Rotor need %@. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them.", face] },
         @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"System gauges" symbol:@"gauge" key:@"showGauges"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"]] },
         @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
-        @{ @"title": @"Test build", @"rows": @[[self button:@"Copy test log" symbol:@"doc.on.doc.fill" tap:^{ RTSend(@"log"); [me ask:@"Test log copied" text:@"Paste it in a message to share what Rotor found on this iPhone." button:@"OK" run:nil]; }], [self button:@"Respring" symbol:@"arrow.clockwise" tap:^{ RTSend(@"respring"); }]] }];
+        @{ @"title": @"Help", @"rows": @[[self button:@"Copy log" symbol:@"doc.on.doc.fill" tap:^{ RTSend(@"log"); [me ask:@"Log copied" text:@"Paste it in a message to support. It lists what Rotor found on this iPhone, without your notifications or messages." button:@"OK" run:nil]; }], [self button:@"Respring" symbol:@"arrow.clockwise" tap:^{ RTSend(@"respring"); }]] }];
+    NSMutableArray *out = [all mutableCopy]; [out insertObject:[self license] atIndex:_licensed ? out.count : 0]; return out;
+}
+- (NSString *)deviceID {
+#ifdef RT_SIM
+    return @"NJ-0000-1111-2222-3333-4444-5555";
+#else
+    return RTLDeviceID();
+#endif
+}
+- (NSDictionary *)license {
+    __weak typeof(self) me = self; NSString *device = [self deviceID]; UITableViewCell *copy = [self link:@"Device ID" symbol:@"iphone" value:device ? [device substringToIndex:7] : @"Not ready" tap:^{ [me copyDevice]; }]; ((UIImageView *)copy.accessoryView).image = [UIImage systemImageNamed:@"doc.on.doc" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:14 weight:UIImageSymbolWeightBold]]; [copy.accessoryView sizeToFit]; copy.accessibilityHint = @"Copies it";
+    if (_licensed) { UITableViewCell *on = [self row:@"License" symbol:@"checkmark.seal.fill" value:@"Activated"]; on.selectionStyle = UITableViewCellSelectionStyleNone; return @{ @"title": @"License", @"rows": @[on, copy], @"note": @"Yours for good on this iPhone, updates included." }; }
+    return @{ @"title": @"Activate Rotor", @"rows": @[[self link:@"Buy license" symbol:@"cart.fill" value:RTLPriceText tap:^{ [me buy]; }], [self button:_checking ? @"Checking…" : @"Check activation" symbol:@"checkmark.seal.fill" tap:^{ [me checkNow]; }], copy], @"note": @"Pay once for this iPhone. Rotor turns on by itself after your PayPal payment arrives. Try the themes and the dial in the preview first." };
+}
+- (void)copyDevice { NSString *d = [self deviceID]; if (d) UIPasteboard.generalPasteboard.string = d; [self ask:d ? @"Device ID copied" : @"Device ID isn't ready" text:d ?: @"Respring, then open this page again." button:@"OK" run:nil]; }
+- (void)buy { NSURL *u = RTLPurchaseURL(); if (![self deviceID]) { [self copyDevice]; return; } [UIApplication.sharedApplication openURL:u options:@{} completionHandler:nil]; }
+- (void)checkNow {
+    if (_checking) return; _checking = YES; [self rebuild]; __weak typeof(self) me = self;
+    RTLCheck(^(BOOL active, NSError *e) { [me checked:active error:e]; });
+}
+- (void)checked:(BOOL)active error:(NSError *)e {
+    _checking = NO; [self rebuild];
+    if (active) [self ask:@"Rotor is activated" text:@"Go to your home screen to use it." button:@"OK" run:nil]; else if (e) [self ask:@"Couldn't check activation" text:e.localizedDescription button:@"OK" run:nil];
+    else [self ask:@"Not activated yet" text:@"If you just paid, give it a few minutes and check again. Otherwise send support your Device ID and PayPal receipt." button:@"OK" run:nil];
 }
 - (void)changed { [super changed]; [_home refresh]; }
 - (void)push:(UIViewController *)page title:(NSString *)title { page.title = title; [self.navigationController pushViewController:page animated:YES]; }

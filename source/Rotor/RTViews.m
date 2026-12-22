@@ -147,20 +147,24 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 }
 @end
 
-@implementation RTFeed { NSArray<RTNote *> *_items; UIButton *_tabs[2]; UILabel *_counts[2], *_empty; UITableView *_table; UIView *_box; CAGradientLayer *_fade; }
-- (instancetype)initWithFrame:(CGRect)f {
+@implementation RTFeed { BOOL _compact; NSArray<RTNote *> *_items; UIButton *_tabs[2]; UILabel *_counts[2], *_empty; UITableView *_table; UIView *_box; CAGradientLayer *_fade; }
+- (instancetype)initWithFrame:(CGRect)f { return [self initWithFrame:f compact:NO]; }
+- (instancetype)initWithFrame:(CGRect)f compact:(BOOL)compact {
     if ((self = [super initWithFrame:f])) {
-        __weak typeof(self) me = self; CGFloat w = (f.size.width - 8) / 2;
+        _compact = compact; __weak typeof(self) me = self; CGFloat w = (f.size.width - 8) / 2, tall = compact ? 36 : 44;
         for (int i = 0; i < 2; i++) {
-            UIButton *b = RTButton(i ? @"Reminders" : @"Notifications", i ? @"checklist" : @"bell.fill", 16, RTText, ^{ me.showsReminders = i; }); b.frame = CGRectMake(i * (w + 8), 0, w, 44); b.layer.cornerRadius = 22; b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft; b.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 44);
-            UILabel *n = RTLabel(RTMono(16, UIFontWeightHeavy), RTInk, NSTextAlignmentCenter); n.layer.cornerRadius = 15; n.clipsToBounds = YES; [b addSubview:n]; _tabs[i] = b; _counts[i] = n; [self addSubview:b];
+            UIButton *b = RTButton(i ? @"Reminders" : @"Notifications", i ? @"checklist" : @"bell.fill", 16, RTText, ^{ [me tab:i]; }); b.frame = CGRectMake(i * (w + 8), 0, w, tall); b.layer.cornerRadius = tall / 2; b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft; b.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 44);
+            UILabel *n = RTLabel(RTMono(16, UIFontWeightHeavy), RTInk, NSTextAlignmentCenter); n.layer.cornerRadius = tall / 2 - 7; n.clipsToBounds = YES; [b addSubview:n]; _tabs[i] = b; _counts[i] = n; [self addSubview:b];
         }
-        _box = [[UIView alloc] initWithFrame:CGRectMake(0, 48, f.size.width, f.size.height - 48)]; _fade = [CAGradientLayer layer]; _fade.frame = _box.bounds; _fade.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor]; _fade.locations = @[@0, @.76, @1]; _box.layer.mask = _fade; [self addSubview:_box];
+        _box = [[UIView alloc] initWithFrame:CGRectMake(0, tall + 4, f.size.width, f.size.height - tall - 4)]; _fade = [CAGradientLayer layer]; _fade.frame = _box.bounds; _fade.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor]; _fade.locations = @[@0, @.76, @1]; if (compact) { _box.backgroundColor = [RTPanel colorWithAlphaComponent:1]; _box.layer.cornerRadius = 20; _box.clipsToBounds = YES; _box.hidden = YES; } else _box.layer.mask = _fade; [self addSubview:_box];
         _table = [[UITableView alloc] initWithFrame:_box.bounds style:UITableViewStylePlain]; _table.backgroundColor = UIColor.clearColor; _table.separatorStyle = UITableViewCellSeparatorStyleNone; _table.rowHeight = 44; _table.dataSource = self; _table.delegate = self; _table.showsVerticalScrollIndicator = NO; _table.contentInset = UIEdgeInsetsMake(0, 0, 24, 0); _table.scrollsToTop = NO; [_table registerClass:RTFeedCell.class forCellReuseIdentifier:@"n"]; [_box addSubview:_table];
         _empty = RTLabel(RTFont(16, UIFontWeightRegular), RTDim, NSTextAlignmentLeft); _empty.frame = CGRectMake(10, 0, f.size.width - 20, 44); [_box addSubview:_empty]; [self reload];
     }
     return self;
 }
+- (void)tab:(NSInteger)i { if (_compact) self.open = !(_open && self.showsReminders == i); self.showsReminders = i; }
+- (void)setOpen:(BOOL)v { _open = v; if (!_compact) return; _box.hidden = !v; [self reload]; }
+- (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { return [super pointInside:p withEvent:e] && (!_compact || _open || p.y < 42); }
 - (void)setShowsReminders:(BOOL)v { _showsReminders = v; _table.contentOffset = CGPointZero; [self reload]; }
 // The table only ever reads _items, which changes together with reloadData. Notifications can vanish at any moment.
 - (void)reload {
@@ -168,8 +172,8 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     NSUInteger left = 0; for (RTNote *n in RTData.shared.reminders) left += !n.done;
     NSUInteger numbers[2] = { RTData.shared.notes.count, left };
     for (int i = 0; i < 2; i++) {
-        BOOL on = self.showsReminders == i; UIColor *ink = on ? RTInk : RTText; UIButton *b = _tabs[i]; b.backgroundColor = on ? RTWheel : RTPanel; [b setTitleColor:ink forState:UIControlStateNormal]; b.tintColor = ink;
-        UILabel *n = _counts[i]; n.text = numbers[i] > 99 ? @"99+" : @(numbers[i]).stringValue; n.backgroundColor = on ? RTInk : RTWheel; n.textColor = on ? RTWheel : RTInk; CGFloat w = MAX(30, ceil([n sizeThatFits:CGSizeMake(80, 30)].width) + 14); n.frame = CGRectMake(b.bounds.size.width - w - 7, 7, w, 30);
+        BOOL on = self.showsReminders == i && (!_compact || _open); UIColor *ink = on ? RTInk : RTText; UIButton *b = _tabs[i]; b.backgroundColor = on ? RTWheel : RTPanel; [b setTitleColor:ink forState:UIControlStateNormal]; b.tintColor = ink;
+        UILabel *n = _counts[i]; n.text = numbers[i] > 99 ? @"99+" : @(numbers[i]).stringValue; n.backgroundColor = on ? RTInk : RTWheel; n.textColor = on ? RTWheel : RTInk; CGFloat h = b.bounds.size.height - 14, w = MAX(h, ceil([n sizeThatFits:CGSizeMake(80, 30)].width) + 14); n.frame = CGRectMake(b.bounds.size.width - w - 7, 7, w, h);
         b.accessibilityValue = n.text;
     }
     _empty.text = self.showsReminders ? @"Nothing due today" : @"No notifications"; _empty.hidden = _items.count > 0; [_table reloadData];
