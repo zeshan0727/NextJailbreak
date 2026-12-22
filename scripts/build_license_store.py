@@ -93,6 +93,7 @@ JS = """
     field(f,'custom',[p.marker,d,p.package,model,ios].join('|'));
     field(f,'return','https://nextjailbreak.com/license/'+p.id+'/success/?'+back.toString());
     field(f,'cancel_return',here);
+    field(f,'notify_url','https://pay.nextjailbreak.com/paypal/ipn');
     document.body.appendChild(f); f.submit();
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-buy]'),function(b){b.addEventListener('click',function(){buy(b.getAttribute('data-buy'));});});
