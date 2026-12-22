@@ -1,0 +1,145 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#7C6CF6",
+  "headerImage": "https://nextjailbreak.com/depictions/nextlock/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "accessibilityText": "Six Lock Screens with different clock fonts: condensed, script, serif italic, mono with seconds, wide and light, and stacked",
+              "url": "https://nextjailbreak.com/depictions/nextlock/01-fonts.jpg"
+            },
+            {
+              "accessibilityText": "Arrange screen: the clock selected on a live Lock Screen, with buttons to move, resize, center and reset",
+              "url": "https://nextjailbreak.com/depictions/nextlock/02-arrange.jpg"
+            },
+            {
+              "accessibilityText": "Lock Screen with three photo frames and a cat sticker, two of the frames tilted",
+              "url": "https://nextjailbreak.com/depictions/nextlock/03-photos.jpg"
+            },
+            {
+              "accessibilityText": "Clock with a separate minute color, a hollow outline, a pink glow and a tilt",
+              "url": "https://nextjailbreak.com/depictions/nextlock/04-style.jpg"
+            },
+            {
+              "accessibilityText": "Lock Screen before and after hiding the flashlight, camera, status bar and home bar",
+              "url": "https://nextjailbreak.com/depictions/nextlock/05-hide.jpg"
+            },
+            {
+              "accessibilityText": "Time settings with a live preview above the font, weight and size sliders",
+              "url": "https://nextjailbreak.com/depictions/nextlock/06-settings.jpg"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nAny font, size, color and place for your Lock Screen time and date, with photo frames and stickers around them.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → NextLock and tap **Buy License**. The buy page opens with your Device ID filled in. After you pay with PayPal, we approve your Device ID and NextLock turns on."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Time and date",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Every font on your iPhone, plus your own .ttf and .otf files\n- Size, weight, style, letter spacing and rotation\n- Colors, a separate minute color, outline, shadow and glow\n- One line or stacked, 12 or 24 hours, seconds, AM/PM\n- Ready-made date formats, or your own pattern"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Arrange by hand",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Drag to move, pinch to resize and twist to turn, on a full-size preview of your Lock Screen. Every slider updates the preview while you drag."
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Photos and stickers",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Four frames for photos or transparent stickers\n- Tilt, border, corner rounding, opacity and shadow for each\n- Attach a frame to the time or date, or place it freely"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Icon and battery",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Add an SF Symbol next to the clock and show your battery level."
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Hide what you don't need",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Separate switches for the flashlight, camera, status bar, other text, bars, and Apple's time or date."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.2.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "RootHide & rootless · iOS 15+"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/nextlock-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/nextlock.html"
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- New engine: one drawing for the Lock Screen, the preview and the Arrange screen, so what you see is what you get\n- Any font on your iPhone, plus your own .ttf and .otf files\n- Arrange screen: drag, pinch and twist items into place\n- Tilt and borders for photo frames and stickers\n- Stacked clock, separate minute color, seconds, outline, glow and rotation\n- Date formats of your own, in normal, upper or lower case\n- Hide the flashlight, camera, status bar, other text and bars, one switch each\n- Every slider updates the live preview while you drag\n- Apple's clock comes back untouched when you turn NextLock off\n- Now $1.99 for a lifetime license on one iPhone"
+        }
+      ]
+    }
+  ]
+}

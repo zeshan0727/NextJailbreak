@@ -367,44 +367,44 @@ Author: Next Jailbreak - zeshan0727
 Name: Aura Preferences Runtime
 
 Package: com.nextsolution.lockglyphtime
-Version: 1.1.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 620
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.1.4_RootHide.deb
-Size: 99766
-MD5sum: 6c29e40f27bf6fe65b3f48591e676945
-SHA1: 1040daa54c0e05d6d98e575a4fadd8ab8502edd7
-SHA256: 276ee4cc2ae667f4e8e884341d5efdb6d1632958aea0f15489da69822ca09450
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite. Version 1.1.4 adds four simultaneous custom-photo/sticker frames, each with its own image, width, height, anchor, placement and X/Y position controls.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
 Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
+Description: Any font, size, color and place for your Lock Screen time and date, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/nextlock-tweak/
+Icon: https://nextjailbreak.com/NextLockIcon.png
+Depiction: https://nextjailbreak.com/depictions/nextlock.html
+SileoDepiction: https://nextjailbreak.com/depictions/nextlock.json
+Architecture: iphoneos-arm64e
+Version: 1.2.0
+Installed-Size: 1084
+Filename: ./debfiles/NextLock_1.2.0_RootHide.deb
+Size: 197742
+MD5sum: dd19e80905a162b76fc18551356e222b
+SHA1: ee90a3c1ed518ccb2ee40dfe4d4a2129faa89f57
+SHA256: 49551314c11a4044c37ff34269a281d7418ed8e6586b34fb9dc109a364de91d6
 
 Package: com.nextsolution.lockglyphtime
-Version: 1.1.4
-Architecture: iphoneos-arm64
-Maintainer: Next Jailbreak - Zeeshan Barvi
-Installed-Size: 620
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Filename: ./debfiles/NextLock_1.1.4_Rootless.deb
-Size: 99978
-MD5sum: 1e07c468d6bccbcecd34c55cde93bcde
-SHA1: 163fe5dcc4eea671d3ba8bb4e2cdf54d7353cc4a
-SHA256: ee542d3030e7ff3ae0e642666ea1c250e6012ee7a6c316c3059dafa23c76f90f
-Section: Tweaks
-Homepage: https://nextjailbreak.com
-Description: Next Jailbreak lock-screen customization suite. Version 1.1.4 adds four simultaneous custom-photo/sticker frames, each with its own image, width, height, anchor, placement and X/Y position controls.
-Author: Next Jailbreak - Zeeshan Barvi
-Depiction: https://nextjailbreak.com/depictions/nextlock.html
-Icon: https://nextjailbreak.com/NextLockIcon.png
 Name: NextLock
-Sileodepiction: https://nextjailbreak.com/depictions/nextlock.html
+Description: Any font, size, color and place for your Lock Screen time and date, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/nextlock-tweak/
+Icon: https://nextjailbreak.com/NextLockIcon.png
+Depiction: https://nextjailbreak.com/depictions/nextlock.html
+SileoDepiction: https://nextjailbreak.com/depictions/nextlock.json
+Architecture: iphoneos-arm64
+Version: 1.2.0
+Installed-Size: 1084
+Filename: ./debfiles/NextLock_1.2.0_Rootless.deb
+Size: 198246
+MD5sum: b4e6d25f8423c8a833e49584ead68c67
+SHA1: d2c24139216d92509565d18b63c5e3c2a75ed244
+SHA256: 9597a584ece71a679fe7ae4caa32296c06d785855dd94839fa57955620b5cb8d
 
 Package: com.nextjailbreak.nextsummary
 Version: 0.1.4

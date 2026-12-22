@@ -2549,138 +2549,6 @@
       "notes": "Test build for the Aspire Maintenance dashboard redesign with six selectable dashboard styles and Monthly Visits Progress."
     },
     {
-      "id": "lockglyphtime-0.2.1-roothide",
-      "name": "LockGlyphTime 0.2.1 RootHide",
-      "fileName": "LockGlyphTime_0.2.1_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "0.2.1",
-      "url": "https://nextjailbreak.com/transfer/files/LockGlyphTime/0.2.1/LockGlyphTime_0.2.1_RootHide.deb",
-      "sha256": "b6a6c7f454a29a9f15d731ed916456a73b1fcebd1d20a4135ef05ad2723cbace",
-      "sizeBytes": 33314,
-      "notes": "Original LockGlyphTime 0.2.1 build for RootHide (iphoneos-arm64e). Published unchanged."
-    },
-    {
-      "id": "lockglyphtime-0.2.1-rootless",
-      "name": "LockGlyphTime 0.2.1 Rootless",
-      "fileName": "LockGlyphTime_0.2.1_Rootless.deb",
-      "type": "deb",
-      "platform": "Rootless",
-      "version": "0.2.1",
-      "url": "https://nextjailbreak.com/transfer/files/LockGlyphTime/0.2.1/LockGlyphTime_0.2.1_Rootless.deb",
-      "sha256": "ba022abd0b32666289665a1922462a1f26702854ea2ce44c39ef873433845563",
-      "sizeBytes": 33274,
-      "notes": "Original LockGlyphTime 0.2.1 build for Rootless (iphoneos-arm64). Published unchanged."
-    },
-    {
-      "id": "lockglyphtime-0.2.2-roothide",
-      "name": "LockGlyphTime 0.2.2 RootHide",
-      "fileName": "LockGlyphTime_0.2.2_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "0.2.2",
-      "url": "https://nextjailbreak.com/transfer/files/LockGlyphTime/0.2.2/LockGlyphTime_0.2.2_RootHide.deb",
-      "sha256": "f661c8ad21e41de3c6a1a6b47b809335ed117316d7e5b03569351e7c3fec9782",
-      "sizeBytes": 41474,
-      "notes": "Original LockGlyphTime 0.2.2 build for RootHide (iphoneos-arm64e). Published unchanged."
-    },
-    {
-      "id": "lockglyphtime-0.2.2-rootless",
-      "name": "LockGlyphTime 0.2.2 Rootless",
-      "fileName": "LockGlyphTime_0.2.2_Rootless.deb",
-      "type": "deb",
-      "platform": "Rootless",
-      "version": "0.2.2",
-      "url": "https://nextjailbreak.com/transfer/files/LockGlyphTime/0.2.2/LockGlyphTime_0.2.2_Rootless.deb",
-      "sha256": "8442c1174e7a38a2067f2cadda77193eeae81107ec6adb93a9f221c834b55b82",
-      "sizeBytes": 41544,
-      "notes": "Original LockGlyphTime 0.2.2 build for Rootless (iphoneos-arm64). Published unchanged."
-    },
-    {
-      "id": "lockglyphtime-0.2.0-roothide",
-      "name": "LockGlyphTime 0.2.0 RootHide",
-      "fileName": "LockGlyphTime_0.2.0_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "0.2.0",
-      "url": "https://nextjailbreak.com/transfer/files/LockGlyphTime/0.2.0/LockGlyphTime_0.2.0_RootHide.deb",
-      "sha256": "2b0f9d5160b604b97f8b3e448f5d61a12a6366c35b053465c569c995045d370b",
-      "sizeBytes": 27056,
-      "notes": "Original LockGlyphTime 0.2.0 build for RootHide (iphoneos-arm64e). Published unchanged."
-    },
-    {
-      "id": "lockglyphtime-0.2.0-rootless",
-      "name": "LockGlyphTime 0.2.0 Rootless",
-      "fileName": "LockGlyphTime_0.2.0_Rootless.deb",
-      "type": "deb",
-      "platform": "Rootless",
-      "version": "0.2.0",
-      "url": "https://nextjailbreak.com/transfer/files/LockGlyphTime/0.2.0/LockGlyphTime_0.2.0_Rootless.deb",
-      "sha256": "ff609dbd518e3f93fa2404057f11c92afc0349c0b5292d7036b8816a215d4513",
-      "sizeBytes": 27094,
-      "notes": "Original LockGlyphTime 0.2.0 build for Rootless (iphoneos-arm64). Published unchanged."
-    },
-    {
-      "id": "nextlock-1.1.5-test20.2-clean-photo-only-roothide",
-      "name": "NextLock 1.1.5 Test 20.2 Clean Photo Only RootHide",
-      "fileName": "NextLock_1.1.5_Test20.2_CleanPhotoOnly_PrefsFix_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "1.1.5-test20.2",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.5-Test20.2-CleanPhotoOnly/NextLock_1.1.5_Test20.2_CleanPhotoOnly_PrefsFix_RootHide.deb",
-      "sha256": "e6afaa784550a144126a878ed47ee49effcbb95d6a1fa5d8d7eef05c76522b2d",
-      "sizeBytes": 12568,
-      "notes": "PreferenceLoader visibility fix using the original LockGlyphTime loader identity. Corrected source-built photo-only runtime. Contains only four independent photo/sticker frames, image selection/edit/removal, display modes, size, native Time/Date anchoring, placement and offsets. The legacy shared LockGlyphTime binary, licensing client, custom Time/Date renderer, icon renderer, battery and hide-element code are completely absent. Active by default."
-    },
-    {
-      "id": "nextlock-1.1.5-test20.1-clean-photo-only-roothide",
-      "name": "NextLock 1.1.5 Test 20.1 Clean Photo Only RootHide",
-      "fileName": "NextLock_1.1.5_Test20.1_CleanPhotoOnly_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "1.1.5-test20.1",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.5-Test20.1-CleanPhotoOnly/NextLock_1.1.5_Test20.1_CleanPhotoOnly_RootHide.deb",
-      "sha256": "d9a6e0accf70f91b2e785114161418b1cd995d36f8c0b2e62a66a798853ebe7f",
-      "sizeBytes": 12630,
-      "notes": "Corrected source-built photo-only runtime. Contains only four independent photo/sticker frames, image selection/edit/removal, display modes, size, native Time/Date anchoring, placement and offsets. The legacy shared LockGlyphTime binary, licensing client, custom Time/Date renderer, icon renderer, battery and hide-element code are completely absent. Active by default."
-    },
-    {
-      "id": "nextlock-1.1.5-test20-photo-only-roothide",
-      "name": "NextLock 1.1.5 Test 20 Photo Only RootHide",
-      "fileName": "NextLock_1.1.5_Test20_PhotoOnly_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "1.1.5-test20",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.5-Test20-PhotoOnly/NextLock_1.1.5_Test20_PhotoOnly_RootHide.deb",
-      "sha256": "f019d6a207e9085865ab60af834a96aca0726dee648c46ead6409b9f80b698ec",
-      "sizeBytes": 95612,
-      "notes": "Temporary lightweight photo-only recovery build. Keeps four independent photo/sticker frames with selection, removal, width, height, Time/Date anchoring, placement and X/Y controls. Removes Time, Date, Icon, Hide Elements, Battery and Activation settings and their Test 19 add-on runtimes. Enabled by default. Test 19 and all previous packages remain unchanged."
-    },
-    {
-      "id": "nextlock-1.1.0-license-test-roothide",
-      "name": "NextLock 1.1.0 License Test RootHide",
-      "fileName": "NextLock_1.1.0_LicenseTest_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "1.1.0",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.0-LicenseTest/NextLock_1.1.0_LicenseTest_RootHide.deb",
-      "sha256": "223fe0e4ba45b77d28317f380d9cc1f392714b4bdbf444d0e0465852009a15b9",
-      "sizeBytes": 65622,
-      "notes": "Separate archived NS Lock / NextLock 1.1.0 License Test build for RootHide. Existing NextLock versions remain unchanged."
-    },
-    {
-      "id": "nextlock-1.1.0-license-test-rootless",
-      "name": "NextLock 1.1.0 License Test Rootless",
-      "fileName": "NextLock_1.1.0_LicenseTest_Rootless.deb",
-      "type": "deb",
-      "platform": "Dopamine / Rootless",
-      "version": "1.1.0",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.0-LicenseTest/NextLock_1.1.0_LicenseTest_Rootless.deb",
-      "sha256": "aada365161a20d1a2860a2545473ce49e81f0016a47cd5aee2e5238e10d38c7a",
-      "sizeBytes": 65670,
-      "notes": "Separate archived NS Lock / NextLock 1.1.0 License Test build for Dopamine / Rootless. Existing NextLock versions remain unchanged."
-    },
-    {
       "id": "nextmultibrowser-1.1.10-device-category-modes",
       "name": "Next Multi Browser 1.1.10 \u2014 Device Category Modes",
       "fileName": "NextMultiBrowser_1.1.10_Device_Category_Modes.tipa",
@@ -2703,17 +2571,6 @@
       "url": "https://nextjailbreak.com/transfer/files/ModuleGlassPreview/1.1.1/ModuleGlass-Preview-1.1.1.tipa",
       "sha256": "6cf30eec233b45814d8b417545fc8b0781056f88fc47f0bfd0d846c065209b67",
       "notes": "Auto Log Collector release. One-tap full Module Glass test enables the real Stable Recovery verbose runtime logger, refreshes tracked Control Center controllers, checks every module image, parses per-module SpringBoard diagnostics, saves .log + .json automatically, and auto-uploads when a Keychain GitHub token is configured."
-    },
-    {
-      "id": "nextlock-1.1.5-cpufix-test11-livefeatures-roothide",
-      "name": "NextLock 1.1.5 CPU Fix Test 11 Live Features RootHide",
-      "fileName": "NextLock_1.1.5_CPUFix_Test11_LiveFeatures_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "1.1.5-test11",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.5-CPUFix-Test11-LiveFeatures/NextLock_1.1.5_CPUFix_Test11_LiveFeatures_RootHide.deb",
-      "sha256": "576101864ee2ad26457282d6bab34cd81a06218f53e962bd49c4666a43f228dc",
-      "notes": "Test 11 keeps the validated CPU/photo fixes and independent Time/Date font controls. It adds a direct post-render runtime fix for both Time and Date position, color and shadow/glow, and adds visible function labels above every Time/Date movement slider."
     },
     {
       "id": "nextaccounts-1.0.6-search-swipe-delete",
@@ -2797,17 +2654,6 @@
       "url": "https://nextjailbreak.com/transfer/files/NextPost/1.0.9/NextPost-1.0.9-X-Preview-Fix.tipa",
       "sha256": "878556f4765e2a1e98d2ab2c844ca42baba6a5451c0bfa12d4ea69b5f6057428",
       "notes": "Fixes missing X post link previews by sharing the exact published article route and passing the article URL separately to the X compose intent. Keeps LevelPlay and Unity Ads mediation from 1.0.8."
-    },
-    {
-      "id": "nextlock-1.1.5-test19-preferences-sections-roothide",
-      "name": "NextLock 1.1.5 Test 19 Preferences Sections RootHide",
-      "fileName": "NextLock_1.1.5_Test19_PreferencesSections_RootHide.deb",
-      "type": "deb",
-      "platform": "RootHide",
-      "version": "1.1.5-test19",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.5-Test19-PreferencesSections/NextLock_1.1.5_Test19_PreferencesSections_RootHide.deb",
-      "sha256": "6576749920df4746009910ff3ba0a8da9ac061f4cb205a906555ae3a3904ed62",
-      "notes": "Preferences-only Test 19. Keeps every Test 18 runtime unchanged, separates Hide Options and Battery into clear sections, and adds visible section labels above every battery horizontal/vertical/size slider so no slider is unlabeled."
     },
     {
       "id": "moduleglass-1.1.17-self-contained-prefs-roothide",
@@ -2941,28 +2787,6 @@
       "type": "tipa",
       "name": "Next Post 1.0.0",
       "url": "https://nextjailbreak.com/transfer/files/NextPost/1.0.0/NextPost-1.0.0.tipa"
-    },
-    {
-      "sha256": "276ee4cc2ae667f4e8e884341d5efdb6d1632958aea0f15489da69822ca09450",
-      "id": "nextlock-1.1.4-roothide",
-      "fileName": "NextLock_1.1.4_RootHide.deb",
-      "platform": "RootHide",
-      "notes": "NextLock 1.1.4 adds four simultaneous custom photo/sticker frames. Each frame has its own photo, enable switch, width, height, Time/Date anchor, placement and X/Y position. Frame 1 migrates the existing photo layout.",
-      "version": "1.1.4",
-      "type": "deb",
-      "name": "NextLock 1.1.4 RootHide",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.4/NextLock_1.1.4_RootHide.deb"
-    },
-    {
-      "sha256": "ee542d3030e7ff3ae0e642666ea1c250e6012ee7a6c316c3059dafa23c76f90f",
-      "id": "nextlock-1.1.4-rootless",
-      "fileName": "NextLock_1.1.4_Rootless.deb",
-      "platform": "Dopamine / Rootless",
-      "notes": "NextLock 1.1.4 adds four simultaneous custom photo/sticker frames. Each frame has its own photo, enable switch, width, height, Time/Date anchor, placement and X/Y position. Frame 1 migrates the existing photo layout.",
-      "version": "1.1.4",
-      "type": "deb",
-      "name": "NextLock 1.1.4 Rootless",
-      "url": "https://nextjailbreak.com/transfer/files/NextLock/1.1.4/NextLock_1.1.4_Rootless.deb"
     },
     {
       "sha256": "42084d1dcab2f554b89aa1532bb9d3b8bfdc1cc144c2cbf8e40d47470d0a6726",
