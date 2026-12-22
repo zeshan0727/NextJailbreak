@@ -21,5 +21,5 @@ check(all(f'@"{i["key"]}"' in code for i in root["items"] if "key" in i), "every
 check(all(f'- (void){i["action"]} ' in prefs for i in root["items"] if "action" in i), "every button has its action")
 for b in (out / lib / "Rotor.dylib", out / bundle / "RotorPrefs"):
     check({"arm64", "arm64e"} <= set(run("lipo", "-archs", b).split()), f"{b.name} has arm64 and arm64e"); check(re.search(r"minos 15\.0", run("vtool", "-show-build", b)) is not None, f"{b.name} runs on iOS 15 and later")
-    check("Signature" in subprocess.run(["codesign", "-dvv", str(b)], capture_output=True, text=True).stderr, f"{b.name} is signed")
+    check(b.read_bytes().count(bytes.fromhex("fade0cc0")) >= 2, f"{b.name} is signed for both")
 print("SHA256", hashlib.sha256(deb.read_bytes()).hexdigest(), deb.name, deb.stat().st_size, "bytes")
