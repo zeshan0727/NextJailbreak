@@ -1938,10 +1938,10 @@ static void MGSettingsChanged(__unused CFNotificationCenterRef center, __unused 
     });
 }
 
-// Re-reads the live registry shortly after launch, then rarely: every 12 hours
-// once activated, every 3 hours before, and every 5 minutes only for the 6
-// hours after a purchase. One chain at a time (a newer schedule replaces an
-// older one). A network error keeps the stored state, so an offline phone
+// Re-reads the live registry shortly after launch, then every 20 minutes
+// until activated and every 24 hours once activated (Check Activation in
+// Settings checks right away). One chain at a time (a newer schedule replaces
+// an older one). A network error keeps the stored state, so an offline phone
 // stays activated.
 static NSUInteger MGLicenseChain = 0;
 static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
@@ -1960,7 +1960,8 @@ static void MGScheduleLicenseRefresh(NSTimeInterval delay) {
             if (chain != MGLicenseChain) return;
             NSTimeInterval pending = [MGLicenseDefaults() doubleForKey:@"licensePendingSince"];
             BOOL waiting = !active && pending > 0 && NSDate.date.timeIntervalSince1970 - pending < 6 * 3600;
-            MGScheduleLicenseRefresh(waiting ? 5.0 * 60.0 : (active ? 12.0 * 3600.0 : 3.0 * 3600.0));
+            (void)waiting;
+            MGScheduleLicenseRefresh(active ? 24.0 * 3600.0 : 20.0 * 60.0);
         });
     });
 }
