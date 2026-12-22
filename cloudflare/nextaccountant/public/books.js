@@ -3,7 +3,7 @@
 import * as C from './calc.js';
 import { list, view, getFile, parse, ent, sha256, save, can } from './core.js';
 import { Book } from './xlsx.js';
-const r2 = C.r2, sum = (l, f) => r2(C.sum(l, f)), dec = s => String(s ?? '').replace(/[’‘]/g, "'").replace(/[–—]/g, '-').replace(/\u00a0/g, ' ').normalize('NFKC');
+const r2 = C.r2, sum = (l, f) => r2(C.sum(l, f)), dec = s => String(s ?? '').replace(/â€[™˜]/g, "'").replace(/[’‘]/g, "'").replace(/[–—]/g, '-').replace(/\u00a0/g, ' ').normalize('NFKC');
 export const nm = s => dec(s).trim().toLowerCase().replaceAll('&', 'and').replace(/[^\p{L}\p{Nd}]+/gu, ' ').trim(), lk = s => nm(s) + (dec(s).includes('%') ? ' |percent' : ''), na = s => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{Nd}]/gu, ''), same = (a, b) => nm(a) === nm(b);
 const ci = (a, b) => { a = String(a ?? '').toUpperCase(); b = String(b ?? '').toUpperCase(); return a < b ? -1 : a > b ? 1 : 0; }, blank = s => !String(s ?? '').trim();
 export const mEnd = (y, m) => `${y}-${C.pad(m)}-${C.pad(C.dim(y, m))}`, REV = ['Revenue', 'Other Income', 'Other Revenue', 'Sales Refund'];
