@@ -10,12 +10,20 @@ concurrency:
   cancel-in-progress: true
 jobs:
   package:
-    runs-on: macos-15
+    # The same build waits on three kinds of Mac; whichever is free first does the work and the rest skip.
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel, macos-14] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
+      - name: Already built by another Mac?
+        id: first
+        run: |
+          if curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/build/rotor-results/STATUS.txt?$RANDOM" | grep -q "package=success.*$GITHUB_SHA"; then echo "go=no" >> "$GITHUB_OUTPUT"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.first.outputs.go == 'yes'
         with: { sparse-checkout: source/Rotor }
       - name: Tools, RootHide Theos and the iOS 16.5 SDK
+        if: steps.first.outputs.go == 'yes'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/tools" out/package; cp source/Rotor/ci/dpkg-deb "$RUNNER_TEMP/tools/"
@@ -26,12 +34,13 @@ jobs:
           mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
       - name: Build and verify the RootHide DEB
         id: deb
+        if: steps.first.outputs.go == 'yes'
         run: |
           set -euo pipefail
           VERSION="$(sed -n 's/^Version: //p' source/Rotor/control)"; make -C source/Rotor clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide 2>&1 | tee out/package/build.log
           DEB="out/package/Rotor_${VERSION/\~/-}_RootHide.deb"; cp "$(find source/Rotor/packages -name '*.deb' | head -1)" "$DEB"; python3 source/Rotor/ci/verify.py "$DEB" 2>&1 | tee out/package/verify.txt
       - name: Direct link, before the longer test
-        if: always()
+        if: always() && steps.first.outputs.go == 'yes'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/Rotor/ci/results.sh out "package=${{ steps.deb.outcome }} simulate=running"
       - name: Simulator test
@@ -43,6 +52,6 @@ jobs:
           set -euo pipefail
           mkdir -p out/shots; bash source/Rotor/ci/simulate.sh "$PWD/out/shots" 2>&1 | tee out/shots/simulate.txt
       - name: Test pictures and logs
-        if: always()
+        if: always() && steps.first.outputs.go == 'yes'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/Rotor/ci/results.sh out "package=${{ steps.deb.outcome }} simulate=${{ steps.sim.outcome }}"
