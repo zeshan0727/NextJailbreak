@@ -124,25 +124,6 @@ Author: Next Jailbreak - zeshan0727
 Icon: https://nextjailbreak.com/icons/nextaura/cc-second-page.png
 Name: Control Deck
 
-Package: com.nextsolution.nextaura.control-center
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_control_center_1.0.4_RootHide.deb
-Size: 1372
-MD5sum: 6f2e02864069285a390f7b7a8d188b37
-SHA1: d33cceeccc8d6d23f9548dd5ee3b0d2ce03262ed
-SHA256: 852c083a127f026d3b0034b7ba84706510a961bf65bfbea3a8446a8bfe5e7026
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Control Center labels, module sizing, background appearance and advanced stock-layout controls.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/control-center.png
-Name: ControlKit
-
 Package: com.nextsolution.nextaura.feedback
 Version: 1.0.4
 Architecture: iphoneos-arm64e

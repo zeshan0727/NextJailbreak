@@ -12,10 +12,6 @@ Therma
   Package: com.nextsolution.nextaura.thermal-sweat
   File: NextAura_thermal_sweat_1.0.4_RootHide.deb
   Icon: https://nextjailbreak.com/icons/nextaura/thermal-sweat.png
-ControlKit
-  Package: com.nextsolution.nextaura.control-center
-  File: NextAura_control_center_1.0.4_RootHide.deb
-  Icon: https://nextjailbreak.com/icons/nextaura/control-center.png
 Control Deck
   Package: com.nextsolution.nextaura.cc-second-page
   File: NextAura_cc_second_page_1.0.4_RootHide.deb
