@@ -1,14 +1,18 @@
 {
   "active" : [
-
+    "18c4b867b96471d17bbd83aa1b0b343625220278df7f0afd56ac22d264c912c3"
   ],
   "currency" : "USD",
   "devices" : [
-
+    {
+      "activatedAt" : "2026-12-22T08:18:20Z",
+      "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "token" : "18c4b867b96471d17bbd83aa1b0b343625220278df7f0afd56ac22d264c912c3"
+    }
   ],
   "package" : "com.nextsolution.lockglyphtime",
   "price" : "1.00",
   "product" : "NextLock",
   "schema" : 1,
-  "updatedAt" : "2026-12-20T20:56:19Z"
+  "updatedAt" : "2026-12-22T08:18:20Z"
 }
