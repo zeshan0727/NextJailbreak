@@ -2,7 +2,7 @@
   "minVersion": "0.1",
   "class": "DepictionTabView",
   "tintColor": "#3FD47A",
-  "headerImage": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png",
+  "headerImage": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-1-4-hero.jpg",
   "tabs": [
     {
       "tabname": "Details",
@@ -13,6 +13,10 @@
           "itemCornerRadius": 14,
           "itemSize": "{160, 313}",
           "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-1-4-control-center.png",
+              "accessibilityText": "Module Glass 1.4: 5-column Control Center with round photo modules"
+            },
             {
               "url": "https://nextjailbreak.com/assets/articles/module-glass/module-glass-control-center.png",
               "accessibilityText": "Control Center with a photo behind every module"
@@ -26,7 +30,7 @@
         {
           "class": "DepictionMarkdownView",
           "useSpacing": true,
-          "markdown": "**Your Control Center, dressed in your own photos.**\n\nModule Glass places a picture behind every Control Center module while Apple's shapes, icons, gestures and expanded views stay exactly as they are. Only the glass changes.\n\n- **A photo for every module** — choose each one, or leave any module stock\n- **Sliders that fill with light** — Brightness and Volume photos rise with the level\n- **Always readable** — a soft glow keeps icons and labels crisp over any image\n- **Fine control** — remove stock blur, tune opacity, glow and icon color\n- **Seamless upgrade** — your photos, settings and activation carry over\n\nActivate in **Settings → Module Glass**. Activation is automatic after purchase."
+          "markdown": "**Your Control Center, dressed in your own photos.**\n\nModule Glass places a picture behind every Control Center module. Apple's icons, gestures and expanded views stay as they are, and an optional Layout page reshapes the grid when you want more.\n\n- **A photo for every module** — choose each one, or leave any module stock\n- **Sliders that fill with light** — Brightness and Volume photos rise with the level, with an optional percentage\n- **Your layout** — five columns, round modules and a Connectivity module up to 5×5 that shows every control\n- **Real off switches** — Wi-Fi and Bluetooth can turn fully off from Control Center\n- **Always readable** — a soft glow or raised icons keep symbols crisp over any image\n- **Seamless upgrade** — your photos, settings and activation carry over\n\nActivate in **Settings → Module Glass**. Activation is automatic after purchase."
         },
         {
           "class": "DepictionSeparatorView"
@@ -34,7 +38,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.3"
+          "text": "1.4.2"
         },
         {
           "class": "DepictionTableTextView",
@@ -62,6 +66,16 @@
       "tabname": "Changelog",
       "class": "DepictionStackView",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.4.2",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "useSpacing": true,
+          "markdown": "- New Layout page: 5 Columns, Connectivity Size from 2×2 to 5×5 with all six controls, Round Modules, Slider Percentage, Glass Buttons and Raised Icons.\n- Turn Off Completely: Wi-Fi and Bluetooth in Control Center switch the radio fully off.\n- Switched-on toggles such as Silent and Rotation Lock keep their photo, with a red icon.\n- Redesigned settings with colored icons and a live layout preview. Once activated, the Activation section moves to the bottom.\n- Photos are ready the moment Control Center opens, with no grey flash.\n- Lighter on battery: fewer license checks, and nothing runs while Control Center is closed."
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.2",

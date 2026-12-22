@@ -584,55 +584,55 @@ SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
 
 Package: com.nextsolution.nextaura.cc-module-backgrounds
 Name: Module Glass
-Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and a soft glow that keeps every icon crisp. Apple's layout, untouched.
+Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and icons that stay crisp. Now with an optional layout: five columns, round modules and a Connectivity module that shows every control.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak - Zeeshan Barvi
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.3), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.3)
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.4.2), com.nextsolution.nextaura.prefsext.moduleglass (= 1.4.2)
 Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Tag: role::cydia
 Architecture: iphoneos-arm64e
-Version: 1.2.3
-Installed-Size: 584
+Version: 1.4.2
+Installed-Size: 644
 Depiction: https://nextjailbreak.com/depictions/moduleglass.html
 SileoDepiction: https://nextjailbreak.com/depictions/moduleglass.json
 Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
-Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png
-Filename: ./debfiles/ModuleGlass_1.2.3_RootHide.deb
-Size: 141970
-MD5sum: 0260ef1b6bfc11050e6815ecb2e4604a
-SHA1: 99f07579febe697fcf30ee211d362ddb3b1aae46
-SHA256: 92aaa73aa4cf4b034bf2456fcad2aa4fa0c5f6f5f3cbc0caa16700acd38f5c85
+Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-1-4-hero.jpg
+Filename: ./debfiles/ModuleGlass_1.4.2_RootHide.deb
+Size: 173926
+MD5sum: 44e529f853e74bb48b7e02e2e615a246
+SHA1: 77df968414cf654b88eee19b72fed75943bd9f2e
+SHA256: 8b0d1ba36a224570f7624e37f55bb6321168070ccda4fedd9c795bdf67ca0220
 
 Package: com.nextsolution.nextaura.cc-module-backgrounds
 Name: Module Glass
-Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and a soft glow that keeps every icon crisp. Apple's layout, untouched.
+Description: Your Control Center, dressed in your own photos. A picture behind every module, Brightness and Volume that fill with light as you slide, and icons that stay crisp. Now with an optional layout: five columns, round modules and a Connectivity module that shows every control.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak - Zeeshan Barvi
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
-Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.2.3), com.nextsolution.nextaura.prefsext.moduleglass (= 1.2.3)
+Provides: com.nextsolution.nextaura.runtime.ccbackgrounds (= 1.4.2), com.nextsolution.nextaura.prefsext.moduleglass (= 1.4.2)
 Conflicts: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass, com.nextsolution.unlockvibrate
 Replaces: com.nextsolution.nextaura.runtime.ccbackgrounds, com.nextsolution.nextaura.prefsext.moduleglass
 Priority: optional
 Homepage: https://nextjailbreak.com/
 Tag: role::cydia
 Architecture: iphoneos-arm64
-Version: 1.2.3
-Installed-Size: 584
+Version: 1.4.2
+Installed-Size: 644
 Depiction: https://nextjailbreak.com/depictions/moduleglass.html
 SileoDepiction: https://nextjailbreak.com/depictions/moduleglass.json
 Icon: https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png
-Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-hero.png
-Filename: ./debfiles/ModuleGlass_1.2.3_Rootless.deb
-Size: 142188
-MD5sum: ddfcdd2606617f3930c3c2abe747a025
-SHA1: 499b2596b867c187ef1eb55fda73c50d9b765c55
-SHA256: c52ef977e2d12c19190aa04fa1ad11e7a0f906562a633c252e9dcf5b0154085a
+Header: https://nextjailbreak.com/assets/articles/module-glass/module-glass-1-4-hero.jpg
+Filename: ./debfiles/ModuleGlass_1.4.2_Rootless.deb
+Size: 174150
+MD5sum: 5733a02ec12930d9daa35697f1d55903
+SHA1: f0ae9c69edfceffb0b15c47d67ec69515dbbb92a
+SHA256: 5b2d10b28fb89b3fb33901e537da01df86f390ecd3aeabcd4d94d824c7b5d481
 
 Package: com.nextsolution.nextnotify
 Name: Next Notify
