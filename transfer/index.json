@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22T13:28:47Z",
+  "updatedAt": "2026-12-22T16:24:08Z",
   "files": [
     {
-      "id": "ns-admin-1.1.1",
-      "name": "NS Admin 1.1.1",
-      "fileName": "NS-Admin-1.1.1.tipa",
+      "id": "ns-admin-1.1.2",
+      "name": "NS Admin 1.1.2",
+      "fileName": "NS-Admin-1.1.2.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
-      "version": "1.1.1",
-      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.1.1/NS-Admin-1.1.1.tipa",
-      "sha256": "9edf6f215aff731fae13ad6be97f78d605cc82b60417dce8d522cdc0c76eb067",
-      "notes": "Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
+      "version": "1.1.2",
+      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.1.2/NS-Admin-1.1.2.tipa",
+      "sha256": "cfde320772e10e7c34dcdc40c18c6f7125c3e9252a07476c4de56ecf3d7dff00",
+      "notes": "Your own iPhone in its own section, NextLock automatic activation and test purchase. Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
     },
     {
       "id": "nexa-floating-remote-106-roothide",
