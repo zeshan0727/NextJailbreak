@@ -58,7 +58,7 @@ void RTSetPref(NSString *key, id value) { CFPreferencesSetAppValue((__bridge CFS
     id on = RTPref(@"enabled"); _enabled = on ? [on boolValue] : YES;
     _leftHand = [RTPref(@"leftHand") boolValue]; id icons = RTPref(@"icons"); _icons = icons ? MAX(0, MIN(2, [icons integerValue])) : [RTPref(@"realIcons") boolValue] ? RTIconsRound : RTIconsLine;
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
-    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
+    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
     for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
     _options = options;
     NSArray *recents = RTPref(@"recents"); _recents = [recents isKindOfClass:NSArray.class] ? recents : @[];

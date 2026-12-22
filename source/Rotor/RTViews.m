@@ -55,7 +55,7 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 
 #pragma mark - Core
 
-@implementation RTCore { CALayer *_gear; CAShapeLayer *_track, *_fill; UILabel *_top, *_main, *_sub; UIView *_face, *_tools, *_targets; NSArray<UILabel *> *_chips; NSInteger _lit; NSString *_subText; NSUInteger _flash; }
+@implementation RTCore { CALayer *_gear; CAShapeLayer *_track, *_fill; UILabel *_top, *_main, *_sub; UIView *_face, *_tools; NSString *_subText; NSUInteger _flash; }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:CGRectMake(0, 0, 310, 310)])) {
         CGPoint c = CGPointMake(155, 155); CGFloat scale = UIScreen.mainScreen.scale;
@@ -70,7 +70,7 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
         _main = RTLabel(RTMono(62, UIFontWeightHeavy), RTText, NSTextAlignmentCenter); _main.frame = CGRectMake(52, 121, 206, 68); _main.adjustsFontSizeToFitWidth = YES; _main.minimumScaleFactor = .5;
         _sub = RTLabel(RTFont(16, UIFontWeightBold), RTWheel, NSTextAlignmentCenter); _sub.frame = CGRectMake(62, 191, 186, 22); _sub.adjustsFontSizeToFitWidth = YES; _sub.minimumScaleFactor = .7;
         for (UIView *v in @[_top, _main, _sub]) [_face addSubview:v];
-        _tools = [[UIView alloc] initWithFrame:self.bounds]; _tools.hidden = YES; [self addSubview:_tools]; _targets = [[UIView alloc] initWithFrame:self.bounds]; _targets.hidden = YES; _targets.userInteractionEnabled = NO; [self addSubview:_targets]; _lit = -1;
+        _tools = [[UIView alloc] initWithFrame:self.bounds]; _tools.hidden = YES; [self addSubview:_tools];
         [_face addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap)]];
         UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(hold:)]; [_face addGestureRecognizer:hold];
     }
@@ -90,40 +90,7 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     NSUInteger mine = ++_flash; _sub.text = text;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (self->_flash == mine) { self->_flash = 0; self->_sub.text = self->_subText; } });
 }
-- (void)setShowsTools:(BOOL)v { if (_showsTools == v) return; _showsTools = v; [UIView transitionWithView:self duration:.22 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_tools.hidden = !v; self->_face.hidden = v || !self->_targets.hidden; } completion:nil]; }
-// Rows of names inside the clock, as large as they fit. The circle is narrower at the top and bottom, so each row has its own width.
-- (void)setTargets:(NSArray<NSString *> *)names {
-    for (UIView *v in _targets.subviews) [v removeFromSuperview]; _chips = nil; _lit = -1; BOOL on = names.count > 0;
-    if (on) {
-        NSMutableArray *chips = [NSMutableArray new];
-        for (int size = 16; size >= 12; size--) {
-            CGFloat tall = size * 2.5, pitch = tall + 7; NSMutableArray<NSNumber *> *widths = [NSMutableArray new]; for (NSString *n in names) [widths addObject:@(MIN(150, ceil([n sizeWithAttributes:@{ NSFontAttributeName: RTFont(size, UIFontWeightBold) }].width) + size * 1.7))];
-            int most = (int)(250 / pitch); BOOL fits = NO;
-            for (int rows = 1; rows <= most && !fits; rows++) {
-                [chips removeAllObjects]; NSUInteger i = 0;
-                for (int r = 0; r < rows && i < names.count; r++) {
-                    CGFloat y = (r - (rows - 1) / 2.0) * pitch + (rows < most ? 10 : 0), reach = fabs(y) + tall / 2, room = reach < 132 ? 2 * sqrt(132 * 132 - reach * reach) : 0, used = 0; NSUInteger from = i;
-                    while (i < names.count && used + widths[i].doubleValue + (i > from ? 6 : 0) <= room) { used += widths[i].doubleValue + (i > from ? 6 : 0); i++; }
-                    CGFloat x = 155 - used / 2; for (NSUInteger k = from; k < i; k++) { UILabel *l = RTLabel(RTFont(size, UIFontWeightBold), RTText, NSTextAlignmentCenter); l.text = names[k]; l.frame = CGRectMake(x, 155 + y - tall / 2, widths[k].doubleValue, tall); l.adjustsFontSizeToFitWidth = YES; l.minimumScaleFactor = .7; l.layer.cornerRadius = tall / 2; l.clipsToBounds = YES; l.backgroundColor = RTPanel; [chips addObject:l]; x += widths[k].doubleValue + 6; }
-                }
-                fits = i == names.count;
-            }
-            if (fits) break;
-        }
-        for (UILabel *l in chips) [_targets addSubview:l]; _chips = [chips copy]; CGFloat top = _chips.count ? CGRectGetMinY(_chips.firstObject.frame) : 155;
-        if (top > 56) { UILabel *t = RTLabel(RTFont(15, UIFontWeightSemibold), RTDim, NSTextAlignmentCenter); t.text = @"Move to"; t.frame = CGRectMake(85, top - 26, 140, 20); [_targets addSubview:t]; }
-    }
-    [UIView transitionWithView:self duration:.18 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_targets.hidden = !on; self->_face.hidden = on || self->_showsTools; if (on) self->_tools.hidden = YES; else self->_tools.hidden = !self->_showsTools; } completion:nil];
-}
-- (NSInteger)targetAt:(CGPoint)p {
-    NSInteger best = -1; CGFloat near = 9; for (NSUInteger i = 0; i < _chips.count; i++) { CGRect f = CGRectMake(_chips[i].center.x - _chips[i].bounds.size.width / 2, _chips[i].center.y - _chips[i].bounds.size.height / 2, _chips[i].bounds.size.width, _chips[i].bounds.size.height); CGFloat dx = MAX(0, MAX(CGRectGetMinX(f) - p.x, p.x - CGRectGetMaxX(f))), dy = MAX(0, MAX(CGRectGetMinY(f) - p.y, p.y - CGRectGetMaxY(f))), d = hypot(dx, dy); if (d < near) { near = d; best = i; } }
-    if (best == _lit) return best; NSArray<UILabel *> *chips = _chips; NSInteger was = _lit; _lit = best;
-    [UIView animateWithDuration:.14 animations:^{
-        if (was >= 0 && was < (NSInteger)chips.count) { chips[was].backgroundColor = RTPanel; chips[was].textColor = RTText; chips[was].transform = CGAffineTransformIdentity; }
-        if (best >= 0) { chips[best].backgroundColor = RTWheel; chips[best].textColor = RTInk; chips[best].transform = CGAffineTransformMakeScale(1.14, 1.14); [chips[best].superview bringSubviewToFront:chips[best]]; }
-    }];
-    return best;
-}
+- (void)setShowsTools:(BOOL)v { if (_showsTools == v) return; _showsTools = v; [UIView transitionWithView:self duration:.22 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_tools.hidden = !v; self->_face.hidden = v; } completion:nil]; }
 - (void)setTools:(NSArray<NSArray *> *)tools {
     for (UIView *v in _tools.subviews) [v removeFromSuperview];
     __weak typeof(self) me = self;
@@ -230,7 +197,6 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 }
 - (void)showApp:(RTApp *)app head:(NSString *)head {
     _head.text = head; _line.hidden = !head; _name.text = app.name; [_hole showApp:app]; BOOL on = [RTData.shared isFavorite:app.bid];
-    [_star setImage:[UIImage systemImageNamed:on ? @"star.fill" : @"star" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold]] forState:UIControlStateNormal]; _star.accessibilityLabel = on ? @"Remove from favorites" : @"Add to favorites"; _star.userInteractionEnabled = YES;
+    [_star setImage:[UIImage systemImageNamed:on ? @"star.fill" : @"star" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold]] forState:UIControlStateNormal]; _star.accessibilityLabel = on ? @"Remove from favorites" : @"Add to favorites";
 }
-- (void)showPicked:(BOOL)on { [_star setImage:[UIImage systemImageNamed:on ? @"checkmark.circle.fill" : @"circle" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:21 weight:UIImageSymbolWeightSemibold]] forState:UIControlStateNormal]; _star.accessibilityLabel = on ? @"Added" : @"Not added"; _star.userInteractionEnabled = NO; }
 @end
