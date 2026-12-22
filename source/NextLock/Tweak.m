@@ -18,6 +18,12 @@ static BOOL gLicensed, gLocked, gScreenOn = YES;
 static NSHashTable<UIView *> *gHosts;           // clock views currently alive
 static dispatch_source_t gTimer;
 
+#if defined(__x86_64__)   // only the simulator on Intel Macs
+#define NLRectSend objc_msgSend_stret
+#else
+#define NLRectSend objc_msgSend
+#endif
+
 static BOOL NLLive(void) { return gLicensed && gConfig.enabled; }
 
 #pragma mark - Helpers
@@ -85,7 +91,7 @@ static CGPoint NLRestOrigin(UIView *view, NLHost *host) {
     CGSize size = view.bounds.size;
     CGRect resting = CGRectZero;
     SEL sel = NSSelectorFromString(@"restingFrame");
-    if ([view respondsToSelector:sel]) resting = ((CGRect (*)(id, SEL))objc_msgSend)(view, sel);
+    if ([view respondsToSelector:sel]) resting = ((CGRect (*)(id, SEL))NLRectSend)(view, sel);
     if (resting.size.width > 1 && resting.origin.y >= 0) return CGPointMake(-resting.origin.x, -resting.origin.y);
     CGPoint now = [view convertPoint:CGPointZero toView:nil];
     BOOL sane = now.y >= 0 && now.y < view.window.bounds.size.height / 2;
