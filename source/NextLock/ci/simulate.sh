@@ -5,9 +5,18 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$1"; WORK="$(mktemp -d)"; ID=com.n
 mkdir -p "$OUT"; cd "$SRC"
 APP="$WORK/SimHost.app"; mkdir -p "$APP" "$WORK/Preferences.framework"
 SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"; ARCH="$(uname -m)"
-# Link stub for the simulator's own Preferences.framework, made from the device SDK's.
-sed -E "s/arm64e?-ios(-simulator)?/$ARCH-ios-simulator/g; s/, $ARCH-ios-simulator//g" "$THEOS/sdks/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework/Preferences.tbd" > "$WORK/Preferences.framework/Preferences.tbd"
-head -5 "$WORK/Preferences.framework/Preferences.tbd"
+# Link stub for the simulator's own Preferences.framework.
+cat > "$WORK/Preferences.framework/Preferences.tbd" <<T
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ $ARCH-ios-simulator ]
+install-name:    '/System/Library/PrivateFrameworks/Preferences.framework/Preferences'
+exports:
+  - targets:         [ $ARCH-ios-simulator ]
+    objc-classes:    [ PSListController, PSSpecifier, PSTableCell, PSViewController, PSListItemsController ]
+    objc-ivars:      [ PSListController._specifiers ]
+...
+T
 FLAGS=(-target "$ARCH-apple-ios16.0-simulator" -isysroot "$SDK" -fobjc-arc -fblocks -g -DNL_SIM -Wno-deprecated-declarations -Wno-nullability-completeness -Wno-unguarded-availability-new -I .)
 LIBS=(-framework UIKit -framework Foundation -framework CoreText -framework ImageIO -framework QuartzCore -framework CoreGraphics -framework PhotosUI -framework UniformTypeIdentifiers)
 xcrun clang "${FLAGS[@]}" Tweak.m NLConfig.m NLAssets.m NLCanvas.m prefs/*.m tests/SimHost.m -o "$APP/SimHost" "${LIBS[@]}" -F "$WORK" -framework Preferences
