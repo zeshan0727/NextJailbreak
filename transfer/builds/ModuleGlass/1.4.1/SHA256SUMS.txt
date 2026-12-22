@@ -1,0 +1,3 @@
+55781eb5f4f3b26c62cd606609b465b0a7df4c23e8a7c05b25d522d3d9d48edf  output/ModuleGlass_1.4.1_RootHide.deb
+829e09aae5996e973bccde18c0ca46117b20c0c01fe5fcf9b20afdccd83b387e  output/ModuleGlass_1.4.1_Rootless.deb
+ad1249d53677e7cc385b4746c41a7692dc41d46ec11499893dc6bbb8fb7e8203  output/ModuleGlass_1.4.1_Source.zip
