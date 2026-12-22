@@ -70,6 +70,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic, readonly) NSMutableArray<RTSection *> *sections; // all of them, in the user's order
 @property(nonatomic) BOOL enabled, leftHand, sample;                  // sample: the preview in Settings, which opens and saves nothing
 @property(nonatomic) RTIcons icons;
+@property(nonatomic) double folderSpeed;       // how fast a folder opens and closes: 1 is normal, from .5 to 3
 @property(nonatomic, copy) void (^changed)(void), (^denied)(void);
 - (BOOL)on:(NSString *)option;                 // show and hide switches from Settings
 - (void)loadPrefs;

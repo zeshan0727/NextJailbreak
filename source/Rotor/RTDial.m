@@ -202,7 +202,7 @@ static UIColor *RTPale(CGFloat white) { CGFloat r = 1, g = 1, b = 1, a; [RTWheel
 - (void)step:(CADisplayLink *)link {
     CFTimeInterval dt = _lastTime ? MIN(.032, link.timestamp - _lastTime) : 1 / 120.0; _lastTime = link.timestamp; BOOL busy = NO;
     for (RTRing *r in _rings) if ([r move:dt]) { busy = YES; [self feel:r]; } if (_openKey && [_inner move:dt]) { busy = YES; [self feel:_inner]; }
-    if (_way) { busy = YES; _t += _way * dt / (_way > 0 ? .85 : .65); if (_t >= 1) { _t = 1; _way = 0; [_thud impactOccurredWithIntensity:.6]; } else if (_t <= 0) { [self shut]; [_thud impactOccurredWithIntensity:.5]; } }
+    if (_way) { busy = YES; _t += _way * dt * RTData.shared.folderSpeed / (_way > 0 ? .42 : .32); if (_t >= 1) { _t = 1; _way = 0; [_thud impactOccurredWithIntensity:.6]; } else if (_t <= 0) { [self shut]; [_thud impactOccurredWithIntensity:.5]; } }
     [self pose]; if (!busy) [self stop];
 }
 - (void)feel:(RTRing *)r { NSInteger n = lround(r.off / r.shape.step); if (n == r.notch) return; r.notch = n; CFTimeInterval now = CACurrentMediaTime(); if (now - _lastHaptic > .03) { _lastHaptic = now; [_tick selectionChanged]; } }
