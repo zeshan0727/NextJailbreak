@@ -17,5 +17,5 @@ xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun si
 xcrun simctl launch --console-pty "$DEV" "$ID" -out "$OUT" > "$OUT/run.log" 2>&1 & P=$!
 for i in $(seq 1 240); do grep -qE 'SIMHOST (DONE|FAILED)' "$OUT/run.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
 grep -h SIMHOST "$OUT/run.log" | sed -E 's/.*SIMHOST //' || true
-if ! grep -qE 'SIMHOST (DONE|FAILED)' "$OUT/run.log"; then echo "FAIL the app stopped early"; grep -v SIMHOST "$OUT/run.log" | tail -30; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 6000; exit 1; fi
+if ! grep -qE 'SIMHOST (DONE|FAILED)' "$OUT/run.log"; then echo "FAIL the app stopped early"; tail -45 "$OUT/run.log"; sleep 5; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 6000; exit 1; fi
 xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; grep -q 'SIMHOST DONE' "$OUT/run.log"

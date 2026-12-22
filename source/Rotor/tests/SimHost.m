@@ -16,6 +16,8 @@
 @end
 @implementation RTSimIconScrollView @end
 
+static void RTSimDied(NSException *e) { NSLog(@"SIMHOST DIED %@\n%@", e, [e.callStackSymbols componentsJoinedByString:@"\n"]); }
+
 @interface RTSimApp : UIResponder <UIApplicationDelegate>
 @property(nonatomic, strong) UIWindow *window; @property(nonatomic, strong) RTHome *home; @property(nonatomic, strong) UIViewController *page; @property(nonatomic) NSUInteger bad; @property(nonatomic, copy) NSString *out; @property(nonatomic, strong) NSMutableArray<NSString *> *left; @property(nonatomic, strong) UIView *dock, *icons;
 @end
@@ -28,7 +30,7 @@
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)o {
     self.out = [NSUserDefaults.standardUserDefaults stringForKey:@"out"]; for (NSString *k in @[@"sections", @"recents", @"leftHand", @"icons", @"enabled", @"theme", @"customColor", @"background", @"lockApps", @"locked"]) RTSetPref(k, nil);
     RTSetPref(@"sets", @[@[@"com.apple.camera", @"com.apple.mobilesafari", @"net.whatsapp.WhatsApp", @"com.apple.mobilephone", @"com.apple.MobileSMS", @"com.apple.Maps", @"com.apple.mobileslideshow", @"com.apple.mobilemail", @"com.apple.mobilecal", @"com.nextsolution.nexabuild", @"com.nextsolution.nexio", @"com.apple.Preferences"], @[], @[], @[]]);     // favorites as test 1 saved them
-    [RTData.shared loadPrefs]; self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; [self.window makeKeyAndVisible]; [RTData.shared reloadApps]; [RTData.shared reloadReminders];
+    [RTData.shared loadPrefs]; NSSetUncaughtExceptionHandler(&RTSimDied); self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; self.window.rootViewController = [UIViewController new]; [self.window makeKeyAndVisible]; [RTData.shared reloadApps]; [RTData.shared reloadReminders];
     self.left = [@[@"home", @"clear", @"social", @"last", @"gauge", @"all", @"search", @"tools", @"left", @"edit", @"pick", @"locked", @"round", @"original", @"settings", @"settings2", @"settings3", @"sections", @"lockedapps"] mutableCopy]; [self after:1.5 run:^{ [self next]; }]; return YES;
 }
 - (void)next {
