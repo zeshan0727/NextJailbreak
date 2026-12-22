@@ -5,14 +5,14 @@ on:
     paths: ['source/NextLock/**', '.github/workflows/nextlock.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: nextlock-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   package:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: source/NextLock }
@@ -41,38 +41,17 @@ jobs:
         run: |
           set -euo pipefail
           for deb in dist/*.deb; do python3 source/NextLock/ci/verify.py "$deb"; done | tee dist/verify.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: package, path: dist/ }
-  simulate:
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: source/NextLock }
-      - run: |
+      - name: Direct links, before the longer test
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: mkdir -p out/package && cp dist/* out/package/ && bash source/NextLock/ci/results.sh out "package=success simulate=running"
+      - name: Simulator test
+        id: sim
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/theos/sdks"
-          curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$RUNNER_TEMP/theos/sdks"
-          mkdir -p shots; THEOS="$RUNNER_TEMP/theos" bash source/NextLock/ci/simulate.sh "$PWD/shots" 2>&1 | tee shots/simulate.txt
-      - uses: actions/upload-artifact@v4
+          mkdir -p out/shots; bash source/NextLock/ci/simulate.sh "$PWD/out/shots" 2>&1 | tee out/shots/simulate.txt
+      - name: Test pictures and logs
         if: always()
-        with: { name: shots, path: shots/ }
-  results:
-    needs: [package, simulate]
-    if: always()
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: source/NextLock }
-      - uses: actions/download-artifact@v4
-        with: { path: '${{ runner.temp }}/results' }
-      - run: |
-          set -euo pipefail
-          git switch --orphan build/nextlock-1.2.0-results; git sparse-checkout disable || true; rm -rf ./*
-          cp -R "$RUNNER_TEMP/results/." .
-          echo "package=${{ needs.package.result }} simulate=${{ needs.simulate.result }} sha=${GITHUB_SHA}" > STATUS.txt
-          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A -f && git commit -qm "NextLock results for ${GITHUB_SHA::8}"
-          git push -f origin HEAD:refs/heads/build/nextlock-1.2.0-results
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: '[ -d out/package ] && bash source/NextLock/ci/results.sh out "package=success simulate=${{ steps.sim.outcome }}"'

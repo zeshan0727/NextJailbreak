@@ -152,7 +152,7 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
     self.window.rootViewController = nav; [self.window makeKeyAndVisible];
     UIWindow *stage = [[UIWindow alloc] initWithFrame:self.window.bounds]; stage.windowLevel = 5; stage.rootViewController = [UIViewController new];
     NLBackdrop *back = [[NLBackdrop alloc] initWithFrame:stage.bounds]; NLCanvas *canvas = [[NLCanvas alloc] initWithFrame:stage.bounds]; [back addSubview:canvas]; [stage.rootViewController.view addSubview:back];
-    int dead = 0, checked = 0, unreachable = 0;
+    int dead = 0, checked = 0, unreachable = 0, touched = 0;
     NSArray *plan = @[@[@"NLTimeController", @{}], @[@"NLTimeController", @{@"timeFont": @"Avenir Next", @"timeLayout": @0, @"timeOutline": @2}], @[@"NLDateController", @{}], @[@"NLPhotosController", @{}], @[@"NLPhotosController", @{@"nlFrame": @2}], @[@"NLIconController", @{}], @[@"NLBatteryController", @{}]];
     for (NSArray *step in plan) {
         NSDictionary *base = @{@"customTimeEnabled": @YES, @"timeFont": @"System Rounded", @"timeLayout": @1, @"timeOutline": @1, @"timeOutlineWidth": @3, @"timeShadowEnabled": @YES, @"timeShadowOpacity": @0.9, @"timeShadowColor": @"#FFE080FF", @"timeScale": @0.9, @"customDateEnabled": @YES, @"dateFont": @"System Rounded", @"dateOutline": @1, @"dateShadowEnabled": @YES, @"dateShadowOpacity": @0.9, @"dateShadowColor": @"#FFE080FF", @"dateScale": @1.4, @"dateOffsetY": @400,
@@ -166,7 +166,8 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
         for (CGFloat y = 0; y < t.contentSize.height; y += 300) {   // reach
             [t setContentOffset:CGPointMake(0, MIN(y, MAX(0, t.contentSize.height - t.bounds.size.height)) - t.adjustedContentInset.top) animated:NO]; [t layoutIfNeeded];
             CGRect cover = [page.preview.superview convertRect:page.preview.superview.bounds toView:nil];
-            for (UITableViewCell *cell in t.visibleCells) for (UIView *v in cell.contentView.subviews) if ([v isKindOfClass:UISlider.class]) {
+            for (UITableViewCell *cell in t.visibleCells) for (UIView *v in cell.contentView.subviews) if ([v isKindOfClass:UISlider.class] || [v isKindOfClass:UIButton.class]) {
+                touched++;
                 CGPoint p = [v convertPoint:CGPointMake(CGRectGetMidX(v.bounds), CGRectGetMidY(v.bounds)) toView:nil];
                 if (p.y < CGRectGetMaxY(cover) + 20 || p.y > self.window.bounds.size.height - 50) continue;
                 UIView *hit = [self.window hitTest:p withEvent:nil];
@@ -180,7 +181,7 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
             NSMutableString *steps = [NSMutableString string]; NSData *last = nil; BOOL bad = max <= min;
             for (int i = 0; i <= 8; i++) {
                 double v = min + (max - min) * i / 8; NLWrite(key, @(v)); if (also) NLWrite(also, @(v));
-                [canvas showConfig:[NLConfig configWithValues:NLReadAll()] anchors:[NLAnchors estimateForScreen:stage.bounds.size safeTop:59]]; [canvas showDate:[NSDate dateWithTimeIntervalSince1970:1798000860]]; Spin(i ? 0.02 : 0.15);
+                [canvas showConfig:[NLConfig configWithValues:NLReadAll()] anchors:page.preview.canvas.anchors]; [canvas showDate:[NSDate dateWithTimeIntervalSince1970:1798000860]]; Spin(i ? 0.02 : 0.15);
                 NSData *now = Picture(back);
                 if (last) { int n = Difference(last, now); [steps appendFormat:@" %d", n]; if (n < 5) bad = YES; }
                 last = now;
@@ -196,7 +197,7 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
             Check(fabs([NLRead(key) doubleValue] - s.value) < 1.01, [NSString stringWithFormat:@"dragging %@ saves %.2f", key, [NLRead(key) doubleValue]]); break; }
         [nav popViewControllerAnimated:NO]; Spin(0.2);
     }
-    NSLog(@"SIMHOST sliders checked %d, dead %d, unreachable %d", checked, dead, unreachable);
+    NSLog(@"SIMHOST sliders checked %d, dead %d, controls touched %d, unreachable %d", checked, dead, touched, unreachable);
     Check(dead == 0 && unreachable == 0 && checked > 40, @"every slider works along its whole range");
     NSLog(@"SIMHOST TESTS OK");
 }
@@ -207,7 +208,7 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
     (void)args;
     if ([scene isEqualToString:@"lock"]) [self lockScreen:NO];
     else if ([scene isEqualToString:@"widgets"]) [self lockScreen:YES];
-    else if ([scene isEqualToString:@"sliders"]) After(1, ^{ [self sliders]; });
+    else if ([scene isEqualToString:@"sliders"]) [self performSelector:@selector(sliders) withObject:nil afterDelay:1];   // not on the main queue: photos arrive there
     else if ([scene isEqualToString:@"tests"]) { [self lockScreen:NO]; After(1, ^{ [self tests]; }); }
     else {
         self.window.tintColor = nil; self.window.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;

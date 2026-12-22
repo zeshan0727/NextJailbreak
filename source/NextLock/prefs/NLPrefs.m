@@ -91,6 +91,7 @@ NSDictionary *NLPreviewValues(void) {
     if (!(self = [super initWithFrame:frame])) return nil;
     self.layer.cornerRadius = 22; self.layer.cornerCurve = kCACornerCurveContinuous; self.clipsToBounds = YES;
     self.backgroundColor = [UIColor colorWithRed:0.09 green:0.07 blue:0.25 alpha:1];
+    NLBackdrop *behind = [[NLBackdrop alloc] initWithFrame:self.bounds]; behind.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; behind.alpha = 0.4; [self addSubview:behind];
     _screen = [UIView new]; _screen.clipsToBounds = YES; _screen.layer.cornerCurve = kCACornerCurveContinuous; _backdrop = [NLBackdrop new]; _canvas = [NLCanvas new];
     [self addSubview:_screen]; [_screen addSubview:_backdrop]; [_screen addSubview:_canvas];
     UIButtonConfiguration *c = [UIButtonConfiguration filledButtonConfiguration];
@@ -171,6 +172,9 @@ void NLSliderRange(PSSpecifier *spec, double *min, double *max) {
 @implementation NLSliderCell {
     UILabel *_title, *_value; UISlider *_slider; UIButton *_less, *_more; PSSpecifier *_spec;
 }
+// Preferences treats a plain row with its own cell as static text and switches touches off for it.
+- (void)setUserInteractionEnabled:(__unused BOOL)enabled { [super setUserInteractionEnabled:YES]; }
+- (void)didMoveToWindow { [super didMoveToWindow]; self.userInteractionEnabled = YES; self.contentView.userInteractionEnabled = YES; }
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)identifier specifier:(PSSpecifier *)specifier {
     if (!(self = [super initWithStyle:style reuseIdentifier:identifier specifier:specifier])) return nil;
     self.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -241,6 +245,9 @@ void NLSliderRange(PSSpecifier *spec, double *min, double *max) {
 @implementation NLSwatchCell {
     UILabel *_title; NSMutableArray<UIButton *> *_dots; PSSpecifier *_spec;
 }
+// Preferences treats a plain row with its own cell as static text and switches touches off for it.
+- (void)setUserInteractionEnabled:(__unused BOOL)enabled { [super setUserInteractionEnabled:YES]; }
+- (void)didMoveToWindow { [super didMoveToWindow]; self.userInteractionEnabled = YES; self.contentView.userInteractionEnabled = YES; }
 static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8FF", @"#A8F0D0FF", @"#9FD3FFFF", @"#BCB2FFFF", @"#FFB0C8FF"]; }
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)identifier specifier:(PSSpecifier *)specifier {
     if (!(self = [super initWithStyle:style reuseIdentifier:identifier specifier:specifier])) return nil;

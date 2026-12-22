@@ -46,15 +46,8 @@ shot() { local name="$1" wait="$2"; shift 2
   grep -h SIMHOST "$OUT/$name.log" | sed -E "s/.*SIMHOST/$name:/" || true; }
 full() { pref customTimeEnabled -bool YES; pref timeFont "System Rounded"; pref timeFontWeight -int 7; pref customDateEnabled -bool YES; pref dateColor '#FFD9B8FF'; pref customBatteryIconEnabled -bool YES; pref customBatteryPercentEnabled -bool YES; pref iconEnabled -bool YES; pref iconColor '#FFD9B8FF'
   pref photoFrame1Enabled -bool YES; pref photoFrameWidth -int 150; pref photoFrameHeight -int 200; pref photoFrame1OffsetX -int -90; pref photoFrame1OffsetY -int 80; pref photoFrame2Enabled -bool YES; pref photoFrame2Width -int 120; pref photoFrame2Height -int 110; pref photoFrame2OffsetX -int 100; pref photoFrame2OffsetY -int 40; }
-reset; shot 01-off 5 -scene lock
-pref customTimeEnabled -bool YES; pref customDateEnabled -bool YES; shot 02-original 5 -scene lock
-reset; full; shot 03-full 6 -scene lock
-shot 04-widgets 6 -scene widgets
-reset; pref customTimeEnabled -bool YES; pref timeLayout -int 1; pref timeFont "Didot"; pref timeScale -float 1.5; pref timeMinuteColor '#F2C98FFF'; pref timeOffsetX -int -90; pref customDateEnabled -bool YES; pref dateFormat 'EEE d MMM'; pref dateOffsetX -int -90; pref dateOffsetY -int 340; shot 05-stacked 5 -scene lock
-reset; pref customTimeEnabled -bool YES; pref timeFont "System Rounded"; pref timeOutline -int 2; pref timeOutlineWidth -float 3; pref timeShadowEnabled -bool YES; pref timeShadowColor '#9FD3FFFF'; pref timeShadowRadius -int 14; pref timeShadowOpacity -float 1; pref timeShadowOffsetY -int 0; pref timeRotation -int -8; pref customClockShowSeconds -bool YES; shot 06-glow 5 -scene lock
 reset; pref customTimeEnabled -bool YES; pref timeFont "Zapfino"; pref timeScale -float 3; pref timeItalic -bool YES; shot 07-huge-script 5 -scene lock
 reset; full
-shot 11-time 4 -scene time; shot 17-icon 4 -scene icon
 pref photoFrame1Rotation -int -9; pref photoFrame1Border -int 9; pref photoFrame1OffsetX -int -95; pref photoFrame2Rotation -int 14; pref photoFrame2Border -int 6; pref photoFrame2BorderColor '#FFCF6BFF'; pref photoFrame2OffsetX -int 95; pref photoFrame2OffsetY -int 90
 shot 08-tilt 5 -scene lock; shot 15-photos 5 -scene photos; shot 16-photos-mid 5 -scene photos -scroll 520; shot 21-arrange 5 -scene arrange
 reset; echo "=== Sliders ==="

@@ -296,8 +296,9 @@ static void NLTrimTracking(NSMutableAttributedString *s, NSUInteger end) { if (e
 static CGSize NLMeasure(NSAttributedString *s) {
     CGRect r = [s boundingRectWithSize:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin context:nil];
     // Script fonts can draw wider than they advance.
-    CGFloat ink = [s boundingRectWithSize:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesDeviceMetrics context:nil].size.width;
-    return CGSizeMake(ceil(MAX(r.size.width, isfinite(ink) ? ink : 0)), ceil(r.size.height));
+    CGRect ink = [s boundingRectWithSize:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesDeviceMetrics context:nil];
+    CGFloat w = r.size.width, reach = MAX(w / 2 - CGRectGetMinX(ink), CGRectGetMaxX(ink) - w / 2) * 2;
+    return CGSizeMake(ceil(isfinite(reach) && reach > w && reach < w * 3 ? reach : w), ceil(r.size.height));
 }
 static CGFloat NLRadians(CGFloat degrees) { return degrees * M_PI / 180; }
 

@@ -169,7 +169,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     if (NLOn([self k:@"ShadowEnabled"])) {
         [a addObject:[self color:@"Shadow Color" key:[self k:@"ShadowColor"] automatic:nil]];
         [a addObject:[self slider:@"Strength" key:[self k:@"ShadowOpacity"] min:0 max:1 step:0.01 unit:@"%"]];
-        [a addObject:[self slider:@"Blur" key:[self k:@"ShadowRadius"] min:0 max:40 step:0.5 unit:@" pt"]];
+        [a addObject:[self slider:@"Blur" key:[self k:@"ShadowRadius"] min:0 max:[self.prefix isEqualToString:@"date"] ? 16 : 32 step:0.5 unit:@" pt"]];
         [a addObject:[self slider:@"Shadow Left / Right" key:[self k:@"ShadowOffsetX"] min:-40 max:40 step:0.5 unit:@" pt"]];
         [a addObject:[self slider:@"Shadow Up / Down" key:[self k:@"ShadowOffsetY"] min:-40 max:40 step:0.5 unit:@" pt"]];
     }
