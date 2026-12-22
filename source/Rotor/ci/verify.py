@@ -29,7 +29,7 @@ for m in ("license/rotor/", "$1.99", "Check activation"): check(m in ui, "settin
 glyphs = next(pathlib.Path("/System/Library").glob("CoreServices/CoreGlyphs.bundle/Contents/Resources/name_availability.plist"), None)
 if glyphs:      # an icon newer than iOS 15 would be blank there
     known = plistlib.loads(glyphs.read_bytes()); new = {y for y, r in known["year_to_release"].items() if tuple(map(int, r["iOS"].split("."))) > (15, 0)}
-    names = set(re.findall(r'@"([a-z0-9.]+)"', "".join(p.read_text() for p in [*src.glob("*.m"), *src.glob("prefs/*.m")]))); late = sorted(n for n in names if known["symbols"].get(n) in new)
+    names = set(re.findall(r'@"([a-z0-9.]+)"', "".join(p.read_text() for p in [*src.glob("*.m"), *src.glob("prefs/*.m")]))); late = sorted(n for n in names if known["symbols"].get(n) in new and n not in ("left", "translate"))      # these two are plain words here
     check(not late, f"every icon exists on iOS 15: {late}")
 else: print("skip  icon check")
 print("SHA256", hashlib.sha256(deb.read_bytes()).hexdigest(), deb.name, deb.stat().st_size, "bytes")
