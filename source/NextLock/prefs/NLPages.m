@@ -136,7 +136,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 - (int)look { return MAX(0, MIN(NLLookCount - 1, [NLRead([self k:@"Look"]) intValue])); }
 - (void)lookInto:(NSMutableArray *)a {
     int look = self.look; const NLLookInfo *i = NLLookGet(look);
-    [a addObject:[self group:@"3D Style" footer:look ? nil : @"Ready-made looks with real depth, from Balloon to Gold. They work with any font."]];
+    [a addObject:[self group:@"Look" footer:look ? nil : @"Ready-made looks with real depth, from Balloon to Gold. They work with any font."]];
     PSSpecifier *s = [self link:@"3D Style" summary:look ? @(i->name) : @"Classic, no 3D" symbol:nil tint:nil page:NLLookController.class];
     [s setProperty:self.prefix forKey:@"nlPrefix"]; [a addObject:s];
     if (!look) return;

@@ -26,7 +26,7 @@ static NSCache *NLPictures(void) {
     a->_pad = ceil(NLLookMargin(&a->_look) * size) + 2;
     a->_picture = CGSizeMake(box.width + a->_pad * 2, box.height + a->_pad * 2);
     // Very large clocks are drawn a little softer instead of slower.
-    a->_scale = MIN(scale, sqrt(1500000 / MAX(1, a->_picture.width * a->_picture.height)));
+    a->_scale = MIN(scale, sqrt(1200000 / MAX(1, a->_picture.width * a->_picture.height)));
     return a;
 }
 - (BOOL)sameLook:(NLLookArt *)o {
