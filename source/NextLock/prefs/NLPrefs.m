@@ -284,11 +284,18 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
 @property(nonatomic, strong) UIView *extra;
 @property(nonatomic, strong) NLPreview *preview;
 @end
-@implementation NLHeader
+@implementation NLHeader {
+    UIView *_card;
+}
+// The table owns this view's frame, so the part that stays in place is a card inside it.
+- (UIView *)card { if (!_card) { _card = [UIView new]; _card.backgroundColor = UIColor.systemGroupedBackgroundColor; [self addSubview:_card]; } return _card; }
+- (void)slide:(CGFloat)y { self.card.transform = CGAffineTransformMakeTranslation(0, y); }
+- (BOOL)pointInside:(CGPoint)p withEvent:(__unused UIEvent *)e { return CGRectContainsPoint(self.card.frame, p); }
 + (CGFloat)heightWithExtra:(BOOL)extra { return 8 + (extra ? 44 : 0) + 210 + 10; }
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat w = self.bounds.size.width, side = MAX(16, self.superview.layoutMargins.left), y = 8;
+    self.card.bounds = self.bounds; self.card.center = CGPointMake(w / 2, self.bounds.size.height / 2);
     if (self.extra) { self.extra.frame = CGRectMake(side, y, w - side * 2, 34); y += 44; }
     self.preview.frame = CGRectMake(side, y, w - side * 2, 210);
 }
@@ -314,6 +321,12 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
     [s setProperty:key forKey:@"nlKey"];
     return s;
 }
+// Slider and color rows read and save by themselves; a getter would print the raw value over them.
+- (PSSpecifier *)custom:(NSString *)name key:(NSString *)key {
+    PSSpecifier *s = [PSSpecifier preferenceSpecifierNamed:name target:self set:NULL get:NULL detail:Nil cell:NLCellStatic edit:Nil];
+    [s setProperty:key forKey:@"nlKey"];
+    return s;
+}
 - (PSSpecifier *)toggle:(NSString *)name key:(NSString *)key { return [self cell:name key:key type:NLCellSwitch detail:Nil]; }
 - (PSSpecifier *)list:(NSString *)name key:(NSString *)key values:(NSArray *)values titles:(NSArray *)titles {
     PSSpecifier *s = [self cell:name key:key type:NLCellList detail:NSClassFromString(@"PSListItemsController")];
@@ -321,13 +334,13 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
     return s;
 }
 - (PSSpecifier *)slider:(NSString *)name key:(NSString *)key min:(double)min max:(double)max step:(double)step unit:(NSString *)unit {
-    PSSpecifier *s = [self cell:name key:key type:NLCellStatic detail:Nil];
+    PSSpecifier *s = [self custom:name key:key];
     [s setProperty:NLSliderCell.class forKey:@"cellClass"]; [s setProperty:@78 forKey:@"height"];
     [s setProperty:@(min) forKey:@"nlMin"]; [s setProperty:@(max) forKey:@"nlMax"]; [s setProperty:@(step) forKey:@"nlStep"]; [s setProperty:unit forKey:@"nlUnit"];
     return s;
 }
 - (PSSpecifier *)color:(NSString *)name key:(NSString *)key automatic:(NSString *)automatic {
-    PSSpecifier *s = [self cell:name key:key type:NLCellStatic detail:Nil];
+    PSSpecifier *s = [self custom:name key:key];
     [s setProperty:NLSwatchCell.class forKey:@"cellClass"]; [s setProperty:@88 forKey:@"height"];
     if (automatic) [s setProperty:automatic forKey:@"nlAuto"];
     return s;
@@ -381,23 +394,22 @@ static NSArray *NLPalette(void) { return @[@"#FFFFFFFF", @"#000000FF", @"#FFD9B8
     if (self.resetKeys.count) self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Reset" style:UIBarButtonItemStylePlain target:self action:@selector(reset)];
     if (self.focus == NLElementCount) return;
     _head = [NLHeader new];
-    _head.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.preview = [NLPreview new]; self.preview.focus = self.focus;
     __weak NLPage *me = self; self.preview.arrange = ^{ [me openArrange]; };
     _head.preview = self.preview; _head.extra = self.headerExtra;
-    [_head addSubview:self.preview]; if (_head.extra) [_head addSubview:_head.extra];
+    [_head.card addSubview:self.preview]; if (_head.extra) [_head.card addSubview:_head.extra];
 }
 - (void)fitHeader {
     UITableView *t = self.table;
     if (!_head || !t || t.bounds.size.width < 1) return;
     CGFloat h = [NLHeader heightWithExtra:_head.extra != nil];
-    if (t.tableHeaderView != _head || fabs(_head.bounds.size.width - t.bounds.size.width) > 0.5) { _head.transform = CGAffineTransformIdentity; _head.frame = CGRectMake(0, 0, t.bounds.size.width, h); t.tableHeaderView = _head; }
+    if (t.tableHeaderView != _head || fabs(_head.bounds.size.width - t.bounds.size.width) > 0.5) { _head.frame = CGRectMake(0, 0, t.bounds.size.width, h); t.tableHeaderView = _head; }
     [self pin:t];
 }
 // The preview stays at the top while the controls scroll beneath it.
 - (void)pin:(UIScrollView *)t {
     if (!_head || t != self.table) return;
-    _head.transform = CGAffineTransformMakeTranslation(0, MAX(0, t.contentOffset.y + t.adjustedContentInset.top));
+    [_head slide:MAX(0, t.contentOffset.y + t.adjustedContentInset.top)];
     _head.layer.zPosition = 100;
     if (t.subviews.lastObject != _head) [t bringSubviewToFront:_head];
 }

@@ -59,14 +59,19 @@ NSDictionary *NLReadAll(void) {
     CFStringRef domain = (__bridge CFStringRef)NLDomain;
     CFPreferencesAppSynchronize(domain);
     CFDictionaryRef all = CFPreferencesCopyMultiple(NULL, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
-    return all ? CFBridgingRelease(all) : @{};
+    NSMutableDictionary *values = [(all ? CFBridgingRelease(all) : @{}) mutableCopy];
+    // The bulk copy can miss values that a single read finds, so every known key is read on its own too.
+    NSMutableArray *keys = [NLDefaults().allKeys mutableCopy];
+    [keys addObjectsFromArray:@[@"migrated12", @"timeStyle", @"dateStyle", @"customPhotoData", @"customPhotoData2", @"customPhotoData3", @"customPhotoData4"]];
+    for (NSString *key in keys) values[key] = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, domain));
+    return values;
 }
 id NLRead(NSString *key) {
     id value = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)NLDomain));
     return value ?: NLDefaults()[key];
 }
 void NLWrite(NSString *key, id value) {
-    CFPreferencesSetValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, (__bridge CFStringRef)NLDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+    CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, (__bridge CFStringRef)NLDomain);
     CFPreferencesAppSynchronize((__bridge CFStringRef)NLDomain);
 }
 void NLNotify(NSString *name) { notify_post(name.UTF8String); }

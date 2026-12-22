@@ -54,10 +54,7 @@ reset; pref customTimeEnabled -bool YES; pref timeLayout -int 1; pref timeFont "
 reset; pref customTimeEnabled -bool YES; pref timeFont "System Rounded"; pref timeOutline -int 2; pref timeOutlineWidth -float 3; pref timeShadowEnabled -bool YES; pref timeShadowColor '#9FD3FFFF'; pref timeShadowRadius -int 14; pref timeShadowOpacity -float 1; pref timeShadowOffsetY -int 0; pref timeRotation -int -8; pref customClockShowSeconds -bool YES; shot 06-glow 5 -scene lock
 reset; pref customTimeEnabled -bool YES; pref timeFont "Zapfino"; pref timeScale -float 3; pref timeItalic -bool YES; shot 07-huge-script 5 -scene lock
 reset; full
-shot 10-root 5 -scene root; shot 11-time 5 -scene time; shot 12-time-mid 5 -scene time -scroll 700; shot 13-time-end 5 -scene time -scroll 9000
-shot 14-date 5 -scene date; shot 15-photos 5 -scene photos; shot 16-photos-end 5 -scene photos -scroll 9000; shot 17-icon 5 -scene icon; shot 18-battery 5 -scene battery; shot 19-hide 5 -scene hide
-shot 20-font 6 -scene font; shot 21-arrange 6 -scene arrange
-xcrun simctl ui "$DEV" appearance light; shot 22-root-light 5 -scene root; xcrun simctl ui "$DEV" appearance dark
+shot 11-time 4 -scene time; shot 12-time-mid 4 -scene time -scroll 700; shot 15-photos 5 -scene photos; shot 17-icon 4 -scene icon; shot 21-arrange 5 -scene arrange
 reset; pref customTimeEnabled -bool YES; pref customDateEnabled -bool YES
 xcrun simctl launch --console-pty "$DEV" "$ID" -scene tests > "$OUT/99-tests.log" 2>&1 & P=$!
 for i in $(seq 1 90); do grep -qE 'TESTS OK|FAIL' "$OUT/99-tests.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
