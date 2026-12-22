@@ -13,6 +13,7 @@
 NLL_SHARED NSString *const NLLPackageID = @"com.nextsolution.lockglyphtime";
 NLL_SHARED NSString *const NLLPath = @"/var/mobile/Library/Preferences/com.nextsolution.lockglyphtime.license.plist";
 NLL_SHARED NSString *const NLLRegistryURL = @"https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/nextlock.json";
+NLL_SHARED NSString *const NLLFreshURL = @"https://api.github.com/repos/zeshan0727/NextJailbreak/contents/licenses/nextlock.json?ref=main";
 NLL_SHARED NSString *const NLLBuyURL = @"https://nextjailbreak.com/license/nextlock/";
 NLL_SHARED NSString *const NLLPriceText = @"$1.00";
 NLL_SHARED NSString *const NLLSalt = @"nextsolution-license-v1";
@@ -138,6 +139,19 @@ NLL_SHARED NSURL *NLLPurchaseURL(void) {
  return c.URL;
 }
 
+// raw.githubusercontent.com keeps serving an old registry for up to 5 minutes after an approval,
+// whatever is added to the address. GitHub's API is at most a minute behind, so it is asked first;
+// the raw file is the fallback (the API allows 60 requests an hour per network).
+NLL_SHARED void NLLFetch(BOOL fresh, void (^done)(NSData *data, NSURLResponse *response, NSError *error)) {
+ NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:fresh ? NLLFreshURL : NLLRegistryURL] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
+ [request setValue:@"NextLock/" NL_VERSION forHTTPHeaderField:@"User-Agent"];
+ if (fresh) [request setValue:@"application/vnd.github.raw+json" forHTTPHeaderField:@"Accept"];
+ [[[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+ BOOL good = !error && [response isKindOfClass:NSHTTPURLResponse.class] && ((NSHTTPURLResponse *)response).statusCode == 200;
+ if (fresh && !good) NLLFetch(NO, done); else done(data, response, error);
+ }] resume];
+}
+
 // Checks the live registry. On a network or registry error the saved state is kept,
 // so an offline device never loses its activation.
 NLL_SHARED void NLLCheck(void (^completion)(BOOL active, NSError *error)) {
@@ -147,10 +161,7 @@ NLL_SHARED void NLLCheck(void (^completion)(BOOL active, NSError *error)) {
  dispatch_async(dispatch_get_main_queue(), ^{ if (completion) completion(NLLStoredActive(), e); });
  return;
  }
- NSString *urlText = [NSString stringWithFormat:@"%@?t=%.0f", NLLRegistryURL, NSDate.date.timeIntervalSince1970];
- NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:urlText] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
- [request setValue:@"NextLock/" NL_VERSION forHTTPHeaderField:@"User-Agent"];
- [[[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+ NLLFetch(YES, ^(NSData *data, NSURLResponse *response, NSError *error) {
  NSError *problem = error;
  BOOL active = NLLStoredActive();
  if (!problem && [response isKindOfClass:NSHTTPURLResponse.class] && ((NSHTTPURLResponse *)response).statusCode != 200)
@@ -169,5 +180,5 @@ NLL_SHARED void NLLCheck(void (^completion)(BOOL active, NSError *error)) {
  NLLStore(active, deviceID);
  }
  dispatch_async(dispatch_get_main_queue(), ^{ if (completion) completion(active, problem); });
- }] resume];
+ });
 }

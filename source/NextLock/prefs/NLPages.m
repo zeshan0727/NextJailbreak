@@ -34,7 +34,16 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 }
 @end
 
-@implementation NLRootController { NLHomeHeader *_home; BOOL _checking; int _token; }
+@implementation NLRootController { NLHomeHeader *_home; BOOL _checking; int _token; NSTimer *_wait; }
+// While this page is open and NextLock isn't activated, look once a minute, so an approval unlocks by itself.
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (NLActivated()) return;
+    NLLCheck(nil);
+    __weak NLRootController *me = self;
+    _wait = [NSTimer scheduledTimerWithTimeInterval:62 repeats:YES block:^(NSTimer *t) { if (!me || NLActivated()) [t invalidate]; else NLLCheck(nil); }];
+}
+- (void)viewDidDisappear:(BOOL)animated { [super viewDidDisappear:animated]; [_wait invalidate]; _wait = nil; }
 - (NSString *)textSummary:(NSString *)p {
     if (!NLOn([p isEqualToString:@"time"] ? @"customTimeEnabled" : @"customDateEnabled")) return @"Apple's own";
     NSString *font = NLRead([p stringByAppendingString:@"Font"]);
