@@ -2300,7 +2300,25 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded the official app icon from the idevice_pair v1.2.0 tag (icon.png, Git blob 6223c0b450cf147f3ddf646f2fac209656c61687) via raw.githubusercontent.com, verified its SHA-256 against a clone of the tag and visually inspected it; the exact PNG is embedded. iloader's README does link an official interface screenshot, but it is hosted on github.com/user-attachments, which the publishing environment cannot reach (retrieval blocked). StikDebug's repository screenshots date from September 2025 and show the retired StikJIT interface, so they were not used. No generated or substitute art."
+    },
+    "guide.theos.rootless-roothide-build": {
+      "credit_label": "Theos project — official banner (github-banner.svg) from theos/theos.dev",
+      "source_page_url": "https://github.com/theos/theos.dev/blob/960d48fd647e2788dfd9e99d5209cab916fdfd31/assets/img/github-banner.svg",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/theos/theos.dev/960d48fd647e2788dfd9e99d5209cab916fdfd31/assets/img/github-banner.svg",
+        "alt": "Official Theos banner showing a purple dollar-sign prompt, the command make do and the Theos wordmark",
+        "local_path": "assets/articles/source-media/theos-official-github-banner.png",
+        "original_local_path": "assets/articles/source-media/theos-official-github-banner.svg",
+        "original_sha256": "5bd585b5465bde46fd5ee1dcb5a51ef67baf18b9757ae83fca83e640a6d47e1c",
+        "sha256": "7d3117c0c217bc521190faef39a96c53d7dd54167ca96d77110625d9b7201590",
+        "git_blob_sha": "4aab6cb97102967562e9001a037f94f64425786a",
+        "width": 784,
+        "height": 612
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded the official Theos banner (assets/img/github-banner.svg, Git blob 4aab6cb97102967562e9001a037f94f64425786a, SHA-256 5bd585b5465bde46fd5ee1dcb5a51ef67baf18b9757ae83fca83e640a6d47e1c) from the theos/theos.dev repository at commit 960d48f via raw.githubusercontent.com; it is byte-identical to docs/assets/img/github-banner.svg in theos/theos at bc937e0. Because the SVG draws its text inside an HTML foreignObject with a blinking-cursor animation, it was rendered unmodified in Chromium at 4x scale (784x612, light colour scheme, cursor animation held at a visible frame) to a PNG (SHA-256 7d3117c0c217bc521190faef39a96c53d7dd54167ca96d77110625d9b7201590) and visually inspected; the original SVG is stored alongside it. No compositing, cropping, generated or substitute art. Theos publishes no official interface screenshots; the official logo PNG was already used on the site's .deb inspection guide."
     }
   },
-  "updated_at": "2026-12-22T00:30:00+03:00"
+  "updated_at": "2026-12-22T06:25:00+03:00"
 }

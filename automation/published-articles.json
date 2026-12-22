@@ -1,6 +1,63 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.theos-bc937e0-rootless-roothide-build-2026-12-22",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Theos is a rolling release (checked at master bc937e0, 2026-12-22); its last tag, 2.5, is from January 2019. Hosts: macOS 10.9+ with full Xcode (only host Theos says can build the iOS 14 arm64e ABI required for system-process tweaks on A12+), Linux or Windows 10/11 via WSL with the prebuilt x86_64/aarch64 LLVM toolchain (old arm64e ABI only; use macOS CI, a macOS VM or allemande), or jailbroken iOS. Rootless scheme (THEOS_PACKAGE_SCHEME=rootless) targets iOS 15+, installs to /var/jb and packages as iphoneos-arm64; RootHide needs the roothide/theos fork (checked at 1d4b719, synced 2026-12-20) and packages as iphoneos-arm64e. December 2026 Theos changes: Xcode 27 ld-classic 32-bit warning (#894), -no_data_const fix (#897), xcrun compiler error (#890), fakeroot backend selection (#884), -fno-ptrauth-objc-class-ro for arm64e below iOS 15.4 on macOS (#898). Not tested by building on a device.",
+      "description": "Install Theos on macOS, Linux or WSL, build a rootless or RootHide tweak for iOS 15+, and fix the Xcode 27, arm64e and fakeroot issues Theos changed in December 2026.",
+      "developer": "Theos project; RootHide",
+      "entry_type": "evergreen-guide",
+      "href": "install-theos-build-rootless-tweak-guide/",
+      "image": "assets/articles/source-media/theos-official-github-banner.png",
+      "media_alt": "Official Theos banner showing a purple dollar-sign prompt, the command make do and the Theos wordmark",
+      "media_credit": "Theos project — official banner from the theos/theos.dev repository (github-banner.svg), rendered unmodified",
+      "media_git_blob_sha": "4aab6cb97102967562e9001a037f94f64425786a",
+      "media_retrieval_status": "Downloaded the official Theos banner (assets/img/github-banner.svg, Git blob 4aab6cb97102967562e9001a037f94f64425786a, SHA-256 5bd585b5465bde46fd5ee1dcb5a51ef67baf18b9757ae83fca83e640a6d47e1c) from the theos/theos.dev repository at commit 960d48f via raw.githubusercontent.com; it is byte-identical to docs/assets/img/github-banner.svg in theos/theos at bc937e0. Because the SVG draws its text inside an HTML foreignObject with a blinking-cursor animation, it was rendered unmodified in Chromium at 4x scale (784x612, light colour scheme, cursor animation held at a visible frame) to a PNG (SHA-256 7d3117c0c217bc521190faef39a96c53d7dd54167ca96d77110625d9b7201590) and visually inspected; the original SVG is stored alongside it. No compositing, cropping, generated or substitute art. Theos publishes no official interface screenshots; the official logo PNG was already used on the site's .deb inspection guide.",
+      "media_sha256": "7d3117c0c217bc521190faef39a96c53d7dd54167ca96d77110625d9b7201590",
+      "media_source_url": "https://raw.githubusercontent.com/theos/theos.dev/960d48fd647e2788dfd9e99d5209cab916fdfd31/assets/img/github-banner.svg",
+      "modified_at": "2026-12-22T06:25:00+03:00",
+      "name": "Theos setup guide (rootless and RootHide builds)",
+      "package": "guide.theos.rootless-roothide-build",
+      "published_at": "2026-12-22T06:25:00+03:00",
+      "quality_target": 9,
+      "release": "Theos master bc937e0 (2026-12-22, #898); #890 and #884 (2026-12-20); #897 (2026-12-14); #894 (2026-12-13); theos.dev docs 960d48f (2026-12-21) incl. 32-bit deployment page; theos/templates 6c3944e; roothide/theos 1d4b719 (2026-12-20)",
+      "route": "install-theos-build-rootless-tweak-guide/",
+      "run_id": "scheduled-2026-12-22T03:25:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "install-theos-build-rootless-tweak-guide",
+      "source_name": "Official Theos repository, theos.dev documentation source and templates; RootHide developer guide and roothide/theos",
+      "source_page_url": "https://theos.dev/docs/rootless",
+      "source_secondary_url": "https://github.com/roothide/Developer",
+      "source_url": "https://github.com/theos/theos",
+      "source_visual_origin": "official-project-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/theos/theos.dev/960d48fd647e2788dfd9e99d5209cab916fdfd31/assets/img/github-banner.svg",
+      "sources": [
+        "https://theos.dev/docs/installation",
+        "https://theos.dev/docs/installation-macos",
+        "https://theos.dev/docs/installation-linux",
+        "https://theos.dev/docs/rootless",
+        "https://theos.dev/docs/arm64e-deployment",
+        "https://theos.dev/docs/32-bit-deployment",
+        "https://theos.dev/docs/commands",
+        "https://theos.dev/docs/packaging",
+        "https://github.com/theos/theos/blob/bc937e0bf0bfafc3e210542791a193cff95e700e/bin/install-theos",
+        "https://github.com/theos/theos/commit/bc937e0bf0bfafc3e210542791a193cff95e700e",
+        "https://github.com/theos/theos/commit/4c95cff849696108531e351f04676cea881d15d9",
+        "https://github.com/theos/theos/commit/1e1ddfb68715eb19bcdad30d3a7a058c40e7abd7",
+        "https://github.com/theos/theos/commit/1d096eabcb12ea6c51001cbbd1d5a53ca6725598",
+        "https://github.com/theos/templates/blob/6c3944e281c4726f1383755d0fbb642840312d28/ios/tweak/Makefile",
+        "https://github.com/roothide/Developer",
+        "https://github.com/roothide/theos"
+      ],
+      "title": "How to Install Theos and Build a Rootless or RootHide Tweak",
+      "version": "Theos master bc937e0 (rolling) / roothide/theos 1d4b719"
+    },
+    {
       "action": "update",
       "additional_media": [],
       "candidate_fingerprint": "development.vphone-3.2.0-hypervisor-full-sip-m2-2026-12-22",
@@ -9953,6 +10010,16 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.theos-bc937e0-rootless-roothide-build-2026-12-22",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "install-theos-build-rootless-tweak-guide/",
+      "package": "guide.theos.rootless-roothide-build",
+      "published_at": "2026-12-22T06:25:00+03:00",
+      "run_id": "scheduled-2026-12-22T03:25:00Z",
+      "version": "Theos master bc937e0 (rolling) / roothide/theos 1d4b719"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "development.vphone-3.2.0-hypervisor-full-sip-m2-2026-12-22",
       "channel": "scheduled-current-jailbreak-development",
@@ -14400,5 +14467,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-22T00:30:00+03:00"
+  "updated_at": "2026-12-22T06:25:00+03:00"
 }

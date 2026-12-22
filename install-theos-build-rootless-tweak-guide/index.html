@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f5f6">
+  <title>How to Install Theos and Build a Rootless or RootHide Tweak | Next Jailbreak</title><meta name="description" content="Install Theos on macOS, Linux or WSL, build a rootless or RootHide tweak for iOS 15+, and fix the Xcode 27, arm64e and fakeroot issues Theos changed in December 2026."><meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://nextjailbreak.com/install-theos-build-rootless-tweak-guide/"><link rel="alternate" type="application/rss+xml" title="Next Jailbreak articles" href="/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/brand/next-jailbreak-mark.svg">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/community-comments.css">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Next Jailbreak"><meta property="og:url" content="https://nextjailbreak.com/install-theos-build-rootless-tweak-guide/">
+  <meta property="og:title" content="How to Install Theos and Build a Rootless or RootHide Tweak | Next Jailbreak"><meta property="og:description" content="Install Theos on macOS, Linux or WSL, build a rootless or RootHide tweak for iOS 15+, and fix the Xcode 27, arm64e and fakeroot issues Theos changed in December 2026."><meta property="og:image" content="https://nextjailbreak.com/assets/articles/source-media/theos-official-github-banner.png"><meta property="og:image:secure_url" content="https://nextjailbreak.com/assets/articles/source-media/theos-official-github-banner.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="784"><meta property="og:image:height" content="612"><meta property="og:image:alt" content="Official Theos banner showing a purple dollar-sign prompt, the command make do and the Theos wordmark">
+  <meta property="article:published_time" content="2026-12-22T06:25:00+03:00"><meta property="article:modified_time" content="2026-12-22T06:25:00+03:00">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@nextjailbreak"><meta name="twitter:title" content="How to Install Theos and Build a Rootless or RootHide Tweak | Next Jailbreak"><meta name="twitter:description" content="Install Theos on macOS, Linux or WSL, build a rootless or RootHide tweak for iOS 15+, and fix the Xcode 27, arm64e and fakeroot issues Theos changed in December 2026."><meta name="twitter:image" content="https://nextjailbreak.com/assets/articles/source-media/theos-official-github-banner.png"><meta name="twitter:image:alt" content="Official Theos banner showing a purple dollar-sign prompt, the command make do and the Theos wordmark">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Install Theos and Build a Rootless or RootHide Tweak","description":"Install Theos on macOS, Linux or WSL, build a rootless or RootHide tweak for iOS 15+, and fix the Xcode 27, arm64e and fakeroot issues Theos changed in December 2026.","datePublished":"2026-12-22T06:25:00+03:00","dateModified":"2026-12-22T06:25:00+03:00","author":{"@type":"Person","name":"Zeeshan Barvi"},"publisher":{"@type":"Organization","name":"Next Jailbreak","url":"https://nextjailbreak.com"},"mainEntityOfPage":"https://nextjailbreak.com/install-theos-build-rootless-tweak-guide/","articleSection":"Evergreen Jailbreak Guide","image":"https://nextjailbreak.com/assets/articles/source-media/theos-official-github-banner.png","about":["Theos","rootless jailbreak tweaks","RootHide","THEOS_PACKAGE_SCHEME","arm64e","Xcode 27","NIC"],"citation":["https://theos.dev/docs/installation","https://theos.dev/docs/installation-macos","https://theos.dev/docs/installation-linux","https://theos.dev/docs/rootless","https://theos.dev/docs/arm64e-deployment","https://theos.dev/docs/32-bit-deployment","https://theos.dev/docs/commands","https://theos.dev/docs/packaging","https://github.com/theos/theos/blob/bc937e0bf0bfafc3e210542791a193cff95e700e/bin/install-theos","https://github.com/theos/theos/commit/bc937e0bf0bfafc3e210542791a193cff95e700e","https://github.com/theos/theos/commit/4c95cff849696108531e351f04676cea881d15d9","https://github.com/theos/theos/commit/1e1ddfb68715eb19bcdad30d3a7a058c40e7abd7","https://github.com/theos/theos/commit/1d096eabcb12ea6c51001cbbd1d5a53ca6725598","https://github.com/theos/templates/blob/6c3944e281c4726f1383755d0fbb642840312d28/ios/tweak/Makefile","https://github.com/roothide/Developer","https://github.com/roothide/theos"]},{"@type":"SoftwareApplication","name":"Theos","softwareVersion":"Rolling release (master commit bc937e0, December 22, 2026)","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux, Windows (WSL), iOS","downloadUrl":"https://theos.dev/docs/installation","author":{"@type":"Organization","name":"Theos"},"image":"https://nextjailbreak.com/assets/articles/source-media/theos-official-github-banner.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://nextjailbreak.com/"},{"@type":"ListItem","position":2,"name":"Jailbreak Guides","item":"https://nextjailbreak.com/tutorials/#jailbreak-guides"},{"@type":"ListItem","position":3,"name":"Install Theos and build a rootless tweak","item":"https://nextjailbreak.com/install-theos-build-rootless-tweak-guide/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need a Mac to make jailbreak tweaks?","acceptedAnswer":{"@type":"Answer","text":"Not for every tweak. Linux and WSL work, but code injected into Apple's own processes on A12 and newer devices needs the iOS 14 arm64e format, which Theos says only Xcode's linker can produce. Without a Mac, use a macOS GitHub Actions runner, a macOS virtual machine or allemande."}},{"@type":"Question","name":"Do I need separate package IDs for rootful and rootless builds?","acceptedAnswer":{"@type":"Answer","text":"No. Theos says newer Sileo and Zebra versions show users only the build that matches their jailbreak."}},{"@type":"Question","name":"Can one Theos install build rootful, rootless and RootHide packages?","acceptedAnswer":{"@type":"Answer","text":"roothide/theos says it stays fully compatible with upstream Theos, so it can build all three. Upstream Theos has no RootHide scheme. Run make clean whenever you switch schemes."}},{"@type":"Question","name":"Which Xcode version should I use?","acceptedAnswer":{"@type":"Answer","text":"The current Xcode for 64-bit rootless and RootHide work. Theos only points to Xcode 26.6 or earlier if you still need armv6, armv7 or armv7s builds, and to Xcode 11.7 for the old arm64e format used by iOS 12 to 13.7."}},{"@type":"Question","name":"How do I update Theos?","acceptedAnswer":{"@type":"Answer","text":"Run $THEOS/bin/update-theos, or make update-theos inside a project folder. Theos is a rolling release, so the newest commit is the newest version."}}]}]}</script>
+  <!-- google-analytics-auto:start -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7GJ4N0HV92');
+</script>
+<!-- google-analytics-auto:end -->
+  <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+</head><body>
+  <div class="topline"><div class="topline-inner"><span>iPhone jailbreak guides, tweak reviews and practical fixes</span><span class="topline-status"><i aria-hidden="true"></i> Theos master (December 22, 2026) and roothide/theos source checked</span></div></div>
+  <header class="site-header"><div class="nav-shell"><a class="brand" href="/" aria-label="Next Jailbreak home"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><nav aria-label="Primary navigation"><ul class="nav-links"><li><a href="/">Blog</a></li><li><a href="/tutorials/#verified-articles">Tweaks</a></li><li><a href="/tutorials/#jailbreak-guides" aria-current="page">Jailbreak</a></li><li><a href="/videos/">Videos</a></li><li><a href="https://repo.nextjailbreak.com/">Repo</a></li></ul></nav></div></header>
+  <main class="container article-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tutorials/#jailbreak-guides">Jailbreak guides</a><span aria-hidden="true">/</span><span>Install Theos and build a rootless tweak</span></nav>
+  <article><header class="article-hero"><span class="article-kicker">Evergreen guide · Theos · rootless · RootHide · Xcode 27</span><h1>How to Install Theos and Build a Rootless or RootHide Tweak</h1><p class="article-summary">Theos is the build system behind most jailbreak tweaks. Installing it takes one command, but a brand-new project still starts as a rootful package with an iOS 7.0 deployment target and 32-bit code, none of which suits a modern jailbreak or Xcode 27. This guide installs Theos on macOS, Linux or Windows, builds a rootless tweak for iOS 15 and later, shows what changes for RootHide, and explains the Theos fixes that landed in December 2026.</p><p class="article-footnote">By Zeeshan Barvi · Published December 22, 2026 · Checked against Theos master at commit bc937e0 (December 22, 2026), the theos.dev documentation source, theos/templates and roothide/theos</p></header>
+  <div class="article-layout"><div class="article-content">
+    <div class="info-box"><strong>Quick answer:</strong> as a normal user, not root, run <code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"</code>. On a Mac, install the full Xcode app first. Create a project with <code>$THEOS/bin/nic.pl</code> and pick <strong>iphone/tweak</strong>. Before you build, change the Makefile's first line to <code>TARGET := iphone:clang:latest:15.0</code> and add <code>THEOS_PACKAGE_SCHEME = rootless</code> above the <code>common.mk</code> line. Run <code>make package</code>: the file in <code>packages/</code> should end in <code>_iphoneos-arm64.deb</code>. For RootHide, install the <strong>roothide/theos</strong> fork and use <code>THEOS_PACKAGE_SCHEME = roothide</code>.</div>
+
+    <h2>Which computer can build what</h2>
+    <p>Theos runs on macOS, Linux, Windows through WSL, and on a jailbroken iPhone. Every one of them can build tweaks, but they do not produce the same thing.</p>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Computer</th><th>What you install</th><th>Toolchain</th><th>Tweaks for Apple's own processes on A12+</th></tr></thead><tbody>
+      <tr><td>macOS 10.9 or later</td><td>The full Xcode app (the Command Line Tools alone are not enough), plus Homebrew, MacPorts or Procursus</td><td>Xcode's</td><td>Yes</td></tr>
+      <tr><td>Linux, or Windows 10/11 with WSL</td><td><code>bash</code>, <code>curl</code> and <code>sudo</code>; the installer adds the rest</td><td>Prebuilt LLVM toolchain for x86_64 or aarch64, with an optional Swift 5.8 toolchain</td><td>Not directly: see below</td></tr>
+      <tr><td>Jailbroken iPhone</td><td><code>bash curl sudo coreutils xz-utils</code> from Procursus or Elucubratus</td><td>On-device packages</td><td>Not covered in this guide</td></tr>
+    </tbody></table></div>
+    <p>The last column matters because of arm64e, the architecture of A12 and newer chips. Theos's rootless documentation says the iOS 14 arm64e format is now required on those devices, and that only Xcode's linker can produce it, because Apple has not open-sourced the changes. Without a Mac, Theos lists a macOS GitHub Actions runner, a macOS virtual machine, or <strong>allemande</strong>, a converter for old-format arm64e binaries that Theos calls the best option without macOS. It does not work with Swift code. It also mentions the <strong>oldabi</strong> package, but only for testing or as a last resort, because it changes the whole device.</p>
+    <p>This only applies to code injected into Apple's own processes, such as SpringBoard. Tweaks for App Store apps and command-line tools don't use arm64e, so a Linux toolchain is fine for those.</p>
+
+    <figure class="article-visual authentic-media"><img src="/assets/articles/source-media/theos-official-github-banner.png" alt="Official Theos banner showing a purple dollar-sign prompt, the command make do and the Theos wordmark" width="784" height="612" loading="eager" style="width:min(100%,420px);height:auto;object-fit:contain;padding:18px;background:#fff;box-sizing:border-box"><figcaption>The official Theos banner, rendered from <code>github-banner.svg</code> in the project's site repository (<a href="https://github.com/theos/theos.dev/blob/960d48fd647e2788dfd9e99d5209cab916fdfd31/assets/img/github-banner.svg" rel="noopener noreferrer">theos/theos.dev</a>). <code>make do</code> builds, packages and installs a project in one step.</figcaption></figure>
+
+    <h2>Step 1: Install Theos</h2>
+    <p>Theos uses a rolling release model: the newest commit is the newest version. Its last tagged release, 2.5, dates from January 2019 and is older than rootless jailbreaks, so ignore the Releases page and use the installer, which clones the Git repository.</p>
+    <p>Run every command as your normal user. The installer stops with “Theos should NOT be installed with or run as root” if you use <code>sudo</code>, and asks for your password only when it needs to install packages.</p>
+    <h3>On a Mac</h3>
+    <ol>
+      <li>Install Xcode from Apple. If <code>xcode-select</code> still points at the Command Line Tools while Xcode is installed, the installer switches it for you.</li>
+      <li>Accept the Xcode license with <code>sudo xcodebuild -license accept</code>. Without it, Theos can't find a compiler.</li>
+      <li>Run the installer. It installs <code>ldid</code> and <code>xz</code> with Homebrew or MacPorts, and offers to install Homebrew if you have neither.</li>
+    </ol>
+    <h3>On Linux or Windows (WSL)</h3>
+    <ol>
+      <li>On Windows, install a Linux distribution with WSL first.</li>
+      <li>Install the prerequisites. On Ubuntu or Debian: <code>sudo apt install bash curl sudo</code>. Arch, Fedora and openSUSE are also supported.</li>
+      <li>Run the installer. It installs build tools, <code>fakeroot</code>, <code>git</code> and other dependencies, then asks whether the toolchain should support Swift (a larger download). There is no Swift toolchain for openSUSE.</li>
+    </ol>
+    <h3>The installer command (all systems)</h3>
+    <pre><code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"</code></pre>
+    <p>The installer sets <code>THEOS=~/theos</code> in your shell profile, clones Theos there and, if none are present yet, downloads Theos's patched iPhone and Apple TV SDKs. Open a new terminal and check:</p>
+    <pre><code>echo $THEOS
+ls $THEOS/sdks</code></pre>
+    <p>On a Mac, Theos also finds the SDKs inside Xcode. On Linux, the newest folder in the <a href="https://github.com/theos/sdks" rel="noopener noreferrer">theos/sdks</a> repository is iPhoneOS 16.5. That is fine for building tweaks that run on iOS 15 and later.</p>
+
+    <h2>Step 2: Create a tweak with NIC</h2>
+    <p>NIC is Theos's project generator. Run it in the folder where you keep your projects:</p>
+    <pre><code>$THEOS/bin/nic.pl</code></pre>
+    <ol>
+      <li>Choose <strong>iphone/tweak</strong> from the template list.</li>
+      <li><strong>Project Name:</strong> for example <code>MyTweak</code>.</li>
+      <li><strong>Package Name:</strong> a reverse-domain ID such as <code>com.yourname.mytweak</code>. Theos's packaging docs say to choose it carefully, because you should not change it after release.</li>
+      <li><strong>Author/Maintainer Name:</strong> your name.</li>
+      <li><strong>MobileSubstrate Bundle filter:</strong> the app or process to load into. The default, <code>com.apple.springboard</code>, is the Home Screen.</li>
+      <li><strong>Applications to terminate upon installation:</strong> the default is <code>SpringBoard</code>, which resprings the device after each install.</li>
+    </ol>
+    <p>NIC creates a <code>Makefile</code>, a <code>Tweak.x</code> file with Logos examples, a <code>control</code> file and a filter <code>.plist</code>.</p>
+
+    <h2>Step 3: Make the project rootless</h2>
+    <p>The template's Makefile starts with <code>TARGET := iphone:clang:latest:7.0</code>, and its <code>control</code> file says <code>Architecture: iphoneos-arm</code>. Both describe a rootful package for old devices. With a 7.0 deployment target, Theos builds <code>armv7 arm64 arm64e</code>, so a current Xcode prints two warnings: it can't build arm64e for iOS earlier than 14.0, and, on Xcode 27, the toolchain lacks <code>ld-classic</code> for 32-bit code. Rootless jailbreaks only run on iOS 15 and later, so change the Makefile to this:</p>
+    <pre><code>TARGET := iphone:clang:latest:15.0
+ARCHS = arm64 arm64e
+INSTALL_TARGET_PROCESSES = SpringBoard
+THEOS_PACKAGE_SCHEME = rootless
+
+include $(THEOS)/makefiles/common.mk
+
+TWEAK_NAME = MyTweak
+MyTweak_FILES = Tweak.x
+MyTweak_CFLAGS = -fobjc-arc
+
+include $(THEOS_MAKE_PATH)/tweak.mk</code></pre>
+    <p>Keep <code>THEOS_PACKAGE_SCHEME</code> above the <code>common.mk</code> line, because that is where Theos reads it. You can also leave it out of the file and pass it per build with <code>make package THEOS_PACKAGE_SCHEME=rootless</code>.</p>
+    <p>The rootless scheme then does the rest. It installs everything under <code>/var/jb</code>, writes <code>iphoneos-arm64</code> as the package architecture even though the <code>control</code> file says otherwise, links against Theos's rootless libraries, and adds runtime library paths (rpaths) for both <code>/var/jb</code> and <code>@loader_path/.jbroot</code>, so the tweak also works on jailbreaks that move the jailbreak root.</p>
+    <ul>
+      <li><strong>Hard-coded paths:</strong> if your code opens jailbreak files, add <code>#import &lt;rootless.h&gt;</code> and wrap the path, for example <code>ROOT_PATH_NS(@"/Library/Application Support/MyTweak")</code>. Use <code>ROOT_PATH</code> for C strings. It uses libroot to find the right prefix at run time.</li>
+      <li><strong>Switching schemes:</strong> run <code>make clean</code> whenever you switch between rootful and rootless builds.</li>
+      <li><strong>Optional:</strong> add <code>firmware (&gt;= 15.0)</code> to the <code>Depends:</code> line to stop installs on older iOS versions.</li>
+    </ul>
+    <p>New to the difference between the three layouts? Read <a href="/tutorial-rootless-basics/">rootless vs rootful vs RootHide</a> first.</p>
+
+    <h2>Step 4: Build, install and check the package</h2>
+    <pre><code>make package</code></pre>
+    <p>The finished file lands in <code>packages/</code>. Its name should end in <code>_iphoneos-arm64.deb</code>. If it ends in <code>_iphoneos-arm.deb</code>, the scheme was not applied. To install over Wi-Fi, the iPhone needs OpenSSH, which our <a href="/install-openssh-dopamine-rootless-jailbreak-guide/">OpenSSH guide for Dopamine</a> covers. Then:</p>
+    <pre><code>export THEOS_DEVICE_IP=192.168.1.50   # your iPhone's address
+make do</code></pre>
+    <p><code>make do</code> is short for <code>make package install</code>. Theos copies the package over SSH, installs it with <code>dpkg -i</code>, then closes the processes in <code>INSTALL_TARGET_PROCESSES</code>. It logs in as <strong>root</strong> by default and recommends setting up SSH key login for root, or you will type the password a lot. Set that password first with our <a href="/change-mobile-root-password-dopamine-jailbreak-guide/">mobile and root password guide</a>. To log in as <code>mobile</code> instead, set <code>THEOS_DEVICE_USER=mobile</code>. Theos then runs <code>dpkg</code> through <code>THEOS_SUDO_COMMAND</code>, which is only set to <code>sudo</code> by default on a Mac, so set it yourself on Linux.</p>
+    <p>For a release, run <code>make clean package FINALPACKAGE=1</code>. That optimises assets, converts plists to binary and drops the <code>+debug</code> build tag from the version. Before you publish, list the package's files and confirm every path starts with <code>var/jb</code>. Our <a href="/inspect-jailbreak-deb-before-installing-guide/">.deb inspection guide</a> shows how.</p>
+
+    <h2>Package schemes at a glance</h2>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Scheme</th><th>Setting</th><th>Files go to</th><th>Package architecture</th><th>Theos to use</th></tr></thead><tbody>
+      <tr><td>Rootful</td><td>None</td><td><code>/</code></td><td><code>iphoneos-arm</code></td><td>Upstream or roothide/theos</td></tr>
+      <tr><td>Rootless</td><td><code>THEOS_PACKAGE_SCHEME=rootless</code></td><td><code>/var/jb</code></td><td><code>iphoneos-arm64</code></td><td>Upstream or roothide/theos</td></tr>
+      <tr><td>RootHide</td><td><code>THEOS_PACKAGE_SCHEME=roothide</code></td><td>A hidden jailbreak root, found with <code>jbroot()</code></td><td><code>iphoneos-arm64e</code></td><td>roothide/theos only</td></tr>
+    </tbody></table></div>
+    <p>You don't need a separate package ID for each build. Theos says newer Sileo and Zebra versions show users only the build that matches their jailbreak, while Cydia shows duplicates that both point to the rootful one.</p>
+
+    <h2>Building for RootHide</h2>
+    <p>Upstream Theos has no RootHide scheme. If you set <code>THEOS_PACKAGE_SCHEME = roothide</code> there, <code>make</code> stops with “'roothide' package scheme does not exist”. RootHide's developer guide tells you to install its fork instead:</p>
+    <pre><code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/roothide/theos/master/bin/install-theos)"</code></pre>
+    <p><strong>Watch out if you already have Theos.</strong> Both installers check whether the <code>$THEOS</code> folder already has files in it. If it does, they only update that copy, so running the RootHide installer over upstream Theos leaves you on upstream. Rename the old folder first, for example <code>mv ~/theos ~/theos-upstream</code>, then run it. The fork says it stays fully compatible with upstream, so the same copy can still build rootful and rootless packages.</p>
+    <ul>
+      <li><strong>Simple tweaks</strong> that never open jailbreak files only need <code>make package THEOS_PACKAGE_SCHEME=roothide</code>.</li>
+      <li><strong>Code that opens jailbreak files</strong> should <code>#include &lt;roothide.h&gt;</code> and wrap paths with <code>jbroot("/path")</code>. It works for C strings, <code>NSString</code> and <code>std::string</code>, and still builds for rootful and rootless.</li>
+      <li><strong>Projects that already use <code>rootless.h</code></strong> build on the fork with a warning. Define <code>DISABLE_ROOTLESS_COMPAT_WARNING</code> once you have read RootHide's notes.</li>
+      <li><strong>If you turned off clang modules</strong> (<code>USE_MODULES = 0</code>), add <code>-lroothide</code> to your linker flags. The fork warns you about this.</li>
+    </ul>
+    <p>The fork syncs with upstream automatically. When we checked on December 22, it was last synced on December 20, so it had the Xcode 27 warning and the xcrun fix but not yet the December 22 arm64e change described below. Only have a rootless <code>.deb</code> and no source? See <a href="/convert-rootless-tweaks-roothide-patcher-guide/">RootHide Patcher</a>. To let tweaks load on a RootHide device at all, see <a href="/enable-tweak-injection-roothide-bootstrap-guide/">enabling tweak injection in RootHide Bootstrap</a>.</p>
+
+    <h2>Theos changes from December 2026</h2>
+    <p>Several fixes landed this month. Run <code>make update-theos</code> to get them. If you learned Theos from an older tutorial, these are the ones you will notice.</p>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Date</th><th>Change</th><th>What it means for you</th></tr></thead><tbody>
+      <tr><td>December 13 (#894)</td><td>Warns when building 32-bit code with a toolchain that lacks <code>ld-classic</code> (Xcode 27 and later)</td><td>Theos's docs say Xcode 27 can't link armv6, and links armv7 and armv7s in a way that crashes on old iOS versions. Build 64-bit only, or use Xcode 26.6 or earlier if you still need 32-bit builds.</td></tr>
+      <tr><td>December 14 (#897)</td><td>Fixes how the <code>-no_data_const</code> linker flag is applied when deploying below iOS 9</td><td>Only affects legacy builds for very old devices.</td></tr>
+      <tr><td>December 20 (#890)</td><td>Clear error when <code>xcrun</code> finds no compiler</td><td>The message now tells you to run <code>sudo xcodebuild -license accept</code>.</td></tr>
+      <tr><td>December 20 (#884)</td><td>Theos picks <code>fakeroot-sysv</code> when it is available, and <code>fakeroot-tcp</code> on WSL 1</td><td>The installer no longer changes your system's default fakeroot. Theos notes this avoids stricter TCP limits on some distros, such as Fedora 41.</td></tr>
+      <tr><td>December 22 (#898)</td><td>On a Mac, turns off Objective-C <code>class_ro</code> pointer signing for arm64e builds deploying below iOS 15.4</td><td>That signing arrived in iOS 15.4. Rootless projects deploy to 15.0, so this applies to them. Update Theos before you build for devices on iOS 15.0 to 15.3.</td></tr>
+    </tbody></table></div>
+
+    <h2>Troubleshooting</h2>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Message or symptom</th><th>What to do</th></tr></thead><tbody>
+      <tr><td>“Theos should NOT be installed with or run as root”</td><td>Run the installer and <code>make</code> as your normal user, without <code>sudo</code>.</td></tr>
+      <tr><td>“Xcode, not just the Command Line Tools, is required”</td><td>Install the full Xcode app, then run <code>sudo xcode-select -s /Applications/Xcode.app/Contents/Developer</code>.</td></tr>
+      <tr><td>“Could not find a compiler via xcrun”</td><td>Accept the Xcode license with <code>sudo xcodebuild -license accept</code>.</td></tr>
+      <tr><td>“You do not have any SDKs in …”</td><td>On Linux, run <code>$THEOS/bin/install-sdk latest</code>. It uses the GitHub API, so set <code>GITHUB_TOKEN</code> if you hit a rate limit. On a Mac, check that Xcode is selected.</td></tr>
+      <tr><td>“…can't produce arm64e binaries for iOS earlier than 14.0”</td><td>Raise <code>TARGET</code> to <code>iphone:clang:latest:15.0</code> for rootless work. Only use Xcode 11.7 if you really need iOS 12 to 13.7.</td></tr>
+      <tr><td>“…lacks ld-classic (Xcode 27+)”</td><td>Remove 32-bit architectures: set the 15.0 target or <code>ARCHS = arm64 arm64e</code>.</td></tr>
+      <tr><td>“'roothide' package scheme does not exist”</td><td>You are on upstream Theos. Install roothide/theos as shown above.</td></tr>
+      <tr><td>The package ends in <code>_iphoneos-arm.deb</code> or installs to <code>/</code></td><td>The scheme line is below <code>common.mk</code> or missing. Fix it, run <code>make clean</code> and build again.</td></tr>
+      <tr><td>“make install requires that you set THEOS_DEVICE_IP”</td><td>Export your iPhone's IP address and make sure OpenSSH is installed and running.</td></tr>
+      <tr><td>A SpringBoard tweak built on Linux doesn't load on an A12 or newer iPhone</td><td>That is the arm64e format problem. Build on a Mac or a macOS CI runner, or convert it with allemande.</td></tr>
+      <tr><td>Packaging hangs or fails at fakeroot on Linux, WSL or Docker</td><td>Update Theos. Fixes from March and December 2026 changed how it picks and uses fakeroot.</td></tr>
+      <tr><td>Your settings pane doesn't appear</td><td>See <a href="/fix-tweak-settings-not-showing-preferenceloader-guide/">fixing PreferenceLoader on rootless and RootHide</a>.</td></tr>
+      <tr><td>SpringBoard crashes after installing your build</td><td>Use <a href="/dopamine-bad-tweak-crash-loop-recovery-guide/">crash loop recovery</a>, then read the log with <a href="/read-share-jailbreak-crash-logs-krashkop-guide/">KrashKop</a>.</td></tr>
+    </tbody></table></div>
+    <p>Still stuck? Run <code>make messages=yes</code> to see every command Theos runs, or <code>make troubleshoot</code>, which shows Theos's help links and uploads the build output to a GitHub Gist. Check that Gist for passwords or private paths before you share the link.</p>
+
+    <h2>Primary sources</h2>
+    <ul>
+      <li><a href="https://theos.dev/docs/installation" rel="noopener noreferrer">Theos docs: supported platforms and updating</a></li>
+      <li><a href="https://theos.dev/docs/installation-macos" rel="noopener noreferrer">Theos docs: installing on macOS</a></li>
+      <li><a href="https://theos.dev/docs/installation-linux" rel="noopener noreferrer">Theos docs: installing on Linux and Windows</a></li>
+      <li><a href="https://theos.dev/docs/rootless" rel="noopener noreferrer">Theos docs: rootless scheme, rootless.h and the arm64e requirement</a></li>
+      <li><a href="https://theos.dev/docs/arm64e-deployment" rel="noopener noreferrer">Theos docs: arm64e deployment</a></li>
+      <li><a href="https://theos.dev/docs/32-bit-deployment" rel="noopener noreferrer">Theos docs: 32-bit deployment with Xcode 27</a></li>
+      <li><a href="https://theos.dev/docs/commands" rel="noopener noreferrer">Theos docs: make commands</a> and <a href="https://theos.dev/docs/packaging" rel="noopener noreferrer">packaging</a></li>
+      <li><a href="https://github.com/theos/theos/blob/bc937e0bf0bfafc3e210542791a193cff95e700e/bin/install-theos" rel="noopener noreferrer">Theos installer script at commit bc937e0</a></li>
+      <li><a href="https://github.com/theos/theos/commit/bc937e0bf0bfafc3e210542791a193cff95e700e" rel="noopener noreferrer">Theos #898: arm64e class_ro signing below iOS 15.4</a></li>
+      <li><a href="https://github.com/theos/theos/commit/4c95cff849696108531e351f04676cea881d15d9" rel="noopener noreferrer">Theos #894: Xcode 27 32-bit warning</a></li>
+      <li><a href="https://github.com/theos/theos/commit/1e1ddfb68715eb19bcdad30d3a7a058c40e7abd7" rel="noopener noreferrer">Theos #890: xcrun compiler error</a></li>
+      <li><a href="https://github.com/theos/theos/commit/1d096eabcb12ea6c51001cbbd1d5a53ca6725598" rel="noopener noreferrer">Theos #884: fakeroot backend selection</a></li>
+      <li><a href="https://github.com/theos/templates/blob/6c3944e281c4726f1383755d0fbb642840312d28/ios/tweak/Makefile" rel="noopener noreferrer">Theos iphone/tweak template Makefile</a></li>
+      <li><a href="https://github.com/roothide/Developer" rel="noopener noreferrer">RootHide developer guide</a> and <a href="https://github.com/roothide/theos" rel="noopener noreferrer">roothide/theos</a></li>
+    </ul>
+    <p class="article-footnote">Sources checked December 22, 2026 (Asia/Qatar). Next Jailbreak read Theos master at commit bc937e0, including its installer, SDK script, iPhone build rules and rootless module; the theos.dev documentation source at commit 960d48f; theos/templates at 6c3944e; the theos/sdks repository; and roothide/theos at 1d4b719 with RootHide's developer guide. We did not run the installer, build a tweak or install a package on a device for this guide, and we did not test allemande or oldabi. Theos and RootHide are independent projects and have not endorsed this guide.</p>
+
+    <h2>Frequently asked questions</h2>
+    <h3>Do I need a Mac to make jailbreak tweaks?</h3><p>Not for every tweak. Linux and WSL work, but code injected into Apple's own processes on A12 and newer devices needs the iOS 14 arm64e format, which Theos says only Xcode's linker can produce. Without a Mac, use a macOS GitHub Actions runner, a macOS virtual machine or allemande.</p>
+    <h3>Do I need separate package IDs for rootful and rootless builds?</h3><p>No. Theos says newer Sileo and Zebra versions show users only the build that matches their jailbreak.</p>
+    <h3>Can one Theos install build rootful, rootless and RootHide packages?</h3><p>roothide/theos says it stays fully compatible with upstream Theos, so it can build all three. Upstream Theos has no RootHide scheme. Run <code>make clean</code> whenever you switch schemes.</p>
+    <h3>Which Xcode version should I use?</h3><p>The current Xcode for 64-bit rootless and RootHide work. Theos only points to Xcode 26.6 or earlier if you still need armv6, armv7 or armv7s builds, and to Xcode 11.7 for the old arm64e format used by iOS 12 to 13.7.</p>
+    <h3>How do I update Theos?</h3><p>Run <code>$THEOS/bin/update-theos</code>, or <code>make update-theos</code> inside a project folder. Theos is a rolling release, so the newest commit is the newest version.</p>
+  </div><aside class="article-sidebar">
+    <div class="sidebar-card"><span class="eyebrow">Versions checked</span><h2>December 22, 2026</h2><p>Theos master bc937e0</p><p>roothide/theos 1d4b719 (synced December 20)</p><p>theos/templates 6c3944e</p><p>Newest theos/sdks SDK: iPhoneOS 16.5</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Package schemes</span><h2>What to expect</h2><p>Rootful: iphoneos-arm</p><p>Rootless: iphoneos-arm64 in /var/jb</p><p>RootHide: iphoneos-arm64e with jbroot()</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Before you release</span><h2>Checklist</h2><p>make clean package FINALPACKAGE=1</p><p>Check every path in the .deb</p><p>Test each scheme you ship</p><p>Keep the same package ID</p></div>
+  </aside></div></article>
+  <!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_START --><section class="container nj-comments" data-nj-comments data-comments-api="https://comments.nextjailbreak.com" aria-labelledby="community-comments-title"><div class="nj-comments-head"><div><h2 id="community-comments-title">Community comments</h2><p>Share your computer (macOS, Linux or WSL), your Xcode or toolchain version, the package scheme, your TARGET line and the exact error. Never post SSH passwords or private keys.</p></div><span class="nj-comments-count"><strong data-comment-count>0</strong> comments</span></div><form class="nj-comment-form" data-comment-form><label>Your name<input type="text" name="name" minlength="2" maxlength="60" autocomplete="name" required></label><label class="nj-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="comment-body">Comment<textarea name="body" minlength="2" maxlength="2000" placeholder="Share a useful result or ask a question…" required></textarea></label><div class="nj-comment-actions"><span class="nj-comment-status" data-comment-status>Loading comments…</span><button type="submit">Post comment</button></div></form><div class="nj-comment-list" data-comment-list></div></section><!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_END -->
+  </main>
+  <footer class="site-footer"><div class="footer-shell"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><p>Jailbreak news, useful tweak information, practical guides, and original videos.</p></div><div class="footer-column"><strong>Read</strong><a href="/#latest">Latest articles</a><a href="/tutorials/#verified-articles">Tweaks</a><a href="/tutorials/#jailbreak-guides">Jailbreak</a></div><div class="footer-column"><strong>Legal</strong><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></div><div class="footer-bottom"><div class="container"><span>© 2026 Next Jailbreak</span></div></div></footer>
+  <script src="/assets/community-comments.js" defer></script>
+  <script defer src="/assets/adsterra.js?v=20260910-1" data-ns-monetag-loader="1"></script>
+  <script defer src="/assets/site-runtime.js" data-ns-site-runtime="1"></script>
+</body></html>
