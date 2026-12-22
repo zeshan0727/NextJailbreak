@@ -523,38 +523,6 @@ MD5sum: 22f3b53fe094a9380f5f74ff52609ec1
 SHA1: 470a23fb7a832de442928723a87123cebd69e266
 SHA256: 89d197d81c8d76f9a69436d8170d990fab91014621252ce4e88be35f62688ce7
 
-Package: com.nextsolution.nexalens
-Name: Nexa Lens (Test 5)
-Description: User-triggered local OCR and AI text assistant.
-Maintainer: Next Solution
-Author: Next Solution
-Section: Tweaks
-Depends: firmware (>= 16.0)
-Architecture: iphoneos-arm64e
-Version: 0.1.5
-Installed-Size: 628
-Filename: ./debfiles/NexaLens_0.1.5_RootHide.deb
-Size: 48236
-MD5sum: 9c144f7fbdc92f20184770f8ce4ca86b
-SHA1: 5948a574985db4ec18584b99d053437c3904f82e
-SHA256: 7b7e5c39fb7a82c336f1830970e201efc5a2c7750836fc7952b34c1de60ea519
-
-Package: com.nextsolution.processguard
-Name: Process Guard (Live Monitor)
-Description: SpringBoard floating process alert with dedicated Home Screen configuration app. Read-only live CPU monitoring and automatic independent alerts.
-Maintainer: Next Solution
-Author: Next Solution
-Section: Tweaks
-Depends: firmware (>= 16.0), mobilesubstrate
-Architecture: iphoneos-arm64e
-Version: 0.1.2
-Installed-Size: 464
-Filename: ./debfiles/ProcessGuard_0.1.2_Live_RootHide.deb
-Size: 54226
-MD5sum: 02b9177102767a3ae685a632bc712adc
-SHA1: c20907e5d67a8159b7df5cbe3fa3f26d864d11db
-SHA256: 488fa4a43e902866e57d5e914251d13f54f76d87ec9aca4be05dcf69d8443d43
-
 Package: com.nextsolution.nexabuildbullet
 Name: NexaBuild Bullet
 Description: Compact SpringBoard workflow status overlay with standalone test settings.
