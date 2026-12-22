@@ -28,6 +28,7 @@ extern char **environ;
 - (NSArray *)specifiers;
 - (NSArray *)loadSpecifiersFromPlistName:(NSString *)name target:(id)target;
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier;
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)reloadSpecifiers;
 - (UITableView *)table;
 @end
