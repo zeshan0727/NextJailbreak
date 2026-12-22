@@ -1,0 +1,62 @@
+name: Deploy License IPN
+
+# Instant PayPal payment messages for tweak licenses (pay.nextjailbreak.com).
+# LICENSE_DISPATCH_TOKEN: fine-grained GitHub token, NextJailbreak only, Contents: read and write.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-license-ipn.yml'
+      - 'cloudflare/license-ipn/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: license-ipn-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cloudflare/license-ipn
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Test
+        run: node test.mjs
+      - name: Install Wrangler
+        run: npm install --global wrangler@latest
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: wrangler deploy
+      - name: Set GitHub token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DISPATCH_TOKEN: ${{ secrets.LICENSE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "${DISPATCH_TOKEN:-}" ]; then
+            echo "::warning::LICENSE_DISPATCH_TOKEN is not set yet, so payments can't start the license check."
+            exit 0
+          fi
+          printf '%s' "$DISPATCH_TOKEN" | wrangler secret put GITHUB_DISPATCH_TOKEN >/dev/null
+          echo "GitHub token saved to the worker."
+      - name: Verify
+        run: |
+          set -euo pipefail
+          curl -sS --fail --retry 12 --retry-delay 10 --retry-all-errors --max-time 20 https://pay.nextjailbreak.com/health
+          echo
+          # A forged payment must reach PayPal's check and be refused.
+          curl -sS --max-time 40 -o /dev/null -D /tmp/headers --data-urlencode 'txn_id=FORGEDTEST' --data-urlencode 'payment_status=Completed' \
+            --data-urlencode 'receiver_email=amara@zeshanbarvi.uk' --data-urlencode 'custom=NEXTLOCK|NJ-7E57-0000-0000-0000-0000-0000' \
+            https://pay.nextjailbreak.com/paypal/ipn
+          grep -iE '^(HTTP|x-license-ipn)' /tmp/headers
+          grep -qi '^x-license-ipn: invalid' /tmp/headers

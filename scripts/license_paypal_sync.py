@@ -7,6 +7,8 @@ live          Reads completed PayPal payments (Transaction Search API), activate
               revokes refunded/reversed ones, and writes one event per change to
               licenses/feed.json. NS Admin Helper turns feed events into NS Admin
               notifications on the admin iPhone.
+ipn           One payment or refund that PayPal announced instantly. cloudflare/license-ipn
+              has already verified it with PayPal; the rules below are the same as live.
 test          Runs the exact same path with a simulated payment at the product's
               price (TEST_PRODUCT, default moduleglass) for a throw-away test
               Device ID (NJ-7E57-…). No PayPal call, no money.
@@ -369,6 +371,23 @@ def process(details: list[dict], registries: dict, feed: Feed, state: State, *, 
                      note="PayPal refund or reversal; license revoked automatically.")
 
 
+def ipn_detail(ipn: dict) -> dict:
+    """An instant PayPal message (IPN) in the shape of a Transaction Search result."""
+    text = lambda key: str(ipn.get(key) or "").strip()
+    paid = text("status") == "Completed"
+    info = {
+        "transaction_id": text("txn"),
+        "transaction_event_code": "T0006" if paid else "T1107",
+        "transaction_status": "S",
+        "transaction_initiation_date": iso(now()),
+        "transaction_amount": {"value": text("amount"), "currency_code": text("currency")},
+        "custom_field": text("custom"),
+    }
+    if not paid:
+        info["paypal_reference_id"] = text("parent")
+    return {"transaction_info": info, "cart_info": {"item_details": [{"item_name": text("item")}]}}
+
+
 def simulated_payment(device: str, product_id: str = "moduleglass") -> dict:
     product = PRODUCTS[product_id]
     marker = product_id.upper()
@@ -404,6 +423,14 @@ def main() -> int:
             product_id = "moduleglass"
         print(f"TEST {PRODUCTS[product_id]['name']} purchase for {device} (simulated, no PayPal call)")
         process([simulated_payment(device, product_id)], registries, feed, state, test=True)
+    elif mode == "ipn":
+        # Read from the event file, not the environment, so payment IDs never appear in the public log.
+        event = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+        ipn = (event.get("client_payload") or {}).get("ipn") or {}
+        if ipn.get("status") not in {"Completed", "Refunded", "Reversed"} or not ipn.get("txn"):
+            raise SystemExit("The PayPal message is incomplete.")
+        print(f"Instant PayPal message: {ipn['status']}")
+        process([ipn_detail(ipn)], registries, feed, state)
     elif mode == "cleanup-tests":
         tested = {(r.get("device"), r.get("product")) for r in state.data["payments"].values() if r.get("test")}
         for device in list(state.data["tests"]):

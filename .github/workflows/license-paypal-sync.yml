@@ -1,6 +1,7 @@
 name: License PayPal Sync
 
-# Every 10 minutes: verified Module Glass, QuickFloat Folders, Next Notify and NextLock payments are activated automatically
+# Instantly when PayPal announces a payment (cloudflare/license-ipn sends license-ipn), and as a
+# backup on a schedule (set to 10 minutes, but GitHub often runs it hours apart): verified Module Glass, QuickFloat Folders, Next Notify and NextLock payments are activated automatically
 # and announced in licenses/feed.json (NS Admin Helper shows them as NS Admin
 # notifications). NS Admin's "Send Test Purchase" triggers the test mode through
 # repository_dispatch, so the whole path can be tested without paying.
@@ -35,6 +36,7 @@ on:
     types:
       - license-test
       - license-cleanup-tests
+      - license-ipn
 
 permissions:
   contents: write
@@ -56,7 +58,7 @@ jobs:
         env:
           PAYPAL_CLIENT_ID: ${{ secrets.PAYPAL_CLIENT_ID }}
           PAYPAL_CLIENT_SECRET: ${{ secrets.PAYPAL_CLIENT_SECRET }}
-          SYNC_MODE: ${{ github.event.action == 'license-test' && 'test' || github.event.action == 'license-cleanup-tests' && 'cleanup-tests' || inputs.mode || 'live' }}
+          SYNC_MODE: ${{ github.event.action == 'license-test' && 'test' || github.event.action == 'license-cleanup-tests' && 'cleanup-tests' || github.event.action == 'license-ipn' && 'ipn' || inputs.mode || 'live' }}
           TEST_DEVICE: ${{ github.event.client_payload.device || inputs.test_device || '' }}
           TEST_PRODUCT: ${{ github.event.client_payload.product || inputs.test_product || 'moduleglass' }}
           LICENSE_SUMMARY_FILE: ${{ runner.temp }}/license-summary.txt
