@@ -366,6 +366,46 @@ Tag: role::cydia
 Author: Next Jailbreak - zeshan0727
 Name: Aura Preferences Runtime
 
+Package: com.nextsolution.rotor
+Name: Rotor
+Description: A new home screen built around a thumb dial. Spin between sections of apps, slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/depictions/rotor.html
+Icon: https://nextjailbreak.com/icons/rotor.png
+Depiction: https://nextjailbreak.com/depictions/rotor.html
+SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 1348
+Filename: ./debfiles/Rotor_1.0.0_RootHide.deb
+Size: 229272
+MD5sum: 4c8abb6b46a9b1923c192d698fcb5c8d
+SHA1: 3a0114909b880557f596fe323c97300de17be379
+SHA256: eb8fc5aeb11ccca3818a4cc279bb9444200680885098812a5e7b43769b47f54a
+
+Package: com.nextsolution.rotor
+Name: Rotor
+Description: A new home screen built around a thumb dial. Spin between sections of apps, slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/depictions/rotor.html
+Icon: https://nextjailbreak.com/icons/rotor.png
+Depiction: https://nextjailbreak.com/depictions/rotor.html
+SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 1348
+Filename: ./debfiles/Rotor_1.0.0_Rootless.deb
+Size: 230114
+MD5sum: e6a5cbab55be473ab01127f9dec37f2f
+SHA1: 2af33ac781dfed5f26e91a1c8f1a24826d961f2c
+SHA256: 54ee6d31e032cd4ede6a7918d3b89d36b1052f245741f34363ce64bf8f38d76c
+
 Package: com.nextsolution.lockglyphtime
 Name: NextLock
 Description: Any font, size, color and place for your Lock Screen time and date, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.

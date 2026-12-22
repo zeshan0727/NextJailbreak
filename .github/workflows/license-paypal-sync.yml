@@ -1,7 +1,7 @@
 name: License PayPal Sync
 
 # Instantly when PayPal announces a payment (cloudflare/license-ipn sends license-ipn), and as a
-# backup on a schedule (set to 10 minutes, but GitHub often runs it hours apart): verified Module Glass, QuickFloat Folders, Next Notify and NextLock payments are activated automatically
+# backup on a schedule (set to 10 minutes, but GitHub often runs it hours apart): verified Module Glass, QuickFloat Folders, Next Notify, NextLock and Rotor payments are activated automatically
 # and announced in licenses/feed.json (NS Admin Helper shows them as NS Admin
 # notifications). NS Admin's "Send Test Purchase" triggers the test mode through
 # repository_dispatch, so the whole path can be tested without paying.
@@ -31,6 +31,7 @@ on:
           - quickfloat
           - nextnotify
           - nextlock
+          - rotor
         default: moduleglass
   repository_dispatch:
     types:
