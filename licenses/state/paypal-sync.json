@@ -1,5 +1,12 @@
 {
   "payments": {
+    "0b052bfc87ab5dbb7f50ce305dce7ad8c217e509e7e55d225f4d575ca031e595": {
+      "at": "2026-12-22T15:17:58Z",
+      "device": "NJ-7E57-F79C-E340-0D0F-817B-592C",
+      "product": "quickfloat",
+      "status": "activated",
+      "test": true
+    },
     "18b05344465519bff9a2e9c2a2536781a43b80adeb19200af693fb65d7d82c8e": {
       "at": "2026-12-21T09:34:36Z",
       "device": "NJ-7E57-2616-F9C4-9200-D556-BF53",
@@ -39,7 +46,8 @@
   "schema": 1,
   "tests": [
     "NJ-6FC3-1AEF-3237-E0C7-9303-CD22",
-    "NJ-7E57-2616-F9C4-9200-D556-BF53"
+    "NJ-7E57-2616-F9C4-9200-D556-BF53",
+    "NJ-7E57-F79C-E340-0D0F-817B-592C"
   ],
-  "updatedAt": "2026-12-22T00:50:20Z"
+  "updatedAt": "2026-12-22T15:17:58Z"
 }
