@@ -12,29 +12,19 @@
 			<key>label</key>
 			<string>GRID</string>
 			<key>footerText</key>
-			<string>Columns: 4 is Apple's layout, 5 adds a fifth column by narrowing the gaps between modules. Connectivity size is in grid cells (Apple's is 2 wide, 2 tall). Respring after changing these. Turn off grid options in other Control Center tweaks (like Lynx) first.</string>
+			<string>Adds a fifth column by narrowing the gaps between modules. Respring after changing. Turn off column options in other Control Center tweaks first.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSegmentCell</string>
+			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Columns</string>
+			<string>5 Columns</string>
 			<key>defaults</key>
 			<string>com.nextsolution.moduleglass.settings</string>
 			<key>key</key>
-			<string>CCModuleColumns</string>
+			<string>CCModuleFiveColumns</string>
 			<key>default</key>
-			<integer>4</integer>
-			<key>validValues</key>
-			<array>
-				<integer>4</integer>
-				<integer>5</integer>
-			</array>
-			<key>validTitles</key>
-			<array>
-				<string>4 Columns</string>
-				<string>5 Columns</string>
-			</array>
+			<false/>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
 		</dict>
@@ -42,9 +32,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>CONNECTIVITY WIDTH</string>
+			<string>CONNECTIVITY MODULE</string>
 			<key>footerText</key>
-			<string>Columns the Connectivity module spans (2 to 5).</string>
+			<string>Size in grid cells (Apple's is 2 wide, 2 tall; respring after changing). Turn Off Completely makes the Wi-Fi and Bluetooth buttons power the radio off instead of only disconnecting until tomorrow (respring after turning on).</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -66,21 +56,13 @@
 			</array>
 			<key>validTitles</key>
 			<array>
-				<string>2</string>
-				<string>3</string>
-				<string>4</string>
-				<string>5</string>
+				<string>2 wide</string>
+				<string>3 wide</string>
+				<string>4 wide</string>
+				<string>5 wide</string>
 			</array>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>CONNECTIVITY HEIGHT</string>
-			<key>footerText</key>
-			<string>Rows the Connectivity module spans (2 to 5).</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -102,21 +84,63 @@
 			</array>
 			<key>validTitles</key>
 			<array>
-				<string>2</string>
-				<string>3</string>
-				<string>4</string>
-				<string>5</string>
+				<string>2 tall</string>
+				<string>3 tall</string>
+				<string>4 tall</string>
+				<string>5 tall</string>
 			</array>
 			<key>PostNotification</key>
 			<string>com.nextsolution.moduleglass/settings.changed</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSButtonCell</string>
+			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Respring to Apply</string>
-			<key>action</key>
-			<string>respring:</string>
+			<string>Turn Off Wi-Fi &amp; Bluetooth Completely</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleRealToggles</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>BUTTONS</string>
+			<key>footerText</key>
+			<string>Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy bubbles. Hide Toggle Backgrounds removes the circles so only the icons sit on your photo.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Glass Buttons</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleGlassButtons</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Hide Toggle Backgrounds</string>
+			<key>defaults</key>
+			<string>com.nextsolution.moduleglass.settings</string>
+			<key>key</key>
+			<string>CCModuleHideToggleBackgrounds</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.nextsolution.moduleglass/settings.changed</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -124,7 +148,7 @@
 			<key>label</key>
 			<string>MODULE SHAPE</string>
 			<key>footerText</key>
-			<string>Round Modules turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape.</string>
+			<string>Turns the small modules and sliders into circles and pills. Now Playing and Connectivity keep Apple's shape.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -144,9 +168,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>ICONS &amp; BUTTONS</string>
+			<string>ICONS &amp; SLIDERS</string>
 			<key>footerText</key>
-			<string>Raised Icons lifts Apple's icons off the photo with a soft shadow. Glass Buttons turns Wi-Fi, Bluetooth and other round buttons into glossy glass bubbles.</string>
+			<string>Raised Icons adds a soft shadow under icons. Slider Percentage shows the level on Brightness and Volume.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -166,28 +190,6 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Glass Buttons</string>
-			<key>defaults</key>
-			<string>com.nextsolution.moduleglass.settings</string>
-			<key>key</key>
-			<string>CCModuleGlassButtons</string>
-			<key>default</key>
-			<true/>
-			<key>PostNotification</key>
-			<string>com.nextsolution.moduleglass/settings.changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>SLIDERS</string>
-			<key>footerText</key>
-			<string>Shows the level, like 47%, at the bottom of Brightness and Volume.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>label</key>
 			<string>Slider Percentage</string>
 			<key>defaults</key>
 			<string>com.nextsolution.moduleglass.settings</string>
@@ -202,9 +204,17 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>OTHER TWEAKS</string>
+			<string></string>
 			<key>footerText</key>
-			<string>If another Control Center tweak (like Lynx) also rounds modules or shows slider percentages, turn that option off there so they don't double up.</string>
+			<string>Grid, Connectivity size and Turn Off Completely apply after a respring.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Respring to Apply</string>
+			<key>action</key>
+			<string>respring:</string>
 		</dict>
 	</array>
 </dict>

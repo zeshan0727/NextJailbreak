@@ -74,6 +74,8 @@ static void MGWriteLog(NSString *message) { MGWriteLogMode(message, NO); }
 @property (nonatomic) BOOL glow;
 @property (nonatomic) BOOL roundModules;
 @property (nonatomic) NSUInteger columns;
+@property (nonatomic) BOOL realToggles;
+@property (nonatomic) BOOL hideToggleBackgrounds;
 @property (nonatomic) NSUInteger connectivityWidth;
 @property (nonatomic) NSUInteger connectivityHeight;
 @property (nonatomic) BOOL raisedIcons;
@@ -125,7 +127,9 @@ static void MGReloadSettings(void) {
     s.removeBlur = MGBoolSetting(@"CCModuleRemoveBlur", YES);
     s.glow = MGBoolSetting(@"CCModuleControlGlowEnabled", YES);
     s.roundModules = MGBoolSetting(@"CCModuleRoundModules", NO);
-    s.columns = (NSUInteger)lround(MGFloatSetting(@"CCModuleColumns", 4, 4, 5));
+    s.columns = MGBoolSetting(@"CCModuleFiveColumns", NO) ? 5 : 4;
+    s.realToggles = MGBoolSetting(@"CCModuleRealToggles", NO);
+    s.hideToggleBackgrounds = MGBoolSetting(@"CCModuleHideToggleBackgrounds", NO);
     s.connectivityWidth = (NSUInteger)lround(MGFloatSetting(@"CCModuleConnectivityWidth", 2, 2, 5));
     s.connectivityHeight = (NSUInteger)lround(MGFloatSetting(@"CCModuleConnectivityHeight", 2, 2, 5));
     s.raisedIcons = MGBoolSetting(@"CCModuleGlassIcons", NO);
@@ -776,7 +780,46 @@ static void MGRemoveBubbles(MGlassTile *tile) {
     [tile.bubbleViews removeAllObjects];
 }
 
+static char MGToggleBgSavedKey;
+static NSHashTable<UIView *> *MGHiddenToggleBgs;
+
+// Hide Toggle Backgrounds: the circles behind Wi-Fi, Bluetooth and the other
+// round buttons disappear, leaving the icon on the photo. Layer opacity is used
+// because iOS animates the views' own alpha for on/off.
+static void MGHideToggleBackgrounds(UIView *root, BOOL hide) {
+    if (!MGHiddenToggleBgs) MGHiddenToggleBgs = [NSHashTable weakObjectsHashTable];
+    if (!hide) return;
+    NSMutableArray<UIView *> *buttons = [NSMutableArray array];
+    MGCollectRoundButtons(root, 0, buttons);
+    for (UIView *button in buttons) {
+        for (UIView *bg in button.subviews) {
+            if (bg.tag == MGPhotoTag || MGIsForeground(bg) || bg.bounds.size.width < 16) continue;
+            if (fabs(bg.bounds.size.width - bg.bounds.size.height) > 3) continue;
+            if (!objc_getAssociatedObject(bg, &MGToggleBgSavedKey))
+                objc_setAssociatedObject(bg, &MGToggleBgSavedKey, @(bg.layer.opacity), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            if (bg.layer.opacity != 0.0f) bg.layer.opacity = 0.0f;
+            [MGHiddenToggleBgs addObject:bg];
+        }
+    }
+}
+
+static void MGRestoreToggleBackgrounds(UIView *root) {
+    for (UIView *bg in MGHiddenToggleBgs.allObjects) {
+        if (root && ![bg isDescendantOfView:root]) continue;
+        NSNumber *saved = objc_getAssociatedObject(bg, &MGToggleBgSavedKey);
+        bg.layer.opacity = saved ? saved.floatValue : 1.0f;
+        objc_setAssociatedObject(bg, &MGToggleBgSavedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [MGHiddenToggleBgs removeObject:bg];
+    }
+}
+
 static void MGApplyGlassButtons(MGlassTile *tile, UIView *root, BOOL showing) {
+    if (showing && MGSettings.hideToggleBackgrounds) {
+        MGRemoveBubbles(tile);
+        MGHideToggleBackgrounds(root, YES);
+        return;
+    }
+    MGRestoreToggleBackgrounds(root);
     if (showing && MGSettings.glassButtons) {
         NSMutableArray<UIView *> *buttons = [NSMutableArray array];
         MGCollectRoundButtons(root, 0, buttons);
@@ -1618,6 +1661,55 @@ static id MGHookSizesForModules(id self, SEL _cmd, NSArray *identifiers, NSDicti
     }
 }
 
+
+#pragma mark - Real Wi-Fi and Bluetooth off
+
+// Apple's Control Center buttons only disconnect Wi-Fi and Bluetooth until
+// tomorrow. With "Turn Off Completely" a tap powers the radio off (or on).
+static void (*MGOrigWifiTapped)(id, SEL, id);
+static void (*MGOrigBluetoothTapped)(id, SEL, id);
+
+static void MGHookWifiTapped(id self, SEL _cmd, id sender) {
+    if (MGSettings.enabled && MGSettings.realToggles && !MGPaused) {
+        Class managerClass = NSClassFromString(@"SBWiFiManager");
+        id manager = [managerClass respondsToSelector:NSSelectorFromString(@"sharedInstance")] ? ((id (*)(id, SEL))objc_msgSend)(managerClass, NSSelectorFromString(@"sharedInstance")) : nil;
+        SEL isOn = NSSelectorFromString(@"wiFiEnabled"), setOn = NSSelectorFromString(@"setWiFiEnabled:");
+        if ([manager respondsToSelector:isOn] && [manager respondsToSelector:setOn]) {
+            BOOL on = ((BOOL (*)(id, SEL))objc_msgSend)(manager, isOn);
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(manager, setOn, !on);
+            MGInfo(@"Wi-Fi turned %@ from Control Center", on ? @"off" : @"on");
+            return;
+        }
+    }
+    MGOrigWifiTapped(self, _cmd, sender);
+}
+
+static void MGHookBluetoothTapped(id self, SEL _cmd, id sender) {
+    if (MGSettings.enabled && MGSettings.realToggles && !MGPaused) {
+        Class managerClass = NSClassFromString(@"BluetoothManager");
+        id manager = [managerClass respondsToSelector:NSSelectorFromString(@"sharedInstance")] ? ((id (*)(id, SEL))objc_msgSend)(managerClass, NSSelectorFromString(@"sharedInstance")) : nil;
+        SEL isOn = NSSelectorFromString(@"enabled"), setOn = NSSelectorFromString(@"setEnabled:"), setPower = NSSelectorFromString(@"setPowered:");
+        if ([manager respondsToSelector:isOn] && [manager respondsToSelector:setOn]) {
+            BOOL on = ((BOOL (*)(id, SEL))objc_msgSend)(manager, isOn);
+            if ([manager respondsToSelector:setPower]) ((BOOL (*)(id, SEL, BOOL))objc_msgSend)(manager, setPower, !on);
+            ((BOOL (*)(id, SEL, BOOL))objc_msgSend)(manager, setOn, !on);
+            MGInfo(@"Bluetooth turned %@ from Control Center", on ? @"off" : @"on");
+            return;
+        }
+    }
+    MGOrigBluetoothTapped(self, _cmd, sender);
+}
+
+static void MGInstallRealToggles(void) {
+    if (MGOrigWifiTapped || MGOrigBluetoothTapped) return;
+    dlopen("/System/Library/PrivateFrameworks/BluetoothManager.framework/BluetoothManager", RTLD_LAZY);
+    NSBundle *connectivity = [NSBundle bundleWithPath:@"/System/Library/ControlCenter/Bundles/ConnectivityModule.bundle"];
+    if (!connectivity.loaded) [connectivity load];
+    MGOrigWifiTapped = (void (*)(id, SEL, id))MGHook(NSClassFromString(@"CCUIConnectivityWifiViewController"), @selector(buttonTapped:), (IMP)MGHookWifiTapped);
+    MGOrigBluetoothTapped = (void (*)(id, SEL, id))MGHook(NSClassFromString(@"CCUIConnectivityBluetoothViewController"), @selector(buttonTapped:), (IMP)MGHookBluetoothTapped);
+    MGInfoNow(@"real toggles wifi=%d bluetooth=%d", MGOrigWifiTapped != NULL, MGOrigBluetoothTapped != NULL);
+}
+
 #pragma mark - Compatibility check
 
 static NSString *MGJailbreakRoot(void) {
@@ -1777,6 +1869,7 @@ __attribute__((constructor)) static void MGInit(void) {
             MGOrigCollectionInit = (id (*)(id, SEL, CGRect, id))MGHook(collection, NSSelectorFromString(@"initWithFrame:layoutOptions:"), (IMP)MGHookCollectionInit);
             MGOrigCollectionInsets = (void (*)(id, SEL, UIEdgeInsets))MGHook(collection, NSSelectorFromString(@"setEdgeInsets:"), (IMP)MGHookCollectionInsets);
         }
+        if (MGSettings.enabled && MGSettings.realToggles) MGInstallRealToggles();
         if (MGConnWidth != 2 || MGConnHeight != 2) {
             MGOrigSizesForModules = (id (*)(id, SEL, NSArray *, NSDictionary *, long long))
                 MGHook(NSClassFromString(@"CCUIModuleCollectionViewController"), NSSelectorFromString(@"_sizesForModuleIdentifiers:moduleInstanceByIdentifier:interfaceOrientation:"), (IMP)MGHookSizesForModules);
