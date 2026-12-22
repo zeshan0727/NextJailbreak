@@ -1,0 +1,19 @@
+2026-12-22 14:43:34.910 SimHost[22434:74676] [NextLock] 1.2.0 loaded, clock view found
+2026-12-22 14:43:37.377 SimHost[22434:74676] SIMHOST scene tests alive
+2026-12-22 14:43:38.377 SimHost[22434:74676] SIMHOST ok   idle for 2 s caused 0 layouts
+2026-12-22 14:43:38.377 SimHost[22434:74676] SIMHOST ok   canvas is on the clock
+2026-12-22 14:43:38.377 SimHost[22434:74676] SIMHOST ok   Apple's time is masked, its own state untouched
+2026-12-22 14:43:38.377 SimHost[22434:74676] SIMHOST ok   Apple's font untouched
+2026-12-22 14:43:39.010 SimHost[22434:74676] SIMHOST ok   master switch off gives Apple's clock back
+2026-12-22 14:43:39.622 SimHost[22434:74676] SIMHOST ok   Custom Time off always shows Apple's time
+2026-12-22 14:43:40.240 SimHost[22434:74676] SIMHOST ok   huge clock stays on screen {{50, 55}, {330, 191}}
+2026-12-22 14:43:40.241 SimHost[22434:74676] SIMHOST ok   position is stable while the Lock Screen scrolls
+2026-12-22 14:43:40.485 SimHost[22434:74676] SIMHOST ok   2000 forced layouts, 121 microseconds each
+2026-12-22 14:43:40.609 SimHost[22434:74676] [NextLock] SBFStatusBarLegibilityView is not on this iOS version
+2026-12-22 14:43:40.610 SimHost[22434:74676] [NextLock] SBUICallToActionLabel is not on this iOS version
+2026-12-22 14:43:40.610 SimHost[22434:74676] [NextLock] CSFocusActivityView is not on this iOS version
+2026-12-22 14:43:40.610 SimHost[22434:74676] [NextLock] CSFixedFooterView is not on this iOS version
+2026-12-22 14:43:40.610 SimHost[22434:74676] [NextLock] CSQuickActionsView is not on this iOS version
+2026-12-22 14:43:40.610 SimHost[22434:74676] [NextLock] CSTeachableMomentsContainerView is not on this iOS version
+2026-12-22 14:43:57.791 SimHost[22434:74676] SIMHOST TESTS OK
+com.nextjailbreak.nextlock.simhost: 22434

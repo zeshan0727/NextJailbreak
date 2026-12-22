@@ -1,0 +1,48 @@
+ok   Package = com.nextsolution.lockglyphtime
+ok   Name = NextLock
+ok   Version = 1.2.0
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   code and package versions match
+ok   architecture
+ok   exactly the 10 expected files (one engine, no old add-ons): []
+ok   loads into SpringBoard only
+ok   Settings entry is complete
+ok   NextLock.dylib has arm64 and arm64e
+ok   NextLock.dylib runs on iOS 15 and later
+ok   NextLockPrefs has arm64 and arm64e
+ok   NextLockPrefs runs on iOS 15 and later
+ok   engine has NLCanvas
+ok   engine has CSProminentDisplayView
+ok   engine has licenses/nextlock.json
+ok   engine has NextJailbreak/main
+ok   engine has no 'UILabel setText'
+ok   engine has no 'NextSolution/main'
+ok   settings have NLRootController
+ok   settings have NLArrangeController
+ok   settings have NLFontController
+ok   settings have license/nextlock/
+SHA256 263ebb0164157edce740c8e58a81dd9f56f51fe2d2d73de8beb291e7ac5ef756 NextLock_1.2.0_RootHide.deb 198508 bytes
+ok   Package = com.nextsolution.lockglyphtime
+ok   Name = NextLock
+ok   Version = 1.2.0
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   code and package versions match
+ok   architecture
+ok   exactly the 10 expected files (one engine, no old add-ons): []
+ok   loads into SpringBoard only
+ok   Settings entry is complete
+ok   NextLock.dylib has arm64 and arm64e
+ok   NextLock.dylib runs on iOS 15 and later
+ok   NextLockPrefs has arm64 and arm64e
+ok   NextLockPrefs runs on iOS 15 and later
+ok   engine has NLCanvas
+ok   engine has CSProminentDisplayView
+ok   engine has licenses/nextlock.json
+ok   engine has NextJailbreak/main
+ok   engine has no 'UILabel setText'
+ok   engine has no 'NextSolution/main'
+ok   settings have NLRootController
+ok   settings have NLArrangeController
+ok   settings have NLFontController
+ok   settings have license/nextlock/
+SHA256 9b10a7a9c03aa811e76fb77585bade38ba54c72fae754f2c58067e0d81dedfd8 NextLock_1.2.0_Rootless.deb 198228 bytes

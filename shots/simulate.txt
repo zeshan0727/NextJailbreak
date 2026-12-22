@@ -1,0 +1,100 @@
+== Runtimes ==
+iOS 18.5 (18.5 - 22F77) - com.apple.CoreSimulator.SimRuntime.iOS-18-5
+iOS 18.6 (18.6 - 22G86) - com.apple.CoreSimulator.SimRuntime.iOS-18-6
+iOS 26.0 (26.0.1 - 23A8464) - com.apple.CoreSimulator.SimRuntime.iOS-26-0
+iOS 26.1 (26.1 - 23B86) - com.apple.CoreSimulator.SimRuntime.iOS-26-1
+iOS 26.2 (26.2 - 23C54) - com.apple.CoreSimulator.SimRuntime.iOS-26-2
+tvOS 18.5 (18.5 - 22L572) - com.apple.CoreSimulator.SimRuntime.tvOS-18-5
+tvOS 26.1 (26.1 - 23J579) - com.apple.CoreSimulator.SimRuntime.tvOS-26-1
+tvOS 26.2 (26.2 - 23K51) - com.apple.CoreSimulator.SimRuntime.tvOS-26-2
+watchOS 11.5 (11.5 - 22T572) - com.apple.CoreSimulator.SimRuntime.watchOS-11-5
+watchOS 26.1 (26.1 - 23S36) - com.apple.CoreSimulator.SimRuntime.watchOS-26-1
+watchOS 26.2 (26.2 - 23S303) - com.apple.CoreSimulator.SimRuntime.watchOS-26-2
+Runtime: com.apple.CoreSimulator.SimRuntime.iOS-18-5
+07-huge-script: scene lock alive
+08-tilt: scene lock alive
+15-photos: ok   photos page exists
+16-photos-mid: ok   photos page exists
+21-arrange: ok   arrange page exists
+21-arrange: scene arrange alive
+scene tests alive
+ok   idle for 2 s caused 0 layouts
+ok   canvas is on the clock
+ok   Apple's time is masked, its own state untouched
+ok   Apple's font untouched
+ok   master switch off gives Apple's clock back
+ok   Custom Time off always shows Apple's time
+ok   huge clock stays on screen {{50, 55}, {330, 191}}
+ok   position is stable while the Lock Screen scrolls
+ok   2000 forced layouts, 121 microseconds each
+TESTS OK
+=== Sliders ===
+scene sliders alive
+ok   timeFontWeight 0.0...8.0: 2082 2624 2398 2290 2027 2176 2394 2293
+ok   timeScale 0.2...3.3: 2089 4340 7312 10715 14539 18709 23076 27681
+ok   timeTracking -15.0...40.0: 1859 1946 2030 2136 2127 2126 2164 2143
+ok   timeLineSpacing 0.5...1.6: 3807 4345 4567 4643 4698 4714 4462 4431
+ok   timeOffsetX -154.0...154.0: 5131 5423 5414 5436 5420 5419 5411 5398
+ok   timeOffsetY -54.0...642.0: 6000 5907 5631 5675 5772 5683 5766 5866
+ok   timeRotation -180.0...180.0: 5112 5084 5075 5119 5108 5084 5080 5118
+ok   timeOpacity 0.1...1.0: 2394 2334 2363 2336 2342 2331 2370 2335
+ok   timeOutlineWidth 0.5...12.0: 1964 2243 2344 2356 2309 2237 2139 1774
+ok   timeShadowOpacity 0.0...1.0: 1199 1166 1177 1188 1143 1201 1176 1198
+ok   timeShadowRadius 0.0...32.0: 1758 2773 3152 2721 2338 1281 618 649
+ok   timeShadowOffsetX -40.0...40.0: 3028 2800 2620 2654 2623 2619 2808 2967
+ok   timeShadowOffsetY -40.0...40.0: 2872 2694 2520 2604 2585 2571 2652 2760
+ok   dragging timeFontWeight saves 5.00
+ok   timeScale 0.2...1.5: 1055 1674 2433 3341 4825 6089 7338 8751
+ok   timeTracking -15.0...40.0: 3101 3306 3499 3692 3894 3936 3910 3930
+ok   timeOffsetX -115.0...115.0: 4348 4557 4642 4604 4587 4603 4597 4577
+ok   timeOffsetY -54.0...696.0: 7563 7407 6981 6981 7329 7094 7214 7383
+ok   timeRotation -180.0...180.0: 5446 5482 5461 5452 5456 5479 5472 5452
+ok   timeOpacity 0.1...1.0: 2031 1940 1946 1935 1924 1942 1965 1934
+ok   timeOutlineWidth 0.5...12.0: 3269 3289 3123 2913 2706 2454 2249 1998
+ok   timeShadowOpacity 0.0...1.0: 1388 1284 1359 1347 1271 1335 1348 1327
+ok   timeShadowRadius 0.0...32.0: 2923 2964 1830 790 481 232 37 68
+ok   timeShadowOffsetX -40.0...40.0: 2886 2829 2769 2801 2825 2769 2824 2877
+ok   timeShadowOffsetY -40.0...40.0: 3351 3193 3150 3203 3216 3135 3196 3320
+ok   dragging timeScale saves 1.01
+ok   dateFontWeight 0.0...8.0: 1492 1804 1739 1808 1758 1887 2115 2093
+ok   dateScale 0.2...1.8: 445 713 1031 1452 1930 2445 3038 3703
+ok   dateTracking -15.0...40.0: 1504 2378 3067 2908 1662 523 178 130
+ok   dateOffsetX -52.0...52.0: 2438 2412 2434 2425 2423 2438 2436 2437
+ok   dateOffsetY -26.0...811.0: 5248 5194 5115 5058 5197 5255 5357 5446
+ok   dateRotation -180.0...180.0: 4773 4706 4727 4796 4804 4754 4728 4760
+ok   dateOpacity 0.1...1.0: 1562 1558 1591 1556 1567 1559 1575 1567
+ok   dateOutlineWidth 0.5...12.0: 1730 1753 1734 1722 1778 1820 1743 1455
+ok   dateShadowOpacity 0.0...1.0: 837 843 873 868 848 877 858 867
+ok   dateShadowRadius 0.0...16.0: 1511 1716 1718 1627 1046 503 238 99
+ok   dateShadowOffsetX -40.0...40.0: 1620 1608 1568 1572 1549 1560 1596 1607
+ok   dateShadowOffsetY -40.0...40.0: 3313 3097 2876 2832 2844 2832 3059 3255
+ok   dragging dateFontWeight saves 5.00
+ok   photoFrame1Rotation -180.0...180.0: 5801 5802 5826 5827 5847 5831 5820 5797
+ok   photoFrame1Border 0.0...30.0: 1542 1408 1319 1249 1177 1094 960 941
+ok   photoFrame1Corner 0.0...50.0: 231 339 621 898 1175 1946 914 1059
+ok   photoFrame1Opacity 0.1...1.0: 4903 4919 4961 4934 4919 4917 4946 4914
+ok   photoFrameWidth 20.0...430.0: 3583 4044 5143 5792 6194 6358 6132 5260
+ok   photoFrameHeight 20.0...932.0: 5971 8184 10229 10851 11142 8251 6810 6839
+ok   photoFrame1OffsetX -241.0...241.0: 3987 5810 7587 7592 7568 7559 5808 3741
+ok   photoFrame1OffsetY -337.0...648.0: 6873 10132 10364 10902 10908 11036 10700 6489
+ok   dragging photoFrame1Rotation saves 43.00
+ok   photoFrame2Rotation -180.0...180.0: 3168 3166 3228 3173 3214 3198 3232 3181
+ok   photoFrame2Border 0.0...30.0: 1587 1633 1694 1859 1978 2079 2102 2236
+ok   photoFrame2Opacity 0.1...1.0: 1458 1465 1505 1459 1482 1457 1490 1471
+ok   photoFrame2Width 20.0...430.0: 1189 2507 4162 5839 7595 8974 10122 10913
+ok   photoFrame2OffsetX -241.0...241.0: 2792 4060 4424 4362 4412 4471 3691 2041
+ok   photoFrame2OffsetY -337.0...648.0: 3349 5345 5507 5648 5604 5629 5157 2871
+ok   dragging photoFrame2Rotation saves 43.00
+ok   iconSize 8.0...200.0: 101 266 458 672 889 939 1364 1638
+ok   iconRotation -180.0...180.0: 167 163 164 170 173 174 164 162
+ok   iconOffsetX -106.0...276.0: 269 259 260 264 270 211 205 257
+ok   iconOffsetY -123.0...711.0: 274 273 268 221 214 264 288 301
+ok   dragging iconSize saves 127.00
+ok   batterySize 8.0...80.0: 342 686 1098 1559 2099 2729 3358 4079
+ok   batteryRotation -180.0...180.0: 1205 1204 1196 1199 1213 1246 1247 1226
+ok   batteryOffsetX -152.0...152.0: 921 1006 1009 1009 1005 999 998 897
+ok   batteryOffsetY -180.0...660.0: 1231 1208 1226 1084 1099 1238 1270 1293
+ok   dragging batterySize saves 53.00
+sliders checked 58, dead 0, controls touched 1179, unreachable 0
+ok   every slider works along its whole range
+TESTS OK
