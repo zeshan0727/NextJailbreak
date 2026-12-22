@@ -40,15 +40,40 @@
       "source_url": "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
       "source_visual_origin": "official-project-release-artwork",
       "source_visual_url": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/8db91242de6e8aba139bbb97dcd897dc7ea6294b/screenshots/release.png",
-      "title": "LiveContainer Nightly 20261218 vs Feather 2.10.1: Which IPA Workflow Fits?",
-      "version": "LiveContainer nightly 20261218 commit 8db9124 vs Feather 2.10.1",
       "sources": [
         "https://github.com/LiveContainer/LiveContainer/releases/tag/nightly",
         "https://github.com/LiveContainer/LiveContainer/commit/8db91242de6e8aba139bbb97dcd897dc7ea6294b",
         "https://github.com/LiveContainer/LiveContainer/issues/1797",
         "https://github.com/LiveContainer/LiveContainer/blob/8db91242de6e8aba139bbb97dcd897dc7ea6294b/README.md",
         "https://github.com/claration/Feather/releases/tag/v2.10.1"
-      ]
+      ],
+      "title": "LiveContainer Nightly 20261218 vs Feather 2.10.1: Which IPA Workflow Fits?",
+      "version": "LiveContainer nightly 20261218 commit 8db9124 vs Feather 2.10.1"
+    },
+    {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "Hushline 1.0.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "hushline-1-0-0-update/",
+      "image": "assets/articles/source-media/hushline-1-0-0-update-4c9ab508f5.jpg",
+      "media_credit": "Source visual from chariz.com",
+      "media_source_url": "https://chariz.com/buy/hushline",
+      "modified_at": "2026-12-22T13:06:09+00:00",
+      "name": "Hushline",
+      "package": "com.antonym.hushline",
+      "published_at": "2026-12-22T13:06:09+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "repo.chariz.com",
+      "source_page_url": "https://repo.chariz.com/Packages",
+      "source_url": "https://repo.chariz.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://img.chariz.cloud/sileo-banner/hushline.jpg",
+      "title": "Hushline 1.0.0 Brings Adjustable Lock Screen Notification Muting to Jailbroken iPhones",
+      "version": "1.0.0"
     },
     {
       "action": "publish",
@@ -14483,8 +14508,17 @@
       "published_at": "2026-12-21T13:43:15+00:00",
       "run_id": "50813499216",
       "version": "2.0"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "hushline-1-0-0-update/",
+      "package": "com.antonym.hushline",
+      "published_at": "2026-12-22T13:06:09+00:00",
+      "run_id": "51064569817",
+      "version": "1.0.0"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-22T14:20:00+03:00"
+  "updated_at": "2026-12-22T13:06:09+00:00"
 }
