@@ -79,7 +79,7 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 - (void)setGearAngle:(CGFloat)a { _gearAngle = a; _gear.transform = CATransform3DMakeRotation(RTRad(a + self.phase), 0, 0, 1); }
 - (void)top:(NSString *)top main:(NSString *)main sub:(NSString *)sub fill:(CGFloat)fill hot:(BOOL)hot {
     if (![_top.text isEqualToString:top]) _top.text = top;
-    if (![_main.text isEqualToString:main]) _main.attributedText = [[NSAttributedString alloc] initWithString:main attributes:@{ NSKernAttributeName: @-4 }];
+    if (![_main.text isEqualToString:main]) _main.attributedText = [[NSAttributedString alloc] initWithString:main attributes:@{ NSKernAttributeName: @-2 }];
     _subText = sub; if (!_flash) _sub.text = sub;
     _sub.textColor = hot ? RTHot : RTWheel; _fill.strokeColor = (hot ? RTHot : RTWheel).CGColor; _fill.strokeEnd = isnan(fill) ? 0 : MAX(0, MIN(1, fill));
 }

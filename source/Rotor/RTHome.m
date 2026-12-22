@@ -128,7 +128,8 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)placeGauges { CGFloat y = _height - 74 - 622; for (RTGauge *g in _gauges) if (!g.hidden) { g.frame = CGRectMake(_left ? 10 : 326, y, 94, 46); y += 48; } }
 - (void)showOptions {
     RTData *d = RTData.shared; _feed.hidden = ![d on:@"showFeed"]; BOOL gauges = [d on:@"showGauges"];
-    for (RTGauge *g in _gauges) { double v = [self number:g.key]; g.hidden = !gauges || (_hasStats && isnan(v)); } [self placeGauges];
+    for (RTGauge *g in _gauges) { double v = [self number:g.key]; g.hidden = !gauges || (_hasStats && isnan(v) && ![g.key isEqual:@"cpu"]);     // CPU needs two readings
+    } [self placeGauges];
     RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; _event.hidden = !e;
     if (e) { static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; f.dateFormat = @"HH:mm"; } NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:[[f stringFromDate:e.date] stringByAppendingString:@"\n"] attributes:@{ NSFontAttributeName: RTMono(14, UIFontWeightBold), NSForegroundColorAttributeName: RTWheel }]; [t appendAttributedString:[[NSAttributedString alloc] initWithString:e.text ?: @"" attributes:@{ NSFontAttributeName: RTFont(15, UIFontWeightSemibold), NSForegroundColorAttributeName: RTText }]]; [_event setAttributedTitle:t forState:UIControlStateNormal]; }
 }

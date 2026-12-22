@@ -136,6 +136,7 @@ static NSInteger RTGroup(NSString *bid, NSString *name, NSString *genre) {
             if (same) return;
             self.apps = apps; self.byID = [NSDictionary dictionaryWithObjects:apps forKeys:[apps valueForKey:@"bid"]];
             RTLog(@"%lu apps", (unsigned long)apps.count);
+            for (RTNote *n in self.posted) if (self.byID[n.bid ?: @""]) n.title = self.byID[n.bid].name;     // some arrive before the apps are known
             if (!self.sets && apps.count >= 12) [self fillSets];     // a short list means iOS is still starting up
             else if (!self.sets) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self reloadApps]; });
             [self tell];
