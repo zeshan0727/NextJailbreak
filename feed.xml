@@ -6,6 +6,15 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>iOS 27.3.1 Jailbreak Status: Liter8 0.4.2 Adds Experimental 24C69 and 24C101 Support</title>
+      <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
+      <pubDate>Tue, 22 Dec 2026 21:40:00 GMT</pubDate>
+      <description>Liter8 0.4.2 adds iOS 27.3, 27.3.1 and 27.4 beta 1 profiles for iPhone 11 models, but none has booted on a phone yet. Check signing, devices and limits.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+
+    <item>
       <title>Rotor: A New iPhone Home Screen You Spin With Your Thumb</title>
       <link>https://nextjailbreak.com/rotor-tweak/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/rotor-tweak/</guid>
@@ -188,14 +197,6 @@
       <pubDate>Tue, 15 Dec 2026 03:03:37 GMT</pubDate>
       <description>Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>iOS 27.3 Jailbreak Status: Liter8 and Erosion Do Not Support Build 24C69</title>
-      <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
-      <pubDate>Mon, 14 Dec 2026 20:56:19 GMT</pubDate>
-      <description>Apple released iOS 27.3 build 24C69 on December 14. Liter8 0.4.0 and Erosion 1.0 do not support it; check device, build and downgrade limits.</description>
-      <category>Current Jailbreak Development</category>
     </item>
     <item>
       <title>Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone</title>
