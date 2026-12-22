@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import "../NLCanvas.h"
 #import "../NLAssets.h"
+#import "../NLLookArt.h"
 
 #pragma mark - Preferences.framework (private)
 @interface PSSpecifier : NSObject
@@ -85,6 +86,7 @@ NSDictionary *NLPreviewValues(void);                    // shows Apple's clock w
 @interface NLBatteryController : NLPage @end
 @interface NLHideController : NLPage @end
 @interface NLFontController : PSViewController @end
+@interface NLLookController : PSViewController @end   // the 3D styles, as tiles
 @interface NLArrangeController : UIViewController
 @property(nonatomic) NLElement selected;
 @end

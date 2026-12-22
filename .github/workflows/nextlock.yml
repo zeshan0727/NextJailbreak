@@ -1,7 +1,7 @@
 name: NextLock build
 on:
   push:
-    branches: ['build/nextlock-1.2.0']
+    branches: ['build/nextlock-1.3.0']
     paths: ['source/NextLock/**', '.github/workflows/nextlock.yml']
   workflow_dispatch:
 permissions:

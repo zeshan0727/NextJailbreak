@@ -19,7 +19,7 @@ exports:
 T
 FLAGS=(-target "$ARCH-apple-ios16.0-simulator" -isysroot "$SDK" -fobjc-arc -fblocks -g -DNL_SIM -Wno-deprecated-declarations -Wno-nullability-completeness -Wno-unguarded-availability-new -I .)
 LIBS=(-framework UIKit -framework Foundation -framework CoreText -framework ImageIO -framework QuartzCore -framework CoreGraphics -framework PhotosUI -framework UniformTypeIdentifiers)
-xcrun clang "${FLAGS[@]}" Tweak.m NLConfig.m NLAssets.m NLCanvas.m prefs/*.m tests/SimHost.m -o "$APP/SimHost" "${LIBS[@]}" -F "$WORK" -framework Preferences
+xcrun clang "${FLAGS[@]}" Tweak.m NLConfig.m NLAssets.m NLCanvas.m NLLookArt.m NLLook.c prefs/*.m tests/SimHost.m -o "$APP/SimHost" "${LIBS[@]}" -F "$WORK" -framework Preferences
 cp prefs/Resources/*.png "$APP/"
 cat > "$APP/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>
@@ -50,6 +50,13 @@ reset; pref customTimeEnabled -bool YES; pref timeFont "Zapfino"; pref timeScale
 reset; full
 pref photoFrame1Rotation -int -9; pref photoFrame1Border -int 9; pref photoFrame1OffsetX -int -95; pref photoFrame2Rotation -int 14; pref photoFrame2Border -int 6; pref photoFrame2BorderColor '#FFCF6BFF'; pref photoFrame2OffsetX -int 95; pref photoFrame2OffsetY -int 90
 shot 08-tilt 5 -scene lock; shot 15-photos 5 -scene photos; shot 16-photos-mid 5 -scene photos -scroll 520; shot 21-arrange 5 -scene arrange
+reset; pref customTimeEnabled -bool YES
+shot 30-styles 7 -scene looks; shot 31-styles 7 -scene looks -scroll 590; shot 32-styles 7 -scene looks -scroll 1180
+look() { reset; pref customTimeEnabled -bool YES; pref customDateEnabled -bool YES; pref timeLook -int "$1"; pref timeFont "$2"; pref timeFontWeight -int "$3"; pref timeScale -float 1.25; pref dateFont "$2"; pref dateFontWeight -int 6; }
+look 5 "System Rounded" 7; shot 40-balloon 5 -scene lock; shot 41-time-page 6 -scene time; shot 42-arrange 5 -scene arrange
+look 10 "System Serif / New York" 8; pref dateLook -int 10; shot 43-gold 5 -scene lock
+look 1 "Avenir Next" 8; pref timeLayout -int 1; pref timeScale -float 1.6; shot 44-block-stacked 5 -scene lock
+look 9 "System Rounded" 7; pref timeScale -float 4; shot 45-chrome-huge 5 -scene lock
 reset; pref customTimeEnabled -bool YES; pref customDateEnabled -bool YES
 xcrun simctl launch --console-pty "$DEV" "$ID" -scene tests > "$OUT/99-tests.log" 2>&1 & P=$!
 for i in $(seq 1 90); do grep -qE 'TESTS OK|FAIL' "$OUT/99-tests.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done

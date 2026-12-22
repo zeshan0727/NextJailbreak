@@ -1,5 +1,6 @@
 #import "NLCanvas.h"
 #import "NLAssets.h"
+#import "NLLookArt.h"
 
 @implementation NLAnchors
 - (id)copyWithZone:(NSZone *)zone {
@@ -200,6 +201,10 @@ static BOOL NLSame(id a, id b) { return a == b || [a isEqual:b]; }
     NSDateFormatter *_hour, *_minute, *_second, *_period, *_day;
     NSString *_separator, *_timeText, *_dateText;
     NSUInteger _photoTurn;
+    UIImageView *_art[2];            // the 3D time and date
+    NLLookArt *_wanted[2];
+    CGFloat _artSize[2];             // the font size of the picture on show
+    NSUInteger _artTurn[2];
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -215,6 +220,7 @@ static BOOL NLSame(id a, id b) { return a == b || [a isEqual:b]; }
     for (UILabel *l in @[_timeLabel, _dateLabel]) { l.textAlignment = NSTextAlignmentCenter; l.numberOfLines = 0; l.backgroundColor = UIColor.clearColor; }
     [_box[NLElementTime] addSubview:_timeLabel];
     [_box[NLElementDate] addSubview:_dateLabel];
+    for (int i = 0; i < 2; i++) { _art[i] = [UIImageView new]; _art[i].contentMode = UIViewContentModeCenter; _art[i].hidden = YES; [_box[i] addSubview:_art[i]]; }
     _icon = [UIImageView new]; _icon.contentMode = UIViewContentModeScaleAspectFit;
     [_box[NLElementIcon] addSubview:_icon];
     _battery = [NLBatteryView new];
@@ -251,8 +257,10 @@ static BOOL NLSame(id a, id b) { return a == b || [a isEqual:b]; }
 - (NSDictionary *)attributes:(NLText *)t font:(UIFont *)font color:(UIColor *)color {
     NSMutableParagraphStyle *p = [NSMutableParagraphStyle new];
     p.alignment = NSTextAlignmentCenter;
+    if (t.look) color = UIColor.whiteColor;   // a 3D style brings its own colors and edges
     NSMutableDictionary *a = [@{NSFontAttributeName: font, NSForegroundColorAttributeName: color, NSParagraphStyleAttributeName: p} mutableCopy];
     if (t.tracking != 0) a[NSKernAttributeName] = @(t.tracking);
+    if (t.look) return a;
     if (t.outline == 1) { a[NSStrokeWidthAttributeName] = @(-t.outlineWidth); a[NSStrokeColorAttributeName] = t.outlineColor; }
     if (t.outline == 2) { a[NSStrokeWidthAttributeName] = @(t.outlineWidth); a[NSStrokeColorAttributeName] = color; }
     return a;
@@ -309,8 +317,11 @@ static CGFloat NLRadians(CGFloat degrees) { return degrees * M_PI / 180; }
     static NSDate *wide;
     if (!wide) { NSDateComponents *d = [NSDateComponents new]; d.year = 2026; d.month = 9; d.day = 23; d.hour = 22; d.minute = 48; d.second = 48; wide = [NSCalendar.currentCalendar dateFromComponents:d]; }
     CGFloat degrees = e == NLElementTime ? _config.time.rotation : _config.date.rotation;
+    NLLookOptions look = NLLookOptionsFor(e == NLElementTime ? _config.time : _config.date);
+    CGFloat solid = NLLookReach(&look) * 2;   // the sides of 3D letters stay on the screen too
     for (int i = 0; i < 6; i++) {   // letter spacing doesn't scale, so one step isn't exact
         CGSize box = NLMeasure(e == NLElementTime ? [self timeStringAtSize:size date:wide] : [self dateStringAtSize:size]);
+        box.width += solid * size; box.height += solid * size;
         CGSize turned = CGRectApplyAffineTransform((CGRect){CGPointZero, box}, CGAffineTransformMakeRotation(NLRadians(degrees))).size;
         CGFloat k = MIN((screen.width - 16) / MAX(turned.width, 1), (screen.height - 80) / MAX(turned.height, 1));
         if (k >= 0.998 || size < 5) break;
@@ -328,6 +339,9 @@ static CGFloat NLRadians(CGFloat degrees) { return degrees * M_PI / 180; }
     size = [self fit:e size:size];
     NSAttributedString *s = e == NLElementTime ? [self timeStringAtSize:size date:_now] : [self dateStringAtSize:size];
     CGSize box = NLMeasure(s);
+    label.hidden = t.look != 0; _art[e].hidden = t.look == 0;
+    if (t.look) { [self showArt:e string:s box:box size:size style:t]; return box; }
+    _wanted[e] = nil; _art[e].image = nil; _artTurn[e]++;
     if (![label.attributedText isEqualToAttributedString:s]) label.attributedText = s;
     // Script and slanted fonts draw outside their measured box, so the label gets room around it.
     CGFloat room = ceil(size * 0.35);
@@ -338,6 +352,51 @@ static CGFloat NLRadians(CGFloat degrees) { return degrees * M_PI / 180; }
     l.shadowRadius = t.shadowRadius; l.shadowOffset = t.shadowOffset; l.shadowColor = t.shadowColor.CGColor;
     l.shouldRasterize = t.shadow; l.rasterizationScale = UIScreen.mainScreen.scale;
     return box;
+}
+
+#pragma mark 3D styles
+
+- (void)put:(UIImage *)image art:(NLLookArt *)art on:(NLElement)e {
+    if (!image) return;
+    _art[e].transform = CGAffineTransformIdentity;
+    _art[e].bounds = (CGRect){CGPointZero, art.picture};
+    _art[e].image = image; _artSize[e] = art.size;
+}
+// A picture is drawn once and then only shown. Something quick appears at once; the sharp one follows a moment later.
+- (void)showArt:(NLElement)e string:(NSAttributedString *)s box:(CGSize)box size:(CGFloat)size style:(NLText *)t {
+    _art[e].center = CGPointMake(box.width / 2, box.height / 2);
+    BOOL seconds = e == NLElementTime && self.needsSeconds && !self.dimmed;
+    CGFloat scale = UIScreen.mainScreen.scale;
+    NLLookArt *art = [NLLookArt art:s box:box size:size style:t scale:seconds ? MIN(2, scale) : scale], *before = _wanted[e];
+    if ([art isEqual:before]) return;
+    _wanted[e] = art;
+    NSUInteger turn = ++_artTurn[e];
+    UIImage *ready = art.cached;
+    if (ready) [self put:ready art:art on:e];
+    else {
+        BOOL shown = _art[e].image != nil;
+        if (shown && [art isJustResized:before] && _artSize[e] > 0) {   // pinching or the size slider
+            CGFloat k = size / _artSize[e]; _art[e].transform = CGAffineTransformMakeScale(k, k);
+        } else if (!shown || !seconds) [self put:[art draw:0.5] art:art on:e];
+        __weak NLCanvas *weakSelf = self;
+        void (^sharp)(void) = ^{
+            NLCanvas *me = weakSelf; if (!me || me->_artTurn[e] != turn) return;
+            [art prepare:^(UIImage *image) { NLCanvas *still = weakSelf; if (still && still->_artTurn[e] == turn) [still put:image art:art on:e]; }];
+        };
+        if (seconds) sharp(); else dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 90 * NSEC_PER_MSEC), dispatch_get_main_queue(), sharp);
+    }
+    if (e == NLElementTime && !seconds) [self prepareNextMinute:turn size:size];
+}
+// The next minute is drawn ahead, so the change itself costs nothing.
+- (void)prepareNextMinute:(NSUInteger)turn size:(CGFloat)size {
+    __weak NLCanvas *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        NLCanvas *me = weakSelf;
+        if (!me || me->_artTurn[NLElementTime] != turn || !me.window || me.dimmed || !me->_config.time.look) return;
+        NSAttributedString *s = [me timeStringAtSize:size date:[me->_now dateByAddingTimeInterval:60]];
+        NLLookArt *next = [NLLookArt art:s box:NLMeasure(s) size:size style:me->_config.time scale:UIScreen.mainScreen.scale];
+        if (!next.cached) [next prepare:nil];
+    });
 }
 
 #pragma mark Placement

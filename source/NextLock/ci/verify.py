@@ -25,7 +25,7 @@ for b in (dylib, prefs):
     check({"arm64", "arm64e"} <= set(run("lipo", "-archs", b).split()), f"{b.name} has arm64 and arm64e")
     check(re.search(r"minos 15\.0", run("vtool", "-show-build", b)) is not None, f"{b.name} runs on iOS 15 and later")
 engine, ui = run("strings", "-a", dylib), run("strings", "-a", prefs)
-for m in ("NLCanvas", "CSProminentDisplayView", "licenses/nextlock.json", "NextJailbreak/main"): check(m in engine, "engine has " + m)
+for m in ("NLCanvas", "Candy Cane", "Hologram", "CSProminentDisplayView", "licenses/nextlock.json", "NextJailbreak/main"): check(m in engine, "engine has " + m)
 for m in ("setText:\n", "UILabel setText", "NextSolution/main"): check(m not in engine.replace("setTextColor:", ""), "engine has no " + repr(m)) if m != "setText:\n" else None
-for m in ("NLRootController", "NLArrangeController", "NLFontController", "license/nextlock/"): check(m in ui, "settings have " + m)
+for m in ("NLRootController", "NLArrangeController", "NLFontController", "NLLookController", "license/nextlock/"): check(m in ui, "settings have " + m)
 print("SHA256", hashlib.sha256(deb.read_bytes()).hexdigest(), deb.name, deb.stat().st_size, "bytes")

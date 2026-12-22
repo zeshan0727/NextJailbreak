@@ -1,4 +1,5 @@
 #import "NLConfig.h"
+#import "NLLook.h"
 #import <notify.h>
 
 NSString *const NLDomain = @"com.nextsolution.lockglyphtime";
@@ -22,6 +23,8 @@ NSDictionary *NLDefaults(void) {
             @"timeOutline": @0, @"timeOutlineWidth": @3, @"timeOutlineColor": @"#000000FF",
             @"timeShadowEnabled": @NO, @"timeShadowColor": @"#000000FF", @"timeShadowOpacity": @0.45,
             @"timeShadowRadius": @6, @"timeShadowOffsetX": @0, @"timeShadowOffsetY": @2,
+            @"timeLook": @0, @"timeLookDepth": @1, @"timeLookLight": @(-40), @"timeLookShadow": @0.45, @"timeLookColor": @"", @"timeLookColor2": @"",
+            @"dateLook": @0, @"dateLookDepth": @1, @"dateLookLight": @(-40), @"dateLookShadow": @0.45, @"dateLookColor": @"", @"dateLookColor2": @"",
             @"customClockTimeMode": @"system", @"customClockShowSeconds": @NO, @"timeLeadingZero": @NO,
             @"timeShowAMPM": @NO, @"timeLayout": @0, @"timeLineSpacing": @0.82,
             @"customDateEnabled": @NO, @"dateFont": @"Original", @"dateFontWeight": @5, @"dateFontFace": @"", @"dateItalic": @NO,
@@ -189,6 +192,12 @@ NSString *NLHex(UIColor *color) {
     t.shadowOpacity = [v number:k(@"ShadowOpacity") min:0 max:1];
     t.shadowRadius = [v number:k(@"ShadowRadius") min:0 max:40];
     t.shadowOffset = CGSizeMake([v number:k(@"ShadowOffsetX") min:-40 max:40], [v number:k(@"ShadowOffsetY") min:-40 max:40]);
+    t.look = (NSInteger)[v number:k(@"Look") min:0 max:NLLookCount - 1];
+    t.lookDepth = [v number:k(@"LookDepth") min:0 max:2];
+    t.lookLight = [v number:k(@"LookLight") min:-180 max:180];
+    t.lookShadow = [v number:k(@"LookShadow") min:0 max:1];
+    t.lookColor = NLColor([v string:k(@"LookColor")]);
+    t.lookColor2 = NLColor([v string:k(@"LookColor2")]);
     return t;
 }
 

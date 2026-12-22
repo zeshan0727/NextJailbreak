@@ -83,6 +83,9 @@ static void Check(BOOL ok, NSString *what) { NSLog(@"SIMHOST %@ %@", ok ? @"ok  
     [root.view addSubview:c]; self.clock = c;
 }
 - (NLCanvas *)canvas { for (UIView *v in self.clock.subviews) if ([v isKindOfClass:NLCanvas.class]) return (NLCanvas *)v; return nil; }
+static NSData *Picture(UIView *v);
+static int Difference(NSData *a, NSData *b);
+static void Spin(double s);
 - (void)tests {
     SBFLockScreenDateView *c = self.clock; CSProminentDisplayView *v = (id)c.prominentDisplayViewController.view;
     // 1. Settled: no layout may keep feeding itself.
@@ -116,11 +119,29 @@ static void Check(BOOL ok, NSString *what) { NSLog(@"SIMHOST %@ %@", ok ? @"ok  
                     for (int i = 0; i < 2000; i++) { [c setNeedsLayout]; [c layoutIfNeeded]; }
                     double each = (CACurrentMediaTime() - t0) / 2000 * 1e6;
                     Check(each < 1500, [NSString stringWithFormat:@"2000 forced layouts, %.0f microseconds each", each]);
-                    [self fuzz:0];
+                    [self performSelector:@selector(styles) withObject:nil afterDelay:0.1];
                 });
             });
         });
     });
+}
+// Started by a timer, not the main queue, so pictures finished elsewhere can arrive while it waits.
+- (void)styles {   // every 3D style, drawn at the size of a real clock
+    double slowest = 0, sum = 0; int worst = 0;
+    for (int look = 1; look < NLLookCount; look++) {
+        NLText *t = [NLText new]; const NLLookInfo *i = NLLookGet(look); t.font = @(i->font); t.weight = i->weight; t.look = look; t.lookDepth = 1; t.lookLight = -40; t.lookShadow = 0.45;
+        UIFont *f = NLResolveFont(t, nil, 100, NO); NSAttributedString *s = [[NSAttributedString alloc] initWithString:@"22:48" attributes:@{NSFontAttributeName: f}];
+        CGSize box = CGSizeMake(ceil(s.size.width), ceil(s.size.height)); NLLookArt *art = [NLLookArt art:s box:box size:100 style:t scale:3];
+        CFTimeInterval t0 = CACurrentMediaTime(); UIImage *image = [art draw:1]; double ms = (CACurrentMediaTime() - t0) * 1000; sum += ms; if (ms > slowest) { slowest = ms; worst = look; }
+        if (!image || image.size.width < box.width || !art.cached) Check(NO, [NSString stringWithFormat:@"3D style %s draws", i->name]);
+    }
+    Check(YES, [NSString stringWithFormat:@"20 3D styles drawn, %.0f ms on average, slowest %s %.0f ms", sum / (NLLookCount - 1), NLLookGet(worst)->name, slowest]);
+    // A minute change has to reach the screen, also when the next picture isn't ready.
+    NLWrite(@"enabled", @YES); NLWrite(@"timeScale", @1); NLWrite(@"timeOffsetY", @0); NLWrite(@"timeLook", @5); NLNotify(NLReloadName); Spin(0.8);
+    NSData *before = Picture(self.window); self.clock.date = [self.clock.date dateByAddingTimeInterval:60 * 7]; [self.clock layoutIfNeeded]; Spin(0.05); int now = Difference(before, Picture(self.window));
+    Spin(0.4); Check(now > 60 && Difference(before, Picture(self.window)) > 60, [NSString stringWithFormat:@"a 3D clock follows the minutes (%d pixels at once)", now]);
+    NLWrite(@"timeLook", @0); NLNotify(NLReloadName); Spin(0.3); int off = Difference(before, Picture(self.window)); Check(off > 60, @"Classic brings the plain clock back");
+    [self fuzz:0];
 }
 - (void)fuzz:(int)round {
     if (round == 60) { [c_window(self) removeFromSuperview]; After(0.5, ^{ NSLog(@"SIMHOST TESTS OK"); }); return; }
@@ -154,7 +175,7 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
     UIWindow *stage = [[UIWindow alloc] initWithFrame:self.window.bounds]; stage.windowLevel = 5; stage.rootViewController = [UIViewController new];
     NLBackdrop *back = [[NLBackdrop alloc] initWithFrame:stage.bounds]; NLCanvas *canvas = [[NLCanvas alloc] initWithFrame:stage.bounds]; [back addSubview:canvas]; [stage.rootViewController.view addSubview:back];
     int dead = 0, checked = 0, unreachable = 0, touched = 0;
-    NSArray *plan = @[@[@"NLTimeController", @{}], @[@"NLTimeController", @{@"timeFont": @"Avenir Next", @"timeLayout": @0, @"timeOutline": @2}], @[@"NLDateController", @{}], @[@"NLPhotosController", @{}], @[@"NLPhotosController", @{@"nlFrame": @2}], @[@"NLIconController", @{}], @[@"NLBatteryController", @{}]];
+    NSArray *plan = @[@[@"NLTimeController", @{}], @[@"NLTimeController", @{@"timeFont": @"Avenir Next", @"timeLayout": @0, @"timeOutline": @2}], @[@"NLTimeController", @{@"timeLook": @1}], @[@"NLTimeController", @{@"timeLook": @5, @"timeLayout": @0}], @[@"NLTimeController", @{@"timeLook": @20}], @[@"NLDateController", @{@"dateLook": @10}], @[@"NLDateController", @{}], @[@"NLPhotosController", @{}], @[@"NLPhotosController", @{@"nlFrame": @2}], @[@"NLIconController", @{}], @[@"NLBatteryController", @{}]];
     for (NSArray *step in plan) {
         NSDictionary *base = @{@"customTimeEnabled": @YES, @"timeFont": @"System Rounded", @"timeLayout": @1, @"timeOutline": @1, @"timeOutlineWidth": @3, @"timeShadowEnabled": @YES, @"timeShadowOpacity": @0.9, @"timeShadowColor": @"#FFE080FF", @"timeScale": @0.9, @"customDateEnabled": @YES, @"dateFont": @"System Rounded", @"dateOutline": @1, @"dateShadowEnabled": @YES, @"dateShadowOpacity": @0.9, @"dateShadowColor": @"#FFE080FF", @"dateScale": @1.4, @"dateOffsetY": @400,
             @"photoFrame1Enabled": @YES, @"photoFrame2Enabled": @YES, @"photoFrame1Border": @6, @"photoFrame2Border": @4, @"photoFrame1OffsetY": @60, @"photoFrame2OffsetX": @90, @"photoFrame2OffsetY": @200, @"iconEnabled": @YES, @"iconSize": @40, @"iconOffsetY": @350, @"customBatteryIconEnabled": @YES, @"customBatteryPercentEnabled": @YES, @"batterySize": @26, @"batteryOffsetY": @450};
@@ -214,15 +235,15 @@ static void Spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWit
     else if ([scene isEqualToString:@"tests"]) { [self lockScreen:NO]; After(1, ^{ [self tests]; }); }
     else {
         self.window.tintColor = nil; self.window.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-        NSDictionary *map = @{@"root": @"NLRootController", @"time": @"NLTimeController", @"date": @"NLDateController", @"photos": @"NLPhotosController", @"icon": @"NLIconController", @"battery": @"NLBatteryController", @"hide": @"NLHideController", @"font": @"NLFontController", @"arrange": @"NLArrangeController"};
+        NSDictionary *map = @{@"root": @"NLRootController", @"time": @"NLTimeController", @"date": @"NLDateController", @"photos": @"NLPhotosController", @"icon": @"NLIconController", @"battery": @"NLBatteryController", @"hide": @"NLHideController", @"font": @"NLFontController", @"looks": @"NLLookController", @"arrange": @"NLArrangeController"};
         UIViewController *page = [NSClassFromString(map[scene]) new];
         Check(page != nil, [scene stringByAppendingString:@" page exists"]);
-        if ([scene isEqualToString:@"font"]) { PSSpecifier *s = [NSClassFromString(@"PSSpecifier") emptyGroupSpecifier]; [s setProperty:@"time" forKey:@"nlPrefix"]; [(PSViewController *)page setSpecifier:s]; }
+        if ([scene isEqualToString:@"font"] || [scene isEqualToString:@"looks"]) { PSSpecifier *s = [NSClassFromString(@"PSSpecifier") emptyGroupSpecifier]; [s setProperty:@"time" forKey:@"nlPrefix"]; [(PSViewController *)page setSpecifier:s]; }
         UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:[UIViewController new]];
         self.window.rootViewController = [scene isEqualToString:@"arrange"] ? page : nav; [self.window makeKeyAndVisible];
         if (![scene isEqualToString:@"arrange"]) [nav pushViewController:page animated:NO];
         CGFloat y = [NSUserDefaults.standardUserDefaults floatForKey:@"scroll"];
-        if (y > 0) After(1, ^{ UITableView *t = [(PSListController *)page table]; [t setContentOffset:CGPointMake(0, MIN(y, t.contentSize.height - t.bounds.size.height + t.adjustedContentInset.bottom)) animated:NO]; });
+        if (y > 0) After(1, ^{ UITableView *t = [page isKindOfClass:NLLookController.class] ? [page valueForKey:@"_grid"] : [(PSListController *)page table]; [t setContentOffset:CGPointMake(0, MIN(y, t.contentSize.height - t.bounds.size.height + t.adjustedContentInset.bottom)) animated:NO]; });
     }
     After(2, ^{ NSLog(@"SIMHOST scene %@ alive", scene); });
     return YES;

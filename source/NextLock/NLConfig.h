@@ -21,6 +21,9 @@ typedef NS_ENUM(NSInteger, NLPlace) { NLPlaceLeft, NLPlaceRight, NLPlaceAbove, N
 @property(nonatomic) CGPoint offset;
 @property(nonatomic) CGSize shadowOffset;
 @property(nonatomic, strong) UIColor *color, *outlineColor, *shadowColor;  // color nil = same as Apple's
+@property(nonatomic) NSInteger look;                                       // 3D style, 0 = classic
+@property(nonatomic) CGFloat lookDepth, lookLight, lookShadow;
+@property(nonatomic, strong) UIColor *lookColor, *lookColor2;              // nil = as designed
 @end
 
 @interface NLPhoto : NSObject

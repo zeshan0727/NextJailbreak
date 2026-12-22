@@ -48,6 +48,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     if (!NLOn([p isEqualToString:@"time"] ? @"customTimeEnabled" : @"customDateEnabled")) return @"Apple's own";
     NSString *font = NLRead([p stringByAppendingString:@"Font"]);
     NSMutableArray *a = [NSMutableArray arrayWithObject:font];
+    int look = [NLRead([p stringByAppendingString:@"Look"]) intValue]; if (look) [a insertObject:@(NLLookGet(look)->name) atIndex:0];
     if (![font isEqualToString:@"Original"]) [a addObject:NLWeightNames()[MAX(0, MIN(8, [NLRead([p stringByAppendingString:@"FontWeight"]) integerValue]))]];
     [a addObject:[NSString stringWithFormat:@"%.0f%%", [NLRead([p stringByAppendingString:@"Scale"]) doubleValue] * 100]];
     return [a componentsJoinedByString:@", "];
@@ -132,7 +133,22 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
 @implementation NLTextPage
 - (NSString *)prefix { return @"time"; }
 - (NSString *)k:(NSString *)s { return [self.prefix stringByAppendingString:s]; }
+- (int)look { return MAX(0, MIN(NLLookCount - 1, [NLRead([self k:@"Look"]) intValue])); }
+- (void)lookInto:(NSMutableArray *)a {
+    int look = self.look; const NLLookInfo *i = NLLookGet(look);
+    [a addObject:[self group:@"3D Style" footer:look ? nil : @"Ready-made looks with real depth, from Balloon to Gold. They work with any font."]];
+    PSSpecifier *s = [self link:@"3D Style" summary:look ? @(i->name) : @"Classic, no 3D" symbol:nil tint:nil page:NLLookController.class];
+    [s setProperty:self.prefix forKey:@"nlPrefix"]; [a addObject:s];
+    if (!look) return;
+    BOOL neon = look == NLLookNeon;
+    [a addObject:[self slider:neon ? @"Glow" : @"Depth" key:[self k:@"LookDepth"] min:0 max:2 step:0.05 unit:@"%"]];
+    if (!neon) [a addObject:[self slider:@"Light Direction" key:[self k:@"LookLight"] min:-180 max:180 step:5 unit:@"°"]];
+    if (!neon && look != NLLookComic) [a addObject:[self slider:look == NLLookCarved ? @"Inner Shadow" : @"Shadow" key:[self k:@"LookShadow"] min:0 max:1 step:0.01 unit:@"%"]];
+    [a addObject:[self color:@(i->aName) key:[self k:@"LookColor"] automatic:@"As designed"]];
+    if (i->bName) [a addObject:[self color:@(i->bName) key:[self k:@"LookColor2"] automatic:@"As designed"]];
+}
 - (void)styleInto:(NSMutableArray *)a {
+    [self lookInto:a];
     BOOL original = [NLRead([self k:@"Font"]) isEqualToString:@"Original"];
     [a addObject:[self group:@"Font" footer:original ? @"Original follows the font you chose in Apple's Lock Screen editor. Choose another font to change its weight." : nil]];
     PSSpecifier *font = [self link:@"Font" summary:NLRead([self k:@"Font"]) symbol:nil tint:nil page:NLFontController.class];
@@ -159,6 +175,7 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     [a addObject:[self toggle:@"Keep On Screen" key:@"keepOnScreen"]];
 }
 - (void)effectsInto:(NSMutableArray *)a {
+    if (self.look) return;   // the 3D style has its own edges, color and shadow
     [a addObject:[self group:@"Outline" footer:nil]];
     [a addObject:[self list:@"Outline" key:[self k:@"Outline"] values:@[@0, @1, @2] titles:@[@"Off", @"Outlined", @"Hollow"]]];
     NSInteger outline = [NLRead([self k:@"Outline"]) integerValue];
@@ -194,12 +211,14 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     [a addObject:[self list:@"Layout" key:@"timeLayout" values:@[@0, @1] titles:@[@"One line", @"Stacked"]]];
     if (NLOn(@"timeLayout")) [a addObject:[self slider:@"Line Spacing" key:@"timeLineSpacing" min:0.5 max:1.6 step:0.01 unit:@"%"]];
     [self placeInto:a];
-    [a addObject:[self group:@"Color" footer:@"Auto uses the color from Apple's Lock Screen editor."]];
-    [a addObject:[self color:@"Clock Color" key:@"timeColor" automatic:@"Automatic"]];
-    [a addObject:[self color:@"Minutes Color" key:@"timeMinuteColor" automatic:@"Same as clock"]];
+    [a addObject:[self group:self.look ? @"Transparency" : @"Color" footer:self.look ? nil : @"Auto uses the color from Apple's Lock Screen editor."]];
+    if (!self.look) {
+        [a addObject:[self color:@"Clock Color" key:@"timeColor" automatic:@"Automatic"]];
+        [a addObject:[self color:@"Minutes Color" key:@"timeMinuteColor" automatic:@"Same as clock"]];
+    }
     [a addObject:[self slider:@"Opacity" key:@"timeOpacity" min:0.05 max:1 step:0.01 unit:@"%"]];
     [self effectsInto:a];
-    [a addObject:[self group:@"Format" footer:@"Seconds pause while the screen is off or always-on, to save battery."]];
+    [a addObject:[self group:@"Format" footer:self.look ? @"With seconds on, a 3D clock is redrawn every second, slightly softer. Seconds pause while the screen is off." : @"Seconds pause while the screen is off or always-on, to save battery."]];
     [a addObject:[self list:@"Clock Format" key:@"customClockTimeMode" values:@[@"system", @"12", @"24"] titles:@[@"Same as iPhone", @"12-hour", @"24-hour"]]];
     [a addObject:[self toggle:@"Leading Zero" key:@"timeLeadingZero"]];
     [a addObject:[self toggle:@"Show AM / PM" key:@"timeShowAMPM"]];
@@ -233,8 +252,8 @@ static BOOL NLOn(NSString *key) { return [NLRead(key) boolValue]; }
     [a addObject:[self list:@"Letters" key:@"dateCase" values:@[@0, @1, @2] titles:@[@"Normal", @"UPPERCASE", @"lowercase"]]];
     [self styleInto:a];
     [self placeInto:a];
-    [a addObject:[self group:@"Color" footer:nil]];
-    [a addObject:[self color:@"Date Color" key:@"dateColor" automatic:@"Automatic"]];
+    [a addObject:[self group:self.look ? @"Transparency" : @"Color" footer:nil]];
+    if (!self.look) [a addObject:[self color:@"Date Color" key:@"dateColor" automatic:@"Automatic"]];
     [a addObject:[self slider:@"Opacity" key:@"dateOpacity" min:0.05 max:1 step:0.01 unit:@"%"]];
     [self effectsInto:a];
     return a;
