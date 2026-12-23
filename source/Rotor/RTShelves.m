@@ -163,7 +163,6 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
         r.frame = CGRectMake(0, _start + i * _row - _stack.at, 430, _row); [r poseEditing:_editing];
     }
     if (_pinned) [_low poseEditing:_editing]; if (_openKey) [_inner poseEditing:_editing];
-    if (self.turned) { CGFloat all = _stack.at + _pinned.glide.at; for (RTShelf *s in _loop) all += s.glide.at; self.turned(all); }
 }
 - (void)start { if (_link || !self.window) return; _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(step:)]; _link.preferredFrameRateRange = CAFrameRateRangeMake(80, 120, 120); _lastTime = 0; [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes]; }
 - (void)stop { [_link invalidate]; _link = nil; }

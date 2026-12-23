@@ -56,12 +56,20 @@ void RTHideStatusBar(UIWindow *home, BOOL hide) {
 #pragma mark - What Rotor's own status bar needs
 
 static NSInteger RTBars(id entry) { NSInteger v = 0; if (!entry || ([entry respondsToSelector:NSSelectorFromString(@"isEnabled")] && !RTYes(entry, @"isEnabled")) || !RTInt(entry, @"displayValue", &v)) return -1; return MAX(0, MIN(4, v)); }
+static id RTSims(void) { id keeper = RTGet(NSClassFromString(@"SBStatusBarStateAggregator"), @"sharedInstance"); Ivar at = keeper ? class_getInstanceVariable([keeper class], "_telephonyDomain") : NULL; return RTGet(at ? object_getIvar(keeper, at) : nil, @"data"); }      // SpringBoard's own record of both SIMs
+NSString *RTNetworkName(void) {
+#ifdef RT_SIM
+    return RTSystem.onWiFi ? @"Home WiFi" : @"Ooredoo";
+#endif
+    if (RTSystem.onWiFi) return RTString(RTGet(RTGet(NSClassFromString(@"SBWiFiManager"), @"sharedInstance"), @"currentNetworkName")) ?: @"Wi-Fi"; if (!RTSystem.onMobile) return @"No internet";
+    id sims = RTSims(), one = RTGet(sims, @"SIMOneInfo"), two = RTGet(sims, @"SIMTwoInfo"), sim = RTYes(two, @"isProvidingDataConnection") || (!RTYes(one, @"isProvidingDataConnection") && RTSystem.dataSIM == 1) ? two : one; for (NSString *k in @[@"serviceDescription", @"secondaryServiceDescription", @"label"]) { NSString *t = RTString(RTGet(sim, k)); if (t) return t; } return @"Mobile data";
+}
 RTAir RTReadAir(void) {
 #ifdef RT_SIM
     return (RTAir){ 3, 2, 0, NO };
 #endif
     // SpringBoard's own record of both SIMs first; Apple's status bar if that is missing
-    NSString *from = @"nothing"; RTAir a = { -1, -1, RTSystem.dataSIM, NO }; id keeper = RTGet(NSClassFromString(@"SBStatusBarStateAggregator"), @"sharedInstance"); Ivar at = keeper ? class_getInstanceVariable([keeper class], "_telephonyDomain") : NULL; id sims = RTGet(at ? object_getIvar(keeper, at) : nil, @"data");
+    NSString *from = @"nothing"; RTAir a = { -1, -1, RTSystem.dataSIM, NO }; id sims = RTSims();
     if (sims) {
         from = @"SpringBoard"; NSInteger bars[2] = { -1, -1 }; for (int i = 0; i < 2; i++) { id one = RTGet(sims, i ? @"SIMTwoInfo" : @"SIMOneInfo"); NSInteger now = 0, most = 4; if (!one || !RTInt(one, @"signalStrengthBars", &now) || ([one respondsToSelector:NSSelectorFromString(@"isSIMPresent")] && !RTYes(one, @"isSIMPresent"))) continue; RTInt(one, @"maxSignalStrengthBars", &most); bars[i] = MAX(0, MIN(4, most > 0 ? lround(4.0 * now / most) : now)); if (RTYes(one, @"isProvidingDataConnection") || RTYes(one, @"isPreferredForDataConnections")) a.data = i; }
         a.one = bars[0]; a.two = bars[1];

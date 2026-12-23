@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.0~test4"
+#define RT_VERSION "1.2.0~test5"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -179,7 +179,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 @interface RTShelves : UIView
 @property(nonatomic) BOOL editing;
 @property(nonatomic, readonly) BOOL folderOpen;
-@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat distance);
+@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void);
 - (void)reload;
 - (void)move:(NSInteger)places shelf:(NSInteger)index;      // -1: the shelf that stays at the bottom
 - (void)climb:(NSInteger)rows;
@@ -196,10 +196,12 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 - (void)setLines:(NSArray<NSArray<NSString *> *> *)lines count:(NSUInteger)count hidden:(BOOL)hidden;      // [title, text]
 - (void)setTools:(NSArray<NSArray *> *)tools;  // [key, title, on]; nil: the clock
 @property(nonatomic) BOOL showsSpeed;          // the strip under the counters
+@property(nonatomic, copy) NSString *network;  // its name, between the two speeds
 - (void)flash:(NSString *)text;
 @end
 
 typedef struct { NSInteger one, two, data; BOOL airplane; } RTAir;      // bars of the two SIMs, -1 for none, and which one carries data
+NSString *RTNetworkName(void);                 // the connected Wi-Fi, or who carries mobile data
 RTAir RTReadAir(void);                         // from Apple's status bar, which goes on measuring while it is hidden
 void RTIslandSeen(UIView *container);
 BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers right now, in the window; NO if it is at rest
@@ -211,7 +213,6 @@ BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers
 - (void)rest;                                  // the island is back to its own size
 - (void)battery:(double)level charging:(BOOL)charging;
 - (void)air:(RTAir)air wifi:(double)wifi mobile:(NSString *)mobile day:(NSInteger)day;      // mobile: 5G, 4G..., or nil when there is no internet
-- (void)turn:(CGFloat)distance;
 @end
 
 @interface RTDial : UIView

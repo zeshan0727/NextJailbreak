@@ -90,7 +90,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 }
 - (void)buildShelf {
     __weak typeof(self) me = self; [RTSystem lookAtNetwork]; _shelves = [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels];
-    _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; }; _shelves.hold = ^{ [me edit:YES]; }; _shelves.turned = ^(CGFloat d) { [me rolled:d]; };
+    _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; }; _shelves.hold = ^{ [me edit:YES]; };
     _reels.tapped = ^{ [me coreTapped]; }; _reels.held = ^{ [me copyLog]; }; _reels.tool = ^(NSString *key) { [me run:key]; }; _reels.line = ^{ [me lineTapped]; };
     _veil = RTButton(nil, nil, 15, RTText, ^{ [me closeFeed]; }); _veil.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; _veil.hidden = YES; _veil.accessibilityLabel = @"Close the list"; [_home addSubview:_veil];
     _band = [UIView new]; _band.hidden = YES; _band.alpha = 0; _band.backgroundColor = RTPale(.2); [_wheel addSubview:_band]; _slide = [RTSlide new]; _slide.moved = ^(CGFloat p) { [me scrub:p]; }; [_band addSubview:_slide];
@@ -180,7 +180,6 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 
 #pragma mark - The shelves' top
 
-- (void)rolled:(CGFloat)d { [_status turn:d]; }
 - (void)shelfOptions {
     RTData *d = RTData.shared; [self placeStack]; BOOL gear = [d on:@"showSettings"]; CGFloat x = gear ? 64 : 0, w = (402 - x - 8) / 2; _keyGear.hidden = !gear; _keyGear.frame = CGRectMake(0, 0, 56, 56); _hubTop.frame = CGRectMake(x, 0, w, 56); _hubBottom.frame = CGRectMake(x + w + 8, 0, w, 56);
     NSMutableArray *keys = [NSMutableArray new]; if ([d on:@"showGauges"]) for (NSString *k in d.indicators) if (![d.missing containsObject:k]) [keys addObject:k]; [_reels setKeys:keys]; _status.hidden = ![d on:@"hideStatusBar"]; [self shelfLines]; [self shelfStatus];
@@ -250,12 +249,12 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTReading *r = [RTReading of:k from:s]; [_core top:r.title main:r.value sub:r.detail fill:r.part hot:r.hot];
 }
 - (void)tick {
-    [self clock]; __weak typeof(self) me = self; NSArray *keys = [RTData.shared on:@"showGauges"] ? RTData.shared.indicators : @[]; if (_shelf && _reels.showsSpeed) keys = [keys arrayByAddingObject:@"down"]; if (_shelf && !_status.hidden) { keys = [keys arrayByAddingObject:@"wifi"]; if (_ticks++ % 5 == 0) [RTSystem lookAtNetwork]; [self island]; }
+    [self clock]; __weak typeof(self) me = self; NSArray *keys = [RTData.shared on:@"showGauges"] ? RTData.shared.indicators : @[]; if (_shelf && _reels.showsSpeed) keys = [keys arrayByAddingObject:@"down"]; if (_shelf && _ticks++ % 5 == 0) [RTSystem lookAtNetwork]; if (_shelf && !_status.hidden) { keys = [keys arrayByAddingObject:@"wifi"]; [self island]; }
     [RTSystem sample:keys done:^(RTStats s) { [me stats:s]; }];
 }
 - (void)stats:(RTStats)s {
     BOOL first = !_hasStats; _stats = s; _hasStats = YES; if (first) [self showOptions];
-    if (_shelf) { [_reels stats:s]; [self shelfLines]; [self shelfStatus]; return; }
+    if (_shelf) { [_reels stats:s]; if (_reels.showsSpeed) _reels.network = RTData.shared.sample ? @"Home WiFi" : RTNetworkName(); [self shelfLines]; [self shelfStatus]; return; }
     for (RTGauge *g in _gauges) [g show:[RTReading of:g.key from:s]]; [self face];
 }
 - (void)gaugeTapped:(RTGauge *)g { [_tick selectionChanged]; _core.showsTools = NO; _picked = [_picked isEqual:g.key] ? nil : g.key; for (RTGauge *o in _gauges) o.selected = [o.key isEqual:_picked]; [self face]; }
