@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages</title>
+      <link>https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/</guid>
+      <pubDate>Wed, 23 Dec 2026 03:45:00 GMT</pubDate>
+      <description>Host your own rootless or RootHide tweak repo on GitHub Pages: generate Packages and Release files, add an icon and depictions, and fix the Sileo and Zebra errors that break it.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>iOS 27.3.1 Jailbreak Status: Liter8 0.4.2 Adds Experimental 24C69 and 24C101 Support</title>
       <link>https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/ios-27-jailbreak-status-security-fixes-usbliter8/</guid>
@@ -253,14 +261,6 @@
       <pubDate>Sun, 13 Dec 2026 03:03:10 GMT</pubDate>
       <description>Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>GoldenNugget 9.7.12 Chinese Localization Fix Is Merged, but the IPA Is Unchanged</title>
-      <link>https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/goldennugget-mobile-9-7-12-chinese-localization-ipa-fix/</guid>
-      <pubDate>Sat, 12 Dec 2026 21:04:18 GMT</pubDate>
-      <description>GoldenNugget Mobile 9.7.12 promised Chinese support, but its official IPA omits the language bundles. Check the merged fix, iOS limits and safe next steps.</description>
-      <category>Current Jailbreak Development</category>
     </item>
   </channel>
 </rss>

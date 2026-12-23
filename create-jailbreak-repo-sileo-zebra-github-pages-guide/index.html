@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f5f6">
+  <title>How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages | Next Jailbreak</title><meta name="description" content="Host your own rootless or RootHide tweak repo on GitHub Pages: generate Packages and Release files, add an icon and depictions, and fix the Sileo and Zebra errors that break it."><meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/"><link rel="alternate" type="application/rss+xml" title="Next Jailbreak articles" href="/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/brand/next-jailbreak-mark.svg">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/community-comments.css">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Next Jailbreak"><meta property="og:url" content="https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/">
+  <meta property="og:title" content="How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages | Next Jailbreak"><meta property="og:description" content="Host your own rootless or RootHide tweak repo on GitHub Pages: generate Packages and Release files, add an icon and depictions, and fix the Sileo and Zebra errors that break it."><meta property="og:image" content="https://nextjailbreak.com/assets/brand/next-jailbreak-social-card-whatsapp.jpg"><meta property="og:image:secure_url" content="https://nextjailbreak.com/assets/brand/next-jailbreak-social-card-whatsapp.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages | Next Jailbreak">
+  <meta property="article:published_time" content="2026-12-23T06:45:00+03:00"><meta property="article:modified_time" content="2026-12-23T06:45:00+03:00">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@nextjailbreak"><meta name="twitter:title" content="How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages | Next Jailbreak"><meta name="twitter:description" content="Host your own rootless or RootHide tweak repo on GitHub Pages: generate Packages and Release files, add an icon and depictions, and fix the Sileo and Zebra errors that break it."><meta name="twitter:image" content="https://nextjailbreak.com/assets/brand/next-jailbreak-social-card-whatsapp.jpg"><meta name="twitter:image:alt" content="How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages | Next Jailbreak">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages","description":"Host your own rootless or RootHide tweak repo on GitHub Pages: generate Packages and Release files, add an icon and depictions, and fix the Sileo and Zebra errors that break it.","datePublished":"2026-12-23T06:45:00+03:00","dateModified":"2026-12-23T06:45:00+03:00","author":{"@type":"Person","name":"Zeeshan Barvi"},"publisher":{"@type":"Organization","name":"Next Jailbreak","url":"https://nextjailbreak.com"},"mainEntityOfPage":"https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/","articleSection":"Evergreen Jailbreak Guide","image":"https://nextjailbreak.com/assets/articles/source-media/github-pages-deploy-from-branch-root.png","about":["jailbreak repository","Sileo","Zebra","GitHub Pages","dpkg-scanpackages","apt-ftparchive","rootless","RootHide","iphoneos-arm64","iphoneos-arm64e"],"citation":["https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/Repo%20Manager/RepoManager.swift","https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/DPKG%20Wrapper/DPKGArchitecture.swift","https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/UI/SourcesViewController/SourcesViewController.swift","https://github.com/roothide/Sileo-roothide/blob/36f1e2ffbe18e0e82ff48e412ee4322b6e3225c5/Sileo/Backend/DPKG%20Wrapper/DpkgWrapper.swift","https://github.com/zbrateam/Zebra/blob/v1.1.37/Zebra/Downloads/ZBDownloadManager.m","https://github.com/zbrateam/Zebra/blob/v1.1.37/Zebra/Tabs/Packages/Helpers/ZBPackage.m","https://github.com/theos/theos/blob/2b67467c004c9a679b60053b48349b941f89e5b9/vendor/mod/rootless/package/deb.mk","https://github.com/roothide/theos/blob/34f8cfeed8276626a5fcc55b205b10c9f0f1b7fc/vendor/mod/roothide/package/deb.mk","https://developer.getsileo.app/native-depictions","https://developer.getsileo.app/sileo-featured","https://man7.org/linux/man-pages/man1/dpkg-scanpackages.1.html","https://manpages.debian.org/unstable/apt-utils/apt-ftparchive.1.en.html","https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site","https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site","https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits","https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://nextjailbreak.com/"},{"@type":"ListItem","position":2,"name":"Jailbreak Guides","item":"https://nextjailbreak.com/tutorials/#jailbreak-guides"},{"@type":"ListItem","position":3,"name":"Create a jailbreak repo on GitHub Pages","item":"https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can one repo serve rootless and RootHide users?","acceptedAnswer":{"@type":"Answer","text":"Yes. Put the iphoneos-arm64 and iphoneos-arm64e builds in the same debs folder, keep the same package ID, and list both architectures in Release. Upstream Sileo 2.5.1 only knows iphoneos-arm64 on a rootless device, while RootHide's Sileo build accepts iphoneos-arm64e and also iphoneos-arm64."}},{"@type":"Question","name":"Do I have to sign my repo with GPG?","acceptedAnswer":{"@type":"Answer","text":"No. Sileo on iPhone only checks Release.gpg if the file exists, and it checks it against keys already trusted on the device. A signature from a key your users have not imported is reported as invalid, so leave Release.gpg out of a personal repo."}},{"@type":"Question","name":"Why publish both Packages.bz2 and Packages.zst?","acceptedAnswer":{"@type":"Answer","text":"Sileo 2.5.1 asks for Packages.zst first, then .xz, .lzma, .bz2, .gz and the plain file. Zebra 1.1.37 asks for .bz2, .gz, .xz, .lzma and the plain file, and never .zst. Publishing the plain file plus .bz2 and .gz covers both; .xz and .zst are optional extras."}},{"@type":"Question","name":"Is GitHub Pages free for a tweak repo?","acceptedAnswer":{"@type":"Answer","text":"Yes for a public repository on GitHub Free. GitHub sets a 1 GB limit for the published site, a soft bandwidth limit of 100 GB a month, and blocks single files over 100 MiB."}},{"@type":"Question","name":"Can I sell tweaks from a GitHub Pages repo?","acceptedAnswer":{"@type":"Answer","text":"Not from GitHub Pages alone. Pages only serves static files, so it cannot run a payment backend, and GitHub says Pages is not meant for sites mainly used for commercial transactions. Use it for free packages."}}]}]}</script>
+  <!-- google-analytics-auto:start -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7GJ4N0HV92"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7GJ4N0HV92');
+</script>
+<!-- google-analytics-auto:end -->
+  <meta name="monetag" content="afa6c0ac5c051fa9058f934da7f2c324">
+</head><body>
+  <div class="topline"><div class="topline-inner"><span>iPhone jailbreak guides, tweak reviews and practical fixes</span><span class="topline-status"><i aria-hidden="true"></i> Sileo 2.5.1, RootHide Sileo and Zebra 1.1.37 source checked; repo files tested on Ubuntu</span></div></div>
+  <header class="site-header"><div class="nav-shell"><a class="brand" href="/" aria-label="Next Jailbreak home"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><nav aria-label="Primary navigation"><ul class="nav-links"><li><a href="/">Blog</a></li><li><a href="/tutorials/#verified-articles">Tweaks</a></li><li><a href="/tutorials/#jailbreak-guides" aria-current="page">Jailbreak</a></li><li><a href="/videos/">Videos</a></li><li><a href="https://repo.nextjailbreak.com/">Repo</a></li></ul></nav></div></header>
+  <main class="container article-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tutorials/#jailbreak-guides">Jailbreak guides</a><span aria-hidden="true">/</span><span>Create a jailbreak repo on GitHub Pages</span></nav>
+  <article><header class="article-hero"><span class="article-kicker">Evergreen guide · Sileo · Zebra · GitHub Pages · rootless · RootHide</span><h1>How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages</h1><p class="article-summary">Once you can build a tweak, the next step is a repo, so people can add one URL and get updates. A jailbreak repo is just a folder of static files, and GitHub Pages hosts one for free. The hard part is getting the files exactly how Sileo and Zebra expect them. A missing line in <code>Release</code> or a stale checksum is enough to break the source. This guide builds a flat repo that works for rootless and RootHide users, publishes it on GitHub Pages and explains each error you might hit.</p><p class="article-footnote">By Zeeshan Barvi · Published December 23, 2026 · Checked against the source code of Sileo 2.5.1, RootHide's Sileo build and Zebra 1.1.37, plus the GitHub Pages documentation; repo commands tested on Ubuntu 24.04</p></header>
+  <div class="article-layout"><div class="article-content">
+    <div class="info-box"><strong>Quick answer:</strong> put your <code>.deb</code> files in a <code>debs</code> folder of a public GitHub repository. From the repository's top folder, run <code>dpkg-scanpackages -m debs &gt; Packages</code>, then compress copies to <code>Packages.bz2</code> and <code>Packages.gz</code>. Create a <code>Release</code> file with an <code>Architectures:</code> line (<code>iphoneos-arm64</code> for rootless, <code>iphoneos-arm64e</code> for RootHide) and a <code>Components:</code> line, because Sileo rejects a Release file without them. Turn on GitHub Pages under <strong>Settings → Pages → Deploy from a branch → main → / (root)</strong>, add an empty <code>.nojekyll</code> file, then add <code>https://yourname.github.io/yourrepo/</code> in Sileo or Zebra. Rebuild <code>Packages</code> and <code>Release</code> every time you add a package.</div>
+
+    <h2>What a repo is made of</h2>
+    <p>Sileo and Zebra read the same Debian “flat repository” format: the index files sit in one folder with the packages next to them. Here is what each file does and what reads it.</p>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>File</th><th>Needed?</th><th>What it does</th></tr></thead><tbody>
+      <tr><td style="white-space:nowrap"><code>Release</code></td><td>Yes</td><td>Names the repo and lists its architectures. When you add a source, Sileo checks that this file exists before anything else.</td></tr>
+      <tr><td style="white-space:nowrap"><code>Packages</code></td><td>Yes</td><td>One entry per <code>.deb</code>: ID, version, architecture, size, checksums and the path to download it.</td></tr>
+      <tr><td style="white-space:nowrap"><code>Packages.bz2</code><br><code>Packages.gz</code></td><td>Recommended</td><td>Compressed copies. Zebra 1.1.37 asks for <code>.bz2</code>, <code>.gz</code>, <code>.xz</code>, <code>.lzma</code> and then the plain file. It never asks for <code>.zst</code>.</td></tr>
+      <tr><td style="white-space:nowrap"><code>Packages.zst</code><br><code>Packages.xz</code></td><td>Optional</td><td>Smaller downloads. Sileo 2.5.1 asks for <code>.zst</code> first, then <code>.xz</code>, <code>.lzma</code>, <code>.bz2</code>, <code>.gz</code> and the plain file.</td></tr>
+      <tr><td style="white-space:nowrap"><code>debs/</code></td><td>Yes</td><td>Your packages. The <code>Filename:</code> lines in <code>Packages</code> point here.</td></tr>
+      <tr><td style="white-space:nowrap"><code>CydiaIcon.png</code></td><td>Optional</td><td>The repo icon. Sileo first looks for <code>CydiaIcon@3x.png</code> or <code>CydiaIcon@2x.png</code> to match the screen, then <code>CydiaIcon.png</code>. Zebra uses <code>CydiaIcon.png</code>.</td></tr>
+      <tr><td style="white-space:nowrap"><code>sileo-featured.json</code></td><td>Optional</td><td>Featured banners at the top of your repo in Sileo.</td></tr>
+      <tr><td style="white-space:nowrap"><code>.nojekyll</code></td><td>Recommended</td><td>An empty file that tells GitHub Pages to publish the files as they are, without a Jekyll build.</td></tr>
+      <tr><td style="white-space:nowrap"><code>Release.gpg</code></td><td>Leave out</td><td>A signature. See the signing note under troubleshooting.</td></tr>
+    </tbody></table></div>
+    <p>Next Jailbreak's own package repository uses this flat layout on GitHub Pages: a <code>Release</code> with <code>Architectures</code> and <code>Components</code> lines, <code>Packages</code> plus four compressed copies, and <code>CydiaIcon.png</code> next to them.</p>
+
+    <h2>Step 1: Get your packages ready</h2>
+    <p>Every package manager filters packages by their <code>Architecture:</code> field, so it has to match the jailbreak you built for. If you build with Theos, the package scheme sets it for you, as our <a href="/install-theos-build-rootless-tweak-guide/">Theos guide</a> explains.</p>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Jailbreak type</th><th>Architecture</th><th>Accepted by</th></tr></thead><tbody>
+      <tr><td>Rootful (older jailbreaks)</td><td><code>iphoneos-arm</code></td><td>Rootful Sileo, Zebra and Cydia</td></tr>
+      <tr><td>Rootless (Dopamine, palera1n rootless)</td><td><code>iphoneos-arm64</code></td><td>Upstream Sileo on a rootless device, Zebra; also RootHide's Sileo build, which treats it as a foreign architecture</td></tr>
+      <tr><td>RootHide</td><td><code>iphoneos-arm64e</code></td><td>RootHide's Sileo build only. Upstream Sileo 2.5.1 doesn't recognise this architecture at all.</td></tr>
+    </tbody></table></div>
+    <p>A rootless build installing on RootHide does not mean it works there. Ship a real RootHide build when you can, or see <a href="/convert-rootless-tweaks-roothide-patcher-guide/">RootHide Patcher</a>. Not sure which type a jailbreak is? Read <a href="/tutorial-rootless-basics/">rootless vs rootful vs RootHide</a>.</p>
+    <p>The package manager also reads these fields from each <code>.deb</code>'s <code>control</code> file, so set them before you build:</p>
+    <ul>
+      <li><strong>Package</strong>, <strong>Version</strong>, <strong>Architecture</strong>: required. Keep the same package ID for your rootless and RootHide builds. Theos says newer Sileo and Zebra versions show users only the matching build.</li>
+      <li><strong>Name</strong>: the display name. Both managers fall back to the package ID without it.</li>
+      <li><strong>Description</strong>, <strong>Section</strong>, <strong>Author</strong>, <strong>Maintainer</strong>, <strong>Depends</strong>: shown on the package page and used for dependencies. Adding <code>firmware (&gt;= 15.0)</code> to <code>Depends</code> stops installs on older iOS versions.</li>
+      <li><strong>Icon</strong>: a URL to the package icon. Sileo and Zebra both read it.</li>
+      <li><strong>Depiction</strong>: a URL to a web page about the package. Sileo and Zebra 1.1.37 both show it.</li>
+      <li><strong>SileoDepiction</strong>: a URL to a native JSON depiction. Only Sileo uses it, and it takes priority over <code>Depiction</code> there.</li>
+    </ul>
+    <p>Check each file before you publish it: <code>dpkg-deb -f yourfile.deb Package Version Architecture</code> prints the three fields that matter most. Our <a href="/inspect-jailbreak-deb-before-installing-guide/">.deb inspection guide</a> shows how to list every path inside the package.</p>
+
+    <h2>Step 2: Create the GitHub repository</h2>
+    <p>Create a new repository, for example <code>repo</code>. It must be <strong>public</strong> on GitHub Free. GitHub only offers Pages for private repositories on Pro, Team and Enterprise plans. Clone it and lay it out like this:</p>
+    <pre><code>repo/
+├── .nojekyll
+├── CydiaIcon.png
+├── update-repo.sh
+└── debs/
+    ├── com.yourname.mytweak_1.0.0_iphoneos-arm64.deb
+    └── com.yourname.mytweak_1.0.0_iphoneos-arm64e.deb</code></pre>
+    <p>Create <code>.nojekyll</code> as an empty file with <code>touch .nojekyll</code>. GitHub's docs say it turns off the Jekyll build for a site published from a branch. <code>CydiaIcon.png</code> is optional, and <code>update-repo.sh</code> is the script from step 3.</p>
+
+    <h2>Step 3: Generate Packages and Release</h2>
+    <p>You need <code>dpkg-scanpackages</code>, <code>apt-ftparchive</code> and the compressors. On Ubuntu, Debian or Windows with WSL, install them with:</p>
+    <pre><code>sudo apt install dpkg-dev apt-utils bzip2 xz-utils zstd</code></pre>
+    <p>Save this as <code>update-repo.sh</code> in the repository's top folder and change the names in quotes:</p>
+    <pre><code>#!/bin/sh
+set -e
+cd "$(dirname "$0")"
+rm -f Packages Packages.bz2 Packages.gz Packages.xz Packages.zst Release
+dpkg-scanpackages -m debs &gt; Packages
+bzip2 -k Packages
+gzip -k -9 Packages
+xz -k Packages
+zstd -q -k Packages
+apt-ftparchive \
+  -o APT::FTPArchive::Release::Origin="Your Repo" \
+  -o APT::FTPArchive::Release::Label="Your Repo" \
+  -o APT::FTPArchive::Release::Suite="stable" \
+  -o APT::FTPArchive::Release::Version="1.0" \
+  -o APT::FTPArchive::Release::Codename="ios" \
+  -o APT::FTPArchive::Release::Architectures="iphoneos-arm64 iphoneos-arm64e" \
+  -o APT::FTPArchive::Release::Components="main" \
+  -o APT::FTPArchive::Release::Description="Tweaks by Your Name" \
+  release . &gt; Release.tmp
+mv Release.tmp Release</code></pre>
+    <p>Make it executable with <code>chmod +x update-repo.sh</code> and run <code>./update-repo.sh</code>. Here is why each part is there:</p>
+    <ul>
+      <li><strong><code>-m</code></strong> keeps every version in <code>debs</code>. Without it, <code>dpkg-scanpackages</code> only lists the newest version of each package. Keeping old versions lets users <a href="/downgrade-jailbreak-tweak-sileo-guide/">downgrade a tweak</a> when an update breaks.</li>
+      <li><strong>Running it from the top folder</strong> makes every <code>Filename:</code> line start with <code>debs/</code>, which is the path users download from.</li>
+      <li><strong>Deleting the old <code>Release</code> first</strong> matters. <code>apt-ftparchive release</code> checksums any file named <code>Release</code> it finds, so without the <code>rm</code> the new file would list the old one.</li>
+      <li><strong>The <code>Architectures</code> and <code>Components</code> lines</strong> are not added unless you set them. Sileo needs both. List only the architectures you actually ship.</li>
+    </ul>
+    <p>This is the <code>Release</code> file from our test run, with the checksum lists cut short:</p>
+    <pre><code>Architectures: iphoneos-arm64 iphoneos-arm64e
+Codename: ios
+Components: main
+Date: Wed, 23 Dec 2026 03:13:48 +0000
+Description: Tweaks by Example Dev
+Label: Example Repo
+Origin: Example Repo
+Suite: stable
+Version: 1.0
+MD5Sum:
+ 6a93f8cc12bc3b12d90deff765439804  1142 Packages
+ …
+SHA256:
+ e4c97c53a85ace2a2abd3ece89ff1b216622624ab8f035735d4c3603860f211d  1142 Packages
+ …</code></pre>
+    <p>The checksums let Sileo check that it downloaded the right <code>Packages</code> file. Sileo also uses them to skip downloading a <code>Packages</code> file it already has.</p>
+    <h3>No apt-ftparchive? Write Release by hand</h3>
+    <p>On a Mac, <code>dpkg-scanpackages</code> is part of Homebrew's <code>dpkg</code> formula, but <code>apt-ftparchive</code> belongs to APT. Either run the script in Linux or WSL, or skip the checksums and write <code>Release</code> yourself:</p>
+    <pre><code>Origin: Your Repo
+Label: Your Repo
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm64 iphoneos-arm64e
+Components: main
+Description: Tweaks by Your Name</code></pre>
+    <p>Sileo only compares checksums when <code>Release</code> has SHA256 or SHA512 lists, so this file works. You lose the integrity check and the download shortcut. In exchange, you can never publish a stale checksum, which is the most common way repos break.</p>
+
+    <figure class="article-visual authentic-media"><img src="/assets/articles/source-media/github-pages-deploy-from-branch-root.png" alt="GitHub Pages settings showing the Branch section with the main branch selected, a folder menu set to / (root) outlined in orange, and a Save button" width="1614" height="294" loading="lazy" style="width:100%;height:auto;background:#fff"><figcaption>GitHub's own screenshot of the Pages branch settings: pick <strong>main</strong> and <strong>/ (root)</strong>, then click Save. Source: <a href="https://github.com/github/docs/blob/736ba06071b5d2c8f5fb6e1309cf69c1947bb98e/assets/images/help/pages/publishing-source-folder-drop-down.png" rel="noopener noreferrer">GitHub Docs</a>, CC BY 4.0.</figcaption></figure>
+
+    <h2>Step 4: Publish with GitHub Pages</h2>
+    <ol>
+      <li>Commit everything (<code>debs</code>, <code>Packages*</code>, <code>Release</code>, <code>.nojekyll</code>, the icon) and push to <code>main</code>.</li>
+      <li>On GitHub, open the repository's <strong>Settings</strong>, then <strong>Pages</strong>.</li>
+      <li>Under <strong>Build and deployment</strong>, set <strong>Source</strong> to <strong>Deploy from a branch</strong>.</li>
+      <li>Pick <strong>main</strong> and <strong>/ (root)</strong>, then click <strong>Save</strong>.</li>
+      <li>Open the <strong>Actions</strong> tab. GitHub deploys every Pages site with a workflow run, so wait until that run finishes.</li>
+    </ol>
+    <p>Your repo URL is <code>https://yourname.github.io/repo/</code>. If you name the repository <code>yourname.github.io</code>, it becomes <code>https://yourname.github.io/</code>. Test it from your computer before you touch the iPhone:</p>
+    <pre><code>curl -fsS https://yourname.github.io/repo/Release
+curl -fsS https://yourname.github.io/repo/Packages | head -n 12
+curl -fsSI https://yourname.github.io/repo/debs/com.yourname.mytweak_1.0.0_iphoneos-arm64.deb</code></pre>
+    <p>All three should work without an error. If the first one fails, no package manager will load your repo.</p>
+
+    <h2>Step 5: Add it in Sileo or Zebra</h2>
+    <p>In Sileo, open <strong>Sources</strong>, tap <strong>+</strong> and enter the full URL, including <code>/repo/</code> for a project site. Sileo first requests <code>Release</code> at that address. If it can't get it, Sileo warns that the URL “does not appear to be a valid repo” and offers to add it anyway. Don't add it anyway. Fix the URL or the deployment first. Zebra adds a source the same way from its <strong>Sources</strong> tab. If you run both managers, our <a href="/install-zebra-alongside-sileo-rootless-jailbreak-guide/">Zebra alongside Sileo guide</a> covers that setup, and <a href="/add-repositories-sileo-fix-source-refresh-errors/">adding repositories to Sileo</a> covers the user side of this step.</p>
+
+    <h2>Optional: icon, depictions and featured banners</h2>
+    <ul>
+      <li><strong>Repo icon:</strong> put a square <code>CydiaIcon.png</code> next to <code>Release</code>. The name is case-sensitive. Add <code>CydiaIcon@2x.png</code> and <code>CydiaIcon@3x.png</code> if you want sharper icons in Sileo.</li>
+      <li><strong>Web depictions:</strong> any HTML page works, for example <code>depictions/com.yourname.mytweak.html</code> in the same repository. Point the <code>Depiction:</code> field at it. Sileo and Zebra both show it.</li>
+      <li><strong>Native depictions:</strong> Sileo's developer docs describe a JSON file whose top level is a <code>DepictionTabView</code> with <code>minVersion</code> <code>"0.4"</code> and a list of tabs. Point <code>SileoDepiction:</code> at it. Keep a <code>Depiction:</code> page too, because Zebra 1.1.37 does not read native depictions.</li>
+      <li><strong>Featured banners:</strong> put <code>sileo-featured.json</code> next to <code>Release</code>:</li>
+    </ul>
+    <pre><code>{
+  "class": "FeaturedBannersView",
+  "itemSize": "{263, 148}",
+  "itemCornerRadius": 10,
+  "banners": [
+    {
+      "url": "https://yourname.github.io/repo/banners/mytweak.png",
+      "title": "MyTweak",
+      "package": "com.yourname.mytweak",
+      "hideShadow": false
+    }
+  ]
+}</code></pre>
+    <p>Sileo's docs recommend 16:9 banner images at 1920 × 1080.</p>
+
+    <h2>Releasing an update</h2>
+    <ol>
+      <li>Raise the version in your package's <code>control</code> file and build the new <code>.deb</code>.</li>
+      <li>Copy it into <code>debs/</code>. Keep the old file if you want users to be able to downgrade.</li>
+      <li>Run <code>./update-repo.sh</code>.</li>
+      <li>Commit the new <code>.deb</code>, <code>Packages*</code> and <code>Release</code> together, then push.</li>
+      <li>Wait for the Pages workflow run to finish, then refresh the source on your iPhone.</li>
+    </ol>
+    <p>Always commit <code>Packages</code> and <code>Release</code> together. If one of them is newer than the other, the checksums won't match.</p>
+
+    <h2>GitHub Pages limits that matter for a repo</h2>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Limit</th><th>Value</th><th>What it means for a repo</th></tr></thead><tbody>
+      <tr><td>Published site size</td><td>1 GB at most</td><td>Old versions add up. Prune <code>debs/</code> when you get close.</td></tr>
+      <tr><td>Single file</td><td>GitHub blocks files over 100 MiB and warns over 50 MiB</td><td>Large app packages may not fit.</td></tr>
+      <tr><td>Bandwidth</td><td>Soft limit of 100 GB a month</td><td>Plenty for most personal repos. GitHub may contact you if a popular repo goes over.</td></tr>
+      <tr><td>Builds</td><td>Soft limit of 10 builds an hour when publishing from a branch</td><td>Batch your changes into one push.</td></tr>
+      <tr><td>Deployment time</td><td>Times out after 10 minutes</td><td>Not an issue for static repo files.</td></tr>
+      <tr><td>Commercial use</td><td>Not for sites mainly used for commercial transactions</td><td>Pages can't run a payment backend anyway. Host free packages here.</td></tr>
+    </tbody></table></div>
+    <p>A custom domain also works. Set it in the same Pages settings, and your repo URL becomes your domain.</p>
+
+    <h2>Troubleshooting</h2>
+    <div class="comparison-table-wrap" style="width:0;min-width:100%"><table><thead><tr><th>Message or symptom</th><th>Cause and fix</th></tr></thead><tbody>
+      <tr><td>Sileo: “… does not appear to be a valid repo⁉️ The repo may be offline or you may have entered it incorrectly.”</td><td>Sileo couldn't download <code>Release</code> from that URL. Check for the <code>/repo/</code> part, that Pages is turned on and the workflow run has finished, that the repository is public and that <code>Release</code> is in the published folder. The first <code>curl</code> test above must work.</td></tr>
+      <tr><td>The source shows an error after a refresh, and Sileo's error report says “Didn't find architectures …”</td><td><code>Release</code> has no <code>Architectures:</code> line, or the line doesn't include the device's architecture. A repo that lists only <code>iphoneos-arm64e</code> fails on rootless devices.</td></tr>
+      <tr><td>Sileo's error report: “Could not parse release file.”</td><td>The <code>Components:</code> line is missing. Sileo won't use the file without it. Add <code>Components: main</code>.</td></tr>
+      <tr><td>Sileo's error report: “Hash for Packages… is invalid!”</td><td><code>Release</code> lists checksums for an older <code>Packages</code> file. Run <code>./update-repo.sh</code> again and push both files together.</td></tr>
+      <tr><td>The repo loads, but a package is missing</td><td>Its <code>Architecture:</code> doesn't match the device. A Theos build ending in <code>_iphoneos-arm.deb</code> means the rootless scheme wasn't applied. Also check that you used <code>-m</code> if you expect several versions.</td></tr>
+      <tr><td>Works in Sileo, but Zebra can't download the package list</td><td>Only <code>Packages.zst</code> is published. Zebra 1.1.37 doesn't read zstd, so add the plain <code>Packages</code>, <code>.bz2</code> and <code>.gz</code> files.</td></tr>
+      <tr><td>The package list loads, but downloads fail</td><td>A <code>Filename:</code> path is wrong, usually because the script ran from another folder or a <code>.deb</code> was renamed after indexing. Open <code>Packages</code> and test the path with <code>curl -I</code>.</td></tr>
+      <tr><td>The old version is still offered</td><td>The script wasn't run before pushing, or the Pages run hasn't finished. Check the Actions tab, then refresh sources.</td></tr>
+      <tr><td>No repo icon</td><td><code>CydiaIcon.png</code> must sit next to <code>Release</code>, with that exact capitalisation.</td></tr>
+      <tr><td>Sileo's error report: “Invalid GPG signature …”</td><td>You published <code>Release.gpg</code>, and Sileo checks it against keys already trusted on the device. Your users don't have your key, so delete <code>Release.gpg</code>.</td></tr>
+      <tr><td>The tweak installs but fails on the device</td><td>The repo is fine. See <a href="/fix-sileo-dependency-errors-rootless-jailbreak/">fixing Sileo dependency errors</a> or <a href="/dopamine-bad-tweak-crash-loop-recovery-guide/">crash loop recovery</a>.</td></tr>
+    </tbody></table></div>
+
+    <h2>Primary sources</h2>
+    <ul>
+      <li><a href="https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/Repo%20Manager/RepoManager.swift" rel="noopener noreferrer">Sileo 2.5.1 RepoManager.swift: Release checks, Packages extensions, checksums and Release.gpg</a></li>
+      <li><a href="https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/DPKG%20Wrapper/DPKGArchitecture.swift" rel="noopener noreferrer">Sileo 2.5.1 DPKGArchitecture.swift: supported architectures</a></li>
+      <li><a href="https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/UI/SourcesViewController/SourcesViewController.swift" rel="noopener noreferrer">Sileo 2.5.1 SourcesViewController.swift: the Release check when adding a source</a></li>
+      <li><a href="https://github.com/roothide/Sileo-roothide/blob/36f1e2ffbe18e0e82ff48e412ee4322b6e3225c5/Sileo/Backend/DPKG%20Wrapper/DpkgWrapper.swift" rel="noopener noreferrer">RootHide's Sileo build: iphoneos-arm64e with iphoneos-arm64 as a foreign architecture</a></li>
+      <li><a href="https://github.com/zbrateam/Zebra/blob/v1.1.37/Zebra/Downloads/ZBDownloadManager.m" rel="noopener noreferrer">Zebra 1.1.37 ZBDownloadManager.m: Packages file order</a> and <a href="https://github.com/zbrateam/Zebra/blob/v1.1.37/Zebra/Tabs/Packages/Helpers/ZBPackage.m" rel="noopener noreferrer">ZBPackage.m: fields Zebra reads</a></li>
+      <li><a href="https://github.com/theos/theos/blob/2b67467c004c9a679b60053b48349b941f89e5b9/vendor/mod/rootless/package/deb.mk" rel="noopener noreferrer">Theos rootless scheme: iphoneos-arm64</a> and <a href="https://github.com/roothide/theos/blob/34f8cfeed8276626a5fcc55b205b10c9f0f1b7fc/vendor/mod/roothide/package/deb.mk" rel="noopener noreferrer">roothide/theos: iphoneos-arm64e</a></li>
+      <li><a href="https://developer.getsileo.app/native-depictions" rel="noopener noreferrer">Sileo developer docs: native depictions</a> and <a href="https://developer.getsileo.app/sileo-featured" rel="noopener noreferrer">featured banners</a></li>
+      <li><a href="https://man7.org/linux/man-pages/man1/dpkg-scanpackages.1.html" rel="noopener noreferrer">dpkg-scanpackages manual</a> and <a href="https://manpages.debian.org/unstable/apt-utils/apt-ftparchive.1.en.html" rel="noopener noreferrer">apt-ftparchive manual</a></li>
+      <li><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site" rel="noopener noreferrer">GitHub Docs: configuring a publishing source</a> and <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site" rel="noopener noreferrer">creating a Pages site (.nojekyll)</a></li>
+      <li><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits" rel="noopener noreferrer">GitHub Docs: GitHub Pages limits</a> and <a href="https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github" rel="noopener noreferrer">large files on GitHub</a></li>
+    </ul>
+    <p class="article-footnote">Sources checked December 23, 2026 (Asia/Qatar). Next Jailbreak read Sileo at tag 2.5.1 (commit c9f7015), RootHide's Sileo build at 36f1e2f, Zebra at tag v1.1.37, Theos at 2b67467 and roothide/theos at 34f8cfe, plus the GitHub Docs source at 736ba06. We ran the update script above twice on Ubuntu 24.04 with dpkg-scanpackages 1.22.6 and apt-ftparchive 2.8.4, using two test packages we built ourselves, and checked the output files. We did not publish a test repo on GitHub Pages or add one in Sileo or Zebra on an iPhone, and we did not test GPG signing, native depictions or Homebrew on a Mac. The error messages quoted come from the Sileo source code. Sileo, Zebra, RootHide, Theos and GitHub are independent projects and have not endorsed this guide.</p>
+
+    <h2>Frequently asked questions</h2>
+    <h3>Can one repo serve rootless and RootHide users?</h3><p>Yes. Put the <code>iphoneos-arm64</code> and <code>iphoneos-arm64e</code> builds in the same <code>debs</code> folder, keep the same package ID, and list both architectures in <code>Release</code>. Upstream Sileo 2.5.1 only knows <code>iphoneos-arm64</code> on a rootless device, while RootHide's Sileo build accepts <code>iphoneos-arm64e</code> and also <code>iphoneos-arm64</code>.</p>
+    <h3>Do I have to sign my repo with GPG?</h3><p>No. Sileo on iPhone only checks <code>Release.gpg</code> if the file exists, and it checks it against keys already trusted on the device. A signature from a key your users have not imported is reported as invalid, so leave <code>Release.gpg</code> out of a personal repo.</p>
+    <h3>Why publish both Packages.bz2 and Packages.zst?</h3><p>Sileo 2.5.1 asks for <code>Packages.zst</code> first, then <code>.xz</code>, <code>.lzma</code>, <code>.bz2</code>, <code>.gz</code> and the plain file. Zebra 1.1.37 asks for <code>.bz2</code>, <code>.gz</code>, <code>.xz</code>, <code>.lzma</code> and the plain file, and never <code>.zst</code>. Publishing the plain file plus <code>.bz2</code> and <code>.gz</code> covers both; <code>.xz</code> and <code>.zst</code> are optional extras.</p>
+    <h3>Is GitHub Pages free for a tweak repo?</h3><p>Yes for a public repository on GitHub Free. GitHub sets a 1 GB limit for the published site, a soft bandwidth limit of 100 GB a month, and blocks single files over 100 MiB.</p>
+    <h3>Can I sell tweaks from a GitHub Pages repo?</h3><p>Not from GitHub Pages alone. Pages only serves static files, so it cannot run a payment backend, and GitHub says Pages is not meant for sites mainly used for commercial transactions. Use it for free packages.</p>
+  </div><aside class="article-sidebar">
+    <div class="sidebar-card"><span class="eyebrow">Versions checked</span><h2>December 23, 2026</h2><p>Sileo 2.5.1 (c9f7015)</p><p>RootHide Sileo build 36f1e2f</p><p>Zebra 1.1.37</p><p>Tested with dpkg-scanpackages 1.22.6 and apt-ftparchive 2.8.4</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Release must have</span><h2>Two lines</h2><p>Architectures: iphoneos-arm64 and/or iphoneos-arm64e</p><p>Components: main</p></div>
+    <div class="sidebar-card"><span class="eyebrow">Files to publish</span><h2>Checklist</h2><p>Release</p><p>Packages, .bz2 and .gz (plus .xz or .zst)</p><p>debs/ with every .deb</p><p>.nojekyll and CydiaIcon.png</p></div>
+  </aside></div></article>
+  <!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_START --><section class="container nj-comments" data-nj-comments data-comments-api="https://comments.nextjailbreak.com" aria-labelledby="community-comments-title"><div class="nj-comments-head"><div><h2 id="community-comments-title">Community comments</h2><p>Share your repo URL, the package manager and version you tested, your jailbreak type, the Architectures line from your Release file and the exact error. Never post GitHub tokens or private keys.</p></div><span class="nj-comments-count"><strong data-comment-count>0</strong> comments</span></div><form class="nj-comment-form" data-comment-form><label>Your name<input type="text" name="name" minlength="2" maxlength="60" autocomplete="name" required></label><label class="nj-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="comment-body">Comment<textarea name="body" minlength="2" maxlength="2000" placeholder="Share a useful result or ask a question…" required></textarea></label><div class="nj-comment-actions"><span class="nj-comment-status" data-comment-status>Loading comments…</span><button type="submit">Post comment</button></div></form><div class="nj-comment-list" data-comment-list></div></section><!-- NEXTJAILBREAK_COMMUNITY_COMMENTS_END -->
+  </main>
+  <footer class="site-footer"><div class="footer-shell"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/brand/next-jailbreak-mark.svg" alt="" width="52" height="52"><span class="brand-name"><strong>Next</strong> Jailbreak</span></a><p>Jailbreak news, useful tweak information, practical guides, and original videos.</p></div><div class="footer-column"><strong>Read</strong><a href="/#latest">Latest articles</a><a href="/tutorials/#verified-articles">Tweaks</a><a href="/tutorials/#jailbreak-guides">Jailbreak</a></div><div class="footer-column"><strong>Legal</strong><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></div><div class="footer-bottom"><div class="container"><span>© 2026 Next Jailbreak</span></div></div></footer>
+  <script src="/assets/community-comments.js" defer></script>
+  <script defer src="/assets/adsterra.js?v=20260910-1" data-ns-monetag-loader="1"></script>
+  <script defer src="/assets/site-runtime.js" data-ns-site-runtime="1"></script>
+</body></html>

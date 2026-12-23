@@ -1,6 +1,63 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.jailbreak-repo-github-pages-sileo-2.5.1-zebra-1.1.37-2026-12-23",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Flat Debian repository served from GitHub Pages (public repository on GitHub Free). Sileo 2.5.1 (tag = main c9f7015) requires a Release file with Architectures (must include the device architecture) and Components, tries Packages.zst, .xz, .lzma, .bz2, .gz then plain, verifies SHA256/SHA512 when present, and only treats Release.gpg as an error if a published signature fails against trusted keys. Upstream Sileo knows iphoneos-arm (rootful) and iphoneos-arm64 (rootless); RootHide's Sileo build (36f1e2f) uses iphoneos-arm64e with iphoneos-arm64 as a foreign architecture. Zebra 1.1.37 tries Packages.bz2, .gz, .xz, .lzma then plain (no zstd) and reads web Depiction only. Theos rootless scheme packages iphoneos-arm64; roothide/theos packages iphoneos-arm64e. Commands tested on Ubuntu 24.04 (dpkg-scanpackages 1.22.6, apt-ftparchive 2.8.4) with self-built test packages; not tested on a device or a live GitHub Pages repo.",
+      "description": "Host your own rootless or RootHide tweak repo on GitHub Pages: generate Packages and Release files, add an icon and depictions, and fix the Sileo and Zebra errors that break it.",
+      "developer": "Sileo Team; Zebra Team; RootHide; GitHub",
+      "entry_type": "evergreen-guide",
+      "href": "create-jailbreak-repo-sileo-zebra-github-pages-guide/",
+      "image": "assets/articles/source-media/github-pages-deploy-from-branch-root-card.png",
+      "media_alt": "GitHub Pages settings showing the Branch section with the main branch selected, a folder menu set to / (root) outlined in orange, and a Save button",
+      "media_credit": "GitHub Docs — official GitHub Pages settings screenshot from the github/docs repository (CC BY 4.0), unmodified",
+      "media_git_blob_sha": "6c9b8d0e454a583670b76a4ce987079ccfc1c8e7",
+      "media_retrieval_status": "Downloaded GitHub's official Pages settings screenshot (assets/images/help/pages/publishing-source-folder-drop-down.png, Git blob 6c9b8d0e454a583670b76a4ce987079ccfc1c8e7, SHA-256 18125ed0234d0af3e82f6fa178b94aa93ac544fb65c7be5b373f712abff3eb98, PNG 1614x294) from the github/docs repository at commit 736ba06 via raw.githubusercontent.com; it is the image GitHub Docs embeds in 'Configuring a publishing source for your GitHub Pages site' (CC BY 4.0). Stored unmodified and visually inspected. No cropping, compositing, generated or substitute art. Its 5.49:1 ratio and 294 px height are outside the social-preview rules, so og:image uses the site brand card. Sileo and Zebra publish no repo-setup screenshots in their source repositories. Listing cards use assets/articles/source-media/github-pages-deploy-from-branch-root-card.png (388x294, SHA-256 cc491b8fc059a12e26bf870b5287bc33d5d6f23a77bec25dce68d87a42993b66), an unscaled crop with no other changes of the same screenshot (x 314-702) showing the '/ (root)' folder menu, because the site's card layout crops wide images to the centre.",
+      "media_sha256": "18125ed0234d0af3e82f6fa178b94aa93ac544fb65c7be5b373f712abff3eb98",
+      "media_source_url": "https://raw.githubusercontent.com/github/docs/736ba06071b5d2c8f5fb6e1309cf69c1947bb98e/assets/images/help/pages/publishing-source-folder-drop-down.png",
+      "modified_at": "2026-12-23T06:45:00+03:00",
+      "name": "Jailbreak repo hosting guide (Sileo and Zebra on GitHub Pages)",
+      "package": "guide.jailbreak-repo.github-pages",
+      "published_at": "2026-12-23T06:45:00+03:00",
+      "quality_target": 9,
+      "release": "Sileo 2.5.1 (c9f7015); RootHide Sileo build 36f1e2f (2026-11-08); Zebra 1.1.37; Theos 2b67467 and roothide/theos 34f8cfe (2026-12-22); GitHub Docs source 736ba06",
+      "route": "create-jailbreak-repo-sileo-zebra-github-pages-guide/",
+      "run_id": "scheduled-2026-12-23T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "create-jailbreak-repo-sileo-zebra-github-pages-guide",
+      "source_name": "Sileo, RootHide Sileo and Zebra source code; Sileo developer docs; dpkg-scanpackages and apt-ftparchive manuals; GitHub Pages documentation",
+      "source_page_url": "https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site",
+      "source_secondary_url": "https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/Repo%20Manager/RepoManager.swift",
+      "source_url": "https://github.com/Sileo/Sileo",
+      "source_visual_origin": "official-documentation-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/github/docs/736ba06071b5d2c8f5fb6e1309cf69c1947bb98e/assets/images/help/pages/publishing-source-folder-drop-down.png",
+      "sources": [
+        "https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/Repo%20Manager/RepoManager.swift",
+        "https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/DPKG%20Wrapper/DPKGArchitecture.swift",
+        "https://github.com/Sileo/Sileo/blob/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/UI/SourcesViewController/SourcesViewController.swift",
+        "https://github.com/roothide/Sileo-roothide/blob/36f1e2ffbe18e0e82ff48e412ee4322b6e3225c5/Sileo/Backend/DPKG%20Wrapper/DpkgWrapper.swift",
+        "https://github.com/zbrateam/Zebra/blob/v1.1.37/Zebra/Downloads/ZBDownloadManager.m",
+        "https://github.com/zbrateam/Zebra/blob/v1.1.37/Zebra/Tabs/Packages/Helpers/ZBPackage.m",
+        "https://github.com/theos/theos/blob/2b67467c004c9a679b60053b48349b941f89e5b9/vendor/mod/rootless/package/deb.mk",
+        "https://github.com/roothide/theos/blob/34f8cfeed8276626a5fcc55b205b10c9f0f1b7fc/vendor/mod/roothide/package/deb.mk",
+        "https://developer.getsileo.app/native-depictions",
+        "https://developer.getsileo.app/sileo-featured",
+        "https://man7.org/linux/man-pages/man1/dpkg-scanpackages.1.html",
+        "https://manpages.debian.org/unstable/apt-utils/apt-ftparchive.1.en.html",
+        "https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site",
+        "https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site",
+        "https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits",
+        "https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github"
+      ],
+      "title": "How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages",
+      "version": "Sileo 2.5.1 / RootHide Sileo 36f1e2f / Zebra 1.1.37"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "jailbreak-development.liter8-0.4.2-ios-27.3.1-24c101-experimental-2026-12-23",
       "category": {
@@ -10109,6 +10166,17 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.jailbreak-repo-github-pages-sileo-2.5.1-zebra-1.1.37-2026-12-23",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "create-jailbreak-repo-sileo-zebra-github-pages-guide/",
+      "modified_at": "2026-12-23T06:45:00+03:00",
+      "package": "guide.jailbreak-repo.github-pages",
+      "published_at": "2026-12-23T06:45:00+03:00",
+      "run_id": "scheduled-2026-12-23T03:01:00Z",
+      "version": "Sileo 2.5.1 / RootHide Sileo 36f1e2f / Zebra 1.1.37"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "jailbreak-development.liter8-0.4.2-ios-27.3.1-24c101-experimental-2026-12-23",
       "channel": "scheduled-current-jailbreak-development",
@@ -14599,5 +14667,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-23T00:40:00+03:00"
+  "updated_at": "2026-12-23T06:45:00+03:00"
 }

@@ -2351,7 +2351,26 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded the official Theos banner (assets/img/github-banner.svg, Git blob 4aab6cb97102967562e9001a037f94f64425786a, SHA-256 5bd585b5465bde46fd5ee1dcb5a51ef67baf18b9757ae83fca83e640a6d47e1c) from the theos/theos.dev repository at commit 960d48f via raw.githubusercontent.com; it is byte-identical to docs/assets/img/github-banner.svg in theos/theos at bc937e0. Because the SVG draws its text inside an HTML foreignObject with a blinking-cursor animation, it was rendered unmodified in Chromium at 4x scale (784x612, light colour scheme, cursor animation held at a visible frame) to a PNG (SHA-256 7d3117c0c217bc521190faef39a96c53d7dd54167ca96d77110625d9b7201590) and visually inspected; the original SVG is stored alongside it. No compositing, cropping, generated or substitute art. Theos publishes no official interface screenshots; the official logo PNG was already used on the site's .deb inspection guide."
+    },
+    "guide.jailbreak-repo.github-pages": {
+      "credit_label": "GitHub Docs — official GitHub Pages settings screenshot (CC BY 4.0)",
+      "source_page_url": "https://github.com/github/docs/blob/736ba06071b5d2c8f5fb6e1309cf69c1947bb98e/assets/images/help/pages/publishing-source-folder-drop-down.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/github/docs/736ba06071b5d2c8f5fb6e1309cf69c1947bb98e/assets/images/help/pages/publishing-source-folder-drop-down.png",
+        "alt": "GitHub Pages settings showing the Branch section with the main branch selected, a folder menu set to / (root) outlined in orange, and a Save button",
+        "local_path": "assets/articles/source-media/github-pages-deploy-from-branch-root.png",
+        "git_blob_sha": "6c9b8d0e454a583670b76a4ce987079ccfc1c8e7",
+        "sha256": "18125ed0234d0af3e82f6fa178b94aa93ac544fb65c7be5b373f712abff3eb98",
+        "width": 1614,
+        "height": 294,
+        "card_local_path": "assets/articles/source-media/github-pages-deploy-from-branch-root-card.png",
+        "card_sha256": "cc491b8fc059a12e26bf870b5287bc33d5d6f23a77bec25dce68d87a42993b66",
+        "card_crop": "x 314-702, y 0-294 of the original 1614x294 PNG"
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded GitHub's official Pages settings screenshot (assets/images/help/pages/publishing-source-folder-drop-down.png, Git blob 6c9b8d0e454a583670b76a4ce987079ccfc1c8e7, SHA-256 18125ed0234d0af3e82f6fa178b94aa93ac544fb65c7be5b373f712abff3eb98, PNG 1614x294) from the github/docs repository at commit 736ba06 via raw.githubusercontent.com; it is the image GitHub Docs embeds in 'Configuring a publishing source for your GitHub Pages site' (CC BY 4.0). Stored unmodified and visually inspected. No cropping, compositing, generated or substitute art. Its 5.49:1 ratio and 294 px height are outside the social-preview rules, so og:image uses the site brand card. Sileo and Zebra publish no repo-setup screenshots in their source repositories. Listing cards use assets/articles/source-media/github-pages-deploy-from-branch-root-card.png (388x294, SHA-256 cc491b8fc059a12e26bf870b5287bc33d5d6f23a77bec25dce68d87a42993b66), an unscaled crop with no other changes of the same screenshot (x 314-702) showing the '/ (root)' folder menu, because the site's card layout crops wide images to the centre."
     }
   },
-  "updated_at": "2026-12-23T00:40:00+03:00"
+  "updated_at": "2026-12-23T06:45:00+03:00"
 }
