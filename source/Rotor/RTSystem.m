@@ -152,17 +152,20 @@ static double RTApps(void) { NSArray *all = RTGet(RTGet(NSClassFromString(@"SBAp
 @end
 
 @implementation RTSystem
-static NSString *gMobile; static NSInteger gDataSIM; static BOOL gWiFi, gWiFiKnown;      // main thread only
+static NSString *gMobile; static NSInteger gDataSIM; static BOOL gWiFi, gCell, gWiFiKnown;      // main thread only
 + (NSString *)mobile { return gMobile; }
 + (NSInteger)dataSIM { return gDataSIM; }
 + (BOOL)onWiFi { return gWiFi; }
++ (BOOL)onMobile { return gCell; }
 + (void)lookAtNetwork {
 #ifdef RT_SIM
-    gWiFi = ![RTPref(@"simMobile") boolValue]; gMobile = @"5G"; return;
+    gWiFi = ![RTPref(@"simMobile") boolValue]; gCell = YES; gMobile = @"5G"; return;
 #endif
     if (!gWiFiKnown) {      // Wi-Fi itself, so a VPN on top of it changes nothing
         gWiFiKnown = YES; static nw_path_monitor_t watch; watch = nw_path_monitor_create_with_type(nw_interface_type_wifi); nw_path_monitor_set_queue(watch, dispatch_get_main_queue());
         nw_path_monitor_set_update_handler(watch, ^(nw_path_t p) { nw_path_status_t s = nw_path_get_status(p); BOOL on = s == nw_path_status_satisfied; if (on != gWiFi) RTLog(@"wifi %@", on ? @"on" : @"off"); gWiFi = on; }); nw_path_monitor_start(watch);
+        static nw_path_monitor_t cell; cell = nw_path_monitor_create_with_type(nw_interface_type_cellular); nw_path_monitor_set_queue(cell, dispatch_get_main_queue());
+        nw_path_monitor_set_update_handler(cell, ^(nw_path_t p) { BOOL on = nw_path_get_status(p) == nw_path_status_satisfied; if (on != gCell) RTLog(@"mobile data %@", on ? @"on" : @"off"); gCell = on; }); nw_path_monitor_start(cell);
     }
     static CTTelephonyNetworkInfo *info; static dispatch_queue_t q; static BOOL busy; static NSString *said; if (busy) return; busy = YES; if (!q) q = dispatch_queue_create("rotor.mobile", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
     dispatch_async(q, ^{ @autoreleasepool {

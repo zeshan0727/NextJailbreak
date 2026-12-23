@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.0~test3"
+#define RT_VERSION "1.2.0~test4"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -76,6 +76,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic) BOOL enabled, leftHand, sample;                  // sample: the preview in Settings, which opens and saves nothing
 @property(nonatomic) RTIcons icons;
 @property(nonatomic) BOOL shelves;                // the home style: shelves, or the rings
+@property(nonatomic, copy) NSString *fixedShelf;                  // the shelf that stays at the bottom, @"none" for none
 @property(nonatomic, strong) NSArray<NSString *> *shelfKeys;      // the sections as shelves, top to bottom; their order is kept apart from the rings
 @property(nonatomic, strong) NSArray<NSString *> *indicators;      // the live indicators on the home screen, four at most
 @property(nonatomic, strong) NSArray<NSString *> *missing;         // the ones this iPhone doesn't report
@@ -131,6 +132,7 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 + (NSString *)mobile;                          // 5G, 4G, 3G, E or nil
 + (NSInteger)dataSIM;                          // 0 or 1
 + (BOOL)onWiFi;
++ (BOOL)onMobile;                              // mobile data is switched on and works
 + (BOOL)toggleTorch;
 + (void)respring;
 + (void)uicache:(void (^)(NSString *result))done;
@@ -193,6 +195,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 - (void)setKeys:(NSArray<NSString *> *)keys;   // indicators
 - (void)setLines:(NSArray<NSArray<NSString *> *> *)lines count:(NSUInteger)count hidden:(BOOL)hidden;      // [title, text]
 - (void)setTools:(NSArray<NSArray *> *)tools;  // [key, title, on]; nil: the clock
+@property(nonatomic) BOOL showsSpeed;          // the strip under the counters
 - (void)flash:(NSString *)text;
 @end
 
@@ -207,7 +210,7 @@ BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers
 - (void)fit:(CGRect)core from:(CGFloat)left to:(CGFloat)right animated:(BOOL)animated;
 - (void)rest;                                  // the island is back to its own size
 - (void)battery:(double)level charging:(BOOL)charging;
-- (void)air:(RTAir)air wifi:(double)wifi mobile:(NSString *)mobile day:(NSString *)day;
+- (void)air:(RTAir)air wifi:(double)wifi mobile:(NSString *)mobile day:(NSInteger)day;      // mobile: 5G, 4G..., or nil when there is no internet
 - (void)turn:(CGFloat)distance;
 @end
 

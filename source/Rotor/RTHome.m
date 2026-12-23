@@ -89,7 +89,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     [self clock];
 }
 - (void)buildShelf {
-    __weak typeof(self) me = self; _shelves = [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels];
+    __weak typeof(self) me = self; [RTSystem lookAtNetwork]; _shelves = [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels];
     _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; }; _shelves.hold = ^{ [me edit:YES]; }; _shelves.turned = ^(CGFloat d) { [me rolled:d]; };
     _reels.tapped = ^{ [me coreTapped]; }; _reels.held = ^{ [me copyLog]; }; _reels.tool = ^(NSString *key) { [me run:key]; }; _reels.line = ^{ [me lineTapped]; };
     _veil = RTButton(nil, nil, 15, RTText, ^{ [me closeFeed]; }); _veil.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; _veil.hidden = YES; _veil.accessibilityLabel = @"Close the list"; [_home addSubview:_veil];
@@ -144,8 +144,11 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     for (NSUInteger i = 0; i < 3; i++) _filters[i].center = [_dial point:200 + 25 * i radius:200];
     [self placeRing]; [self placeSearch]; [self showOptions];
 }
+- (void)placeStack {      // the shelves start under the numbers, a little lower with the speed strip
+    BOOL speed = [RTData.shared on:@"showSpeed"]; CGFloat head = speed ? 274 : 246; _reels.showsSpeed = speed; _reels.frame = CGRectMake(0, _top, 430, head - 6); CGRect f = CGRectMake(0, _top + head, 430, _height - 86 - _top - head); if (CGRectEqualToRect(f, _shelves.frame)) return; [_shelves closeFolder:NO]; _shelves.frame = f; [_shelves reload];
+}
 - (void)placeShelf {      // counted from the bottom up for the thumb: keys, shelves, then the rolling numbers
-    CGFloat end = _height - 86; BOOL small = _height < 830; CGRect f = CGRectMake(0, _top, 430, 240); _reels.frame = f; _shelves.frame = CGRectMake(0, _top + 246, 430, end - _top - 246); _veil.frame = CGRectMake(0, 0, 430, _height); [_shelves reload];
+    CGFloat end = _height - 86; BOOL small = _height < 830; [self placeStack]; [_shelves reload]; _veil.frame = CGRectMake(0, 0, 430, _height);
     BOOL reminders = _feed.showsReminders; [_feed removeFromSuperview]; _feed = [[RTFeed alloc] initWithFrame:CGRectMake(14, _top, 402, small ? 300 : 380) compact:YES]; _feed.showsReminders = reminders; _feed.hidden = _veil.hidden = YES; [_home addSubview:_feed]; __weak typeof(self) me = self; _feed.picked = ^(RTNote *n, BOOL reminder) { [me picked:n reminder:reminder]; }; _feed.opened = ^(BOOL open) { [me feedOpen:open]; };
     NSInteger px = lround(UIScreen.mainScreen.nativeBounds.size.height); CGRect island = CGRectZero; if ([@[@2796, @2556, @2868, @2622] containsObject:@(px)]) { CGFloat k = 1 / _scale; island = CGRectMake(215 - 63 * k, (px == 2868 || px == 2622 ? 14 : 11.3) * k, 126 * k, 37 * k); }      // iPhones with a Dynamic Island
     [_status removeFromSuperview]; _status = [[RTStatus alloc] initWithFrame:CGRectMake(0, 0, 430, _top) island:island]; [_stage insertSubview:_status belowSubview:_search]; [self island];
@@ -179,7 +182,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 
 - (void)rolled:(CGFloat)d { [_status turn:d]; }
 - (void)shelfOptions {
-    RTData *d = RTData.shared; BOOL gear = [d on:@"showSettings"]; CGFloat x = gear ? 64 : 0, w = (402 - x - 8) / 2; _keyGear.hidden = !gear; _keyGear.frame = CGRectMake(0, 0, 56, 56); _hubTop.frame = CGRectMake(x, 0, w, 56); _hubBottom.frame = CGRectMake(x + w + 8, 0, w, 56);
+    RTData *d = RTData.shared; [self placeStack]; BOOL gear = [d on:@"showSettings"]; CGFloat x = gear ? 64 : 0, w = (402 - x - 8) / 2; _keyGear.hidden = !gear; _keyGear.frame = CGRectMake(0, 0, 56, 56); _hubTop.frame = CGRectMake(x, 0, w, 56); _hubBottom.frame = CGRectMake(x + w + 8, 0, w, 56);
     NSMutableArray *keys = [NSMutableArray new]; if ([d on:@"showGauges"]) for (NSString *k in d.indicators) if (![d.missing containsObject:k]) [keys addObject:k]; [_reels setKeys:keys]; _status.hidden = ![d on:@"hideStatusBar"]; [self shelfLines]; [self shelfStatus];
 }
 - (void)shelfLines {      // what rolls through the line: notifications, reminders, the next event, and what the status bar has no room for
@@ -189,13 +192,13 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
         NSUInteger left = 6; for (RTNote *n in d.reminders) if (!n.done) { count++; if (left) { left--; [out addObject:@[n.date ? [hour stringFromDate:n.date] : @"Reminder", n.text ?: @""]]; } }
     }
     RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; if (e) [out addObject:@[[hour stringFromDate:e.date], e.text ?: @""]];
-    BOOL own = !_status.hidden; NSString *battery = _hasStats && !isnan(_stats.battery) ? [NSString stringWithFormat:@"%@ %.0f%%", _stats.charging ? @"Charging" : @"Battery", _stats.battery * 100] : @""; if (!own) [out addObject:@[_date ?: @"", battery]]; else if (_status.crowded) [out addObject:@[battery, RTSystem.onWiFi ? @"on Wi-Fi" : RTSystem.mobile ?: @""]];
+    BOOL own = !_status.hidden; NSString *battery = _hasStats && !isnan(_stats.battery) ? [NSString stringWithFormat:@"%@ %.0f%%", _stats.charging ? @"Charging" : @"Battery", _stats.battery * 100] : @""; if (!own) [out addObject:@[_date ?: @"", battery]]; else if (_status.crowded) [out addObject:@[battery, RTSystem.onWiFi ? @"on Wi-Fi" : RTSystem.onMobile ? RTSystem.mobile ?: @"" : @"no internet"]];
     if (!out.count) [out addObject:@[_date ?: @"", feed ? @"Nothing new" : @""]]; [_reels setLines:out count:count hidden:!feed && !e && own && !_status.crowded];
 }
 - (void)shelfStatus {
     if (_status.hidden) return; RTData *d = RTData.shared; double signal = _stats.signal, wifi = -1; if (_hasStats) [_status battery:_stats.battery charging:_stats.charging];
     if (d.sample) wifi = .8; else if (RTSystem.onWiFi) wifi = isnan(signal) || !signal ? 1 : signal < 0 ? MAX(.1, MIN(1, (signal + 90) / 42)) : signal / 3;
-    static NSDateFormatter *day; if (!day) { day = [NSDateFormatter new]; [day setLocalizedDateFormatFromTemplate:@"EEEd"]; } RTAir sample = { 3, 2, 0, NO }; [_status air:d.sample ? sample : RTReadAir() wifi:wifi mobile:d.sample ? @"5G" : RTSystem.mobile day:[day stringFromDate:NSDate.date]];
+    NSInteger day = [NSCalendar.currentCalendar component:NSCalendarUnitDay fromDate:NSDate.date]; RTAir sample = { 3, 2, 0, NO }; [_status air:d.sample ? sample : RTReadAir() wifi:wifi mobile:d.sample ? @"5G" : RTSystem.onMobile ? RTSystem.mobile ?: @"SIM" : nil day:day];
 }
 - (void)island {      // it grows for calls, recordings and music: the ring and the waves make room
     if (!_status) return; CGRect core, all; BOOL was = _status.crowded; CGFloat k = 1 / _scale; CGRect rest = CGRectMake(215 - 63 * k, 0, 126 * k, 37 * k); UIWindow *w = self.view.window;
@@ -247,7 +250,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTReading *r = [RTReading of:k from:s]; [_core top:r.title main:r.value sub:r.detail fill:r.part hot:r.hot];
 }
 - (void)tick {
-    [self clock]; __weak typeof(self) me = self; NSArray *keys = [RTData.shared on:@"showGauges"] ? RTData.shared.indicators : @[]; if (_shelf && !_status.hidden) { keys = [keys arrayByAddingObject:@"wifi"]; if (_ticks++ % 5 == 0) [RTSystem lookAtNetwork]; [self island]; }
+    [self clock]; __weak typeof(self) me = self; NSArray *keys = [RTData.shared on:@"showGauges"] ? RTData.shared.indicators : @[]; if (_shelf && _reels.showsSpeed) keys = [keys arrayByAddingObject:@"down"]; if (_shelf && !_status.hidden) { keys = [keys arrayByAddingObject:@"wifi"]; if (_ticks++ % 5 == 0) [RTSystem lookAtNetwork]; [self island]; }
     [RTSystem sample:keys done:^(RTStats s) { [me stats:s]; }];
 }
 - (void)stats:(RTStats)s {

@@ -140,13 +140,13 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 }
 - (NSArray<RTPlace *> *)placesIn:(RTSection *)n { NSMutableArray *out = [NSMutableArray new]; for (RTApp *a in [RTData.shared appsIn:n]) { RTPlace *p = [RTPlace new]; p.app = a; p.section = n; [out addObject:p]; } return out; }
 - (void)reload {
-    RTData *d = RTData.shared; CGFloat tall = self.bounds.size.height; if (tall < 200 || !d.sections) return; NSMutableArray<RTShelf *> *loop = [NSMutableArray new]; _pinned = nil; BOOL pin = [d on:@"pinFavorites"];
+    RTData *d = RTData.shared; CGFloat tall = self.bounds.size.height; if (tall < 200 || !d.sections) return; NSMutableArray<RTShelf *> *loop = [NSMutableArray new]; _pinned = nil;
     for (NSString *key in d.shelfKeys) {
-        if ([key isEqual:RTFolderShelf]) { NSMutableArray *all = [NSMutableArray new]; for (RTSection *n in d.shownSections) if (n.folder) { RTPlace *p = [RTPlace new]; p.folder = p.section = n; [all addObject:p]; } [loop addObject:[self shelf:key name:@"Folders" places:all section:nil]]; continue; }
-        RTSection *n = [d section:key]; RTShelf *s = [self shelf:key name:n.name places:[self placesIn:n] section:n]; if (pin && [key isEqual:@"fav"]) _pinned = s; else [loop addObject:s];
+        RTShelf *s = nil; if ([key isEqual:RTFolderShelf]) { NSMutableArray *all = [NSMutableArray new]; for (RTSection *n in d.shownSections) if (n.folder) { RTPlace *p = [RTPlace new]; p.folder = p.section = n; [all addObject:p]; } s = [self shelf:key name:@"Folders" places:all section:nil]; }
+        else { RTSection *n = [d section:key]; s = [self shelf:key name:n.name places:[self placesIn:n] section:n]; } if ([key isEqual:d.fixedShelf]) _pinned = s; else [loop addObject:s];
     }
     static const CGFloat kPale[3] = { 0, .2, .4 }; for (NSUInteger i = 0; i < loop.count; i++) loop[i].pale = kPale[(i + 1) % 3]; if (loop.count % 3 == 1 && loop.count > 1) loop.lastObject.pale = kPale[0]; _pinned.pale = .4;      // the last and the first shelf meet, so they differ too
-    NSInteger low = _pinned ? 1 : 0, rows = MAX(2, lround(tall / kRow)), seen = rows - low, count = loop.count; _fixed = count < seen; _row = _fixed ? MIN(132, tall / MAX(1, count + low)) : tall / rows; _start = _fixed ? tall - (count + low) * _row : 0; if (_fixed) { _stack.at = _stack.to = _stack.v = 0; } else if (!_stack.held && !_stack.v) [_stack rest:_row];
+    NSInteger low = _pinned ? 1 : 0, rows = MAX(2, MIN(lround(tall / kRow), (NSInteger)floor(tall / 98))), seen = rows - low, count = loop.count; _fixed = count < seen; _row = _fixed ? MIN(132, tall / MAX(1, count + low)) : tall / rows; _start = _fixed ? tall - (count + low) * _row : 0; if (_fixed) { _stack.at = _stack.to = _stack.v = 0; } else if (!_stack.held && !_stack.v) [_stack rest:_row];
     _loop = loop; _low.hidden = !_pinned; _low.frame = CGRectMake(0, tall - _row, 430, _row); if (_pinned) _low.shelf = _pinned; _view.frame = CGRectMake(0, 0, 430, tall - low * _row); NSInteger want = _fixed ? count : seen + 1;
     while ((NSInteger)_racks.count < want) { RTRack *r = [[RTRack alloc] initDark:NO]; [_view addSubview:r]; [_racks addObject:r]; } while ((NSInteger)_racks.count > want) { [_racks.lastObject removeFromSuperview]; [_racks removeLastObject]; }
     for (RTRack *r in _racks) r.index = NSNotFound;

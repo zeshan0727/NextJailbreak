@@ -7,6 +7,9 @@
 @end
 @interface RTSectionsPage : RTPage
 @end
+@interface RTFixedPage : RTPage               // which shelf stays at the bottom
++ (NSString *)nameOf:(NSString *)key;
+@end
 @interface RTShelfPage : RTPage               // the shelves, their order and the folders on them
 @end
 @interface RTIndicatorsPage : RTPage          // which four live indicators sit next to the clock
