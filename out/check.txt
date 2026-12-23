@@ -1,0 +1,72 @@
+== Motion
+Architectures in the fat file: out/MotionPrefs.bundle/MotionPrefs are: arm64 arm64e 
+out/MotionPrefs.bundle/MotionPrefs (architecture arm64):
+	/Library/PreferenceBundles/MotionPrefs.bundle/MotionPrefs (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 6441.1.101)
+	/System/Library/PrivateFrameworks/Preferences.framework/Preferences (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+out/MotionPrefs.bundle/MotionPrefs (architecture arm64e):
+	/Library/PreferenceBundles/MotionPrefs.bundle/MotionPrefs (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 6441.1.101)
+	/System/Library/PrivateFrameworks/Preferences.framework/Preferences (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+000000000000c0e8 S _OBJC_CLASS_$_NextAuraMotionSettingsController
+                 U _OBJC_CLASS_$_PSListController
+Executable=/Users/runner/work/NextJailbreak/NextJailbreak/out/MotionPrefs.bundle/MotionPrefs
+Identifier=MotionPrefs.804c181c.unsigned
+Format=bundle with Mach-O universal (arm64e arm64)
+CodeDirectory v=20400 size=726 flags=0x0(none) hashes=17+2 location=embedded
+== Pulse
+Architectures in the fat file: out/PulsePrefs.bundle/PulsePrefs are: arm64 arm64e 
+out/PulsePrefs.bundle/PulsePrefs (architecture arm64):
+	/Library/PreferenceBundles/PulsePrefs.bundle/PulsePrefs (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 6441.1.101)
+	/System/Library/PrivateFrameworks/Preferences.framework/Preferences (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+out/PulsePrefs.bundle/PulsePrefs (architecture arm64e):
+	/Library/PreferenceBundles/PulsePrefs.bundle/PulsePrefs (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 6441.1.101)
+	/System/Library/PrivateFrameworks/Preferences.framework/Preferences (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+000000000000c0e8 S _OBJC_CLASS_$_NextAuraPulseSettingsController
+                 U _OBJC_CLASS_$_PSListController
+Executable=/Users/runner/work/NextJailbreak/NextJailbreak/out/PulsePrefs.bundle/PulsePrefs
+Identifier=PulsePrefs.804c181c.unsigned
+Format=bundle with Mach-O universal (arm64e arm64)
+CodeDirectory v=20400 size=725 flags=0x0(none) hashes=17+2 location=embedded
+== Therma
+Architectures in the fat file: out/ThermaPrefs.bundle/ThermaPrefs are: arm64 arm64e 
+out/ThermaPrefs.bundle/ThermaPrefs (architecture arm64):
+	/Library/PreferenceBundles/ThermaPrefs.bundle/ThermaPrefs (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 6441.1.101)
+	/System/Library/PrivateFrameworks/Preferences.framework/Preferences (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+out/ThermaPrefs.bundle/ThermaPrefs (architecture arm64e):
+	/Library/PreferenceBundles/ThermaPrefs.bundle/ThermaPrefs (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 6441.1.101)
+	/System/Library/PrivateFrameworks/Preferences.framework/Preferences (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+000000000000c0e8 S _OBJC_CLASS_$_NextAuraThermaSettingsController
+                 U _OBJC_CLASS_$_PSListController
+Executable=/Users/runner/work/NextJailbreak/NextJailbreak/out/ThermaPrefs.bundle/ThermaPrefs
+Identifier=ThermaPrefs.804c181c.unsigned
+Format=bundle with Mach-O universal (arm64e arm64)
+CodeDirectory v=20400 size=726 flags=0x0(none) hashes=17+2 location=embedded
