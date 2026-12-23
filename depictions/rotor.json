@@ -2,7 +2,7 @@
   "minVersion": "0.1",
   "class": "DepictionTabView",
   "tintColor": "#D98A0B",
-  "headerImage": "https://nextjailbreak.com/depictions/rotor/1.1/header.jpg",
+  "headerImage": "https://nextjailbreak.com/depictions/rotor/1.2/header.jpg",
   "tabs": [
     {
       "class": "DepictionStackView",
@@ -14,50 +14,71 @@
           "itemSize": "{160, 346}",
           "screenshots": [
             {
-              "accessibilityText": "Rotor home screen in amber with three rings of apps: Favorites inside, Social, Banks and Dev in the middle, everything else outside",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.1/01-home.jpg"
+              "accessibilityText": "Rotor's shelves in the Daylight theme on an iPhone: rolling clock, four counters, internet speed, and shelves for tools, dev, banks, folders and social apps",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/01-shelves.jpg"
             },
             {
-              "accessibilityText": "A folder on the outer ring, and the same folder open as a dark wheel with its own apps",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.1/02-folders.jpg"
+              "accessibilityText": "Rotor's rings in the Sunset theme: three rings of apps around the thumb, with a clock gear and live indicators above",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/02-rings.jpg"
             },
             {
-              "accessibilityText": "All apps at the letter N, and the question Rotor asks before it deletes an app",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.1/03-all-apps.jpg"
+              "accessibilityText": "Six themes side by side: Sunset, Glass, Neon, Pastel, Carbon and My colors",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/03-themes.jpg"
             },
             {
-              "accessibilityText": "Six of Rotor's themes: Amber, Violet, Mint, Sky, Rose and Mono",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.1/04-themes.jpg"
+              "accessibilityText": "The My colors page next to shelves that blend from green to violet",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/04-my-colors.jpg"
+            },
+            {
+              "accessibilityText": "A folder open over its shelf, with its apps in a row",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/05-folders.jpg"
+            },
+            {
+              "accessibilityText": "All apps at the letter N in Neon, and search with its command line in Pastel",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/06-all-apps.jpg"
+            },
+            {
+              "accessibilityText": "Close-ups: battery ring and SIM signals around the Dynamic Island, Wi-Fi along the top, counters and internet speed, and the rolling clock",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/07-status-bar.jpg"
+            },
+            {
+              "accessibilityText": "The page to choose four live indicators, next to battery health at 91 percent on the clock gear",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/08-indicators.jpg"
             },
             {
               "accessibilityText": "Locked apps page in Settings next to a home screen showing an Unauthorized message",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.1/05-app-lock.jpg"
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/09-app-lock.jpg"
             },
             {
-              "accessibilityText": "Battery health at 91 percent with 412 charge cycles on the clock gear, with reminders listed above",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.1/06-gauges.jpg"
-            },
-            {
-              "accessibilityText": "Rotor settings with a live preview, next to the page that fills each ring",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.1/07-settings.jpg"
+              "accessibilityText": "Rotor settings with a live preview, next to the page that orders the shelves",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/10-settings.jpg"
             }
           ]
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "**BY NEXT JAILBREAK**\n\nA new home screen on three rings of apps that you turn with your thumb. It covers Apple's home screen completely, and one switch brings Apple's back.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Rotor and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Rotor turns on by itself."
+          "markdown": "**BY NEXT JAILBREAK**\n\nA new home screen in two styles: shelves that slide in every direction, or three rings of apps that you turn with your thumb. It covers Apple's home screen completely, and one switch brings Apple's back.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Rotor and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Rotor turns on by itself."
         },
         {
           "class": "DepictionSeparatorView"
         },
         {
           "class": "DepictionSubheaderView",
-          "title": "Three rings, one thumb",
+          "title": "Shelves",
           "useBoldText": true
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- Three rings turn separately and never end\n- Start with Favorites inside, Social, Banks and Dev in the middle, everything else outside\n- Move any section to any ring, rename or hide it, or add your own\n- Wheel on the right or the left"
+          "markdown": "- Each section is a shelf of its own: Social, Banks, Dev or any you make\n- Slide a shelf sideways, or the whole stack up and down. Neither ends\n- One shelf of your choice stays at the bottom\n- Rolling clock, four live counters and internet speed on top"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Or three rings",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- The first home style, unchanged: three rings that turn separately and never end\n- Switch between rings and shelves at any time; both keep their own order\n- Move any section to any ring, rename or hide it, or add your own\n- Wheel on the right or the left"
         },
         {
           "class": "DepictionSubheaderView",
@@ -66,7 +87,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "A folder is a small gear on its ring. Tap it and it grows into a wheel of its own; Close takes it back the same way. Any section can be a folder, and a slider sets the speed."
+          "markdown": "Any section can be a folder. On the shelves it slides open over its shelf; on the rings it grows into a wheel of its own. A slider sets the speed."
         },
         {
           "class": "DepictionSubheaderView",
@@ -93,7 +114,16 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- Nine themes, or any color you pick\n- Tinted, black or wallpaper background\n- Line, round or original app icons\n- Apps fade in and out"
+          "markdown": "- Six themes with many colors: Sunset, Glass, Neon, Pastel, Carbon and Daylight\n- Nine classic themes, or one color of your own\n- My colors: pick the first and last color, the background and the keys\n- Automatic colors from your wallpaper or the time of day\n- Line, round or original app icons"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Its own status bar",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "With Apple's status bar hidden, the shelves show Rotor's own on the home screen: battery around the Dynamic Island, both SIM signals beside it, and Wi-Fi along the top. Without Wi-Fi you see 5G or 4G. Apps and the lock screen keep Apple's."
         },
         {
           "class": "DepictionSubheaderView",
@@ -102,7 +132,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- CPU, memory, chip and battery temperature, battery health\n- Notifications, today's reminders and your next event\n- Hide Apple's icons, dock, page dots and status bar"
+          "markdown": "- 14 live indicators, any four at a time: CPU, memory, GPU, power, temperatures, storage, battery health and more\n- Notifications, today's reminders and your next event\n- Hide Apple's icons, dock, page dots and status bar"
         },
         {
           "class": "DepictionSeparatorView"
@@ -110,7 +140,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.1.0"
+          "text": "1.2.0"
         },
         {
           "class": "DepictionTableTextView",
@@ -143,6 +173,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Second home style, Shelves: every section is a shelf that slides sideways, and the stack moves up and down without an end. Your rings stay as they are\n- Six new themes with many colors: Sunset, Glass, Neon, Pastel, Carbon and Daylight. The nine classic themes are still there\n- My colors: mix your own theme from four colors\n- Colors can change by themselves, from your wallpaper or with the time of day\n- 14 live indicators to choose from, any four at a time\n- With Apple's status bar hidden, the shelves show Rotor's own: battery around the Dynamic Island, both SIM signals, and Wi-Fi along the top\n- Internet speed strip with download, upload and the name of your network\n- One shelf of your choice stays at the bottom, next to your thumb\n- Rolling clock and a line that rolls through notifications, reminders and your next event"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.1.0",

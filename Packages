@@ -141,7 +141,7 @@ Name: Aura Preferences Runtime
 
 Package: com.nextsolution.rotor
 Name: Rotor
-Description: A new home screen built around a thumb dial. Three endless rings of apps turn separately, folders open as wheels of their own. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
+Description: A new home screen in two styles: three endless rings of apps around your thumb, or shelves that slide in every direction. Many themes, your own colors, or colors from your wallpaper. Live indicators, internet speed and its own status bar. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
@@ -151,17 +151,17 @@ Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
 Architecture: iphoneos-arm64e
-Version: 1.1.0
-Installed-Size: 1528
-Filename: ./debfiles/Rotor_1.1.0_RootHide.deb
-Size: 269036
-MD5sum: 69d4068c5356ab7987b4c579ee654940
-SHA1: 59606b30b4f10809796698b9738ffee0b61d3e5b
-SHA256: 218a81640ccc18805e50ade294d409061f7cfeaf2c71969b951c5a0faac4b23c
+Version: 1.2.0
+Installed-Size: 2264
+Filename: ./debfiles/Rotor_1.2.0_RootHide.deb
+Size: 423658
+MD5sum: 477d81ad95b0de55489471764b76b99f
+SHA1: b3aeaf74824d1ef2d7496f6131208c75f3c9ee8a
+SHA256: 5566dd868b350a6e52197c209cad8f2427560c6a4fdab3425b2fdeaa18725a71
 
 Package: com.nextsolution.rotor
 Name: Rotor
-Description: A new home screen built around a thumb dial. Three endless rings of apps turn separately, folders open as wheels of their own. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
+Description: A new home screen in two styles: three endless rings of apps around your thumb, or shelves that slide in every direction. Many themes, your own colors, or colors from your wallpaper. Live indicators, internet speed and its own status bar. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
@@ -171,13 +171,13 @@ Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
 Architecture: iphoneos-arm64
-Version: 1.1.0
-Installed-Size: 1528
-Filename: ./debfiles/Rotor_1.1.0_Rootless.deb
-Size: 270696
-MD5sum: 07d1c689362885d3fcb7a4e0e39017f1
-SHA1: 334211cfdab76dff1f56453db07bda3d16890143
-SHA256: cd595774f37ec52dc6ddc395085c14654152b46c95a7537c83effc39d05db0cd
+Version: 1.2.0
+Installed-Size: 2264
+Filename: ./debfiles/Rotor_1.2.0_Rootless.deb
+Size: 423792
+MD5sum: ddbecdda7730253a33826a7909265a3a
+SHA1: 3d6d72d1c7de2e6cceb2b40cc9a81baf8787d357
+SHA256: b10cc8856c7478142eb39412e4e2b8ead85b4c5a2265ddbeddd34499ca579e31
 
 Package: com.nextsolution.lockglyphtime
 Name: NextLock
