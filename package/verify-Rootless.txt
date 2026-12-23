@@ -1,0 +1,28 @@
+ok   Package = com.nextsolution.rotor
+ok   Name = Rotor
+ok   Version = 1.2.0~test1
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   code and package versions match
+ok   rootless package
+ok   exactly the 8 expected files: []
+ok   loads into SpringBoard only
+ok   every switch in Settings is read by the tweak
+ok   Rotor.dylib has arm64 and arm64e
+ok   Rotor.dylib runs on iOS 15 and later
+ok   Rotor.dylib is signed for both
+ok   RotorPrefs has arm64 and arm64e
+ok   RotorPrefs runs on iOS 15 and later
+ok   RotorPrefs is signed for both
+ok   both parts have license.nextjailbreak.com/v1/check
+ok   both parts have com.nextsolution.rotor/license.done
+ok   Settings says what Activate sends
+ok   no trace of our own shop: paypal payment
+ok   no trace of our own shop: paypal receipt
+ok   no trace of our own shop: $1.99
+ok   no trace of our own shop: license/rotor/
+ok   no trace of our own shop: licenses/rotor.json
+ok   no trace of our own shop: githubusercontent
+ok   no trace of our own shop: Buy license
+ok   no list shortcut that crashes on text
+ok   every icon exists on iOS 15: []
+SHA256 48e903d7292553ea48db7cb17814e53ef61b9020a50f06baae62e0a9c974d3c4 RotorHavoc_1.2.0-test1_Rootless.deb 294874 bytes

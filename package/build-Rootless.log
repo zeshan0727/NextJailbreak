@@ -1,0 +1,65 @@
+[0;36m==> [1;39mCleaning…[m
+[1;31m> [1;3;39mMaking clean in prefs…[m
+[0;36m==> [1;39mCleaning…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for tweak Rotor…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTTheme.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTData.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTSystem.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTViews.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTDial.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTStock.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTHome.m (arm64)…[m
+[0;33m==> [1;39mLinking tweak Rotor (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for Rotor…[m
+[0;34m==> [1;39mStripping Rotor (arm64)…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTTheme.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTData.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTSystem.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTViews.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTDial.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTStock.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTHome.m (arm64e)…[m
+[0;33m==> [1;39mLinking tweak Rotor (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for Rotor…[m
+[0;34m==> [1;39mStripping Rotor (arm64e)…[m
+[0;34m==> [1;39mMerging tweak Rotor…[m
+[0;34m==> [1;39mSigning Rotor…[m
+[1;31m> [1;3;39mMaking all in prefs…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for bundle RotorPrefs…[m
+[0;35m==> [1;39mCopying resource directories into the bundle wrapper…[m
+[0;32m==> [1;39mCompiling RTPrefs.m (arm64)…[m
+[0;32m==> [1;39mCompiling RTSettings.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../RTTheme.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../RTData.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../RTSystem.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../RTViews.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../RTDial.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../RTHome.m (arm64)…[m
+[0;33m==> [1;39mLinking bundle RotorPrefs (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for RotorPrefs…[m
+[0;34m==> [1;39mStripping RotorPrefs (arm64)…[m
+[0;32m==> [1;39mCompiling RTPrefs.m (arm64e)…[m
+[0;32m==> [1;39mCompiling RTSettings.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../RTTheme.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../RTData.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../RTSystem.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../RTViews.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../RTDial.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../RTHome.m (arm64e)…[m
+[0;33m==> [1;39mLinking bundle RotorPrefs (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for RotorPrefs…[m
+[0;34m==> [1;39mStripping RotorPrefs (arm64e)…[m
+[0;34m==> [1;39mMerging bundle RotorPrefs…[m
+[0;34m==> [1;39mSigning RotorPrefs…[m
+[1;31m> [1;3;39mMaking stage for tweak Rotor…[m
+[1;31m> [1;3;39mMaking stage in prefs…[m
+[1;31m> [1;3;39mMaking stage for bundle RotorPrefs…[m
+dm.pl: building package `com.nextsolution.rotor:iphoneos-arm64' in `./packages/com.nextsolution.rotor_1.2.0~test1_iphoneos-arm64.deb'

@@ -1,0 +1,2 @@
+worker ok: purchase, no purchase, Havoc down, bad input, rate limit, key, 600 signatures
+tweak ok: accepts the server's license, refuses another iPhone, another tweak, a changed text or signature
