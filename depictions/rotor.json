@@ -22,6 +22,10 @@
               "url": "https://nextjailbreak.com/depictions/rotor/1.2/02-rings.jpg"
             },
             {
+              "accessibilityText": "An app being dragged to another shelf: the shelf lights up and the other apps make room",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/11-drag.jpg"
+            },
+            {
               "accessibilityText": "Six themes side by side: Sunset, Glass, Neon, Pastel, Carbon and My colors",
               "url": "https://nextjailbreak.com/depictions/rotor/1.2/03-themes.jpg"
             },
@@ -69,7 +73,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- Each section is a shelf of its own: Social, Banks, Dev or any you make\n- Slide a shelf sideways, or the whole stack up and down. Neither ends\n- One shelf of your choice stays at the bottom\n- Rolling clock, four live counters and internet speed on top"
+          "markdown": "- Each section is a shelf of its own: Social, Banks, Dev or any you make\n- Slide a shelf sideways, or the whole stack up and down. Neither ends\n- One shelf of your choice stays at the bottom\n- Rolling clock, four live counters and internet speed on top\n- Hold an app to drag it to another place, shelf or folder. Hold a shelf's name to move the shelf"
         },
         {
           "class": "DepictionSubheaderView",
@@ -140,7 +144,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.1"
+          "text": "1.2.2"
         },
         {
           "class": "DepictionTableTextView",
@@ -173,6 +177,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.2",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Drag and drop on the shelves: hold an app and drop it in another place, on another shelf or in a folder\n- Hold a shelf's name to drag the whole shelf up or down\n- Near an edge, the shelf or the stack moves along while you drag\n- Fixed: the teeth of the classic shelves stood still while a shelf was sliding"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.1",

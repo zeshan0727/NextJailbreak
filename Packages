@@ -10,13 +10,13 @@ Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
 Architecture: iphoneos-arm64e
-Version: 1.2.1
-Installed-Size: 2328
-Filename: ./debfiles/Rotor_1.2.1_RootHide.deb
-Size: 438092
-MD5sum: ca546e625c2a5f19ab0454520eb1c977
-SHA1: ddff97f2191a3544e8ca5d4ca5037654c8bdbd3b
-SHA256: e06c2ae6ccc8c3817dba1dc934a269f584bbf4b9abf27068be0c862efa42c2a6
+Version: 1.2.2
+Installed-Size: 2392
+Filename: ./debfiles/Rotor_1.2.2_RootHide.deb
+Size: 453086
+MD5sum: 1ef84a8dfb4cae2d433196710b36a147
+SHA1: 36688075d05b8ab359791dcfa31dbbff58fe0c07
+SHA256: 5f2000ce03e429ef8ac72e33f9d9bfcd67ae73580fa0973bea610506b1448e39
 
 Package: com.nextsolution.rotor
 Name: Rotor
@@ -30,13 +30,13 @@ Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
 Architecture: iphoneos-arm64
-Version: 1.2.1
-Installed-Size: 2328
-Filename: ./debfiles/Rotor_1.2.1_Rootless.deb
-Size: 436498
-MD5sum: 7a17e0d5fdb38857ec7fb714f62a1d0a
-SHA1: 0f684a36554fe123576251ac528cf4c96e2db08b
-SHA256: 09768e6eb18143e6feaa733fac691410279f25806fe0ea98cfb7d5f150d37247
+Version: 1.2.2
+Installed-Size: 2392
+Filename: ./debfiles/Rotor_1.2.2_Rootless.deb
+Size: 452154
+MD5sum: c91f6f0bfb0c17f58391947d4640fa52
+SHA1: 3f8050f1360fb9a842be49c74e3ad467bdfe9cb0
+SHA256: 096c8bb93164428e0df8bf74aa0fec48fb67a3aa4e1b0624875340294c4a1f84
 
 Package: com.nextsolution.lockglyphtime
 Name: NextLock
