@@ -53,7 +53,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)viewDidLoad {
     [super viewDidLoad]; __weak typeof(self) me = self; _tick = [UISelectionFeedbackGenerator new];
     RTPass *(^layer)(UIView *) = ^(UIView *in) { RTPass *p = [RTPass new]; p.frame = in.bounds; p.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; [in addSubview:p]; return p; };
-    _stage = [RTPass new]; [self.view addSubview:_stage]; if (RTLightPage()) { _sky = [RTWash new]; _sky.down = YES; _sky.colors = @[[UIColor colorWithWhite:0 alpha:.55], [UIColor colorWithWhite:0 alpha:0]]; _sky.userInteractionEnabled = NO; _sky.hidden = YES; [_stage addSubview:_sky]; }      // Apple's status bar is white
+    _stage = [RTPass new]; [self.view addSubview:_stage]; if (RTLightPage()) { _sky = [RTWash new]; _sky.down = YES; _sky.colors = @[RTWheel, [RTWheel colorWithAlphaComponent:0]]; _sky.userInteractionEnabled = NO; _sky.hidden = YES; [_stage addSubview:_sky]; }      // Apple's status bar is white
     _home = layer(_stage); _all = layer(_stage); _wheel = layer(_stage); _search = layer(_stage);
 
     _shelf = RTData.shared.shelves; if (_shelf) { [self buildShelf]; } else {

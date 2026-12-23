@@ -30,7 +30,8 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 
 void RTPaint(UIButton *button, NSArray<UIColor *> *c) {
     RTBlockButton *b = (RTBlockButton *)button; [b.wash removeFromSuperlayer]; b.wash = nil; if (c.count < 2) { b.backgroundColor = c.firstObject; return; }
-    CAGradientLayer *g = b.wash = [CAGradientLayer layer]; g.colors = @[(id)c[0].CGColor, (id)c[1].CGColor]; g.startPoint = CGPointMake(0, .5); g.endPoint = CGPointMake(1, .5); [b.layer insertSublayer:g atIndex:0]; b.backgroundColor = nil; [b setNeedsLayout];
+    CAGradientLayer *g = b.wash = [CAGradientLayer layer]; g.colors = @[(id)c[0].CGColor, (id)c[1].CGColor]; g.startPoint = CGPointMake(0, .5); g.endPoint = CGPointMake(1, .5); g.zPosition = -1; [b.layer insertSublayer:g atIndex:0];      // the button adds its icon below everything later on
+    b.backgroundColor = nil; [b setNeedsLayout];
 }
 UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void)) {
     UIButton *b = RTButton(title, symbol, size, bright ? RTLabelInk : RTText, action); RTPaint(b, bright ? RTButtonWash() : @[RTSolid]); b.layer.cornerRadius = RTSmooth() ? 18 : 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, RTSmooth() ? 0 : 5, 4);
