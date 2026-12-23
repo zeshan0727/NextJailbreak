@@ -2,6 +2,57 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.youtube-plus-6.0.3-uyouenhanced-21.49.5-3.0.6-youmod-2026.12.16-1-2026-12-23",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "YouTube Plus 6.0.3: iOS 14+ (FAQ), confirmed YouTube 21.50.4 (README, tested 2026-12-21), dvntm repo debs for iphoneos-arm, iphoneos-arm64 and iphoneos-arm64e, subscription required since 5.2 (last free 5.2b4). uYouEnhanced 21.49.5-3.0.6: sideloaded IPA for iOS/iPadOS 16.0+, YouTube 21.49.5, bundles closed-source uYou 3.0.6 (unofficial) plus open-source tweaks; no official jailbreak repo found. YouMod repo build 2026.12.16-1 (commit ca9e822): firmware >= 15.0, YouTube 20.x to latest, debs for iphoneos-arm, iphoneos-arm64 and iphoneos-arm64e, GPLv3. YTLitePlus deprecated. Package architecture does not prove jailbreak availability for a device. Not installed or tested on a device.",
+      "description": "YouTube Plus 6.0.3, uYouEnhanced 21.49.5-3.0.6 and YouMod compared: cost, rootless and RootHide packages, iOS and YouTube versions, sideloading and fixes.",
+      "developer": "dayanch96; arichornlover; Tonwalter888",
+      "entry_type": "roundup-comparison",
+      "href": "ytlite-vs-uyouenhanced-vs-youmod-youtube-tweak-comparison/",
+      "image": "assets/articles/source-media/youtube-plus-ytlite-6-0-3-official-settings-screen-social.jpg",
+      "media_alt": "YouTube Plus settings screen in dark mode with Downloading, Navigation bar, Feed, Player, Shorts, Tab bar, Interface and SponsorBlock sections, plus developer and credits links",
+      "media_credit": "dayanch96/YTLite — developer screenshot Resources/scr4.jpg at tag v6.0.3, unmodified; YouMod icon from Tonwalter888/YouMod at commit ca9e822",
+      "media_git_blob_sha": "3559ac1559f2d9a63b64cb5254c5affe6343a6a4",
+      "media_retrieval_status": "Downloaded the developer screenshot Resources/scr4.jpg (Git blob 3559ac1559f2d9a63b64cb5254c5affe6343a6a4, SHA-256 04f8b7f838bdf78509c9405dcdcb2f37f8948b40af4ebe5ce0c12947f1a7b37c, JPEG 1242x2556) from dayanch96/YTLite at tag v6.0.3 via raw.githubusercontent.com; stored unmodified and visually inspected (YouTube Plus settings menu). Social preview and listing cards use youtube-plus-ytlite-6-0-3-official-settings-screen-social.jpg (1242x1030, ratio 1.206, 45201 bytes, SHA-256 a5dd58df89a1ff833618085457e444726d9b1585fc6ca67b6b7aca8b1ab7a61b), an unscaled crop (x 0-1242, y 0-1030) of the same screenshot re-encoded as JPEG with no other changes. Second figure: official YouMod Icon.png (Git blob b57436cee5ae7c7f869cf6605bef78422a1248ea, SHA-256 dded263dae1adb7dd16840638aba00119279a8d3fcf71536f4c21175a8b58bb7, PNG 512x512) from Tonwalter888/YouMod at commit ca9e822, unmodified. uYouEnhanced README screenshots are hosted on github.com/user-attachments (retrieval blocked from this environment); its repo-stored uYouPlus logo includes the YouTube logo and was not used. No generated, composite or substitute art.",
+      "media_sha256": "04f8b7f838bdf78509c9405dcdcb2f37f8948b40af4ebe5ce0c12947f1a7b37c",
+      "media_source_url": "https://raw.githubusercontent.com/dayanch96/YTLite/v6.0.3/Resources/scr4.jpg",
+      "modified_at": "2026-12-23T12:40:00+03:00",
+      "name": "YouTube Plus (YTLite) vs uYouEnhanced vs YouMod",
+      "package": "comparison.ytlite-uyouenhanced-youmod",
+      "published_at": "2026-12-23T12:40:00+03:00",
+      "quality_target": 9,
+      "release": "YouTube Plus 6.0.3 (tag 2026-12-21, dvntm repo index ed0e1cc); uYouEnhanced v21.49.5-3.0.6 (2026-12-16); YouMod repo build 2026.12.16-1 (commit ca9e822, last numbered tag v2.0.0); YTLitePlus deprecated (last tag v19.34.2-5.0.1)",
+      "route": "ytlite-vs-uyouenhanced-vs-youmod-youtube-tweak-comparison/",
+      "run_id": "scheduled-2026-12-23T09:01:00Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "ytlite-vs-uyouenhanced-vs-youmod-youtube-tweak-comparison",
+      "source_name": "YouTube Plus (YTLite), uYouEnhanced, YouMod and YTLitePlus GitHub repositories; dvntm and YouMod package repo indexes",
+      "source_page_url": "https://github.com/dayanch96/YTLite/blob/v6.0.3/README.md",
+      "source_secondary_url": "https://github.com/Tonwalter888/YouMod/blob/ca9e822f16e0dc1861cf533748e82bcc0204d034/README.md",
+      "source_url": "https://github.com/dayanch96/YTLite",
+      "source_visual_origin": "official-developer-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/dayanch96/YTLite/v6.0.3/Resources/scr4.jpg",
+      "sources": [
+        "https://github.com/dayanch96/YTLite/blob/v6.0.3/README.md",
+        "https://github.com/dayanch96/YTLite/blob/v6.0.3/FAQs/FAQ_EN.md",
+        "https://github.com/dayanch96/YTLite/blob/v6.0.3/.github/workflows/main.yml",
+        "https://github.com/dvntm0/dvntm0.github.io/blob/ed0e1ccb260c8e052f90ca5b4bf7dcf0350fff9a/repo/Packages",
+        "https://github.com/arichornlover/uYouEnhanced/blob/v21.49.5-3.0.6/README.md",
+        "https://github.com/arichornlover/uYouEnhanced/blob/v21.49.5-3.0.6/control",
+        "https://github.com/Tonwalter888/YouMod/blob/ca9e822f16e0dc1861cf533748e82bcc0204d034/README.md",
+        "https://github.com/Tonwalter888/YouMod/blob/ca9e822f16e0dc1861cf533748e82bcc0204d034/.github/workflows/ipa.yml",
+        "https://github.com/Tonwalter888/youmod-repo/blob/b93d5cf033bbcb8293ce234980c6986ed4f20a94/Packages",
+        "https://github.com/YTLitePlus/YTLitePlus/blob/9cdde568d624da57a54bc9f32eb9357f2c49027d/README.md"
+      ],
+      "title": "YTLite (YouTube Plus) vs uYouEnhanced vs YouMod: Which YouTube Tweak Should You Use?",
+      "version": "YouTube Plus 6.0.3 / uYouEnhanced 21.49.5-3.0.6 / YouMod 2026.12.16-1"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.jailbreak-repo-github-pages-sileo-2.5.1-zebra-1.1.37-2026-12-23",
       "category": {
         "id": "evergreen-jailbreak-guide",
@@ -10167,6 +10218,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.youtube-plus-6.0.3-uyouenhanced-21.49.5-3.0.6-youmod-2026.12.16-1-2026-12-23",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "ytlite-vs-uyouenhanced-vs-youmod-youtube-tweak-comparison/",
+      "modified_at": "2026-12-23T12:40:00+03:00",
+      "package": "comparison.ytlite-uyouenhanced-youmod",
+      "published_at": "2026-12-23T12:40:00+03:00",
+      "run_id": "scheduled-2026-12-23T09:01:00Z",
+      "version": "YouTube Plus 6.0.3 / uYouEnhanced 21.49.5-3.0.6 / YouMod 2026.12.16-1"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.jailbreak-repo-github-pages-sileo-2.5.1-zebra-1.1.37-2026-12-23",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "create-jailbreak-repo-sileo-zebra-github-pages-guide/",
@@ -14667,5 +14729,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-23T06:45:00+03:00"
+  "updated_at": "2026-12-23T12:40:00+03:00"
 }

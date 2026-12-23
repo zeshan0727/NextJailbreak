@@ -2370,7 +2370,37 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded GitHub's official Pages settings screenshot (assets/images/help/pages/publishing-source-folder-drop-down.png, Git blob 6c9b8d0e454a583670b76a4ce987079ccfc1c8e7, SHA-256 18125ed0234d0af3e82f6fa178b94aa93ac544fb65c7be5b373f712abff3eb98, PNG 1614x294) from the github/docs repository at commit 736ba06 via raw.githubusercontent.com; it is the image GitHub Docs embeds in 'Configuring a publishing source for your GitHub Pages site' (CC BY 4.0). Stored unmodified and visually inspected. No cropping, compositing, generated or substitute art. Its 5.49:1 ratio and 294 px height are outside the social-preview rules, so og:image uses the site brand card. Sileo and Zebra publish no repo-setup screenshots in their source repositories. Listing cards use assets/articles/source-media/github-pages-deploy-from-branch-root-card.png (388x294, SHA-256 cc491b8fc059a12e26bf870b5287bc33d5d6f23a77bec25dce68d87a42993b66), an unscaled crop with no other changes of the same screenshot (x 314-702) showing the '/ (root)' folder menu, because the site's card layout crops wide images to the centre."
+    },
+    "comparison.ytlite-uyouenhanced-youmod": {
+      "credit_label": "dayanch96/YTLite — developer screenshot (YouTube Plus settings); Tonwalter888/YouMod — official icon",
+      "source_page_url": "https://github.com/dayanch96/YTLite/blob/v6.0.3/Resources/scr4.jpg",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/dayanch96/YTLite/v6.0.3/Resources/scr4.jpg",
+        "alt": "YouTube Plus settings screen in dark mode with Downloading, Navigation bar, Feed, Player, Shorts, Tab bar, Interface and SponsorBlock sections, plus developer and credits links",
+        "local_path": "assets/articles/source-media/youtube-plus-ytlite-6-0-3-official-settings-screen.jpg",
+        "git_blob_sha": "3559ac1559f2d9a63b64cb5254c5affe6343a6a4",
+        "sha256": "04f8b7f838bdf78509c9405dcdcb2f37f8948b40af4ebe5ce0c12947f1a7b37c",
+        "width": 1242,
+        "height": 2556,
+        "card_local_path": "assets/articles/source-media/youtube-plus-ytlite-6-0-3-official-settings-screen-social.jpg",
+        "card_sha256": "a5dd58df89a1ff833618085457e444726d9b1585fc6ca67b6b7aca8b1ab7a61b",
+        "card_crop": "x 0-1242, y 0-1030 of the original 1242x2556 JPEG (unscaled, re-encoded JPEG)"
+      },
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/Tonwalter888/YouMod/ca9e822f16e0dc1861cf533748e82bcc0204d034/Icon.png",
+          "alt": "Official YouMod icon: a white play triangle and a magic wand with sparkles on a red rounded-square background",
+          "local_path": "assets/articles/source-media/youmod-official-app-icon.png",
+          "git_blob_sha": "b57436cee5ae7c7f869cf6605bef78422a1248ea",
+          "sha256": "dded263dae1adb7dd16840638aba00119279a8d3fcf71536f4c21175a8b58bb7",
+          "width": 512,
+          "height": 512,
+          "source_page_url": "https://github.com/Tonwalter888/YouMod/blob/ca9e822f16e0dc1861cf533748e82bcc0204d034/Icon.png"
+        }
+      ],
+      "retrieval_note": "Downloaded the developer screenshot Resources/scr4.jpg (Git blob 3559ac1559f2d9a63b64cb5254c5affe6343a6a4, SHA-256 04f8b7f838bdf78509c9405dcdcb2f37f8948b40af4ebe5ce0c12947f1a7b37c, JPEG 1242x2556) from dayanch96/YTLite at tag v6.0.3 via raw.githubusercontent.com; stored unmodified and visually inspected (YouTube Plus settings menu). Social preview and listing cards use youtube-plus-ytlite-6-0-3-official-settings-screen-social.jpg (1242x1030, ratio 1.206, 45201 bytes, SHA-256 a5dd58df89a1ff833618085457e444726d9b1585fc6ca67b6b7aca8b1ab7a61b), an unscaled crop (x 0-1242, y 0-1030) of the same screenshot re-encoded as JPEG with no other changes. Second figure: official YouMod Icon.png (Git blob b57436cee5ae7c7f869cf6605bef78422a1248ea, SHA-256 dded263dae1adb7dd16840638aba00119279a8d3fcf71536f4c21175a8b58bb7, PNG 512x512) from Tonwalter888/YouMod at commit ca9e822, unmodified. uYouEnhanced README screenshots are hosted on github.com/user-attachments (retrieval blocked from this environment); its repo-stored uYouPlus logo includes the YouTube logo and was not used. No generated, composite or substitute art."
     }
   },
-  "updated_at": "2026-12-23T06:45:00+03:00"
+  "updated_at": "2026-12-23T12:40:00+03:00"
 }

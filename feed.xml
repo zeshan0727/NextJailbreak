@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>YTLite (YouTube Plus) vs uYouEnhanced vs YouMod: Which YouTube Tweak Should You Use?</title>
+      <link>https://nextjailbreak.com/ytlite-vs-uyouenhanced-vs-youmod-youtube-tweak-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/ytlite-vs-uyouenhanced-vs-youmod-youtube-tweak-comparison/</guid>
+      <pubDate>Wed, 23 Dec 2026 09:40:00 GMT</pubDate>
+      <description>YouTube Plus 6.0.3, uYouEnhanced 21.49.5-3.0.6 and YouMod compared: cost, rootless and RootHide packages, iOS and YouTube versions, sideloading and fixes.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
       <title>How to Create a Jailbreak Repo for Sileo and Zebra on GitHub Pages</title>
       <link>https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/create-jailbreak-repo-sileo-zebra-github-pages-guide/</guid>
@@ -253,14 +261,6 @@
       <pubDate>Sun, 13 Dec 2026 09:00:00 GMT</pubDate>
       <description>Compare Nugget 7.4.1, GoldenNugget Mobile 9.7.12 and Erosion 1.0 by exact firmware, host needs, MobileGestalt, signing and recovery.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Check Whether a GitHub IPA Includes a Merged Fix</title>
-      <link>https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/check-github-ipa-includes-merged-fix-guide/</guid>
-      <pubDate>Sun, 13 Dec 2026 03:03:10 GMT</pubDate>
-      <description>Verify whether a GitHub IPA contains a merged fix by checking release timestamps, SHA-256, archive contents, version metadata and device limits.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
   </channel>
 </rss>
