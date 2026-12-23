@@ -34,8 +34,8 @@
               "url": "https://nextjailbreak.com/depictions/rotor/1.2/05-folders.jpg"
             },
             {
-              "accessibilityText": "All apps at the letter N in Neon, and search with its command line in Pastel",
-              "url": "https://nextjailbreak.com/depictions/rotor/1.2/06-all-apps.jpg"
+              "accessibilityText": "All apps with a shelf of five newly installed apps on top, and the New tab that lists apps by install date",
+              "url": "https://nextjailbreak.com/depictions/rotor/1.2/06-new-apps.jpg"
             },
             {
               "accessibilityText": "Close-ups: battery ring and SIM signals around the Dynamic Island, Wi-Fi along the top, counters and internet speed, and the rolling clock",
@@ -96,7 +96,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- Slide along the letters to run through all apps\n- Search sits right on top of the keyboard\n- Type commands such as respring, uicache or torch\n- Hold an app in All apps to delete it from your iPhone. Apps that are part of iOS, and apps from a package manager, can't be deleted here"
+          "markdown": "- Slide along the letters to run through all apps\n- Search sits right on top of the keyboard\n- Type commands such as respring, uicache or torch\n- Hold an app in All apps to delete it from your iPhone. Apps that are part of iOS, and apps from a package manager, can't be deleted here\n- New apps wait on top for seven days, and the New tab lists every app by install date"
         },
         {
           "class": "DepictionSubheaderView",
@@ -140,7 +140,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.0"
+          "text": "1.2.1"
         },
         {
           "class": "DepictionTableTextView",
@@ -173,6 +173,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.1",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Newly installed apps now sit on top of All apps for seven days, newest first, with a red dot until you open them\n- New tab in All apps: everything you installed, by date"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.0",
