@@ -31,19 +31,26 @@ void RTHideStock(UIView *host, UIView *rotor, BOOL active) {
     if (![text isEqualToString:last]) { last = text; RTLog(@"stock items: %@", text.length ? text : @"none found"); }
 }
 
+// Apple's status bar sits in a window that the public lists leave out, and SpringBoard trades one bar for another.
+// So every bar reports itself when it appears (RTBarSeen, hooked in Tweak.m), and one search finds those that were there before.
+static BOOL gHiding;
+static NSString *RTPlace(UIView *v) { NSMutableArray *up = [NSMutableArray new]; for (UIView *s = v; s && up.count < 5; s = s.superview) [up addObject:NSStringFromClass(s.class)]; if (v.window && ![up containsObject:NSStringFromClass(v.window.class)]) [up addObject:NSStringFromClass(v.window.class)]; return [up componentsJoinedByString:@" < "]; }
+static void RTHideBar(UIView *v, BOOL hide) {
+    if (hide) for (UIView *s = v; s; s = s.superview) { NSString *n = NSStringFromClass(s.class); if ([n containsString:@"ControlCenter"] || [n hasPrefix:@"CCUI"] || [n containsString:@"CoverSheet"] || [n hasPrefix:@"CSC"]) { hide = NO; break; } }      // Control Center and the lock screen keep theirs
+    CALayer *mask = v.layer.mask; if (mask && ![mask.name isEqualToString:@"Rotor"]) { for (UIView *s in v.subviews) RTMask(s, hide); return; }      // it has a mask of its own: hide what is in it
+    RTMask(v, hide); if (!hide) for (UIView *s in v.subviews) RTMask(s, NO);
+}
+void RTBarSeen(UIView *v) {
+    if (!gBars) gBars = [NSHashTable weakObjectsHashTable]; if (![gBars containsObject:v]) { [gBars addObject:v]; static int left = 14; if (left-- > 0) RTLog(@"status bar: %@", RTPlace(v)); } if (gHiding && v.window) RTHideBar(v, YES);
+}
 void RTHideStatusBar(UIWindow *home, BOOL hide) {
-    if (!gBars) gBars = [NSHashTable weakObjectsHashTable];
-    if (hide) {
-        Class bar = NSClassFromString(@"UIStatusBar"), modern = NSClassFromString(@"_UIStatusBar"); NSMutableSet *windows = [NSMutableSet setWithArray:UIApplication.sharedApplication.windows];
-        for (UIScene *s in UIApplication.sharedApplication.connectedScenes) if ([s isKindOfClass:UIWindowScene.class]) [windows addObjectsFromArray:((UIWindowScene *)s).windows];
-        if (home) [windows addObject:home];
-        for (UIWindow *w in windows) {     // only the home screen's bar: apps draw theirs in other windows
-            if (w != home && ![NSStringFromClass(w.class) containsString:@"StatusBar"]) continue;
-            NSUInteger left = 200; RTWalk(w, nil, 6, &left, ^(UIView *v, NSString *name, BOOL *stop) { if ((bar && [v isKindOfClass:bar]) || (modern && [v isKindOfClass:modern])) { *stop = YES; if (![gBars containsObject:v]) { [gBars addObject:v]; RTLog(@"status bar: %@ in %@", name, NSStringFromClass(w.class)); } } });
-        }
-        static BOOL said; if (!gBars.count && !said) { said = YES; RTLog(@"status bar: none found"); }
+    gHiding = hide; if (!gBars) gBars = [NSHashTable weakObjectsHashTable];
+    static BOOL looked; if (hide && !looked) {
+        looked = YES; Class base = NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"); NSMutableSet<UIWindow *> *windows = [NSMutableSet setWithArray:UIApplication.sharedApplication.windows]; if (home) [windows addObject:home]; SEL s = NSSelectorFromString(@"allWindowsIncludingInternalWindows:onlyVisibleWindows:");
+        if ([UIWindow respondsToSelector:s]) { NSArray *all = ((id (*)(id, SEL, BOOL, BOOL))objc_msgSend)(UIWindow.class, s, YES, NO); if ([all isKindOfClass:NSArray.class]) [windows addObjectsFromArray:all]; } else RTLog(@"status bar: no list of internal windows");
+        NSUInteger left = 6000; for (UIWindow *w in windows) RTWalk(w, nil, 24, &left, ^(UIView *v, NSString *name, BOOL *stop) { if (base && [v isKindOfClass:base]) { *stop = YES; RTBarSeen(v); } }); RTLog(@"status bar: %lu found in %lu windows", (unsigned long)gBars.count, (unsigned long)windows.count);
     }
-    for (UIView *v in gBars) RTMask(v, hide);
+    for (UIView *v in gBars) RTHideBar(v, hide);
 }
 
 #pragma mark - What Rotor's own status bar needs
@@ -53,9 +60,16 @@ RTAir RTReadAir(void) {
 #ifdef RT_SIM
     return (RTAir){ 3, 2, 0, NO };
 #endif
-    id data = nil; NSString *from = @"nothing"; for (UIView *v in gBars) { id bar = RTGet(v, @"statusBar") ?: v; for (NSString *k in @[@"currentAggregatedData", @"currentData"]) if (!data && (data = RTGet(bar, k))) from = [NSString stringWithFormat:@"%@ %@", [bar class], k]; }
-    id one = RTGet(data, @"cellularEntry"), two = RTGet(data, @"secondaryCellularEntry"), plane = RTGet(data, @"airplaneModeEntry"); RTAir a = { RTBars(one), RTBars(two), RTSystem.dataSIM, plane && RTYes(plane, @"isEnabled") }; if (a.one < 0 && a.two >= 0) { a.one = a.two; a.two = -1; }
-    static NSString *said; NSString *line = [NSString stringWithFormat:@"signal from %@: SIM 1 %ld, SIM 2 %ld, airplane %d", from, (long)a.one, (long)a.two, a.airplane]; if (![line isEqual:said]) { said = line; static int left = 12; if (left-- > 0) RTLog(@"%@", line); } return a;
+    // SpringBoard's own record of both SIMs first; Apple's status bar if that is missing
+    NSString *from = @"nothing"; RTAir a = { -1, -1, RTSystem.dataSIM, NO }; id keeper = RTGet(NSClassFromString(@"SBStatusBarStateAggregator"), @"sharedInstance"); Ivar at = keeper ? class_getInstanceVariable([keeper class], "_telephonyDomain") : NULL; id sims = RTGet(at ? object_getIvar(keeper, at) : nil, @"data");
+    if (sims) {
+        from = @"SpringBoard"; NSInteger bars[2] = { -1, -1 }; for (int i = 0; i < 2; i++) { id one = RTGet(sims, i ? @"SIMTwoInfo" : @"SIMOneInfo"); NSInteger now = 0, most = 4; if (!one || !RTInt(one, @"signalStrengthBars", &now) || ([one respondsToSelector:NSSelectorFromString(@"isSIMPresent")] && !RTYes(one, @"isSIMPresent"))) continue; RTInt(one, @"maxSignalStrengthBars", &most); bars[i] = MAX(0, MIN(4, most > 0 ? lround(4.0 * now / most) : now)); if (RTYes(one, @"isProvidingDataConnection") || RTYes(one, @"isPreferredForDataConnections")) a.data = i; }
+        a.one = bars[0]; a.two = bars[1];
+    }
+    id data = nil; for (UIView *v in gBars) { id bar = RTGet(v, @"statusBar") ?: v; for (NSString *k in @[@"currentAggregatedData", @"currentData"]) if (!data) data = RTGet(bar, k); } id plane = RTGet(data, @"airplaneModeEntry"); a.airplane = plane && RTYes(plane, @"isEnabled");
+    if (a.one < 0 && a.two < 0 && data) { from = @"the status bar"; a.one = RTBars(RTGet(data, @"cellularEntry")); a.two = RTBars(RTGet(data, @"secondaryCellularEntry")); }
+    if (a.one < 0 && a.two >= 0) { a.one = a.two; a.two = -1; a.data = 0; }
+    static NSString *said; NSString *line = [NSString stringWithFormat:@"signal from %@: SIM 1 %ld, SIM 2 %ld, data on %ld, airplane %d", from, (long)a.one, (long)a.two, (long)a.data + 1, a.airplane]; if (![line isEqual:said]) { said = line; static int left = 12; if (left-- > 0) RTLog(@"%@", line); } return a;
 }
 
 static NSHashTable<UIView *> *gIslands;

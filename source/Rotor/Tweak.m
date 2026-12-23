@@ -56,6 +56,8 @@ static void hGone(UIViewController *self, SEL _cmd, BOOL animated) { oGone(self,
 static BOOL (*oHomeTap)(id, SEL);
 static BOOL hHomeTap(id self, SEL _cmd) { if (RTVisible()) [gHome goHome]; return oHomeTap(self, _cmd); }
 
+static void (*oBar)(id, SEL);
+static void hBar(UIView *self, SEL _cmd) { oBar(self, _cmd); if (self.window) RTBarSeen(self); }      // a status bar appeared somewhere
 static void (*oIsland)(id, SEL);
 static void hIsland(UIView *self, SEL _cmd) {      // the Dynamic Island grows and shrinks
     oIsland(self, _cmd); RTIslandSeen(self); static BOOL soon; if (soon || !gShowing) return; soon = YES; dispatch_async(dispatch_get_main_queue(), ^{ soon = NO; if (gShowing) [gHome island]; });
@@ -129,6 +131,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     Class home = NSClassFromString(@"SBHomeScreenViewController");
     RTHook(home, @"viewDidLoad", (IMP)hLoad, (IMP *)&oLoad); RTHook(home, @"viewDidLayoutSubviews", (IMP)hLayout, (IMP *)&oLayout); RTHook(home, @"viewWillAppear:", (IMP)hAppear, (IMP *)&oAppear); RTHook(home, @"viewDidDisappear:", (IMP)hGone, (IMP *)&oGone);
     RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap);
+    RTHook(NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"), @"didMoveToWindow", (IMP)hBar, (IMP *)&oBar);
     Class island = NSClassFromString(@"SBSystemApertureContainerView"); if (island) RTHook(island, @"layoutSubviews", (IMP)hIsland, (IMP *)&oIsland);
     Class feed = NSClassFromString(@"NCNotificationDispatcher");
     if (!RTHook(feed, @"_didPostNotificationRequest:", (IMP)hPost, (IMP *)&oPost)) RTHook(feed, @"postNotificationWithRequest:", (IMP)hPost, (IMP *)&oPost);

@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.0~test2"
+#define RT_VERSION "1.2.0~test3"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -226,6 +226,7 @@ BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers
 // Apple's own home screen items. They are masked, never removed, so turning Rotor off brings them back at once.
 void RTHideStock(UIView *host, UIView *rotor, BOOL active);
 void RTHideStatusBar(UIWindow *home, BOOL hide);
+void RTBarSeen(UIView *bar);
 
 @interface RTHome : UIViewController
 - (void)refresh;                               // settings or data changed
