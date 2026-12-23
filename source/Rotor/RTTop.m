@@ -70,6 +70,7 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 #pragma mark - Small reels with letters or digits, and the internet speed
 
 @interface RTTiles : UIView
+@property(nonatomic) BOOL middle;              // keeps its middle on the edge instead of a side
 - (instancetype)initWithEdge:(CGPoint)edge right:(BOOL)right;      // the side it keeps its place on, and the middle of its height
 - (void)show:(NSString *)text symbol:(NSString *)symbol hot:(BOOL)hot;
 @end
@@ -81,7 +82,7 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
         UILabel *l = RTText1([UIFont monospacedDigitSystemFontOfSize:19 weight:UIFontWeightHeavy], RTInk, NSTextAlignmentCenter); l.textColor = RTDigitOn(RTReelColor(_all.count)); l.frame = CGRectMake(0, 0, 20, 29); l.clipsToBounds = YES; l.layer.cornerRadius = 5; CAGradientLayer *g = [CAGradientLayer layer]; g.frame = l.bounds; UIColor *(^ink)(CGFloat) = ^(CGFloat a) { return RTFadeAt(a); }; g.colors = @[(id)ink(1).CGColor, (id)ink(.25).CGColor, (id)ink(0).CGColor, (id)ink(0).CGColor, (id)ink(.25).CGColor, (id)ink(1).CGColor]; g.locations = @[@0, @.24, @.36, @.64, @.76, @1];
         UIView *box = [[UIView alloc] initWithFrame:l.frame]; box.clipsToBounds = YES; box.layer.cornerRadius = 5; [box addSubview:l]; [box.layer addSublayer:g]; [self addSubview:box]; [_all addObject:l];
     }
-    CGFloat w = n ? n * 22 - 2 : 0, side = symbol ? (n ? 14 : 24) : 0, all = w + side; self.bounds = CGRectMake(0, 0, all, 29); self.center = CGPointMake(_edge.x + (_right ? -all : all) / 2 * self.transform.a, _edge.y); _mark.hidden = !symbol; if (symbol) { _mark.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:n ? 11 : 20 weight:UIImageSymbolWeightBold]]; _mark.frame = CGRectMake(w, 0, side, 29); }
+    CGFloat w = n ? n * 22 - 2 : 0, side = symbol ? (n ? 14 : 24) : 0, all = w + side; self.bounds = CGRectMake(0, 0, all, 29); self.center = CGPointMake(_edge.x + (_middle ? 0 : _right ? -all : all) / 2 * self.transform.a, _edge.y); _mark.hidden = !symbol; if (symbol) { _mark.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:n ? 11 : 20 weight:UIImageSymbolWeightBold]]; _mark.frame = CGRectMake(w, 0, side, 29); }
     for (NSUInteger i = 0; i < _all.count; i++) {
         UILabel *l = _all[i]; UIView *box = l.superview; box.hidden = i >= n; if (box.hidden) { l.text = nil; continue; } box.frame = CGRectMake(i * 22, 0, 20, 29); UIColor *back = hot ? RTHot : RTReelColor(i); box.backgroundColor = back; l.textColor = RTDigitOn(back); NSString *c = [text substringWithRange:NSMakeRange(i, 1)]; if ([l.text isEqual:c]) continue;
         if (!still) { CATransition *roll = [CATransition animation]; roll.type = kCATransitionPush; roll.subtype = kCATransitionFromTop; roll.duration = .35; roll.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]; [l.layer addAnimation:roll forKey:@"roll"]; } l.text = c;
@@ -187,12 +188,13 @@ static UIBezierPath *RTPill(CGRect r) {         // clockwise from the middle of 
 - (CAShapeLayer *)stroke:(UIBezierPath *)path width:(CGFloat)w color:(UIColor *)c { CAShapeLayer *l = [CAShapeLayer layer]; l.path = path.CGPath; l.fillColor = nil; l.lineWidth = w; l.strokeColor = c.CGColor; l.lineCap = kCALineCapRound; [self.layer addSublayer:l]; return l; }
 - (instancetype)initWithFrame:(CGRect)f island:(CGRect)island {
     if ((self = [super initWithFrame:f])) {
-        self.userInteractionEnabled = NO; self.clipsToBounds = YES; _island = !CGRectIsEmpty(island); CGFloat h = f.size.height, mid = _island ? CGRectGetMidY(island) : MAX(16, h / 2); _rest = _island ? island : CGRectMake(340, mid - 11, 60, 22); _battery = -1;
+        self.userInteractionEnabled = NO; self.clipsToBounds = YES; _island = !CGRectIsEmpty(island); CGFloat h = f.size.height, mid = _island ? CGRectGetMidY(island) : h < 34 ? h - 10 : MAX(16, h / 2), half = h < 34 ? 7.5 : 11; _rest = _island ? island : CGRectMake(340, mid - half, 60, 2 * half);      // less room beside a Home button's status bar
+        _battery = -1;
         _rails = [CALayer layer]; _rails.frame = CGRectMake(0, 0, 430, 10); NSMutableArray *teeth = [NSMutableArray new]; for (int i = 0; i < 48; i++) { CAShapeLayer *t = [CAShapeLayer layer]; t.fillColor = RTLine.CGColor; [_rails addSublayer:t]; [teeth addObject:t]; } _teeth = teeth; [self.layer addSublayer:_rails];
         UIColor *full = RTHex(0x35d56f); _track = [self stroke:nil width:3.6 color:[full colorWithAlphaComponent:.28]]; _fill = [self stroke:nil width:3.6 color:full]; _fill.strokeEnd = 0; if (_island) { _hole = [self stroke:nil width:0 color:UIColor.blackColor]; _hole.fillColor = UIColor.blackColor.CGColor; }
         CGFloat k = _rest.size.height / 2; CGPoint centers[2] = { CGPointMake(_island ? CGRectGetMinX(_rest) + k : 88, mid), CGPointMake(_island ? CGRectGetMaxX(_rest) - k : 110, mid) };      // beside a notch both SIMs sit on the left
         for (int side = 0; side < 2; side++) { NSMutableArray *all = [NSMutableArray new]; for (int i = 0; i < 4; i++) { CGFloat r = (_island ? k + 20.5 : 18) + i * (_island ? 8 : 5), a = asin(MIN(.9, ((_island ? 11 : 5) + i * 1.5) / r)), base = side && _island ? 0 : M_PI; [all addObject:[self stroke:[UIBezierPath bezierPathWithArcCenter:centers[side] radius:r startAngle:base - a endAngle:base + a clockwise:YES] width:_island ? 4 : 3 color:RTLine]]; } _waves[side] = all; }
-        _left = [[RTTiles alloc] initWithEdge:CGPointMake(_island ? CGRectGetMinX(_rest) - 60 : 14, mid) right:_island]; _right = [[RTTiles alloc] initWithEdge:_island ? CGPointMake(CGRectGetMaxX(_rest) + 60, mid) : CGPointMake(CGRectGetMidX(_rest) - 21, mid) right:NO]; if (!_island) { _left.transform = CGAffineTransformMakeScale(.8, .8); _right.transform = CGAffineTransformMakeScale(.62, .62); } [self addSubview:_left]; [self addSubview:_right];
+        _left = [[RTTiles alloc] initWithEdge:CGPointMake(_island ? CGRectGetMinX(_rest) - 60 : 14, mid) right:_island]; _right = [[RTTiles alloc] initWithEdge:_island ? CGPointMake(CGRectGetMaxX(_rest) + 60, mid) : CGPointMake(CGRectGetMidX(_rest), mid) right:NO]; if (!_island) { _right.middle = YES; CGFloat a = half < 11 ? .58 : .8, b = half < 11 ? .44 : .62; _left.transform = CGAffineTransformMakeScale(a, a); _right.transform = CGAffineTransformMakeScale(b, b); } [self addSubview:_left]; [self addSubview:_right];
         self.isAccessibilityElement = YES; [self fit:_rest from:CGRectGetMinX(_rest) to:CGRectGetMaxX(_rest) animated:NO];
     }
     return self;
@@ -207,7 +209,7 @@ static UIBezierPath *RTPill(CGRect r) {         // clockwise from the middle of 
     for (CAShapeLayer *l in @[_track, _fill]) [self set:l path:RTPill(CGRectInset(core, -in, -in)) animated:animated]; if (_hole) [self set:_hole path:RTPill(core) animated:animated];
     CGFloat w = 430.0 / 48;
     [CATransaction begin]; [CATransaction setDisableActions:!animated]; [CATransaction setAnimationDuration:.4]; float ring = huge ? 0 : 1; _track.opacity = _fill.opacity = ring; _hole.opacity = ring; for (int side = 0; side < 2; side++) for (CAShapeLayer *l in _waves[side]) { l.position = CGPointMake(shift[side], 0); l.opacity = !_island || (room > 62 && !huge) ? 1 : 0; } [CATransaction commit];
-    [CATransaction begin]; [CATransaction setDisableActions:YES]; for (int i = 0; i < 48; i++) { CGFloat x = i * w; BOOL low = _island && x > CGRectGetMinX(core) - 12 && x < CGRectGetMaxX(core) + 8; _teeth[i].path = [UIBezierPath bezierPathWithRect:CGRectMake(x, 0, w * .56, i % 4 || low ? 6 : 9)].CGPath; } [CATransaction commit];
+    [CATransaction begin]; [CATransaction setDisableActions:YES]; for (int i = 0; i < 48; i++) { CGFloat x = i * w; BOOL low = x > CGRectGetMinX(core) - 12 && x < CGRectGetMaxX(core) + 8; _teeth[i].path = [UIBezierPath bezierPathWithRect:CGRectMake(x, 0, w * .56, i % 4 || low ? 6 : 9)].CGPath; } [CATransaction commit];
     CGFloat text = _crowded ? 0 : 1; [UIView animateWithDuration:animated ? .2 : 0 animations:^{ self->_left.alpha = self->_right.alpha = text; }];
 }
 - (void)rest { [self fit:_rest from:CGRectGetMinX(_rest) to:CGRectGetMaxX(_rest) animated:!self.hidden && self.window]; }
