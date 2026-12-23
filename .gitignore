@@ -1,0 +1,6 @@
+Generated/
+*.xcodeproj/
+build/
+.theos/
+packages/
+Phone/layout/usr/

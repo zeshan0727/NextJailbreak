@@ -1,0 +1,4 @@
+#!/bin/sh
+launchctl bootout system/com.nextsolution.nwlinkd >/dev/null 2>&1 || launchctl unload /Library/LaunchDaemons/com.nextsolution.nwlinkd.plist >/dev/null 2>&1
+case "$1" in remove|purge) rm -rf /var/mobile/Library/NWLink ;; esac
+exit 0

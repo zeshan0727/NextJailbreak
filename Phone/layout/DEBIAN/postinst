@@ -1,0 +1,9 @@
+#!/bin/sh
+D=/var/mobile/Library/NWLink
+P=/Library/LaunchDaemons/com.nextsolution.nwlinkd.plist
+mkdir -p "$D" && chown mobile:mobile "$D" && chmod 700 "$D"
+chown root:wheel "$P" /usr/local/libexec/nwlinkd 2>/dev/null
+chmod 644 "$P"; chmod 755 /usr/local/libexec/nwlinkd
+launchctl bootout system/com.nextsolution.nwlinkd >/dev/null 2>&1
+launchctl bootstrap system "$P" >/dev/null 2>&1 || launchctl load "$P" >/dev/null 2>&1
+exit 0

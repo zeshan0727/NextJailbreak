@@ -1,0 +1,54 @@
+name: NextWatchLink
+options:
+  bundleIdPrefix: com.nextsolution
+  deploymentTarget: { iOS: "16.0", watchOS: "9.0" }
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources: [PhoneApp]
+    info:
+      path: Generated/Host.plist
+      properties:
+        CFBundleDisplayName: NextWatch Link
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_NAME: NextWatchLink
+        PRODUCT_BUNDLE_IDENTIFIER: com.nextsolution.nextwatchlink
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+  Watch:
+    type: application
+    platform: watchOS
+    sources: [WatchApp, Shared]
+    info:
+      path: Generated/Watch.plist
+      properties:
+        CFBundleDisplayName: NextWatch Link
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.nextsolution.nextwatchlink
+        WKRunsIndependentlyOfCompanionApp: true
+        UIBackgroundModes: [bluetooth-central]
+        NSBluetoothAlwaysUsageDescription: Connects to your linked iPhone to show its notifications here.
+    settings:
+      base:
+        PRODUCT_NAME: NextWatchLinkWatch
+        PRODUCT_BUNDLE_IDENTIFIER: com.nextsolution.nextwatchlink.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: "NO"
+schemes:
+  Host: { build: { targets: { Host: all } } }
+  Watch: { build: { targets: { Watch: all } } }

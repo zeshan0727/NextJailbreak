@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>title</key><string>NextWatch Link</string>
+<key>items</key><array>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Link test 0.1.0</string><key>footerText</key><string>Open NextWatch Link on the watch and tap Link iPhone. The log holds times and Bluetooth events, not message text.</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Copy Log</string><key>action</key><string>copyLog</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Unlink Watch</string><key>action</key><string>forgetWatch</string></dict>
+</array></dict></plist>
