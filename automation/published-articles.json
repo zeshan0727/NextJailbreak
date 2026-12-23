@@ -2,6 +2,61 @@
   "entries": [
     {
       "action": "update",
+      "additional_media": [],
+      "candidate_fingerprint": "development.vphone-3.3.2-m1-ios27.3-window-usb-xcode-2026-12-24",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Host: physical Apple Silicon Mac (M1 from vphone 3.3.0; M2 from 3.2.0; M3–M6 from 3.0) with macOS 15.2+; SIP stays fully enabled and nested macOS virtualization is unsupported. 16 GB recommended on M1; 8 GB Macs should give a machine 4 GB and run one at a time. Before macOS 27, guest app graphics run in a separate service process, so app launches are slower than in 3.2. Launchpad 3.3 accepts only VPhone.bundle 3.3.x. iPhone17,3 on iOS 27.0–27.3 pairs with cloudOS 27.2; bundles 3.2.2 and earlier show a black window for iOS 27.3. vphone is not a physical-device jailbreak.",
+      "description": "vphone 3.3.2 runs virtual iPhones on M1 and newer Macs with SIP on, fixes the black iOS 27.3 window and dead keyboard, and adds Xcode over USB.",
+      "developer": "Lakr Aream",
+      "entry_type": "development-update",
+      "href": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
+      "image": "assets/articles/source-media/vphone-cli-ios27-rc-demo.jpeg",
+      "media_alt": "Official vphone-cli demo showing a virtual iPhone Home Screen and guest root-terminal window on an Apple Silicon Mac",
+      "media_credit": "Lakr233 — official vphone-cli demo from the 3.3.2 tagged repository",
+      "media_git_blob_sha": "a63a8d0f2eeff3e783b80904084b30e54d93dde7",
+      "media_retrieval_status": "Downloaded Documents/demo.jpeg from the official Lakr233/vphone-cli 3.3.2 tag via raw.githubusercontent.com on 2026-12-24; SHA-256 baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f and Git blob a63a8d0f2eeff3e783b80904084b30e54d93dde7 match the committed asset and the 3.2.0 copy (file unchanged), and it was visually inspected. The 3.3 tags add no new screenshots of the new window or device frame. The social preview stays the existing unaltered 1210×760 top crop of the same screenshot.",
+      "media_sha256": "baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f",
+      "media_source_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.3.2/Documents/demo.jpeg",
+      "modified_at": "2026-12-24T00:28:00+03:00",
+      "name": "vphone-cli setup guide",
+      "package": "project.vphone-cli",
+      "previous_version": "3.2.0",
+      "published_at": "2026-09-15T08:07:38Z",
+      "quality_target": 9,
+      "release": "Latest official tag vphone 3.3.2, tagged 2026-12-23 16:44 UTC (3.3.0 12:48 UTC, 3.3.1 13:57 UTC); Downloads page lists Launchpad 3.3.0 and 3.3.1 as notarized and 3.3.2 as not; tagged manual, research notes and commits 3.2.0..3.3.2 checked 2026-12-24 Asia/Qatar.",
+      "route": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
+      "run_id": "scheduled-2026-12-23T21:01:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon",
+      "social_image": "assets/articles/source-media/vphone-cli-ios27-rc-demo-social.jpg",
+      "source_name": "Official Lakr233/vphone-cli 3.3.2 tag, manual, research notes and source",
+      "source_page_url": "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Documents/en/get-started/downloads.md",
+      "source_url": "https://github.com/Lakr233/vphone-cli/releases/tag/3.3.2",
+      "source_visual_origin": "official-tagged-project-demo",
+      "source_visual_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.3.2/Documents/demo.jpeg",
+      "sources": [
+        "https://github.com/Lakr233/vphone-cli/releases/tag/3.3.2",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Documents/en/get-started/downloads.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Documents/en/get-started/host-setup.md",
+        "https://github.com/Lakr233/vphone-cli/commit/2f16b36e2dbcfeaba108a2118275d864c7b4f0c7",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Research/Host/sip_free_hypervisor_vphone600_verification.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Research/Host/graphics_released_memory.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Documents/en/firmware/compatibility.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Documents/en/help/troubleshooting.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Documents/en/launchpad/usb-connection.md",
+        "https://github.com/Lakr233/vphone-cli/blob/3.3.2/Documents/en/machines/xcode-and-finder.md",
+        "https://github.com/Lakr233/vphone-cli/blob/2.21.0/Documents/en/get-started/host-setup.md",
+        "https://developer.apple.com/documentation/security/disabling-and-enabling-system-integrity-protection"
+      ],
+      "title": "vphone 3.3 Setup Guide: M1 Support, iOS 27.3 Fix and Xcode Over USB",
+      "version": "3.3.2"
+    },
+    {
+      "action": "update",
       "additional_media": [
         "assets/articles/source-media/watusi-rebuilt-official-banner.png",
         "assets/articles/source-media/watusi-3-1-3-31-official-settings.png"
@@ -407,57 +462,6 @@
       ],
       "title": "How to Install Theos and Build a Rootless or RootHide Tweak",
       "version": "Theos master bc937e0 (rolling) / roothide/theos 1d4b719"
-    },
-    {
-      "action": "update",
-      "additional_media": [],
-      "candidate_fingerprint": "development.vphone-3.2.0-hypervisor-full-sip-m2-2026-12-22",
-      "category": {
-        "id": "current-jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "channel": "scheduled-current-jailbreak-development",
-      "compat": "Host: physical Mac with Apple M2 or newer and macOS 15.2+; SIP stays fully enabled and nested macOS virtualization is unsupported. Launchpad 3.2 accepts only VPhone.bundle 3.2.x. M1 Macs stay on vphone 2.21.0 with relaxed SIP. Guest support depends on the exact iPhone or iPad firmware, cloudOS and preset; iPhone17,3 on iOS 27.0–27.3 pairs with cloudOS 27.2. vphone is not a physical-device jailbreak.",
-      "description": "vphone 3.2.0 runs virtual iPhones on M2 or newer Macs with SIP fully on. Install it, move 2.x VMs, undo old csrutil changes, and see what M1 owners need.",
-      "developer": "Lakr Aream",
-      "entry_type": "development-update",
-      "href": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
-      "image": "assets/articles/source-media/vphone-cli-ios27-rc-demo.jpeg",
-      "media_alt": "Official vphone-cli demo showing a virtual iPhone Home Screen and guest root-terminal window on an Apple Silicon Mac",
-      "media_credit": "Lakr233 — official vphone-cli demo from the 3.2.0 tagged repository",
-      "media_git_blob_sha": "a63a8d0f2eeff3e783b80904084b30e54d93dde7",
-      "media_retrieval_status": "Downloaded Documents/demo.jpeg from the official Lakr233/vphone-cli 3.2.0 tag via raw.githubusercontent.com; SHA-256 baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f and Git blob a63a8d0f2eeff3e783b80904084b30e54d93dde7 match the committed asset, which was visually inspected. The social preview is an unaltered 1210×760 top crop of the same screenshot.",
-      "media_sha256": "baa413a8104308f42ad8341722a6b8cb25de1c2b48c948c626544dbb0f0b762f",
-      "media_source_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.2.0/Documents/demo.jpeg",
-      "modified_at": "2026-12-22T00:30:00+03:00",
-      "name": "vphone-cli setup guide",
-      "package": "project.vphone-cli",
-      "previous_version": "2.20.0",
-      "published_at": "2026-09-15T08:07:38Z",
-      "quality_target": 9,
-      "release": "Latest official tag vphone 3.2.0, tagged 2026-12-21 16:50 UTC; tagged manual, source and commits since 2.20.0 checked 2026-12-22 Asia/Qatar.",
-      "route": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
-      "run_id": "scheduled-2026-12-21T21:00:00Z",
-      "selection_pool": "scheduled-current-jailbreak-development",
-      "slug": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon",
-      "social_image": "assets/articles/source-media/vphone-cli-ios27-rc-demo-social.jpg",
-      "source_name": "Official Lakr233/vphone-cli 3.2.0 tag, manual and source",
-      "source_page_url": "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/get-started/downloads.md",
-      "source_url": "https://github.com/Lakr233/vphone-cli/releases/tag/3.2.0",
-      "source_visual_origin": "official-tagged-project-demo",
-      "source_visual_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.2.0/Documents/demo.jpeg",
-      "sources": [
-        "https://github.com/Lakr233/vphone-cli/releases/tag/3.2.0",
-        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/get-started/downloads.md",
-        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/get-started/host-setup.md",
-        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/launchpad/core-bundles.md",
-        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/firmware/compatibility.md",
-        "https://github.com/Lakr233/vphone-cli/blob/3.2.0/Documents/en/help/troubleshooting.md",
-        "https://github.com/Lakr233/vphone-cli/blob/2.21.0/Documents/en/get-started/host-setup.md",
-        "https://developer.apple.com/documentation/security/disabling-and-enabling-system-integrity-protection"
-      ],
-      "title": "vphone 3.2 Setup Guide: Run a Virtual iPhone With SIP Enabled",
-      "version": "3.2.0"
     },
     {
       "action": "update",
@@ -10225,6 +10229,18 @@
   "events": [
     {
       "action": "update",
+      "candidate_fingerprint": "development.vphone-3.3.2-m1-ios27.3-window-usb-xcode-2026-12-24",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/",
+      "modified_at": "2026-12-24T00:28:00+03:00",
+      "package": "project.vphone-cli",
+      "previous_version": "3.2.0",
+      "published_at": "2026-09-15T08:07:38Z",
+      "run_id": "scheduled-2026-12-23T21:01:00Z",
+      "version": "3.3.2"
+    },
+    {
+      "action": "update",
       "candidate_fingerprint": "comparison.watusi-2.0-vs-watusi3-1.3.34-2026-12-23",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
@@ -14748,5 +14764,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-23T14:24:00+03:00"
+  "updated_at": "2026-12-24T00:28:00+03:00"
 }
