@@ -4,7 +4,7 @@ set -euo pipefail
 HOST="$1"; WATCH="$2"; OUT="$3"
 T="$RUNNER_TEMP/sign"; mkdir -p "$T"
 printf '%s' "$P12" | base64 -D > "$T/cert.p12"
-printf '%s' "$PROFILE" | base64 -D > "$T/p.mobileprovision"
+cp "$RUNNER_TEMP/p.mobileprovision" "$T/p.mobileprovision"
 KP="$(uuidgen)"; echo "::add-mask::$KP"; K="$T/k.keychain-db"
 trap 'security delete-keychain "$K" 2>/dev/null || true; rm -rf "$T"' EXIT
 security create-keychain -p "$KP" "$K"; security set-keychain-settings -lut 3600 "$K"; security unlock-keychain -p "$KP" "$K"

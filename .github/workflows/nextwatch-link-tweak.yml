@@ -1,0 +1,64 @@
+name: NextWatch Link tweak
+on:
+  push:
+    branches: ['build/nextwatch-link-0.1.0']
+    paths: ['Phone/**', 'Shared/**', 'Tests/**', '.github/workflows/nextwatch-link-tweak.yml']
+permissions:
+  contents: write
+concurrency:
+  group: nextwatch-link-tweak
+  cancel-in-progress: true
+env:
+  VERSION: 0.1.0
+  TAG: nextwatch-link-0.1.0
+jobs:
+  tweak:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the link format
+        run: |
+          set -euo pipefail
+          swiftc -O Shared/Wire.swift Tests/main.swift -o "$RUNNER_TEMP/wire"
+          "$RUNNER_TEMP/wire"
+      - name: RootHide Theos and the iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          B="$RUNNER_TEMP/tools"; mkdir -p "$B"; curl -fsSL --retry 3 "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_$(uname -m)" -o "$B/ldid"; chmod +x "$B/ldid"; echo "$B" >> "$GITHUB_PATH"
+          command -v dpkg-deb >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install dpkg
+          T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
+          mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build the Bluetooth helper
+        run: |
+          set -euo pipefail
+          D=Phone/layout/usr/local/libexec; mkdir -p "$D"
+          xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -O -swift-version 5 -module-name nwlinkd \
+            -import-objc-header Phone/Daemon/Bridge.h Phone/Daemon/main.swift Shared/Wire.swift -o "$D/nwlinkd" \
+            -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Phone/Daemon/Info.plist
+          xcrun strip -x "$D/nwlinkd"
+          ldid -SPhone/Daemon/entitlements.plist -Icom.nextsolution.nwlinkd "$D/nwlinkd"
+          ldid -e "$D/nwlinkd" | grep -c kTCCServiceBluetooth
+          otool -L "$D/nwlinkd"
+      - name: Build the DEB
+        run: |
+          set -euo pipefail
+          plutil -lint Phone/Prefs/Resources/*.plist Phone/Daemon/*.plist Phone/layout/Library/LaunchDaemons/*.plist Phone/layout/Library/PreferenceLoader/Preferences/*.plist
+          cd Phone && make clean package FINALPACKAGE=1
+          D="$(find packages -name '*.deb' -print -quit)"; O="$RUNNER_TEMP/out"; mkdir -p "$O"
+          cp "$D" "$O/NextWatchLink_${VERSION}_RootHide.deb"
+          dpkg-deb -I "$D"; dpkg-deb -c "$D"
+          X="$RUNNER_TEMP/x"; dpkg-deb -R "$D" "$X"
+          test -x "$X/usr/local/libexec/nwlinkd"; test -x "$X/DEBIAN/postinst"; ldid -e "$X/usr/local/libexec/nwlinkd" | grep -c com.apple.bluetooth.system
+          find "$X" -name '*.dylib' -exec lipo -info {} \; -exec otool -L {} \;
+      - name: Publish the DEB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          F="$RUNNER_TEMP/out/NextWatchLink_${VERSION}_RootHide.deb"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --latest=false --target "$GITHUB_SHA" --title "NextWatch Link $VERSION" --notes "Link test."
+          gh release upload "$TAG" "$F" --clobber
+          shasum -a 256 "$F"
+          echo "DEB: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$F")"
