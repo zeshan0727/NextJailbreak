@@ -1,5 +1,6 @@
 // Apps, sets, notifications and reminders.
 #import "Rotor.h"
+#import <sys/stat.h>
 #import <EventKit/EventKit.h>
 #import <LocalAuthentication/LocalAuthentication.h>
 #import <dlfcn.h>
@@ -139,6 +140,10 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
     return @"tools";
 }
 
+static NSDate *RTBorn(NSString *path) { struct stat s; return path.length && !stat(path.fileSystemRepresentation, &s) && s.st_birthtimespec.tv_sec > 1300000000 ? [NSDate dateWithTimeIntervalSince1970:s.st_birthtimespec.tv_sec] : nil; }
+static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an update brings a new bundle, but the folder with the app's data stays
+    if (kind == RTKindSystem) return nil; if (kind == RTKindPackage) return RTBorn(path); id data = RTGet(proxy, @"dataContainerURL"); NSString *where = [data isKindOfClass:NSURL.class] ? [data path] : nil; return ([where containsString:@"/Containers/Data/"] ? RTBorn(where) : nil) ?: RTBorn(path.stringByDeletingLastPathComponent);
+}
 - (NSArray<RTApp *> *)readApps {
     NSMutableArray *out = [NSMutableArray new]; NSMutableSet *seen = [NSMutableSet new];
     void (^put)(NSString *, NSString *, NSString *, NSString *) = ^(NSString *bid, NSString *name, NSString *genre, NSString *path) {
@@ -149,6 +154,7 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
     };
 #ifdef RT_SIM
     for (NSString *line in [@"net.whatsapp.WhatsApp=WhatsApp,com.apple.mobilephone=Phone,com.apple.camera=Camera,com.apple.mobilesafari=Safari,com.apple.MobileSMS=Messages,com.apple.Maps=Maps,com.apple.mobileslideshow=Photos,com.apple.mobilemail=Mail,com.apple.mobilecal=Calendar,com.apple.Preferences=Settings,com.apple.reminders=Reminders,com.nextsolution.nexabuild=NexaBuild,com.nextsolution.nexio=Nexio,uk.zeshanbarvi.nextcast=Next Cast,com.nextsolution.nextledger=Next Ledger,com.tigisoftware.Filza=Filza,org.coolstar.SileoStore=Sileo,com.opa334.TrollStore=TrollStore,com.github.stormbreaker.prod=GitHub,ws.hbang.Terminal=NewTerm,com.nextsolution.nexalens=Nexa Lens,com.google.ios.youtube=YouTube,com.apple.Music=Music,com.apple.tv=TV,com.apple.podcasts=Podcasts,com.burbn.instagram=Instagram,com.xero.xero=Xero,com.microsoft.Office.Excel=Excel,com.apple.calculator=Calculator,com.apple.stocks=Stocks,com.apple.Passbook=Wallet,qa.example.bank=Bank,com.apple.weather=Weather,com.apple.mobiletimer=Clock,com.apple.mobilenotes=Notes,com.apple.AppStore=App Store,com.example.duolingo=Duolingo,com.example.uber=Uber,com.example.vpn=Turkey VPN,com.example.zain=Ooredoo,com.example.kahoot=Kahoot" componentsSeparatedByString:@","]) { NSArray *p = [line componentsSeparatedByString:@"="]; put(p[0], p[1], nil, [p[0] hasPrefix:@"com.apple."] ? @"/Applications/" : @"/Bundle/Application/"); }
+    { NSDictionary *hours = @{ @"com.nextsolution.nexalens": @.2, @"com.example.vpn": @2, @"com.nextsolution.nextledger": @27, @"com.github.stormbreaker.prod": @75, @"com.example.duolingo": @120 }; int n = 9; for (RTApp *a in out) if (a.kind != RTKindSystem && ![a.bid isEqual:@"com.example.zain"]) a.added = [NSDate dateWithTimeIntervalSinceNow:-3600 * (hours[a.bid] ? [hours[a.bid] doubleValue] : 24 * (n += 6))]; }
 #else
     id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace");
     NSArray *proxies = RTGet(space, @"allInstalledApplications") ?: RTGet(space, @"allApplications");
@@ -159,7 +165,7 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
         if ([tags isKindOfClass:NSArray.class]) for (id tag in tags) hidden |= [tag isKindOfClass:NSString.class] && ([[tag lowercaseString] containsString:@"hidden"] || [tag containsString:@"Internal"]);
         NSString *type = RTString(RTGet(p, @"applicationType"));
         if (hidden || [type isEqualToString:@"Hidden"] || [type isEqualToString:@"Internal"]) continue;
-        id where = RTGet(p, @"bundleURL"); put(bid, name, RTString(RTGet(p, @"genre")), [where isKindOfClass:NSURL.class] ? [where path] : @"");
+        id where = RTGet(p, @"bundleURL"); put(bid, name, RTString(RTGet(p, @"genre")), [where isKindOfClass:NSURL.class] ? [where path] : @""); RTApp *a = out.lastObject; a.added = RTAdded(p, a.kind, [where isKindOfClass:NSURL.class] ? [where path] : nil);
     }
 #endif
     [out sortUsingComparator:^NSComparisonResult(RTApp *a, RTApp *b) {
@@ -175,7 +181,7 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
         NSArray<RTApp *> *apps = nil; @try { apps = [self readApps]; } @catch (NSException *e) { RTLog(@"apps failed: %@", e); }
         dispatch_async(dispatch_get_main_queue(), ^{
             self.loadingApps = NO; if (!apps.count) return;
-            BOOL same = [[apps valueForKey:@"bid"] isEqualToArray:[self.apps valueForKey:@"bid"]] && [[apps valueForKey:@"name"] isEqualToArray:[self.apps valueForKey:@"name"]];
+            BOOL same = [[apps valueForKey:@"bid"] isEqualToArray:[self.apps valueForKey:@"bid"]] && [[apps valueForKey:@"name"] isEqualToArray:[self.apps valueForKey:@"name"]] && [[apps valueForKey:@"added"] isEqualToArray:[self.apps valueForKey:@"added"]];
             if (same) return;
             self.apps = apps; self.byID = [NSDictionary dictionaryWithObjects:apps forKeys:[apps valueForKey:@"bid"]];
             RTLog(@"%lu apps", (unsigned long)apps.count);
@@ -246,7 +252,23 @@ static NSString *RTGroup(NSString *bid, NSString *name, NSString *genre) {
     if (!bid || self.launching || self.sample) return;
     [self prove:bid then:^(BOOL ok) { if (ok) [self launch:bid]; else if (self.denied) self.denied(); }];
 }
+- (NSArray<RTApp *> *)installed {
+    NSMutableArray *all = [NSMutableArray new]; for (RTApp *a in self.apps) if (a.kind != RTKindSystem) [all addObject:a];
+    [all sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(RTApp *a, RTApp *b) { return a.added && b.added ? [b.added compare:a.added] : a.added ? NSOrderedAscending : b.added ? NSOrderedDescending : NSOrderedSame; }]; return all;
+}
+static BOOL RTIsFresh(RTApp *a) { return a.added && -a.added.timeIntervalSinceNow < 7 * 86400; }
+- (NSArray<RTApp *> *)fresh {
+    NSMutableArray *all = [NSMutableArray new]; for (RTApp *a in self.installed) if (RTIsFresh(a) && all.count < 20) [all addObject:a]; if (!all.count || self.sample) return all;
+    id apps = RTGet(RTGet(NSClassFromString(@"SBApplicationController"), @"sharedInstance"), @"runningApplications"); if ([apps isKindOfClass:NSArray.class]) for (id x in apps) { NSString *bid = RTString(RTGet(x, @"bundleIdentifier")); if (bid && self.byID[bid]) [self sawOpen:self.byID[bid]]; }      // opened from somewhere else, such as the App Store
+    return all;
+}
+- (NSDictionary *)met { NSDictionary *d = RTPref(@"met"); return [d isKindOfClass:NSDictionary.class] ? d : @{}; }      // new apps that were opened, each with its install time, so an app that comes back is new again
+- (BOOL)isUnopened:(RTApp *)a { return RTIsFresh(a) && ![self.met[a.bid] isEqual:@((long long)a.added.timeIntervalSince1970)]; }
+- (void)sawOpen:(RTApp *)a {
+    if (![self isUnopened:a]) return; NSMutableDictionary *now = [NSMutableDictionary new]; [self.met enumerateKeysAndObjectsUsingBlock:^(NSString *bid, id when, BOOL *stop) { RTApp *b = self.byID[bid]; if (RTIsFresh(b)) now[bid] = when; }]; now[a.bid] = @((long long)a.added.timeIntervalSince1970); RTSetPref(@"met", now);
+}
 - (void)launch:(NSString *)bid {
+    if (self.byID[bid]) [self sawOpen:self.byID[bid]];
     NSMutableArray *r = [self.recents mutableCopy]; [r removeObject:bid]; [r insertObject:bid atIndex:0]; if (r.count > 12) [r removeLastObject];
     self.recents = r; RTSetPref(@"recents", r);
     self.launching = YES;

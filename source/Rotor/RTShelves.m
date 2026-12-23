@@ -77,6 +77,33 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (BOOL)minusAt:(CGPoint)p { return hypot(p.x - CGRectGetMidX(_badge.frame), p.y - CGRectGetMidY(_badge.frame)) < 24; }      // larger than the red button looks
 @end
 
+#pragma mark - New apps
+
+@implementation RTFresh { RTWash *_face; UILabel *_title, *_about; UIScrollView *_row; NSArray<RTKeyTile *> *_tiles; NSArray<RTApp *> *_apps; }
+- (instancetype)initWithFrame:(CGRect)f {
+    if ((self = [super initWithFrame:f])) {
+        if (!RTData.shared.shelves) kPitch = 82; UIColor *on = RTShelfOn(1, 6), *line = RTShelfLine(1);
+        _face = [[RTWash alloc] initWithFrame:CGRectMake(8, 3, 414, 108)]; _face.colors = RTShelfWash(1, 6); _face.layer.cornerRadius = RTSmooth() ? 20 : 12; _face.clipsToBounds = YES; _face.layer.borderWidth = line ? 1.5 : 0; _face.layer.borderColor = line.CGColor; [self addSubview:_face];
+        _title = [[UILabel alloc] initWithFrame:CGRectMake(14, 6, 120, 17)]; _title.text = @"New"; _title.font = RTFont(14, UIFontWeightBold); _title.textColor = on; _about = [[UILabel alloc] initWithFrame:CGRectMake(180, 6, 220, 17)]; _about.text = @"Installed this week"; _about.font = RTFont(13, UIFontWeightSemibold); _about.textAlignment = NSTextAlignmentRight; _about.textColor = [on colorWithAlphaComponent:.8]; [_face addSubview:_title]; [_face addSubview:_about];
+        _row = [[UIScrollView alloc] initWithFrame:CGRectMake(0, 22, 414, 84)]; _row.showsHorizontalScrollIndicator = NO; _row.scrollsToTop = NO; _row.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_face addSubview:_row];
+        [_row addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap:)]];
+    }
+    return self;
+}
+- (void)show:(NSArray<RTApp *> *)apps {
+    _apps = apps; for (UIView *v in _tiles) [v removeFromSuperview]; NSMutableArray *all = [NSMutableArray new]; UIColor *on = RTShelfOn(1, 6); CGFloat lead = MAX(0, (414 - 5 * kPitch) / 2);
+    for (RTApp *a in apps) {
+        RTPlace *p = [RTPlace new]; p.app = a; RTKeyTile *t = [[RTKeyTile alloc] initDark:NO]; t.on = on; [t show:p editing:NO]; t.frame = CGRectMake(lead + all.count * kPitch, 6, kPitch, kKeyTall + 18); [_row addSubview:t]; [all addObject:t];
+        BOOL unopened = [RTData.shared isUnopened:a]; if (unopened && ![RTData.shared badge:a.bid]) { UIView *dot = [[UIView alloc] initWithFrame:CGRectMake(kPitch / 2 + kKeyWide / 2 - 9, -4, 13, 13)]; dot.backgroundColor = RTHex(0xff3b30); dot.layer.cornerRadius = 6.5; dot.layer.borderWidth = 2; dot.layer.borderColor = UIColor.whiteColor.CGColor; [t addSubview:dot]; }
+        t.accessibilityLabel = unopened ? [a.name stringByAppendingString:@", new"] : a.name;
+    }
+    _tiles = all; _row.contentSize = CGSizeMake(lead * 2 + all.count * kPitch, 84);
+}
+- (RTKeyTile *)tileAt:(UIGestureRecognizer *)g { CGPoint p = [g locationInView:_row]; for (RTKeyTile *t in _tiles) if (CGRectContainsPoint(CGRectInset(t.frame, 0, -8), p)) return t; return nil; }
+- (void)tap:(UITapGestureRecognizer *)g { RTKeyTile *t = [self tileAt:g]; if (!t) return; [t press:YES]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.16 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [t press:NO]; }); if (self.picked) self.picked(t.place.app); }
+- (RTApp *)appAt:(UIGestureRecognizer *)g { return [self tileAt:g].place.app; }
+@end
+
 #pragma mark - One shelf on screen
 
 @interface RTRack : UIView

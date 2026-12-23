@@ -41,7 +41,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
     BOOL _shelf; RTShelves *_shelves; RTReels *_reels; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // the second home style
-    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; UIView *_toast, *_sheet; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
+    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
 
@@ -81,7 +81,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _table.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_table registerClass:RTAppCell.class forCellReuseIdentifier:@"a"]; [_tableBox addSubview:_table]; [_table addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)]];
     _big = [UILabel new]; _big.font = RTMono(100, UIFontWeightHeavy); _big.textColor = RTWheel; [_all addSubview:_big];
     _ring = [NSMutableArray new]; NSMutableArray *filters = [NSMutableArray new];
-    for (NSString *t in @[@"A to Z", @"Recent", @"My apps"]) { NSInteger i = filters.count; UIButton *b = RTButton(t, nil, 14, [self on:NO], ^{ [me filter:i]; }); b.bounds = CGRectMake(0, 0, 72, 72); b.layer.cornerRadius = 36; b.layer.borderWidth = 2; b.layer.borderColor = [self on:NO].CGColor; if (_shelf) b.layer.cornerRadius = RTSmooth() ? 15 : 10; [filters addObject:b]; [_band ?: _wheel addSubview:b]; }
+    for (NSString *t in @[@"A to Z", @"New", @"Recent", @"My apps"]) { NSInteger i = filters.count; UIButton *b = RTButton(t, nil, 14, [self on:NO], ^{ [me filter:i]; }); b.bounds = CGRectMake(0, 0, 68, 68); b.layer.cornerRadius = 34; b.layer.borderWidth = 2; b.layer.borderColor = [self on:NO].CGColor; if (_shelf) b.layer.cornerRadius = RTSmooth() ? 15 : 10; [filters addObject:b]; [_band ?: _wheel addSubview:b]; }
     _filters = filters;
     [self buildSearch];
 
@@ -143,7 +143,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 
     _gearButton.center = CGPointMake(L ? 388 : 42, hub.y - 226);      // in the corner the dial leaves free
     [self placeTable]; _big.frame = CGRectMake(L ? 288 : 20, hub.y - 366, 122, 96); _big.textAlignment = L ? NSTextAlignmentRight : NSTextAlignmentLeft;
-    for (NSUInteger i = 0; i < 3; i++) _filters[i].center = [_dial point:200 + 25 * i radius:200];
+    for (NSUInteger i = 0; i < 4; i++) _filters[i].center = [_dial point:191 + 20.5 * i radius:212];
     [self placeRing]; [self placeSearch]; [self showOptions];
 }
 - (void)placeStack {      // the shelves start under the numbers, a little lower with the speed strip
@@ -154,7 +154,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     BOOL reminders = _feed.showsReminders; [_feed removeFromSuperview]; _feed = [[RTFeed alloc] initWithFrame:CGRectMake(14, _top, 402, small ? 300 : 380) compact:YES]; _feed.showsReminders = reminders; _feed.hidden = _veil.hidden = YES; [_home addSubview:_feed]; __weak typeof(self) me = self; _feed.picked = ^(RTNote *n, BOOL reminder) { [me picked:n reminder:reminder]; }; _feed.opened = ^(BOOL open) { [me feedOpen:open]; };
     NSInteger px = lround(UIScreen.mainScreen.nativeBounds.size.height); CGRect island = CGRectZero; if ([@[@2796, @2556, @2868, @2622] containsObject:@(px)]) { CGFloat k = 1 / _scale; island = CGRectMake(215 - 63 * k, (px == 2868 || px == 2622 ? 14 : 11.3) * k, 126 * k, 37 * k); }      // iPhones with a Dynamic Island
     [_status removeFromSuperview]; _status = [[RTStatus alloc] initWithFrame:CGRectMake(0, 0, 430, _top) island:island]; [_stage insertSubview:_status belowSubview:_search]; [self island];
-    _keys.frame = CGRectMake(14, _height - 80, 402, 56); { CGFloat side = RTSmooth() ? 8 : 0; _band.frame = CGRectMake(side, end - 116, 430 - 2 * side, RTSmooth() ? 112 : 116); _band.bounds = CGRectMake(side, 0, _band.bounds.size.width, _band.bounds.size.height); } _slide.frame = CGRectMake(0, 52, 430, 64); for (NSUInteger i = 0; i < 3; i++) { _filters[i].frame = CGRectMake(14 + i * 137, 10, 128, 38); }
+    _keys.frame = CGRectMake(14, _height - 80, 402, 56); { CGFloat side = RTSmooth() ? 8 : 0; _band.frame = CGRectMake(side, end - 116, 430 - 2 * side, RTSmooth() ? 112 : 116); _band.bounds = CGRectMake(side, 0, _band.bounds.size.width, _band.bounds.size.height); } _slide.frame = CGRectMake(0, 52, 430, 64); for (NSUInteger i = 0; i < 4; i++) { _filters[i].frame = CGRectMake(16 + i * 101, 10, 95, 38); }
     [self placeTable]; [self placeRing]; [self placeSearch]; [self showOptions];
 }
 - (void)placeTable {
@@ -298,16 +298,31 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 #pragma mark - All apps
 
 static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b containsString:@"nextsolution"] || [b containsString:@"nextjailbreak"] || [b containsString:@"zeshan"] || [a.name hasPrefix:@"Nex"]; }
+static NSString *RTDay(NSDate *d, NSString *format) { NSDateFormatter *f = [NSDateFormatter new]; f.locale = [NSLocale localeWithLocaleIdentifier:@"en_GB"]; f.dateFormat = format; return [f stringFromDate:d]; }
+static NSString *RTInstalled(NSDate *d) {
+    if (!d) return @"Install date not known"; NSCalendar *c = NSCalendar.currentCalendar; if ([c isDateInToday:d]) return [@"Installed today, " stringByAppendingString:[NSDateFormatter localizedStringFromDate:d dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterShortStyle]]; if ([c isDateInYesterday:d]) return @"Installed yesterday";
+    return [@"Installed " stringByAppendingString:RTDay(d, -d.timeIntervalSinceNow < 6 * 86400 ? @"EEEE" : [c isDate:d equalToDate:NSDate.date toUnitGranularity:NSCalendarUnitYear] ? @"d MMMM" : @"d MMMM yyyy")];
+}
+- (void)groupRows:(NSArray<RTApp *> *)rows {      // the New tab has a title above the first app of each group
+    if (_filter != 1) { _groups = nil; return; } NSMutableArray *all = [NSMutableArray new]; NSString *last = nil;
+    for (RTApp *a in rows) { NSString *g = !a.added ? @"Date not known" : [NSCalendar.currentCalendar isDateInToday:a.added] ? @"Today" : -a.added.timeIntervalSinceNow < 7 * 86400 ? @"This week" : @"Earlier"; [all addObject:[g isEqual:last] ? @"" : g]; last = g; } _groups = all;
+}
+- (void)placeFresh {      // A to Z starts with the apps of the last seven days
+    NSArray<RTApp *> *apps = _filter == 0 ? RTData.shared.fresh : nil; __weak typeof(self) me = self; if (!apps.count) { if (_table.tableHeaderView) _table.tableHeaderView = nil; _headTall = 0; return; }
+    if (!_fresh) { _fresh = [[RTFresh alloc] initWithFrame:CGRectMake(0, 0, 430, 120)]; _fresh.picked = ^(RTApp *a) { [me openRow:a]; }; }
+    [_fresh show:apps]; if (_table.tableHeaderView != _fresh) _table.tableHeaderView = _fresh; _headTall = 120;
+}
 - (void)loadRows {
     RTData *d = RTData.shared; NSMutableArray *rows = [NSMutableArray new];
-    if (_filter == 1) { for (NSString *b in d.recents) if ([d app:b]) [rows addObject:[d app:b]]; } else for (RTApp *a in d.apps) if (_filter == 0 || RTMine(a)) [rows addObject:a];
+    if (_filter == 1) [rows addObjectsFromArray:d.installed]; else if (_filter == 2) { for (NSString *b in d.recents) if ([d app:b]) [rows addObject:[d app:b]]; } else for (RTApp *a in d.apps) if (_filter == 0 || RTMine(a)) [rows addObject:a];
+    [self placeFresh]; [self groupRows:rows];
     _rows = [rows copy]; NSArray *letters = [NSOrderedSet orderedSetWithArray:[d.apps valueForKey:@"letter"]].array;
     if (![letters isEqualToArray:_letters]) {
         _letters = letters; for (UILabel *l in _ring) [l removeFromSuperview]; [_ring removeAllObjects];
         for (NSString *t in letters) { UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 38, 38)]; l.text = t; l.textAlignment = NSTextAlignmentCenter; l.layer.cornerRadius = 19; l.clipsToBounds = YES; l.hidden = _mode != RTModeAll; [_ring addObject:l]; if (_shelf) { l.layer.cornerRadius = 10; l.userInteractionEnabled = NO; [_slide addSubview:l]; } else [_wheel insertSubview:l aboveSubview:_dial]; }
     }
     if (![_letters containsObject:_letter ?: @""]) _letter = _letters.firstObject;
-    [_table reloadData]; [self placeRing]; for (NSUInteger i = 0; i < 3; i++) { BOOL on = (NSInteger)i == _filter; UIColor *c = [self on:NO]; _filters[i].backgroundColor = on ? c : UIColor.clearColor; [_filters[i] setTitleColor:on ? RTMarkOn(c) : c forState:UIControlStateNormal]; }
+    [_table reloadData]; [self placeRing]; for (NSUInteger i = 0; i < 4; i++) { BOOL on = (NSInteger)i == _filter; UIColor *c = [self on:NO]; _filters[i].backgroundColor = on ? c : UIColor.clearColor; [_filters[i] setTitleColor:on ? RTMarkOn(c) : c forState:UIControlStateNormal]; }
 }
 - (void)placeRing {
     UIColor *ink = [self on:YES], *mark = RTMarkOn(ink);
@@ -325,27 +340,30 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
     if (!_letters.count) return; NSString *l = _letters[lround(p * (_letters.count - 1))]; if ([l isEqualToString:_letter] && _filter == 0) return;
     if (_filter) { _filter = 0; [self loadRows]; }
     _letter = l; [_tick selectionChanged]; [self placeRing];
-    NSUInteger row = [_rows indexOfObjectPassingTest:^BOOL(RTApp *a, NSUInteger i, BOOL *stop) { return [a.letter isEqualToString:l]; }]; if (row != NSNotFound) [_table setContentOffset:CGPointMake(0, row * 54.0) animated:NO];
+    NSUInteger row = [_rows indexOfObjectPassingTest:^BOOL(RTApp *a, NSUInteger i, BOOL *stop) { return [a.letter isEqualToString:l]; }]; if (row != NSNotFound) [_table setContentOffset:CGPointMake(0, row ? _headTall + row * 54.0 : 0) animated:NO];
 }
 - (void)scrollViewDidScroll:(UIScrollView *)s {
     if (s != _table || _filter || !_rows.count || !(s.dragging || s.decelerating)) return;
-    NSInteger row = MAX(0, MIN((NSInteger)_rows.count - 1, (NSInteger)((s.contentOffset.y + 8) / 54))); NSString *l = _rows[row].letter; if (![l isEqualToString:_letter]) { _letter = l; [self placeRing]; }
+    NSInteger row = MAX(0, MIN((NSInteger)_rows.count - 1, (NSInteger)((s.contentOffset.y + 8 - _headTall) / 54))); NSString *l = _rows[row].letter; if (![l isEqualToString:_letter]) { _letter = l; [self placeRing]; }
 }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return _rows.count; }
+- (NSString *)groupAt:(NSInteger)row { return row < (NSInteger)_groups.count && _groups[row].length ? _groups[row] : nil; }
+- (CGFloat)tableView:(UITableView *)t heightForRowAtIndexPath:(NSIndexPath *)p { return [self groupAt:p.row] ? 86 : 54; }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p {
     RTAppCell *c = [t dequeueReusableCellWithIdentifier:@"a" forIndexPath:p]; c.backgroundColor = UIColor.clearColor; if (p.row >= (NSInteger)_rows.count) return c; RTApp *a = _rows[p.row]; BOOL head = _filter == 0 && (p.row == 0 || ![_rows[p.row - 1].letter isEqualToString:a.letter]);
-    [c showApp:a head:head ? a.letter : nil]; NSString *bid = a.bid; c.starred = ^{ [RTData.shared toggleFavorite:bid]; }; return c;
+    [c showApp:a head:head ? a.letter : nil]; [c setGroup:[self groupAt:p.row] note:_filter == 1 ? RTInstalled(a.added) : nil fresh:_filter == 1 && [RTData.shared isUnopened:a]]; NSString *bid = a.bid; c.starred = ^{ [RTData.shared toggleFavorite:bid]; }; return c;
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p {
     if (p.row >= (NSInteger)_rows.count) return;
-    RTApp *a = _rows[p.row]; [_tick selectionChanged];
-    [RTData.shared open:a.bid]; [self homeSoon];
+    [self openRow:_rows[p.row]];
 }
+- (void)openRow:(RTApp *)a { [_tick selectionChanged]; [RTData.shared open:a.bid]; [self homeSoon]; }
+- (void)holdRow:(RTApp *)a { if (_sheet) return; [[UIImpactFeedbackGenerator new] impactOccurred]; [self askAbout:a]; }
 #pragma mark Deleting an app
 // Only here, by holding a row in All apps. On the rings, holding an app just takes it off the ring.
 
 - (void)rowHeld:(UILongPressGestureRecognizer *)g {
-    if (g.state != UIGestureRecognizerStateBegan || _sheet) return; NSIndexPath *p = [_table indexPathForRowAtPoint:[g locationInView:_table]]; if (!p || p.row >= (NSInteger)_rows.count) return;
+    if (g.state != UIGestureRecognizerStateBegan || _sheet) return; NSIndexPath *p = [_table indexPathForRowAtPoint:[g locationInView:_table]]; if (!p) { RTApp *a = _headTall > 0 ? [_fresh appAt:g] : nil; if (a) [self holdRow:a]; return; } if (p.row >= (NSInteger)_rows.count) return;
     [[UIImpactFeedbackGenerator new] impactOccurred]; _asked = [_table cellForRowAtIndexPath:p]; _asked.backgroundColor = [RTHot colorWithAlphaComponent:.2]; [self askAbout:_rows[p.row]];
 }
 - (void)askAbout:(RTApp *)a {
@@ -412,6 +430,7 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
 - (void)scene:(NSString *)name {
     if ([name isEqual:@"home"]) { [self goHome]; return; }
     if (_shelf && [name isEqual:@"social"]) { [_shelves climb:1]; [_shelves move:2 shelf:1]; [_shelves move:-2 shelf:2]; [_shelves move:1 shelf:-1]; return; } if (_shelf && [name isEqual:@"folder"]) { [_shelves openFolder]; return; } if (_shelf && [name isEqual:@"feed"]) { [self lineTapped]; return; }
+    if ([name isEqual:@"fresh"]) { [self show:RTModeAll]; return; } if ([name isEqual:@"new"]) { [self show:RTModeAll]; [self filter:1]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
     else if ([name isEqual:@"social"]) { [_dial spin:1 ring:0]; [_dial spin:-3 ring:1]; [_dial spin:4 ring:2]; } else if ([name isEqual:@"last"]) [_dial spin:-2 ring:2]; else if ([name isEqual:@"folder"]) [_dial openFolder]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
     else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges.lastObject]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES];

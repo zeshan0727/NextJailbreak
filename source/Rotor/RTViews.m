@@ -222,15 +222,20 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 
 #pragma mark - App row
 
-@implementation RTAppCell { UILabel *_head, *_name; RTHole *_hole; UIButton *_star; UIView *_line; }
+@implementation RTAppCell { UILabel *_head, *_name, *_group, *_note, *_mark; RTHole *_hole; UIButton *_star; UIView *_line; }
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)rid {
     if ((self = [super initWithStyle:style reuseIdentifier:rid])) {
         self.backgroundColor = UIColor.clearColor; self.selectionStyle = UITableViewCellSelectionStyleNone; __weak typeof(self) me = self;
         _line = [[UIView alloc] initWithFrame:CGRectMake(14, 0, 402, 1)]; _line.backgroundColor = RTLine; _head = RTLabel(RTMono(16, UIFontWeightHeavy), RTWheel, NSTextAlignmentLeft); _head.frame = CGRectMake(14, 0, 24, 54);
         _hole = [[RTHole alloc] initWithSize:42 back:RTPanel tint:RTWheel]; _hole.center = CGPointMake(59, 27); _name = RTLabel(RTFont(20, UIFontWeightSemibold), RTText, NSTextAlignmentLeft); _name.frame = CGRectMake(94, 0, 270, 54);
-        _star = RTButton(nil, @"star", 19, RTWheel, ^{ if (me.starred) me.starred(); }); _star.frame = CGRectMake(368, 3, 52, 48); for (UIView *v in @[_line, _head, _hole, _name, _star]) [self.contentView addSubview:v];
+        _star = RTButton(nil, @"star", 19, RTWheel, ^{ if (me.starred) me.starred(); }); _star.frame = CGRectMake(368, 3, 52, 48); _group = RTLabel(RTFont(14, UIFontWeightBold), RTWheel, NSTextAlignmentLeft); _group.frame = CGRectMake(14, 9, 300, 18); _note = RTLabel(RTFont(13, UIFontWeightMedium), RTDim, NSTextAlignmentLeft); _mark = RTLabel(RTFont(11, UIFontWeightHeavy), RTInk, NSTextAlignmentCenter); _mark.text = @"NEW"; _mark.backgroundColor = RTWheel; _mark.layer.cornerRadius = 7; _mark.clipsToBounds = YES;
+        for (UIView *v in @[_line, _head, _hole, _name, _star, _group, _note, _mark]) [self.contentView addSubview:v]; [self setGroup:nil note:nil fresh:NO];
     }
     return self;
+}
+- (void)setGroup:(NSString *)group note:(NSString *)note fresh:(BOOL)fresh {
+    CGFloat y = group ? 32 : 0; _group.text = group; _note.text = note; _group.hidden = !group; _note.hidden = !note; _mark.hidden = !fresh; if (group) _line.hidden = NO; _hole.center = CGPointMake(59, y + 27); _star.frame = CGRectMake(368, y + 3, 52, 48); _note.frame = CGRectMake(94, y + 30, 270, 17);
+    CGFloat w = fresh ? MIN(218, ceil([_name sizeThatFits:CGSizeMake(300, 30)].width)) : 270; _name.frame = note ? CGRectMake(94, y + 5, w, 25) : CGRectMake(94, y, w, 54); _mark.frame = CGRectMake(94 + w + 9, y + 8, 42, 19);
 }
 - (void)showApp:(RTApp *)app head:(NSString *)head {
     _head.text = head; _line.hidden = !head; _name.text = app.name; [_hole showApp:app]; BOOL on = [RTData.shared isFavorite:app.bid];

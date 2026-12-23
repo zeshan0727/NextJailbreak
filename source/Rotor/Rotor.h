@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.0"
+#define RT_VERSION "1.2.1"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -78,6 +78,7 @@ typedef NS_ENUM(NSInteger, RTKind) { RTKindNormal, RTKindSystem, RTKindPackage }
 @property(nonatomic, copy) NSString *bid, *name, *symbol, *letter;
 @property(nonatomic, copy) NSString *group;    // the section it starts in
 @property(nonatomic) RTKind kind;              // who installed it, which decides if it can be deleted here
+@property(nonatomic, strong) NSDate *added;    // when it was installed; updates don't change it. nil: part of iOS, or not known
 @end
 
 @interface RTSection : NSObject                // a named group of apps on one of the rings
@@ -129,6 +130,9 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (RTApp *)app:(NSString *)bid;
 - (NSArray<RTApp *> *)appsIn:(RTSection *)section;
 - (BOOL)isFavorite:(NSString *)bid;
+- (NSArray<RTApp *> *)installed;               // everything the user installed, newest first
+- (NSArray<RTApp *> *)fresh;                   // from the last seven days
+- (BOOL)isUnopened:(RTApp *)app;               // fresh and not opened yet
 - (void)toggleFavorite:(NSString *)bid;
 - (void)add:(NSString *)bid to:(RTSection *)section;
 - (void)remove:(NSString *)bid from:(RTSection *)section;
@@ -202,6 +206,7 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 @interface RTAppCell : UITableViewCell
 @property(nonatomic, copy) void (^starred)(void);
 - (void)showApp:(RTApp *)app head:(NSString *)head;
+- (void)setGroup:(NSString *)group note:(NSString *)note fresh:(BOOL)fresh;      // for the New tab: a title above the row, a line under the name, a mark beside it
 @end
 
 UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *color, void (^action)(void));
@@ -222,6 +227,12 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 - (void)climb:(NSInteger)rows;
 - (void)openFolder;                            // the first one on screen
 - (void)closeFolder:(BOOL)animated;
+@end
+
+@interface RTFresh : UIView                    // the shelf with new apps on top of All apps
+@property(nonatomic, copy) void (^picked)(RTApp *app);
+- (void)show:(NSArray<RTApp *> *)apps;
+- (RTApp *)appAt:(UIGestureRecognizer *)gesture;
 @end
 
 @interface RTReels : UIView                    // the top of the shelves
