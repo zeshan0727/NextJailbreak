@@ -8,7 +8,9 @@
 #import <sys/sysctl.h>
 
 #define RTL_SHARED static __attribute__((unused))
+#ifndef RT_VERSION      // the license check on a Mac brings its own
 #import "Rotor.h"
+#endif
 
 RTL_SHARED NSString *const RTLPackageID = @"com.nextsolution.rotor";
 RTL_SHARED NSString *const RTLPath = @"/var/mobile/Library/Preferences/com.nextsolution.rotor.license.plist";
