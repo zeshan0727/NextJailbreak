@@ -270,8 +270,8 @@ MD5sum: bf3a481ef6e5a073cf77e171d8aa884c
 SHA1: 5d18ec240afe2d2cd5f0ec2b8256aa112691ce65
 SHA256: 8584ee0035e00ede499d4ae608cee6f09750b3e5d710904150ac4df4e402b585
 
-Package: com.nextsolution.nextaura.essentials
-Name: NextAura Essentials
+Package: com.nextsolution.nextaura.animations
+Name: Motion
 Version: 1.1.0
 Architecture: iphoneos-arm64e
 Maintainer: Next Jailbreak
@@ -279,13 +279,56 @@ Author: Next Jailbreak - zeshan0727
 Section: Tweaks
 Priority: optional
 Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
-Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.animations, com.nextsolution.nextaura.feedback, com.nextsolution.nextaura.thermal-sweat, com.nextsolution.nextaura.runtime.preferences, com.nextsolution.nextaura.runtime.springboard, com.nextsolution.nextaura.runtime.feedback, com.nextsolution.nextaura.runtime.thermal
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3), com.nextsolution.nextaura.animations, com.nextsolution.nextaura.feedback, com.nextsolution.nextaura.thermal-sweat, com.nextsolution.nextaura.runtime.preferences, com.nextsolution.nextaura.runtime.springboard, com.nextsolution.nextaura.runtime.feedback, com.nextsolution.nextaura.runtime.thermal
-Provides: com.nextsolution.nextaura.animations (= 1.1.0), com.nextsolution.nextaura.feedback (= 1.1.0), com.nextsolution.nextaura.thermal-sweat (= 1.1.0), com.nextsolution.nextaura.runtime.preferences (= 1.0.5), com.nextsolution.nextaura.runtime.springboard (= 1.0.0), com.nextsolution.nextaura.runtime.feedback (= 1.0.0), com.nextsolution.nextaura.runtime.thermal (= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.runtime.springboard, com.nextsolution.nextaura.essentials
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3), com.nextsolution.nextaura.runtime.springboard, com.nextsolution.nextaura.essentials
+Provides: com.nextsolution.nextaura.runtime.springboard (= 1.0.0)
+Homepage: https://nextjailbreak.com/
+Icon: https://nextjailbreak.com/icons/nextaura/animations.png
+Description: Speed up app and folder animations, from normal to 3x, while keeping their style.
+Filename: ./debfiles/Motion_1.1.0_RootHide.deb
+Size: 14120
+MD5sum: ddc46a5e41cb2bf552a081b9ec3a7074
+SHA1: f210b786eadcf2efc4285aaf2c4e046b7b7b72ea
+SHA256: 7edd88c36c22b7c60ff0662d56db0796a9c6ceab1c121db1b9c5084cec6bb0ef
+
+Package: com.nextsolution.nextaura.feedback
+Name: Pulse
+Version: 1.1.0
+Architecture: iphoneos-arm64e
+Maintainer: Next Jailbreak
+Author: Next Jailbreak - zeshan0727
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.runtime.feedback, com.nextsolution.nextaura.essentials
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3), com.nextsolution.nextaura.runtime.feedback, com.nextsolution.nextaura.essentials
+Provides: com.nextsolution.nextaura.runtime.feedback (= 1.0.0)
+Homepage: https://nextjailbreak.com/
+Icon: https://nextjailbreak.com/icons/nextaura/feedback.png
+Description: One vibration when you unlock the phone, and one when a call connects.
+Filename: ./debfiles/Pulse_1.1.0_RootHide.deb
+Size: 10260
+MD5sum: 8d9dbab6db19b8603b6e19cd0c559061
+SHA1: d7d18b2f1ef0a18f8df2fe88e230cd044f9f83be
+SHA256: 701e97ff8bf884887ed38c11d9287dacfa6035f090fa0ad56786758f2dd16488
+
+Package: com.nextsolution.nextaura.thermal-sweat
+Name: Therma
+Version: 1.1.0
+Architecture: iphoneos-arm64e
+Maintainer: Next Jailbreak
+Author: Next Jailbreak - zeshan0727
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.runtime.thermal, com.nextsolution.nextaura.essentials
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3), com.nextsolution.nextaura.runtime.thermal, com.nextsolution.nextaura.essentials
+Provides: com.nextsolution.nextaura.runtime.thermal (= 1.0.0)
 Homepage: https://nextjailbreak.com/
 Icon: https://nextjailbreak.com/icons/nextaura/thermal-sweat.png
-Description: Motion, Pulse and Therma in one tweak: system animation speed, vibration on unlock and call connect, and temperature-aware battery visuals with Sweat My Phone effects. Nothing else to install.
-Filename: ./debfiles/NextAuraEssentials_1.1.0_RootHide.deb
-Size: 147652
-MD5sum: d5327ffd52c89641eee145a685edd7ba
-SHA256: b3601ddcf512d21e1f5b26e6422a3eb6ed3b7193e1aed567b800552361d1637c
+Description: Colors the battery by its temperature, adds the Sweat My Phone effect when it gets hot, and can change the displayed battery percentage.
+Filename: ./debfiles/Therma_1.1.0_RootHide.deb
+Size: 95588
+MD5sum: 6de4e494ef0580556689c50f361642da
+SHA1: c598ff8e155d66fcc5b0b1ffe9843ac10295280e
+SHA256: 7ea82f0ccfa013271d75d353b38cea961de13a35098c3d6d5b8349bab4ef8b3f
