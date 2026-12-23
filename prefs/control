@@ -1,0 +1,7 @@
+Package: com.nextsolution.nextaura.prefsbuild
+Name: Prefs build
+Version: 1.1.0
+Architecture: iphoneos-arm64e
+Description: build only
+Maintainer: Next Jailbreak
+Section: Tweaks

@@ -1,0 +1,32 @@
+name: NextAura prefs build
+on:
+  push:
+    branches: ['build/nextaura-prefs']
+permissions:
+  contents: write
+jobs:
+  build:
+    if: "!contains(github.event.head_commit.message, '[built]')"
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: RootHide Theos and the iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          B="$RUNNER_TEMP/tools"; mkdir -p "$B"; curl -fsSL --retry 3 "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_$(uname -m)" -o "$B/ldid"; chmod +x "$B/ldid"; echo "$B" >> "$GITHUB_PATH"
+          T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
+          mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          set -euo pipefail
+          make -C prefs FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide 2>&1 | tee build.log
+          make -C prefs stage FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide 2>&1 | tee -a build.log
+          mkdir -p out; cp -R prefs/.theos/_/Library/PreferenceBundles/. out/
+          for n in Motion Pulse Therma; do b="out/${n}Prefs.bundle/${n}Prefs"; echo "== $n"; lipo -info "$b"; otool -L "$b"; nm -arch arm64e "$b" | grep -E 'OBJC_CLASS'; codesign -dv "$b" 2>&1 | head -4; done | tee out/check.txt
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "Next Jailbreak Build Bot"; git config user.email "actions@users.noreply.github.com"
+          mkdir -p out; cp build.log out/ 2>/dev/null || true; git add -f out; git commit -qm "Prefs [built]"; git push origin HEAD:build/nextaura-prefs
