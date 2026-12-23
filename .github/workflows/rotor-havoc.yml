@@ -1,0 +1,45 @@
+name: Rotor for Havoc
+on:
+  push:
+    branches: ['build/havoc-rotor']
+    paths: ['source/Rotor/**', 'cloudflare/havoc-license/**', '.github/workflows/rotor-havoc.yml']
+permissions:
+  contents: write
+concurrency:
+  group: rotor-havoc
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "source/Rotor\ncloudflare/havoc-license" }
+      - name: License server and the tweak's signature check
+        run: |
+          set -euo pipefail
+          mkdir -p out/package; cd cloudflare/havoc-license; node test.mjs "$RUNNER_TEMP/license.txt" | tee ../../out/package/license-check.txt; cd ../../source/Rotor
+          clang -fobjc-arc -Wall -Wno-deprecated-declarations -DRT_HAVOC -DRT_VERSION='"0"' -DRTL_PUBLIC_KEY="\"$(head -1 "$RUNNER_TEMP/license.txt")\"" tests/HavocCheck.m -framework Foundation -framework Security -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check" "$RUNNER_TEMP/license.txt" | tee -a ../../out/package/license-check.txt
+      - name: Tools, RootHide Theos and the iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools"; cp source/Rotor/ci/dpkg-deb "$RUNNER_TEMP/tools/"
+          curl -fsSL --retry 3 "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_$(uname -m)" -o "$RUNNER_TEMP/tools/ldid"
+          chmod +x "$RUNNER_TEMP/tools/"*; echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
+          mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build and verify the RootHide and rootless DEBs
+        id: deb
+        run: |
+          set -euo pipefail
+          cp source/Rotor/havoc/control source/Rotor/control; VERSION="$(sed -n 's/^Version: //p' source/Rotor/control)"
+          for KIND in RootHide Rootless; do
+            rm -rf source/Rotor/packages source/Rotor/.theos source/Rotor/prefs/.theos; make -C source/Rotor clean package HAVOC=1 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME="$(echo $KIND | tr A-Z a-z)" 2>&1 | tee "out/package/build-$KIND.log"
+            DEB="out/package/RotorHavoc_${VERSION/\~/-}_$KIND.deb"; cp "$(find source/Rotor/packages -name '*.deb' | head -1)" "$DEB"; python3 source/Rotor/ci/verify.py "$DEB" 2>&1 | tee "out/package/verify-$KIND.txt"
+          done
+      - name: Direct link
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}', RESULTS: build/havoc-rotor-results }
+        run: mkdir -p out; bash source/Rotor/ci/results.sh out "package=${{ steps.deb.outcome }} "

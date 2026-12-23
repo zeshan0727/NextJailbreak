@@ -109,7 +109,9 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 - (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; [_timer invalidate]; _timer = nil; }
 - (void)beat {         // while this page waits for a payment, it looks once a minute
     [_home tick]; BOOL now = RTLicensed(); if (now != _licensed) { [self rebuild]; if (now) [self ask:@"Rotor is activated" text:@"Go to your home screen to use it." button:@"OK" run:nil]; }
-#ifndef RT_SIM
+#if defined(RT_HAVOC)
+    else if (now && !_beats++ && RTLRecheckDue()) RTLCheck(nil);      // once a month at most, and only here
+#elif !defined(RT_SIM)
     else if (!now && ++_beats % 21 == 0) RTLCheck(nil);
 #endif
 }
@@ -154,6 +156,13 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
     return RTLDeviceID();
 #endif
 }
+#ifdef RT_HAVOC
+- (NSDictionary *)license {
+    __weak typeof(self) me = self;
+    if (_licensed) { UITableViewCell *on = [self row:@"License" symbol:@"checkmark.seal.fill" value:@"Activated"]; on.selectionStyle = UITableViewCellSelectionStyleNone; return @{ @"title": @"License", @"rows": @[on], @"note": @"Works offline. When you open this page, your purchase is checked again, once a month at most." }; }
+    return @{ @"title": @"Activate Rotor", @"rows": @[[self button:_checking ? @"Checking…" : @"Activate" symbol:@"checkmark.seal.fill" tap:^{ [me checkNow]; }]], @"note": @"Tap once after installing. This sends your iPhone's UDID and model over HTTPS to our license server, which asks Havoc about your purchase. We don't store them." };
+}
+#else
 - (NSDictionary *)license {
     __weak typeof(self) me = self; NSString *device = [self deviceID]; UITableViewCell *copy = [self link:@"Device ID" symbol:@"iphone" value:device ? [device substringToIndex:7] : @"Not ready" tap:^{ [me copyDevice]; }]; ((UIImageView *)copy.accessoryView).image = [UIImage systemImageNamed:@"doc.on.doc" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:14 weight:UIImageSymbolWeightBold]]; [copy.accessoryView sizeToFit]; copy.accessibilityHint = @"Copies it";
     if (_licensed) { UITableViewCell *on = [self row:@"License" symbol:@"checkmark.seal.fill" value:@"Activated"]; on.selectionStyle = UITableViewCellSelectionStyleNone; return @{ @"title": @"License", @"rows": @[on, copy], @"note": @"Yours for good on this iPhone, updates included." }; }
@@ -161,6 +170,7 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 }
 - (void)copyDevice { NSString *d = [self deviceID]; if (d) UIPasteboard.generalPasteboard.string = d; [self ask:d ? @"Device ID copied" : @"Device ID isn't ready" text:d ?: @"Respring, then open this page again." button:@"OK" run:nil]; }
 - (void)buy { NSURL *u = RTLPurchaseURL(); if (![self deviceID]) { [self copyDevice]; return; } [UIApplication.sharedApplication openURL:u options:@{} completionHandler:nil]; }
+#endif
 - (void)checkNow {
     if (_checking) return; _checking = YES; [self rebuild]; __weak typeof(self) me = self;
     RTLCheck(^(BOOL active, NSError *e) { [me checked:active error:e]; });
@@ -168,7 +178,11 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
 - (void)checked:(BOOL)active error:(NSError *)e {
     _checking = NO; [self rebuild];
     if (active) [self ask:@"Rotor is activated" text:@"Go to your home screen to use it." button:@"OK" run:nil]; else if (e) [self ask:@"Couldn't check activation" text:e.localizedDescription button:@"OK" run:nil];
+#ifdef RT_HAVOC
+    else [self ask:@"No purchase found" text:@"Link this iPhone to the Havoc account that bought Rotor, then tap Activate again." button:@"OK" run:nil];
+#else
     else [self ask:@"Not activated yet" text:@"If you just paid, give it a few minutes and check again. Otherwise send support your Device ID and PayPal receipt." button:@"OK" run:nil];
+#endif
 }
 - (void)changed { [super changed]; [_home refresh]; }
 - (void)push:(UIViewController *)page title:(NSString *)title { page.title = title; [self.navigationController pushViewController:page animated:YES]; }

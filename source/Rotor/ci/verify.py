@@ -6,8 +6,8 @@ run = lambda *a: subprocess.check_output([str(x) for x in a], text=True, errors=
 def check(ok, message):
     if not ok: raise SystemExit("FAIL: " + message)
     print("ok  ", message)
-rootless = deb.name.endswith("_Rootless.deb")
-control = dict(re.findall(r"(?m)^([\w-]+): (.*)$", (src / "control").read_text()))
+havoc = deb.name.startswith("RotorHavoc_"); rootless = deb.name.endswith("_Rootless.deb")
+control = dict(re.findall(r"(?m)^([\w-]+): (.*)$", (src / ("havoc/control" if havoc else "control")).read_text()))
 for key in ("Package", "Name", "Version", "Depends"): check(run("dpkg-deb", "-f", deb, key).strip() == control[key], f"{key} = {control[key]}")
 check(control["Version"] == re.search(r'RT_VERSION "(.+)"', (src / "Rotor.h").read_text())[1], "code and package versions match")
 check(run("dpkg-deb", "-f", deb, "Architecture").strip() == ("iphoneos-arm64" if rootless else "iphoneos-arm64e"), "rootless package" if rootless else "RootHide package")
@@ -24,8 +24,13 @@ for b in (out / lib / "Rotor.dylib", out / bundle / "RotorPrefs"):
     check({"arm64", "arm64e"} <= set(run("lipo", "-archs", b).split()), f"{b.name} has arm64 and arm64e"); check(re.search(r"minos 15\.0", run("vtool", "-show-build", b)) is not None, f"{b.name} runs on iOS 15 and later")
     check(b.read_bytes().count(bytes.fromhex("fade0cc0")) >= 2, f"{b.name} is signed for both")
 engine, ui = (run("strings", "-a", p) for p in (out / lib / "Rotor.dylib", out / bundle / "RotorPrefs"))
-for m in ("licenses/rotor.json", "nextsolution-license-v1", "com.nextsolution.rotor/license.changed"): check(m in engine, "tweak has " + m)
-for m in ("license/rotor/", "$1.99", "Check activation"): check(m in ui, "settings have " + m)
+if havoc:
+    for m in ("license.nextjailbreak.com/v1/check", "com.nextsolution.rotor/license.done"): check(m in engine and m in ui, "both parts have " + m)
+    check("UDID and model over HTTPS" in ui, "Settings says what Activate sends")
+    for m in ("paypal", "$1.99", "license/rotor/", "licenses/rotor.json", "githubusercontent", "Buy license"): check(m.lower() not in (engine + ui).lower(), "no trace of our own shop: " + m)
+else:
+  for m in ("licenses/rotor.json", "nextsolution-license-v1", "com.nextsolution.rotor/license.changed"): check(m in engine, "tweak has " + m)
+  for m in ("license/rotor/", "$1.99", "Check activation"): check(m in ui, "settings have " + m)
 check(not any("valueForKey:@\"firstObject\"" in p.read_text() for p in [*src.glob("*.m"), *src.glob("prefs/*.m")]), "no list shortcut that crashes on text")      # crashed 1.1.0 test 1
 glyphs = next(pathlib.Path("/System/Library").glob("CoreServices/CoreGlyphs.bundle/Contents/Resources/name_availability.plist"), None)
 if glyphs:      # an icon newer than iOS 15 would be blank there

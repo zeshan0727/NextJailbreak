@@ -12,10 +12,12 @@
 
 RTL_SHARED NSString *const RTLPackageID = @"com.nextsolution.rotor";
 RTL_SHARED NSString *const RTLPath = @"/var/mobile/Library/Preferences/com.nextsolution.rotor.license.plist";
+#ifndef RT_HAVOC
 RTL_SHARED NSString *const RTLRegistryURL = @"https://raw.githubusercontent.com/zeshan0727/NextJailbreak/main/licenses/rotor.json";
 RTL_SHARED NSString *const RTLFreshURL = @"https://api.github.com/repos/zeshan0727/NextJailbreak/contents/licenses/rotor.json?ref=main";
 RTL_SHARED NSString *const RTLBuyURL = @"https://nextjailbreak.com/license/rotor/";
 RTL_SHARED NSString *const RTLPriceText = @"$1.99";
+#endif
 RTL_SHARED NSString *const RTLSalt = @"nextsolution-license-v1";
 RTL_SHARED NSString *const RTLHardwareSalt = @"nextjailbreak-hardware-id-v2";
 RTL_SHARED const char *RTLChangedNotification = "com.nextsolution.rotor/license.changed";
@@ -110,13 +112,6 @@ RTL_SHARED BOOL RTLTester(NSString *deviceID) {
 RTL_SHARED BOOL RTLTester(NSString *deviceID) { return NO; }
 #endif
 
-// Saved activation only counts for this device: the stored token must match its Device ID.
-RTL_SHARED BOOL RTLStoredActive(void) {
-    NSDictionary *saved = RTLRead();
-    NSString *deviceID = RTLDeviceID();
-    return RTLTester(deviceID) || (deviceID.length && [saved[@"active"] boolValue] && [saved[@"token"] isEqual:RTLToken(deviceID)]);
-}
-
 RTL_SHARED void RTLRememberDeviceID(void) {
     NSString *deviceID = RTLDeviceID();
     if (!deviceID.length) return;
@@ -124,6 +119,18 @@ RTL_SHARED void RTLRememberDeviceID(void) {
     if ([saved[@"deviceID"] isEqual:deviceID]) return;
     saved[@"deviceID"] = deviceID;
     RTLWrite(saved);
+}
+
+RTL_SHARED NSTimeInterval RTLLastCheck(void) { return [RTLRead()[@"lastCheck"] doubleValue]; }
+
+#ifdef RT_HAVOC
+#import "havoc/RTHavoc.h"
+#else
+// Saved activation only counts for this device: the stored token must match its Device ID.
+RTL_SHARED BOOL RTLStoredActive(void) {
+    NSDictionary *saved = RTLRead();
+    NSString *deviceID = RTLDeviceID();
+    return RTLTester(deviceID) || (deviceID.length && [saved[@"active"] boolValue] && [saved[@"token"] isEqual:RTLToken(deviceID)]);
 }
 
 RTL_SHARED void RTLStore(BOOL active, NSString *deviceID) {
@@ -135,8 +142,6 @@ RTL_SHARED void RTLStore(BOOL active, NSString *deviceID) {
     RTLWrite(saved);
     notify_post(RTLChangedNotification);
 }
-
-RTL_SHARED NSTimeInterval RTLLastCheck(void) { return [RTLRead()[@"lastCheck"] doubleValue]; }
 
 RTL_SHARED NSURL *RTLPurchaseURL(void) {
     NSURLComponents *c = [NSURLComponents componentsWithString:RTLBuyURL];
@@ -192,3 +197,4 @@ RTL_SHARED void RTLCheck(void (^completion)(BOOL active, NSError *error)) {
     dispatch_async(dispatch_get_main_queue(), ^{ if (completion) completion(active, problem); });
     });
 }
+#endif

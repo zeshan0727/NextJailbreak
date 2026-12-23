@@ -12,4 +12,9 @@ RotorPrefs_LIBRARIES = sqlite3
 RotorPrefs_PRIVATE_FRAMEWORKS = Preferences
 RotorPrefs_INSTALL_PATH = /Library/PreferenceBundles
 
+ifeq ($(HAVOC),1)
+RotorPrefs_CFLAGS += -DRT_HAVOC
+RotorPrefs_FRAMEWORKS += Security
+endif
+
 include $(THEOS_MAKE_PATH)/bundle.mk

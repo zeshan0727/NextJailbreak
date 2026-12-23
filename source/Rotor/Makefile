@@ -11,6 +11,11 @@ Rotor_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-nullability-complete
 Rotor_FRAMEWORKS = AVFoundation CoreFoundation CoreGraphics EventKit Foundation LocalAuthentication QuartzCore UIKit
 Rotor_LIBRARIES = substrate sqlite3
 
+ifeq ($(HAVOC),1)
+Rotor_CFLAGS += -DRT_HAVOC
+Rotor_FRAMEWORKS += Security
+endif
+
 include $(THEOS_MAKE_PATH)/tweak.mk
 SUBPROJECTS += prefs
 include $(THEOS_MAKE_PATH)/aggregate.mk

@@ -84,13 +84,19 @@ static id hInfo(NSBundle *self, SEL _cmd, NSString *key) { id v = oInfo(self, _c
 static void RTLicenseChanged(void) { BOOL now = RTLStoredActive(); if (now == gLicensed) return; gLicensed = now; RTLog(@"license: %@", now ? @"active" : @"not active"); RTApply(); }
 static void RTLicenseCheck(void) {
     static BOOL checking; if (checking) return; checking = YES;
-    RTLCheck(^(BOOL active, NSError *e) { checking = NO; if (e) RTLog(@"license check: %@", e.localizedDescription); RTLicenseChanged(); });
+    RTLCheck(^(BOOL active, NSError *e) { checking = NO; if (e) RTLog(@"license check: %@", e.localizedDescription); RTLicenseChanged();
+#ifdef RT_HAVOC
+        NSMutableDictionary *saved = RTLRead(); if (e) saved[@"problem"] = e.localizedDescription; else [saved removeObjectForKey:@"problem"]; RTLWrite(saved); notify_post(RTLDoneNotification);      // Settings is waiting for this
+#endif
+    });
 }
 static void RTLicenseWatch(void) {      // activated: once a day; not activated: every half hour, so a purchase unlocks by itself
     RTLRememberDeviceID(); int token;
     notify_register_dispatch(RTLChangedNotification, &token, dispatch_get_main_queue(), ^(int t) { RTLicenseChanged(); }); notify_register_dispatch(RTLCheckNotification, &token, dispatch_get_main_queue(), ^(int t) { RTLicenseCheck(); });
+#ifndef RT_HAVOC      // Havoc allows no checks on a respring or a timer: there, only Settings asks
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 12 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (!gLicensed) RTLicenseCheck(); });
     NSTimer *timer = [NSTimer timerWithTimeInterval:1800 repeats:YES block:^(NSTimer *t) { if (!gLicensed || fabs(NSDate.date.timeIntervalSince1970 - RTLLastCheck()) > 86400) RTLicenseCheck(); }]; timer.tolerance = 300; [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+#endif
 }
 
 #pragma mark - Start

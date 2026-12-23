@@ -1,0 +1,9 @@
+Package: com.nextsolution.rotor
+Name: Rotor
+Version: 1.2.0~test1
+Architecture: iphoneos-arm
+Description: A new home screen built around a thumb dial. Three endless rings of apps turn separately, folders open as wheels of their own. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance.
+Maintainer: Next Jailbreak - Zeeshan Barvi
+Author: Next Jailbreak - Zeeshan Barvi
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
