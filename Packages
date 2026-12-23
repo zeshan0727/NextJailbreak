@@ -1,144 +1,3 @@
-Package: com.nextsolution.nextaura.animations
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.springboard (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_animations_1.0.4_RootHide.deb
-Size: 1312
-MD5sum: e0c8818fdddd65ea65bbe1605ded455b
-SHA1: 72c8cb2bb77f441a085bba6728ca16d7b0c2f20a
-SHA256: 25fde159e756d4f7dc4a19c6a1bdb7b7ce5c03b325a1d58bc6584db2f558f18e
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: System animation-speed control.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/animations.png
-Name: Motion
-
-Package: com.nextsolution.nextaura.feedback
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.feedback (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_feedback_1.0.4_RootHide.deb
-Size: 1316
-MD5sum: bd4d023ae103bbbc46ca1582f45aad9d
-SHA1: cbad77b8d3aa59dc04638180c3370efed6ae3723
-SHA256: 971b58a3b0ed905dfd6c8212e48a0dc4f6b4ca957f3286ff46ca0d298d00003b
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Unlock and call-connect vibration feedback.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/feedback.png
-Name: Pulse
-
-Package: com.nextsolution.nextaura.runtime.feedback
-Version: 1.0.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_feedback_1.0.0_RootHide.deb
-Size: 5592
-MD5sum: f6d08d365f65bc7ae3f5b3b1c562fcbf
-SHA1: 4982dccd1820e361fe362ac2329cfbf1036615c8
-SHA256: be3ec5b288ebf2435fb42f46ffe0f9c2c7e312aef8a110275dfd59bf3812c818
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Internal feedback runtime shared by modular NextAura categories.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: NextAura Runtime (feedback)
-
-Package: com.nextsolution.nextaura.runtime.springboard
-Version: 1.0.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_springboard_1.0.0_RootHide.deb
-Size: 9668
-MD5sum: 21acc789a62e5fe9b04679d00ba5d974
-SHA1: bf6774e47e84b6bc43e38afc8e52111c3e4d61bd
-SHA256: 8e037712ce9a54403f3314f2f59530a4a63cda72ce7b864204f77a33b52d8923
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Internal springboard runtime shared by modular NextAura categories.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: NextAura Runtime (springboard)
-
-Package: com.nextsolution.nextaura.runtime.thermal
-Version: 1.0.0
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_thermal_1.0.0_RootHide.deb
-Size: 90856
-MD5sum: a8dadf9111522c56a7718c0a277c0be1
-SHA1: e69dd7c3aaa3b0c2d742df5d1157654dfc70436f
-SHA256: fae6e93da0727a78cd78830819f2d7e6d4d69eb137cd3f9dc119f9755de1b8ac
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Internal thermal runtime shared by modular NextAura categories.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: NextAura Runtime (thermal)
-
-Package: com.nextsolution.nextaura.thermal-sweat
-Version: 1.0.4
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.thermal (>= 1.0.0)
-Conflicts: com.nextsolution.unlockvibrate
-Filename: ./debfiles/NextAura_thermal_sweat_1.0.4_RootHide.deb
-Size: 1356
-MD5sum: 61701348d6ed15e653f20f427c23c226
-SHA1: 1d792eeeae9499ed551ce09c77ea405cdcf62bd6
-SHA256: a755eb67e62ad7f34c18bf3b1419eb714c2d1d7b12793d53471b0cbcce62fbf5
-Section: Tweaks
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Temperature-aware battery visuals, Sweat My Phone effects and battery percentage tools.
-Author: Next Jailbreak - zeshan0727
-Icon: https://nextjailbreak.com/icons/nextaura/thermal-sweat.png
-Name: Therma
-
-Package: com.nextsolution.nextaura.runtime.preferences
-Version: 1.0.5
-Architecture: iphoneos-arm64e
-Maintainer: Next Jailbreak
-Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
-Conflicts: com.nextsolution.unlockvibrate
-Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
-Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
-Filename: ./debfiles/NextAura_Runtime_preferences_1.0.5_RootHide.deb
-Size: 54268
-MD5sum: 60aafd9396bd3fb09de3194b5b574c5e
-SHA1: 61dae96ee7160bd7b40440e5d3c144d04c52ef9e
-SHA256: fadadf7be5672fc492d6ca45f2c6acdaf342f09fd2509be05251eb128ee67ac6
-Section: System
-Priority: optional
-Homepage: https://nextjailbreak.com/
-Description: Internal native category Preferences controller shared by modular tweaks, with native Module Glass Volume icon color picker.
-Tag: role::cydia
-Author: Next Jailbreak - zeshan0727
-Name: Aura Preferences Runtime
-
 Package: com.nextsolution.rotor
 Name: Rotor
 Description: A new home screen in two styles: three endless rings of apps around your thumb, or shelves that slide in every direction. Many themes, your own colors, or colors from your wallpaper. Live indicators, internet speed and its own status bar. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
@@ -410,3 +269,23 @@ Size: 278752
 MD5sum: bf3a481ef6e5a073cf77e171d8aa884c
 SHA1: 5d18ec240afe2d2cd5f0ec2b8256aa112691ce65
 SHA256: 8584ee0035e00ede499d4ae608cee6f09750b3e5d710904150ac4df4e402b585
+
+Package: com.nextsolution.nextaura.essentials
+Name: NextAura Essentials
+Version: 1.1.0
+Architecture: iphoneos-arm64e
+Maintainer: Next Jailbreak
+Author: Next Jailbreak - zeshan0727
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Conflicts: com.nextsolution.unlockvibrate, com.nextsolution.nextaura.animations, com.nextsolution.nextaura.feedback, com.nextsolution.nextaura.thermal-sweat, com.nextsolution.nextaura.runtime.preferences, com.nextsolution.nextaura.runtime.springboard, com.nextsolution.nextaura.runtime.feedback, com.nextsolution.nextaura.runtime.thermal
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3), com.nextsolution.nextaura.animations, com.nextsolution.nextaura.feedback, com.nextsolution.nextaura.thermal-sweat, com.nextsolution.nextaura.runtime.preferences, com.nextsolution.nextaura.runtime.springboard, com.nextsolution.nextaura.runtime.feedback, com.nextsolution.nextaura.runtime.thermal
+Provides: com.nextsolution.nextaura.animations (= 1.1.0), com.nextsolution.nextaura.feedback (= 1.1.0), com.nextsolution.nextaura.thermal-sweat (= 1.1.0), com.nextsolution.nextaura.runtime.preferences (= 1.0.5), com.nextsolution.nextaura.runtime.springboard (= 1.0.0), com.nextsolution.nextaura.runtime.feedback (= 1.0.0), com.nextsolution.nextaura.runtime.thermal (= 1.0.0)
+Homepage: https://nextjailbreak.com/
+Icon: https://nextjailbreak.com/icons/nextaura/thermal-sweat.png
+Description: Motion, Pulse and Therma in one tweak: system animation speed, vibration on unlock and call connect, and temperature-aware battery visuals with Sweat My Phone effects. Nothing else to install.
+Filename: ./debfiles/NextAuraEssentials_1.1.0_RootHide.deb
+Size: 147652
+MD5sum: d5327ffd52c89641eee145a685edd7ba
+SHA256: b3601ddcf512d21e1f5b26e6422a3eb6ed3b7193e1aed567b800552361d1637c
