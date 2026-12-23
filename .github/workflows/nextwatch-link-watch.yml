@@ -17,12 +17,19 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the signing profile covers a Watch
+      - name: Unlock the signing profile and check that it covers a Watch
         env:
-          SAVED: ${{ secrets.NEXTSIGNER_MOBILEPROVISION_BASE64 }}
+          P12: ${{ secrets.NEXTSIGNER_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.NEXTSIGNER_P12_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -f ci/watch.mobileprovision ]; then cp ci/watch.mobileprovision "$RUNNER_TEMP/p.mobileprovision"; else printf '%s' "$SAVED" | base64 -D > "$RUNNER_TEMP/p.mobileprovision"; fi
+          # The profile lists device IDs, so the public branch only holds a copy encrypted to the signing certificate.
+          S=/usr/bin/openssl; K="$RUNNER_TEMP/k"; mkdir -p "$K"
+          printf '%s' "$P12" | base64 -D > "$K/c.p12"
+          "$S" pkcs12 -in "$K/c.p12" -nodes -nocerts -passin env:P12_PASSWORD -out "$K/key.pem" 2>/dev/null
+          "$S" pkcs12 -in "$K/c.p12" -clcerts -nokeys -passin env:P12_PASSWORD -out "$K/cert.pem" 2>/dev/null
+          "$S" smime -decrypt -binary -inform DER -in ci/watch.mobileprovision.enc -recip "$K/cert.pem" -inkey "$K/key.pem" -out "$RUNNER_TEMP/p.mobileprovision"
+          rm -rf "$K"
           python3 ci/profile_check.py "$RUNNER_TEMP/p.mobileprovision" | tee "$RUNNER_TEMP/check.txt"
           grep -c WATCH_IN_PROFILE=yes "$RUNNER_TEMP/check.txt" || { echo "::error::The profile has no Apple Watch in it."; exit 1; }
       - name: Build both apps
@@ -50,20 +57,23 @@ jobs:
           P=build/Build/Products; mkdir -p "$RUNNER_TEMP/out"
           ci/sign_ipa.sh "$P/Release-iphoneos/NextWatchLink.app" "$P/Release-watchos/NextWatchLinkWatch.app" "$RUNNER_TEMP/out/NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER.ipa"
           ls -la "$RUNNER_TEMP/out"
-      - name: Publish the IPA and its install files
+      - name: Upload to a private address
         env:
-          GH_TOKEN: ${{ github.token }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
         run: |
           set -euo pipefail
-          N="NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER"; B="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"; O="$RUNNER_TEMP/out"
-          python3 - "$O/$N.plist" "$B/$N.ipa" <<'PY'
-          import os, plistlib, sys
-          plistlib.dump({"items": [{"assets": [{"kind": "software-package", "url": sys.argv[2]}],
-                         "metadata": {"bundle-identifier": "com.nextsolution.nextwatchlink", "bundle-version": os.environ["VERSION"],
-                                      "kind": "software", "title": "NextWatch Link"}}]}, open(sys.argv[1], "wb"))
-          PY
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --latest=false --target "$GITHUB_SHA" --title "NextWatch Link $VERSION" --notes "Link test."
-          gh release upload "$TAG" "$O/$N.ipa" "$O/$N.plist" --clobber
-          for x in ipa plist; do curl -fsSIL --retry 4 --retry-delay 3 "$B/$N.$x" -o /dev/null -w "$x %{http_code}\n"; done
-          echo "IPA: $B/$N.ipa"
-          echo "INSTALL: itms-services://?action=download-manifest&url=$B/$N.plist"
+          # The address is made from the profile's bytes, so it can't be worked out from this public log.
+          KEY="$( { cat "$RUNNER_TEMP/p.mobileprovision"; printf 'nwl-%s' "$GITHUB_RUN_NUMBER"; } | shasum -a 256 | cut -c1-40)"; echo "::add-mask::$KEY"
+          N="NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER"; O="$RUNNER_TEMP/out"; P="apps/private/$KEY"; B="https://files.nextsolution.cc/$P"
+          python3 ci/install_page.py "$O" "$N" "$B"
+          command -v aws >/dev/null || { python3 -m venv "$RUNNER_TEMP/v"; "$RUNNER_TEMP/v/bin/pip" -q install awscli; export PATH="$RUNNER_TEMP/v/bin:$PATH"; }
+          E="https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com"
+          put() { aws s3 cp "$O/$1" "s3://next-signer-apps/$P/$2" --endpoint-url "$E" --content-type "$3" --cache-control no-cache --only-show-errors; }
+          put "$N.ipa" "$N.ipa" application/octet-stream; put manifest.plist manifest.plist application/xml; put install.html install.html 'text/html; charset=utf-8'
+          # Remove the first, uninstallable upload.
+          aws s3 rm "s3://next-signer-apps/apps/ipa/nextwatch-link/0.1.0/" --recursive --endpoint-url "$E" --only-show-errors || true
+          for x in "$N.ipa" manifest.plist install.html; do curl -fsSIL --retry 5 --retry-delay 3 "$B/$x" -o /dev/null -w "$x %{http_code} %{content_type}\n"; done
+          echo "RUN_NUMBER=$GITHUB_RUN_NUMBER"
