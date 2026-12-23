@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.1"
+#define RT_VERSION "1.2.2"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -135,6 +135,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (BOOL)isUnopened:(RTApp *)app;               // fresh and not opened yet
 - (void)toggleFavorite:(NSString *)bid;
 - (void)add:(NSString *)bid to:(RTSection *)section;
+- (void)drop:(NSString *)bid from:(RTSection *)from in:(RTSection *)to order:(NSArray<NSString *> *)shown;      // after a drag; an app dropped in Favorites also stays where it was
 - (void)remove:(NSString *)bid from:(RTSection *)section;
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index;      // section keys; counts installed apps only
 - (void)sort:(RTSection *)section;
@@ -227,6 +228,12 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 - (void)climb:(NSInteger)rows;
 - (void)openFolder;                            // the first one on screen
 - (void)closeFolder:(BOOL)animated;
+// Dragging, in the view's own points. The finger uses these, and so does the simulator test.
+- (BOOL)liftAt:(CGPoint)point;                 // an app, or a shelf by its name
+- (void)dragTo:(CGPoint)point;
+- (void)drop:(BOOL)keep;                       // NO: everything goes back
+- (CGPoint)middleOf:(NSString *)bid;           // where an app is on screen
+@property(nonatomic, readonly) BOOL dragging;
 @end
 
 @interface RTFresh : UIView                    // the shelf with new apps on top of All apps

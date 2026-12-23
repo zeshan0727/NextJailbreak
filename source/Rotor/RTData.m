@@ -225,6 +225,11 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
     NSMutableArray *all = [shown mutableCopy]; for (NSString *b in n.bids) if (![all containsObject:b]) [all addObject:b];
     n.bids = all; [self saveSections]; [self tell];
 }
+- (void)drop:(NSString *)bid from:(RTSection *)from in:(RTSection *)to order:(NSArray<NSString *> *)shown {
+    if (!bid || !from || !to) return; if (to != from && ![to.key isEqual:@"fav"]) [from.bids removeObject:bid];
+    if (shown) { NSMutableArray *all = [shown mutableCopy]; for (NSString *b in to.bids) if (![all containsObject:b]) [all addObject:b]; to.bids = all; } else if (![to.bids containsObject:bid]) [to.bids addObject:bid];
+    [self saveSections]; [self tell];
+}
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index {
     RTSection *a = [self section:from], *b = [self section:to]; if (!bid || !a || !b) return;
     [a.bids removeObject:bid]; NSMutableArray *shown = [[[self appsIn:b] valueForKey:@"bid"] mutableCopy]; [shown removeObject:bid]; [shown insertObject:bid atIndex:MIN(index, shown.count)]; [self order:shown in:b];

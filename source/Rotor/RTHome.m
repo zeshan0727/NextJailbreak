@@ -234,7 +234,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (self->_mode == RTModeSearch && !self->_field.isFirstResponder) [self focus:NO]; });
 }
 - (void)hubTapped { if (self.editingApps) [self edit:NO]; else if (_dial.folderOpen) [_dial closeFolder:YES]; else [self show:_mode == RTModeAll ? RTModeHome : RTModeAll]; }
-- (void)edit:(BOOL)on { if (on && !self.editingApps) [self say:@"Tap − to remove"]; _dial.editing = _shelves.editing = on; [self labelHub]; }
+- (void)edit:(BOOL)on { if (on && !self.editingApps) [self say:_shelf ? @"Drag to move, tap − to remove" : @"Tap − to remove"]; _dial.editing = _shelves.editing = on; [self labelHub]; }
 - (void)labelHub {
     BOOL editing = self.editingApps; NSString *t = editing ? @"Done" : _dial.folderOpen ? @"Close" : _mode == RTModeAll ? @"Home" : @"All apps", *s = editing ? @"checkmark" : _dial.folderOpen ? @"xmark" : _mode == RTModeAll ? @"house.fill" : @"list.bullet";
     [_hubTop setTitle:t forState:UIControlStateNormal]; [_hubTop setImage:[UIImage systemImageNamed:s withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]] forState:UIControlStateNormal];
@@ -430,7 +430,7 @@ static NSString *RTInstalled(NSDate *d) {
 - (void)scene:(NSString *)name {
     if ([name isEqual:@"home"]) { [self goHome]; return; }
     if (_shelf && [name isEqual:@"social"]) { [_shelves climb:1]; [_shelves move:2 shelf:1]; [_shelves move:-2 shelf:2]; [_shelves move:1 shelf:-1]; return; } if (_shelf && [name isEqual:@"folder"]) { [_shelves openFolder]; return; } if (_shelf && [name isEqual:@"feed"]) { [self lineTapped]; return; }
-    if ([name isEqual:@"fresh"]) { [self show:RTModeAll]; return; } if ([name isEqual:@"new"]) { [self show:RTModeAll]; [self filter:1]; return; }
+    if ([name isEqual:@"drag"]) { for (RTApp *a in RTData.shared.apps) { CGPoint p = [_shelves middleOf:a.bid]; if (p.x < 0 || p.y > 200) continue; [_shelves liftAt:p]; [_shelves dragTo:CGPointMake(180, 262)]; break; } return; } if ([name isEqual:@"fresh"]) { [self show:RTModeAll]; return; } if ([name isEqual:@"new"]) { [self show:RTModeAll]; [self filter:1]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
     else if ([name isEqual:@"social"]) { [_dial spin:1 ring:0]; [_dial spin:-3 ring:1]; [_dial spin:4 ring:2]; } else if ([name isEqual:@"last"]) [_dial spin:-2 ring:2]; else if ([name isEqual:@"folder"]) [_dial openFolder]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
     else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges.lastObject]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES];

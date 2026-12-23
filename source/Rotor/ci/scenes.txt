@@ -1,1 +1,1 @@
-home,all,delete,search,shelfall,shelfedit,fresh,new,shelffresh,shelfnew,shelffolder,settings,smallall,shelfsmall
+home,folder,shelf,shelfdrag,shelffolder,shelfedit,shelfamber,smallall,shelfsmall
