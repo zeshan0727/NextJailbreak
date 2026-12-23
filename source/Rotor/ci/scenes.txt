@@ -1,1 +1,1 @@
-home,folder,shelf,shelfdrag,shelffolder,shelfedit,shelfamber,smallall,shelfsmall
+home,folder,shelfdrag

@@ -12,6 +12,7 @@ P
 codesign -s - -f "$APP"; defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
 RUNTIME="$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[0]["identifier"])')"; echo "Runtime: $RUNTIME"
 for TYPE in iPhone-14-Pro-Max iPhone-SE-3rd-generation; do
+if [[ $TYPE == iPhone-SE* && -s ci/scenes.txt ]] && ! grep -q small ci/scenes.txt; then continue; fi
 DEV="$(xcrun simctl create Rotor com.apple.CoreSimulator.SimDeviceType.$TYPE "$RUNTIME")"; trap 'xcrun simctl shutdown "$DEV" >/dev/null 2>&1 || true; xcrun simctl delete "$DEV" >/dev/null 2>&1 || true' EXIT
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun simctl install "$DEV" "$APP"; 
 # One launch goes through every scene; the app writes its own pictures.
