@@ -1,0 +1,24 @@
+name: NextWatch Link 0.1.0
+on:
+  push:
+    branches: ['build/nextwatch-link-0.1.0']
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the signing profile
+        env:
+          PROFILE: ${{ secrets.NEXTSIGNER_MOBILEPROVISION_BASE64 }}
+          HAS_ASC: ${{ secrets.NEXTLEDGER_ASC_KEY_ID != '' }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PROFILE" | base64 -D > "$RUNNER_TEMP/p.mobileprovision"
+          python3 ci/profile_check.py "$RUNNER_TEMP/p.mobileprovision"
+          echo "App Store Connect key present: $HAS_ASC"
+          rm -f "$RUNNER_TEMP/p.mobileprovision"
+      - name: List Xcode versions
+        run: ls -d /Applications/Xcode*.app
