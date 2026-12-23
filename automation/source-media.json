@@ -2400,7 +2400,43 @@
         }
       ],
       "retrieval_note": "Downloaded the developer screenshot Resources/scr4.jpg (Git blob 3559ac1559f2d9a63b64cb5254c5affe6343a6a4, SHA-256 04f8b7f838bdf78509c9405dcdcb2f37f8948b40af4ebe5ce0c12947f1a7b37c, JPEG 1242x2556) from dayanch96/YTLite at tag v6.0.3 via raw.githubusercontent.com; stored unmodified and visually inspected (YouTube Plus settings menu). Social preview and listing cards use youtube-plus-ytlite-6-0-3-official-settings-screen-social.jpg (1242x1030, ratio 1.206, 45201 bytes, SHA-256 a5dd58df89a1ff833618085457e444726d9b1585fc6ca67b6b7aca8b1ab7a61b), an unscaled crop (x 0-1242, y 0-1030) of the same screenshot re-encoded as JPEG with no other changes. Second figure: official YouMod Icon.png (Git blob b57436cee5ae7c7f869cf6605bef78422a1248ea, SHA-256 dded263dae1adb7dd16840638aba00119279a8d3fcf71536f4c21175a8b58bb7, PNG 512x512) from Tonwalter888/YouMod at commit ca9e822, unmodified. uYouEnhanced README screenshots are hosted on github.com/user-attachments (retrieval blocked from this environment); its repo-stored uYouPlus logo includes the YouTube logo and was not used. No generated, composite or substitute art."
+    },
+    "comparison.watusi-watusi3": {
+      "credit_label": "Fouad Raheb — official Watusi 2.0 and Watusi 3 product media",
+      "source_page_url": "https://tweaks.fouadraheb.com/apps/watusi",
+      "official_source": true,
+      "hero": {
+        "url": "https://tweaks.fouadraheb.com/images/landing/watusi/02b-studio-cutout.webp",
+        "alt": "Official Watusi Sticker Studio interface cutting out a subject for a WhatsApp sticker",
+        "local_path": "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp",
+        "sha256": "6a7c8c1bfacfefa2c3afdfb4036a12c128b0eef0936ff33281bebada5a23ea8f",
+        "width": 1290,
+        "height": 2796
+      },
+      "screenshots": [
+        {
+          "url": "https://fouadraheb.com/images/screenshots/watusi/s1.png",
+          "alt": "Official Watusi 3 settings screen showing privacy, chats, notifications, media, calls and other sections",
+          "local_path": "assets/articles/source-media/watusi-3-1-3-31-official-settings.png",
+          "sha256": "e0039c7b1eafc105d6f7bd7e01de31afed77ffcbc8b40ec9a3228f639982a947",
+          "width": 1170,
+          "height": 2532,
+          "source_page_url": "https://fouadraheb.com/apps/watusi3"
+        }
+      ],
+      "retrieval_note": "Re-downloaded the exact current images from the developer’s Watusi 2.0 and Watusi 3 product pages on December 23, 2026. The 1290×2796 WebP and 1170×2532 PNG are byte-identical to the committed files, SHA-256 verified and visually inspected. No generated, stock or unrelated preview media is used.",
+      "latest_project_state": {
+        "watusi_version": "2.0",
+        "watusi_release_date": "2026-12-20",
+        "watusi_whatsapp": "26.49",
+        "watusi3_version": "1.3.34",
+        "watusi3_release_date": "2026-12-08",
+        "watusi3_whatsapp": "26.48",
+        "watusi3_maintenance_end": "2027-10-11",
+        "minimum_ios": "15.1",
+        "environment_note": "Official pages list jailbreak, sideload and TrollStore routes; package iOS support does not prove a compatible jailbreak, TrollStore or RootHide path for every device and firmware."
+      }
     }
   },
-  "updated_at": "2026-12-23T12:40:00+03:00"
+  "updated_at": "2026-12-23T14:24:00+03:00"
 }

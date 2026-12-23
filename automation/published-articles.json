@@ -1,6 +1,61 @@
 {
   "entries": [
     {
+      "action": "update",
+      "additional_media": [
+        "assets/articles/source-media/watusi-rebuilt-official-banner.png",
+        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png"
+      ],
+      "additional_media_sha256": {
+        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "e0039c7b1eafc105d6f7bd7e01de31afed77ffcbc8b40ec9a3228f639982a947",
+        "assets/articles/source-media/watusi-rebuilt-official-banner.png": "2aaf747e27c77aebf26832cea792b590eb25cc8eb853310f30a51adfd9fa4fa9"
+      },
+      "additional_media_source_urls": {
+        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "https://fouadraheb.com/images/screenshots/watusi/s1.png",
+        "assets/articles/source-media/watusi-rebuilt-official-banner.png": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg"
+      },
+      "candidate_fingerprint": "comparison.watusi-2.0-vs-watusi3-1.3.34-2026-12-23",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "Both official pages list iOS 15.1+. Watusi 2.0 supports WhatsApp 26.49 and official rootless/rootful, jailbreak, sideload and TrollStore installation routes; Watusi 3 1.3.34 supports WhatsApp 26.48 and is maintenance-only. Package compatibility does not prove jailbreak, TrollStore or RootHide availability for every device and firmware.",
+      "description": "Compare Watusi 2.0 and Watusi 3 1.3.34 by WhatsApp support, new features, licensing, jailbreak or sideload requirements, migration and maintenance.",
+      "developer": "Fouad Raheb",
+      "entry_type": "comparison",
+      "href": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
+      "image": "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp",
+      "media_alt": "Official Watusi Sticker Studio interface cutting out a subject for a WhatsApp sticker",
+      "media_credit": "Fouad Raheb — exact current Watusi 2.0 Sticker Studio screenshot and Watusi 3 settings screenshot from the official product pages",
+      "media_retrieval_status": "Re-downloaded both current developer-hosted images on December 23, 2026; each is byte-identical to the embedded committed file and was visually inspected.",
+      "media_sha256": "6a7c8c1bfacfefa2c3afdfb4036a12c128b0eef0936ff33281bebada5a23ea8f",
+      "media_source_url": "https://tweaks.fouadraheb.com/images/landing/watusi/02b-studio-cutout.webp",
+      "modified_at": "2026-12-23T14:24:00+03:00",
+      "name": "Watusi vs Watusi 3",
+      "package": "comparison.watusi-watusi3",
+      "published_at": "2026-11-14T12:18:00+03:00",
+      "quality_target": 9,
+      "release": "Watusi 2.0 — December 20, 2026; Watusi 3 1.3.34 — December 8, 2026; Watusi 3 maintenance ends October 11, 2027",
+      "route": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "watusi-vs-watusi-3-whatsapp-tweak-comparison",
+      "source_name": "Official Watusi 2.0 and Watusi 3 product, migration and installation pages",
+      "source_page_url": "https://tweaks.fouadraheb.com/apps/watusi",
+      "source_url": "https://tweaks.fouadraheb.com/apps/watusi",
+      "source_visual_origin": "official-developer-product-screenshot",
+      "source_visual_url": "https://tweaks.fouadraheb.com/images/landing/watusi/02b-studio-cutout.webp",
+      "title": "Watusi 2.0 vs Watusi 3 1.3.34: Which Should You Install?",
+      "version": "Watusi 2.0 / Watusi 3 1.3.34",
+      "article_sha256": "d8507259716d375afbd490d5ab512fe76f5175b1681e9c7f8a519eabf444aa37",
+      "sources": [
+        "https://tweaks.fouadraheb.com/apps/watusi",
+        "https://fouadraheb.com/apps/watusi3",
+        "https://fouadraheb.com/watusi-release",
+        "https://github.com/FouadRaheb/Watusi-for-WhatsApp"
+      ]
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "roundup-comparison.youtube-plus-6.0.3-uyouenhanced-21.49.5-3.0.6-youmod-2026.12.16-1-2026-12-23",
       "category": {
@@ -1128,54 +1183,6 @@
       ],
       "title": "Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone",
       "version": "1.15.2"
-    },
-    {
-      "action": "update",
-      "additional_media": [
-        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp",
-        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png"
-      ],
-      "additional_media_sha256": {
-        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp": "6a7c8c1bfacfefa2c3afdfb4036a12c128b0eef0936ff33281bebada5a23ea8f",
-        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "e0039c7b1eafc105d6f7bd7e01de31afed77ffcbc8b40ec9a3228f639982a947"
-      },
-      "additional_media_source_urls": {
-        "assets/articles/source-media/watusi-1-0-1-sticker-studio-official.webp": "https://tweaks.fouadraheb.com/images/landing/watusi/02b-studio-cutout.webp",
-        "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "https://fouadraheb.com/images/screenshots/watusi/s1.png"
-      },
-      "candidate_fingerprint": "comparison.watusi-1.2-vs-watusi3-1.3.34-2026-12-14",
-      "category": {
-        "id": "tweak-roundup-comparison",
-        "label": "Tweak Roundup & Comparison"
-      },
-      "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "Both official package pages show iOS 15.1+. Watusi 1.2 names WhatsApp 26.47; Watusi 3 1.3.34 names WhatsApp 26.48. Actual availability still depends on a supported jailbreak, the correct TrollStore device/firmware range or a valid signing method; package compatibility does not prove jailbreak availability.",
-      "description": "Compare Watusi 1.2 and Watusi 3 1.3.34 by WhatsApp support, features, licensing, jailbreak and TrollStore requirements, migration risk and long-term maintenance.",
-      "developer": "Fouad Raheb",
-      "entry_type": "comparison",
-      "href": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
-      "image": "assets/articles/source-media/watusi-rebuilt-official-banner.png",
-      "media_alt": "Official Watusi release banner showing the rebuilt WhatsApp tweak",
-      "media_credit": "Fouad Raheb — official Watusi project release banner, rebuilt Watusi Sticker Studio screenshot and Watusi 3 settings screenshot",
-      "media_retrieval_status": "Reused and reverified the committed official 1280×600 project banner, rebuilt Watusi Sticker Studio screenshot and Watusi 3 settings screenshot; all remain embedded from assets/articles/source-media/.",
-      "media_sha256": "2aaf747e27c77aebf26832cea792b590eb25cc8eb853310f30a51adfd9fa4fa9",
-      "media_source_url": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg",
-      "modified_at": "2026-12-14T12:00:00+03:00",
-      "name": "Watusi vs Watusi 3",
-      "package": "comparison.watusi-watusi3",
-      "published_at": "2026-11-14T12:18:00+03:00",
-      "quality_target": 9,
-      "release": "Watusi 1.2 — December 7, 2026; Watusi 3 1.3.34 — December 8, 2026",
-      "route": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "slug": "watusi-vs-watusi-3-whatsapp-tweak-comparison",
-      "source_name": "Official Watusi and Watusi 3 product pages, migration announcement, installation guide and GitHub repository",
-      "source_page_url": "https://fouadraheb.com/watusi-release",
-      "source_url": "https://fouadraheb.com/apt/package/com.fouadraheb.watusi",
-      "source_visual_origin": "official-project-release-banner-and-developer-screenshots",
-      "source_visual_url": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg",
-      "title": "Watusi 1.2 vs Watusi 3 1.3.34: Which Should You Install?",
-      "version": "Watusi 1.2 / Watusi 3 1.3.34"
     },
     {
       "category": {
@@ -10217,6 +10224,18 @@
   ],
   "events": [
     {
+      "action": "update",
+      "candidate_fingerprint": "comparison.watusi-2.0-vs-watusi3-1.3.34-2026-12-23",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "watusi-vs-watusi-3-whatsapp-tweak-comparison/",
+      "modified_at": "2026-12-23T14:24:00+03:00",
+      "package": "comparison.watusi-watusi3",
+      "previous_version": "Watusi 1.2 / Watusi 3 1.3.34",
+      "published_at": "2026-11-14T12:18:00+03:00",
+      "run_id": "scheduled-2026-12-23T11:24:00Z",
+      "version": "Watusi 2.0 / Watusi 3 1.3.34"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "roundup-comparison.youtube-plus-6.0.3-uyouenhanced-21.49.5-3.0.6-youmod-2026.12.16-1-2026-12-23",
       "channel": "scheduled-tweak-roundup-comparison",
@@ -14729,5 +14748,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-23T12:40:00+03:00"
+  "updated_at": "2026-12-23T14:24:00+03:00"
 }
