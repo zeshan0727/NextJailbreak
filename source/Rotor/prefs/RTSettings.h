@@ -7,6 +7,8 @@
 @end
 @interface RTSectionsPage : RTPage
 @end
+@interface RTShelfPage : RTPage               // the shelves, their order and the folders on them
+@end
 @interface RTIndicatorsPage : RTPage          // which four live indicators sit next to the clock
 @end
 @interface RTAppsPage : RTPage               // the apps in one section

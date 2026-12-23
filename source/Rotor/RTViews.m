@@ -18,6 +18,11 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     [b addTarget:b action:@selector(fire) forControlEvents:UIControlEventTouchUpInside]; return b;
 }
 
+UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void)) {
+    UIButton *b = RTButton(title, symbol, size, bright ? RTInk : RTText, action); b.backgroundColor = bright ? RTWheel : [RTPanel colorWithAlphaComponent:1]; b.layer.cornerRadius = 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, 5, 4);
+    UIView *lip = [[UIView alloc] initWithFrame:CGRectMake(0, -6, 0, 6)]; lip.backgroundColor = bright ? RTBlend(RTWheel, RTInk, .4) : RTLine; lip.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin; lip.userInteractionEnabled = NO; [b insertSubview:lip atIndex:0]; return b;
+}
+
 #pragma mark - Hole
 
 @implementation RTHole { UIImageView *_image; UILabel *_initials; CGFloat _size; UIColor *_back; }
@@ -179,7 +184,7 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     return self;
 }
 - (void)tab:(NSInteger)i { if (_compact) self.open = !(_open && self.showsReminders == i); self.showsReminders = i; }
-- (void)setOpen:(BOOL)v { _open = v; if (!_compact) return; _box.hidden = !v; [self reload]; }
+- (void)setOpen:(BOOL)v { _open = v; if (!_compact) return; _box.hidden = !v; [self reload]; if (self.opened) self.opened(v); }
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { return [super pointInside:p withEvent:e] && (!_compact || _open || p.y < 42); }
 - (void)setShowsReminders:(BOOL)v { _showsReminders = v; _table.contentOffset = CGPointZero; [self reload]; }
 // The table only ever reads _items, which changes together with reloadData. Notifications can vanish at any moment.

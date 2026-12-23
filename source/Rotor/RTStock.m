@@ -45,3 +45,26 @@ void RTHideStatusBar(UIWindow *home, BOOL hide) {
     }
     for (UIView *v in gBars) RTMask(v, hide);
 }
+
+#pragma mark - What Rotor's own status bar needs
+
+static NSInteger RTBars(id entry) { NSInteger v = 0; if (!entry || ([entry respondsToSelector:NSSelectorFromString(@"isEnabled")] && !RTYes(entry, @"isEnabled")) || !RTInt(entry, @"displayValue", &v)) return -1; return MAX(0, MIN(4, v)); }
+RTAir RTReadAir(void) {
+#ifdef RT_SIM
+    return (RTAir){ 3, 2, 0, NO };
+#endif
+    id data = nil; NSString *from = @"nothing"; for (UIView *v in gBars) { id bar = RTGet(v, @"statusBar") ?: v; for (NSString *k in @[@"currentAggregatedData", @"currentData"]) if (!data && (data = RTGet(bar, k))) from = [NSString stringWithFormat:@"%@ %@", [bar class], k]; }
+    id one = RTGet(data, @"cellularEntry"), two = RTGet(data, @"secondaryCellularEntry"), plane = RTGet(data, @"airplaneModeEntry"); RTAir a = { RTBars(one), RTBars(two), RTSystem.dataSIM, plane && RTYes(plane, @"isEnabled") }; if (a.one < 0 && a.two >= 0) { a.one = a.two; a.two = -1; }
+    static NSString *said; NSString *line = [NSString stringWithFormat:@"signal from %@: SIM 1 %ld, SIM 2 %ld, airplane %d", from, (long)a.one, (long)a.two, a.airplane]; if (![line isEqual:said]) { said = line; static int left = 12; if (left-- > 0) RTLog(@"%@", line); } return a;
+}
+
+static NSHashTable<UIView *> *gIslands;
+void RTIslandSeen(UIView *v) { if (!gIslands) gIslands = [NSHashTable weakObjectsHashTable]; if ([gIslands containsObject:v]) return; [gIslands addObject:v]; RTLog(@"island: %@ in %@", v.class, v.window.class); }
+BOOL RTIslandFrame(CGRect *core, CGRect *all) {
+    CGFloat middle = UIScreen.mainScreen.bounds.size.width / 2, best = 1000; BOOL found = NO; CGRect sum = CGRectNull;
+    for (UIView *v in gIslands) {
+        if (!v.window || v.hidden || v.alpha < .02) continue; CGRect r = [v convertRect:v.bounds toView:nil]; if (r.size.width < 20 || r.size.height < 12 || r.origin.y > 70 || r.size.width > middle * 2) continue;
+        sum = CGRectUnion(sum, r); CGFloat off = fabs(CGRectGetMidX(r) - middle); if (r.size.width > 80 && off < best) { best = off; *core = r; found = YES; }
+    }
+    *all = sum; static NSString *said; NSString *line = found ? [NSString stringWithFormat:@"island %.0f x %.0f at %.0f, %.0f; all %.0f to %.0f", core->size.width, core->size.height, core->origin.x, core->origin.y, CGRectGetMinX(sum), CGRectGetMaxX(sum)] : @"island at rest"; if (![line isEqual:said]) { said = line; static int left = 20; if (left-- > 0) RTLog(@"%@", line); } return found;
+}

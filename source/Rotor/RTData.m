@@ -46,7 +46,7 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 @property(nonatomic) BOOL loadingApps, loadingReminders, launching, upgrade;     // upgrade: the sections were saved before there were rings
 @end
 
-@implementation RTData { NSDictionary<NSString *, NSNumber *> *_options; }
+@implementation RTData { NSDictionary<NSString *, NSNumber *> *_options; NSArray<NSString *> *_order; }
 + (instancetype)shared { static RTData *d; static dispatch_once_t once; dispatch_once(&once, ^{ d = [RTData new]; }); return d; }
 - (instancetype)init {
     if ((self = [super init])) { _work = dispatch_queue_create("rotor.data", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0)); _posted = [NSMutableArray new]; _apps = @[]; _reminders = @[]; [self loadPrefs]; }
@@ -65,9 +65,9 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
     id on = RTPref(@"enabled"); _enabled = on ? [on boolValue] : YES;
     _leftHand = [RTPref(@"leftHand") boolValue]; id icons = RTPref(@"icons"); _icons = icons ? MAX(0, MIN(2, [icons integerValue])) : [RTPref(@"realIcons") boolValue] ? RTIconsRound : RTIconsLine;
     id speed = RTPref(@"folderSpeed"); _folderSpeed = [speed isKindOfClass:NSNumber.class] ? MAX(.5, MIN(3, [speed doubleValue])) : 1;
-    [self loadIndicators];
+    _shelves = [RTPref(@"homeStyle") isEqual:@"shelves"]; NSArray *order = RTPref(@"shelfOrder"); _order = [order isKindOfClass:NSArray.class] ? order : @[]; [self loadIndicators];
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
-    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
+    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"pinFavorites": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
     for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
     _options = options;
     NSArray *recents = RTPref(@"recents"); _recents = [recents isKindOfClass:NSArray.class] ? recents : @[];
@@ -91,6 +91,12 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 - (void)setIcons:(RTIcons)v { _icons = v; RTSetPref(@"icons", @(v)); }
 - (void)setIndicators:(NSArray<NSString *> *)v { _indicators = [v subarrayWithRange:NSMakeRange(0, MIN(4, v.count))]; RTSetPref(@"indicators", _indicators); }
 - (void)setMissing:(NSArray<NSString *> *)v { if ([_missing isEqual:v]) return; RTSetPref(@"missing", v); [self loadIndicators]; [self tell]; }
+- (void)setShelves:(BOOL)v { _shelves = v; RTSetPref(@"homeStyle", v ? @"shelves" : @"rings"); }
+- (NSArray<NSString *> *)shelfKeys {      // the saved order first, then whatever is new; Favorites starts at the bottom, near the thumb
+    NSMutableArray *there = [NSMutableArray new], *out = [NSMutableArray new]; BOOL folders = NO, fav = NO; for (RTSection *n in self.shownSections) { if (n.folder) folders = YES; else if ([n.key isEqual:@"fav"]) fav = YES; else [there addObject:n.key]; } if (folders) [there addObject:RTFolderShelf]; if (fav) [there addObject:@"fav"];
+    for (id k in _order) if ([there containsObject:k] && ![out containsObject:k]) [out addObject:k]; NSUInteger known = out.count; for (NSString *k in there) if (![out containsObject:k]) { if (known && [out.lastObject isEqual:@"fav"]) [out insertObject:k atIndex:out.count - 1]; else [out addObject:k]; } return out;
+}
+- (void)setShelfKeys:(NSArray<NSString *> *)v { _order = [v copy]; RTSetPref(@"shelfOrder", _order); }
 - (void)setFolderSpeed:(double)v { _folderSpeed = MAX(.5, MIN(3, v)); RTSetPref(@"folderSpeed", @(_folderSpeed)); }
 - (void)setEnabled:(BOOL)v { _enabled = v; RTSetPref(@"enabled", @(v)); }
 - (void)tell { if (self.changed) self.changed(); }

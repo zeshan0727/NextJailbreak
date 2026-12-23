@@ -3,6 +3,8 @@
 #import <AVFoundation/AVFoundation.h>
 #import <dlfcn.h>
 #import <ifaddrs.h>
+#import <CoreTelephony/CTTelephonyNetworkInfo.h>
+#import <Network/Network.h>
 #import <net/if.h>
 #import <net/if_dl.h>
 #import <mach/mach.h>
@@ -97,7 +99,6 @@ static void RTNetwork(double *down, double *up, BOOL *mobile) {
 }
 static void RTDisk(double *used, double *total) { struct statfs f; if (statfs("/private/var", &f) || !f.f_blocks) { *used = *total = NAN; return; } *total = (double)f.f_blocks * f.f_bsize; *used = *total - (double)f.f_bavail * f.f_bsize; }
 static double RTUptime(void) { struct timeval t = {0}; size_t n = sizeof(t); int name[] = { CTL_KERN, KERN_BOOTTIME }; return sysctl(name, 2, &t, &n, NULL, 0) || !t.tv_sec ? NAN : MAX(0, NSDate.date.timeIntervalSince1970 - t.tv_sec); }
-static BOOL RTInt(id o, NSString *name, NSInteger *v) { SEL s = NSSelectorFromString(name); if (![o respondsToSelector:s]) return NO; *v = ((int (*)(id, SEL))objc_msgSend)(o, s); return YES; }
 static double RTSignal(void) {      // dBm (below zero), or bars if there is no more than that (above zero), or 0 without Wi-Fi
     id wifi = RTGet(NSClassFromString(@"SBWiFiManager"), @"sharedInstance"); NSInteger rssi = 0, bars = 0; BOOL a = RTInt(wifi, @"signalStrengthRSSI", &rssi), b = RTInt(wifi, @"signalStrengthBars", &bars); if (!a && !b) return NAN;
     if (labs(rssi) >= 10 && labs(rssi) <= 100) return -labs(rssi); if (bars > 0 && bars <= 5) return bars; return RTString(RTGet(wifi, @"currentNetworkName")).length ? NAN : 0;
@@ -151,6 +152,26 @@ static double RTApps(void) { NSArray *all = RTGet(RTGet(NSClassFromString(@"SBAp
 @end
 
 @implementation RTSystem
+static NSString *gMobile; static NSInteger gDataSIM; static BOOL gWiFi, gWiFiKnown;      // main thread only
++ (NSString *)mobile { return gMobile; }
++ (NSInteger)dataSIM { return gDataSIM; }
++ (BOOL)onWiFi { return gWiFi; }
++ (void)lookAtNetwork {
+#ifdef RT_SIM
+    gWiFi = ![RTPref(@"simMobile") boolValue]; gMobile = @"5G"; return;
+#endif
+    if (!gWiFiKnown) {      // Wi-Fi itself, so a VPN on top of it changes nothing
+        gWiFiKnown = YES; static nw_path_monitor_t watch; watch = nw_path_monitor_create_with_type(nw_interface_type_wifi); nw_path_monitor_set_queue(watch, dispatch_get_main_queue());
+        nw_path_monitor_set_update_handler(watch, ^(nw_path_t p) { nw_path_status_t s = nw_path_get_status(p); BOOL on = s == nw_path_status_satisfied; if (on != gWiFi) RTLog(@"wifi %@", on ? @"on" : @"off"); gWiFi = on; }); nw_path_monitor_start(watch);
+    }
+    static CTTelephonyNetworkInfo *info; static dispatch_queue_t q; static BOOL busy; static NSString *said; if (busy) return; busy = YES; if (!q) q = dispatch_queue_create("rotor.mobile", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
+    dispatch_async(q, ^{ @autoreleasepool {
+        if (!info) info = [CTTelephonyNetworkInfo new]; NSDictionary<NSString *, NSString *> *all = info.serviceCurrentRadioAccessTechnology; NSString *data = info.dataServiceIdentifier, *radio = data ? all[data] : nil; if (!radio) radio = all.allValues.firstObject; NSString *name = nil;
+        for (NSArray *k in @[@[@"NR", @"5G"], @[@"LTE", @"4G"], @[@"DMA", @"3G"], @[@"SDPA", @"3G"], @[@"SUPA", @"3G"], @[@"EVDO", @"3G"], @[@"HRPD", @"3G"], @[@"Edge", @"E"], @[@"GPRS", @"G"]]) if (!name && [radio containsString:k[0]]) name = k[1];
+        NSUInteger at = data ? [[all.allKeys sortedArrayUsingSelector:@selector(compare:)] indexOfObject:data] : 0; NSString *line = [NSString stringWithFormat:@"mobile: %@ (%@), data on SIM %lu of %lu", name, radio, (unsigned long)(at == NSNotFound ? 0 : at) + 1, (unsigned long)all.count];
+        dispatch_async(dispatch_get_main_queue(), ^{ gMobile = name; gDataSIM = at == NSNotFound || at > 1 ? 0 : at; busy = NO; if (![line isEqual:said]) { said = line; RTLog(@"%@", line); } });
+    } });
+}
 + (void)sample:(NSArray<NSString *> *)chosen done:(void (^)(RTStats))done {
     static NSUInteger turns; NSUInteger turn = turns++; BOOL probe = turn < 3 || turn == 20; BOOL (^want)(NSString *) = ^(NSString *k) { return (BOOL)(probe || [chosen containsObject:k]); };      // the first rounds try everything, and one more a while later
     static double signal = NAN, apps = NAN; if (want(@"wifi")) signal = RTSignal(); if (want(@"apps") && (probe || turn % 3 == 0)) apps = RTApps();      // these belong to the main thread

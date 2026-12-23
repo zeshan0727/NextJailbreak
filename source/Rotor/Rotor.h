@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.0~test1"
+#define RT_VERSION "1.2.0~test2"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -15,6 +15,8 @@ NSString *RTLook(void);                        // changes when the screen has to
 NSArray<NSArray<NSString *> *> *RTThemes(void); // [id, name, hex]
 UIColor *RTFromHex(NSString *hex);
 NSString *RTToHex(UIColor *color);
+UIColor *RTBlend(UIColor *a, UIColor *b, CGFloat part);
+UIColor *RTPale(CGFloat white);                // the accent, mixed with white
 #define RTWheel  RTTint(0)
 #define RTInk    RTTint(1)
 #define RTBack   RTTint(2)
@@ -30,6 +32,7 @@ NSString *RTToHex(UIColor *color);
 // Private API is only ever called through these, so a missing method is a nil, not a crash.
 static inline id RTGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
 static inline BOOL RTYes(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] && ((BOOL (*)(id, SEL))objc_msgSend)(o, s); }
+static inline BOOL RTInt(id o, NSString *name, NSInteger *v) { SEL s = NSSelectorFromString(name); if (![o respondsToSelector:s]) return NO; *v = ((int (*)(id, SEL))objc_msgSend)(o, s); return YES; }
 static inline NSString *RTString(id v) { return [v isKindOfClass:NSString.class] && [v length] ? v : nil; }
 
 void RTLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
@@ -61,6 +64,8 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic, strong) id source;        // EKReminder when it can be ticked off
 @end
 
+#define RTFolderShelf @"folders"                 // the shelf that holds every folder
+
 @interface RTData : NSObject
 + (instancetype)shared;
 @property(nonatomic, readonly) NSArray<RTApp *> *apps;               // every app, A to Z
@@ -70,6 +75,8 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic, readonly) NSMutableArray<RTSection *> *sections; // all of them, in the user's order
 @property(nonatomic) BOOL enabled, leftHand, sample;                  // sample: the preview in Settings, which opens and saves nothing
 @property(nonatomic) RTIcons icons;
+@property(nonatomic) BOOL shelves;                // the home style: shelves, or the rings
+@property(nonatomic, strong) NSArray<NSString *> *shelfKeys;      // the sections as shelves, top to bottom; their order is kept apart from the rings
 @property(nonatomic, strong) NSArray<NSString *> *indicators;      // the live indicators on the home screen, four at most
 @property(nonatomic, strong) NSArray<NSString *> *missing;         // the ones this iPhone doesn't report
 @property(nonatomic) double folderSpeed;       // how fast a folder opens and closes: 1 is normal, from .5 to 3
@@ -120,6 +127,10 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 
 @interface RTSystem : NSObject
 + (void)sample:(NSArray<NSString *> *)keys done:(void (^)(RTStats stats))done;      // measures only what these indicators need
++ (void)lookAtNetwork;                         // refreshes the three below, off the main thread
++ (NSString *)mobile;                          // 5G, 4G, 3G, E or nil
++ (NSInteger)dataSIM;                          // 0 or 1
++ (BOOL)onWiFi;
 + (BOOL)toggleTorch;
 + (void)respring;
 + (void)uicache:(void (^)(NSString *result))done;
@@ -129,6 +140,7 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 - (instancetype)initWithSize:(CGFloat)size back:(UIColor *)back tint:(UIColor *)tint;
 - (void)showApp:(RTApp *)app;
 - (void)showSymbol:(NSString *)symbol;
++ (UIImage *)icon:(NSString *)bid;             // the app's own icon, if SpringBoard has it
 @end
 
 @interface RTCore : UIView                     // the clock gear; also shows a gauge or the quick tools
@@ -148,7 +160,7 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 
 @interface RTFeed : UIView <UITableViewDataSource, UITableViewDelegate>
 @property(nonatomic) BOOL showsReminders, open;  // open: only for the compact one, whose list drops down over the clock
-@property(nonatomic, copy) void (^picked)(RTNote *note, BOOL reminder);
+@property(nonatomic, copy) void (^picked)(RTNote *note, BOOL reminder), (^opened)(BOOL open);
 - (instancetype)initWithFrame:(CGRect)frame compact:(BOOL)compact;    // compact: just the two counts, for small iPhones
 - (void)reload;
 @end
@@ -159,6 +171,45 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 @end
 
 UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *color, void (^action)(void));
+
+UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void));      // a key with a lower edge, for the shelves
+
+@interface RTShelves : UIView
+@property(nonatomic) BOOL editing;
+@property(nonatomic, readonly) BOOL folderOpen;
+@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat distance);
+- (void)reload;
+- (void)move:(NSInteger)places shelf:(NSInteger)index;      // -1: the shelf that stays at the bottom
+- (void)climb:(NSInteger)rows;
+- (void)openFolder;                            // the first one on screen
+- (void)closeFolder:(BOOL)animated;
+@end
+
+@interface RTReels : UIView                    // the top of the shelves
+@property(nonatomic, readonly) BOOL showsTools;
+@property(nonatomic, copy) void (^tapped)(void), (^held)(void), (^line)(void), (^tool)(NSString *key);
+- (void)beat;
+- (void)stats:(RTStats)stats;
+- (void)setKeys:(NSArray<NSString *> *)keys;   // indicators
+- (void)setLines:(NSArray<NSArray<NSString *> *> *)lines count:(NSUInteger)count hidden:(BOOL)hidden;      // [title, text]
+- (void)setTools:(NSArray<NSArray *> *)tools;  // [key, title, on]; nil: the clock
+- (void)flash:(NSString *)text;
+@end
+
+typedef struct { NSInteger one, two, data; BOOL airplane; } RTAir;      // bars of the two SIMs, -1 for none, and which one carries data
+RTAir RTReadAir(void);                         // from Apple's status bar, which goes on measuring while it is hidden
+void RTIslandSeen(UIView *container);
+BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers right now, in the window; NO if it is at rest
+
+@interface RTStatus : UIView                   // battery around the island, both SIMs, Wi-Fi along the top
+@property(nonatomic, readonly) BOOL crowded;   // the island has grown and the texts had to go
+- (instancetype)initWithFrame:(CGRect)frame island:(CGRect)island;     // empty: a phone without one
+- (void)fit:(CGRect)core from:(CGFloat)left to:(CGFloat)right animated:(BOOL)animated;
+- (void)rest;                                  // the island is back to its own size
+- (void)battery:(double)level charging:(BOOL)charging;
+- (void)air:(RTAir)air wifi:(double)wifi mobile:(NSString *)mobile day:(NSString *)day;
+- (void)turn:(CGFloat)distance;
+@end
 
 @interface RTDial : UIView
 @property(nonatomic) BOOL left, letters, editing;
@@ -182,6 +233,7 @@ void RTHideStatusBar(UIWindow *home, BOOL hide);
 - (void)toast:(NSString *)text symbol:(NSString *)symbol;
 - (void)tick;                                  // time and gauges, only while visible
 - (void)goHome;
+- (void)island;                                // the Dynamic Island changed its size
 - (void)say:(NSString *)text;
 - (void)copyLog;
 - (void)scene:(NSString *)name;                // shows one state, for the Settings preview and the tests

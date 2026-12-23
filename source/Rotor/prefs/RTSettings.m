@@ -126,7 +126,7 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
     _home = [RTHome new]; [self addChildViewController:_home]; UIView *v = _home.view; v.autoresizingMask = 0; v.bounds = CGRectMake(0, 0, 430, 932); v.center = CGPointMake(215 * k, 466 * k); v.transform = CGAffineTransformMakeScale(k, k); v.userInteractionEnabled = NO; v.accessibilityElementsHidden = YES; [_phone addSubview:v]; [_home didMoveToParentViewController:self]; [v layoutIfNeeded]; [_home refresh]; [_home tick]; if (![_scene isEqual:@"home"]) [_home scene:_scene];
     CGFloat x = CGRectGetMaxX(_phone.frame) + 18, w = W - x - 18; UILabel *name = RTText2(@"Rotor", RTFont(34, UIFontWeightHeavy), RTWheel), *text = RTText2(@"Every change shows here and on your home screen right away.", RTFont(15, UIFontWeightRegular), RTDim), *version = RTText2([@"Version " stringByAppendingString:[@RT_VERSION stringByReplacingOccurrencesOfString:@"~" withString:@" "]], RTFont(13, UIFontWeightMedium), RTDim);
     name.frame = CGRectMake(x, 22, w, 42); CGFloat h = ceil([text sizeThatFits:CGSizeMake(w, 300)].height); text.frame = CGRectMake(x, 68, w, h); for (UIView *l in @[name, text, version]) [_head addSubview:l]; CGFloat y = 68 + h + 20; __weak typeof(self) me = self;
-    for (NSArray *s in @[@[@"home", @"Home"], @[@"social", @"Spin the rings"], @[@"all", @"All apps"], @[@"tools", @"Quick tools"]]) { NSString *key = s[0]; BOOL on = [_scene isEqual:key]; UIButton *b = RTButton(s[1], nil, 15, on ? RTInk : RTText, ^{ [me showScene:key]; }); b.frame = CGRectMake(x, y, w, 44); b.layer.cornerRadius = 22; b.backgroundColor = on ? RTWheel : RTCard(); [_head addSubview:b]; y += 51; }
+    for (NSArray *s in @[@[@"home", @"Home"], @[@"social", RTData.shared.shelves ? @"Move the shelves" : @"Spin the rings"], @[@"all", @"All apps"], @[@"tools", @"Quick tools"]]) { NSString *key = s[0]; BOOL on = [_scene isEqual:key]; UIButton *b = RTButton(s[1], nil, 15, on ? RTInk : RTText, ^{ [me showScene:key]; }); b.frame = CGRectMake(x, y, w, 44); b.layer.cornerRadius = 22; b.backgroundColor = on ? RTWheel : RTCard(); [_head addSubview:b]; y += 51; }
     version.frame = CGRectMake(x, CGRectGetMaxY(_phone.frame) - 20, w, 18); self.tableView.tableHeaderView = _head;
 }
 - (void)showScene:(NSString *)scene { _scene = scene; [self buildHead]; }
@@ -137,15 +137,22 @@ static BOOL RTTouchID(void) { static BOOL touch; static dispatch_once_t once; di
     __weak typeof(self) me = self; RTData *d = RTData.shared; NSUInteger shown = d.shownSections.count, locked = [[d valueForKey:@"locked"] count]; NSArray *grounds = @[@"tinted", @"black", @"wallpaper"]; NSUInteger ground = [grounds indexOfObject:RTPref(@"background") ?: @"tinted"]; NSString *face = RTTouchID() ? @"Touch ID" : @"Face ID"; _licensed = RTLicensed();
     NSArray *all = @[
         @{ @"rows": @[[self toggle:@"Rotor home screen" symbol:@"circle.grid.cross.fill" on:d.enabled moved:^(BOOL on) { RTSetPref(@"enabled", @(on)); [me changed]; }]], @"note": _licensed ? @"Off brings Apple's home screen back at once." : @"Starts as soon as this iPhone is activated. Until then you can set everything up here." },
+        [self styleGroup],
+        d.shelves ? @{ @"title": @"Apps on the shelves", @"rows": @[[self link:@"Shelves and folders" symbol:@"books.vertical.fill" value:[NSString stringWithFormat:@"%lu shelves", (unsigned long)d.shelfKeys.count] tap:^{ [me push:[RTShelfPage new] title:@"Shelves"]; }], [self option:@"Favorites stay at the bottom" symbol:@"star.fill" key:@"pinFavorites"]], @"note": @"Change the order, add apps and make folders. On the home screen, hold an app to take it off its shelf." } :
         @{ @"title": @"Apps on the rings", @"rows": @[[self link:@"Rings and folders" symbol:@"circle.circle.fill" value:[NSString stringWithFormat:@"%lu sections", (unsigned long)shown] tap:^{ [me push:[RTSectionsPage new] title:@"Rings"]; }], [self button:@"Reset the rings" symbol:@"arrow.counterclockwise" tap:^{ [me ask:@"Reset the rings?" text:@"All sections go back to Rotor's own choice of apps, and your folders are removed." button:@"Reset" run:^{ RTSetPref(@"sections", nil); RTSetPref(@"sets", nil); RTSend(@"reset"); [d resetSections]; [me rebuild]; }]; }]], @"note": @"Choose what sits on each ring, add apps and make folders. On the home screen, hold an app to take it off its ring." },
         @{ @"title": @"Look", @"rows": @[[self themes], [self choice:@[@"Tinted", @"Black", @"Wallpaper"] at:ground == NSNotFound ? 0 : ground label:@"Background" moved:^(NSInteger i) { RTSetPref(@"background", grounds[i]); [me look]; }], [self choice:@[@"Line", @"Round", @"Original"] at:d.icons label:@"App icons" moved:^(NSInteger i) { d.icons = i; [me look]; }]] },
+        d.shelves ? @{ @"title": @"Movement", @"rows": @[[self option:@"Fade apps in and out" symbol:@"circle.lefthalf.filled" key:@"fade"], [self slider:@"Folder animation" from:.5 to:3 at:d.folderSpeed moved:^(double v) { d.folderSpeed = v; [me changed]; }]] } :
         @{ @"title": @"Dial", @"rows": @[[self toggle:@"Dial on the left" symbol:@"hand.point.left.fill" on:d.leftHand moved:^(BOOL on) { d.leftHand = on; [me look]; }], [self option:@"Fade apps in and out" symbol:@"circle.lefthalf.filled" key:@"fade"], [self slider:@"Folder animation" from:.5 to:3 at:d.folderSpeed moved:^(double v) { d.folderSpeed = v; [me changed]; }]] },
         @{ @"title": @"Live indicators", @"rows": @[[self option:@"Show next to the clock" symbol:@"gauge" key:@"showGauges"], [self link:@"Choose indicators" symbol:@"slider.horizontal.3" value:[NSString stringWithFormat:@"%lu of 4", (unsigned long)d.indicators.count] tap:^{ [me push:[RTIndicatorsPage new] title:@"Indicators"]; }]] },
         @{ @"title": @"App lock", @"rows": @[[self toggle:[@"Ask for " stringByAppendingString:face] symbol:RTTouchID() ? @"touchid" : @"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": [NSString stringWithFormat:@"Locked apps opened from Rotor need %@. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them.", face] },
         @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"], [self option:@"App names" symbol:@"textformat.abc" key:@"showNames"], [self option:@"Settings button" symbol:@"gearshape.fill" key:@"showSettings"]] },
-        @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
+        @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": d.shelves ? @"Keeps Apple's home screen from flashing or showing through. With the status bar hidden, Rotor shows its own: battery around the Dynamic Island, both SIMs beside it, and Wi-Fi along the top. Without Wi-Fi you see 4G or 5G." : @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
         @{ @"title": @"Help", @"rows": @[[self button:@"Copy log" symbol:@"doc.on.doc.fill" tap:^{ RTSend(@"log"); [me ask:@"Log copied" text:@"Paste it in a message to support. It lists what Rotor found on this iPhone, without your notifications or messages." button:@"OK" run:nil]; }], [self button:@"Respring" symbol:@"arrow.clockwise" tap:^{ RTSend(@"respring"); }]] }];
     NSMutableArray *out = [all mutableCopy]; [out insertObject:[self license] atIndex:_licensed ? out.count : 0]; return out;
+}
+- (NSDictionary *)styleGroup {
+    __weak typeof(self) me = self; RTData *d = RTData.shared;
+    return @{ @"title": @"Home style", @"rows": @[[self choice:@[@"Rings", @"Shelves"] at:d.shelves label:@"Rings turn, shelves slide" moved:^(NSInteger i) { d.shelves = i; [me look]; }]], @"note": @"Both use the same apps, folders, theme, locks and indicators. The order of the shelves is saved apart, so your rings stay as they are." };
 }
 - (NSString *)deviceID {
 #ifdef RT_SIM
@@ -244,6 +251,41 @@ static NSString *RTCleanName(NSString *t) { t = [t stringByTrimmingCharactersInS
     NSUInteger row = MIN(to.row, (NSInteger)_keys[b].count); [_cells[b] insertObject:cell atIndex:row]; [_keys[b] insertObject:key atIndex:row]; NSMutableArray<RTSection *> *all = RTData.shared.sections, *order = [NSMutableArray new];
     for (NSInteger g = 0; g < 4; g++) for (NSString *k in _keys[g]) { RTSection *n = [RTData.shared section:k]; if (!n) continue; if (g < 3) n.ring = g; n.on = g < 3; [order addObject:n]; } for (RTSection *n in all) if (![order containsObject:n]) [order addObject:n];
     [all setArray:order]; [self save];
+}
+@end
+
+#pragma mark - Shelves
+
+// The shelves from top to bottom, the folders on the Folders shelf, and what isn't shown.
+@implementation RTShelfPage { NSArray<NSMutableArray *> *_cells; NSArray<NSMutableArray<NSString *> *> *_keys; }
+- (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self rebuild]; }
+- (NSArray<NSDictionary *> *)groups {
+    __weak typeof(self) me = self; RTData *d = RTData.shared; NSMutableArray *cells = [NSMutableArray new], *keys = [NSMutableArray new]; for (int i = 0; i < 3; i++) { [cells addObject:[NSMutableArray new]]; [keys addObject:[NSMutableArray new]]; }
+    void (^put)(NSInteger, RTSection *) = ^(NSInteger g, RTSection *n) { NSArray *apps = [d appsIn:n]; UITableViewCell *c = [me row:n.name symbol:nil value:g == 2 && n.folder ? @"Folder" : @(apps.count).stringValue]; c.imageView.image = RTPicture(apps); [cells[g] addObject:c]; [keys[g] addObject:n.key]; };
+    for (NSString *k in d.shelfKeys) { if (![k isEqual:RTFolderShelf]) { put(0, [d section:k]); continue; } UITableViewCell *c = [self row:@"Folders" symbol:@"folder.fill" value:nil]; c.selectionStyle = UITableViewCellSelectionStyleNone; [cells[0] addObject:c]; [keys[0] addObject:k]; }
+    for (RTSection *n in d.sections) if (!n.on) put(2, n); else if (n.folder) put(1, n); _cells = cells; _keys = keys;
+    return @[@{ @"rows": @[[self button:@"New folder" symbol:@"folder.badge.plus" tap:^{ [me make:YES]; }], [self button:@"New shelf" symbol:@"plus" tap:^{ [me make:NO]; }]] },
+        @{ @"title": @"Shelves, top to bottom", @"rows": cells[0], @"note": [d on:@"pinFavorites"] ? @"Drag to change the order. Tap a shelf to choose its apps or rename it. Favorites stays at the bottom, wherever it is in this list." : @"Drag to change the order. Tap a shelf to choose its apps or rename it." },
+        @{ @"title": @"On the Folders shelf", @"rows": cells[1], @"note": [cells[1] count] ? @"Tap a folder to choose its apps." : @"No folders yet." },
+        @{ @"title": @"Not shown", @"rows": cells[2], @"note": @"Drag a shelf or folder here to hide it. This hides it on the rings too." }];
+}
+- (void)make:(BOOL)folder { __weak typeof(self) me = self; [self askName:folder ? @"New folder" : @"New shelf" now:nil then:^(NSString *name) { RTSection *n = [RTData.shared makeSection:name folder:folder]; RTSend(@"reload"); [me rebuild]; [me openKey:n.key]; }]; }
+- (void)openKey:(NSString *)key { RTSection *n = [RTData.shared section:key]; if (!n) return; RTAppsPage *page = [RTAppsPage new]; page.key = key; page.title = n.name; [self.navigationController pushViewController:page animated:YES]; }
+- (NSString *)keyAt:(NSIndexPath *)p { NSInteger g = p.section - 1; return g >= 0 && g < (NSInteger)_keys.count && p.row < (NSInteger)_keys[g].count ? _keys[g][p.row] : nil; }
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p { NSString *k = [self keyAt:p]; if (k) { [t deselectRowAtIndexPath:p animated:YES]; [self openKey:k]; } else [super tableView:t didSelectRowAtIndexPath:p]; }
+- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return [self keyAt:p] != nil; }
+- (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return [self keyAt:p] != nil; }
+- (UITableViewCellEditingStyle)tableView:(UITableView *)t editingStyleForRowAtIndexPath:(NSIndexPath *)p { return UITableViewCellEditingStyleNone; }
+- (BOOL)tableView:(UITableView *)t shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)p { return NO; }
+- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to {
+    NSString *k = [self keyAt:from]; BOOL folder = [RTData.shared section:k].folder, stays = [k isEqual:@"fav"] || [k isEqual:RTFolderShelf]; NSInteger home = folder ? 2 : 1; return to.section == home || (to.section == 3 && !stays) ? to : from;      // folders stay among folders, Favorites always shows
+}
+- (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
+    NSString *key = [self keyAt:from]; NSInteger a = from.section - 1, b = to.section - 1; if (!key || b < 0 || b > 2) return; id cell = _cells[a][from.row]; [_cells[a] removeObjectAtIndex:from.row]; [_keys[a] removeObjectAtIndex:from.row]; NSUInteger row = MIN(to.row, (NSInteger)_keys[b].count); [_cells[b] insertObject:cell atIndex:row]; [_keys[b] insertObject:key atIndex:row];
+    RTData *d = RTData.shared; RTSection *n = [d section:key]; BOOL on = b < 2; if (n && n.on != on) { n.on = on; [d saveSections]; }
+    if (b == 1 || a == 1) { NSMutableArray<RTSection *> *order = [NSMutableArray new]; for (NSString *k in _keys[1]) { RTSection *f = [d section:k]; if (f) [order addObject:f]; } NSUInteger at = 0; for (NSUInteger i = 0; i < d.sections.count && at < order.count; i++) if ([order containsObject:d.sections[i]]) d.sections[i] = order[at++]; [d saveSections]; }      // folders trade places among themselves
+    d.shelfKeys = _keys[0]; RTSend(@"reload"); if (a != b) dispatch_async(dispatch_get_main_queue(), ^{ [self rebuild]; });
 }
 @end
 

@@ -13,7 +13,6 @@ static CGFloat RTSwing(CGFloat p) { return p < .5 ? 4 * p * p * p : 1 - pow(2 - 
 static CGFloat RTOver(CGFloat p) { return 1 + 2.4 * pow(p - 1, 3) + 1.4 * pow(p - 1, 2); }        // goes a little too far, then settles
 static CGFloat RTMix(CGFloat a, CGFloat b, CGFloat p) { return a + (b - a) * p; }
 static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n : 0; }
-static UIColor *RTPale(CGFloat white) { CGFloat r = 1, g = 1, b = 1, a; [RTWheel getRed:&r green:&g blue:&b alpha:&a]; return [UIColor colorWithRed:RTMix(r, 1, white) green:RTMix(g, 1, white) blue:RTMix(b, 1, white) alpha:1]; }
 
 #pragma mark - Items
 

@@ -9,7 +9,7 @@ UIColor *RTFromHex(NSString *hex) { unsigned v = 0xffb02e; if (hex.length == 6) 
 NSString *RTToHex(UIColor *c) { CGFloat r = 0, g = 0, b = 0, a; [c getRed:&r green:&g blue:&b alpha:&a]; int (^n)(CGFloat) = ^(CGFloat x) { return (int)lround(MAX(0, MIN(1, x)) * 255); }; return [NSString stringWithFormat:@"%02x%02x%02x", n(r), n(g), n(b)]; }
 static CGFloat RTLight(UIColor *c) { CGFloat v[3] = {0}, a; [c getRed:&v[0] green:&v[1] blue:&v[2] alpha:&a]; for (int i = 0; i < 3; i++) v[i] = v[i] <= .03928 ? v[i] / 12.92 : pow((v[i] + .055) / 1.055, 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
 
-NSString *RTLook(void) { return [NSString stringWithFormat:@"%@ %@ %@", RTPref(@"theme"), RTPref(@"customColor"), RTPref(@"background")]; }
+NSString *RTLook(void) { return [NSString stringWithFormat:@"%@ %@ %@ %@", RTPref(@"theme"), RTPref(@"customColor"), RTPref(@"background"), RTPref(@"homeStyle")]; }
 void RTLoadTheme(void) {
     NSString *name = RTString(RTPref(@"theme")) ?: @"amber", *hex = @"ffb02e", *ground = RTString(RTPref(@"background")) ?: @"tinted";
     for (NSArray *t in RTThemes()) if ([t[0] isEqual:name]) hex = t[2];
@@ -21,4 +21,6 @@ void RTLoadTheme(void) {
     gColors[0] = accent; gColors[1] = shade(MIN(s, .75), .09, 1); gColors[2] = gClear ? [UIColor colorWithWhite:0 alpha:.5] : black ? UIColor.blackColor : shade(MIN(s, .67), .07, 1);
     gColors[3] = shade(MIN(s * .8, .62), black ? .13 : .165, gClear ? .88 : 1); gColors[4] = shade(MIN(s * .75, .6), .30, 1); gColors[5] = shade(s * .2, .985, 1); gColors[6] = shade(s * .36, gClear ? .9 : .79, 1); gColors[7] = red ? RTHex(0xffe14d) : RTHex(0xff5c3d);
 }
+UIColor *RTBlend(UIColor *x, UIColor *y, CGFloat p) { CGFloat a[4] = {0}, b[4] = {0}; [x getRed:&a[0] green:&a[1] blue:&a[2] alpha:&a[3]]; [y getRed:&b[0] green:&b[1] blue:&b[2] alpha:&b[3]]; return [UIColor colorWithRed:a[0] + (b[0] - a[0]) * p green:a[1] + (b[1] - a[1]) * p blue:a[2] + (b[2] - a[2]) * p alpha:1]; }
+UIColor *RTPale(CGFloat white) { return RTBlend(RTWheel, [UIColor colorWithRed:1 green:1 blue:1 alpha:1], white); }
 UIColor *RTTint(NSInteger i) { if (!gColors[0]) RTLoadTheme(); return gColors[i]; }

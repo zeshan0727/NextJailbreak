@@ -6,9 +6,9 @@ INSTALL_TARGET_PROCESSES = SpringBoard
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = Rotor
-Rotor_FILES = Tweak.m RTTheme.m RTData.m RTSystem.m RTViews.m RTDial.m RTStock.m RTHome.m
+Rotor_FILES = Tweak.m RTTheme.m RTData.m RTSystem.m RTViews.m RTDial.m RTShelves.m RTTop.m RTStock.m RTHome.m
 Rotor_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-nullability-completeness
-Rotor_FRAMEWORKS = AVFoundation CoreFoundation CoreGraphics EventKit Foundation LocalAuthentication QuartzCore UIKit
+Rotor_FRAMEWORKS = AVFoundation CoreFoundation CoreGraphics CoreTelephony EventKit Foundation LocalAuthentication Network QuartzCore UIKit
 Rotor_LIBRARIES = substrate sqlite3
 
 include $(THEOS_MAKE_PATH)/tweak.mk
