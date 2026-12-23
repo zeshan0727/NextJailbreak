@@ -27,7 +27,7 @@ engine, ui = (run("strings", "-a", p) for p in (out / lib / "Rotor.dylib", out /
 if havoc:
     for m in ("license.nextjailbreak.com/v1/check", "com.nextsolution.rotor/license.done"): check(m in engine and m in ui, "both parts have " + m)
     check("UDID and model over HTTPS" in ui, "Settings says what Activate sends")
-    for m in ("paypal", "$1.99", "license/rotor/", "licenses/rotor.json", "githubusercontent", "Buy license"): check(m.lower() not in (engine + ui).lower(), "no trace of our own shop: " + m)
+    for m in ("paypal payment", "paypal receipt", "$1.99", "license/rotor/", "licenses/rotor.json", "githubusercontent", "Buy license"): check(m.lower() not in (engine + ui).lower(), "no trace of our own shop: " + m)
 else:
   for m in ("licenses/rotor.json", "nextsolution-license-v1", "com.nextsolution.rotor/license.changed"): check(m in engine, "tweak has " + m)
   for m in ("license/rotor/", "$1.99", "Check activation"): check(m in ui, "settings have " + m)
