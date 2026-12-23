@@ -2,7 +2,8 @@
 // A folder opens as a drawer under its shelf. Nothing here runs while the screen is still.
 #import "Rotor.h"
 
-static const CGFloat kPitch = 86, kRow = 108, kDrawer = 118, kKeyWide = 58, kKeyTall = 50;       // one app's place, a shelf, an open folder, a key
+static CGFloat kPitch = 86, kLead = 0;       // set with the theme: rounded shelves are a little narrower
+static const CGFloat kRow = 108, kDrawer = 118, kKeyWide = 58, kKeyTall = 50; // one app's place (above), a shelf, an open folder, a key
 static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n : 0; }
 
 @interface RTGlide : NSObject                  // one direction of movement: a spring that comes to rest on a whole place
@@ -30,8 +31,8 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 @property(nonatomic, copy) NSString *key, *name;
 @property(nonatomic, strong) NSArray *places;  // RTPlace, or NSNull for an empty place
 @property(nonatomic, strong) RTGlide *glide;
-@property(nonatomic) CGFloat pale;
-@property(nonatomic, strong) UIColor *teeth;
+@property(nonatomic, strong) NSArray<UIColor *> *wash;
+@property(nonatomic, strong) UIColor *teeth, *on, *line;
 @end
 @implementation RTShelf
 - (RTPlace *)place:(NSInteger)i { id x = self.places.count ? self.places[RTWrap(i, self.places.count)] : nil; return [x isKindOfClass:RTPlace.class] ? x : nil; }
@@ -43,26 +44,28 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 @property(nonatomic, strong) RTPlace *place;
 @property(nonatomic) NSInteger index;
 - (instancetype)initDark:(BOOL)dark;
+- (void)setOn:(UIColor *)color;                // the text on its shelf
 - (void)show:(RTPlace *)p editing:(BOOL)editing;
 @end
-@implementation RTKeyTile { UIView *_cap; RTHole *_hole; NSArray<RTHole *> *_minis; UILabel *_name, *_badge; UIImageView *_lock; UIColor *_front; }
+@implementation RTKeyTile { BOOL _dark; CGFloat _low; UIView *_cap; RTHole *_hole; NSArray<RTHole *> *_minis; UILabel *_name, *_badge; UIImageView *_lock; UIColor *_front; }
 - (instancetype)initDark:(BOOL)dark {          // dark: inside an open folder
     if ((self = [super initWithFrame:CGRectMake(0, 0, kPitch, kKeyTall + 18)])) {
-        UIColor *back = dark ? RTWheel : RTInk; _front = dark ? RTInk : RTText; _index = NSNotFound; self.userInteractionEnabled = NO; CGFloat x = (kPitch - kKeyWide) / 2;
-        _cap = [[UIView alloc] initWithFrame:CGRectMake(x, 0, kKeyWide, kKeyTall)]; _cap.backgroundColor = back; _cap.layer.cornerRadius = 12; _cap.clipsToBounds = YES; UIView *lip = [[UIView alloc] initWithFrame:CGRectMake(0, kKeyTall - 5, kKeyWide, 5)]; lip.backgroundColor = dark ? RTBlend(RTWheel, RTInk, .42) : RTBlend(RTInk, RTWheel, .3); [_cap addSubview:lip]; [self addSubview:_cap];
+        BOOL smooth = RTSmooth(); UIColor *back = dark ? RTWheel : RTKeyBack; _dark = dark; _low = smooth ? 0 : 2.5; _front = dark ? RTInk : RTKeyFront; _index = NSNotFound; self.userInteractionEnabled = NO; CGFloat x = (kPitch - kKeyWide) / 2;
+        _cap = [[UIView alloc] initWithFrame:CGRectMake(x, 0, kKeyWide, kKeyTall)]; _cap.backgroundColor = back; _cap.layer.cornerRadius = smooth ? 17 : 12; _cap.clipsToBounds = YES; if (smooth && !dark && RTKeyLine()) { _cap.layer.borderWidth = 1.5; _cap.layer.borderColor = RTKeyLine().CGColor; } UIView *lip = [[UIView alloc] initWithFrame:CGRectMake(0, kKeyTall - 5, kKeyWide, 5)]; lip.backgroundColor = dark ? RTBlend(RTWheel, RTInk, .42) : RTKeyLip; lip.hidden = smooth; [_cap addSubview:lip]; [self addSubview:_cap];
         _hole = [[RTHole alloc] initWithSize:kKeyTall back:UIColor.clearColor tint:_front]; [self addSubview:_hole];
-        _name = [[UILabel alloc] initWithFrame:CGRectMake(2, kKeyTall + 2, kPitch - 4, 16)]; _name.font = RTFont(12, UIFontWeightBold); _name.textColor = dark ? RTText : RTInk; _name.textAlignment = NSTextAlignmentCenter; _name.adjustsFontSizeToFitWidth = YES; _name.minimumScaleFactor = .82; _name.lineBreakMode = NSLineBreakByTruncatingTail; [self addSubview:_name];
-        _badge = [UILabel new]; _badge.font = RTFont(12, UIFontWeightBold); _badge.textColor = RTInk; _badge.textAlignment = NSTextAlignmentCenter; _badge.layer.borderWidth = 2; _badge.layer.borderColor = RTInk.CGColor; _badge.layer.cornerRadius = 10.5; _badge.clipsToBounds = YES; _badge.hidden = YES; [self addSubview:_badge];
-        _lock = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"lock.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:9 weight:UIImageSymbolWeightBold]]]; _lock.frame = CGRectMake(x + kKeyWide - 13, kKeyTall - 14, 18, 18); _lock.contentMode = UIViewContentModeCenter; _lock.backgroundColor = RTPale(.2); _lock.tintColor = RTInk; _lock.layer.cornerRadius = 9; _lock.layer.borderWidth = 2; _lock.layer.borderColor = RTInk.CGColor; _lock.hidden = YES; [self addSubview:_lock];
+        _name = [[UILabel alloc] initWithFrame:CGRectMake(2, kKeyTall + 2, kPitch - 4, 16)]; _name.font = RTFont(12, UIFontWeightBold); _name.textColor = RTText; _name.textAlignment = NSTextAlignmentCenter; _name.adjustsFontSizeToFitWidth = YES; _name.minimumScaleFactor = .82; _name.lineBreakMode = NSLineBreakByTruncatingTail; [self addSubview:_name];
+        _badge = [UILabel new]; _badge.font = RTFont(12, UIFontWeightBold); _badge.textColor = RTEdge; _badge.textAlignment = NSTextAlignmentCenter; _badge.layer.borderWidth = 2; _badge.layer.borderColor = RTEdge.CGColor; _badge.layer.cornerRadius = 10.5; _badge.clipsToBounds = YES; _badge.hidden = YES; [self addSubview:_badge];
+        _lock = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"lock.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:9 weight:UIImageSymbolWeightBold]]]; _lock.frame = CGRectMake(x + kKeyWide - 13, kKeyTall - 14, 18, 18); _lock.contentMode = UIViewContentModeCenter; _lock.backgroundColor = RTPale(.2); _lock.tintColor = RTEdge; _lock.layer.cornerRadius = 9; _lock.layer.borderWidth = 2; _lock.layer.borderColor = RTEdge.CGColor; _lock.hidden = YES; [self addSubview:_lock];
         self.isAccessibilityElement = YES; self.accessibilityTraits = UIAccessibilityTraitButton;
     }
     return self;
 }
+- (void)setOn:(UIColor *)c { if (!_dark) _name.textColor = c; }
 - (void)show:(RTPlace *)p editing:(BOOL)editing {
-    _place = p; RTApp *app = p.app; RTSection *folder = p.folder; RTData *d = RTData.shared; for (RTHole *m in _minis) m.hidden = YES; CGPoint middle = CGPointMake(kPitch / 2, kKeyTall / 2 - 2.5);
+    _place = p; RTApp *app = p.app; RTSection *folder = p.folder; RTData *d = RTData.shared; for (RTHole *m in _minis) m.hidden = YES; CGPoint middle = CGPointMake(kPitch / 2, kKeyTall / 2 - _low);
     BOOL real = app && d.icons != RTIconsLine && [RTHole icon:app.bid]; _cap.hidden = real; _hole.center = real ? CGPointMake(kPitch / 2, kKeyTall / 2) : middle; _hole.hidden = folder != nil;      // the app's own icon needs no key under it
     if (folder) {
-        if (!_minis) { NSMutableArray *all = [NSMutableArray new]; for (int i = 0; i < 4; i++) { RTHole *m = [[RTHole alloc] initWithSize:21 back:UIColor.clearColor tint:RTWheel]; m.center = CGPointMake(middle.x + (i % 2 ? 11 : -11), middle.y + (i > 1 ? 10 : -10)); [self addSubview:m]; [all addObject:m]; } _minis = all; }
+        if (!_minis) { NSMutableArray *all = [NSMutableArray new]; for (int i = 0; i < 4; i++) { RTHole *m = [[RTHole alloc] initWithSize:21 back:UIColor.clearColor tint:RTMini]; m.center = CGPointMake(middle.x + (i % 2 ? 11 : -11), middle.y + (i > 1 ? 10 : -10)); [self addSubview:m]; [all addObject:m]; } _minis = all; }
         NSArray<RTApp *> *apps = [d appsIn:folder]; for (NSUInteger i = 0; i < 4 && i < apps.count; i++) { _minis[i].hidden = NO; [_minis[i] showApp:apps[i]]; }
     } else if (app) [_hole showApp:app]; else [_hole showSymbol:@"plus"];
     _name.text = folder ? folder.name : app ? app.name : @"Add"; _name.hidden = ![d on:@"showNames"]; self.accessibilityLabel = folder ? [folder.name stringByAppendingString:@", folder"] : _name.text;
@@ -82,12 +85,12 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 @property(nonatomic, strong) NSMutableArray<RTKeyTile *> *tiles;
 - (instancetype)initDark:(BOOL)dark;
 @end
-@implementation RTRack { UIView *_face, *_teeth; UILabel *_title; BOOL _dark; }
+@implementation RTRack { UIView *_clip, *_teeth; RTWash *_face; BOOL _smooth; UILabel *_title; BOOL _dark; }
 - (instancetype)initDark:(BOOL)dark {
     if ((self = [super initWithFrame:CGRectMake(0, 0, 430, kRow)])) {
-        _dark = dark; _index = NSNotFound; self.clipsToBounds = YES; self.userInteractionEnabled = NO; _tiles = [NSMutableArray new]; _face = [UIView new]; [self addSubview:_face]; _teeth = [[UIView alloc] initWithFrame:CGRectMake(-18, 0, 466, 7)]; _teeth.hidden = dark; [self addSubview:_teeth];
-        _title = [[UILabel alloc] initWithFrame:CGRectMake(14, 10, 300, 17)]; _title.font = RTFont(dark ? 14 : 13, UIFontWeightHeavy); _title.textColor = dark ? RTWheel : RTInk; [self addSubview:_title];
-        for (int i = 0; i < 7; i++) { RTKeyTile *t = [[RTKeyTile alloc] initDark:dark]; t.hidden = YES; [self addSubview:t]; [_tiles addObject:t]; }
+        _dark = dark; _smooth = RTSmooth(); _index = NSNotFound; self.clipsToBounds = YES; self.userInteractionEnabled = NO; _tiles = [NSMutableArray new]; _clip = [UIView new]; _clip.clipsToBounds = YES; _clip.layer.cornerRadius = _smooth ? 20 : 0; [self addSubview:_clip]; _face = [RTWash new]; [_clip addSubview:_face]; _teeth = [[UIView alloc] initWithFrame:CGRectMake(-18, 0, 466, 7)]; _teeth.hidden = dark || _smooth; [_clip addSubview:_teeth];
+        _title = [[UILabel alloc] initWithFrame:CGRectMake(_smooth ? 22 : 14, _smooth && !dark ? 9 : 10, 300, 17)]; _title.font = RTFont(dark ? 14 : 13, UIFontWeightHeavy); _title.textColor = RTWheel; [_clip addSubview:_title];
+        for (int i = 0; i < 7; i++) { RTKeyTile *t = [[RTKeyTile alloc] initDark:dark]; t.hidden = YES; [_clip addSubview:t]; [_tiles addObject:t]; }
     }
     return self;
 }
@@ -96,13 +99,13 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 }
 - (void)clear { for (RTKeyTile *t in _tiles) t.index = NSNotFound; }
 - (void)setShelf:(RTShelf *)s {
-    _shelf = s; [self clear]; _title.text = s.name; UIColor *c = _dark ? [RTPanel colorWithAlphaComponent:1] : RTPale(s.pale); _face.backgroundColor = c; if (!_dark) { if (!s.teeth) s.teeth = [RTRack teeth:c]; _teeth.backgroundColor = s.teeth; }
+    _shelf = s; [self clear]; _title.text = s.name; if (_dark) { _face.colors = @[RTSolid]; return; } _face.colors = s.wash; _title.textColor = s.on; for (RTKeyTile *t in _tiles) t.on = s.on; _clip.layer.borderWidth = s.line ? 1.5 : 0; _clip.layer.borderColor = s.line.CGColor; if (!_smooth) { if (!s.teeth) s.teeth = [RTRack teeth:s.wash[0]]; _teeth.backgroundColor = s.teeth; }
 }
 - (void)poseEditing:(BOOL)editing {
-    CGFloat h = self.bounds.size.height, at = _shelf.glide.at, y = _dark ? 38 : MAX(26, h * .5 - 23); _face.frame = _dark ? self.bounds : CGRectMake(0, 7, 430, h - 10); _teeth.frame = CGRectMake(-18 - fmod(fmod(at, 18) + 18, 18) + 18, 0, 466, 7);
+    CGFloat h = self.bounds.size.height, at = _shelf.glide.at, y = _dark ? 38 : MAX(26, h * .5 - 23); CGRect clip = _smooth ? CGRectMake(8, _dark ? 0 : 3, 414, _dark ? h : h - 6) : self.bounds; _clip.frame = clip; _clip.bounds = clip; _face.frame = _smooth || _dark ? clip : CGRectMake(0, 7, 430, h - 10);      // what is on the shelf keeps the row's own coordinates _teeth.frame = CGRectMake(-18 - fmod(fmod(at, 18) + 18, 18) + 18, 0, 466, 7);
     NSInteger first = (NSInteger)floor(at / kPitch), n = _tiles.count;
     for (NSInteger k = 0; k < n; k++) {
-        RTKeyTile *t = _tiles[k]; NSInteger i = first + RTWrap(k - first, n); CGFloat x = i * kPitch - at; RTPlace *p = x < 430 ? [_shelf place:i] : nil; if (!p) { t.hidden = YES; t.index = NSNotFound; t.place = nil; continue; }
+        RTKeyTile *t = _tiles[k]; NSInteger i = first + RTWrap(k - first, n); CGFloat x = kLead + i * kPitch - at; RTPlace *p = x < 430 ? [_shelf place:i] : nil; if (!p) { t.hidden = YES; t.index = NSNotFound; t.place = nil; continue; }
         if (t.index != i || t.place != p) { t.index = i; [t show:p editing:editing]; } t.hidden = NO; t.center = CGPointMake(x + kPitch / 2, y + t.bounds.size.height / 2);
     }
 }
@@ -117,10 +120,10 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
-        _tick = [UISelectionFeedbackGenerator new]; _thud = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium]; self.multipleTouchEnabled = NO; self.exclusiveTouch = YES; self.clipsToBounds = YES; _racks = [NSMutableArray new]; _glides = [NSMutableDictionary new]; _stack = [RTGlide new];
+        BOOL smooth = RTSmooth(); kPitch = smooth ? 82 : 86; kLead = smooth ? 10 : 0; _tick = [UISelectionFeedbackGenerator new]; _thud = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium]; self.multipleTouchEnabled = NO; self.exclusiveTouch = YES; self.clipsToBounds = YES; _racks = [NSMutableArray new]; _glides = [NSMutableDictionary new]; _stack = [RTGlide new];
         _view = [UIView new]; _view.clipsToBounds = YES; _view.userInteractionEnabled = NO; [self addSubview:_view]; _low = [[RTRack alloc] initDark:NO]; [self addSubview:_low];
-        _drawer = [UIView new]; _drawer.clipsToBounds = YES; _drawer.hidden = YES; _drawer.backgroundColor = RTInk; [self addSubview:_drawer]; _inner = [[RTRack alloc] initDark:YES]; _inner.frame = CGRectMake(0, 0, 430, kDrawer); [_drawer addSubview:_inner];
-        __weak typeof(self) me = self; UIButton *close = RTButton(@"Close", nil, 14, RTWheel, ^{ [me closeFolder:YES]; }); close.frame = CGRectMake(352, 0, 72, 38); close.tag = 1; [_drawer addSubview:close];
+        _drawer = [UIView new]; _drawer.clipsToBounds = YES; _drawer.hidden = YES; _drawer.backgroundColor = smooth ? UIColor.clearColor : RTBase; [self addSubview:_drawer]; _inner = [[RTRack alloc] initDark:YES]; _inner.frame = CGRectMake(0, 0, 430, kDrawer); [_drawer addSubview:_inner];
+        __weak typeof(self) me = self; UIButton *close = RTButton(@"Close", nil, 14, RTWheel, ^{ [me closeFolder:YES]; }); close.frame = CGRectMake(344, 0, 72, 38); close.tag = 1; [_drawer addSubview:close];
     }
     return self;
 }
@@ -145,7 +148,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
         RTShelf *s = nil; if ([key isEqual:RTFolderShelf]) { NSMutableArray *all = [NSMutableArray new]; for (RTSection *n in d.shownSections) if (n.folder) { RTPlace *p = [RTPlace new]; p.folder = p.section = n; [all addObject:p]; } s = [self shelf:key name:@"Folders" places:all section:nil]; }
         else { RTSection *n = [d section:key]; s = [self shelf:key name:n.name places:[self placesIn:n] section:n]; } if ([key isEqual:d.fixedShelf]) _pinned = s; else [loop addObject:s];
     }
-    static const CGFloat kPale[3] = { 0, .2, .4 }; for (NSUInteger i = 0; i < loop.count; i++) loop[i].pale = kPale[(i + 1) % 3]; if (loop.count % 3 == 1 && loop.count > 1) loop.lastObject.pale = kPale[0]; _pinned.pale = .4;      // the last and the first shelf meet, so they differ too
+    NSInteger all = loop.count; for (NSInteger i = 0; i < all; i++) { loop[i].wash = RTShelfWash(i, all); loop[i].on = RTShelfOn(i, all); loop[i].line = RTShelfLine(i); } _pinned.wash = RTShelfWash(-1, all); _pinned.on = RTShelfOn(-1, all); _pinned.line = RTShelfLine(-1);
     NSInteger low = _pinned ? 1 : 0, rows = MAX(2, MIN(lround(tall / kRow), (NSInteger)floor(tall / 98))), seen = rows - low, count = loop.count; _fixed = count < seen; _row = _fixed ? MIN(132, tall / MAX(1, count + low)) : tall / rows; _start = _fixed ? tall - (count + low) * _row : 0; if (_fixed) { _stack.at = _stack.to = _stack.v = 0; } else if (!_stack.held && !_stack.v) [_stack rest:_row];
     _loop = loop; _low.hidden = !_pinned; _low.frame = CGRectMake(0, tall - _row, 430, _row); if (_pinned) _low.shelf = _pinned; _view.frame = CGRectMake(0, 0, 430, tall - low * _row); NSInteger want = _fixed ? count : seen + 1;
     while ((NSInteger)_racks.count < want) { RTRack *r = [[RTRack alloc] initDark:NO]; [_view addSubview:r]; [_racks addObject:r]; } while ((NSInteger)_racks.count > want) { [_racks.lastObject removeFromSuperview]; [_racks removeLastObject]; }
@@ -180,15 +183,15 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)openFolder:(RTSection *)n on:(RTRack *)r {
     [self closeFolder:NO]; _openKey = n.key; [self glide:[@"in " stringByAppendingString:n.key]].at = 0; [_glides[[@"in " stringByAppendingString:n.key]] rest:kPitch]; _inner.shelf = [self shelf:[@"in " stringByAppendingString:n.key] name:n.name places:[self placesIn:n] section:n];
     CGRect from = [r convertRect:r.bounds toView:self]; CGFloat below = CGRectGetMaxY(from), above = CGRectGetMinY(from); _drawerUp = below + kDrawer > self.bounds.size.height; CGFloat y = _drawerUp ? above : below; UIView *close = [_drawer viewWithTag:1];
-    _drawer.hidden = NO; _drawer.frame = CGRectMake(0, y, 430, 0); CGFloat top = _drawerUp ? -kDrawer : 0; _inner.frame = CGRectMake(0, top, 430, kDrawer - 3); close.frame = CGRectMake(352, top, 72, 38); [self pose]; [_thud impactOccurred];
-    [UIView animateWithDuration:.42 / RTData.shared.folderSpeed delay:0 usingSpringWithDamping:.84 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_drawer.frame = CGRectMake(0, self->_drawerUp ? y - kDrawer : y, 430, kDrawer); self->_inner.frame = CGRectMake(0, 0, 430, kDrawer - 3); close.frame = CGRectMake(352, 0, 72, 38); } completion:nil];
+    _drawer.hidden = NO; _drawer.frame = CGRectMake(0, y, 430, 0); CGFloat top = _drawerUp ? -kDrawer : 0; _inner.frame = CGRectMake(0, top, 430, kDrawer - 3); close.frame = CGRectMake(344, top, 72, 38); [self pose]; [_thud impactOccurred];
+    [UIView animateWithDuration:.42 / RTData.shared.folderSpeed delay:0 usingSpringWithDamping:.84 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_drawer.frame = CGRectMake(0, self->_drawerUp ? y - kDrawer : y, 430, kDrawer); self->_inner.frame = CGRectMake(0, 0, 430, kDrawer - 3); close.frame = CGRectMake(344, 0, 72, 38); } completion:nil];
     UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, _inner);
 }
 - (void)openFolder { for (RTRack *r in _racks) for (RTKeyTile *t in r.tiles) if (!r.hidden && !t.hidden && t.place.folder && r.frame.origin.y >= -1 && CGRectGetMaxY(r.frame) <= _view.bounds.size.height + 1) { [self openFolder:t.place.folder on:r]; return; } }
 - (void)closeFolder:(BOOL)animated {
     if (!_openKey) return; if (_touched == _inner) { _press++; [self press:nil]; _touched = nil; _axis = 0; } _openKey = nil; UIView *close = [_drawer viewWithTag:1]; CGRect f = _drawer.frame; CGFloat top = _drawerUp ? -kDrawer : 0; f.origin.y = _drawerUp ? CGRectGetMaxY(f) : f.origin.y; f.size.height = 0;
     if (!animated || !self.window) { [_drawer.layer removeAllAnimations]; _drawer.hidden = YES; return; } [_tick selectionChanged];
-    [UIView animateWithDuration:.26 / RTData.shared.folderSpeed delay:0 options:UIViewAnimationOptionCurveEaseInOut | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_drawer.frame = f; self->_inner.frame = CGRectMake(0, top, 430, kDrawer - 3); close.frame = CGRectMake(352, top, 72, 38); } completion:^(BOOL done) { if (!self->_openKey) self->_drawer.hidden = YES; }];
+    [UIView animateWithDuration:.26 / RTData.shared.folderSpeed delay:0 options:UIViewAnimationOptionCurveEaseInOut | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_drawer.frame = f; self->_inner.frame = CGRectMake(0, top, 430, kDrawer - 3); close.frame = CGRectMake(344, top, 72, 38); } completion:^(BOOL done) { if (!self->_openKey) self->_drawer.hidden = YES; }];
 }
 
 #pragma mark Touch

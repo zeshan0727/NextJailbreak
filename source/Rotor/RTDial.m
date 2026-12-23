@@ -33,16 +33,16 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 @property(nonatomic, strong) CAShapeLayer *cog;
 @property(nonatomic, strong) NSArray<RTHole *> *minis;
 @end
-@implementation RTTile { CGFloat _size; UIColor *_front; }
-- (instancetype)initWithSize:(CGFloat)s dark:(BOOL)dark {
+@implementation RTTile { CGFloat _size; UIColor *_front; BOOL _plain; }
+- (instancetype)initWithSize:(CGFloat)s on:(UIColor *)on {      // on: the text color of its ring; nil inside an open folder
     if ((self = [super initWithFrame:CGRectMake(0, 0, 90, s + 20)])) {
-        UIColor *back = dark ? RTWheel : RTInk, *front = dark ? RTInk : RTText; _size = s; _front = front; _index = NSNotFound; self.userInteractionEnabled = NO; self.layer.anchorPoint = CGPointMake(.5, s / 2 / (s + 20));
+        BOOL dark = !on; UIColor *back = dark ? RTWheel : RTKeyBack, *front = dark ? RTInk : RTKeyFront; _size = s; _front = front; _plain = dark; _index = NSNotFound; self.userInteractionEnabled = NO; self.layer.anchorPoint = CGPointMake(.5, s / 2 / (s + 20));
         _cog = [CAShapeLayer layer]; _cog.bounds = CGRectMake(0, 0, s + 10, s + 10); _cog.position = CGPointMake(45, s / 2); _cog.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(s / 2 + 5, s / 2 + 5) radius:s / 2 + 1.5 startAngle:0 endAngle:2 * M_PI clockwise:YES].CGPath; _cog.fillColor = nil; _cog.strokeColor = back.CGColor; _cog.lineWidth = 6; NSNumber *tooth = @(M_PI * (s / 2 + 1.5) / 9); _cog.lineDashPattern = @[tooth, tooth]; _cog.actions = @{ @"transform": NSNull.null }; _cog.hidden = YES; [self.layer addSublayer:_cog];
         _hole = [[RTHole alloc] initWithSize:s back:back tint:front]; _hole.center = CGPointMake(45, s / 2); [self addSubview:_hole];
-        _name = [UILabel new]; _name.frame = dark ? CGRectMake(6, s + 3, 78, 17) : CGRectMake(16, s + 2, 58, 14); _name.font = RTFont(dark ? 13.5 : 11.5, UIFontWeightSemibold); _name.textColor = dark ? RTText : RTInk; _name.textAlignment = NSTextAlignmentCenter; _name.adjustsFontSizeToFitWidth = YES; _name.minimumScaleFactor = .78; _name.lineBreakMode = NSLineBreakByTruncatingTail; [self addSubview:_name];
-        _badge = [UILabel new]; _badge.font = RTFont(12, UIFontWeightBold); _badge.textAlignment = NSTextAlignmentCenter; _badge.layer.borderWidth = 2; _badge.layer.borderColor = RTInk.CGColor; _badge.layer.cornerRadius = 10.5; _badge.clipsToBounds = YES; _badge.hidden = YES; [self addSubview:_badge];
-        _lock = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"lock.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:9 weight:UIImageSymbolWeightBold]]]; _lock.contentMode = UIViewContentModeCenter; _lock.backgroundColor = RTPale(.2); _lock.tintColor = RTInk; _lock.layer.cornerRadius = 9; _lock.layer.borderWidth = 2; _lock.layer.borderColor = RTInk.CGColor; _lock.hidden = YES; [self addSubview:_lock];
-        _head = [UILabel new]; _head.bounds = CGRectMake(0, 0, 84, 14); _head.adjustsFontSizeToFitWidth = YES; _head.minimumScaleFactor = .7; _head.font = RTFont(11, UIFontWeightHeavy); _head.textColor = [RTInk colorWithAlphaComponent:.78]; _head.textAlignment = NSTextAlignmentCenter; _head.hidden = YES;
+        _name = [UILabel new]; _name.frame = dark ? CGRectMake(6, s + 3, 78, 17) : CGRectMake(16, s + 2, 58, 14); _name.font = RTFont(dark ? 13.5 : 11.5, UIFontWeightSemibold); _name.textColor = on ?: RTText; _name.textAlignment = NSTextAlignmentCenter; _name.adjustsFontSizeToFitWidth = YES; _name.minimumScaleFactor = .78; _name.lineBreakMode = NSLineBreakByTruncatingTail; [self addSubview:_name];
+        _badge = [UILabel new]; _badge.font = RTFont(12, UIFontWeightBold); _badge.textAlignment = NSTextAlignmentCenter; _badge.layer.borderWidth = 2; _badge.layer.borderColor = RTEdge.CGColor; _badge.layer.cornerRadius = 10.5; _badge.clipsToBounds = YES; _badge.hidden = YES; [self addSubview:_badge];
+        _lock = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"lock.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:9 weight:UIImageSymbolWeightBold]]]; _lock.contentMode = UIViewContentModeCenter; _lock.backgroundColor = RTPale(.2); _lock.tintColor = RTEdge; _lock.layer.cornerRadius = 9; _lock.layer.borderWidth = 2; _lock.layer.borderColor = RTEdge.CGColor; _lock.hidden = YES; [self addSubview:_lock];
+        _head = [UILabel new]; _head.bounds = CGRectMake(0, 0, 84, 14); _head.adjustsFontSizeToFitWidth = YES; _head.minimumScaleFactor = .7; _head.font = RTFont(11, UIFontWeightHeavy); _head.textColor = [on ?: RTText colorWithAlphaComponent:.78]; _head.textAlignment = NSTextAlignmentCenter; _head.hidden = YES;
         self.isAccessibilityElement = YES; self.accessibilityTraits = UIAccessibilityTraitButton;
     }
     return self;
@@ -55,9 +55,10 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
         if (!_minis) { NSMutableArray *all = [NSMutableArray new]; for (int i = 0; i < 4; i++) { RTHole *m = [[RTHole alloc] initWithSize:_size * .46 back:UIColor.clearColor tint:_front]; m.center = CGPointMake(45 + (i % 2 ? at : -at), _size / 2 + (i > 1 ? at : -at)); [self addSubview:m]; [all addObject:m]; } _minis = all; }
         for (NSUInteger i = 0; i < 4 && i < apps.count; i++) { _minis[i].hidden = NO; [_minis[i] showApp:apps[i]]; }
     } else if (app) [_hole showApp:app]; else [_hole showSymbol:@"plus"];
+    BOOL edge = !_plain && RTKeyLine() && (!app || d.icons == RTIconsLine); _hole.layer.borderWidth = edge ? 1.5 : 0; _hole.layer.borderColor = edge ? RTKeyLine().CGColor : nil;
     _name.text = folder ? folder.name : app ? app.name : @"Add"; _name.hidden = ![d on:@"showNames"]; self.accessibilityLabel = folder ? [folder.name stringByAppendingString:@", folder"] : _name.text;
     BOOL minus = editing && app; NSString *mark = minus ? @"−" : app && !editing ? [d badge:app.bid] : nil; _badge.hidden = !mark;
-    if (mark) { _badge.text = mark; _badge.backgroundColor = minus ? RTHot : UIColor.whiteColor; _badge.textColor = RTInk; CGFloat w = MAX(21, ceil([_badge sizeThatFits:CGSizeMake(60, 21)].width) + 10), side = 45 - _size / 2; _badge.frame = CGRectMake(left ? 90 - side - 16 : side + 16 - w, -4, w, 21); [self bringSubviewToFront:_badge]; }
+    if (mark) { _badge.text = mark; _badge.backgroundColor = minus ? RTHot : UIColor.whiteColor; _badge.textColor = RTEdge; CGFloat w = MAX(21, ceil([_badge sizeThatFits:CGSizeMake(60, 21)].width) + 10), side = 45 - _size / 2; _badge.frame = CGRectMake(left ? 90 - side - 16 : side + 16 - w, -4, w, 21); [self bringSubviewToFront:_badge]; }
     _lock.hidden = editing || !app || ![d isLocked:app.bid]; _lock.frame = CGRectMake(left ? 45 - _size / 2 : 45 + _size / 2 - 18, _size - 16, 18, 18);
 }
 @end
@@ -73,6 +74,7 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 @property(nonatomic, strong) NSMutableArray<RTTile *> *tiles;
 @property(nonatomic, strong) CALayer *plate;
 @property(nonatomic, strong) CAShapeLayer *glow;
+@property(nonatomic, strong) UIColor *on;      // text on it
 @end
 @implementation RTRing
 - (CGFloat)theta:(NSInteger)i { return 225 - self.shape.step * (self.shape.rest - 1) / 2 + self.off + i * self.shape.step; }
@@ -98,14 +100,14 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
     if ((self = [super initWithFrame:CGRectMake(0, 0, kRadius * 2, kRadius * 2)])) {
         _tick = [UISelectionFeedbackGenerator new]; _thud = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium]; self.multipleTouchEnabled = NO; self.exclusiveTouch = YES; NSMutableArray *rings = [NSMutableArray new];
         for (int k = 2; k >= 0; k--) {
-            RTRing *r = [RTRing new]; r.shape = kShapes[k]; r.tiles = [NSMutableArray new]; r.items = @[]; CGFloat edge = r.shape.edge, below = k ? kShapes[k - 1].edge : kHub; UIColor *color = RTPale(k == 2 ? 0 : k == 1 ? .2 : .4);
-            r.plate = [self plate:edge color:color teeth:k == 2 ? 120 : 0]; if (k < 2) { [r.plate addSublayer:[self circle:edge + 1 width:2.5 color:RTInk teeth:0]]; [r.plate addSublayer:[self circle:edge - 3 width:6 color:[RTInk colorWithAlphaComponent:.3] teeth:k ? 90 : 60]]; }
+            RTRing *r = [RTRing new]; r.shape = kShapes[k]; r.tiles = [NSMutableArray new]; r.items = @[]; CGFloat edge = r.shape.edge, below = k ? kShapes[k - 1].edge : kHub; r.on = RTRingOn(k);
+            r.plate = [self plate:edge wash:RTRingWash(k) teeth:k == 2 ? 120 : 0 color:RTRingTeeth()]; if (k < 2) { [r.plate addSublayer:[self circle:edge + 1 width:2.5 color:RTRingLine(k) teeth:0]]; [r.plate addSublayer:[self circle:edge - 3 width:6 color:[RTRingLine(k) colorWithAlphaComponent:.3] teeth:k ? 90 : 60]]; }
             [self.layer addSublayer:r.plate]; r.glow = [self circle:(edge + below) / 2 width:edge - below color:UIColor.whiteColor teeth:0]; r.glow.opacity = 0; [rings insertObject:r atIndex:0];
         }
         for (RTRing *r in rings) [self.layer addSublayer:r.glow];
         _rings = rings; _box = [[UIView alloc] initWithFrame:self.bounds]; _box.userInteractionEnabled = NO; [self addSubview:_box];
         _inner = [RTRing new]; _inner.shape = kShapes[3]; _inner.tiles = [NSMutableArray new]; _inner.items = @[];
-        _foldBox = [[UIView alloc] initWithFrame:self.bounds]; _foldBox.userInteractionEnabled = NO; _foldBox.hidden = YES; [self addSubview:_foldBox]; _lid = [self plate:367 color:[RTPanel colorWithAlphaComponent:1] teeth:120]; CAShapeLayer *line = [self circle:188 width:1.5 color:[RTWheel colorWithAlphaComponent:.25] teeth:0]; [_lid addSublayer:line]; [_foldBox.layer addSublayer:_lid];
+        _foldBox = [[UIView alloc] initWithFrame:self.bounds]; _foldBox.userInteractionEnabled = NO; _foldBox.hidden = YES; [self addSubview:_foldBox]; _lid = [self plate:367 wash:@[RTSolid] teeth:120 color:RTWheel]; CAShapeLayer *line = [self circle:188 width:1.5 color:[RTWheel colorWithAlphaComponent:.25] teeth:0]; [_lid addSublayer:line]; [_foldBox.layer addSublayer:_lid];
         _foldName = [UILabel new]; _foldName.font = RTFont(26, UIFontWeightHeavy); _foldName.textColor = RTWheel; _foldName.bounds = CGRectMake(0, 0, 200, 32); _foldName.adjustsFontSizeToFitWidth = YES; _foldName.minimumScaleFactor = .6; _foldCount = [UILabel new]; _foldCount.font = RTFont(15, UIFontWeightSemibold); _foldCount.textColor = RTDim; _foldCount.bounds = CGRectMake(0, 0, 120, 20);
         for (UILabel *l in @[_foldName, _foldCount]) { l.textAlignment = NSTextAlignmentCenter; [_foldBox addSubview:l]; }
     }
@@ -114,9 +116,9 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 - (CAShapeLayer *)circle:(CGFloat)r width:(CGFloat)w color:(UIColor *)color teeth:(int)teeth {
     CAShapeLayer *l = [CAShapeLayer layer]; l.frame = self.bounds; l.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(kRadius, kRadius) radius:r startAngle:0 endAngle:2 * M_PI clockwise:YES].CGPath; l.fillColor = nil; l.strokeColor = color.CGColor; l.lineWidth = w; if (teeth) { NSNumber *p = @(M_PI * r / teeth); l.lineDashPattern = @[p, p]; } return l;
 }
-- (CALayer *)plate:(CGFloat)r color:(UIColor *)color teeth:(int)teeth {      // drawn once, then only turned and scaled
+- (CALayer *)plate:(CGFloat)r wash:(NSArray<UIColor *> *)wash teeth:(int)teeth color:(UIColor *)edge {      // drawn once, then only turned and scaled
     CALayer *l = [CALayer layer]; l.frame = self.bounds; l.actions = @{ @"transform": NSNull.null, @"position": NSNull.null, @"opacity": NSNull.null }; l.shouldRasterize = YES; l.rasterizationScale = UIScreen.mainScreen.scale;
-    CAShapeLayer *face = [self circle:r width:0 color:color teeth:0]; face.fillColor = color.CGColor; face.strokeColor = nil; [l addSublayer:face]; if (teeth) [l addSublayer:[self circle:371 width:10 color:RTWheel teeth:teeth]]; return l;
+    CAGradientLayer *face = [CAGradientLayer layer]; face.frame = CGRectMake(kRadius - r, kRadius - r, 2 * r, 2 * r); face.cornerRadius = r; face.masksToBounds = YES; if (wash.count > 1) { face.colors = @[(id)wash[0].CGColor, (id)wash[1].CGColor]; face.startPoint = CGPointMake(0, 0); face.endPoint = CGPointMake(1, 1); } else face.backgroundColor = wash[0].CGColor; [l addSublayer:face]; if (teeth) [l addSublayer:[self circle:371 width:10 color:edge teeth:teeth]]; return l;
 }
 - (void)didMoveToWindow { [super didMoveToWindow]; if (self.window) return; [self stop]; [self settle]; [self closeFolder:NO]; }
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { return hypot(p.x - kRadius, p.y - kRadius) <= kRadius; }
@@ -161,8 +163,8 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 
 - (void)place:(RTRing *)r in:(UIView *)box extra:(CGFloat)extra scale:(CGFloat)scale {
     CGSize s = self.superview.bounds.size; if (s.width < 10) return; CGFloat radius = r.shape.radius, down = MIN(1, (s.height - self.hub.y + 30) / radius), side = MIN(1, ((self.left ? self.hub.x : s.width - self.hub.x) + 36) / radius);
-    CGFloat low = 180 - asin(MAX(0, down)) * 180 / M_PI, high = 270 + asin(MAX(0, side)) * 180 / M_PI; NSUInteger want = (NSUInteger)ceil((high - low) / r.shape.step) + 2; BOOL dark = r == _inner;
-    while (r.tiles.count < want) { RTTile *t = [[RTTile alloc] initWithSize:r.shape.hole dark:dark]; t.hidden = YES; [box addSubview:t.head]; [box addSubview:t]; [r.tiles addObject:t]; }
+    CGFloat low = 180 - asin(MAX(0, down)) * 180 / M_PI, high = 270 + asin(MAX(0, side)) * 180 / M_PI; NSUInteger want = (NSUInteger)ceil((high - low) / r.shape.step) + 2; 
+    while (r.tiles.count < want) { RTTile *t = [[RTTile alloc] initWithSize:r.shape.hole on:r.on]; t.hidden = YES; [box addSubview:t.head]; [box addSubview:t]; [r.tiles addObject:t]; }
     NSInteger first = [r index:low] + 1, last = [r index:high], n = r.tiles.count;
     for (NSInteger k = 0; k < n; k++) {
         RTTile *t = r.tiles[k]; NSInteger i = first + RTMod(k - first, n); RTItem *item = i <= last ? [r item:i] : nil; if (!item) { t.hidden = t.head.hidden = YES; t.index = NSNotFound; t.item = nil; continue; }

@@ -5,6 +5,8 @@
 @end
 @interface RTSettings : RTPage
 @end
+@interface RTColorsPage : RTPage              // the theme the user mixes
+@end
 @interface RTSectionsPage : RTPage
 @end
 @interface RTFixedPage : RTPage               // which shelf stays at the bottom

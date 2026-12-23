@@ -3,10 +3,20 @@
 
 static UILabel *RTLabel(UIFont *font, UIColor *color, NSTextAlignment align) { UILabel *l = [UILabel new]; l.font = font; l.textColor = color; l.textAlignment = align; return l; }
 
+@implementation RTWash
++ (Class)layerClass { return CAGradientLayer.class; }
+- (void)setDown:(BOOL)v { _down = v; [self setColors:_colors]; }
+- (void)setColors:(NSArray<UIColor *> *)c {
+    _colors = c; CAGradientLayer *l = (CAGradientLayer *)self.layer; BOOL two = c.count > 1; self.backgroundColor = two ? nil : c.firstObject; l.colors = two ? @[(id)c[0].CGColor, (id)c[1].CGColor] : nil; l.startPoint = CGPointMake(0, _down ? 0 : .5); l.endPoint = CGPointMake(_down ? 0 : 1, _down ? 1 : .5);
+}
+@end
+
 @interface RTBlockButton : UIButton
 @property(nonatomic, copy) void (^action)(void);
+@property(nonatomic, strong) CAGradientLayer *wash;
 @end
 @implementation RTBlockButton
+- (void)layoutSubviews { [super layoutSubviews]; if (!_wash || CGRectEqualToRect(_wash.frame, self.bounds)) return; [CATransaction begin]; [CATransaction setDisableActions:YES]; _wash.frame = self.bounds; [CATransaction commit]; }
 - (void)fire { if (self.action) self.action(); }
 - (void)setHighlighted:(BOOL)h { [super setHighlighted:h]; self.alpha = h ? .6 : 1; }
 @end
@@ -18,9 +28,14 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
     [b addTarget:b action:@selector(fire) forControlEvents:UIControlEventTouchUpInside]; return b;
 }
 
+void RTPaint(UIButton *button, NSArray<UIColor *> *c) {
+    RTBlockButton *b = (RTBlockButton *)button; [b.wash removeFromSuperlayer]; b.wash = nil; if (c.count < 2) { b.backgroundColor = c.firstObject; return; }
+    CAGradientLayer *g = b.wash = [CAGradientLayer layer]; g.colors = @[(id)c[0].CGColor, (id)c[1].CGColor]; g.startPoint = CGPointMake(0, .5); g.endPoint = CGPointMake(1, .5); [b.layer insertSublayer:g atIndex:0]; b.backgroundColor = nil; [b setNeedsLayout];
+}
 UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void)) {
-    UIButton *b = RTButton(title, symbol, size, bright ? RTInk : RTText, action); b.backgroundColor = bright ? RTWheel : [RTPanel colorWithAlphaComponent:1]; b.layer.cornerRadius = 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, 5, 4);
-    UIView *lip = [[UIView alloc] initWithFrame:CGRectMake(0, -6, 0, 6)]; lip.backgroundColor = bright ? RTBlend(RTWheel, RTInk, .4) : RTLine; lip.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin; lip.userInteractionEnabled = NO; [b insertSubview:lip atIndex:0]; return b;
+    UIButton *b = RTButton(title, symbol, size, bright ? RTLabelInk : RTText, action); RTPaint(b, bright ? RTButtonWash() : @[RTSolid]); b.layer.cornerRadius = RTSmooth() ? 18 : 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, RTSmooth() ? 0 : 5, 4);
+    if (RTSmooth()) { b.layer.cornerCurve = kCACornerCurveContinuous; if (bright && RTKeyLine()) { b.layer.borderWidth = 1.5; b.layer.borderColor = RTKeyLine().CGColor; } return b; }
+    UIView *lip = [[UIView alloc] initWithFrame:CGRectMake(0, -6, 0, 6)]; lip.backgroundColor = bright ? RTLip : RTLine; lip.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin; lip.userInteractionEnabled = NO; [b insertSubview:lip atIndex:0]; return b;
 }
 
 #pragma mark - Hole
@@ -177,7 +192,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
             UIButton *b = RTButton(i ? @"Reminders" : @"Notifications", i ? @"checklist" : @"bell.fill", 16, RTText, ^{ [me tab:i]; }); b.frame = CGRectMake(i * (w + 8), 0, w, tall); b.layer.cornerRadius = tall / 2; b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft; b.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 44);
             UILabel *n = RTLabel(RTMono(16, UIFontWeightHeavy), RTInk, NSTextAlignmentCenter); n.layer.cornerRadius = tall / 2 - 7; n.clipsToBounds = YES; [b addSubview:n]; _tabs[i] = b; _counts[i] = n; [self addSubview:b];
         }
-        _box = [[UIView alloc] initWithFrame:CGRectMake(0, tall + 4, f.size.width, f.size.height - tall - 4)]; _fade = [CAGradientLayer layer]; _fade.frame = _box.bounds; _fade.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor]; _fade.locations = @[@0, @.76, @1]; if (compact) { _box.backgroundColor = [RTPanel colorWithAlphaComponent:1]; _box.layer.cornerRadius = 20; _box.clipsToBounds = YES; _box.hidden = YES; } else _box.layer.mask = _fade; [self addSubview:_box];
+        _box = [[UIView alloc] initWithFrame:CGRectMake(0, tall + 4, f.size.width, f.size.height - tall - 4)]; _fade = [CAGradientLayer layer]; _fade.frame = _box.bounds; _fade.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor]; _fade.locations = @[@0, @.76, @1]; if (compact) { _box.backgroundColor = RTSolid; _box.layer.cornerRadius = 20; _box.clipsToBounds = YES; _box.hidden = YES; } else _box.layer.mask = _fade; [self addSubview:_box];
         _table = [[UITableView alloc] initWithFrame:_box.bounds style:UITableViewStylePlain]; _table.backgroundColor = UIColor.clearColor; _table.separatorStyle = UITableViewCellSeparatorStyleNone; _table.rowHeight = 44; _table.dataSource = self; _table.delegate = self; _table.showsVerticalScrollIndicator = NO; _table.contentInset = UIEdgeInsetsMake(0, 0, 24, 0); _table.scrollsToTop = NO; [_table registerClass:RTFeedCell.class forCellReuseIdentifier:@"n"]; [_box addSubview:_table];
         _empty = RTLabel(RTFont(16, UIFontWeightRegular), RTDim, NSTextAlignmentLeft); _empty.frame = CGRectMake(10, 0, f.size.width - 20, 44); [_box addSubview:_empty]; [self reload];
     }

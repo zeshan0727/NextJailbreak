@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.0~test5"
+#define RT_VERSION "1.2.0~test6"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -12,7 +12,11 @@
 UIColor *RTTint(NSInteger index);
 void RTLoadTheme(void);
 NSString *RTLook(void);                        // changes when the screen has to be redrawn in other colors
-NSArray<NSArray<NSString *> *> *RTThemes(void); // [id, name, hex]
+NSString *RTThemeNow(void);                    // the chosen theme, or the one that the wallpaper or the time of day brings
+NSArray<NSArray<NSString *> *> *RTThemes(void); // the classic ones: [id, name, hex]
+NSArray<NSArray<NSString *> *> *RTStyles(void); // the ones with many colors: [id, name]; "mine" is mixed by the user
+NSDictionary *RTMyColors(void);                // top, low, back and keys as hex, and round
+NSArray<UIColor *> *RTSwatch(NSString *key);   // page, three shelves and the numbers
 UIColor *RTFromHex(NSString *hex);
 NSString *RTToHex(UIColor *color);
 UIColor *RTBlend(UIColor *a, UIColor *b, CGFloat part);
@@ -25,6 +29,34 @@ UIColor *RTPale(CGFloat white);                // the accent, mixed with white
 #define RTText   RTTint(5)
 #define RTDim    RTTint(6)
 #define RTHot    RTTint(7)
+#define RTKeyBack  RTTint(8)                   // a key on a shelf or ring, and what is on it
+#define RTKeyFront RTTint(9)
+#define RTLabelInk RTTint(13)                  // text on the big buttons
+#define RTSecond   RTTint(14)
+#define RTEdge     RTTint(15)                  // around badges
+#define RTSolid    RTTint(16)                  // the panel, never see-through
+#define RTBase     RTTint(17)                  // the page, never see-through
+#define RTMini     RTTint(18)
+#define RTKeyLip   RTTint(19)                  // the lower edges, for themes that have them
+#define RTLip      RTTint(20)
+BOOL RTSmooth(void);                           // rounded shelves and keys, without teeth and lower edges
+BOOL RTLightPage(void);
+// A wash is one color, or two that run from left to right. Shelves count from 0, -1 is the one that stays at the bottom.
+NSArray<UIColor *> *RTPageWash(void);          // from top to bottom; nil: RTBack alone
+NSArray<UIColor *> *RTButtonWash(void);
+NSArray<UIColor *> *RTShelfWash(NSInteger index, NSInteger count);
+UIColor *RTShelfOn(NSInteger index, NSInteger count);      // text on it
+UIColor *RTShelfLine(NSInteger index);         // its outline, or nil
+NSArray<UIColor *> *RTRingWash(NSInteger ring);
+UIColor *RTRingOn(NSInteger ring);
+UIColor *RTRingLine(NSInteger ring);
+UIColor *RTRingTeeth(void);
+UIColor *RTKeyLine(void);                      // the outline of keys, or nil
+UIColor *RTReelColor(NSInteger index);         // behind the rolling numbers
+UIColor *RTDigitOn(UIColor *color);
+UIColor *RTFadeAt(CGFloat alpha);              // where a reel turns away
+UIColor *RTMarkOn(UIColor *on);                // text on a mark that has the color of the text around it
+UIColor *RTReadable(UIColor *on);
 #define RTMono(s, w) [UIFont monospacedSystemFontOfSize:(s) weight:(w)]
 #define RTFont(s, w) [UIFont systemFontOfSize:(s) weight:(w)]
 #define RTRad(d) ((d) * M_PI / 180.0)
@@ -174,6 +206,11 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 
 UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *color, void (^action)(void));
 
+@interface RTWash : UIView                     // a view in one or two colors
+@property(nonatomic, strong) NSArray<UIColor *> *colors;
+@property(nonatomic) BOOL down;                // from top to bottom
+@end
+void RTPaint(UIButton *button, NSArray<UIColor *> *wash);
 UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void));      // a key with a lower edge, for the shelves
 
 @interface RTShelves : UIView
@@ -203,6 +240,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 typedef struct { NSInteger one, two, data; BOOL airplane; } RTAir;      // bars of the two SIMs, -1 for none, and which one carries data
 NSString *RTNetworkName(void);                 // the connected Wi-Fi, or who carries mobile data
 RTAir RTReadAir(void);                         // from Apple's status bar, which goes on measuring while it is hidden
+void RTReadPaper(NSTimeInterval rest, void (^changed)(void));      // looks at the wallpaper (RTPaper.m), unless it did in the last few seconds
 void RTIslandSeen(UIView *container);
 BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers right now, in the window; NO if it is at rest
 
@@ -238,6 +276,7 @@ void RTBarSeen(UIView *bar);
 - (void)toast:(NSString *)text symbol:(NSString *)symbol;
 - (void)tick;                                  // time and gauges, only while visible
 - (void)goHome;
+@property(nonatomic, readonly) BOOL resting;  // plain home screen, nothing open: new colors may come in
 - (void)island;                                // the Dynamic Island changed its size
 - (void)say:(NSString *)text;
 - (void)copyLog;

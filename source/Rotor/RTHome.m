@@ -40,20 +40,21 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTPass *_stage, *_home, *_all, *_search, *_wheel; CGSize _size; CGFloat _height, _scale; BOOL _left; RTMode _mode, _back;
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
-    BOOL _shelf; RTShelves *_shelves; RTReels *_reels; RTStatus *_status; UIView *_keys, *_band; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // the second home style
+    BOOL _shelf; RTShelves *_shelves; RTReels *_reels; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // the second home style
     UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; UIView *_toast, *_sheet; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
 
 #pragma mark - Build
 
-- (void)loadView { UIView *v = [[UIView alloc] initWithFrame:UIScreen.mainScreen.bounds]; v.backgroundColor = RTBack; v.clipsToBounds = YES; self.view = v; }
+- (void)loadView { UIView *v = [[UIView alloc] initWithFrame:UIScreen.mainScreen.bounds]; v.backgroundColor = RTBack; v.clipsToBounds = YES; self.view = v; if (!RTPageWash()) return; RTWash *w = [[RTWash alloc] initWithFrame:v.bounds]; w.down = YES; w.colors = RTPageWash(); w.userInteractionEnabled = NO; w.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; [v addSubview:w]; }
 - (UIStatusBarStyle)preferredStatusBarStyle { return UIStatusBarStyleLightContent; }
 
 - (void)viewDidLoad {
     [super viewDidLoad]; __weak typeof(self) me = self; _tick = [UISelectionFeedbackGenerator new];
     RTPass *(^layer)(UIView *) = ^(UIView *in) { RTPass *p = [RTPass new]; p.frame = in.bounds; p.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; [in addSubview:p]; return p; };
-    _stage = [RTPass new]; [self.view addSubview:_stage]; _home = layer(_stage); _all = layer(_stage); _wheel = layer(_stage); _search = layer(_stage);
+    _stage = [RTPass new]; [self.view addSubview:_stage]; if (RTLightPage()) { _sky = [RTWash new]; _sky.down = YES; _sky.colors = @[[UIColor colorWithWhite:0 alpha:.55], [UIColor colorWithWhite:0 alpha:0]]; _sky.userInteractionEnabled = NO; _sky.hidden = YES; [_stage addSubview:_sky]; }      // Apple's status bar is white
+    _home = layer(_stage); _all = layer(_stage); _wheel = layer(_stage); _search = layer(_stage);
 
     _shelf = RTData.shared.shelves; if (_shelf) { [self buildShelf]; } else {
     _core = [[RTCore alloc] initWithFrame:CGRectZero]; [_home addSubview:_core];
@@ -80,7 +81,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _table.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_table registerClass:RTAppCell.class forCellReuseIdentifier:@"a"]; [_tableBox addSubview:_table]; [_table addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)]];
     _big = [UILabel new]; _big.font = RTMono(100, UIFontWeightHeavy); _big.textColor = RTWheel; [_all addSubview:_big];
     _ring = [NSMutableArray new]; NSMutableArray *filters = [NSMutableArray new];
-    for (NSString *t in @[@"A to Z", @"Recent", @"My apps"]) { NSInteger i = filters.count; UIButton *b = RTButton(t, nil, 14, RTInk, ^{ [me filter:i]; }); b.bounds = CGRectMake(0, 0, 72, 72); b.layer.cornerRadius = 36; b.layer.borderWidth = 2; b.layer.borderColor = RTInk.CGColor; if (_shelf) b.layer.cornerRadius = 10; [filters addObject:b]; [_band ?: _wheel addSubview:b]; }
+    for (NSString *t in @[@"A to Z", @"Recent", @"My apps"]) { NSInteger i = filters.count; UIButton *b = RTButton(t, nil, 14, [self on:NO], ^{ [me filter:i]; }); b.bounds = CGRectMake(0, 0, 72, 72); b.layer.cornerRadius = 36; b.layer.borderWidth = 2; b.layer.borderColor = [self on:NO].CGColor; if (_shelf) b.layer.cornerRadius = RTSmooth() ? 15 : 10; [filters addObject:b]; [_band ?: _wheel addSubview:b]; }
     _filters = filters;
     [self buildSearch];
 
@@ -93,7 +94,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; }; _shelves.hold = ^{ [me edit:YES]; };
     _reels.tapped = ^{ [me coreTapped]; }; _reels.held = ^{ [me copyLog]; }; _reels.tool = ^(NSString *key) { [me run:key]; }; _reels.line = ^{ [me lineTapped]; };
     _veil = RTButton(nil, nil, 15, RTText, ^{ [me closeFeed]; }); _veil.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; _veil.hidden = YES; _veil.accessibilityLabel = @"Close the list"; [_home addSubview:_veil];
-    _band = [UIView new]; _band.hidden = YES; _band.alpha = 0; _band.backgroundColor = RTPale(.2); [_wheel addSubview:_band]; _slide = [RTSlide new]; _slide.moved = ^(CGFloat p) { [me scrub:p]; }; [_band addSubview:_slide];
+    _band = [RTWash new]; _band.hidden = YES; _band.alpha = 0; _band.colors = RTShelfWash(0, 6); if (RTSmooth()) { _band.layer.cornerRadius = 20; UIColor *line = RTShelfLine(0); _band.layer.borderWidth = line ? 1.5 : 0; _band.layer.borderColor = line.CGColor; } [_wheel addSubview:_band]; _slide = [RTSlide new]; _slide.moved = ^(CGFloat p) { [me scrub:p]; }; [_band addSubview:_slide];
     _keys = [UIView new]; [_wheel addSubview:_keys]; _keyGear = RTKeyCap(nil, @"gearshape.fill", 20, YES, ^{ [me run:@"settings"]; }); _keyGear.imageEdgeInsets = UIEdgeInsetsZero; _keyGear.accessibilityLabel = @"Rotor settings";
     _hubTop = RTKeyCap(@"All apps", @"list.bullet", 17, YES, ^{ [me hubTapped]; }); _hubBottom = RTKeyCap(@"Search", @"magnifyingglass", 17, YES, ^{ [me show:RTModeSearch]; }); for (UIView *v in @[_keyGear, _hubTop, _hubBottom]) [_keys addSubview:v];
 }
@@ -107,7 +108,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(openFirst)]; [_hero addGestureRecognizer:tap]; for (UIView *v in @[_heroHole, _heroName, _heroOpen, _heroStar]) [_hero addSubview:v];
     _bar = [[UIView alloc] initWithFrame:CGRectMake(10, 0, 410, 54)]; _bar.backgroundColor = RTPanel; _bar.layer.cornerRadius = 27; _bar.layer.borderWidth = 2; _bar.layer.borderColor = RTWheel.CGColor;
     UILabel *prompt = [[UILabel alloc] initWithFrame:CGRectMake(20, 0, 40, 54)]; prompt.text = @"~ ›"; prompt.font = RTMono(19, UIFontWeightHeavy); prompt.textColor = RTWheel; [_bar addSubview:prompt];
-    _field = [[UITextField alloc] initWithFrame:CGRectMake(66, 0, 334, 54)]; _field.font = RTMono(19, UIFontWeightBold); _field.textColor = RTText; _field.tintColor = RTWheel; _field.keyboardAppearance = UIKeyboardAppearanceDark; _field.autocorrectionType = UITextAutocorrectionTypeNo; _field.autocapitalizationType = UITextAutocapitalizationTypeNone; _field.spellCheckingType = UITextSpellCheckingTypeNo; _field.returnKeyType = UIReturnKeyGo; _field.clearButtonMode = UITextFieldViewModeWhileEditing; _field.delegate = self; _field.accessibilityLabel = @"Search apps or run a command";
+    _field = [[UITextField alloc] initWithFrame:CGRectMake(66, 0, 334, 54)]; _field.font = RTMono(19, UIFontWeightBold); _field.textColor = RTText; _field.tintColor = RTWheel; _field.keyboardAppearance = RTLightPage() ? UIKeyboardAppearanceLight : UIKeyboardAppearanceDark; _field.autocorrectionType = UITextAutocorrectionTypeNo; _field.autocapitalizationType = UITextAutocapitalizationTypeNone; _field.spellCheckingType = UITextSpellCheckingTypeNo; _field.returnKeyType = UIReturnKeyGo; _field.clearButtonMode = UITextFieldViewModeWhileEditing; _field.delegate = self; _field.accessibilityLabel = @"Search apps or run a command";
     _field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"app or command" attributes:@{ NSForegroundColorAttributeName: RTDim }]; [_field addTarget:self action:@selector(typed) forControlEvents:UIControlEventEditingChanged]; [_bar addSubview:_field];
     for (UIView *v in @[_count, _close, _hero, _bar]) [_search addSubview:v];
     NSMutableArray *commands = [NSMutableArray new];
@@ -115,6 +116,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _commands = commands;
 }
 - (RTMode)backMode { return _back; }
+- (UIColor *)on:(BOOL)letters { return _shelf ? RTShelfOn(0, 6) : RTRingOn(letters ? 2 : 1); }      // the text on what carries the letters and the three filters
 
 #pragma mark - Layout
 // Everything is placed on a stage 430 points wide, measured up from the dial, then scaled to the phone.
@@ -126,7 +128,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)place {
     _size = self.view.bounds.size; if (_size.width < 10) return;
     _left = RTData.shared.leftHand; BOOL L = _left; _scale = MIN(_size.width / 430, _size.height / 760); _height = _size.height / _scale; _stage.transform = CGAffineTransformIdentity; _stage.bounds = CGRectMake(0, 0, 430, _height); _stage.center = CGPointMake(_size.width / 2, _size.height / 2); _stage.transform = CGAffineTransformMakeScale(_scale, _scale); [_stage layoutIfNeeded];
-    CGPoint hub = CGPointMake(L ? 52 : 378, _height - 74); CGFloat dy = sqrt(519.4 * 519.4 - 214 * 214), top = MAX(24, self.view.safeAreaInsets.top / _scale) + 1; if (self.view.safeAreaInsets.top < 1) top = _height > 800 ? 60 : 24; _top = top;
+    CGPoint hub = CGPointMake(L ? 52 : 378, _height - 74); CGFloat dy = sqrt(519.4 * 519.4 - 214 * 214), top = MAX(24, self.view.safeAreaInsets.top / _scale) + 1; if (self.view.safeAreaInsets.top < 1) top = _height > 800 ? 60 : 24; _top = top; _sky.frame = CGRectMake(0, 0, 430, top + 12);
 
     if (_shelf) { [self placeShelf]; return; }
     CGPoint gear = CGPointMake(L ? 266 : 164, hub.y - dy); CGFloat al = atan2(gear.y - hub.y, gear.x - hub.x) * 180 / M_PI, pitch = 7.5;      // set so the teeth mesh
@@ -152,7 +154,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     BOOL reminders = _feed.showsReminders; [_feed removeFromSuperview]; _feed = [[RTFeed alloc] initWithFrame:CGRectMake(14, _top, 402, small ? 300 : 380) compact:YES]; _feed.showsReminders = reminders; _feed.hidden = _veil.hidden = YES; [_home addSubview:_feed]; __weak typeof(self) me = self; _feed.picked = ^(RTNote *n, BOOL reminder) { [me picked:n reminder:reminder]; }; _feed.opened = ^(BOOL open) { [me feedOpen:open]; };
     NSInteger px = lround(UIScreen.mainScreen.nativeBounds.size.height); CGRect island = CGRectZero; if ([@[@2796, @2556, @2868, @2622] containsObject:@(px)]) { CGFloat k = 1 / _scale; island = CGRectMake(215 - 63 * k, (px == 2868 || px == 2622 ? 14 : 11.3) * k, 126 * k, 37 * k); }      // iPhones with a Dynamic Island
     [_status removeFromSuperview]; _status = [[RTStatus alloc] initWithFrame:CGRectMake(0, 0, 430, _top) island:island]; [_stage insertSubview:_status belowSubview:_search]; [self island];
-    _keys.frame = CGRectMake(14, _height - 80, 402, 56); _band.frame = CGRectMake(0, end - 116, 430, 116); _slide.frame = CGRectMake(0, 52, 430, 64); for (NSUInteger i = 0; i < 3; i++) { _filters[i].frame = CGRectMake(14 + i * 137, 10, 128, 38); }
+    _keys.frame = CGRectMake(14, _height - 80, 402, 56); { CGFloat side = RTSmooth() ? 8 : 0; _band.frame = CGRectMake(side, end - 116, 430 - 2 * side, RTSmooth() ? 112 : 116); _band.bounds = CGRectMake(side, 0, _band.bounds.size.width, _band.bounds.size.height); } _slide.frame = CGRectMake(0, 52, 430, 64); for (NSUInteger i = 0; i < 3; i++) { _filters[i].frame = CGRectMake(14 + i * 137, 10, 128, 38); }
     [self placeTable]; [self placeRing]; [self placeSearch]; [self showOptions];
 }
 - (void)placeTable {
@@ -171,7 +173,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 }
 - (void)placeGauges { CGFloat y = _height - 74 - 622; for (RTGauge *g in _gauges) if (!g.hidden) { g.frame = CGRectMake(_left ? 10 : 326, y, 94, 58); y += 60; } }
 - (void)showOptions {
-    RTData *d = RTData.shared; if (_shelf) { [self shelfOptions]; return; } _feed.hidden = ![d on:@"showFeed"]; BOOL gauges = [d on:@"showGauges"];
+    RTData *d = RTData.shared; _sky.hidden = [d on:@"hideStatusBar"]; if (_shelf) { [self shelfOptions]; return; } _feed.hidden = ![d on:@"showFeed"]; BOOL gauges = [d on:@"showGauges"];
     [self makeGauges]; for (RTGauge *g in _gauges) g.hidden = !gauges || [d.missing containsObject:g.key]; [self placeGauges];
     _gearButton.hidden = ![d on:@"showSettings"]; RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; _event.hidden = !e;
     if (e) { static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; f.dateFormat = @"HH:mm"; } NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:[[f stringFromDate:e.date] stringByAppendingString:@"\n"] attributes:@{ NSFontAttributeName: RTMono(14, UIFontWeightBold), NSForegroundColorAttributeName: RTWheel }]; [t appendAttributedString:[[NSAttributedString alloc] initWithString:e.text ?: @"" attributes:@{ NSFontAttributeName: RTFont(15, UIFontWeightSemibold), NSForegroundColorAttributeName: RTText }]]; [_event setAttributedTitle:t forState:UIControlStateNormal]; }
@@ -223,6 +225,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     } completion:^(BOOL done) { for (UIView *v in @[self->_home, self->_all, self->_search]) v.hidden = v.alpha < .01; self->_band.hidden = self->_band.alpha < .01; }];
 }
 - (void)goHome { [self show:RTModeHome]; [self hideTools]; if (_shelf) [self closeFeed]; else _feed.open = NO; if (self.editingApps) [self edit:NO]; [self closeSheet]; [_dial closeFolder:YES]; [_shelves closeFolder:YES]; }
+- (BOOL)resting { return _mode == RTModeHome && !self.editingApps && !_dial.folderOpen && !_shelves.folderOpen && !_reels.showsTools && !_core.showsTools && !_feed.open && !_sheet; }
 - (BOOL)editingApps { return _dial.editing || _shelves.editing; }
 - (void)hideTools { _core.showsTools = NO; if (_reels.showsTools) [_reels setTools:nil]; }
 - (void)focus:(BOOL)again {      // the home screen window isn't always the key window
@@ -272,7 +275,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     else if ([key isEqual:@"torch"]) { _torch = [RTSystem toggleTorch]; [self loadTools]; }
     else if ([key isEqual:@"hand"]) { d.leftHand = !d.leftHand; [self refresh]; [self loadTools]; }
     else if ([key isEqual:@"icons"]) { d.icons = (d.icons + 1) % 3; [self refresh]; [self loadTools]; }
-    else if ([key isEqual:@"theme"]) { NSMutableArray *ids = [NSMutableArray new]; for (NSArray *t in RTThemes()) [ids addObject:t[0]]; NSUInteger at = [ids indexOfObject:RTPref(@"theme") ?: @"amber"]; RTSetPref(@"theme", ids[at == NSNotFound ? 0 : (at + 1) % ids.count]); [self tellReload]; }
+    else if ([key isEqual:@"theme"]) { NSMutableArray *ids = [NSMutableArray new]; for (NSArray *t in [RTStyles() arrayByAddingObjectsFromArray:RTThemes()]) [ids addObject:t[0]]; NSUInteger at = [ids indexOfObject:RTThemeNow()]; RTSetPref(@"themeAuto", nil); RTSetPref(@"theme", ids[at == NSNotFound ? 0 : (at + 1) % ids.count]); [self tellReload]; }
     else if ([key isEqual:@"settings"]) { NSURL *u = [NSURL URLWithString:@"prefs:root=Rotor"]; id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"openSensitiveURL:withOptions:"); if ([space respondsToSelector:s]) dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ if (!((BOOL (*)(id, SEL, id, id))objc_msgSend)(space, s, u, nil)) { RTLog(@"settings page didn't open"); dispatch_async(dispatch_get_main_queue(), ^{ [RTData.shared open:@"com.apple.Preferences"]; }); } }); }
     else if ([key isEqual:@"style"]) { [self hideTools]; d.shelves = !d.shelves; [self tellReload]; }
     else if ([key isEqual:@"stock"]) { [self hideTools]; d.enabled = NO; [self tellReload]; }
@@ -304,16 +307,17 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
         for (NSString *t in letters) { UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 38, 38)]; l.text = t; l.textAlignment = NSTextAlignmentCenter; l.layer.cornerRadius = 19; l.clipsToBounds = YES; l.hidden = _mode != RTModeAll; [_ring addObject:l]; if (_shelf) { l.layer.cornerRadius = 10; l.userInteractionEnabled = NO; [_slide addSubview:l]; } else [_wheel insertSubview:l aboveSubview:_dial]; }
     }
     if (![_letters containsObject:_letter ?: @""]) _letter = _letters.firstObject;
-    [_table reloadData]; [self placeRing]; for (NSUInteger i = 0; i < 3; i++) { BOOL on = (NSInteger)i == _filter; _filters[i].backgroundColor = on ? RTInk : UIColor.clearColor; [_filters[i] setTitleColor:on ? RTWheel : RTInk forState:UIControlStateNormal]; }
+    [_table reloadData]; [self placeRing]; for (NSUInteger i = 0; i < 3; i++) { BOOL on = (NSInteger)i == _filter; UIColor *c = [self on:NO]; _filters[i].backgroundColor = on ? c : UIColor.clearColor; [_filters[i] setTitleColor:on ? RTMarkOn(c) : c forState:UIControlStateNormal]; }
 }
 - (void)placeRing {
+    UIColor *ink = [self on:YES], *mark = RTMarkOn(ink);
     NSInteger n = _ring.count, at = [_letters indexOfObject:_letter ?: @""]; _big.text = _filter == 0 && _letter ? _letter : @"";
     if (_shelf) {      // one row; the chosen letter stands above the others as a key
-        _big.text = @""; for (NSInteger i = 0; i < n; i++) { BOOL on = i == at && _filter == 0; UILabel *l = _ring[i]; l.center = CGPointMake(22 + (n > 1 ? 386.0 * i / (n - 1) : 193), on ? 21 : 48); l.backgroundColor = on ? RTInk : UIColor.clearColor; l.textColor = on ? RTWheel : RTInk; l.font = RTMono(on ? 24 : 14, UIFontWeightHeavy); l.layer.zPosition = on; } return;
+        _big.text = @""; for (NSInteger i = 0; i < n; i++) { BOOL on = i == at && _filter == 0; UILabel *l = _ring[i]; l.center = CGPointMake(22 + (n > 1 ? 386.0 * i / (n - 1) : 193), on ? 21 : 48); l.backgroundColor = on ? ink : UIColor.clearColor; l.textColor = on ? mark : ink; l.font = RTMono(on ? 24 : 14, UIFontWeightHeavy); l.layer.zPosition = on; } return;
     }
     for (NSInteger i = 0; i < n; i++) {
         NSInteger d = i - at; BOOL on = d == 0 && _filter == 0; UILabel *l = _ring[i]; l.center = [_dial point:188 + (n > 1 ? 74.0 * i / (n - 1) : 37) + (d ? (d > 0 ? 1.8 : -1.8) : 0) radius:322];
-        l.backgroundColor = on ? RTInk : UIColor.clearColor; l.textColor = on ? RTWheel : RTInk; l.font = RTMono(on ? 24 : labs(d) < 2 ? 19 : 16, UIFontWeightHeavy); l.layer.zPosition = on;
+        l.backgroundColor = on ? ink : UIColor.clearColor; l.textColor = on ? mark : ink; l.font = RTMono(on ? 24 : labs(d) < 2 ? 19 : 16, UIFontWeightHeavy); l.layer.zPosition = on;
     }
 }
 - (void)filter:(NSInteger)i { [_tick selectionChanged]; _filter = i; _letter = _letters.firstObject; [self loadRows]; [_table setContentOffset:CGPointZero animated:NO]; }
@@ -350,7 +354,7 @@ static BOOL RTMine(RTApp *a) { NSString *b = a.bid.lowercaseString; return [b co
     UIView *shade = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 430, _height)]; shade.backgroundColor = [UIColor colorWithWhite:0 alpha:.55]; [shade addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closeSheet)]];
     UILabel *head = [UILabel new], *body = [UILabel new]; head.text = title; head.font = RTFont(22, UIFontWeightBold); head.textColor = RTText; body.text = text; body.font = RTFont(16, UIFontWeightRegular); body.textColor = RTDim; for (UILabel *l in @[head, body]) { l.numberOfLines = 0; l.textAlignment = NSTextAlignmentCenter; }
     CGFloat w = 366, a1 = ceil([head sizeThatFits:CGSizeMake(w, 200)].height), a2 = ceil([body sizeThatFits:CGSizeMake(w, 200)].height), y = 24; head.frame = CGRectMake(20, y, w, a1); y += a1 + 8; body.frame = CGRectMake(20, y, w, a2); y += a2 + 20;
-    UIView *card = [[UIView alloc] initWithFrame:CGRectZero]; card.backgroundColor = [RTPanel colorWithAlphaComponent:1]; card.layer.cornerRadius = 30; card.layer.borderWidth = 1.5; card.layer.borderColor = RTLine.CGColor; [card addSubview:head]; [card addSubview:body]; [card addGestureRecognizer:[UITapGestureRecognizer new]];
+    UIView *card = [[UIView alloc] initWithFrame:CGRectZero]; card.backgroundColor = RTSolid; card.layer.cornerRadius = 30; card.layer.borderWidth = 1.5; card.layer.borderColor = RTLine.CGColor; [card addSubview:head]; [card addSubview:body]; [card addGestureRecognizer:[UITapGestureRecognizer new]];
     if (can) { UIButton *go = RTButton(@"Delete app", nil, 17, RTInk, ^{ [me closeSheet]; [me eraseApp:bid]; }); go.backgroundColor = RTHot; go.layer.cornerRadius = 26; go.frame = CGRectMake(20, y, w, 52); [card addSubview:go]; y += 60; }
     UIButton *keep = RTButton(can ? @"Keep it" : @"OK", nil, 17, RTText, ^{ [me closeSheet]; }); keep.backgroundColor = RTLine; keep.layer.cornerRadius = 26; keep.frame = CGRectMake(20, y, w, 52); [card addSubview:keep]; y += 72;
     card.frame = CGRectMake(12, _height - y - 16, 406, y); [shade addSubview:card]; [_stage addSubview:shade]; _sheet = shade; shade.alpha = 0; card.transform = CGAffineTransformMakeTranslation(0, y + 30); UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, head);

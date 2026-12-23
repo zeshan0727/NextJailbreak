@@ -11,17 +11,17 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 - (void)roll:(NSInteger)digit;
 @end
 @implementation RTReel { CALayer *_strip; CGFloat _h; NSInteger _digit; }
-+ (UIImage *)digits:(CGFloat)w tall:(CGFloat)h font:(CGFloat)f {      // 0 to 9 below each other, drawn once
-    static NSCache *cache; static dispatch_once_t once; dispatch_once(&once, ^{ cache = [NSCache new]; }); NSString *key = [NSString stringWithFormat:@"%g %g %g %@", w, h, f, RTToHex(RTInk)]; UIImage *i = [cache objectForKey:key]; if (i) return i;
-    NSDictionary *look = @{ NSFontAttributeName: [UIFont monospacedDigitSystemFontOfSize:f weight:UIFontWeightHeavy], NSForegroundColorAttributeName: RTInk };
++ (UIImage *)digits:(CGFloat)w tall:(CGFloat)h font:(CGFloat)f color:(UIColor *)ink {      // 0 to 9 below each other, drawn once
+    static NSCache *cache; static dispatch_once_t once; dispatch_once(&once, ^{ cache = [NSCache new]; }); NSString *key = [NSString stringWithFormat:@"%g %g %g %@", w, h, f, RTToHex(ink)]; UIImage *i = [cache objectForKey:key]; if (i) return i;
+    NSDictionary *look = @{ NSFontAttributeName: [UIFont monospacedDigitSystemFontOfSize:f weight:UIFontWeightHeavy], NSForegroundColorAttributeName: ink };
     i = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(w, h * 10)] imageWithActions:^(UIGraphicsImageRendererContext *x) { for (int d = 0; d < 10; d++) { NSString *t = @(d).stringValue; CGSize s = [t sizeWithAttributes:look]; [t drawAtPoint:CGPointMake((w - s.width) / 2, d * h + (h - s.height) / 2) withAttributes:look]; } }];
     [cache setObject:i forKey:key]; return i;
 }
 - (instancetype)initWithFrame:(CGRect)r tall:(CGFloat)h font:(CGFloat)f color:(UIColor *)c {
     if ((self = [super initWithFrame:r])) {
-        _h = h; _digit = -1; self.clipsToBounds = YES; self.userInteractionEnabled = NO; self.backgroundColor = c; CGFloat w = r.size.width; self.layer.cornerRadius = w > 40 ? 10 : 5; UIImage *i = [RTReel digits:w tall:h font:f];
+        _h = h; _digit = -1; self.clipsToBounds = YES; self.userInteractionEnabled = NO; self.backgroundColor = c; CGFloat w = r.size.width; self.layer.cornerRadius = RTSmooth() ? (w > 40 ? 16 : 6) : w > 40 ? 10 : 5; UIImage *i = [RTReel digits:w tall:h font:f color:RTDigitOn(c)];
         _strip = [CALayer layer]; _strip.anchorPoint = CGPointZero; _strip.bounds = CGRectMake(0, 0, w, h * 30); _strip.actions = @{ @"position": NSNull.null }; for (int k = 0; k < 3; k++) { CALayer *p = [CALayer layer]; p.frame = CGRectMake(0, k * h * 10, w, h * 10); p.contents = (__bridge id)i.CGImage; p.contentsScale = i.scale; [_strip addSublayer:p]; } [self.layer addSublayer:_strip];
-        CAGradientLayer *shade = [CAGradientLayer layer]; shade.frame = self.bounds; UIColor *(^ink)(CGFloat) = ^(CGFloat a) { return [RTInk colorWithAlphaComponent:a]; }; shade.colors = @[(id)ink(1).CGColor, (id)ink(.34).CGColor, (id)ink(0).CGColor, (id)ink(0).CGColor, (id)ink(.34).CGColor, (id)ink(1).CGColor]; shade.locations = @[@0, @.2, @.34, @.66, @.8, @1]; [self.layer addSublayer:shade];
+        CAGradientLayer *shade = [CAGradientLayer layer]; shade.frame = self.bounds; UIColor *(^ink)(CGFloat) = ^(CGFloat a) { return RTFadeAt(a); }; shade.colors = @[(id)ink(1).CGColor, (id)ink(.34).CGColor, (id)ink(0).CGColor, (id)ink(0).CGColor, (id)ink(.34).CGColor, (id)ink(1).CGColor]; shade.locations = @[@0, @.2, @.34, @.66, @.8, @1]; [self.layer addSublayer:shade];
     }
     return self;
 }
@@ -78,12 +78,12 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 - (void)show:(NSString *)text symbol:(NSString *)symbol hot:(BOOL)hot {      // symbol: a small sign beside the reels, or alone in place of them
     NSString *now = [NSString stringWithFormat:@"%@ %@ %d", text, symbol, hot]; if ([now isEqual:_text]) return; BOOL still = !_text || !self.window || UIAccessibilityIsReduceMotionEnabled(); _text = now; NSUInteger n = text.length;
     while (_all.count < n) {
-        UILabel *l = RTText1([UIFont monospacedDigitSystemFontOfSize:19 weight:UIFontWeightHeavy], RTInk, NSTextAlignmentCenter); l.frame = CGRectMake(0, 0, 20, 29); l.clipsToBounds = YES; l.layer.cornerRadius = 5; CAGradientLayer *g = [CAGradientLayer layer]; g.frame = l.bounds; UIColor *(^ink)(CGFloat) = ^(CGFloat a) { return [RTInk colorWithAlphaComponent:a]; }; g.colors = @[(id)ink(1).CGColor, (id)ink(.25).CGColor, (id)ink(0).CGColor, (id)ink(0).CGColor, (id)ink(.25).CGColor, (id)ink(1).CGColor]; g.locations = @[@0, @.24, @.36, @.64, @.76, @1];
+        UILabel *l = RTText1([UIFont monospacedDigitSystemFontOfSize:19 weight:UIFontWeightHeavy], RTInk, NSTextAlignmentCenter); l.textColor = RTDigitOn(RTReelColor(_all.count)); l.frame = CGRectMake(0, 0, 20, 29); l.clipsToBounds = YES; l.layer.cornerRadius = 5; CAGradientLayer *g = [CAGradientLayer layer]; g.frame = l.bounds; UIColor *(^ink)(CGFloat) = ^(CGFloat a) { return RTFadeAt(a); }; g.colors = @[(id)ink(1).CGColor, (id)ink(.25).CGColor, (id)ink(0).CGColor, (id)ink(0).CGColor, (id)ink(.25).CGColor, (id)ink(1).CGColor]; g.locations = @[@0, @.24, @.36, @.64, @.76, @1];
         UIView *box = [[UIView alloc] initWithFrame:l.frame]; box.clipsToBounds = YES; box.layer.cornerRadius = 5; [box addSubview:l]; [box.layer addSublayer:g]; [self addSubview:box]; [_all addObject:l];
     }
     CGFloat w = n ? n * 22 - 2 : 0, side = symbol ? (n ? 14 : 24) : 0, all = w + side; self.bounds = CGRectMake(0, 0, all, 29); self.center = CGPointMake(_edge.x + (_right ? -all : all) / 2 * self.transform.a, _edge.y); _mark.hidden = !symbol; if (symbol) { _mark.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:n ? 11 : 20 weight:UIImageSymbolWeightBold]]; _mark.frame = CGRectMake(w, 0, side, 29); }
     for (NSUInteger i = 0; i < _all.count; i++) {
-        UILabel *l = _all[i]; UIView *box = l.superview; box.hidden = i >= n; if (box.hidden) { l.text = nil; continue; } box.frame = CGRectMake(i * 22, 0, 20, 29); box.backgroundColor = hot ? RTHot : i % 2 ? RTPale(.2) : RTWheel; NSString *c = [text substringWithRange:NSMakeRange(i, 1)]; if ([l.text isEqual:c]) continue;
+        UILabel *l = _all[i]; UIView *box = l.superview; box.hidden = i >= n; if (box.hidden) { l.text = nil; continue; } box.frame = CGRectMake(i * 22, 0, 20, 29); UIColor *back = hot ? RTHot : RTReelColor(i); box.backgroundColor = back; l.textColor = RTDigitOn(back); NSString *c = [text substringWithRange:NSMakeRange(i, 1)]; if ([l.text isEqual:c]) continue;
         if (!still) { CATransition *roll = [CATransition animation]; roll.type = kCATransitionPush; roll.subtype = kCATransitionFromTop; roll.duration = .35; roll.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]; [l.layer addAnimation:roll forKey:@"roll"]; } l.text = c;
     }
 }
@@ -96,9 +96,9 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 @implementation RTSpeed { UILabel *_down, *_up, *_network; }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
-        self.backgroundColor = RTPanel; self.layer.cornerRadius = 8; self.userInteractionEnabled = NO; UIFont *font = [UIFont monospacedDigitSystemFontOfSize:13.5 weight:UIFontWeightHeavy]; CGFloat w = f.size.width, h = f.size.height;
+        self.backgroundColor = RTPanel; self.layer.cornerRadius = RTSmooth() ? 13 : 8; self.userInteractionEnabled = NO; UIFont *font = [UIFont monospacedDigitSystemFontOfSize:13.5 weight:UIFontWeightHeavy]; CGFloat w = f.size.width, h = f.size.height;
         _down = RTText1(font, RTText, NSTextAlignmentLeft); _down.frame = CGRectMake(29, 0, 82, h); _up = RTText1(font, RTText, NSTextAlignmentRight); _up.frame = CGRectMake(w - 111, 0, 82, h); for (UILabel *l in @[_down, _up]) { l.text = @"0 KB/s"; l.adjustsFontSizeToFitWidth = YES; l.minimumScaleFactor = .7; [self addSubview:l]; }
-        for (int i = 0; i < 2; i++) { CAShapeLayer *t = [CAShapeLayer layer]; UIBezierPath *p = [UIBezierPath bezierPath]; CGFloat x = i ? w - 22 : 12, a = i ? h / 2 + 4 : h / 2 - 4, b = i ? h / 2 - 4 : h / 2 + 4; [p moveToPoint:CGPointMake(x, a)]; [p addLineToPoint:CGPointMake(x + 10, a)]; [p addLineToPoint:CGPointMake(x + 5, b)]; [p closePath]; t.path = p.CGPath; t.fillColor = (i ? RTPale(.4) : RTWheel).CGColor; [self.layer addSublayer:t]; }
+        for (int i = 0; i < 2; i++) { CAShapeLayer *t = [CAShapeLayer layer]; UIBezierPath *p = [UIBezierPath bezierPath]; CGFloat x = i ? w - 22 : 12, a = i ? h / 2 + 4 : h / 2 - 4, b = i ? h / 2 - 4 : h / 2 + 4; [p moveToPoint:CGPointMake(x, a)]; [p addLineToPoint:CGPointMake(x + 10, a)]; [p addLineToPoint:CGPointMake(x + 5, b)]; [p closePath]; t.path = p.CGPath; t.fillColor = (i ? RTSecond : RTWheel).CGColor; [self.layer addSublayer:t]; }
         _network = RTText1(RTFont(13.5, UIFontWeightHeavy), RTWheel, NSTextAlignmentCenter); _network.frame = CGRectMake(114, 0, w - 228, h); _network.adjustsFontSizeToFitWidth = YES; _network.minimumScaleFactor = .8; _network.lineBreakMode = NSLineBreakByTruncatingMiddle; [self addSubview:_network];
         self.isAccessibilityElement = YES; self.accessibilityLabel = @"Internet speed";
     }
@@ -116,11 +116,11 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 @implementation RTReels { UIControl *_tape, *_clock; UILabel *_now, *_next, *_count; NSArray<RTReel *> *_digits; NSArray<RTCounter *> *_counters; UIView *_tools; RTSpeed *_speed; NSArray<NSArray<NSString *> *> *_lines; NSUInteger _at, _beats, _flash; RTStats _stats; BOOL _has, _off; }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:CGRectMake(f.origin.x, f.origin.y, 430, 240)])) {
-        _tape = [[UIControl alloc] initWithFrame:CGRectMake(14, 0, 402, 34)]; _tape.backgroundColor = RTPanel; _tape.layer.cornerRadius = 9; _tape.clipsToBounds = YES; [_tape addTarget:self action:@selector(lineTapped) forControlEvents:UIControlEventTouchUpInside]; [self addSubview:_tape]; _tape.isAccessibilityElement = YES; _tape.accessibilityTraits = UIAccessibilityTraitButton; _tape.accessibilityLabel = @"Notifications and reminders";
+        _tape = [[UIControl alloc] initWithFrame:CGRectMake(14, 0, 402, 34)]; _tape.backgroundColor = RTPanel; _tape.layer.cornerRadius = RTSmooth() ? 14 : 9; _tape.clipsToBounds = YES; [_tape addTarget:self action:@selector(lineTapped) forControlEvents:UIControlEventTouchUpInside]; [self addSubview:_tape]; _tape.isAccessibilityElement = YES; _tape.accessibilityTraits = UIAccessibilityTraitButton; _tape.accessibilityLabel = @"Notifications and reminders";
         _now = RTText1(RTFont(15, UIFontWeightRegular), RTText, NSTextAlignmentLeft); _next = RTText1(RTFont(15, UIFontWeightRegular), RTText, NSTextAlignmentLeft); for (UILabel *l in @[_now, _next]) { l.frame = CGRectMake(14, l == _next ? 34 : 0, 346, 34); [_tape addSubview:l]; }
         _count = RTText1([UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightHeavy], RTInk, NSTextAlignmentCenter); _count.backgroundColor = RTWheel; _count.layer.cornerRadius = 7; _count.clipsToBounds = YES; _count.hidden = YES; [_tape addSubview:_count];
         _clock = [[UIControl alloc] initWithFrame:CGRectMake(14, 42, 402, 128)]; [_clock addTarget:self action:@selector(clockTapped) forControlEvents:UIControlEventTouchUpInside]; [_clock addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(clockHeld:)]]; _clock.isAccessibilityElement = YES; _clock.accessibilityTraits = UIAccessibilityTraitButton; [self addSubview:_clock];
-        NSMutableArray *digits = [NSMutableArray new]; const CGFloat xs[4] = { 0, 96, 214, 310 }; for (int i = 0; i < 4; i++) { RTReel *r = [[RTReel alloc] initWithFrame:CGRectMake(xs[i], 0, 92, 128) tall:82 font:78 color:i % 2 ? RTPale(.2) : RTWheel]; [_clock addSubview:r]; [digits addObject:r]; } _digits = digits;
+        NSMutableArray *digits = [NSMutableArray new]; const CGFloat xs[4] = { 0, 96, 214, 310 }; for (int i = 0; i < 4; i++) { RTReel *r = [[RTReel alloc] initWithFrame:CGRectMake(xs[i], 0, 92, 128) tall:82 font:78 color:RTReelColor(i)]; [_clock addSubview:r]; [digits addObject:r]; } _digits = digits;
         for (int i = 0; i < 2; i++) { UIView *dot = [[UIView alloc] initWithFrame:CGRectMake(196, 45 + i * 28, 10, 10)]; dot.layer.cornerRadius = 5; dot.backgroundColor = RTWheel; dot.userInteractionEnabled = NO; [_clock addSubview:dot]; }
         _counters = @[]; [self beat];
     }
@@ -152,7 +152,7 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 
 - (void)setKeys:(NSArray<NSString *> *)keys {
     if ([[_counters valueForKey:@"key"] isEqual:keys]) return; for (RTCounter *c in _counters) [c removeFromSuperview]; NSMutableArray *all = [NSMutableArray new];
-    for (NSString *k in keys) { NSUInteger i = all.count; RTCounter *c = [[RTCounter alloc] initWithKey:k color:i % 2 ? RTPale(.2) : RTWheel]; c.frame = CGRectMake(14 + i * 103, 178, 100, 58); [c addTarget:self action:@selector(counterTapped:) forControlEvents:UIControlEventTouchUpInside]; [self addSubview:c]; [all addObject:c]; if (_has) [c show:[RTReading of:k from:_stats]]; }
+    for (NSString *k in keys) { NSUInteger i = all.count; RTCounter *c = [[RTCounter alloc] initWithKey:k color:RTReelColor(i)]; c.frame = CGRectMake(14 + i * 103, 178, 100, 58); [c addTarget:self action:@selector(counterTapped:) forControlEvents:UIControlEventTouchUpInside]; [self addSubview:c]; [all addObject:c]; if (_has) [c show:[RTReading of:k from:_stats]]; }
     _counters = all;
 }
 - (void)setNetwork:(NSString *)v { _network = [v copy]; _speed.name = v; }
@@ -168,11 +168,11 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 - (BOOL)showsTools { return _tools != nil; }
 - (void)setTools:(NSArray<NSArray *> *)tools { // [key, title, on]; eight keys over the clock, nil puts the clock back
     UIView *old = _tools; _tools = nil; if (tools) {
-        _tools = [[UIView alloc] initWithFrame:_clock.frame]; _tools.backgroundColor = RTBack; __weak typeof(self) me = self;
+        _tools = [[UIView alloc] initWithFrame:_clock.frame]; __weak typeof(self) me = self;
         for (NSUInteger i = 0; i < tools.count && i < 8; i++) { NSString *key = tools[i][0]; BOOL on = [tools[i][2] boolValue]; UIButton *b = RTKeyCap(tools[i][1], nil, 14, on, ^{ if (me.tool) me.tool(key); }); b.frame = CGRectMake(i % 4 * 102, i / 4 * 66, 96, 60); [_tools addSubview:b]; }
-        [self addSubview:_tools]; if (!old) { _tools.alpha = 0; UIView *t = _tools; [UIView animateWithDuration:.18 animations:^{ t.alpha = 1; }]; }
+        [self addSubview:_tools]; if (!old) { _tools.alpha = 0; UIView *t = _tools; [UIView animateWithDuration:.18 animations:^{ t.alpha = 1; self->_clock.alpha = 0; }]; }
     }
-    if (!old) return; if (tools) [old removeFromSuperview]; else [UIView animateWithDuration:.18 animations:^{ old.alpha = 0; } completion:^(BOOL f) { [old removeFromSuperview]; }];
+    if (!old) return; if (tools) [old removeFromSuperview]; else [UIView animateWithDuration:.18 animations:^{ old.alpha = 0; self->_clock.alpha = 1; } completion:^(BOOL f) { [old removeFromSuperview]; }];
 }
 @end
 

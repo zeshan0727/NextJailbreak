@@ -23,12 +23,17 @@ static BOOL RTVisible(void) {
     if (RTYes(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), @"isUILocked")) return NO;
     return RTGet(UIApplication.sharedApplication, @"_accessibilityFrontMostApplication") == nil;
 }
+static void RTAttach(UIViewController *host);
+static void RTDress(NSTimeInterval look) {      // the wallpaper or the time of day may bring other colors; they come in while nothing is open
+    if (!gHost || !gHome || (gShowing && !gHome.resting)) return; if (look > 0 && [RTPref(@"themeAuto") isEqual:@"wallpaper"]) RTReadPaper(look, ^{ RTDress(0); }); if (![gLook isEqualToString:RTLook()]) RTAttach(gHost);
+}
 static void RTPulse(void) {      // every 2 s; does nothing but this check while an app or the lock screen is in front
     static NSUInteger beat; BOOL showing = RTVisible();
-    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); } }      // speeds need a second reading soon
+    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); } }      // speeds need a second reading soon
     if (!showing) return;
     if (gDirty) { gDirty = NO; [gHome refresh]; }
-    if (beat++ % 30 == 0) { [RTData.shared reloadReminders]; if ([RTData.shared on:@"hideStatusBar"]) RTHideStatusBar(gHost.view.window, YES); }
+    if (beat == 4) RTDress(5);      // iOS renews its picture a little after the wallpaper changed
+    if (beat++ % 30 == 0) { if (beat > 1) RTDress(0); [RTData.shared reloadReminders]; if ([RTData.shared on:@"hideStatusBar"]) RTHideStatusBar(gHost.view.window, YES); }
     [gHome tick];
 }
 static void RTSoon(NSTimeInterval wait) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ RTPulse(); }); }
@@ -36,14 +41,15 @@ static void RTSoon(NSTimeInterval wait) { dispatch_after(dispatch_time(DISPATCH_
 static void RTAttach(UIViewController *host) {
     if (!host.isViewLoaded) return;
     gHost = host; UIView *view = host.view; if (!gActive) return;
-    if (gHome && ![gLook isEqualToString:RTLook()]) { [gHome.view endEditing:YES]; [gHome.view removeFromSuperview]; gHome = nil; RTLoadTheme(); }      // new colors: draw it again
+    UIView *old = nil; if (gHome && ![gLook isEqualToString:RTLook()]) { [gHome.view endEditing:YES]; if (gShowing) old = [gHome.view snapshotViewAfterScreenUpdates:NO]; [gHome.view removeFromSuperview]; gHome = nil; RTLoadTheme(); }      // new colors: draw it again
     if (!gHome) { gHome = [RTHome new]; gLook = RTLook(); RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; }
     UIView *rotor = gHome.view; if (rotor.superview != view) [view addSubview:rotor]; else if (view.subviews.lastObject != rotor) [view bringSubviewToFront:rotor];
     if (!CGRectEqualToRect(rotor.frame, view.bounds)) rotor.frame = view.bounds; rotor.hidden = NO; RTHideStock(view, rotor, YES);
+    if (old) { old.frame = rotor.bounds; old.userInteractionEnabled = NO; [rotor addSubview:old]; [UIView animateWithDuration:.45 delay:.08 options:UIViewAnimationOptionAllowUserInteraction animations:^{ old.alpha = 0; } completion:^(BOOL done) { [old removeFromSuperview]; }]; }
 }
 static void RTApply(void) {      // settings changed
     [RTData.shared loadPrefs]; if (!RTData.shared.sections && RTData.shared.apps.count) [RTData.shared resetSections]; BOOL was = gActive; gActive = RTData.shared.enabled && gLicensed; UIViewController *host = gHost;
-    if (gActive) { if (host) RTAttach(host); [gHome refresh]; }
+    if (gActive) { if (host) RTAttach(host); [gHome refresh]; if ([RTPref(@"themeAuto") isEqual:@"wallpaper"]) RTReadPaper(0, ^{ if (gHost && ![gLook isEqualToString:RTLook()]) RTAttach(gHost); }); }
     else { gHome.view.hidden = YES; [gHome.view endEditing:YES]; if (host) RTHideStock(host.view, gHome.view, NO); RTHideStatusBar(host.view.window, NO); }
     if (was != gActive) RTLog(@"turned %@", gActive ? @"on" : @"off"); gShowing = NO; RTPulse();
 }
