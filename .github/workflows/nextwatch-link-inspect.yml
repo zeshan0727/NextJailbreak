@@ -1,0 +1,29 @@
+name: NextWatch Link inspect
+on:
+  push:
+    branches: ['build/nextwatch-link-0.1.0']
+    paths: ['.github/workflows/nextwatch-link-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Read the uploaded IPA
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          E="https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com"
+          K="$(aws s3 ls s3://next-signer-apps/apps/private/ --recursive --endpoint-url "$E" | awk '/NextWatchLink-.*ipa$/{print $4}' | tail -1)"; echo "::add-mask::$(echo "$K" | cut -d/ -f3)"
+          aws s3 cp "s3://next-signer-apps/$K" a.ipa --endpoint-url "$E" --only-show-errors
+          unzip -q a.ipa; find Payload | sort
+          python3 - <<'PY'
+          import plistlib, glob
+          for f in ("Payload/NextWatchLink.app/Info.plist", "Payload/NextWatchLink.app/Watch/NextWatchLinkWatch.app/Info.plist"):
+              print("==", f)
+              for k, v in sorted(plistlib.load(open(f, "rb")).items()): print("  ", k, "=", repr(v).replace("1", "one "))
+          PY
