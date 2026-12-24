@@ -5,6 +5,15 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
+    <item>
+      <title>MacStatusBar&amp;Dock 1.9.4 Adds Desktop Icons to iPad External Displays</title>
+      <link>https://nextjailbreak.com/macstatusbar-dock-1-3-5-ipad-jailbreak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/macstatusbar-dock-1-3-5-ipad-jailbreak/</guid>
+      <pubDate>Thu, 24 Dec 2026 15:30:00 GMT</pubDate>
+      <description>MacStatusBar&amp;Dock 1.9.4 adds desktop icons and Finder windows on external displays. Check the 1.9 Web Apps changes, iPadOS 15–18 limits, checksum and fixes.</description>
+      <category>Individual Tweak Update</category>
+    </item>
+
     <item><title>SnowBoard 2.0.6 vs LumenBoard 1.2.1 vs MarkTheme 0.3.3: Which Theme Engine Fits?</title><link>https://nextjailbreak.com/snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/</link><guid isPermaLink="true">https://nextjailbreak.com/snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/</guid><pubDate>Thu, 24 Dec 2026 11:26:00 GMT</pubDate><description>Compare three jailbreak theme engines by firmware, package type and theme features. See what SnowBoard 2.0.6 fixes and how to switch engines safely.</description><category>Tweak Roundup &amp; Comparison</category></item>
     <item>
       <title>BHTwitter vs NeoFreeBird: Which X (Twitter) Tweak Should You Use?</title>
@@ -222,14 +231,6 @@
       <pubDate>Tue, 15 Dec 2026 20:55:02 GMT</pubDate>
       <description>ipsw 3.1.762 can extract dylibs directly from local or remote IPSWs and browse firmware in place. Check host limits, commands and the newer prerelease.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>MacStatusBar&amp;Dock 1.8.9.14 Fixes Stage Manager Windows and Dock State</title>
-      <link>https://nextjailbreak.com/macstatusbar-dock-1-3-5-ipad-jailbreak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/macstatusbar-dock-1-3-5-ipad-jailbreak/</guid>
-      <pubDate>Tue, 15 Dec 2026 14:55:54 GMT</pubDate>
-      <description>MacStatusBar&amp;Dock 1.8.9.14 fixes Stage Manager windows, Dock movement and app indicators. Check iPad support, requirements, checksum and recovery steps.</description>
-      <category>Individual Tweak Update</category>
     </item>
     <item>
       <title>How to Save SHSH Blobs with blobsaver 3.6.0</title>

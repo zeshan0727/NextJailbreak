@@ -4,6 +4,65 @@
       "action": "update",
       "additional_media": [
         {
+          "image": "assets/articles/source-media/macstatusbar-dock-1-9-4-official-tv-desktop-test.jpg",
+          "media_alt": "Photo of a TV showing an early MacStatusBar&Dock second-desktop test, with a Clock app window, a menu bar and a Dock",
+          "media_credit": "BesiktasliSeba — official repository photo of an early second-desktop TV test (images/ios15-tv-desktop-teaser.jpg)",
+          "media_git_blob_sha": "a669775d7f8170a4bddddaa80c98eb31494f2714",
+          "media_sha256": "4f92299c20b7baa331b689cac4c1aec24189970064d22a35149c24ce8bbafd29",
+          "media_source_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/66c46d32047d6fca73957dd2c17b96450221ba93/images/ios15-tv-desktop-teaser.jpg"
+        }
+      ],
+      "article_sha256": "d93983bc5a6a93e735f1b19716dfff65bdf9d08aec1be3a75184641e3e413e2d",
+      "candidate_fingerprint": "individual-update.macstatusbar-dock-1.9.4-external-display-desktop-icons-2026-12-24",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "MacStatusBar&Dock 1.9.4: iPad only, developer-documented iPadOS 15–18 (newer versions stay off unless Enable Anyway is chosen), rootless jailbreak; developer test iPads use Dopamine and palera1n. Needs ElleKit, libhooker or Substrate, AltList, and Choicy or iCleaner Pro. No iPhone or separate RootHide build is documented, and package compatibility does not create jailbreak support. External-display desktop icons need the Stage Manager engine on iPadOS 16–18; the iPadOS 15 TV desktop needs Aerial and is experimental.",
+      "description": "MacStatusBar&Dock 1.9.4 adds desktop icons and Finder windows on external displays. Check the 1.9 Web Apps changes, iPadOS 15–18 limits, checksum and fixes.",
+      "developer": "BesiktasliSeba",
+      "entry_type": "individual-update",
+      "href": "macstatusbar-dock-1-3-5-ipad-jailbreak/",
+      "image": "assets/articles/source-media/macstatusbar-dock-1-9-4-official-finder-desktop.jpg",
+      "media_alt": "Official MacStatusBar&Dock screenshot of a Finder window showing the Desktop folder, with desktop icons, a Mac-style menu bar and a Dock on iPad",
+      "media_credit": "BesiktasliSeba — official MacStatusBar&Dock project screenshot",
+      "media_git_blob_sha": "3d2653a4a546a08720fc35fbba021bf315ea7d16",
+      "media_retrieval_status": "Exact official JPEGs fetched from tagged source commit 66c46d3 (v1.9.4), Git blob SHAs matched the tag tree, visually inspected, and stored without modification. The Finder screenshot shows the iPad desktop, not an external display; the TV photo is an early development test.",
+      "media_sha256": "91327859b59022412b1711b01624459a9fcd2df2cba44e992a854d565c130cb9",
+      "media_source_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/66c46d32047d6fca73957dd2c17b96450221ba93/images/screenshot-09-finder.jpg",
+      "modified_at": "2026-12-24T18:30:00+03:00",
+      "name": "MacStatusBar&Dock",
+      "package": "com.besiktasliseba.macstatusbaranddock",
+      "previous_version": "1.8.9.14",
+      "published_at": "2026-10-04T21:04:21Z",
+      "quality_target": 9,
+      "release": "2026-12-24 (developer ledger; source commit 66c46d3 timestamped 2026-12-24T10:04:26Z)",
+      "route": "macstatusbar-dock-1-3-5-ipad-jailbreak/",
+      "run_id": "scheduled-2026-12-24T15:01:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "macstatusbar-dock-1-3-5-ipad-jailbreak",
+      "source_name": "BesiktasliSeba official tagged source and changelog, README, settings reference, release ledger, APT metadata and SHA256SUMS",
+      "source_page_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/blob/66c46d32047d6fca73957dd2c17b96450221ba93/CHANGELOG.md",
+      "source_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.9.4",
+      "source_visual_origin": "official-project-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/66c46d32047d6fca73957dd2c17b96450221ba93/images/screenshot-09-finder.jpg",
+      "sources": [
+        "https://github.com/BesiktasliSeba/MacStatusBarAndDock/blob/66c46d32047d6fca73957dd2c17b96450221ba93/CHANGELOG.md",
+        "https://github.com/BesiktasliSeba/MacStatusBarAndDock/blob/741ddd0/README.md",
+        "https://github.com/BesiktasliSeba/MacStatusBarAndDock/blob/741ddd0/docs/settings.md",
+        "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.9.4",
+        "https://github.com/BesiktasliSeba/repo/blob/main/RELEASES.md",
+        "https://github.com/BesiktasliSeba/repo/blob/main/Packages",
+        "https://github.com/BesiktasliSeba/repo/blob/main/debs/SHA256SUMS"
+      ],
+      "title": "MacStatusBar&Dock 1.9.4 Adds Desktop Icons to iPad External Displays",
+      "version": "1.9.4"
+    },
+    {
+      "action": "update",
+      "additional_media": [
+        {
           "image": "assets/articles/source-media/lumenboard-1-2-1-official-banner.webp",
           "media_alt": "Official LumenBoard banner describing rootless, RootHide and SnowBoard theme support",
           "media_credit": "xsxs18-dev/LumenBoard — official project banner from commit 9b13a6f0d6f1f43458967bf086c888a972b533f3",
@@ -1222,39 +1281,6 @@
       "source_visual_url": "https://github.com/blacktop/ipsw/blob/v3.1.762/www/static/img/logo/ipsw.svg",
       "title": "ipsw 3.1.762 Adds Direct Dylib Extraction from IPSWs and URLs",
       "version": "3.1.762 stable / prerelease 3d13429 noted"
-    },
-    {
-      "action": "update",
-      "article_sha256": "28bc73685b046ec0ea1ffa47a5795b61c6cfcf9ecf85efe3edca701ad24991e5",
-      "candidate_fingerprint": "individual-update.macstatusbar-dock-1.8.9.14-stage-manager-dock-2026-12-15",
-      "category": {
-        "id": "individual-tweak-update",
-        "label": "Individual Tweak Update"
-      },
-      "compat": "MacStatusBar&Dock 1.8.9.14: iPad only, developer-documented iPadOS 15–18, conventional rootless jailbreak. The package declares Substrate, libhooker or ElleKit; no iPhone or separate RootHide build is documented, and package compatibility does not create jailbreak support.",
-      "description": "MacStatusBar&Dock 1.8.9.14 fixes Stage Manager windows, Dock movement and app indicators. Check iPad support, requirements, checksum and recovery steps.",
-      "developer": "BesiktasliSeba",
-      "entry_type": "individual-update",
-      "href": "macstatusbar-dock-1-3-5-ipad-jailbreak/",
-      "image": "assets/articles/source-media/macstatusbar-dock-1-8-9-14-official-window-tiling.jpg",
-      "media_alt": "Official MacStatusBar&Dock screenshot showing three tiled iPad windows, the Clock Window menu, a Mac-style menu bar and Dock",
-      "media_credit": "BesiktasliSeba — official MacStatusBar&Dock project screenshot",
-      "media_git_blob_sha": "d73a6f11f3756d0ff572407ab560697290949927",
-      "media_retrieval_status": "Exact official JPEG fetched from source commit 396fb92, visually inspected, and stored without modification.",
-      "media_source_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
-      "modified_at": "2026-12-15T17:55:54+03:00",
-      "name": "MacStatusBar&Dock",
-      "package": "com.besiktasliseba.macstatusbaranddock",
-      "published_at": "2026-10-04T21:04:21Z",
-      "release": "2026-12-15T12:21:41Z",
-      "selection_pool": "scheduled-individual-tweak-update",
-      "source_name": "BesiktasliSeba official GitHub release, source, APT metadata and Havoc page data",
-      "source_page_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.8.9.14",
-      "source_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/releases/tag/v1.8.9.14",
-      "source_visual_origin": "official-project-screenshot",
-      "source_visual_url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
-      "title": "MacStatusBar&Dock 1.8.9.14 Fixes Stage Manager Windows and Dock State",
-      "version": "1.8.9.14"
     },
     {
       "action": "publish",
@@ -10346,6 +10372,18 @@
   "events": [
     {
       "action": "update",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "macstatusbar-dock-1-3-5-ipad-jailbreak/",
+      "published_at": "2026-10-04T21:04:21Z",
+      "modified_at": "2026-12-24T18:30:00+03:00",
+      "previous_version": "1.8.9.14",
+      "version": "1.9.4",
+      "package": "com.besiktasliseba.macstatusbaranddock",
+      "candidate_fingerprint": "individual-update.macstatusbar-dock-1.9.4-external-display-desktop-icons-2026-12-24",
+      "run_id": "scheduled-2026-12-24T15:01:00Z"
+    },
+    {
+      "action": "update",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/",
       "published_at": "2026-11-27T12:00:00+03:00",
@@ -14915,5 +14953,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-24T14:26:00+03:00"
+  "updated_at": "2026-12-24T18:30:00+03:00"
 }

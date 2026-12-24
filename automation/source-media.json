@@ -771,15 +771,25 @@
     },
     "com.besiktasliseba.macstatusbaranddock": {
       "credit_label": "BesiktasliSeba — official MacStatusBar&Dock project screenshot",
-      "source_page_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/blob/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
+      "source_page_url": "https://github.com/BesiktasliSeba/MacStatusBarAndDock/blob/66c46d32047d6fca73957dd2c17b96450221ba93/images/screenshot-09-finder.jpg",
       "official_source": true,
       "hero": {
-        "url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/396fb9219b80318704e6a8d7a712b4bf46db5bbc/images/screenshot-06-window-tiling.jpg",
-        "alt": "Official MacStatusBar&Dock screenshot showing three tiled iPad windows, the Clock Window menu, a Mac-style menu bar and Dock",
-        "local_path": "assets/articles/source-media/macstatusbar-dock-1-8-9-14-official-window-tiling.jpg",
-        "git_blob_sha": "d73a6f11f3756d0ff572407ab560697290949927"
+        "url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/66c46d32047d6fca73957dd2c17b96450221ba93/images/screenshot-09-finder.jpg",
+        "alt": "Official MacStatusBar&Dock screenshot of a Finder window showing the Desktop folder, with desktop icons, a Mac-style menu bar and a Dock on iPad",
+        "local_path": "assets/articles/source-media/macstatusbar-dock-1-9-4-official-finder-desktop.jpg",
+        "git_blob_sha": "3d2653a4a546a08720fc35fbba021bf315ea7d16",
+        "sha256": "91327859b59022412b1711b01624459a9fcd2df2cba44e992a854d565c130cb9"
       },
-      "screenshots": []
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/BesiktasliSeba/MacStatusBarAndDock/66c46d32047d6fca73957dd2c17b96450221ba93/images/ios15-tv-desktop-teaser.jpg",
+          "alt": "Photo of a TV showing an early MacStatusBar&Dock second-desktop test, with a Clock app window, a menu bar and a Dock",
+          "local_path": "assets/articles/source-media/macstatusbar-dock-1-9-4-official-tv-desktop-test.jpg",
+          "git_blob_sha": "a669775d7f8170a4bddddaa80c98eb31494f2714",
+          "sha256": "4f92299c20b7baa331b689cac4c1aec24189970064d22a35149c24ce8bbafd29"
+        }
+      ],
+      "retrieval_note": "Both files fetched from raw.githubusercontent.com at tag v1.9.4 (commit 66c46d3) on 2026-12-24; Git blob SHAs match the tag tree; visually inspected; stored unmodified. The TV photo is an early development test, not the 1.9.4 interface."
     },
     "com.zqbb.hello.keyboard.ai": {
       "credit_label": "HelloKeyboardAI official Havoc listing",
@@ -2513,5 +2523,5 @@
       "retrieval_note": "Exact Chariz depiction banner, downloaded and visually inspected; existing official LumenBoard and MarkTheme assets retained with their credits."
     }
   },
-  "updated_at": "2026-12-24T14:26:00+03:00"
+  "updated_at": "2026-12-24T18:30:00+03:00"
 }
