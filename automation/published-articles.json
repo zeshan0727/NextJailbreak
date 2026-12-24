@@ -1,6 +1,63 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.frida-17.32.3-rootless-roothide-frida-tools-14.13.2-2026-12-24",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Frida 17.32.3 (tag 2026-12-23). Official repo https://build.frida.re publishes re.frida.server for iphoneos-arm (rootful; /usr/sbin, LaunchDaemon with _MSSafeMode=1 and LimitLoadToSessionType System), iphoneos-arm64 (rootless; /var/jb prefix) and, since 17.29.0 (2026-11-29), iphoneos-arm64e (RootHide; no /var/jb prefix), all built from the same frida-server and agent binaries, plus appletvos-arm64. LaunchDaemon re.frida.server runs as root with RunAtLoad and KeepAlive and is loaded by the package's extrainst_ script; frida-server listens on 127.0.0.1:27042 by default. Rootless support since 16.1.4; palera1n injection and iOS 26 dual-mapping since 17.2.15; rootless agent path fix 17.9.6; ElleKit double-injection and spawn fixes 17.10.1; spawn without the launchd agent 17.31.1. frida-tools 14.13.2 requires frida >= 17.26.0, < 18.0.0 and Python >= 3.7. Device coverage is whatever the jailbreak supports. Read from source and docs; build.frida.re Packages index not fetched; not tested on a device.",
+      "description": "Install Frida 17.32.3 on Dopamine, palera1n or RootHide: pick the right package, match frida-tools on your computer, connect over USB and fix common errors.",
+      "developer": "Frida Developers (Ole André Vadla Ravnås and contributors)",
+      "entry_type": "evergreen-guide",
+      "href": "install-frida-rootless-roothide-jailbreak-guide/",
+      "image": "assets/articles/source-media/frida-ls-devices-official-screenshot-social.jpg",
+      "media_alt": "Terminal window running frida-ls-devices, listing columns Id, Type, Name and OS with three rows: local (a MacBook Pro on macOS 13.0), socket (Local Socket) and an iPhone named Ole André’s iPhone on iPhone OS 16.0",
+      "media_credit": "Frida project — official frida-ls-devices screenshot from the frida/frida-website repository (MIT), unmodified",
+      "media_git_blob_sha": "e05fd7d57665514ae102fe050082f7d0c183e755",
+      "media_retrieval_status": "Downloaded Frida's official frida-ls-devices screenshot (img/ls-devices-12-0-2.png, Git blob e05fd7d57665514ae102fe050082f7d0c183e755, SHA-256 f95c3020fbd61a8c40e25e418c1edc4ef4f7b48a2d0cc465a709492bb8cf8300, PNG 1322x528 RGBA) from the frida/frida-website repository at commit 0f6ccec via raw.githubusercontent.com; it is the image Frida embeds in its 'Frida 16.0.3 Released' post (frida-tools 12.0.2 cross-post, November 23, 2022). frida-website is MIT-licensed. Stored unmodified and visually inspected; the article figure shows it on a white background because its margins are transparent. Social preview uses assets/articles/source-media/frida-ls-devices-official-screenshot-social.jpg (1142x528, SHA-256 85a50a780c08df6d6f1d354b7e34c1f707d40a79819396590cfdb66e027f5c42), an unscaled crop (x 90-1232, full height) of the same screenshot flattened onto white and saved as JPEG, to meet the 1.20-2.20 ratio and 240 KB social-preview rules. No compositing, generated or substitute art. Frida publishes no screenshot of the Sileo package or of frida-server running on a jailbroken device. Listing cards also use the -social.jpg crop, because the original has transparent margins.",
+      "media_sha256": "f95c3020fbd61a8c40e25e418c1edc4ef4f7b48a2d0cc465a709492bb8cf8300",
+      "media_source_url": "https://raw.githubusercontent.com/frida/frida-website/0f6ccecb14d906ec7e9d8c142a063492f5cc9287/img/ls-devices-12-0-2.png",
+      "modified_at": "2026-12-24T06:30:00+03:00",
+      "name": "Frida on rootless and RootHide jailbreaks guide",
+      "package": "guide.frida.rootless-roothide",
+      "published_at": "2026-12-24T06:30:00+03:00",
+      "quality_target": 9,
+      "release": "Frida 17.32.3 (2026-12-23); frida-tools 14.13.2; frida-core 034648a; frida 17.32.3 release workflow ee09527; frida-website 0f6ccec",
+      "route": "install-frida-rootless-roothide-jailbreak-guide/",
+      "run_id": "scheduled-2026-12-24T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "install-frida-rootless-roothide-jailbreak-guide",
+      "source_name": "Official Frida docs, release notes, packaging script and release workflow",
+      "source_page_url": "https://frida.re/news/2026/11/29/frida-17-29-0-released/",
+      "source_secondary_url": "https://github.com/frida/frida-core/blob/034648a90833f90cb12b5e6309b5e16be959a510/tools/package-server-fruity.sh",
+      "source_url": "https://github.com/frida/frida",
+      "source_visual_origin": "official-repository-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/frida/frida-website/0f6ccecb14d906ec7e9d8c142a063492f5cc9287/img/ls-devices-12-0-2.png",
+      "sources": [
+        "https://frida.re/docs/ios/",
+        "https://frida.re/docs/installation/",
+        "https://github.com/frida/frida-website/blob/0f6ccecb14d906ec7e9d8c142a063492f5cc9287/_i18n/en/_posts/2026-12-23-frida-17-32-3-released.markdown",
+        "https://github.com/frida/frida/releases/tag/17.32.3",
+        "https://frida.re/news/2026/12/07/frida-17-31-1-released/",
+        "https://frida.re/news/2026/11/29/frida-17-29-0-released/",
+        "https://frida.re/news/2026/06/02/frida-17-10-1-released/",
+        "https://frida.re/news/2026/05/04/frida-17-9-6-released/",
+        "https://frida.re/news/2025/08/02/frida-17-2-15-released/",
+        "https://frida.re/news/2023/08/29/frida-16-1-4-released/",
+        "https://frida.re/news/2022/11/23/frida-16-0-3-released/",
+        "https://github.com/frida/frida-core/blob/034648a90833f90cb12b5e6309b5e16be959a510/tools/package-server-fruity.sh",
+        "https://github.com/frida/frida-core/blob/034648a90833f90cb12b5e6309b5e16be959a510/server/server.vala",
+        "https://github.com/frida/frida/blob/ee09527f38dffd8ebcd534fdda168135030f84f2/.github/actions/package-ios-assets/action.yml",
+        "https://github.com/frida/frida/blob/ee09527f38dffd8ebcd534fdda168135030f84f2/.github/actions/publish-debs/action.yml",
+        "https://github.com/frida/frida-tools/blob/14.13.2/pyproject.toml"
+      ],
+      "title": "How to Install Frida on a Rootless or RootHide Jailbreak",
+      "version": "Frida 17.32.3 / frida-tools 14.13.2"
+    },
+    {
       "action": "update",
       "additional_media": [],
       "candidate_fingerprint": "development.vphone-3.3.2-m1-ios27.3-window-usb-xcode-2026-12-24",
@@ -10228,6 +10285,17 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.frida-17.32.3-rootless-roothide-frida-tools-14.13.2-2026-12-24",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "install-frida-rootless-roothide-jailbreak-guide/",
+      "modified_at": "2026-12-24T06:30:00+03:00",
+      "package": "guide.frida.rootless-roothide",
+      "published_at": "2026-12-24T06:30:00+03:00",
+      "run_id": "scheduled-2026-12-24T03:01:00Z",
+      "version": "Frida 17.32.3 / frida-tools 14.13.2"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "development.vphone-3.3.2-m1-ios27.3-window-usb-xcode-2026-12-24",
       "channel": "scheduled-current-jailbreak-development",
@@ -14764,5 +14832,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-24T00:28:00+03:00"
+  "updated_at": "2026-12-24T06:30:00+03:00"
 }

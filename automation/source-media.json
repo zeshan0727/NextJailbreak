@@ -2436,7 +2436,26 @@
         "minimum_ios": "15.1",
         "environment_note": "Official pages list jailbreak, sideload and TrollStore routes; package iOS support does not prove a compatible jailbreak, TrollStore or RootHide path for every device and firmware."
       }
+    },
+    "guide.frida.rootless-roothide": {
+      "credit_label": "Frida project — official frida-ls-devices screenshot (frida-website, MIT)",
+      "source_page_url": "https://github.com/frida/frida-website/blob/0f6ccecb14d906ec7e9d8c142a063492f5cc9287/img/ls-devices-12-0-2.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/frida/frida-website/0f6ccecb14d906ec7e9d8c142a063492f5cc9287/img/ls-devices-12-0-2.png",
+        "alt": "Terminal window running frida-ls-devices, listing columns Id, Type, Name and OS with three rows: local (a MacBook Pro on macOS 13.0), socket (Local Socket) and an iPhone named Ole André’s iPhone on iPhone OS 16.0",
+        "local_path": "assets/articles/source-media/frida-ls-devices-official-screenshot.png",
+        "git_blob_sha": "e05fd7d57665514ae102fe050082f7d0c183e755",
+        "sha256": "f95c3020fbd61a8c40e25e418c1edc4ef4f7b48a2d0cc465a709492bb8cf8300",
+        "width": 1322,
+        "height": 528,
+        "social_local_path": "assets/articles/source-media/frida-ls-devices-official-screenshot-social.jpg",
+        "social_sha256": "85a50a780c08df6d6f1d354b7e34c1f707d40a79819396590cfdb66e027f5c42",
+        "social_crop": "x 90-1232, y 0-528 of the original 1322x528 PNG, flattened onto white, JPEG"
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded Frida's official frida-ls-devices screenshot (img/ls-devices-12-0-2.png, Git blob e05fd7d57665514ae102fe050082f7d0c183e755, SHA-256 f95c3020fbd61a8c40e25e418c1edc4ef4f7b48a2d0cc465a709492bb8cf8300, PNG 1322x528 RGBA) from the frida/frida-website repository at commit 0f6ccec via raw.githubusercontent.com; it is the image Frida embeds in its 'Frida 16.0.3 Released' post (frida-tools 12.0.2 cross-post, November 23, 2022). frida-website is MIT-licensed. Stored unmodified and visually inspected; the article figure shows it on a white background because its margins are transparent. Social preview uses assets/articles/source-media/frida-ls-devices-official-screenshot-social.jpg (1142x528, SHA-256 85a50a780c08df6d6f1d354b7e34c1f707d40a79819396590cfdb66e027f5c42), an unscaled crop (x 90-1232, full height) of the same screenshot flattened onto white and saved as JPEG, to meet the 1.20-2.20 ratio and 240 KB social-preview rules. No compositing, generated or substitute art. Frida publishes no screenshot of the Sileo package or of frida-server running on a jailbroken device. Listing cards also use the -social.jpg crop, because the original has transparent margins."
     }
   },
-  "updated_at": "2026-12-24T00:28:00+03:00"
+  "updated_at": "2026-12-24T06:30:00+03:00"
 }
