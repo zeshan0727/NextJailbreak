@@ -2,7 +2,7 @@
 //
 //   encore-rhfix          mark the converted apps and list them in the filter of EncoreRHFix
 //   encore-rhfix remove   take the marks away (package removal)
-//   encore-rhfix report   what the converted apps found missing at their last launch
+//   encore-rhfix report   save what the converted apps found missing at their last launch, and Swift's errors, to a text file
 //
 // RootHide trusts a re-signed app in iOS's app folder only if _TrollStoreLite is next to it (hasTrollstoreLiteMarker in its libroothider).
 // Our marks have a text in them, so that those of TrollStore Lite itself are left alone. No other app is touched.
@@ -69,14 +69,23 @@ int main(int argc, char **argv) {
         if (geteuid()) { fprintf(stderr, "encore-rhfix: run as root\n"); return 1; }
         if (argc > 1 && !strcmp(argv[1], "remove")) { update(YES); return 0; }
         if (argc > 1 && !strcmp(argv[1], "report")) {
-            NSString *data = @"/var/mobile/Containers/Data/Application";
-            for (NSString *uuid in [NSFileManager.defaultManager contentsOfDirectoryAtPath:data error:nil]) {
-                NSString *folder = [data stringByAppendingPathComponent:uuid];
-                NSString *text = [NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:@"Library/Caches/encore-rhfix.txt"] encoding:NSUTF8StringEncoding error:nil];
-                if (!text) continue;
-                id app = [NSDictionary dictionaryWithContentsOfFile:[folder stringByAppendingPathComponent:@".com.apple.mobile_container_manager.metadata.plist"]][@"MCMMetadataIdentifier"];
-                printf("==== %s\n%s\n", [app description].UTF8String ?: "?", text.UTF8String);
-            }
+            NSMutableString *all = [NSMutableString string];
+            for (NSString *data in @[@"/var/mobile/Containers/Data/Application", @"/var/mobile/Containers/Data/PluginKitPlugin"])
+                for (NSString *uuid in [NSFileManager.defaultManager contentsOfDirectoryAtPath:data error:nil]) @autoreleasepool {
+                    NSString *folder = [data stringByAppendingPathComponent:uuid], *caches = [folder stringByAppendingPathComponent:@"Library/Caches"];
+                    NSString *text = [NSString stringWithContentsOfFile:[caches stringByAppendingPathComponent:@"encore-rhfix.txt"] encoding:NSUTF8StringEncoding error:nil];
+                    if (!text) continue;
+                    NSData *raw = [NSData dataWithContentsOfFile:[caches stringByAppendingPathComponent:@"encore-rhfix-errors.txt"]];
+                    if (raw.length > 60000) raw = [raw subdataWithRange:NSMakeRange(raw.length - 60000, 60000)];
+                    NSString *errors = raw ? [[NSString alloc] initWithData:raw encoding:NSISOLatin1StringEncoding] : @"(none)";
+                    id app = [NSDictionary dictionaryWithContentsOfFile:[folder stringByAppendingPathComponent:@".com.apple.mobile_container_manager.metadata.plist"]][@"MCMMetadataIdentifier"];
+                    [all appendFormat:@"==== %@\n%@\n---- errors\n%@\n\n", app, text, errors];
+                }
+            NSString *path = @"/var/mobile/Documents/encore-report.txt";
+            if (!all.length) { printf("No converted app has been opened with this version yet.\n"); return 1; }
+            if (![all writeToFile:path atomically:NO encoding:NSUTF8StringEncoding error:nil]) { printf("%s", all.UTF8String); return 1; }
+            chown(path.fileSystemRepresentation, 501, 501); chmod(path.fileSystemRepresentation, 0644);
+            printf("Saved to %s\n", path.UTF8String);
             return 0;
         }
         writeFilter(update(NO));

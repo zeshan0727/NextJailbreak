@@ -195,33 +195,118 @@ static const char *mendLiteral(const struct mach_header_64 *header) {
     return "not needed or unknown";
 }
 
-// ---------------------------------------------------------------------------------------------------- report
+// ---------------------------------------------------------------------------------------------------- what this iOS lacks
 
-// Names this iOS lacks and Encore has nothing for: calling one ends the app. Many are never called. `encore-rhfix report` prints the file.
-static void listMissing(int file, const struct mach_header_64 *header, const char *title) {
-    const struct symtab_command *symbols = NULL; const struct dysymtab_command *dynamic = NULL; const struct segment_command_64 *linkedit = NULL;
+// Encore binds what neither iOS nor EncoreApps16 has to NULL. On iOS 16.0 that includes things the developer's 16.7 has: ActivityKit and
+// a little of SwiftUI. standins/ has them. An image's imports are in its chained fixups; dyld has replaced the chains in memory, so they
+// are read from the file, and every place that is still NULL gets the stand-in. Nothing that has a value is changed.
+#include <mach-o/fixup-chains.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+
+struct Imports { const uint8_t *entries; const char *names; uint32_t count, format; };
+static const char *importName(const struct Imports *in, uint32_t i) {
+    if (in->format == DYLD_CHAINED_IMPORT) return in->names + ((const struct dyld_chained_import *)in->entries)[i].name_offset;
+    if (in->format == DYLD_CHAINED_IMPORT_ADDEND) return in->names + ((const struct dyld_chained_import_addend *)in->entries)[i].name_offset;
+    return in->names + ((const struct dyld_chained_import_addend64 *)in->entries)[i].name_offset;
+}
+
+typedef void (^EachMissing)(void **place, uint32_t import, uint64_t addend);
+static bool eachMissing(const struct mach_header_64 *header, const char *path, struct Imports *in, EachMissing block) {
+    const struct linkedit_data_command *fixups = NULL; const struct segment_command_64 *linkedit = NULL, *segments[32] = {NULL};
+    uint32_t segmentCount = 0;
     const struct load_command *c = (const void *)(header + 1);
     for (uint32_t i = 0; i < header->ncmds; i++, c = (const void *)((const char *)c + c->cmdsize)) {
-        if (c->cmd == LC_SYMTAB) symbols = (const void *)c;
-        if (c->cmd == LC_DYSYMTAB) dynamic = (const void *)c;
-        if (c->cmd == LC_SEGMENT_64 && !strcmp(((const struct segment_command_64 *)c)->segname, SEG_LINKEDIT)) linkedit = (const void *)c;
+        if (c->cmd == LC_DYLD_CHAINED_FIXUPS) fixups = (const void *)c;
+        if (c->cmd != LC_SEGMENT_64) continue;
+        if (segmentCount < 32) segments[segmentCount] = (const void *)c;
+        segmentCount++;
+        if (!strcmp(((const struct segment_command_64 *)c)->segname, SEG_LINKEDIT)) linkedit = (const void *)c;
     }
-    if (!symbols || !dynamic || !linkedit) return;
-    const char *base = (const char *)(linkedit->vmaddr - linkedit->fileoff + slideOf(header)), *strings = base + symbols->stroff;
-    const struct nlist_64 *list = (const void *)(base + symbols->symoff);
-    const uint32_t *indirect = (const void *)(base + dynamic->indirectsymoff);
-    dprintf(file, "\n%s\n", title);
-    eachSection(header, ^(const struct segment_command_64 *segment, const struct section_64 *section, intptr_t slide) {
-        (void)segment;
-        uint32_t type = section->flags & SECTION_TYPE;
-        if (type != S_NON_LAZY_SYMBOL_POINTERS && type != S_LAZY_SYMBOL_POINTERS) return;
-        void *const *pointers = (void *const *)(section->addr + slide);
-        for (uint32_t i = 0; i < section->size / sizeof(void *) && section->reserved1 + i < dynamic->nindirectsyms; i++) {
-            uint32_t index = indirect[section->reserved1 + i];
-            if (pointers[i] || index & (INDIRECT_SYMBOL_LOCAL | INDIRECT_SYMBOL_ABS) || index >= symbols->nsyms) continue;
-            dprintf(file, "%s\n", strings + list[index].n_un.n_strx);
+    if (!fixups || !linkedit || segmentCount > 32) return false;
+    const uint8_t *data = (const uint8_t *)(linkedit->vmaddr - linkedit->fileoff + slideOf(header)) + fixups->dataoff;
+    const struct dyld_chained_fixups_header *h = (const void *)data;
+    if (h->symbols_format || h->imports_format < DYLD_CHAINED_IMPORT || h->imports_format > DYLD_CHAINED_IMPORT_ADDEND64) return false;
+    *in = (struct Imports){data + h->imports_offset, (const char *)data + h->symbols_offset, h->imports_count, h->imports_format};
+
+    int file = open(path, O_RDONLY | O_CLOEXEC); struct stat st;
+    if (file < 0) return false;
+    const uint8_t *raw = fstat(file, &st) ? MAP_FAILED : mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, file, 0);
+    close(file);
+    if (raw == MAP_FAILED) return false;
+    const struct dyld_chained_starts_in_image *image = (const void *)(data + h->starts_offset);
+    bool ok = !memcmp(raw, header, sizeof *header);             // the same file, and not one with several parts
+    for (uint32_t s = 0; ok && s < image->seg_count && s < segmentCount; s++) {
+        if (!image->seg_info_offset[s]) continue;
+        const struct dyld_chained_starts_in_segment *starts = (const void *)((const uint8_t *)image + image->seg_info_offset[s]);
+        if (starts->pointer_format != DYLD_CHAINED_PTR_64 && starts->pointer_format != DYLD_CHAINED_PTR_64_OFFSET) continue;
+        for (uint32_t p = 0; p < starts->page_count; p++) {
+            if (starts->page_start[p] == DYLD_CHAINED_PTR_START_NONE || starts->page_start[p] & DYLD_CHAINED_PTR_START_MULTI) continue;
+            uint64_t at = (uint64_t)p * starts->page_size + starts->page_start[p];
+            for (;;) {
+                if (at + 8 > segments[s]->filesize || segments[s]->fileoff + at + 8 > (uint64_t)st.st_size) break;
+                uint64_t value; memcpy(&value, raw + segments[s]->fileoff + at, 8);
+                void **place = (void **)((uintptr_t)header + starts->segment_offset + at);
+                uint32_t import = value & 0xffffff;
+                if (value >> 63 && !*place && import < in->count) block(place, import, value >> 24 & 0xff);
+                uint64_t next = value >> 51 & 0xfff;
+                if (!next) break;
+                at += next * 4;
+            }
         }
+    }
+    munmap((void *)raw, (size_t)st.st_size);
+    return ok;
+}
+
+extern const char *jbroot(const char *path);
+static void *standIns(void) {
+    static void *library; static bool tried;
+    if (!tried) { tried = true; library = dlopen(jbroot("/usr/lib/encore-rhfix/EncoreStandIns.dylib"), RTLD_NOW | RTLD_LOCAL); }
+    return library;
+}
+
+static int compareNames(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
+
+// Fills what the stand-ins have and lists the rest. Returns how many places were filled.
+static int supply(const struct mach_header_64 *header, const char *path, int report) {
+    __block struct Imports in; __block int filled = 0; __block uint8_t *known = NULL; __block void **values = NULL;
+    __block vm_address_t open = 0;
+    // Pages of __DATA_CONST are read-only by now.
+    void (^close)(void) = ^{ if (open) vm_protect(mach_task_self(), open, vm_page_size, false, VM_PROT_READ); open = 0; };
+    bool ok = eachMissing(header, path, &in, ^(void **place, uint32_t import, uint64_t addend) {
+        if (!known) { known = calloc(in.count, 1); values = calloc(in.count, sizeof *values); if (!known || !values) return; }
+        if (!known[import]) {
+            const char *name = importName(&in, import);
+            known[import] = 1;
+            if (!strncmp(name, "_$s", 3) && standIns()) values[import] = dlsym(standIns(), name + 1);
+        }
+        if (!values[import]) return;
+        vm_address_t page = (vm_address_t)place & ~(vm_address_t)(vm_page_size - 1);
+        if (page != open) {
+            close();
+            vm_address_t region = page; vm_size_t size = 0; vm_region_basic_info_data_64_t info;
+            mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64; mach_port_t object;
+            if (vm_region_64(mach_task_self(), &region, &size, VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &count, &object) != KERN_SUCCESS) return;
+            if (!(info.protection & VM_PROT_WRITE)) {
+                if (vm_protect(mach_task_self(), page, vm_page_size, false, VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY) != KERN_SUCCESS) return;
+                open = page;
+            }
+        }
+        *place = (char *)values[import] + addend; filled++;
     });
+    close();
+    if (report >= 0) {
+        const char *slash = strrchr(path, '/');
+        dprintf(report, "\n%s: %d filled%s\n", slash ? slash + 1 : path, filled, ok ? "" : ", imports not readable");
+        const char **names = known ? malloc(in.count * sizeof *names) : NULL; size_t n = 0;
+        for (uint32_t i = 0; names && i < in.count; i++) if (known[i] && !values[i]) names[n++] = importName(&in, i);
+        if (names) qsort(names, n, sizeof *names, compareNames);
+        for (size_t i = 0; i < n; i++) dprintf(report, "%s\n", names[i]);
+        free(names);
+    }
+    free(known); free(values);
+    return filled;
 }
 
 static bool endsWith(const char *path, const char *end) {
@@ -231,30 +316,42 @@ static bool endsWith(const char *path, const char *end) {
 
 // Runs before the app's own libraries start: tweaks are loaded by a library that comes first.
 __attribute__((constructor)) static void start(void) {
-    const struct mach_header_64 *encore = NULL, *regex = NULL, *program = NULL;
-    for (uint32_t i = 0, n = _dyld_image_count(); i < n; i++) {
+    const struct mach_header_64 *encore = NULL, *regex = NULL; const char *program = NULL;
+    uint32_t count = _dyld_image_count();
+    for (uint32_t i = 0; i < count; i++) {
         const char *path = _dyld_get_image_name(i); const struct mach_header_64 *header = (const void *)_dyld_get_image_header(i);
-        if (!header) continue;
-        if (header->filetype == MH_EXECUTE) program = header;
+        if (!header || !path) continue;
+        if (header->filetype == MH_EXECUTE) program = path;
         if (endsWith(path, "/EncoreApps16.dylib")) encore = header;
         if (endsWith(path, "/libswift_StringProcessing.dylib")) regex = header;
     }
-    if (!encore) return;
+    if (!encore || !program) return;
     systemRemap = vm_remap;
     void *original = NULL;
     int changed = rebind(encore, "_vm_remap", (void *)replacePage, &original);
     if (original) systemRemap = (Remap)original;
     const char *literal = regex ? mendLiteral(regex) : "library not loaded";
-    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.2.0: pages %d, literal %{public}s", changed, literal);
 
-    const char *home = getenv("HOME"); char path[1024], build[64] = ""; size_t size = sizeof build;
-    if (!home || !program) return;
-    sysctlbyname("kern.osversion", build, &size, NULL, 0);
-    snprintf(path, sizeof path, "%s/Library/Caches/encore-rhfix.txt", home);
-    int file = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (file < 0) return;
-    dprintf(file, "EncoreRHFix 0.2.0 on %s: pages %d, literal %s\n", build, changed, literal);
-    listMissing(file, encore, "missing in EncoreApps16:");
-    listMissing(file, program, "missing in the app:");
-    close(file);
+    int report = -1; const char *home = getenv("HOME");
+    if (home) {
+        char path[1024], build[64] = ""; size_t size = sizeof build;
+        sysctlbyname("kern.osversion", build, &size, NULL, 0);
+        // Swift says why it stops an app on the error output, and crash reports leave it out.
+        snprintf(path, sizeof path, "%s/Library/Caches/encore-rhfix-errors.txt", home);
+        int errors = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0644);
+        if (errors >= 0) { dup2(errors, STDERR_FILENO); close(errors); }
+        snprintf(path, sizeof path, "%s/Library/Caches/encore-rhfix.txt", home);
+        report = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+        if (report >= 0) dprintf(report, "EncoreRHFix 0.3.0 on %s: pages %d, literal %s\n", build, changed, literal);
+    }
+    // The app's own images: those next to its program, EncoreApps16 included.
+    const char *slash = strrchr(program, '/'); size_t folder = slash ? (size_t)(slash - program) + 1 : 0;
+    int filled = 0;
+    for (uint32_t i = 0; folder && i < count; i++) {
+        const char *path = _dyld_get_image_name(i); const struct mach_header_64 *header = (const void *)_dyld_get_image_header(i);
+        if (!header || !path || header->magic != MH_MAGIC_64) continue;
+        if (header == encore || !strncmp(path, program, folder)) filled += supply(header, path, report);
+    }
+    if (report >= 0) { const char *why = standIns() ? "loaded" : dlerror(); dprintf(report, "\nstand-ins %s, %d places filled\n", why ? why : "not loaded", filled); close(report); }
+    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.3.0: pages %d, literal %{public}s, filled %d", changed, literal, filled);
 }
