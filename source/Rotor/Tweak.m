@@ -7,6 +7,7 @@ extern void MSHookFunction(void *symbol, void *replace, void **result);
 static RTHome *gHome;
 static __weak UIViewController *gHost;
 static BOOL gActive, gShowing, gDirty, gLicensed;
+static BOOL gSeenHome;                          // the home has shown this boot (device unlocked since boot)
 static NSString *gLook;
 static dispatch_source_t gTimer;
 
@@ -31,7 +32,7 @@ static void RTDress(NSTimeInterval look) {      // the wallpaper or the time of 
 }
 static void RTPulse(void) {      // every 2 s; does nothing but this check while an app or the lock screen is in front
     static NSUInteger beat; BOOL showing = RTVisible();
-    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; });  } }      // speeds need a second reading soon
+    if (showing != gShowing) { gShowing = showing; if (showing) gSeenHome = YES; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; });  } }      // speeds need a second reading soon
     if (!showing) return;
     if (gDirty) { gDirty = NO; [gHome refresh]; }
     if (beat == 4) RTDress(5);      // iOS renews its picture a little after the wallpaper changed
@@ -95,7 +96,10 @@ static BOOL (*oHomeTap)(id, SEL);
 - (BOOL)_finishUIUnlockFromSource:(int)source withOptions:(id)options;
 @end
 
-static BOOL gUnlockedOnce;                      // a real unlock has happened since boot, so the keybag is open
+static BOOL RTAfu(void) {                       // has the device been unlocked since boot? guest codes are off before that
+    static int (*unlocked)(void); static dispatch_once_t once; dispatch_once(&once, ^{ void *h = dlopen("/usr/lib/libMobileKeyBag.dylib", RTLD_LAZY); unlocked = h ? (int (*)(void))dlsym(h, "MKBDeviceUnlockedSinceBoot") : NULL; });
+    return (unlocked && unlocked() == 1) || gSeenHome;
+}
 static RTPerson *gGuest; static CFTimeInterval gGuestAt;
 static void RTGuestEnter(id mgr, RTPerson *p) {      // dismiss the lock into this person; safe to call more than once
     CFTimeInterval now = CACurrentMediaTime(); if (p == gGuest && now - gGuestAt < 2) return; gGuest = p; gGuestAt = now; RTLog(@"guest code: opening %@", p.name);
@@ -103,27 +107,29 @@ static void RTGuestEnter(id mgr, RTPerson *p) {      // dismiss the lock into th
     dispatch_async(dispatch_get_main_queue(), ^{ @try { [mgr unlockUIFromSource:13 withOptions:nil]; [mgr _finishUIUnlockFromSource:13 withOptions:nil]; } @catch (NSException *e) { RTLog(@"guest unlock: %@", e.name); }
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.35 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (RTData.shared.activePerson == p) [gHome enter:p]; }); });
 }
-static RTPerson *RTGuestFor(NSString *code) { return gActive && RTData.shared.codesLock && gUnlockedOnce && code.length ? [RTData.shared personForCode:code] : nil; }
+static RTPerson *RTGuestFor(NSString *code, NSString **why) {      // the person whose code this is, or nil with a reason for the log
+    if (why) *why = nil; if (!(gActive && RTData.shared.codesLock && code.length)) return nil;
+    if (!RTAfu()) { if (why) *why = @"a code was typed but it is ignored until you unlock once since the last reboot"; return nil; }
+    RTPerson *p = [RTData.shared personForCode:code]; if (!p && why) *why = @"code did not match anyone; passed through to iOS"; return p;
+}
 
 // The outer unlock call. Its passcode is the typed code; return without calling through for a guest code, so iOS never evaluates it.
 static void (*oAttempt)(id, SEL, id);
 static void hAttempt(id self, SEL _cmd, id passcode) {
-    @try { RTPerson *p = RTGuestFor(RTString(passcode)); if (p) { RTGuestEnter(self, p); return; } } @catch (NSException *e) { RTLog(@"attempt: %@", e.name); }
+    @try { RTPerson *p = RTGuestFor(RTString(passcode), NULL); if (p) { RTGuestEnter(self, p); return; } } @catch (NSException *e) { RTLog(@"attempt: %@", e.name); }
     oAttempt(self, _cmd, passcode);
 }
 // The inner evaluation, as a safety net: if a guest code ever reaches here, do not evaluate it (no failed attempt) and open the person instead.
 static long long (*oEval)(id, SEL, id, void *);
 static long long hEval(id self, SEL _cmd, id attempt, void *err) {
     @try {
-        NSString *code = RTString(RTGet(attempt, @"passcode")); RTPerson *p = RTGuestFor(code);
+        NSString *code = RTString(RTGet(attempt, @"passcode")), *why = nil; RTPerson *p = RTGuestFor(code, &why);
         if (p) { RTGuestEnter(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), p); return 0; }
-        if (gActive && RTData.shared.codesLock && code.length) RTLog(@"lock-screen code: passed through to iOS");
+        if (why) RTLog(@"lock-screen code: %@", why);
     } @catch (NSException *e) { RTLog(@"eval: %@", e.name); }
     return oEval(self, _cmd, attempt, err);
 }
-// Any successful unlock (Face ID, passcode, or ours) means the keybag is open. On lock, the next unlock starts as the owner again.
-static BOOL (*oUnlockUI)(id, SEL, int, id);
-static BOOL hUnlockUI(id self, SEL _cmd, int src, id opt) { BOOL r = oUnlockUI(self, _cmd, src, opt); if (r) gUnlockedOnce = YES; return r; }
+// On lock, the next unlock starts as the owner again.
 static void (*oLockPresent)(id, SEL);
 static void hLockPresent(id self, SEL _cmd) { oLockPresent(self, _cmd); gGuest = nil; if (RTData.shared.activePerson) { RTData.shared.activePerson = nil; dispatch_async(dispatch_get_main_queue(), ^{ [gHome refresh]; }); } }
 static BOOL hHomeTap(id self, SEL _cmd) { RTHomeward(@"home tap"); return oHomeTap(self, _cmd); }
@@ -208,7 +214,6 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap); RTHook(NSClassFromString(@"SBHIconManager"), @"animateToDefaultStateWithCompletionHandler:", (IMP)hFirstPage, (IMP *)&oFirstPage);
     RTHook(NSClassFromString(@"SBFUserAuthenticationController"), @"_evaluatePasscodeAttempt:outError:", (IMP)hEval, (IMP *)&oEval);
     RTHook(NSClassFromString(@"SBLockScreenManager"), @"attemptUnlockWithPasscode:", (IMP)hAttempt, (IMP *)&oAttempt);
-    RTHook(NSClassFromString(@"SBLockScreenManager"), @"unlockUIFromSource:withOptions:", (IMP)hUnlockUI, (IMP *)&oUnlockUI);
     RTHook(NSClassFromString(@"SBLockScreenManager"), @"lockScreenViewControllerDidPresent", (IMP)hLockPresent, (IMP *)&oLockPresent);
     RTHook(NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"), @"didMoveToWindow", (IMP)hBar, (IMP *)&oBar);
     Class island = NSClassFromString(@"SBSystemApertureContainerView"); if (island) RTHook(island, @"layoutSubviews", (IMP)hIsland, (IMP *)&oIsland);
