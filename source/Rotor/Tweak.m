@@ -31,7 +31,7 @@ static void RTDress(NSTimeInterval look) {      // the wallpaper or the time of 
 }
 static void RTPulse(void) {      // every 2 s; does nothing but this check while an app or the lock screen is in front
     static NSUInteger beat; BOOL showing = RTVisible();
-    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); } }      // speeds need a second reading soon
+    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); if (strstr(RT_VERSION, "test")) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 5), dispatch_get_main_queue(), ^{ if (gShowing) RTEyeCheck(); }); } }      // speeds need a second reading soon
     if (!showing) return;
     if (gDirty) { gDirty = NO; [gHome refresh]; }
     if (beat == 4) RTDress(5);      // iOS renews its picture a little after the wallpaper changed

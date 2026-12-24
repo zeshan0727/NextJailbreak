@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.3~test2"
+#define RT_VERSION "1.2.3~test3"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -77,6 +77,7 @@ typedef NS_ENUM(NSInteger, RTKind) { RTKindNormal, RTKindSystem, RTKindPackage }
 @interface RTApp : NSObject
 @property(nonatomic, copy) NSString *bid, *name, *symbol, *letter;
 @property(nonatomic, copy) NSString *group;    // the section it starts in
+@property(nonatomic, copy) NSString *genre;    // its App Store category, a first name for a folder
 @property(nonatomic) RTKind kind;              // who installed it, which decides if it can be deleted here
 @property(nonatomic, strong) NSDate *added;    // when it was installed; updates don't change it. nil: part of iOS, or not known
 @end
@@ -85,7 +86,8 @@ typedef NS_ENUM(NSInteger, RTKind) { RTKindNormal, RTKindSystem, RTKindPackage }
 @property(nonatomic, copy) NSString *key, *name;
 @property(nonatomic) BOOL on, folder;           // folder: one icon that opens as a wheel of its own
 @property(nonatomic) NSInteger ring;           // 0 is closest to the thumb, 2 the outer one
-@property(nonatomic, strong) NSMutableArray<NSString *> *bids;
+@property(nonatomic, strong) NSMutableArray<NSString *> *bids;       // apps, and the marks of folders
+@property(nonatomic, readonly) NSString *mark;
 @end
 
 typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal };
@@ -97,7 +99,9 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic, strong) id source;        // EKReminder when it can be ticked off
 @end
 
-#define RTFolderShelf @"folders"                 // the shelf that holds every folder
+#define RTFolderShelf @"folders"                 // the shelf for folders that are on no other shelf
+#define RTFolderMark @"folder:"                  // with the folder's key: a folder's place among the apps of a shelf
+#define RTIsFolder(x) [(x) hasPrefix:RTFolderMark]
 
 @interface RTData : NSObject
 + (instancetype)shared;
@@ -135,7 +139,15 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (BOOL)isUnopened:(RTApp *)app;               // fresh and not opened yet
 - (void)toggleFavorite:(NSString *)bid;
 - (void)add:(NSString *)bid to:(RTSection *)section;
-- (void)drop:(NSString *)bid from:(RTSection *)from in:(RTSection *)to order:(NSArray<NSString *> *)shown;      // after a drag; an app dropped in Favorites also stays where it was
+- (NSArray<NSString *> *)idsIn:(RTSection *)shelf;                 // what a shelf shows, apps and folders; nil: the Folders shelf
+- (RTSection *)folderAt:(NSString *)mark;
+- (RTSection *)shelfOf:(RTSection *)folder;    // nil: it is on the Folders shelf
+- (BOOL)keeps:(RTSection *)section;            // Favorites, and a folder in it: their apps also stay on their own shelf
+- (void)drop:(NSString *)ident from:(RTSection *)from in:(RTSection *)to order:(NSArray<NSString *> *)shown;      // after a drag of an app or folder; to: nil for the Folders shelf
+- (RTSection *)fold:(NSString *)bid onto:(NSString *)other from:(RTSection *)from in:(RTSection *)to;              // two apps become a folder in the place of the second
+- (void)ungroup:(RTSection *)folder;
+- (void)rename:(RTSection *)section to:(NSString *)name;
+- (void)tidy:(RTSection *)folder;              // an empty folder goes
 - (void)remove:(NSString *)bid from:(RTSection *)section;
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index;      // section keys; counts installed apps only
 - (void)sort:(RTSection *)section;
@@ -235,6 +247,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 - (void)close;
 @end
 void RTSoften(UIView *view, BOOL on);
+void RTEyeCheck(void);                         // test versions: is the camera allowed here, and how fast is it
 NSArray<RTAction *> *RTIconActions(NSString *bid, UIView *host, CGRect at);      // what Apple's menu would show, without the lines about Apple's own home screen
 void (^RTIconSwipeUp(NSString *bid, UIView *host, CGRect at))(void);             // what a tweak does when Apple's icon is swiped up, or nil
 
@@ -258,7 +271,9 @@ typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);               
 - (BOOL)liftAt:(CGPoint)point;                 // an app, or a shelf by its name
 - (void)dragTo:(CGPoint)point;
 - (void)drop:(BOOL)keep;                       // NO: everything goes back
-- (CGPoint)middleOf:(NSString *)bid;           // where an app is on screen
+- (CGPoint)middleOf:(NSString *)ident;         // where an app or folder is on screen
+@property(nonatomic) BOOL eager;               // for the test: nothing waits for the finger to rest
+@property(nonatomic, copy) void (^hint)(NSString *text), (^rename)(RTSection *folder);
 @property(nonatomic, readonly) BOOL dragging;
 @end
 

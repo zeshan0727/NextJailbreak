@@ -27,7 +27,9 @@ void RTSetPref(NSString *key, id value) { CFPreferencesSetAppValue((__bridge CFS
 
 @implementation RTApp @end
 @implementation RTNote @end
-@implementation RTSection @end
+@implementation RTSection
+- (NSString *)mark { return [RTFolderMark stringByAppendingString:self.key]; }
+@end
 static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@[@"social", @"banks", @"dev"] containsObject:key] ? 1 : 2; }
 
 #pragma mark - Data
@@ -94,7 +96,7 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 - (void)setMissing:(NSArray<NSString *> *)v { if ([_missing isEqual:v]) return; RTSetPref(@"missing", v); [self loadIndicators]; [self tell]; }
 - (void)setShelves:(BOOL)v { _shelves = v; RTSetPref(@"homeStyle", v ? @"shelves" : @"rings"); }
 - (NSArray<NSString *> *)shelfKeys {      // the saved order first, then whatever is new; Favorites starts at the bottom, near the thumb
-    NSMutableArray *there = [NSMutableArray new], *out = [NSMutableArray new]; BOOL folders = NO, fav = NO; for (RTSection *n in self.shownSections) { if (n.folder) folders = YES; else if ([n.key isEqual:@"fav"]) fav = YES; else [there addObject:n.key]; } if (folders) [there addObject:RTFolderShelf]; if (fav) [there addObject:@"fav"];
+    NSMutableArray *there = [NSMutableArray new], *out = [NSMutableArray new]; BOOL folders = NO, fav = NO; for (RTSection *n in self.shownSections) { if (n.folder) folders |= ![self shelfOf:n]; else if ([n.key isEqual:@"fav"]) fav = YES; else [there addObject:n.key]; } if (folders) [there addObject:RTFolderShelf]; if (fav) [there addObject:@"fav"];
     for (id k in _order) if ([there containsObject:k] && ![out containsObject:k]) [out addObject:k]; NSUInteger known = out.count; for (NSString *k in there) if (![out containsObject:k]) { if (known && [out.lastObject isEqual:@"fav"]) [out insertObject:k atIndex:out.count - 1]; else [out addObject:k]; } return out;
 }
 - (void)setFixedShelf:(NSString *)v { _fixedShelf = [v copy]; RTSetPref(@"fixedShelf", _fixedShelf); }
@@ -147,7 +149,7 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
 - (NSArray<RTApp *> *)readApps {
     NSMutableArray *out = [NSMutableArray new]; NSMutableSet *seen = [NSMutableSet new];
     void (^put)(NSString *, NSString *, NSString *, NSString *) = ^(NSString *bid, NSString *name, NSString *genre, NSString *path) {
-        RTApp *a = [RTApp new]; a.bid = bid; a.name = name; a.symbol = RTSymbol(bid, name); a.group = RTGroup(bid, name, genre); a.kind = [path containsString:@"jbroot"] || [path containsString:@"/var/jb/"] || [path containsString:@"/preboot/"] ? RTKindPackage : [path containsString:@"/Bundle/Application/"] ? RTKindNormal : RTKindSystem;
+        RTApp *a = [RTApp new]; a.bid = bid; a.name = name; a.genre = genre; a.symbol = RTSymbol(bid, name); a.group = RTGroup(bid, name, genre); a.kind = [path containsString:@"jbroot"] || [path containsString:@"/var/jb/"] || [path containsString:@"/preboot/"] ? RTKindPackage : [path containsString:@"/Bundle/Application/"] ? RTKindNormal : RTKindSystem;
         NSString *first = [[name substringToIndex:1] stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:nil].uppercaseString;
         a.letter = [first compare:@"A"] != NSOrderedAscending && [first compare:@"Z"] != NSOrderedDescending && first.length == 1 ? first : @"#";
         [out addObject:a]; [seen addObject:bid];
@@ -222,14 +224,48 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
 - (void)remove:(NSString *)bid from:(RTSection *)n { if (n && bid) { [n.bids removeObject:bid]; [self saveSections]; [self tell]; } }
 - (RTSection *)section:(NSString *)key { for (RTSection *n in self.sections) if ([n.key isEqual:key]) return n; return nil; }
 - (void)order:(NSArray<NSString *> *)shown in:(RTSection *)n {      // apps that aren't installed right now keep a place at the end
-    NSMutableArray *all = [shown mutableCopy]; for (NSString *b in n.bids) if (![all containsObject:b]) [all addObject:b];
-    n.bids = all; [self saveSections]; [self tell];
+    NSMutableArray *rest = [shown mutableCopy], *all = [NSMutableArray new], *gone = [NSMutableArray new];      // and a folder keeps its place among them
+    for (NSString *b in n.bids) { if ([shown containsObject:b]) { if (rest.count) { [all addObject:rest[0]]; [rest removeObjectAtIndex:0]; } } else [RTIsFolder(b) ? all : gone addObject:b]; }
+    [all addObjectsFromArray:rest]; [all addObjectsFromArray:gone]; n.bids = all; [self saveSections]; [self tell];
 }
-- (void)drop:(NSString *)bid from:(RTSection *)from in:(RTSection *)to order:(NSArray<NSString *> *)shown {
-    if (!bid || !from || !to) return; if (to != from && ![to.key isEqual:@"fav"]) [from.bids removeObject:bid];
-    if (shown) { NSMutableArray *all = [shown mutableCopy]; for (NSString *b in to.bids) if (![all containsObject:b]) [all addObject:b]; to.bids = all; } else if (![to.bids containsObject:bid]) [to.bids addObject:bid];
-    [self saveSections]; [self tell];
+
+#pragma mark Folders on the shelves
+// A folder is a section of its own. Its mark among the apps of another section is its place on that shelf; without one it is on the Folders shelf.
+
+- (RTSection *)folderAt:(NSString *)mark { RTSection *f = RTIsFolder(mark) ? [self section:[mark substringFromIndex:RTFolderMark.length]] : nil; return f.folder && f.on ? f : nil; }
+- (RTSection *)shelfOf:(RTSection *)f { if (!f) return nil; for (RTSection *n in self.sections) if (n.on && !n.folder && [n.bids containsObject:f.mark]) return n; return nil; }
+- (BOOL)keeps:(RTSection *)n { return [n.key isEqual:@"fav"] || (n.folder && [[self shelfOf:n].key isEqual:@"fav"]); }
+- (NSArray<NSString *> *)idsIn:(RTSection *)n {
+    NSMutableArray *out = [NSMutableArray new]; if (!n) { for (RTSection *f in self.shownSections) if (f.folder && ![self shelfOf:f]) [out addObject:f.mark]; return out; }
+    for (NSString *x in n.bids) { if (RTIsFolder(x)) { RTSection *f = n.folder ? nil : [self folderAt:x]; if (f && [self shelfOf:f] == n && ![out containsObject:x]) [out addObject:x]; } else if (self.byID[x]) [out addObject:x]; } return out;
 }
+- (void)keepOld { id now = RTPref(@"sections"); if (now && !RTPref(@"sectionsBefore")) RTSetPref(@"sectionsBefore", now); }      // how it was before the first folder moved
+- (void)clearEmpty:(RTSection *)f { if (!f.folder || f.bids.count) return; for (RTSection *n in self.sections) [n.bids removeObject:f.mark]; [self.sections removeObject:f]; }
+- (void)tidy:(RTSection *)f { if (!f.folder || f.bids.count) return; [self clearEmpty:f]; [self saveSections]; [self tell]; }
+- (void)drop:(NSString *)x from:(RTSection *)from in:(RTSection *)to order:(NSArray<NSString *> *)shown {
+    if (!x) return; if (RTIsFolder(x)) { [self keepOld]; for (RTSection *n in self.sections) if (n != to) [n.bids removeObject:x]; } else { if (!from || !to) return; if (to != from && (![self keeps:to] || [self keeps:from])) [from.bids removeObject:x]; }
+    if (!to) { NSMutableArray<RTSection *> *order = [NSMutableArray new]; for (NSString *m in shown) { RTSection *f = [self folderAt:m]; if (f) [order addObject:f]; } NSUInteger at = 0; for (NSUInteger i = 0; i < self.sections.count && at < order.count; i++) if ([order containsObject:self.sections[i]]) self.sections[i] = order[at++]; }      // the Folders shelf follows the order of the sections
+    else if (shown) { NSMutableArray *all = [shown mutableCopy]; for (NSString *b in to.bids) if (![all containsObject:b]) [all addObject:b]; to.bids = all; } else if (![to.bids containsObject:x]) [to.bids addObject:x];
+    [self clearEmpty:from]; [self saveSections]; [self tell];
+}
+- (NSString *)nameFor:(NSArray<NSString *> *)bids {
+    for (NSString *b in bids) if ([self app:b].genre.length) return [self app:b].genre; for (NSString *b in bids) { NSString *n = [self section:[self app:b].group].name; if (n.length) return n; } return @"Folder";
+}
+- (RTSection *)fold:(NSString *)bid onto:(NSString *)other from:(RTSection *)from in:(RTSection *)to {
+    if (!bid || !other || !from || !to || to.folder || [bid isEqual:other] || ![to.bids containsObject:other]) return nil; [self keepOld];
+    RTSection *f = [RTSection new]; f.key = NSUUID.UUID.UUIDString; f.name = [self nameFor:@[other, bid]]; f.on = f.folder = YES; f.ring = 2; f.bids = [@[other, bid] mutableCopy];
+    if (from != to && (![self keeps:to] || [self keeps:from])) [from.bids removeObject:bid]; [to.bids removeObject:bid]; to.bids[[to.bids indexOfObject:other]] = f.mark; [self.sections addObject:f];
+    [self clearEmpty:from]; [self saveSections]; [self tell]; return f;
+}
+- (void)ungroup:(RTSection *)f {
+    if (!f.folder) return; RTSection *home = [self shelfOf:f], *spare = nil; for (RTSection *n in self.shownSections) if (!spare && !n.folder && ![n.key isEqual:@"fav"]) spare = n; if (!home && !spare) return; [self keepOld]; NSMutableArray *apps = [f.bids mutableCopy];
+    if (home) { [apps removeObjectsInArray:home.bids]; [home.bids replaceObjectsInRange:NSMakeRange([home.bids indexOfObject:f.mark], 1) withObjectsFromArray:apps]; }
+    else for (NSString *b in apps) { RTSection *n = [self section:[self app:b].group]; if (!n || n.folder || !n.on) n = spare; if (![n.bids containsObject:b]) [n.bids addObject:b]; }
+    for (RTSection *n in self.sections) [n.bids removeObject:f.mark]; [self.sections removeObject:f]; [self saveSections]; [self tell];
+}
+- (void)rename:(RTSection *)n to:(NSString *)name { name = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]; if (!n || !name.length) return; n.name = name.length > 30 ? [name substringToIndex:30] : name; [self saveSections]; [self tell]; }
+
+#pragma mark Order
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index {
     RTSection *a = [self section:from], *b = [self section:to]; if (!bid || !a || !b) return;
     [a.bids removeObject:bid]; NSMutableArray *shown = [[[self appsIn:b] valueForKey:@"bid"] mutableCopy]; [shown removeObject:bid]; [shown insertObject:bid atIndex:MIN(index, shown.count)]; [self order:shown in:b];

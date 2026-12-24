@@ -66,7 +66,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _dial = [[RTDial alloc] initWithFrame:CGRectZero]; [_wheel addSubview:_dial];
     _dial.open = ^(RTApp *a) { [RTData.shared open:a.bid]; };
     _dial.add = ^{ [me run:@"settings"]; };
-    _dial.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; };
+    _dial.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; [RTData.shared tidy:n]; };
     _dial.hold = ^{ [me edit:YES]; }; _dial.menu = ^BOOL(RTApp *a, RTSection *n, UIView *lift, CGRect key, UIView *from) { return [me menuOf:a in:n lift:lift key:key from:from]; }; _dial.unhold = ^{ [me closeMenu]; }; _dial.flick = ^BOOL(RTApp *a, CGRect key, UIView *from) { return [me flick:a key:key from:from]; };
     _dial.turned = ^(CGFloat a) { [me turned:a]; };
     _dial.folder = ^(BOOL open) { [me labelHub]; };
@@ -91,7 +91,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 }
 - (void)buildShelf {
     __weak typeof(self) me = self; [RTSystem lookAtNetwork]; _shelves = [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels];
-    _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; }; _shelves.hold = ^{ [me edit:YES]; };
+    _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; [RTData.shared tidy:n]; }; _shelves.hint = ^(NSString *t) { [me say:t]; }; _shelves.rename = ^(RTSection *f) { [me nameFolder:f]; }; _shelves.hold = ^{ [me edit:YES]; };
     _shelves.menu = ^BOOL(RTApp *a, RTSection *n, UIView *lift, CGRect key, UIView *from) { return [me menuOf:a in:n lift:lift key:key from:from]; }; _shelves.unhold = ^{ [me closeMenu]; }; _shelves.flick = ^BOOL(RTApp *a, CGRect key, UIView *from) { return [me flick:a key:key from:from]; };
     _reels.tapped = ^{ [me coreTapped]; }; _reels.held = ^{ [me copyLog]; }; _reels.tool = ^(NSString *key) { [me run:key]; }; _reels.line = ^{ [me lineTapped]; };
     _veil = RTButton(nil, nil, 15, RTText, ^{ [me closeFeed]; }); _veil.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; _veil.hidden = YES; _veil.accessibilityLabel = @"Close the list"; [_home addSubview:_veil];
@@ -362,12 +362,15 @@ static NSString *RTInstalled(NSDate *d) {
 - (void)openRow:(RTApp *)a { [_tick selectionChanged]; [RTData.shared open:a.bid]; [self homeSoon]; }
 #pragma mark Holding an app, or swiping it up
 
-- (BOOL)menuOf:(RTApp *)a in:(RTSection *)n lift:(UIView *)lift key:(CGRect)key from:(UIView *)from {      // n: the shelf or ring it is on, nil in All apps and search
-    if (_menu || _sheet || RTData.shared.sample || [a.bid hasPrefix:@"cmd:"] || !self.view.window) return NO; __weak typeof(self) me = self; NSString *bid = a.bid; UIView *host = self.view.superview ?: self.view; NSMutableArray<RTAction *> *all = [RTIconActions(bid, host, [host convertRect:key fromView:from]) mutableCopy];
+- (BOOL)menuOf:(RTApp *)a in:(RTSection *)n lift:(UIView *)lift key:(CGRect)key from:(UIView *)from {      // n: the shelf or ring it is on, nil in All apps and search. a: nil when n is a folder that is held itself
+    if (_menu || _sheet || RTData.shared.sample || [a.bid hasPrefix:@"cmd:"] || !self.view.window) return NO; __weak typeof(self) me = self; NSString *bid = a.bid; UIView *host = self.view.superview ?: self.view; NSMutableArray<RTAction *> *all = a ? [RTIconActions(bid, host, [host convertRect:key fromView:from]) mutableCopy] : [NSMutableArray new];
     for (RTAction *x in all) if (x.group < 2) { void (^run)(void) = x.run; BOOL opens = !x.group; x.run = ^{ [RTData.shared prove:bid then:^(BOOL ok) { if (!ok) { if (RTData.shared.denied) RTData.shared.denied(); return; } if (opens) [RTData.shared used:bid]; run(); }]; }; }
-    if (n) {
+    if (!a) {
+        if (!n.folder) return NO; NSString *mark = n.mark; [all addObject:[RTAction title:@"Rename" symbol:@"pencil" group:0 run:^{ RTSection *f = [RTData.shared folderAt:mark]; if (f) [me nameFolder:f]; }]]; [all addObject:[RTAction title:@"Move apps" symbol:@"arrow.up.and.down.and.arrow.left.and.right" group:2 run:^{ [me edit:YES]; }]];
+        RTAction *open = [RTAction title:@"Ungroup" symbol:@"square.grid.2x2" group:2 run:^{ RTSection *f = [RTData.shared folderAt:mark]; if (f) [RTData.shared ungroup:f]; }]; open.hot = YES; [all addObject:open];
+    } else if (n) {
         if (_shelf) [all addObject:[RTAction title:@"Move apps" symbol:@"arrow.up.and.down.and.arrow.left.and.right" group:2 run:^{ [me edit:YES]; }]];
-        RTAction *off = [RTAction title:n.folder ? @"Remove from folder" : _shelf ? @"Remove from shelf" : @"Remove from ring" symbol:@"minus.circle" group:2 run:^{ [RTData.shared remove:bid from:n]; }]; off.hot = YES; [all addObject:off];
+        RTAction *off = [RTAction title:n.folder ? @"Remove from folder" : _shelf ? @"Remove from shelf" : @"Remove from ring" symbol:@"minus.circle" group:2 run:^{ [RTData.shared remove:bid from:n]; [RTData.shared tidy:n]; }]; off.hot = YES; [all addObject:off];
     } else if (_mode == RTModeAll && a.kind != RTKindSystem) { RTAction *gone = [RTAction title:@"Delete app" symbol:@"trash" group:2 run:^{ [me warn]; [me askAbout:a]; }]; gone.hot = YES; [all addObject:gone]; }
     if (!all.count) return NO; [[UIImpactFeedbackGenerator new] impactOccurred]; CGPoint middle = [_stage convertPoint:lift.center fromView:from]; lift.center = middle;
     RTMenu *m = [[RTMenu alloc] initWithFrame:CGRectMake(0, 0, 430, _height) actions:all key:[_stage convertRect:key fromView:from] lift:lift bottom:_height - MAX(_mode == RTModeSearch ? _keyboard + 8 : 0, 24)]; m.center = _stage.center; m.transform = _stage.transform; m.closed = ^{ [me closeMenu]; };
@@ -407,7 +410,16 @@ static NSString *RTInstalled(NSDate *d) {
     card.frame = CGRectMake(12, _height - y - 16, 406, y); [shade addSubview:card]; [_stage addSubview:shade]; _sheet = shade; shade.alpha = 0; card.transform = CGAffineTransformMakeTranslation(0, y + 30); UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, head);
     [UIView animateWithDuration:.38 delay:0 usingSpringWithDamping:.82 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ shade.alpha = 1; card.transform = CGAffineTransformIdentity; } completion:nil];
 }
-- (void)closeSheet { UIView *s = _sheet; if (!s) return; _sheet = nil; _asked.backgroundColor = UIColor.clearColor; s.userInteractionEnabled = NO; [UIView animateWithDuration:.22 animations:^{ s.alpha = 0; s.subviews.lastObject.transform = CGAffineTransformMakeTranslation(0, 260); } completion:^(BOOL f) { [s removeFromSuperview]; }]; }
+- (void)nameFolder:(RTSection *)f {      // a small card above the keyboard
+    if (_sheet || _menu || RTData.shared.sample || !f) return; __weak typeof(self) me = self; NSString *mark = f.mark; UIView *shade = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 430, _height)]; shade.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; [shade addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closeSheet)]];
+    UIView *card = [[UIView alloc] initWithFrame:CGRectMake(12, round(_height * .28), 406, 188)]; card.backgroundColor = RTSolid; card.layer.cornerRadius = 30; card.layer.borderWidth = 1.5; card.layer.borderColor = RTLine.CGColor; [card addGestureRecognizer:[UITapGestureRecognizer new]];
+    UILabel *head = [[UILabel alloc] initWithFrame:CGRectMake(20, 16, 366, 28)]; head.text = @"Folder name"; head.font = RTFont(20, UIFontWeightBold); head.textColor = RTText; [card addSubview:head];
+    UITextField *t = [[UITextField alloc] initWithFrame:CGRectMake(20, 52, 366, 52)]; t.text = f.name; t.font = RTFont(19, UIFontWeightSemibold); t.textColor = RTText; t.tintColor = RTWheel; t.backgroundColor = RTLine; t.layer.cornerRadius = 16; t.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 16, 10)]; t.leftViewMode = UITextFieldViewModeAlways; t.clearButtonMode = UITextFieldViewModeWhileEditing; t.returnKeyType = UIReturnKeyDone; t.autocapitalizationType = UITextAutocapitalizationTypeWords; t.autocorrectionType = UITextAutocorrectionTypeNo; t.keyboardAppearance = RTLightPage() ? UIKeyboardAppearanceLight : UIKeyboardAppearanceDark; t.accessibilityLabel = @"Folder name"; [card addSubview:t]; __weak UITextField *field = t;
+    void (^save)(void) = ^{ NSString *name = field.text; RTSection *now = [RTData.shared folderAt:mark]; [me closeSheet]; if (now) [RTData.shared rename:now to:name]; }; [t addAction:[UIAction actionWithHandler:^(UIAction *x) { save(); }] forControlEvents:UIControlEventEditingDidEndOnExit];
+    UIButton *no = RTButton(@"Cancel", nil, 17, RTText, ^{ [me closeSheet]; }), *yes = RTButton(@"Save", nil, 17, RTInk, save); no.backgroundColor = RTLine; yes.backgroundColor = RTWheel; no.layer.cornerRadius = yes.layer.cornerRadius = 25; no.frame = CGRectMake(20, 118, 178, 50); yes.frame = CGRectMake(208, 118, 178, 50); [card addSubview:no]; [card addSubview:yes];
+    [shade addSubview:card]; [_stage addSubview:shade]; _sheet = shade; shade.alpha = 0; [UIView animateWithDuration:.2 animations:^{ shade.alpha = 1; }]; [t becomeFirstResponder]; [t selectAll:nil];
+}
+- (void)closeSheet { UIView *s = _sheet; if (!s) return; _sheet = nil; [s endEditing:YES]; _asked.backgroundColor = UIColor.clearColor; s.userInteractionEnabled = NO; [UIView animateWithDuration:.22 animations:^{ s.alpha = 0; s.subviews.lastObject.transform = CGAffineTransformMakeTranslation(0, 260); } completion:^(BOOL f) { [s removeFromSuperview]; }]; }
 - (void)eraseApp:(NSString *)bid {
     NSString *name = [RTData.shared app:bid].name ?: @"App"; __weak typeof(self) me = self;
     [RTData.shared prove:bid then:^(BOOL ok) { if (!ok) { [me toast:@"Unauthorized"]; return; } [RTData.shared erase:bid then:^(BOOL gone) { [me toast:gone ? [name stringByAppendingString:@" deleted"] : [NSString stringWithFormat:@"%@ couldn’t be deleted", name] symbol:gone ? @"checkmark" : @"exclamationmark.triangle.fill"]; }]; }];
