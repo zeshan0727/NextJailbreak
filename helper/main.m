@@ -2,6 +2,7 @@
 //
 //   encore-rhfix          mark the converted apps and list them in the filter of EncoreRHFix
 //   encore-rhfix remove   take the marks away (package removal)
+//   encore-rhfix report   what the converted apps found missing at their last launch
 //
 // RootHide trusts a re-signed app in iOS's app folder only if _TrollStoreLite is next to it (hasTrollstoreLiteMarker in its libroothider).
 // Our marks have a text in them, so that those of TrollStore Lite itself are left alone. No other app is touched.
@@ -67,6 +68,17 @@ int main(int argc, char **argv) {
     @autoreleasepool {
         if (geteuid()) { fprintf(stderr, "encore-rhfix: run as root\n"); return 1; }
         if (argc > 1 && !strcmp(argv[1], "remove")) { update(YES); return 0; }
+        if (argc > 1 && !strcmp(argv[1], "report")) {
+            NSString *data = @"/var/mobile/Containers/Data/Application";
+            for (NSString *uuid in [NSFileManager.defaultManager contentsOfDirectoryAtPath:data error:nil]) {
+                NSString *folder = [data stringByAppendingPathComponent:uuid];
+                NSString *text = [NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:@"Library/Caches/encore-rhfix.txt"] encoding:NSUTF8StringEncoding error:nil];
+                if (!text) continue;
+                id app = [NSDictionary dictionaryWithContentsOfFile:[folder stringByAppendingPathComponent:@".com.apple.mobile_container_manager.metadata.plist"]][@"MCMMetadataIdentifier"];
+                printf("==== %s\n%s\n", [app description].UTF8String ?: "?", text.UTF8String);
+            }
+            return 0;
+        }
         writeFilter(update(NO));
         for (int i = 0; i < 20 && converting(); i++) { sleep(3); writeFilter(update(NO)); }
     }

@@ -1,5 +1,5 @@
 export TARGET = iphone:clang:16.5:16.0
-ARCHS = arm64 arm64e
+ARCHS = arm64
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = EncoreRHFix
 EncoreRHFix_FILES = EncoreRHFix.c

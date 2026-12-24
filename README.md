@@ -7,3 +7,7 @@ Unofficial companion for [Encore Lite](https://github.com/px86-dev/Encore-Lite) 
    pages in place and only `vm_protect` with `VM_PROT_COPY` may replace one.
 
 The DEB in `deb/` holds the arm64 build, which is what every converted app runs as.
+3. On iOS 16.0 (20A362, iPhone 14 Pro Max) it also mends Regex: an empty quoted literal stops the app there
+   (fixed by Apple in fc36828 of swift-experimental-string-processing).
+
+`encore-rhfix report` prints what converted apps found missing at their last launch.
