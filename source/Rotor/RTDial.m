@@ -132,7 +132,7 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 - (void)setHub:(CGPoint)h { _hub = h; self.center = h; }
 - (void)setLeft:(BOOL)v { if (_left == v) return; _left = v; [self closeFolder:NO]; for (RTRing *r in _rings) [r clear]; }
 - (void)setLetters:(BOOL)v { _letters = v; if (v) [self closeFolder:NO]; [self settle]; _box.hidden = v; [self pose]; }
-- (void)setEditing:(BOOL)v { if (_locked) v = NO; if (_editing == v) return; _editing = v; [self reload]; }
+- (void)setEditing:(BOOL)v { if (_editing == v) return; _editing = v; [self reload]; }
 - (void)settle { _touched.held = NO; _touched.glow.opacity = 0; _touched = nil; _press++; [self press:nil]; for (RTRing *r in [_rings arrayByAddingObject:_inner]) { [r rest]; r.off = r.to; r.v = 0; } }
 
 #pragma mark Content
@@ -236,19 +236,19 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
     UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self.superview]; CGFloat a, r; [self polar:p angle:&a radius:&r]; if (_scrubbing) { [self slide:a]; return; }
     if (_asking) { if (hypot(p.x - _down.x, p.y - _down.y) < 14) return; _asking = NO; if (self.unhold) self.unhold(); [_thud impactOccurred]; if (self.hold) self.hold(); return; }      // the menu goes, the red buttons come
-    RTRing *ring = _touched; if (!ring) return; if (!_dragging && _locked) return; if (!_dragging) { if (hypot(p.x - _down.x, p.y - _down.y) < 8) return; _dragging = YES; [self press:nil]; _grab = a; _from = ring.off; return; }
+    RTRing *ring = _touched; if (!ring) return; if (!_dragging) { if (hypot(p.x - _down.x, p.y - _down.y) < 8) return; _dragging = YES; [self press:nil]; _grab = a; _from = ring.off; return; }
     if (r < 36) return; CGFloat next = _from + remainder(a - _grab, 360), dt = touch.timestamp - _lastMove; if (fabs(next - _from) > 120) { _from = next; _grab = a; }      // so a full turn keeps counting
     if (dt > .001) { ring.v = ring.v * .35 + .65 * (next - ring.off) / dt; _lastMove = touch.timestamp; } ring.off = next; [self feel:ring]; if (!_link) [self pose];
 }
 - (void)letGo:(CFTimeInterval)time { RTRing *r = _touched; _touched = nil; r.held = NO; r.glow.opacity = 0; if (!_dragging || time - _lastMove > .09) r.v = 0; r.v = MAX(-1400, MIN(1400, r.v)); r.to = round((r.off + r.v * .34) / r.shape.step) * r.shape.step; [self start]; }
 - (CGRect)keyOf:(RTTile *)t { CGPoint c = [t convertPoint:t.hole.center toView:self.superview]; CGFloat s = t.hole.bounds.size.width; return CGRectMake(c.x - s / 2, c.y - s / 2, s, s); }
 - (BOOL)askFor:(RTTile *)t on:(RTRing *)r {      // a held app: its menu
-    RTItem *i = t.item; if (_locked || !self.menu || !i.app || !i.section) return NO; [UIView performWithoutAnimation:^{ [t.hole.layer removeAllAnimations]; t.hole.transform = CGAffineTransformIdentity; }]; CGRect key = [self keyOf:t]; UIView *copy = [t.hole snapshotViewAfterScreenUpdates:YES] ?: [UIView new]; copy.frame = key;
+    RTItem *i = t.item; if (!self.menu || !i.app || !i.section) return NO; [UIView performWithoutAnimation:^{ [t.hole.layer removeAllAnimations]; t.hole.transform = CGAffineTransformIdentity; }]; CGRect key = [self keyOf:t]; UIView *copy = [t.hole snapshotViewAfterScreenUpdates:YES] ?: [UIView new]; copy.frame = key;
     return self.menu(i.app, i.section, copy, key, self.superview);
 }
 - (void)showMenu { for (RTTile *t in _rings.lastObject.tiles) if (!t.hidden && t.item.app && t.theta > 195 && t.theta < 260 && [self askFor:t on:_rings.lastObject]) return; }      // for the test
 - (BOOL)flicked:(UITouch *)touch {      // a short, quick swipe up that starts on an app. A longer one turns the ring
-    CGPoint p = [touch locationInView:self.superview]; CGFloat up = _down.y - p.y; RTRing *r = _touched; if (_locked || !r || !_first || !_dragging || _asking || _editing || !self.flick || touch.timestamp - _began > .32 || up < 16 || up > 66 || fabs(p.x - _down.x) > .7 * up) return NO;
+    CGPoint p = [touch locationInView:self.superview]; CGFloat up = _down.y - p.y; RTRing *r = _touched; if (!r || !_first || !_dragging || _asking || _editing || !self.flick || touch.timestamp - _began > .32 || up < 16 || up > 66 || fabs(p.x - _down.x) > .7 * up) return NO;
     if (!self.flick(_first, _firstKey, self.superview)) return NO; [self letGo:_lastMove + 1]; _dragging = NO; r.to = round(_from / r.shape.step) * r.shape.step; [self start]; return YES;
 }
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {

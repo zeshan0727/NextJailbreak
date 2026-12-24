@@ -162,7 +162,6 @@ static UIImage *RTStylePicture(NSString *key, CGFloat width) {      // the numbe
         @{ @"title": @"Live indicators", @"rows": @[[self option:@"Show next to the clock" symbol:@"gauge" key:@"showGauges"], [self link:@"Choose indicators" symbol:@"slider.horizontal.3" value:[NSString stringWithFormat:@"%lu of 4", (unsigned long)d.indicators.count] tap:^{ [me push:[RTIndicatorsPage new] title:@"Indicators"]; }]] },
         d.shelves ? @{ @"title": @"Internet speed", @"rows": @[[self option:@"Download and upload" symbol:@"arrow.up.arrow.down" key:@"showSpeed"]], @"note": @"A strip under the counters with both speeds and the name of your Wi-Fi or mobile network." } : @{ @"rows": @[] },
         @{ @"title": @"App lock", @"rows": @[[self toggle:[@"Ask for " stringByAppendingString:face] symbol:RTTouchID() ? @"touchid" : @"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": [NSString stringWithFormat:@"Locked apps opened from Rotor need %@. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them.", face] },
-        @{ @"title": @"People", @"rows": @[[self link:@"People and codes" symbol:@"person.2.fill" value:[NSString stringWithFormat:@"%lu", (unsigned long)(d.people.count)] tap:^{ [me.navigationController pushViewController:[RTPeoplePage new] animated:YES]; }]], @"note": @"Give family or guests their own code at the lock screen, each opening only the apps you choose." },
         @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"], [self option:@"App names" symbol:@"textformat.abc" key:@"showNames"], [self option:@"Settings button" symbol:@"gearshape.fill" key:@"showSettings"]] },
         @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": d.shelves ? @"Keeps Apple's home screen from flashing or showing through. With the status bar hidden, Rotor shows its own on the home screen: battery around the Dynamic Island, both SIMs beside it, and Wi-Fi along the top. Without Wi-Fi you see 4G or 5G. Apps and the lock screen keep Apple's." : @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
         @{ @"title": @"Help", @"rows": @[[self button:@"Copy log" symbol:@"doc.on.doc.fill" tap:^{ RTSend(@"log"); [me ask:@"Log copied" text:@"Paste it in a message to support. It lists what Rotor found on this iPhone, without your notifications or messages." button:@"OK" run:nil]; }], [self button:@"Respring" symbol:@"arrow.clockwise" tap:^{ RTSend(@"respring"); }]] }];
@@ -274,10 +273,6 @@ static NSString *RTCleanName(NSString *t) { t = [t stringByTrimmingCharactersInS
 - (void)askName:(NSString *)title now:(NSString *)now then:(void (^)(NSString *name))done {
     UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleAlert]; [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = now; f.placeholder = @"Name"; f.autocapitalizationType = UITextAutocapitalizationTypeWords; }]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; __weak UIAlertController *box = a;
     [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *t = RTCleanName(box.textFields.firstObject.text ?: @""); if (t.length) done(t); }]]; [self presentViewController:a animated:YES completion:nil];
-}
-- (void)askSecret:(NSString *)title text:(NSString *)text then:(void (^)(NSString *code))done {
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:text preferredStyle:UIAlertControllerStyleAlert]; [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.secureTextEntry = YES; f.placeholder = @"Passcode"; f.autocorrectionType = UITextAutocorrectionTypeNo; f.textContentType = nil; }]; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; __weak UIAlertController *box = a;
-    [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *t = box.textFields.firstObject.text ?: @""; if (t.length) done(t); }]]; [self presentViewController:a animated:YES completion:nil];
 }
 @end
 
@@ -481,48 +476,4 @@ static NSString *RTCleanName(NSString *t) { t = [t stringByTrimmingCharactersInS
 - (BOOL)has:(NSString *)bid { return [[RTData.shared valueForKey:@"locked"] containsObject:bid]; }
 - (void)set:(BOOL)on bid:(NSString *)bid { [RTData.shared setLocked:on bid:bid]; }
 - (NSArray<NSString *> *)titles { return @[@"Locked", @"Not locked"]; }
-@end
-
-#pragma mark - People
-
-@implementation RTPeoplePage
-- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self rebuild]; }
-- (NSArray<NSDictionary *> *)groups {
-    __weak typeof(self) me = self; RTData *d = RTData.shared; NSMutableArray *rows = [NSMutableArray new];
-    for (RTPerson *p in d.people) {
-        NSString *pid = p.pid, *sub = p.admin ? @"All apps" : [NSString stringWithFormat:@"%@%lu app%@", p.codeHash.length ? @"Code set · " : @"No code · ", (unsigned long)p.apps.count, p.apps.count == 1 ? @"" : @"s"];
-        UITableViewCell *c = [self link:p.name symbol:p.admin ? @"star.fill" : p.guest ? @"person.crop.circle.badge.questionmark" : @"person.crop.circle" value:nil tap:^{ RTPersonPage *page = [RTPersonPage new]; page.pid = pid; [me.navigationController pushViewController:page animated:YES]; }];
-        c.detailTextLabel.text = sub; c.detailTextLabel.textColor = RTDim; [rows addObject:c];
-    }
-    return @[
-        @{ @"rows": @[[self toggle:@"Different apps per code" symbol:@"lock.rotation" on:d.codesLock moved:^(BOOL on) { d.codesLock = on; RTSend(@"reload"); }]], @"note": @"A code you give someone opens only their apps, straight from the lock screen. Your own passcode and Face ID still open everything as normal." },
-        @{ @"title": @"Open codes directly", @"rows": @[[self button:@"Set up direct unlock" symbol:@"lock.open.fill" tap:^{ [me askSecret:@"Enter your iPhone passcode" text:@"So a guest code can open the lock, Rotor keeps your passcode in this iPhone's keychain — for this device only. It is never shown, written to the log, or sent anywhere." then:^(NSString *pc) { RTSetPref(@"pcCandidate", pc); RTSend(@"directunlock"); [me ask:@"Setting up direct unlock" text:@"Lock your iPhone and try a guest code. If it doesn't open, your passcode may be wrong or alphanumeric — set it up again." button:@"OK" run:nil]; }]; }], [self button:@"Forget the stored passcode" symbol:@"trash" tap:^{ [me ask:@"Forget the stored passcode?" text:@"Rotor deletes the passcode it kept for this iPhone. Codes stop opening directly until you set it up again." button:@"Forget" run:^{ RTSend(@"forgetpass"); }]; }]], @"note": @"To send a code straight into that person's apps, Rotor unlocks iPhone for them, and iOS unlocks only with your real passcode. Enter it once here: Rotor keeps it in the iPhone's keychain, for this device only, and never shows it, writes it to the log, or sends it anywhere. If you change your passcode later, set this up again. A code works only after you have unlocked once since the last restart." },
-        @{ @"title": @"Who can use this iPhone", @"rows": rows },
-        @{ @"rows": @[[self button:@"Add a person" symbol:@"person.badge.plus" tap:^{ [me askName:@"New person" now:nil then:^(NSString *name) { RTPerson *p = [d addPerson:name]; RTPersonPage *page = [RTPersonPage new]; page.pid = p.pid; [me.navigationController pushViewController:page animated:YES]; }]; }]] },
-        @{ @"title": @"Preview on the home screen", @"rows": @[[self button:@"Show the home as You" symbol:@"eye" tap:^{ RTSetPref(@"previewPid", @"owner"); RTSend(@"preview"); [me ask:@"Back to your home" text:@"Open Rotor to see it." button:@"OK" run:nil]; }]], @"note": @"Try a person below, then open Rotor to see their apps. This is just a preview; the real switch happens by code at the lock screen." }];
-}
-@end
-
-@implementation RTPersonPage
-- (RTPerson *)who { for (RTPerson *p in RTData.shared.people) if ([p.pid isEqual:self.pid]) return p; return nil; }
-- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; RTPerson *p = [self who]; self.title = p.name; [self rebuild]; }
-- (NSArray<NSDictionary *> *)groups {
-    __weak typeof(self) me = self; RTData *d = RTData.shared; RTPerson *p = [self who]; if (!p) return @[]; NSString *pid = p.pid;
-    NSMutableArray *about = [@[[self link:@"Name" symbol:@"pencil" value:p.name tap:^{ [me askName:@"Name" now:[me who].name then:^(NSString *n) { [d setName:n forPerson:pid]; me.title = n; [me rebuild]; }]; }]] mutableCopy];
-    if (!p.admin) {
-        [about addObject:[self link:@"Code" symbol:@"number" value:p.codeHash.length ? @"Set" : @"None" tap:^{ [me askName:p.codeHash.length ? @"Change code" : @"Set code" now:nil then:^(NSString *code) { [d setCode:code forPerson:pid]; [me rebuild]; }]; }]];
-        [about addObject:[self link:@"Allowed apps" symbol:@"square.grid.2x2" value:@(p.apps.count).stringValue tap:^{ RTPersonAppsPage *page = [RTPersonAppsPage new]; page.who = pid; page.title = [p.name stringByAppendingString:@"’s apps"]; [me.navigationController pushViewController:page animated:YES]; }]];
-    }
-    NSMutableArray *out = [@[@{ @"rows": about, @"note": p.admin ? @"You see every app. Your passcode at the lock screen opens this." : p.guest ? @"Anyone you give this code to. Give them only the apps they need." : nil },
-        @{ @"rows": @[[self button:@"Preview this on the home" symbol:@"eye" tap:^{ RTSetPref(@"previewPid", pid); RTSend(@"preview"); [me ask:[@"Previewing " stringByAppendingString:[me who].name] text:@"Open Rotor to see it. Switch back from People." button:@"OK" run:nil]; }]] }] mutableCopy];
-    if (!p.admin && !p.guest) [out addObject:@{ @"rows": @[[self button:@"Remove this person" symbol:@"trash.fill" tap:^{ [me ask:[NSString stringWithFormat:@"Remove %@?", [me who].name] text:@"Their code and app choices are deleted. The apps stay on your iPhone." button:@"Remove" run:^{ [d removePerson:[me who]]; [me.navigationController popViewControllerAnimated:YES]; }]; }]] }];
-    return out;
-}
-@end
-
-@implementation RTPersonAppsPage
-- (RTPerson *)person { for (RTPerson *p in RTData.shared.people) if ([p.pid isEqual:self.who]) return p; return nil; }
-- (BOOL)has:(NSString *)bid { return [[self person].apps containsObject:bid]; }
-- (void)set:(BOOL)on bid:(NSString *)bid { NSMutableArray *a = [([self person].apps ?: @[]) mutableCopy]; [a removeObject:bid]; if (on) [a addObject:bid]; [RTData.shared setApps:a forPerson:self.who]; }
-- (NSArray<NSString *> *)titles { return @[@"Allowed", @"Not allowed"]; }
 @end

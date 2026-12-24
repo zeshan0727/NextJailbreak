@@ -24,12 +24,3 @@
 @interface RTAddPage : RTLockedPage          // every app with a switch: is it in this section?
 @property(nonatomic, copy) NSString *key;
 @end
-
-@interface RTPeoplePage : RTPage              // who can use the phone, their codes and apps
-@end
-@interface RTPersonPage : RTPage              // one person: name, code, allowed apps
-@property(nonatomic, copy) NSString *pid;
-@end
-@interface RTPersonAppsPage : RTAddPage       // the apps one person may see
-@property(nonatomic, copy) NSString *who;
-@end

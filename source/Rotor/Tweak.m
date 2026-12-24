@@ -1,7 +1,5 @@
 // Rotor for SpringBoard: covers Apple's home screen with the dial and feeds it notifications.
 #import "RTLicense.h"
-#import <Security/Security.h>
-#import <objc/message.h>
 
 extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
 extern void MSHookFunction(void *symbol, void *replace, void **result);
@@ -9,8 +7,6 @@ extern void MSHookFunction(void *symbol, void *replace, void **result);
 static RTHome *gHome;
 static __weak UIViewController *gHost;
 static BOOL gActive, gShowing, gDirty, gLicensed;
-static BOOL gSeenHome;                          // the home has shown this boot (device unlocked since boot)
-static BOOL gCaptureNext;                       // direct unlock is on but we have not stored the owner's passcode yet
 static NSString *gLook;
 static dispatch_source_t gTimer;
 
@@ -35,7 +31,7 @@ static void RTDress(NSTimeInterval look) {      // the wallpaper or the time of 
 }
 static void RTPulse(void) {      // every 2 s; does nothing but this check while an app or the lock screen is in front
     static NSUInteger beat; BOOL showing = RTVisible();
-    if (showing != gShowing) { gShowing = showing; if (showing) gSeenHome = YES; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; });  } }      // speeds need a second reading soon
+    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); if (strstr(RT_VERSION, "test")) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 5), dispatch_get_main_queue(), ^{ if (gShowing) RTEyeCheck(); }); } }      // speeds need a second reading soon
     if (!showing) return;
     if (gDirty) { gDirty = NO; [gHome refresh]; }
     if (beat == 4) RTDress(5);      // iOS renews its picture a little after the wallpaper changed
@@ -89,108 +85,6 @@ static void RTHomeward(NSString *how) {
 }
 @end
 static BOOL (*oHomeTap)(id, SEL);
-
-#pragma mark - Lock-screen codes
-// A code you set for a person, typed at the real lock screen, opens that person. The real passcode and Face ID are never touched: a guest code is caught
-// before iOS evaluates it, so it never reaches the Secure Enclave and never counts as a failed attempt. Guest codes work only after the first real unlock since boot.
-@interface SBLockScreenManager : NSObject
-+ (id)sharedInstance;
-- (BOOL)isUILocked;
-- (BOOL)attemptUnlockWithPasscode:(id)passcode;
-- (BOOL)attemptUnlockWithPasscode:(id)passcode finishUIUnlock:(BOOL)finish completion:(id)completion;
-@end
-// Limited-profile lockdown: while a guest/limited person is active, the ways out to apps they were not given are closed, but going Home and locking still work.
-@interface SBControlCenterController : NSObject
-+ (id)sharedInstance;
-- (void)presentAnimated:(BOOL)animated;
-@end
-@interface SBMainSwitcherViewController : NSObject
-+ (id)sharedInstance;
-@end
-
-static BOOL RTAfu(void) {                       // has the device been unlocked since boot? guest codes are off before that
-    static int (*unlocked)(void); static dispatch_once_t once; dispatch_once(&once, ^{ void *h = dlopen("/usr/lib/libMobileKeyBag.dylib", RTLD_LAZY); unlocked = h ? (int (*)(void))dlsym(h, "MKBDeviceUnlockedSinceBoot") : NULL; });
-    return (unlocked && unlocked() == 1) || gSeenHome;
-}
-static RTPerson *gGuest; static CFTimeInterval gGuestAt;
-// The owner's real passcode, kept in the keychain (this device only, readable after first unlock). Never logged, never sent off the device.
-// A guest code opens the lock by replaying this through iOS's own unlock, so the lock drops exactly as it would for the owner's passcode.
-static NSDictionary *RTPwQuery(void) { return @{ (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword, (__bridge id)kSecAttrService: @"com.nextsolution.rotor.gp", (__bridge id)kSecAttrAccount: @"owner" }; }
-static NSString *RTLoadPass(void) {
-    NSMutableDictionary *q = [RTPwQuery() mutableCopy]; q[(__bridge id)kSecReturnData] = @YES; q[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
-    CFTypeRef out = NULL; NSString *s = nil;
-    if (SecItemCopyMatching((__bridge CFDictionaryRef)q, &out) == errSecSuccess && out) s = [[NSString alloc] initWithData:(__bridge_transfer NSData *)out encoding:NSUTF8StringEncoding];
-    return s;
-}
-static BOOL RTHasPass(void) { return RTLoadPass().length > 0; }
-static void RTStorePass(NSString *code) {
-    if (!code.length) return; SecItemDelete((__bridge CFDictionaryRef)RTPwQuery());
-    NSMutableDictionary *add = [RTPwQuery() mutableCopy]; add[(__bridge id)kSecValueData] = [code dataUsingEncoding:NSUTF8StringEncoding]; add[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
-    SecItemAdd((__bridge CFDictionaryRef)add, NULL); RTSetPref(@"pcReady", @YES);
-}
-static void RTClearPass(void) { SecItemDelete((__bridge CFDictionaryRef)RTPwQuery()); RTSetPref(@"pcReady", @NO); }
-// Check a candidate is really the device passcode, using iOS's own passcode manager, only while the device is already unlocked. If it cannot be checked
-// here, the candidate is trusted (a wrong one simply clears itself the first time a guest code is used). The real passcode is never logged.
-@interface MCPasscodeManager : NSObject
-+ (id)sharedManager;
-- (BOOL)unlockDeviceWithPasscode:(id)passcode outError:(id *)error;
-@end
-static BOOL RTVerifyPass(NSString *code) {
-    Class cls = NSClassFromString(@"MCPasscodeManager"); if (!cls || !RTAfu()) return YES;
-    @try {
-        id mgr = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(sharedManager)); if (!mgr) return YES;
-        id err = nil; return ((BOOL (*)(id, SEL, id, id *))objc_msgSend)(mgr, @selector(unlockDeviceWithPasscode:outError:), code, &err);
-    } @catch (NSException *e) { RTLog(@"verify: %@", e.name); }
-    return YES;
-}
-static void RTSyncDirect(void) { CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN)); gCaptureNext = RTData.shared.codesLock && !RTHasPass(); }   // read prefs fresh across processes; also learn the passcode from a real unlock as a bonus
-
-static void RTGuestEnter(id mgr, RTPerson *p) {      // open this person by replaying the owner's stored passcode — a genuine unlock, so the lock drops cleanly
-    CFTimeInterval now = CACurrentMediaTime(); if (p == gGuest && now - gGuestAt < 2) return;
-    NSString *real = RTLoadPass();
-    if (!real.length) { RTLog(@"guest code matched but no passcode is stored yet — turn on Open codes directly and unlock once with your passcode"); return; }
-    gGuest = p; gGuestAt = now; RTData.shared.activePerson = p; RTLog(@"guest code: opening %@", p.name);
-    dispatch_async(dispatch_get_main_queue(), ^{
-        @try {
-            if ([mgr respondsToSelector:@selector(attemptUnlockWithPasscode:finishUIUnlock:completion:)]) [mgr attemptUnlockWithPasscode:real finishUIUnlock:YES completion:^{}];
-            else [mgr attemptUnlockWithPasscode:real];
-        } @catch (NSException *e) { RTLog(@"guest unlock: %@", e.name); }
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            if ([mgr isUILocked]) { RTClearPass(); RTSyncDirect(); RTData.shared.activePerson = nil; gGuest = nil; RTLog(@"the stored passcode no longer opens the lock (you may have changed it); it has been cleared — unlock once with your passcode to set it again"); [gHome refresh]; }
-            else if (RTData.shared.activePerson == p) [gHome enter:p];
-        });
-    });
-}
-static RTPerson *RTGuestFor(NSString *code, NSString **why) {      // the person whose code this is, or nil with a reason for the log
-    if (why) *why = nil; if (!(gActive && RTData.shared.codesLock && code.length)) return nil;
-    if (!RTAfu()) { if (why) *why = @"a code was typed but it is ignored until you unlock once since the last reboot"; return nil; }
-    RTPerson *p = [RTData.shared personForCode:code]; if (!p && why) *why = @"code did not match anyone; passed through to iOS"; return p;
-}
-
-// The keypad, the moment a full code is entered and BEFORE it is handed to the delegate for authentication. A guest code is caught here, so iOS
-// never starts an authentication for it: nothing is evaluated against the Secure Enclave, nothing counts as a failed attempt, and no authentication
-// assertion is ever created (that assertion's clean-up was what crashed SpringBoard when an earlier design short-circuited the evaluation instead).
-@interface SBUIPasscodeLockViewWithKeypad : UIView
-- (id)passcode;
-- (void)reset;
-@end
-static void (*oEntered)(id, SEL);
-static void hEntered(id self, SEL _cmd) {
-    @try {
-        NSString *code = RTString([(SBUIPasscodeLockViewWithKeypad *)self passcode]), *why = nil; RTPerson *p = RTGuestFor(code, &why);
-        if (p) { RTGuestEnter(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), p); @try { [(SBUIPasscodeLockViewWithKeypad *)self reset]; } @catch (NSException *e) { } return; }      // a guest code never reaches the delegate; it replays the stored passcode instead
-        if (why) RTLog(@"lock-screen code: %@", why);
-        if (gCaptureNext && code.length) {      // the owner is entering their real passcode; keep it only once iOS confirms it opened the lock
-            NSString *cand = code; id mgr = RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"); oEntered(self, _cmd);
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ @try { if (![mgr isUILocked]) { RTStorePass(cand); gCaptureNext = NO; RTLog(@"direct unlock is set up: your passcode is kept for this device only"); } } @catch (NSException *e) { } });
-            return;
-        }
-    } @catch (NSException *e) { RTLog(@"entered: %@", e.name); }
-    oEntered(self, _cmd);
-}
-// On lock, the next unlock starts as the owner again.
-static void (*oLockPresent)(id, SEL);
-static void hLockPresent(id self, SEL _cmd) { oLockPresent(self, _cmd); gGuest = nil; if (RTData.shared.activePerson) { RTData.shared.activePerson = nil; dispatch_async(dispatch_get_main_queue(), ^{ [gHome refresh]; }); } }
 static BOOL hHomeTap(id self, SEL _cmd) { RTHomeward(@"home tap"); return oHomeTap(self, _cmd); }
 static void (*oFirstPage)(id, SEL, id);
 static void hFirstPage(id self, SEL _cmd, id done) { RTHomeward(@"first page"); oFirstPage(self, _cmd, done); }
@@ -241,41 +135,11 @@ static void RTLicenseWatch(void) {      // activated: once a day; not activated:
 
 #pragma mark - Start
 
-static BOOL RTLimited(void) { RTPerson *p = RTData.shared.activePerson; return p && !p.admin; }      // a non-owner profile is on
-
-// Control Center: do not present it for a limited person.
-static void (*oCCPresent)(id, SEL, BOOL);
-static void hCCPresent(id self, SEL _cmd, BOOL animated) { if (RTLimited()) { RTLog(@"lockdown: Control Center blocked"); return; } oCCPresent(self, _cmd, animated); }
-
-// App Switcher: refuse the non-interactive toggle, and show only the allowed apps in the interactive one, so a limited person cannot reach the others.
-static BOOL (*oSwToggleSrc)(id, SEL, id);
-static BOOL hSwToggleSrc(id self, SEL _cmd, id src) { if (RTLimited()) { RTLog(@"lockdown: App Switcher blocked"); return NO; } return oSwToggleSrc(self, _cmd, src); }
-static char (*oSwToggle)(id, SEL);
-static char hSwToggle(id self, SEL _cmd) { if (RTLimited()) { RTLog(@"lockdown: App Switcher blocked"); return 0; } return oSwToggle(self, _cmd); }
-static NSString *RTLayoutBID(id layout) {
-    @try { id map = [layout valueForKey:@"_rolesToLayoutItemsMap"]; id item = [map objectForKey:@1] ?: [[map allValues] firstObject]; return RTString([item valueForKey:@"bundleIdentifier"]); } @catch (NSException *e) { return nil; }
-}
-static NSArray *RTFilterLayouts(NSArray *all) {      // keep allowed apps; keep anything we cannot read rather than break the switcher
-    if (!RTLimited() || ![all isKindOfClass:NSArray.class]) return all;
-    NSMutableArray *keep = [NSMutableArray new]; for (id layout in all) { NSString *bid = RTLayoutBID(layout); if (!bid || [RTData.shared visible:bid]) [keep addObject:layout]; } return keep;
-}
-static NSArray *(*oAppLayouts)(id, SEL); static NSArray *hAppLayouts(id self, SEL _cmd) { return RTFilterLayouts(oAppLayouts(self, _cmd)); }
-static NSArray *(*oRecentLayouts)(id, SEL); static NSArray *hRecentLayouts(id self, SEL _cmd) { return RTFilterLayouts(oRecentLayouts(self, _cmd)); }
-
 static void RTSignal(CFNotificationCenterRef c, void *o, CFStringRef name, const void *object, CFDictionaryRef info) {
     NSString *n = [(__bridge NSString *)name lastPathComponent];
     dispatch_async(dispatch_get_main_queue(), ^{
         if ([n isEqualToString:@"reload"]) RTApply(); else if ([n isEqualToString:@"respring"]) [RTSystem respring]; else if ([n isEqualToString:@"reset"]) [RTData.shared resetSections];
         else if ([n isEqualToString:@"log"]) UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()];
-        else if ([n isEqualToString:@"preview"]) { NSString *pid = RTString(RTPref(@"previewPid")) ?: @"owner"; RTPerson *who = nil; for (RTPerson *p in RTData.shared.people) if ([p.pid isEqual:pid]) who = p; [gHome enter:who ?: RTData.shared.owner]; }
-        else if ([n isEqualToString:@"directunlock"]) {
-            CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN)); NSString *cand = RTString(RTPref(@"pcCandidate"));
-            if (cand.length) { RTSetPref(@"pcCandidate", nil);      // never leave the passcode sitting in preferences
-                if (RTVerifyPass(cand)) { RTStorePass(cand); RTLog(@"direct unlock is set up: your passcode is kept in the keychain for this device only"); }
-                else { RTSetPref(@"pcReady", @NO); RTLog(@"that passcode did not match — direct unlock is not set up; set it up again"); } }
-            RTSyncDirect();
-        }
-        else if ([n isEqualToString:@"forgetpass"]) { RTClearPass(); RTSyncDirect(); RTLog(@"stored passcode forgotten"); }
     });
 }
 // Two starts in a row that never reached 25 quiet seconds mean Rotor may be crashing SpringBoard: stay off.
@@ -292,7 +156,6 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     gLicensed = RTLStoredActive();
     RTLog(@"%s on iOS %@, %@, license %@", RT_VERSION, NSProcessInfo.processInfo.operatingSystemVersionString, RTLMachine(), gLicensed ? @"active" : @"not active");
     gActive = RTData.shared.enabled && gLicensed && RTGuard(); if (!gActive) [RTData.shared loadPrefs];
-    RTSyncDirect();
     RTData.shared.denied = ^{ [gHome toast:@"Unauthorized"]; };
     MSHookFunction((void *)UIAccessibilityIsReduceMotionEnabled, (void *)hCalm, (void **)&oCalm); MSHookFunction((void *)UIAccessibilityPrefersCrossFadeTransitions, (void *)hFade, (void **)&oFade);
     RTHook(NSBundle.class, @"objectForInfoDictionaryKey:", (IMP)hInfo, (IMP *)&oInfo);
@@ -301,14 +164,6 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     Class home = NSClassFromString(@"SBHomeScreenViewController");
     RTHook(home, @"viewDidLoad", (IMP)hLoad, (IMP *)&oLoad); RTHook(home, @"viewDidLayoutSubviews", (IMP)hLayout, (IMP *)&oLayout); RTHook(home, @"viewWillAppear:", (IMP)hAppear, (IMP *)&oAppear); RTHook(home, @"viewDidDisappear:", (IMP)hGone, (IMP *)&oGone);
     RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap); RTHook(NSClassFromString(@"SBHIconManager"), @"animateToDefaultStateWithCompletionHandler:", (IMP)hFirstPage, (IMP *)&oFirstPage);
-    RTHook(NSClassFromString(@"SBUIPasscodeLockViewWithKeypad"), @"_notifyDelegatePasscodeEntered", (IMP)hEntered, (IMP *)&oEntered);
-    RTHook(NSClassFromString(@"SBLockScreenManager"), @"lockScreenViewControllerDidPresent", (IMP)hLockPresent, (IMP *)&oLockPresent);
-    RTHook(NSClassFromString(@"SBControlCenterController"), @"presentAnimated:", (IMP)hCCPresent, (IMP *)&oCCPresent);
-    { Class sw = NSClassFromString(@"SBMainSwitcherViewController");
-      RTHook(sw, @"toggleSwitcherNoninteractivelyWithSource:", (IMP)hSwToggleSrc, (IMP *)&oSwToggleSrc);
-      RTHook(sw, @"toggleSwitcherNoninteractively", (IMP)hSwToggle, (IMP *)&oSwToggle);
-      RTHook(sw, @"appLayouts", (IMP)hAppLayouts, (IMP *)&oAppLayouts);
-      RTHook(sw, @"recentAppLayouts", (IMP)hRecentLayouts, (IMP *)&oRecentLayouts); }
     RTHook(NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"), @"didMoveToWindow", (IMP)hBar, (IMP *)&oBar);
     Class island = NSClassFromString(@"SBSystemApertureContainerView"); if (island) RTHook(island, @"layoutSubviews", (IMP)hIsland, (IMP *)&oIsland);
     Class feed = NSClassFromString(@"NCNotificationDispatcher");
@@ -316,7 +171,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     RTHook(feed, @"_didRemoveNotificationRequest:", (IMP)hRemove, (IMP *)&oRemove); RTHook(feed, @"withdrawNotificationWithRequest:", (IMP)hWithdraw, (IMP *)&oWithdraw);
     RTHook(feed, @"destination:requestsClearingNotificationRequests:", (IMP)hClear, (IMP *)&oClear); RTHook(feed, @"destination:requestsClearingNotificationRequests:fromDestinations:", (IMP)hClearFrom, (IMP *)&oClearFrom);
 
-    for (NSString *n in @[@"reload", @"respring", @"reset", @"log", @"preview", @"directunlock", @"forgetpass"]) CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RTSignal, (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:n], NULL, CFNotificationSuspensionBehaviorCoalesce);
+    for (NSString *n in @[@"reload", @"respring", @"reset", @"log"]) CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RTSignal, (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:n], NULL, CFNotificationSuspensionBehaviorCoalesce);
     gTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue()); dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), 2 * NSEC_PER_SEC, NSEC_PER_SEC / 4); dispatch_source_set_event_handler(gTimer, ^{ RTPulse(); }); dispatch_resume(gTimer);
     dispatch_async(dispatch_get_main_queue(), ^{ RTLicenseWatch(); });
     [NSNotificationCenter.defaultCenter addObserverForName:@"SBFrontmostDisplayChangedNotification" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) { RTPulse(); }];

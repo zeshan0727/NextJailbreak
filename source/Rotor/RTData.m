@@ -1,6 +1,5 @@
 // Apps, sets, notifications and reminders.
 #import "Rotor.h"
-#import <CommonCrypto/CommonDigest.h>
 #import <sys/stat.h>
 #import <EventKit/EventKit.h>
 #import <LocalAuthentication/LocalAuthentication.h>
@@ -25,13 +24,6 @@ NSString *RTLogText(void) { __block NSString *t; dispatch_sync(RTLogQueue(), ^{ 
 
 id RTPref(NSString *key) { return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, CFSTR(RT_DOMAIN))); }
 void RTSetPref(NSString *key, id value) { CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, CFSTR(RT_DOMAIN)); CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN)); }
-NSString *RTHashCode(NSString *code) {
-    if (!code.length) return nil; NSString *salt = RTString(RTPref(@"codeSalt"));
-    if (!salt.length) { unsigned char r[16]; arc4random_buf(r, sizeof r); NSMutableString *g = [NSMutableString new]; for (int i = 0; i < 16; i++) [g appendFormat:@"%02x", r[i]]; salt = g; RTSetPref(@"codeSalt", salt); }
-    NSData *d = [[salt stringByAppendingString:code] dataUsingEncoding:NSUTF8StringEncoding]; unsigned char h[CC_SHA256_DIGEST_LENGTH]; CC_SHA256(d.bytes, (CC_LONG)d.length, h);
-    NSMutableString *out = [NSMutableString new]; for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [out appendFormat:@"%02x", h[i]]; return out;
-}
-@implementation RTPerson @end
 
 @implementation RTApp @end
 @implementation RTNote @end
@@ -222,62 +214,8 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
 - (RTSection *)makeSection:(NSString *)name folder:(BOOL)folder { RTSection *n = [RTSection new]; n.key = NSUUID.UUID.UUIDString; n.name = name; n.on = YES; n.ring = 2; n.folder = folder; n.bids = [NSMutableArray new]; [self.sections insertObject:n atIndex:0]; [self saveSections]; return n; }
 - (RTSection *)favorites { for (RTSection *n in self.sections) if ([n.key isEqual:@"fav"]) return n; return nil; }
 - (RTApp *)app:(NSString *)bid { return bid ? self.byID[bid] : nil; }
-- (NSArray<RTApp *> *)appsIn:(RTSection *)n { NSMutableArray *out = [NSMutableArray new]; for (NSString *bid in n.bids) if (self.byID[bid] && [self visible:bid]) [out addObject:self.byID[bid]]; return out; }
+- (NSArray<RTApp *> *)appsIn:(RTSection *)n { NSMutableArray *out = [NSMutableArray new]; for (NSString *bid in n.bids) if (self.byID[bid]) [out addObject:self.byID[bid]]; return out; }
 - (BOOL)isFavorite:(NSString *)bid { return [[self favorites].bids containsObject:bid]; }
-
-#pragma mark People
-// Each person has a code and a set of apps. Only the owner sees everything. The codes are stored hashed; the code typed is never kept.
-
-- (RTPerson *)owner { RTPerson *p = [RTPerson new]; p.admin = YES; p.pid = @"owner"; p.name = RTString(RTPref(@"ownerName")) ?: @"You"; return p; }
-- (RTPerson *)guest {
-    RTPerson *p = [RTPerson new]; p.guest = YES; p.pid = @"guest"; p.name = RTString(RTPref(@"guestName")) ?: @"Guest"; p.codeHash = RTString(RTPref(@"guestCode"));
-    NSArray *a = RTPref(@"guestApps"); p.apps = [a isKindOfClass:NSArray.class] ? a : @[@"com.apple.mobilephone", @"com.apple.camera", @"com.apple.calculator"]; return p;
-}
-- (NSArray<RTPerson *> *)people {
-    NSMutableArray *out = [NSMutableArray arrayWithObject:self.owner]; NSArray *saved = RTPref(@"people");
-    if ([saved isKindOfClass:NSArray.class]) for (NSDictionary *d in saved) { if (![d isKindOfClass:NSDictionary.class] || !RTString(d[@"pid"])) continue; RTPerson *p = [RTPerson new]; p.pid = d[@"pid"]; p.name = RTString(d[@"name"]) ?: @"Person"; p.codeHash = RTString(d[@"code"]); p.apps = [d[@"apps"] isKindOfClass:NSArray.class] ? d[@"apps"] : @[]; [out addObject:p]; }
-    [out addObject:self.guest]; return out;
-}
-- (void)savePeople {
-    NSMutableArray *plain = [NSMutableArray new];
-    for (RTPerson *p in self.people) {
-        if (p.admin) { RTSetPref(@"ownerName", p.name); continue; }
-        if (p.guest) { RTSetPref(@"guestName", p.name); RTSetPref(@"guestApps", p.apps ?: @[]); RTSetPref(@"guestCode", p.codeHash); continue; }
-        [plain addObject:@{ @"pid": p.pid, @"name": p.name ?: @"Person", @"apps": p.apps ?: @[], @"code": p.codeHash ?: @"" }];
-    }
-    RTSetPref(@"people", plain); [self tell];
-}
-- (RTPerson *)addPerson:(NSString *)name {
-    NSMutableArray *saved = [RTPref(@"people") isKindOfClass:NSArray.class] ? [RTPref(@"people") mutableCopy] : [NSMutableArray new];
-    NSString *pid = NSUUID.UUID.UUIDString; [saved addObject:@{ @"pid": pid, @"name": name.length ? name : @"Person", @"apps": @[], @"code": @"" }]; RTSetPref(@"people", saved); [self tell];
-    for (RTPerson *p in self.people) if ([p.pid isEqual:pid]) return p; return nil;
-}
-- (void)removePerson:(RTPerson *)person {
-    if (!person || person.admin || person.guest) return; NSMutableArray *saved = [NSMutableArray new];
-    for (NSDictionary *d in [RTPref(@"people") isKindOfClass:NSArray.class] ? RTPref(@"people") : @[]) if (![d[@"pid"] isEqual:person.pid]) [saved addObject:d];
-    RTSetPref(@"people", saved); if ([self.activePerson.pid isEqual:person.pid]) self.activePerson = nil; [self tell];
-}
-- (NSMutableArray *)peopleDicts { id a = RTPref(@"people"); return [a isKindOfClass:NSArray.class] ? [a mutableCopy] : [NSMutableArray new]; }
-- (void)setApps:(NSArray<NSString *> *)apps forPerson:(NSString *)pid {
-    if ([pid isEqual:@"guest"]) { RTSetPref(@"guestApps", apps ?: @[]); [self tell]; return; }
-    NSMutableArray *out = [NSMutableArray new]; for (NSDictionary *d in [self peopleDicts]) { if ([d[@"pid"] isEqual:pid]) { NSMutableDictionary *m = [d mutableCopy]; m[@"apps"] = apps ?: @[]; [out addObject:m]; } else [out addObject:d]; } RTSetPref(@"people", out); [self tell];
-}
-- (void)setName:(NSString *)name forPerson:(NSString *)pid {
-    name = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]; if (!name.length) return; if (name.length > 24) name = [name substringToIndex:24];
-    if ([pid isEqual:@"owner"]) { RTSetPref(@"ownerName", name); [self tell]; return; } if ([pid isEqual:@"guest"]) { RTSetPref(@"guestName", name); [self tell]; return; }
-    NSMutableArray *out = [NSMutableArray new]; for (NSDictionary *d in [self peopleDicts]) { if ([d[@"pid"] isEqual:pid]) { NSMutableDictionary *m = [d mutableCopy]; m[@"name"] = name; [out addObject:m]; } else [out addObject:d]; } RTSetPref(@"people", out); [self tell];
-}
-- (void)setCode:(NSString *)code forPerson:(NSString *)pid {
-    NSString *hash = RTHashCode([code stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]); if ([pid isEqual:@"owner"]) return;
-    if ([pid isEqual:@"guest"]) { RTSetPref(@"guestCode", hash); [self tell]; return; }
-    NSMutableArray *out = [NSMutableArray new]; for (NSDictionary *d in [self peopleDicts]) { if ([d[@"pid"] isEqual:pid]) { NSMutableDictionary *m = [d mutableCopy]; m[@"code"] = hash ?: @""; [out addObject:m]; } else [out addObject:d]; } RTSetPref(@"people", out); [self tell];
-}
-- (BOOL)visible:(NSString *)bid { RTPerson *p = self.activePerson; if (!p || p.admin) return YES; return bid && [p.apps containsObject:bid]; }
-- (RTPerson *)personForCode:(NSString *)typed {
-    NSString *h = RTHashCode(typed); if (!h) return nil; for (RTPerson *p in self.people) if (!p.admin && p.codeHash.length && [p.codeHash isEqualToString:h]) return p; return nil;
-}
-- (BOOL)codesLock { return [RTPref(@"codesLock") boolValue]; }
-- (void)setCodesLock:(BOOL)v { RTSetPref(@"codesLock", @(v)); }
 - (void)toggleFavorite:(NSString *)bid { [self isFavorite:bid] ? [self remove:bid from:[self favorites]] : [self add:bid to:[self favorites]]; }
 - (void)add:(NSString *)bid to:(RTSection *)n {
     if (!bid || !n || [n.bids containsObject:bid]) return;
@@ -299,8 +237,7 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
 - (BOOL)keeps:(RTSection *)n { return [n.key isEqual:@"fav"] || (n.folder && [[self shelfOf:n].key isEqual:@"fav"]); }
 - (NSArray<NSString *> *)idsIn:(RTSection *)n {
     NSMutableArray *out = [NSMutableArray new]; if (!n) { for (RTSection *f in self.shownSections) if (f.folder && ![self shelfOf:f]) [out addObject:f.mark]; return out; }
-    RTPerson *who = self.activePerson; BOOL all = !who || who.admin;
-    for (NSString *x in n.bids) { if (RTIsFolder(x)) { RTSection *f = n.folder ? nil : [self folderAt:x]; if (f && [self shelfOf:f] == n && ![out containsObject:x] && (all || [self appsIn:f].count)) [out addObject:x]; } else if (self.byID[x] && (all || [self visible:x])) [out addObject:x]; } return out;
+    for (NSString *x in n.bids) { if (RTIsFolder(x)) { RTSection *f = n.folder ? nil : [self folderAt:x]; if (f && [self shelfOf:f] == n && ![out containsObject:x]) [out addObject:x]; } else if (self.byID[x]) [out addObject:x]; } return out;
 }
 - (void)keepOld { id now = RTPref(@"sections"); if (now && !RTPref(@"sectionsBefore")) RTSetPref(@"sectionsBefore", now); }      // how it was before the first folder moved
 - (void)clearEmpty:(RTSection *)f { if (!f.folder || f.bids.count) return; for (RTSection *n in self.sections) [n.bids removeObject:f.mark]; [self.sections removeObject:f]; }
@@ -352,16 +289,12 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
 }
 
 - (void)prove:(NSString *)bid then:(void (^)(BOOL))done { if ([self isLocked:bid]) [self check:[self app:bid].name ?: @"app" then:done]; else done(YES); }
-- (void)proveOwner:(void (^)(BOOL))done {
-    LAContext *c = [LAContext new]; void (^answer)(BOOL) = ^(BOOL ok) { dispatch_async(dispatch_get_main_queue(), ^{ done(ok); }); };
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ NSError *e = nil; if (![c canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&e]) { answer(NO); return; } [c evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:@"Switch back to your apps" reply:^(BOOL ok, NSError *er) { answer(ok); }]; });
-}
 - (void)open:(NSString *)bid {
     if (!bid || self.launching || self.sample) return;
     [self prove:bid then:^(BOOL ok) { if (ok) [self launch:bid]; else if (self.denied) self.denied(); }];
 }
 - (NSArray<RTApp *> *)installed {
-    NSMutableArray *all = [NSMutableArray new]; for (RTApp *a in self.apps) if (a.kind != RTKindSystem && [self visible:a.bid]) [all addObject:a];
+    NSMutableArray *all = [NSMutableArray new]; for (RTApp *a in self.apps) if (a.kind != RTKindSystem) [all addObject:a];
     [all sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(RTApp *a, RTApp *b) { return a.added && b.added ? [b.added compare:a.added] : a.added ? NSOrderedAscending : b.added ? NSOrderedDescending : NSOrderedSame; }]; return all;
 }
 static BOOL RTIsFresh(RTApp *a) { return a.added && -a.added.timeIntervalSinceNow < 7 * 86400; }

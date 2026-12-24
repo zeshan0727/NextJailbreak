@@ -41,7 +41,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
     BOOL _shelf; RTShelves *_shelves; RTReels *_reels; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // the second home style
-    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet, *_welcome; RTMenu *_menu; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
+    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet; RTMenu *_menu; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
 
@@ -176,7 +176,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)showOptions {
     RTData *d = RTData.shared; _sky.hidden = [d on:@"hideStatusBar"]; if (_shelf) { [self shelfOptions]; return; } _feed.hidden = ![d on:@"showFeed"]; BOOL gauges = [d on:@"showGauges"];
     [self makeGauges]; for (RTGauge *g in _gauges) g.hidden = !gauges || [d.missing containsObject:g.key]; [self placeGauges];
-    _gearButton.hidden = ![d on:@"showSettings"] || (d.activePerson && !d.activePerson.admin); RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; _event.hidden = !e;
+    _gearButton.hidden = ![d on:@"showSettings"]; RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; _event.hidden = !e;
     if (e) { static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; f.dateFormat = @"HH:mm"; } NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:[[f stringFromDate:e.date] stringByAppendingString:@"\n"] attributes:@{ NSFontAttributeName: RTMono(14, UIFontWeightBold), NSForegroundColorAttributeName: RTWheel }]; [t appendAttributedString:[[NSAttributedString alloc] initWithString:e.text ?: @"" attributes:@{ NSFontAttributeName: RTFont(15, UIFontWeightSemibold), NSForegroundColorAttributeName: RTText }]]; [_event setAttributedTitle:t forState:UIControlStateNormal]; }
 }
 - (void)turned:(CGFloat)a { _core.gearAngle = a * -2.5; }
@@ -184,7 +184,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 #pragma mark - The shelves' top
 
 - (void)shelfOptions {
-    RTData *d = RTData.shared; [self placeStack]; BOOL gear = [d on:@"showSettings"] && !(d.activePerson && !d.activePerson.admin); CGFloat x = gear ? 64 : 0, w = (402 - x - 8) / 2; _keyGear.hidden = !gear; _keyGear.frame = CGRectMake(0, 0, 56, 56); _hubTop.frame = CGRectMake(x, 0, w, 56); _hubBottom.frame = CGRectMake(x + w + 8, 0, w, 56);
+    RTData *d = RTData.shared; [self placeStack]; BOOL gear = [d on:@"showSettings"]; CGFloat x = gear ? 64 : 0, w = (402 - x - 8) / 2; _keyGear.hidden = !gear; _keyGear.frame = CGRectMake(0, 0, 56, 56); _hubTop.frame = CGRectMake(x, 0, w, 56); _hubBottom.frame = CGRectMake(x + w + 8, 0, w, 56);
     NSMutableArray *keys = [NSMutableArray new]; if ([d on:@"showGauges"]) for (NSString *k in d.indicators) if (![d.missing containsObject:k]) [keys addObject:k]; [_reels setKeys:keys]; _status.hidden = ![d on:@"hideStatusBar"]; [self shelfLines]; [self shelfStatus];
 }
 - (void)shelfLines {      // what rolls through the line: notifications, reminders, the next event, and what the status bar has no room for
@@ -227,26 +227,6 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 }
 - (void)goHome { [self show:RTModeHome]; [self hideTools]; if (_shelf) [self closeFeed]; else _feed.open = NO; if (self.editingApps) [self edit:NO]; [self closeSheet]; [self closeMenu]; [_dial closeFolder:YES]; [_shelves closeFolder:YES]; }
 - (void)homeSwipe { if (self.resting && _shelf) [_shelves first]; else [self goHome]; }
-
-#pragma mark People
-// Switching the live home to a person. The owner sees everything; a limited person sees only their apps, can't drag or reach Settings.
-
-- (void)applyProfile { BOOL limited = RTData.shared.activePerson && !RTData.shared.activePerson.admin; _shelves.locked = limited; _dial.locked = limited; }
-- (void)enter:(RTPerson *)person {
-    if (!person) return; RTData.shared.activePerson = person.admin ? nil : person;
-    [self goHome]; [self closeMenu]; [self closeSheet]; if (self.editingApps) [self edit:NO];
-    [self applyProfile]; [self refresh]; [self welcome:person];
-}
-- (void)welcome:(RTPerson *)person {
-    [_welcome removeFromSuperview]; UIView *v = [[UIView alloc] initWithFrame:self.view.bounds]; v.backgroundColor = RTBase;
-    CGFloat w = v.bounds.size.width, cx = w / 2, cy = v.bounds.size.height * .42; NSString *first = person.name.length ? [person.name substringToIndex:1].uppercaseString : @"?";
-    UIView *disc = [[UIView alloc] initWithFrame:CGRectMake(cx - 48, cy - 108, 96, 96)]; disc.backgroundColor = RTWheel; disc.layer.cornerRadius = 48; UILabel *in = [[UILabel alloc] initWithFrame:disc.bounds]; in.text = first; in.font = RTFont(46, UIFontWeightHeavy); in.textColor = RTMarkOn(RTWheel); in.textAlignment = NSTextAlignmentCenter; [disc addSubview:in]; [v addSubview:disc];
-    UILabel *hi = [[UILabel alloc] initWithFrame:CGRectMake(20, cy, w - 40, 44)]; hi.text = person.admin ? [@"Welcome back, " stringByAppendingString:person.name] : [@"Welcome, " stringByAppendingString:person.name]; hi.font = RTFont(30, UIFontWeightBold); hi.textColor = RTText; hi.textAlignment = NSTextAlignmentCenter; hi.adjustsFontSizeToFitWidth = YES; hi.minimumScaleFactor = .6; [v addSubview:hi];
-    UILabel *sub = [[UILabel alloc] initWithFrame:CGRectMake(20, cy + 46, w - 40, 24)]; sub.text = person.admin ? @"All apps" : [NSString stringWithFormat:@"%lu app%@", (unsigned long)person.apps.count, person.apps.count == 1 ? @"" : @"s"]; sub.font = RTFont(17, UIFontWeightMedium); sub.textColor = RTDim; sub.textAlignment = NSTextAlignmentCenter; [v addSubview:sub];
-    [self.view addSubview:v]; _welcome = v; v.alpha = 0; disc.transform = CGAffineTransformMakeScale(.8, .8);
-    [UIView animateWithDuration:.24 delay:0 usingSpringWithDamping:.8 initialSpringVelocity:0 options:0 animations:^{ v.alpha = 1; disc.transform = CGAffineTransformIdentity; } completion:nil]; UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, hi);
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [UIView animateWithDuration:.3 animations:^{ v.alpha = 0; } completion:^(BOOL done) { if (self->_welcome == v) self->_welcome = nil; [v removeFromSuperview]; }]; });
-}
 - (BOOL)resting { return _mode == RTModeHome && !self.editingApps && !_dial.folderOpen && !_shelves.folderOpen && !_reels.showsTools && !_core.showsTools && !_feed.open && !_sheet && !_menu; }
 - (BOOL)editingApps { return _dial.editing || _shelves.editing; }
 - (void)hideTools { _core.showsTools = NO; if (_reels.showsTools) [_reels setTools:nil]; }
@@ -336,7 +316,7 @@ static NSString *RTInstalled(NSDate *d) {
 }
 - (void)loadRows {
     RTData *d = RTData.shared; NSMutableArray *rows = [NSMutableArray new];
-    if (_filter == 1) [rows addObjectsFromArray:d.installed]; else if (_filter == 2) { for (NSString *b in d.recents) if ([d app:b] && [d visible:b]) [rows addObject:[d app:b]]; } else for (RTApp *a in d.apps) if ((_filter == 0 || RTMine(a)) && [d visible:a.bid]) [rows addObject:a];
+    if (_filter == 1) [rows addObjectsFromArray:d.installed]; else if (_filter == 2) { for (NSString *b in d.recents) if ([d app:b]) [rows addObject:[d app:b]]; } else for (RTApp *a in d.apps) if (_filter == 0 || RTMine(a)) [rows addObject:a];
     [self placeFresh]; [self groupRows:rows];
     _rows = [rows copy]; NSArray *letters = [NSOrderedSet orderedSetWithArray:[d.apps valueForKey:@"letter"]].array;
     if (![letters isEqualToArray:_letters]) {
@@ -462,12 +442,11 @@ static NSString *RTInstalled(NSDate *d) {
 }
 - (void)typed {
     RTData *d = RTData.shared; NSString *q = [_field.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; NSMutableArray *found = [NSMutableArray new];
-    if (!q.length) { for (NSString *b in d.recents) if ([d app:b] && [d visible:b]) [found addObject:[d app:b]]; if (!found.count) [found addObjectsFromArray:[d appsIn:d.shownSections.firstObject]]; }
+    if (!q.length) { for (NSString *b in d.recents) if ([d app:b]) [found addObject:[d app:b]]; if (!found.count) [found addObjectsFromArray:[d appsIn:d.shownSections.firstObject]]; }
     else {
         NSStringCompareOptions o = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch; NSMutableDictionary *rank = [NSMutableDictionary new];
-        BOOL admin = !RTData.shared.activePerson || RTData.shared.activePerson.admin;
-        for (RTApp *a in [d.apps arrayByAddingObjectsFromArray:admin ? _commands : @[]]) {
-            NSRange r = [a.name rangeOfString:q options:o]; if (r.location == NSNotFound || (![a.bid hasPrefix:@"cmd:"] && ![d visible:a.bid])) continue;
+        for (RTApp *a in [d.apps arrayByAddingObjectsFromArray:_commands]) {
+            NSRange r = [a.name rangeOfString:q options:o]; if (r.location == NSNotFound) continue;
             NSUInteger recent = [d.recents indexOfObject:a.bid]; BOOL word = r.location == 0 || [a.name characterAtIndex:r.location - 1] == ' ';
             rank[a.bid] = @((r.location == 0 ? 0 : word ? 100 : 200) + (recent == NSNotFound ? 50 : recent) + ([d isFavorite:a.bid] ? 0 : 10)); [found addObject:a];
         }
@@ -485,7 +464,7 @@ static NSString *RTInstalled(NSDate *d) {
 #pragma mark - Changes
 
 - (void)refresh {
-    if (!self.isViewLoaded || _size.width < 10) return; [self applyProfile];
+    if (!self.isViewLoaded || _size.width < 10) return;
     if (_left != RTData.shared.leftHand) [self place]; else { [_dial reload]; [_shelves reload]; [self showOptions]; }
     [_feed reload]; if (_mode == RTModeAll) { CGPoint at = _table.contentOffset; [self loadRows]; _table.contentOffset = at; } else if (_mode == RTModeSearch) [self typed];
 }
