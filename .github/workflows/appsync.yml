@@ -1,0 +1,56 @@
+name: AppSync RootHide build
+on:
+  push:
+    branches: ['build/appsync-roothide']
+    paths: ['.github/workflows/appsync.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    # Whichever Mac is free first does the work.
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel, macos-14] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: build/appsync-roothide }
+      - name: Already built by another Mac?
+        id: first
+        run: if grep -qs "$GITHUB_SHA" deb/BUILD.txt; then echo go=no >> "$GITHUB_OUTPUT"; else echo go=yes >> "$GITHUB_OUTPUT"; fi
+      - name: Tools, RootHide Theos and the iOS 16.5 SDK
+        if: steps.first.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          brew install -q dpkg ldid >/dev/null
+          T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
+          mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build
+        if: steps.first.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          S="$RUNNER_TEMP/AppSync"; git init -q "$S"; git -C "$S" remote add origin https://github.com/roothider/AppSync.git
+          git -C "$S" fetch -q --depth 1 origin "$(git ls-remote https://github.com/roothider/AppSync.git refs/heads/master | cut -f1)"; git -C "$S" checkout -q --detach FETCH_HEAD
+          git -C "$S" rev-parse HEAD | grep -q '^b2476c8'
+          sed -i '' -e 's/^export TARGET = .*/export TARGET = iphone:clang:16.5:15.0/' -e 's/^export ARCHS = .*/export ARCHS = arm64 arm64e/' "$S/Makefile"
+          sed -i '' 's/^ARCHS = .*/ARCHS = arm64/' "$S/pkg-actions/Makefile" "$S/asu_inject/Makefile"
+          make -C "$S" clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+          D="$(find "$S/debs" -name '*.deb' | head -1)"; test -n "$D"
+          mkdir -p deb; cp "$D" deb/AppSyncUnified_116.0_RootHide.deb
+      - name: Verify
+        if: steps.first.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          D=deb/AppSyncUnified_116.0_RootHide.deb; X="$(mktemp -d)"; dpkg-deb -R "$D" "$X"
+          {
+            echo "commit $GITHUB_SHA  source roothider/AppSync b2476c8  $(sw_vers -productVersion)  $(xcodebuild -version | head -1)"
+            shasum -a 256 "$D"; dpkg-deb -f "$D"; dpkg-deb -c "$D"
+            for F in $(find "$X" -name '*.dylib') "$X/DEBIAN/postinst" "$X/DEBIAN/prerm" "$X/usr/bin/asu_inject"; do echo "== ${F#$X}"; lipo -info "$F" | sed 's/.*: //'; otool -L "$F" | sed 1d | sort -u; ldid -e "$F" | grep -E '<key>' || true; ldid -h "$F" | grep -E 'CDHash=' ; done
+          } | tee deb/BUILD.txt
+          test "$(dpkg-deb -f "$D" Architecture)" = iphoneos-arm64e; test "$(dpkg-deb -f "$D" Package)" = ai.akemi.appsyncunified
+          for F in $(find "$X" -name '*.dylib'); do lipo "$F" -verify_arch arm64 arm64e; done
+      - name: Publish on this branch
+        if: steps.first.outputs.go == 'yes'
+        run: |
+          git config user.name github-actions; git config user.email github-actions@github.com
+          git add deb; git commit -qm "AppSync Unified 116.0 for RootHide"; git push origin HEAD:build/appsync-roothide || echo "another Mac was first"
