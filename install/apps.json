@@ -1,6 +1,21 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-nextwatchlink",
+      "name": "NextWatch Link",
+      "version": "0.1.0",
+      "build": "5",
+      "platform": "iPhone",
+      "minimumOS": "iOS 16.0+",
+      "bundleId": "com.nextsolution.nextwatchlink",
+      "icon": "/install/icons/com-nextsolution-nextwatchlink-74466a980664.png",
+      "manifest": "/install/com-nextsolution-nextwatchlink.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/private/ad887c65fc2af7df0398a78af40db43277dd7f82/NextWatchLink-0.1.0-5.ipa",
+      "storage": "Cloudflare R2"
+    },
+    {
       "id": "com-nextsolution-dopamine",
       "name": "Dopamine Duo",
       "version": "3.0",
@@ -658,5 +673,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-20"
+  "updated": "2026-12-24"
 }
