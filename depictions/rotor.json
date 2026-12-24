@@ -144,7 +144,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.2"
+          "text": "1.2.3"
         },
         {
           "class": "DepictionTableTextView",
@@ -177,6 +177,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.2.3",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Make folders right on the shelves: drop an app onto another to group them, name the folder, drag folders between shelves, or open one and ungroup it\n- Hold an app for its menu: the app's own iOS quick actions, plus the items tweaks like App Data add; a short flick up opens App Data\n- Swipe up from the bottom to bring every shelf back to the order you set, like going to the first home page"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.2",
