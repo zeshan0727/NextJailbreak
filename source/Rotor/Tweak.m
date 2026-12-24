@@ -99,6 +99,14 @@ static BOOL (*oHomeTap)(id, SEL);
 - (BOOL)attemptUnlockWithPasscode:(id)passcode;
 - (BOOL)attemptUnlockWithPasscode:(id)passcode finishUIUnlock:(BOOL)finish completion:(id)completion;
 @end
+// Limited-profile lockdown: while a guest/limited person is active, the ways out to apps they were not given are closed, but going Home and locking still work.
+@interface SBControlCenterController : NSObject
++ (id)sharedInstance;
+- (void)presentAnimated:(BOOL)animated;
+@end
+@interface SBMainSwitcherViewController : NSObject
++ (id)sharedInstance;
+@end
 
 static BOOL RTAfu(void) {                       // has the device been unlocked since boot? guest codes are off before that
     static int (*unlocked)(void); static dispatch_once_t once; dispatch_once(&once, ^{ void *h = dlopen("/usr/lib/libMobileKeyBag.dylib", RTLD_LAZY); unlocked = h ? (int (*)(void))dlsym(h, "MKBDeviceUnlockedSinceBoot") : NULL; });
@@ -233,6 +241,27 @@ static void RTLicenseWatch(void) {      // activated: once a day; not activated:
 
 #pragma mark - Start
 
+static BOOL RTLimited(void) { RTPerson *p = RTData.shared.activePerson; return p && !p.admin; }      // a non-owner profile is on
+
+// Control Center: do not present it for a limited person.
+static void (*oCCPresent)(id, SEL, BOOL);
+static void hCCPresent(id self, SEL _cmd, BOOL animated) { if (RTLimited()) { RTLog(@"lockdown: Control Center blocked"); return; } oCCPresent(self, _cmd, animated); }
+
+// App Switcher: refuse the non-interactive toggle, and show only the allowed apps in the interactive one, so a limited person cannot reach the others.
+static BOOL (*oSwToggleSrc)(id, SEL, id);
+static BOOL hSwToggleSrc(id self, SEL _cmd, id src) { if (RTLimited()) { RTLog(@"lockdown: App Switcher blocked"); return NO; } return oSwToggleSrc(self, _cmd, src); }
+static char (*oSwToggle)(id, SEL);
+static char hSwToggle(id self, SEL _cmd) { if (RTLimited()) { RTLog(@"lockdown: App Switcher blocked"); return 0; } return oSwToggle(self, _cmd); }
+static NSString *RTLayoutBID(id layout) {
+    @try { id map = [layout valueForKey:@"_rolesToLayoutItemsMap"]; id item = [map objectForKey:@1] ?: [[map allValues] firstObject]; return RTString([item valueForKey:@"bundleIdentifier"]); } @catch (NSException *e) { return nil; }
+}
+static NSArray *RTFilterLayouts(NSArray *all) {      // keep allowed apps; keep anything we cannot read rather than break the switcher
+    if (!RTLimited() || ![all isKindOfClass:NSArray.class]) return all;
+    NSMutableArray *keep = [NSMutableArray new]; for (id layout in all) { NSString *bid = RTLayoutBID(layout); if (!bid || [RTData.shared visible:bid]) [keep addObject:layout]; } return keep;
+}
+static NSArray *(*oAppLayouts)(id, SEL); static NSArray *hAppLayouts(id self, SEL _cmd) { return RTFilterLayouts(oAppLayouts(self, _cmd)); }
+static NSArray *(*oRecentLayouts)(id, SEL); static NSArray *hRecentLayouts(id self, SEL _cmd) { return RTFilterLayouts(oRecentLayouts(self, _cmd)); }
+
 static void RTSignal(CFNotificationCenterRef c, void *o, CFStringRef name, const void *object, CFDictionaryRef info) {
     NSString *n = [(__bridge NSString *)name lastPathComponent];
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -274,6 +303,12 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap); RTHook(NSClassFromString(@"SBHIconManager"), @"animateToDefaultStateWithCompletionHandler:", (IMP)hFirstPage, (IMP *)&oFirstPage);
     RTHook(NSClassFromString(@"SBUIPasscodeLockViewWithKeypad"), @"_notifyDelegatePasscodeEntered", (IMP)hEntered, (IMP *)&oEntered);
     RTHook(NSClassFromString(@"SBLockScreenManager"), @"lockScreenViewControllerDidPresent", (IMP)hLockPresent, (IMP *)&oLockPresent);
+    RTHook(NSClassFromString(@"SBControlCenterController"), @"presentAnimated:", (IMP)hCCPresent, (IMP *)&oCCPresent);
+    { Class sw = NSClassFromString(@"SBMainSwitcherViewController");
+      RTHook(sw, @"toggleSwitcherNoninteractivelyWithSource:", (IMP)hSwToggleSrc, (IMP *)&oSwToggleSrc);
+      RTHook(sw, @"toggleSwitcherNoninteractively", (IMP)hSwToggle, (IMP *)&oSwToggle);
+      RTHook(sw, @"appLayouts", (IMP)hAppLayouts, (IMP *)&oAppLayouts);
+      RTHook(sw, @"recentAppLayouts", (IMP)hRecentLayouts, (IMP *)&oRecentLayouts); }
     RTHook(NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"), @"didMoveToWindow", (IMP)hBar, (IMP *)&oBar);
     Class island = NSClassFromString(@"SBSystemApertureContainerView"); if (island) RTHook(island, @"layoutSubviews", (IMP)hIsland, (IMP *)&oIsland);
     Class feed = NSClassFromString(@"NCNotificationDispatcher");
