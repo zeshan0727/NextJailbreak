@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.3"
+#define RT_VERSION "1.2.3~test2"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -251,6 +251,7 @@ typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);               
 - (void)reload;
 - (void)move:(NSInteger)places shelf:(NSInteger)index;      // -1: the shelf that stays at the bottom
 - (void)climb:(NSInteger)rows;
+- (void)first;                                 // back to how the shelves are set up
 - (void)openFolder;                            // the first one on screen
 - (void)closeFolder:(BOOL)animated;
 // Dragging, in the view's own points. The finger uses these, and so does the simulator test.
@@ -323,6 +324,7 @@ void RTBarSeen(UIView *bar);
 - (void)toast:(NSString *)text symbol:(NSString *)symbol;
 - (void)tick;                                  // time and gauges, only while visible
 - (void)goHome;
+- (void)homeSwipe;                             // on the home screen already: close what is open, or else go back to the first shelf
 @property(nonatomic, readonly) BOOL resting;  // plain home screen, nothing open: new colors may come in
 - (void)island;                                // the Dynamic Island changed its size
 - (void)say:(NSString *)text;

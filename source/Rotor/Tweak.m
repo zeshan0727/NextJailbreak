@@ -42,7 +42,7 @@ static void RTAttach(UIViewController *host) {
     if (!host.isViewLoaded) return;
     gHost = host; UIView *view = host.view; if (!gActive) return;
     UIView *old = nil; if (gHome && ![gLook isEqualToString:RTLook()]) { [gHome.view endEditing:YES]; if (gShowing) old = [gHome.view snapshotViewAfterScreenUpdates:NO]; [gHome.view removeFromSuperview]; gHome = nil; RTLoadTheme(); }      // new colors: draw it again
-    if (!gHome) { gHome = [RTHome new]; gLook = RTLook(); RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; }
+    if (!gHome) { gHome = [RTHome new]; gLook = RTLook(); RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; [gHome.view addGestureRecognizer:[RTBottom new]]; }
     UIView *rotor = gHome.view; if (rotor.superview != view) [view addSubview:rotor]; else if (view.subviews.lastObject != rotor) [view bringSubviewToFront:rotor];
     if (!CGRectEqualToRect(rotor.frame, view.bounds)) rotor.frame = view.bounds; rotor.hidden = NO; RTHideStock(view, rotor, YES);
     if (old) { old.frame = rotor.bounds; old.userInteractionEnabled = NO; [rotor addSubview:old]; [UIView animateWithDuration:.45 delay:.08 options:UIViewAnimationOptionAllowUserInteraction animations:^{ old.alpha = 0; } completion:^(BOOL done) { [old removeFromSuperview]; }]; }
@@ -59,8 +59,35 @@ static void hLoad(UIViewController *self, SEL _cmd) { oLoad(self, _cmd); RTAttac
 static void hLayout(UIViewController *self, SEL _cmd) { oLayout(self, _cmd); RTAttach(self); }
 static void hAppear(UIViewController *self, SEL _cmd, BOOL animated) { oAppear(self, _cmd, animated); RTAttach(self); RTSoon(.3); }
 static void hGone(UIViewController *self, SEL _cmd, BOOL animated) { oGone(self, _cmd, animated); RTSoon(0); }
+
+#pragma mark - Swipe up from the bottom
+// On the home screen iOS first closes what is open, and the next swipe goes to the first page. Rotor does the same with its shelves.
+// The two calls below are iOS's own. In case neither comes on some version, RTBottom sees that iOS took a touch away at the bottom edge.
+static CFTimeInterval gHomed;
+static void RTHomeward(NSString *how) {
+    CFTimeInterval now = CACurrentMediaTime(); if (now - gHomed < .5 || !RTVisible() || gHost.presentedViewController) return; gHomed = now; static int left = 8; if (left-- > 0) RTLog(@"home swipe: %@, %@", how, gHome.resting ? @"to the first shelf" : @"closing"); [gHome homeSwipe];
+}
+@interface RTBottom : UIGestureRecognizer <UIGestureRecognizerDelegate>
+@end
+@implementation RTBottom { BOOL _low; CFTimeInterval _since; }
+- (instancetype)init { if ((self = [super initWithTarget:nil action:NULL])) { self.cancelsTouchesInView = self.delaysTouchesBegan = self.delaysTouchesEnded = NO; self.delegate = self; } return self; }
+- (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)g { return NO; }
+- (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)g { return NO; }
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { UIView *v = self.view; _since = CACurrentMediaTime(); _low = v.window.safeAreaInsets.bottom > 0 && [touches.anyObject locationInView:v].y > v.bounds.size.height - 24; if (!_low) self.state = UIGestureRecognizerStateFailed; }      // an iPhone with a Home button has Control Center there
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _low = NO; self.state = UIGestureRecognizerStateFailed; }
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
+    self.state = UIGestureRecognizerStateFailed; if (!_low) return; _low = NO; CFTimeInterval since = _since;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.45 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        BOOL cards = RTYes(RTGet(NSClassFromString(@"SBMainSwitcherControllerCoordinator"), @"sharedInstance"), @"isAnySwitcherVisible") || RTYes(RTGet(NSClassFromString(@"SBMainSwitcherViewController"), @"sharedInstance"), @"isMainSwitcherVisible");
+        if (gHomed < since && !cards) RTHomeward(@"bottom edge");
+    });
+}
+@end
 static BOOL (*oHomeTap)(id, SEL);
-static BOOL hHomeTap(id self, SEL _cmd) { if (RTVisible()) [gHome goHome]; return oHomeTap(self, _cmd); }
+static BOOL hHomeTap(id self, SEL _cmd) { RTHomeward(@"home tap"); return oHomeTap(self, _cmd); }
+static void (*oFirstPage)(id, SEL, id);
+static void hFirstPage(id self, SEL _cmd, id done) { RTHomeward(@"first page"); oFirstPage(self, _cmd, done); }
 
 static void (*oBar)(id, SEL);
 static void hBar(UIView *self, SEL _cmd) { oBar(self, _cmd); if (self.window) RTBarSeen(self); }      // a status bar appeared somewhere
@@ -136,7 +163,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
 
     Class home = NSClassFromString(@"SBHomeScreenViewController");
     RTHook(home, @"viewDidLoad", (IMP)hLoad, (IMP *)&oLoad); RTHook(home, @"viewDidLayoutSubviews", (IMP)hLayout, (IMP *)&oLayout); RTHook(home, @"viewWillAppear:", (IMP)hAppear, (IMP *)&oAppear); RTHook(home, @"viewDidDisappear:", (IMP)hGone, (IMP *)&oGone);
-    RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap);
+    RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap); RTHook(NSClassFromString(@"SBHIconManager"), @"animateToDefaultStateWithCompletionHandler:", (IMP)hFirstPage, (IMP *)&oFirstPage);
     RTHook(NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"), @"didMoveToWindow", (IMP)hBar, (IMP *)&oBar);
     Class island = NSClassFromString(@"SBSystemApertureContainerView"); if (island) RTHook(island, @"layoutSubviews", (IMP)hIsland, (IMP *)&oIsland);
     Class feed = NSClassFromString(@"NCNotificationDispatcher");

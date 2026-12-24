@@ -162,7 +162,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     UIView *_view, *_drawer; RTRack *_low, *_inner; NSMutableArray<RTRack *> *_racks; NSArray<RTShelf *> *_loop; RTShelf *_pinned; NSMutableDictionary<NSString *, RTGlide *> *_glides; RTGlide *_stack; CGFloat _row, _start; BOOL _fixed, _editing;
     CADisplayLink *_link; CFTimeInterval _lastTime, _lastHaptic; UISelectionFeedbackGenerator *_tick; UIImpactFeedbackGenerator *_thud;
     RTPlace *_held; RTShelf *_to, *_from1; RTSection *_origin, *_into; NSInteger _gap, _slot, _firstGap; RTShelf *_moving; UIView *_float; CGPoint _finger, _grip; RTGlide *_pull; CFTimeInterval _edgeSince; int _edge; BOOL _stale;      // dragging: what is in the hand, the shelf with the open place, and that place in the list and on screen
-    RTRack *_touched; RTKeyTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; int _axis; BOOL _caught, _drawerUp, _asking; RTApp *_first; CGRect _firstKey; CFTimeInterval _began; NSUInteger _press; NSString *_openKey;
+    RTRack *_touched; RTKeyTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; int _axis; BOOL _caught, _drawerUp, _asking, _quiet; RTApp *_first; CGRect _firstKey; CFTimeInterval _began; NSUInteger _press; NSString *_openKey;
 }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
@@ -216,14 +216,18 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     for (RTRack *r in [_racks arrayByAddingObjectsFromArray:@[_low, _inner]]) for (RTKeyTile *t in r.tiles) { BOOL big = _into && t.place.folder == _into && !t.hidden; if (big != (t.transform.a > 1.1)) [UIView animateWithDuration:.16 delay:0 options:UIViewAnimationOptionBeginFromCurrentState animations:^{ t.transform = big ? CGAffineTransformMakeScale(1.22, 1.22) : CGAffineTransformIdentity; } completion:nil]; }
 }
 - (void)start { if (_link || !self.window) return; _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(step:)]; _link.preferredFrameRateRange = CAFrameRateRangeMake(80, 120, 120); _lastTime = 0; [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes]; }
-- (void)stop { [_link invalidate]; _link = nil; }
+- (void)stop { [_link invalidate]; _link = nil; _quiet = NO; }
 - (void)step:(CADisplayLink *)link {
     CFTimeInterval dt = _lastTime ? MIN(.032, link.timestamp - _lastTime) : 1 / 120.0; _lastTime = link.timestamp; BOOL busy = NO;
     for (RTGlide *g in _glides.allValues) if ([g move:dt]) { busy = YES; [self feel:g step:kPitch]; } if ([_stack move:dt]) { busy = YES; [self feel:_stack step:_row]; } if (self.dragging && [self carry:dt]) busy = YES;
     [self pose]; if (!busy) [self stop];
 }
-- (void)feel:(RTGlide *)g step:(CGFloat)step { NSInteger n = lround(g.at / step); if (n == g.notch) return; g.notch = n; CFTimeInterval now = CACurrentMediaTime(); if (now - _lastHaptic > .03) { _lastHaptic = now; [_tick selectionChanged]; } }
+- (void)feel:(RTGlide *)g step:(CGFloat)step { NSInteger n = lround(g.at / step); if (n == g.notch) return; g.notch = n; if (_quiet) return; CFTimeInterval now = CACurrentMediaTime(); if (now - _lastHaptic > .03) { _lastHaptic = now; [_tick selectionChanged]; } }
 - (void)move:(NSInteger)places shelf:(NSInteger)i { RTShelf *s = i < 0 ? _pinned : i < (NSInteger)_loop.count ? _loop[i] : nil; if (!s || self.dragging) return; [s.glide rest:kPitch]; s.glide.to += places * kPitch; [self start]; }
+- (void)first {      // the first shelf on top and every shelf at its first app, as they are set up. Each goes the short way round
+    if (self.dragging) return; _press++; _asking = NO; [self press:nil]; if (_touched) [self letGo:0]; void (^back)(RTGlide *, CGFloat) = ^(RTGlide *g, CGFloat lap) { g.held = NO; g.v = 0; g.to = lap > 0 ? round(g.at / lap) * lap : 0; };
+    if (!_fixed) back(_stack, _loop.count * _row); for (RTShelf *s in _pinned ? [_loop arrayByAddingObject:_pinned] : _loop) back(s.glide, s.places.count * kPitch); _quiet = YES; [self start];
+}
 - (void)climb:(NSInteger)rows { if (_fixed) return; [_stack rest:_row]; _stack.to += rows * _row; [self start]; }
 
 #pragma mark Folders
@@ -338,7 +342,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
     UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self]; RTRack *r = [self rackAt:p]; _axis = 0; _down = p; _touched = r; _lastMove = touch.timestamp; [_tick prepare]; if (!r) return;
     RTGlide *g = r.shelf.glide; _caught = fabs(g.v) > 60 || fabs(_stack.v) > 60; g.held = YES; g.v = 0; if (r != _low && r != _inner) { _stack.held = YES; _stack.v = 0; }
-    [self press:_caught ? nil : [self tileAt:p on:r]]; _asking = NO; _began = touch.timestamp; _first = _pressed.place.app; _firstKey = _pressed ? [self keyOf:_pressed] : CGRectNull; NSUInteger mine = ++_press; RTKeyTile *t = _pressed; BOOL name = !_caught && [self nameAt:p on:r]; if (!t.place.app && !name) return; if (!name && _editing && [t minusAt:[t convertPoint:p fromView:self]]) return;
+    [self press:_caught ? nil : [self tileAt:p on:r]]; _asking = _quiet = NO; _began = touch.timestamp; _first = _pressed.place.app; _firstKey = _pressed ? [self keyOf:_pressed] : CGRectNull; NSUInteger mine = ++_press; RTKeyTile *t = _pressed; BOOL name = !_caught && [self nameAt:p on:r]; if (!t.place.app && !name) return; if (!name && _editing && [t minusAt:[t convertPoint:p fromView:self]]) return;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((_editing ? .22 : .5) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (mine != self->_press || self->_axis || self->_pressed != t) return; self->_press++; [self press:nil]; self->_caught = YES; if (!name && [self askFor:t on:r]) { self->_asking = YES; return; } if (![self liftAt:self->_down]) [self->_thud impactOccurred]; });
 }
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {

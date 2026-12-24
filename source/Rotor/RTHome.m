@@ -226,6 +226,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     } completion:^(BOOL done) { for (UIView *v in @[self->_home, self->_all, self->_search]) v.hidden = v.alpha < .01; self->_band.hidden = self->_band.alpha < .01; }];
 }
 - (void)goHome { [self show:RTModeHome]; [self hideTools]; if (_shelf) [self closeFeed]; else _feed.open = NO; if (self.editingApps) [self edit:NO]; [self closeSheet]; [self closeMenu]; [_dial closeFolder:YES]; [_shelves closeFolder:YES]; }
+- (void)homeSwipe { if (self.resting && _shelf) [_shelves first]; else [self goHome]; }
 - (BOOL)resting { return _mode == RTModeHome && !self.editingApps && !_dial.folderOpen && !_shelves.folderOpen && !_reels.showsTools && !_core.showsTools && !_feed.open && !_sheet && !_menu; }
 - (BOOL)editingApps { return _dial.editing || _shelves.editing; }
 - (void)hideTools { _core.showsTools = NO; if (_reels.showsTools) [_reels setTools:nil]; }
