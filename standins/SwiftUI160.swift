@@ -17,3 +17,13 @@ public struct _PlatformViewRepresentableLayoutOptions: OptionSet {
     public let rawValue: Int
     public init(rawValue: Int) { self.rawValue = rawValue }
 }
+
+// What `if #available` in a widget bundle is compiled into. Without it iOS 16.0 cannot read the bundle's type, and the extension stops.
+// Such widgets are for a later iOS: they are left out. The app knows the size, one reference.
+public final class EncoreLeftOutWidget { init() {} }
+@frozen public struct LimitedAvailabilityWidget: Widget {
+    public var configuration: EncoreLeftOutWidget
+    public init() { configuration = EncoreLeftOutWidget() }
+    public init<W: Widget>(_ widget: W) { self.init() }
+    public var body: some WidgetConfiguration { EmptyWidgetConfiguration() }
+}

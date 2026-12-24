@@ -16,3 +16,8 @@ The DEB in `deb/` holds the arm64 build, which is what every converted app runs 
    that are NULL are filled.
 
 `encore-rhfix report` now saves to `/var/mobile/Documents/encore-report.txt`, with Swift's own error messages.
+
+5. On iOS 16.0 it names some generic classes itself (`ClassNames.c`): NSStringFromClass stops the app there if a type has an argument
+   that this Swift cannot find out. Other classes keep iOS's names.
+6. `LimitedAvailabilityWidget` (`standins/SwiftUI160.swift`), without which widget extensions with `if #available` in their bundle stop
+   on 16.0. Widgets inside such a check are left out.

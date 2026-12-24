@@ -7,7 +7,8 @@
 //
 // This takes the place of vm_remap for EncoreApps16 only, by changing its import.
 //
-// It also mends a mistake of iOS 16.0: see skipEmptyLiteral.
+// It also mends mistakes of iOS 16.0: see skipEmptyLiteral and ClassNames.c.
+#include "ClassNames.h"
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <libkern/OSCacheControl.h>
@@ -195,6 +196,26 @@ static const char *mendLiteral(const struct mach_header_64 *header) {
     return "not needed or unknown";
 }
 
+// The Objective-C runtime asks this for the name of a generic Swift class. iOS keeps its say, except where its answer would stop the app.
+static objc_hook_lazyClassNamer iosClassName;
+static const char *classNamer(Class class) {
+    bool iosCan = true, swift = ((const uintptr_t *)(const void *)class)[4] & 2;
+    char *own = swift ? encoreClassName((const void *)class, &iosCan) : NULL;
+    if (iosCan || !own) {
+        const char *name = iosClassName(class);             // none: too long for it
+        if (name || !own) { free(own); return name; }
+    }
+    dprintf(STDERR_FILENO, "EncoreRHFix: named a class iOS cannot name: %.400s\n", own);
+    return own;
+}
+static const char *mendNames(void) {
+    // Swift sets its own namer when it starts, and the last one set is asked first: have Swift start before.
+    dlopen("/usr/lib/swift/libswiftCore.dylib", RTLD_NOW);
+    objc_setHook_lazyClassNamer(classNamer, &iosClassName);
+    Dl_info info;
+    return iosClassName && dladdr((const void *)iosClassName, &info) && info.dli_fname && strstr(info.dli_fname, "libswiftCore") ? "mended" : "not mended";
+}
+
 // ---------------------------------------------------------------------------------------------------- what this iOS lacks
 
 // Encore binds what neither iOS nor EncoreApps16 has to NULL. On iOS 16.0 that includes things the developer's 16.7 has: ActivityKit and
@@ -330,7 +351,7 @@ __attribute__((constructor)) static void start(void) {
     void *original = NULL;
     int changed = rebind(encore, "_vm_remap", (void *)replacePage, &original);
     if (original) systemRemap = (Remap)original;
-    const char *literal = regex ? mendLiteral(regex) : "library not loaded";
+    const char *literal = regex ? mendLiteral(regex) : "library not loaded", *names = mendNames();
 
     int report = -1; const char *home = getenv("HOME");
     if (home) {
@@ -342,7 +363,7 @@ __attribute__((constructor)) static void start(void) {
         if (errors >= 0) { dup2(errors, STDERR_FILENO); close(errors); }
         snprintf(path, sizeof path, "%s/Library/Caches/encore-rhfix.txt", home);
         report = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-        if (report >= 0) dprintf(report, "EncoreRHFix 0.3.0 on %s: pages %d, literal %s\n", build, changed, literal);
+        if (report >= 0) dprintf(report, "EncoreRHFix 0.4.0 on %s: pages %d, literal %s, class names %s\n", build, changed, literal, names);
     }
     // The app's own images: those next to its program, EncoreApps16 included.
     const char *slash = strrchr(program, '/'); size_t folder = slash ? (size_t)(slash - program) + 1 : 0;
@@ -353,5 +374,5 @@ __attribute__((constructor)) static void start(void) {
         if (header == encore || !strncmp(path, program, folder)) filled += supply(header, path, report);
     }
     if (report >= 0) { const char *why = standIns() ? "loaded" : dlerror(); dprintf(report, "\nstand-ins %s, %d places filled\n", why ? why : "not loaded", filled); close(report); }
-    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.3.0: pages %d, literal %{public}s, filled %d", changed, literal, filled);
+    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.4.0: pages %d, literal %{public}s, class names %{public}s, filled %d", changed, literal, names, filled);
 }

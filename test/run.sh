@@ -15,7 +15,7 @@ C
 } > "$W/lib.cpp"
 grep -c vm_remap "$W/lib.cpp"
 clang++ -std=c++17 -O2 -arch arm64 -dynamiclib -install_name @rpath/EncoreApps16.dylib "$W/lib.cpp" -o "$W/EncoreApps16.dylib" || exit 1
-clang -O2 -arch arm64 -fblocks -dynamiclib ../EncoreRHFix.c -o "$W/fix.dylib" || exit 1
+clang -O2 -arch arm64 -fblocks -dynamiclib ../EncoreRHFix.c ../ClassNames.c -lobjc -o "$W/fix.dylib" || exit 1
 clang++ -std=c++17 -O2 -arch arm64 test.cpp -o "$W/test" || exit 1
 cat > "$W/e.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>com.apple.security.cs.disable-library-validation</key><true/><key>com.apple.security.cs.disable-executable-page-protection</key><true/><key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/><key>com.apple.security.get-task-allow</key><true/></dict></plist>
