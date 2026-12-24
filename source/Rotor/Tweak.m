@@ -23,6 +23,8 @@ static BOOL RTVisible(void) {
     if (RTYes(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), @"isUILocked")) return NO;
     return RTGet(UIApplication.sharedApplication, @"_accessibilityFrontMostApplication") == nil;
 }
+@interface RTBottom : UIGestureRecognizer <UIGestureRecognizerDelegate>      // sees a swipe up from the bottom, further down
+@end
 static void RTAttach(UIViewController *host);
 static void RTDress(NSTimeInterval look) {      // the wallpaper or the time of day may bring other colors; they come in while nothing is open
     if (!gHost || !gHome || (gShowing && !gHome.resting)) return; if (look > 0 && [RTPref(@"themeAuto") isEqual:@"wallpaper"]) RTReadPaper(look, ^{ RTDress(0); }); if (![gLook isEqualToString:RTLook()]) RTAttach(gHost);
@@ -67,8 +69,6 @@ static CFTimeInterval gHomed;
 static void RTHomeward(NSString *how) {
     CFTimeInterval now = CACurrentMediaTime(); if (now - gHomed < .5 || !RTVisible() || gHost.presentedViewController) return; gHomed = now; static int left = 8; if (left-- > 0) RTLog(@"home swipe: %@, %@", how, gHome.resting ? @"to the first shelf" : @"closing"); [gHome homeSwipe];
 }
-@interface RTBottom : UIGestureRecognizer <UIGestureRecognizerDelegate>
-@end
 @implementation RTBottom { BOOL _low; CFTimeInterval _since; }
 - (instancetype)init { if ((self = [super initWithTarget:nil action:NULL])) { self.cancelsTouchesInView = self.delaysTouchesBegan = self.delaysTouchesEnded = NO; self.delegate = self; } return self; }
 - (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)g { return NO; }
