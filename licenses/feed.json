@@ -2,6 +2,23 @@
   "events": [
     {
       "activated": true,
+      "amount": "0.50",
+      "at": "2026-12-24T15:56:53Z",
+      "currency": "USD",
+      "device": "NJ-41F2-0820-A0DE-F74A-1881-4C53",
+      "id": "paid-9f0a4b9c6ac6",
+      "ios": "17.0",
+      "kind": "paid",
+      "model": "iPhone15,4",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.quickfloatfolders",
+      "payment": "…3242",
+      "product": "quickfloat",
+      "productName": "QuickFloat Folders",
+      "test": false
+    },
+    {
+      "activated": true,
       "amount": "1.99",
       "at": "2026-12-24T14:33:17Z",
       "currency": "USD",
@@ -257,5 +274,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-24T14:33:17Z"
+  "updatedAt": "2026-12-24T15:56:53Z"
 }
