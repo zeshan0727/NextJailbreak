@@ -2,7 +2,8 @@
 # Archives the iPhone app with its watch app and exports an ad hoc IPA, all signed by Xcode.
 set -euo pipefail
 OUT="$1"; T="$RUNNER_TEMP/sign"; mkdir -p "$T"; K="$T/k.keychain-db"; KP="$(uuidgen)"; echo "::add-mask::$KP"
-trap 'security delete-keychain "$K" 2>/dev/null || true; rm -rf "$T"' EXIT
+L="$HOME/Library/Keychains/login.keychain-db"
+trap 'security default-keychain -s "$L" || true; security list-keychains -d user -s "$L" || true; security delete-keychain "$K" 2>/dev/null || true; rm -rf "$T"' EXIT
 printf '%s' "$P12" | base64 -D > "$T/cert.p12"
 security create-keychain -p "$KP" "$K"; security set-keychain-settings -lut 3600 "$K"; security unlock-keychain -p "$KP" "$K"
 security import "$T/cert.p12" -k "$K" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/xcodebuild >/dev/null

@@ -32,19 +32,6 @@ jobs:
           rm -rf "$K"
           python3 ci/profile_check.py "$RUNNER_TEMP/p.mobileprovision" | tee "$RUNNER_TEMP/check.txt"
           grep -c WATCH_IN_PROFILE=yes "$RUNNER_TEMP/check.txt" || { echo "::error::The profile has no Apple Watch in it."; exit 1; }
-      - name: Audit the build that would not install
-        continue-on-error: true
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-        run: |
-          set -euo pipefail
-          command -v aws >/dev/null || { python3 -m venv "$RUNNER_TEMP/v"; "$RUNNER_TEMP/v/bin/pip" -q install awscli; export PATH="$RUNNER_TEMP/v/bin:$PATH"; }
-          E="https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com"
-          K="$(aws s3 ls s3://next-signer-apps/apps/private/ --recursive --endpoint-url "$E" | awk '/NextWatchLink-0.1.0-2.ipa$/{print $4}' | tail -1)"; echo "::add-mask::$(echo "$K" | cut -d/ -f3)"
-          aws s3 cp "s3://next-signer-apps/$K" "$RUNNER_TEMP/old.ipa" --endpoint-url "$E" --only-show-errors
-          ci/audit.sh "$RUNNER_TEMP/old.ipa"
       - name: Archive and export with Xcode's own signing
         env:
           P12: ${{ secrets.NEXTSIGNER_P12_BASE64 }}
@@ -52,8 +39,8 @@ jobs:
         run: |
           set -euo pipefail
           X="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version
-          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-          xcodegen generate
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.45.3/xcodegen.zip -o "$RUNNER_TEMP/xg.zip"; unzip -q "$RUNNER_TEMP/xg.zip" -d "$RUNNER_TEMP/xg"
+          "$RUNNER_TEMP/xg/xcodegen/bin/xcodegen" generate
           mkdir -p "$RUNNER_TEMP/out"
           ci/export_ipa.sh "$RUNNER_TEMP/out/NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER.ipa"
           ci/audit.sh "$RUNNER_TEMP/out/NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER.ipa" strict
