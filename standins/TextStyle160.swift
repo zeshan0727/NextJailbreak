@@ -10,6 +10,29 @@ private func textBegin(_ what: Int32, _ before: UInt32, _ first: UInt32, _ last:
 @_silgen_name("encoreTextLeftOut") private func textLeftOut(_ what: Int32, _ beyond: Int32)
 @_silgen_name("encoreTextEnd") private func textEnd(_ line: Int32)
 
+@_silgen_name("encoreParagraphSearch")
+private func paragraphSearch(_ text: UnsafePointer<UInt8>, _ count: Int, _ lower: Int, _ upper: Int, _ options: Int, _ whole: Bool, _ out: UnsafeMutablePointer<Int>)
+
+/// Takes the place of 16.0's _getBlock(for:in:), with its arguments and results: start, end, end of contents. See Paragraph.c.
+@_silgen_name("encoreParagraph")
+public func encoreParagraph(_ options: Int, _ lower: String.Index, _ upper: String.Index, _ whole: UInt8, _ text: String)
+    -> (String.Index?, String.Index?, String.Index?) {
+    let bytes = text.utf8, first = bytes.startIndex, last = bytes.endIndex, count = bytes.count, all = whole & 1 == 1
+    let from = all ? 0 : lower <= last ? bytes.distance(from: first, to: lower) : count + 1
+    let to = all ? count : upper <= last ? bytes.distance(from: first, to: upper) : count + 1
+    var found = (0, 0, 0)
+    withUnsafeMutableBytes(of: &found) { result in
+        let out = result.baseAddress!.assumingMemoryBound(to: Int.self)
+        func search(_ b: UnsafeBufferPointer<UInt8>) {
+            if let base = b.baseAddress { paragraphSearch(base, count, from, to, options, all, out) } else { var none: UInt8 = 0; paragraphSearch(&none, 0, from, to, options, all, out) }
+        }
+        // A text that comes from an NSString may have no bytes of its own.
+        if bytes.withContiguousStorageIfAvailable(search) == nil { Array(bytes).withUnsafeBufferPointer(search) }
+    }
+    func index(_ offset: Int) -> String.Index? { offset < 0 ? nil : bytes.index(first, offsetBy: offset) }
+    return (index(found.0), index(found.1), index(found.2))
+}
+
 /// Nil: there is nothing to change.
 @inline(never) private func begin(_ what: Int32, _ part: AttributedSubstring) -> Int32? {
     let base = part.base, lower = part.startIndex, upper = part.endIndex

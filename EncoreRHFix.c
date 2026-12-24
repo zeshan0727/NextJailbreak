@@ -287,6 +287,24 @@ static void *standIns(void) {
     return library;
 }
 
+// iOS 16.0's search for the paragraph around a text stops the app for a line break at the very beginning, among others (standins/Paragraph.c).
+// It has no exported name either.
+static const char *mendParagraphs(const struct mach_header_64 *foundation) {
+    static const uint8_t build[16] = {0xaa, 0x92, 0xcd, 0x58, 0x56, 0x1a, 0x34, 0x14, 0x92, 0xf4, 0xb4, 0x12, 0x02, 0x98, 0xb3, 0x9a};   // 20A362, iPhone 14 Pro Max
+    static const uint32_t place = 4444456;
+    static const uint8_t begins[16] = {0x7f, 0x23, 0x03, 0xd5, 0xff, 0x43, 0x04, 0xd1, 0xfc, 0x6f, 0x0b, 0xa9, 0xfa, 0x67, 0x0c, 0xa9};
+    const struct load_command *c = (const void *)(foundation + 1);
+    for (uint32_t i = 0; i < foundation->ncmds; i++, c = (const void *)((const char *)c + c->cmdsize)) {
+        if (c->cmd != LC_UUID || memcmp(((const struct uuid_command *)c)->uuid, build, 16)) continue;
+        char *at = (char *)foundation + place; void *mended = standIns() ? dlsym(standIns(), "encoreParagraph") : NULL;
+        if (!mended || memcmp(at, begins, 16)) return "not mended";
+        void *original = NULL;
+        MSHookFunction(at, mended, &original);
+        return original ? "mended" : "not mended";
+    }
+    return "not needed or unknown";
+}
+
 // Functions of this iOS that may stop the app, and what the app gets instead (standins/TextStyle160.swift).
 static const char *const kReplaced[][2] = {
     {"_$s10Foundation19AttributedSubstringV13setAttributesyyAA18AttributeContainerVF", "encoreSubstringSet"},
@@ -359,7 +377,7 @@ static bool endsWith(const char *path, const char *end) {
 
 // Runs before the app's own libraries start: tweaks are loaded by a library that comes first.
 __attribute__((constructor)) static void start(void) {
-    const struct mach_header_64 *encore = NULL, *regex = NULL; const char *program = NULL;
+    const struct mach_header_64 *encore = NULL, *regex = NULL, *foundation = NULL; const char *program = NULL;
     uint32_t count = _dyld_image_count();
     for (uint32_t i = 0; i < count; i++) {
         const char *path = _dyld_get_image_name(i); const struct mach_header_64 *header = (const void *)_dyld_get_image_header(i);
@@ -367,6 +385,7 @@ __attribute__((constructor)) static void start(void) {
         if (header->filetype == MH_EXECUTE) program = path;
         if (endsWith(path, "/EncoreApps16.dylib")) encore = header;
         if (endsWith(path, "/libswift_StringProcessing.dylib")) regex = header;
+        if (endsWith(path, "/Foundation.framework/Foundation")) foundation = header;
     }
     if (!encore || !program) return;
     systemRemap = vm_remap;
@@ -374,6 +393,7 @@ __attribute__((constructor)) static void start(void) {
     int changed = rebind(encore, "_vm_remap", (void *)replacePage, &original);
     if (original) systemRemap = (Remap)original;
     const char *literal = regex ? mendLiteral(regex) : "library not loaded", *names = mendNames();
+    const char *paragraphs = foundation ? mendParagraphs(foundation) : "library not loaded";
 
     int report = -1; const char *home = getenv("HOME");
     if (home) {
@@ -385,7 +405,7 @@ __attribute__((constructor)) static void start(void) {
         if (errors >= 0) { dup2(errors, STDERR_FILENO); close(errors); }
         snprintf(path, sizeof path, "%s/Library/Caches/encore-rhfix.txt", home);
         report = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-        if (report >= 0) dprintf(report, "EncoreRHFix 0.5.0 on %s: pages %d, literal %s, class names %s\n", build, changed, literal, names);
+        if (report >= 0) dprintf(report, "EncoreRHFix 0.6.0 on %s: pages %d, literal %s, class names %s, paragraphs %s\n", build, changed, literal, names, paragraphs);
     }
     // The app's own images: those next to its program, EncoreApps16 included.
     const char *slash = strrchr(program, '/'); size_t folder = slash ? (size_t)(slash - program) + 1 : 0;
@@ -396,5 +416,5 @@ __attribute__((constructor)) static void start(void) {
         if (header == encore || !strncmp(path, program, folder)) filled += supply(header, path, report, &replaced);
     }
     if (report >= 0) { const char *why = standIns() ? "loaded" : dlerror(); dprintf(report, "\nstand-ins %s, %d places filled, %d replaced\n", why ? why : "not loaded", filled, replaced); close(report); }
-    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.5.0: pages %d, literal %{public}s, class names %{public}s, filled %d, replaced %d", changed, literal, names, filled, replaced);
+    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.6.0: pages %d, literal %{public}s, class names %{public}s, paragraphs %{public}s, filled %d, replaced %d", changed, literal, names, paragraphs, filled, replaced);
 }

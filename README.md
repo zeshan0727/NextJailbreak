@@ -24,3 +24,6 @@ The DEB in `deb/` holds the arm64 build, which is what every converted app runs 
 7. Giving attributes to an empty part of an AttributedString, or one beyond the text, does nothing (`standins/TextStyle160.swift`): 16.0 can
    stop the app in its search for the paragraph around it. The last 64 such changes are noted by kind of character, never the text
    (`standins/TextNotes.c`), so that `report` tells what a crash there was about.
+8. 16.0's search for the paragraph around a text (`_getBlock`) is replaced (`standins/Paragraph.c`): it stops the app if the text begins with a
+   line break, for one. Compared with 16.0's own code in an emulator: the same answers, except where 16.0 stops or is wrong, and there
+   those of the version Apple published later.

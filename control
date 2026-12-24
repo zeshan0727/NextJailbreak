@@ -1,6 +1,6 @@
 Package: com.nextsolution.encorerhfix
 Name: Encore Lite RootHide Fix
-Version: 0.5.0
+Version: 0.6.0
 Architecture: iphoneos-arm64e
 Section: Tweaks
 Maintainer: Zeeshan Barvi
