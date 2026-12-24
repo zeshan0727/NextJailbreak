@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.3~test9"
+#define RT_VERSION "1.2.3~test10"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 

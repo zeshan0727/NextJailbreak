@@ -1,6 +1,7 @@
 // Rotor for SpringBoard: covers Apple's home screen with the dial and feeds it notifications.
 #import "RTLicense.h"
 #import <Security/Security.h>
+#import <objc/message.h>
 
 extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
 extern void MSHookFunction(void *symbol, void *replace, void **result);
@@ -117,10 +118,24 @@ static BOOL RTHasPass(void) { return RTLoadPass().length > 0; }
 static void RTStorePass(NSString *code) {
     if (!code.length) return; SecItemDelete((__bridge CFDictionaryRef)RTPwQuery());
     NSMutableDictionary *add = [RTPwQuery() mutableCopy]; add[(__bridge id)kSecValueData] = [code dataUsingEncoding:NSUTF8StringEncoding]; add[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
-    SecItemAdd((__bridge CFDictionaryRef)add, NULL);
+    SecItemAdd((__bridge CFDictionaryRef)add, NULL); RTSetPref(@"pcReady", @YES);
 }
-static void RTClearPass(void) { SecItemDelete((__bridge CFDictionaryRef)RTPwQuery()); }
-static void RTSyncDirect(void) { gCaptureNext = [RTPref(@"directUnlock") boolValue] && !RTHasPass(); }   // capture the passcode only while direct unlock is on and we do not already have it
+static void RTClearPass(void) { SecItemDelete((__bridge CFDictionaryRef)RTPwQuery()); RTSetPref(@"pcReady", @NO); }
+// Check a candidate is really the device passcode, using iOS's own passcode manager, only while the device is already unlocked. If it cannot be checked
+// here, the candidate is trusted (a wrong one simply clears itself the first time a guest code is used). The real passcode is never logged.
+@interface MCPasscodeManager : NSObject
++ (id)sharedManager;
+- (BOOL)unlockDeviceWithPasscode:(id)passcode outError:(id *)error;
+@end
+static BOOL RTVerifyPass(NSString *code) {
+    Class cls = NSClassFromString(@"MCPasscodeManager"); if (!cls || !RTAfu()) return YES;
+    @try {
+        id mgr = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(sharedManager)); if (!mgr) return YES;
+        id err = nil; return ((BOOL (*)(id, SEL, id, id *))objc_msgSend)(mgr, @selector(unlockDeviceWithPasscode:outError:), code, &err);
+    } @catch (NSException *e) { RTLog(@"verify: %@", e.name); }
+    return YES;
+}
+static void RTSyncDirect(void) { CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN)); gCaptureNext = RTData.shared.codesLock && !RTHasPass(); }   // read prefs fresh across processes; also learn the passcode from a real unlock as a bonus
 
 static void RTGuestEnter(id mgr, RTPerson *p) {      // open this person by replaying the owner's stored passcode — a genuine unlock, so the lock drops cleanly
     CFTimeInterval now = CACurrentMediaTime(); if (p == gGuest && now - gGuestAt < 2) return;
@@ -224,7 +239,13 @@ static void RTSignal(CFNotificationCenterRef c, void *o, CFStringRef name, const
         if ([n isEqualToString:@"reload"]) RTApply(); else if ([n isEqualToString:@"respring"]) [RTSystem respring]; else if ([n isEqualToString:@"reset"]) [RTData.shared resetSections];
         else if ([n isEqualToString:@"log"]) UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()];
         else if ([n isEqualToString:@"preview"]) { NSString *pid = RTString(RTPref(@"previewPid")) ?: @"owner"; RTPerson *who = nil; for (RTPerson *p in RTData.shared.people) if ([p.pid isEqual:pid]) who = p; [gHome enter:who ?: RTData.shared.owner]; }
-        else if ([n isEqualToString:@"directunlock"]) RTSyncDirect();
+        else if ([n isEqualToString:@"directunlock"]) {
+            CFPreferencesAppSynchronize(CFSTR(RT_DOMAIN)); NSString *cand = RTString(RTPref(@"pcCandidate"));
+            if (cand.length) { RTSetPref(@"pcCandidate", nil);      // never leave the passcode sitting in preferences
+                if (RTVerifyPass(cand)) { RTStorePass(cand); RTLog(@"direct unlock is set up: your passcode is kept in the keychain for this device only"); }
+                else { RTSetPref(@"pcReady", @NO); RTLog(@"that passcode did not match — direct unlock is not set up; set it up again"); } }
+            RTSyncDirect();
+        }
         else if ([n isEqualToString:@"forgetpass"]) { RTClearPass(); RTSyncDirect(); RTLog(@"stored passcode forgotten"); }
     });
 }
