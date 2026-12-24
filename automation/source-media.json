@@ -2485,7 +2485,33 @@
         }
       ],
       "retrieval_note": "Downloaded the developer screenshot resources/main/1.png (Git blob dc4564780fc27607aa49585da5bcbeeb9291e853, SHA-256 75e1ae691f19529787612545c6e60be6ca7d62eaf2ee8898fa30f1ba1ae456bb, PNG 1170x2532) from NeoFreeBird/app at tag v7.5.0 via raw.githubusercontent.com; stored unmodified and visually inspected (NeoFreeBird settings menu). Social preview and listing cards use neofreebird-7-5-0-official-settings-screen-social.jpg (1170x800, ratio 1.4625, 48882 bytes, SHA-256 5b4166cf943cd0675201d1c218569f57bee860dc86ba28191c5ecaf4f7f6314e), an unscaled crop (x 0-1170, y 0-800) of the same screenshot re-encoded as JPEG with no other changes. Second figure: BHTwitter developer screenshot 1.png (Git blob 0a42d0b6a02ec17b03b4221375343ee87518ec52, SHA-256 991d2c3393fd9393116870a734ebda4af96f558cf2c263d185a8898f21be5c3e, PNG 1170x2532) from BandarHL/BHTwitter at tag 4.4, unmodified and visually inspected (BHTwitter Preferences screen). The repo-stored Twitter bird icons were not used. No generated, composite or substitute art."
+    },
+    "comparison.snowboard-lumenboard-marktheme": {
+      "credit_label": "Spark & Dennis D. Bednarz via Chariz",
+      "source_page_url": "https://chariz.com/get/snowboard",
+      "official_source": true,
+      "hero": {
+        "url": "https://cdn.chariz.cloud/asset/snowboard/pbK-YGJ75dM4PcQHA1TOaxg8tb64qE9z/assets/lnJcVOvyf5aKQAnD5qeNsLx7orJhamJh8FeTIdJPYEQMJk3GbYeylkvuXyKoCd9A01n-KYF9nS7qM2vzui6JiA.jpg",
+        "local_path": "assets/articles/source-media/snowboard-2-0-official-chariz-banner.jpg",
+        "alt": "Official SnowBoard 2.0 banner with a white snowflake icon over blue mountains",
+        "sha256": "a0ce282501b61cc3230429291d113bb5d3d99f862e17c6f7ef31a1a9f50a9b9c",
+        "width": 1920,
+        "height": 1080
+      },
+      "screenshots": [
+        {
+          "url": "https://github.com/xsxs18-dev/LumenBoard/blob/9b13a6f0d6f1f43458967bf086c888a972b533f3/.github/banner.png",
+          "local_path": "assets/articles/source-media/lumenboard-1-2-1-official-banner.webp",
+          "alt": "Official LumenBoard banner describing rootless, RootHide and SnowBoard theme support"
+        },
+        {
+          "url": "https://github.com/Hmmzzz/MarkTheme/blob/63b9d83e587a9289afc6b339317caff82f693342/screenshots/home.png",
+          "local_path": "assets/articles/source-media/marktheme-0-3-3-official-home.webp",
+          "alt": "Official MarkTheme home screen showing the active Oxyg3n icon theme and the system-default option"
+        }
+      ],
+      "retrieval_note": "Exact Chariz depiction banner, downloaded and visually inspected; existing official LumenBoard and MarkTheme assets retained with their credits."
     }
   },
-  "updated_at": "2026-12-24T12:50:00+03:00"
+  "updated_at": "2026-12-24T14:26:00+03:00"
 }

@@ -1,6 +1,56 @@
 {
   "entries": [
     {
+      "action": "update",
+      "additional_media": [
+        {
+          "image": "assets/articles/source-media/lumenboard-1-2-1-official-banner.webp",
+          "media_alt": "Official LumenBoard banner describing rootless, RootHide and SnowBoard theme support",
+          "media_credit": "xsxs18-dev/LumenBoard — official project banner from commit 9b13a6f0d6f1f43458967bf086c888a972b533f3",
+          "media_source_url": "https://github.com/xsxs18-dev/LumenBoard/blob/9b13a6f0d6f1f43458967bf086c888a972b533f3/.github/banner.png"
+        },
+        {
+          "image": "assets/articles/source-media/marktheme-0-3-3-official-home.webp",
+          "media_alt": "Official MarkTheme home screen showing the active Oxyg3n icon theme and the system-default option",
+          "media_credit": "Hmmzzz/MarkTheme — official interface screenshot from commit 63b9d83e587a9289afc6b339317caff82f693342",
+          "media_source_url": "https://github.com/Hmmzzz/MarkTheme/blob/63b9d83e587a9289afc6b339317caff82f693342/screenshots/home.png"
+        }
+      ],
+      "candidate_fingerprint": "comparison.snowboard-2.0.6-lumenboard-1.2.1-marktheme-0.3.3",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "SnowBoard: compatible rootful or conventional rootless jailbreak; published firmware ranges vary by source. LumenBoard: separate rootless and RootHide builds for iOS 17–26. MarkTheme: iOS 17.x–18.x actively maintained, separate rootless and RootHide packages.",
+      "description": "Compare three jailbreak theme engines by firmware, package type and theme features. See what SnowBoard 2.0.6 fixes and how to switch engines safely.",
+      "entry_type": "comparison",
+      "href": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/",
+      "image": "assets/articles/source-media/snowboard-2-0-official-chariz-banner.jpg",
+      "media_alt": "Official SnowBoard 2.0 banner with a white snowflake icon over blue mountains",
+      "media_credit": "Spark & Dennis D. Bednarz via Chariz",
+      "media_source_url": "https://cdn.chariz.cloud/asset/snowboard/pbK-YGJ75dM4PcQHA1TOaxg8tb64qE9z/assets/lnJcVOvyf5aKQAnD5qeNsLx7orJhamJh8FeTIdJPYEQMJk3GbYeylkvuXyKoCd9A01n-KYF9nS7qM2vzui6JiA.jpg",
+      "modified_at": "2026-12-24T14:26:00+03:00",
+      "name": "SnowBoard vs LumenBoard vs MarkTheme",
+      "package": "comparison.snowboard-lumenboard-marktheme",
+      "published_at": "2026-11-27T12:00:00+03:00",
+      "quality_target": 9,
+      "release": "SnowBoard 2.0.6 (2026-12-20) / LumenBoard 1.2.1 (2026-11-21) / MarkTheme 0.3.3 (2026-10-23)",
+      "route": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/",
+      "run_id": "scheduled-2026-12-24T11:26:00Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison",
+      "source_name": "Chariz, SparkDev, Havoc and official GitHub releases",
+      "source_page_url": "https://chariz.com/get/snowboard",
+      "source_url": "https://sparkdev.me/package/com.spark.snowboard",
+      "source_visual_origin": "official-project-banner-and-interface-screenshot",
+      "source_visual_url": "https://cdn.chariz.cloud/asset/snowboard/pbK-YGJ75dM4PcQHA1TOaxg8tb64qE9z/assets/lnJcVOvyf5aKQAnD5qeNsLx7orJhamJh8FeTIdJPYEQMJk3GbYeylkvuXyKoCd9A01n-KYF9nS7qM2vzui6JiA.jpg",
+      "title": "SnowBoard 2.0.6 vs LumenBoard 1.2.1 vs MarkTheme 0.3.3: Which Theme Engine Fits?",
+      "version": "SnowBoard 2.0.6 / LumenBoard 1.2.1 / MarkTheme 0.3.3",
+      "media_sha256": "a0ce282501b61cc3230429291d113bb5d3d99f862e17c6f7ef31a1a9f50a9b9c",
+      "article_sha256": "c4022d521f22979792dfd124db3e8f89f5866e2f1f7635523cab571b0b4897c7"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "roundup-comparison.neofreebird-7.5.0-bhtwitter-4.4-2026-12-24",
       "category": {
@@ -2767,48 +2817,6 @@
       "source_visual_url": "https://cdsassets.apple.com/live/7WUAS350/images/ios/ios-26-iphone-16-pro-settings-battery-view-all-battery-usage-ontap-crop.png",
       "title": "How to Diagnose Jailbreak Battery Drain on Dopamine",
       "version": "Dopamine 3.0.13 / Apple iOS 27 battery guidance"
-    },
-    {
-      "action": "create",
-      "additional_media": [
-        {
-          "image": "assets/articles/source-media/marktheme-0-3-3-official-home.webp",
-          "media_alt": "Official MarkTheme home screen showing the active Oxyg3n icon theme and the system-default option",
-          "media_credit": "Hmmzzz/MarkTheme — official interface screenshot from commit 63b9d83e587a9289afc6b339317caff82f693342",
-          "media_source_url": "https://github.com/Hmmzzz/MarkTheme/blob/63b9d83e587a9289afc6b339317caff82f693342/screenshots/home.png"
-        }
-      ],
-      "candidate_fingerprint": "comparison.theme-engines-snowboard-lumenboard-marktheme-2026-11-27",
-      "category": {
-        "id": "tweak-roundup-comparison",
-        "label": "Tweak Roundup & Comparison"
-      },
-      "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "SnowBoard's official page lists iOS 7.0–17.6 and version 1.5.37-Beta4-rootless; LumenBoard 1.2.1 publishes separate conventional rootless and RootHide packages for iOS 17–26; MarkTheme 0.3.3 publishes separate rootless and RootHide packages, supports iOS 17.x–18.x, does not support iOS 16 or rootful, and requires uikittools plus ElleKit 1.2 or later.",
-      "description": "Compare SnowBoard, LumenBoard 1.2.1 and MarkTheme 0.3.3 by iOS support, rootless and RootHide packages, theme formats, features and safe recovery.",
-      "entry_type": "comparison",
-      "href": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/",
-      "image": "assets/articles/source-media/lumenboard-1-2-1-official-banner.webp",
-      "media_alt": "Official LumenBoard banner describing rootless, RootHide and SnowBoard theme support",
-      "media_credit": "xsxs18-dev/LumenBoard — official project banner from commit 9b13a6f0d6f1f43458967bf086c888a972b533f3",
-      "media_source_url": "https://github.com/xsxs18-dev/LumenBoard/blob/9b13a6f0d6f1f43458967bf086c888a972b533f3/.github/banner.png",
-      "modified_at": "2026-11-27T12:00:00+03:00",
-      "name": "SnowBoard vs LumenBoard vs MarkTheme",
-      "package": "comparison.snowboard-lumenboard-marktheme",
-      "published_at": "2026-11-27T12:00:00+03:00",
-      "quality_target": 9,
-      "release": "SnowBoard 1.5.37-Beta4-rootless / LumenBoard 1.2.1 / MarkTheme 0.3.3",
-      "route": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/",
-      "run_id": "scheduled-2026-11-27T09:00:00Z",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "slug": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison",
-      "source_name": "Official SparkDev, Havoc, LumenBoard and MarkTheme project sources",
-      "source_page_url": "https://havoc.app/package/lumenboard",
-      "source_url": "https://github.com/Hmmzzz/MarkTheme/releases/tag/v0.3.3",
-      "source_visual_origin": "official-project-banner-and-interface-screenshot",
-      "source_visual_url": "https://github.com/xsxs18-dev/LumenBoard/blob/9b13a6f0d6f1f43458967bf086c888a972b533f3/.github/banner.png",
-      "title": "SnowBoard vs LumenBoard 1.2.1 vs MarkTheme 0.3.3: Which iOS Theme Engine Fits?",
-      "version": "SnowBoard 1.5.37-Beta4-rootless / LumenBoard 1.2.1 / MarkTheme 0.3.3"
     },
     {
       "additional_media": [
@@ -10337,6 +10345,18 @@
   ],
   "events": [
     {
+      "action": "update",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/",
+      "published_at": "2026-11-27T12:00:00+03:00",
+      "modified_at": "2026-12-24T14:26:00+03:00",
+      "previous_version": "SnowBoard 1.5.37-Beta4-rootless / LumenBoard 1.2.1 / MarkTheme 0.3.3",
+      "version": "SnowBoard 2.0.6 / LumenBoard 1.2.1 / MarkTheme 0.3.3",
+      "package": "comparison.snowboard-lumenboard-marktheme",
+      "candidate_fingerprint": "comparison.snowboard-2.0.6-lumenboard-1.2.1-marktheme-0.3.3",
+      "run_id": "scheduled-2026-12-24T11:26:00Z"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "roundup-comparison.neofreebird-7.5.0-bhtwitter-4.4-2026-12-24",
       "channel": "scheduled-tweak-roundup-comparison",
@@ -14895,5 +14915,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-24T12:50:00+03:00"
+  "updated_at": "2026-12-24T14:26:00+03:00"
 }
