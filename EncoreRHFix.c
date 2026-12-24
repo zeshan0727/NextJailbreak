@@ -232,8 +232,8 @@ static const char *importName(const struct Imports *in, uint32_t i) {
     return in->names + ((const struct dyld_chained_import_addend64 *)in->entries)[i].name_offset;
 }
 
-typedef void (^EachMissing)(void **place, uint32_t import, uint64_t addend);
-static bool eachMissing(const struct mach_header_64 *header, const char *path, struct Imports *in, EachMissing block) {
+typedef void (^EachImport)(void **place, uint32_t import, uint64_t addend);
+static bool eachImport(const struct mach_header_64 *header, const char *path, struct Imports *in, EachImport block) {
     const struct linkedit_data_command *fixups = NULL; const struct segment_command_64 *linkedit = NULL, *segments[32] = {NULL};
     uint32_t segmentCount = 0;
     const struct load_command *c = (const void *)(header + 1);
@@ -269,7 +269,7 @@ static bool eachMissing(const struct mach_header_64 *header, const char *path, s
                 uint64_t value; memcpy(&value, raw + segments[s]->fileoff + at, 8);
                 void **place = (void **)((uintptr_t)header + starts->segment_offset + at);
                 uint32_t import = value & 0xffffff;
-                if (value >> 63 && !*place && import < in->count) block(place, import, value >> 24 & 0xff);
+                if (value >> 63 && import < in->count) block(place, import, value >> 24 & 0xff);
                 uint64_t next = value >> 51 & 0xfff;
                 if (!next) break;
                 at += next * 4;
@@ -287,20 +287,41 @@ static void *standIns(void) {
     return library;
 }
 
+// Functions of this iOS that may stop the app, and what the app gets instead (standins/TextStyle160.swift).
+static const char *const kReplaced[][2] = {
+    {"_$s10Foundation19AttributedSubstringV13setAttributesyyAA18AttributeContainerVF", "encoreSubstringSet"},
+    {"_$s10Foundation19AttributedSubstringV15mergeAttributes_0D6PolicyyAA18AttributeContainerV_AA0B6StringV0g5MergeF0OtF", "encoreSubstringMerge"},
+    {"_$s10Foundation19AttributedSubstringV17replaceAttributes_4withyAA18AttributeContainerV_AGtF", "encoreSubstringReplace"},
+    {"_$s10Foundation16AttributedStringV13setAttributesyyAA18AttributeContainerVF", "encoreStringSet"},
+    {"_$s10Foundation16AttributedStringV15mergeAttributes_0D6PolicyyAA18AttributeContainerV_AC0g5MergeF0OtF", "encoreStringMerge"},
+    {"_$s10Foundation16AttributedStringV17replaceAttributes_4withyAA18AttributeContainerV_AGtF", "encoreStringReplace"},
+    {"_$s10Foundation24AttributedStringProtocolPAAE17settingAttributesyAA0bC0VAA18AttributeContainerVF", "encoreSetting"},
+    {"_$s10Foundation24AttributedStringProtocolPAAE17mergingAttributes_11mergePolicyAA0bC0VAA18AttributeContainerV_AG0i5MergeH0OtF", "encoreMerging"},
+    {"_$s10Foundation24AttributedStringProtocolPAAE19replacingAttributes_4withAA0bC0VAA18AttributeContainerV_AItF", "encoreReplacing"},
+};
+static void *replacementFor(const char *name) {
+    if (strncmp(name, "_$s10Foundation", 15)) return NULL;
+    for (size_t i = 0; i < sizeof kReplaced / sizeof *kReplaced; i++)
+        if (!strcmp(name, kReplaced[i][0])) return standIns() ? dlsym(standIns(), kReplaced[i][1]) : NULL;
+    return NULL;
+}
+
 static int compareNames(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
 
-// Fills what the stand-ins have and lists the rest. Returns how many places were filled.
-static int supply(const struct mach_header_64 *header, const char *path, int report) {
-    __block struct Imports in; __block int filled = 0; __block uint8_t *known = NULL; __block void **values = NULL;
+// Fills what the stand-ins have, replaces what kReplaced lists, and lists what stays missing. Returns how many places were filled.
+static int supply(const struct mach_header_64 *header, const char *path, int report, int *replaced) {
+    enum { Unseen, Missing, Present };
+    __block struct Imports in; __block int filled = 0, changed = 0; __block uint8_t *known = NULL; __block void **values = NULL;
     __block vm_address_t open = 0;
     // Pages of __DATA_CONST are read-only by now.
     void (^close)(void) = ^{ if (open) vm_protect(mach_task_self(), open, vm_page_size, false, VM_PROT_READ); open = 0; };
-    bool ok = eachMissing(header, path, &in, ^(void **place, uint32_t import, uint64_t addend) {
+    bool ok = eachImport(header, path, &in, ^(void **place, uint32_t import, uint64_t addend) {
         if (!known) { known = calloc(in.count, 1); values = calloc(in.count, sizeof *values); if (!known || !values) return; }
-        if (!known[import]) {
+        if (known[import] == Unseen) {
             const char *name = importName(&in, import);
-            known[import] = 1;
-            if (!strncmp(name, "_$s", 3) && standIns()) values[import] = dlsym(standIns(), name + 1);
+            known[import] = *place ? Present : Missing;
+            if (*place) values[import] = replacementFor(name);
+            else if (!strncmp(name, "_$s", 3) && standIns()) values[import] = dlsym(standIns(), name + 1);
         }
         if (!values[import]) return;
         vm_address_t page = (vm_address_t)place & ~(vm_address_t)(vm_page_size - 1);
@@ -314,19 +335,20 @@ static int supply(const struct mach_header_64 *header, const char *path, int rep
                 open = page;
             }
         }
-        *place = (char *)values[import] + addend; filled++;
+        *place = (char *)values[import] + addend; if (known[import] == Missing) filled++; else changed++;
     });
     close();
     if (report >= 0) {
         const char *slash = strrchr(path, '/');
-        dprintf(report, "\n%s: %d filled%s\n", slash ? slash + 1 : path, filled, ok ? "" : ", imports not readable");
+        dprintf(report, "\n%s: %d filled, %d replaced%s\n", slash ? slash + 1 : path, filled, changed, ok ? "" : ", imports not readable");
         const char **names = known ? malloc(in.count * sizeof *names) : NULL; size_t n = 0;
-        for (uint32_t i = 0; names && i < in.count; i++) if (known[i] && !values[i]) names[n++] = importName(&in, i);
+        for (uint32_t i = 0; names && i < in.count; i++) if (known[i] == Missing && !values[i]) names[n++] = importName(&in, i);
         if (names) qsort(names, n, sizeof *names, compareNames);
         for (size_t i = 0; i < n; i++) dprintf(report, "%s\n", names[i]);
         free(names);
     }
     free(known); free(values);
+    *replaced += changed;
     return filled;
 }
 
@@ -363,16 +385,16 @@ __attribute__((constructor)) static void start(void) {
         if (errors >= 0) { dup2(errors, STDERR_FILENO); close(errors); }
         snprintf(path, sizeof path, "%s/Library/Caches/encore-rhfix.txt", home);
         report = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-        if (report >= 0) dprintf(report, "EncoreRHFix 0.4.0 on %s: pages %d, literal %s, class names %s\n", build, changed, literal, names);
+        if (report >= 0) dprintf(report, "EncoreRHFix 0.5.0 on %s: pages %d, literal %s, class names %s\n", build, changed, literal, names);
     }
     // The app's own images: those next to its program, EncoreApps16 included.
     const char *slash = strrchr(program, '/'); size_t folder = slash ? (size_t)(slash - program) + 1 : 0;
-    int filled = 0;
+    int filled = 0, replaced = 0;
     for (uint32_t i = 0; folder && i < count; i++) {
         const char *path = _dyld_get_image_name(i); const struct mach_header_64 *header = (const void *)_dyld_get_image_header(i);
         if (!header || !path || header->magic != MH_MAGIC_64) continue;
-        if (header == encore || !strncmp(path, program, folder)) filled += supply(header, path, report);
+        if (header == encore || !strncmp(path, program, folder)) filled += supply(header, path, report, &replaced);
     }
-    if (report >= 0) { const char *why = standIns() ? "loaded" : dlerror(); dprintf(report, "\nstand-ins %s, %d places filled\n", why ? why : "not loaded", filled); close(report); }
-    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.4.0: pages %d, literal %{public}s, class names %{public}s, filled %d", changed, literal, names, filled);
+    if (report >= 0) { const char *why = standIns() ? "loaded" : dlerror(); dprintf(report, "\nstand-ins %s, %d places filled, %d replaced\n", why ? why : "not loaded", filled, replaced); close(report); }
+    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.5.0: pages %d, literal %{public}s, class names %{public}s, filled %d, replaced %d", changed, literal, names, filled, replaced);
 }

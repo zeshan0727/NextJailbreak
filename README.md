@@ -21,3 +21,6 @@ The DEB in `deb/` holds the arm64 build, which is what every converted app runs 
    that this Swift cannot find out. Other classes keep iOS's names.
 6. `LimitedAvailabilityWidget` (`standins/SwiftUI160.swift`), without which widget extensions with `if #available` in their bundle stop
    on 16.0. Widgets inside such a check are left out.
+7. Giving attributes to an empty part of an AttributedString, or one beyond the text, does nothing (`standins/TextStyle160.swift`): 16.0 can
+   stop the app in its search for the paragraph around it. The last 64 such changes are noted by kind of character, never the text
+   (`standins/TextNotes.c`), so that `report` tells what a crash there was about.
