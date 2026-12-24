@@ -1,9 +1,17 @@
 {
   "active" : [
+    "aec50edb8ec917563f64a3f91e200efb132875d00cd9fa5a2f148d28351be523",
     "ec632b64b8f4f9d9a23e4a2688d77b2a6f4427b9321ca323729f4c2fb1fd6242"
   ],
   "currency" : "USD",
   "devices" : [
+    {
+      "activatedAt" : "2026-12-24T14:33:17Z",
+      "deviceModel" : "iPhone14,5",
+      "iosVersion" : "16.5.1",
+      "maskedDeviceID" : "NJ-0556-••••-••••-••••-••••-82CA",
+      "token" : "aec50edb8ec917563f64a3f91e200efb132875d00cd9fa5a2f148d28351be523"
+    },
     {
       "activatedAt" : "2026-12-22T18:34:37Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
@@ -14,5 +22,5 @@
   "price" : "1.99",
   "product" : "Rotor",
   "schema" : 1,
-  "updatedAt" : "2026-12-22T18:34:37Z"
+  "updatedAt" : "2026-12-24T14:33:17Z"
 }

@@ -3,6 +3,23 @@
     {
       "activated": true,
       "amount": "1.99",
+      "at": "2026-12-24T14:33:17Z",
+      "currency": "USD",
+      "device": "NJ-0556-CD17-FBCC-D29E-C0D9-82CA",
+      "id": "paid-be56f0b99bac",
+      "ios": "16.5.1",
+      "kind": "paid",
+      "model": "iPhone14,5",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.rotor",
+      "payment": "…1433",
+      "product": "rotor",
+      "productName": "Rotor",
+      "test": false
+    },
+    {
+      "activated": true,
+      "amount": "1.99",
       "at": "2026-12-22T20:52:07Z",
       "currency": "USD",
       "device": "NJ-1424-C0A5-E8BD-C385-39BD-36B6",
@@ -240,5 +257,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-22T20:52:07Z"
+  "updatedAt": "2026-12-24T14:33:17Z"
 }
