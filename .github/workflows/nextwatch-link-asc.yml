@@ -1,0 +1,25 @@
+name: NextWatch Link store access
+on:
+  push:
+    branches: ['build/nextwatch-link-0.1.0']
+    paths: ['.github/workflows/nextwatch-link-asc.yml', 'ci/asc_check.py']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read-only check of App Store Connect access
+        env:
+          KID: ${{ secrets.NEXTLEDGER_ASC_KEY_ID }}
+          ISS: ${{ secrets.NEXTLEDGER_ASC_ISSUER_ID }}
+          P8: ${{ secrets.NEXTLEDGER_ASC_KEY_P8_BASE64 }}
+          KID2: ${{ secrets.TURKEYVPN_ASC_KEY_ID }}
+          ISS2: ${{ secrets.TURKEYVPN_ASC_ISSUER_ID }}
+          P82: ${{ secrets.TURKEYVPN_ASC_KEY_P8_BASE64 }}
+          STORE_P12: ${{ secrets.NEXTLEDGER_APPSTORE_P12_BASE64 != '' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install "pyjwt[crypto]"
+          "$RUNNER_TEMP/v/bin/python" ci/asc_check.py
