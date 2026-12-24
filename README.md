@@ -27,3 +27,7 @@ The DEB in `deb/` holds the arm64 build, which is what every converted app runs 
 8. 16.0's search for the paragraph around a text (`_getBlock`) is replaced (`standins/Paragraph.c`): it stops the app if the text begins with a
    line break, for one. Compared with 16.0's own code in an emulator: the same answers, except where 16.0 stops or is wrong, and there
    those of the version Apple published later.
+9. A `some View` that this iOS does not have becomes SwiftUI's EmptyView, with its witness table (`Generics.c`). Encore answers it with the
+   empty tuple and no table, and the runtime stops at address 0 when it compares two requests for a generic type of which one has no
+   table. Tables that are missing in the app's own requests are looked up by type and protocol. The last 64 requests are noted by the
+   names of their types, and `report` has the newest crash logs, with the code around the place and what it refers to (`helper/Look.c`).

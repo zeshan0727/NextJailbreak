@@ -1,6 +1,6 @@
 Package: com.nextsolution.encorerhfix
 Name: Encore Lite RootHide Fix
-Version: 0.6.0
+Version: 0.7.0
 Architecture: iphoneos-arm64e
 Section: Tweaks
 Maintainer: Zeeshan Barvi
@@ -9,5 +9,5 @@ Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, dev.px86.encor
 Description: Makes apps converted by Encore Lite open on RootHide.
  Marks converted apps so RootHide trusts them, and lets Encore Lite's
  library edit an app's protected pages on A12 and newer chips. Only
- converted apps are touched. On iOS 16.0 it also mends bugs (text matching, class names, styled text) and stands in
+ converted apps are touched. On iOS 16.0 it also mends bugs (text matching, class names, styled text, missing views) and stands in
  for Live Activities, which stay off. Unofficial companion, not by Encore's author.
