@@ -1,0 +1,44 @@
+name: Encore RootHide fix build
+on:
+  push:
+    branches: ['build/encore-roothide-fix']
+    paths: ['.github/workflows/encore-fix.yml', 'helper/**', 'layout/**', 'test/**', '*.c', '*.plist', 'control', 'Makefile']
+permissions:
+  contents: write
+concurrency: { group: encore-fix, cancel-in-progress: true }
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools, RootHide Theos and the iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools"; cp ci/dpkg-deb "$RUNNER_TEMP/tools/"
+          curl -fsSL --retry 3 "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_$(uname -m)" -o "$RUNNER_TEMP/tools/ldid"
+          chmod +x "$RUNNER_TEMP/tools/"*; echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
+          git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
+          mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          set -euo pipefail
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+          V="$(sed -n 's/^Version: //p' control)"; mkdir -p deb; rm -f deb/*
+          cp "$(find packages -name '*.deb' | head -1)" "deb/EncoreLiteFix_${V}_RootHide.deb"
+      - name: Try it with Encore's own code
+        run: mkdir -p deb; bash test/run.sh 2>&1 | tee deb/TEST.txt || true
+      - name: Verify
+        run: |
+          set -euo pipefail
+          D="$(ls deb/*.deb)"; X="$(mktemp -d)"; dpkg-deb -x "$D" "$X"; dpkg-deb -e "$D" "$X/DEBIAN"
+          {
+            echo "commit $GITHUB_SHA"; shasum -a 256 "$D"; dpkg-deb -f "$D"; dpkg-deb -c "$D"; ls -l "$X/DEBIAN"
+            for F in $(find "$X" -name '*.dylib') "$X/usr/bin/encore-rhfix"; do echo "== ${F#$X}"; lipo -info "$F" | sed 's/.*: //'; otool -L "$F" | sed 1d | sort -u; ldid -e "$F" | grep '<key>' || true; done
+          } | tee deb/BUILD.txt
+          lipo "$(find "$X" -name '*.dylib')" -verify_arch arm64 arm64e
+      - name: Publish on this branch
+        run: |
+          git config user.name github-actions; git config user.email github-actions@github.com
+          git add -f deb; git commit -qm "Encore Lite RootHide Fix, built"; git push origin HEAD:build/encore-roothide-fix

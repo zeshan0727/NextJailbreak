@@ -1,0 +1,11 @@
+#!/bin/sh
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+[ "$1" = configure ] || [ "$1" = triggered ] || exit 0
+job=/Library/LaunchDaemons/com.nextsolution.encorerhfix.plist
+mkdir -p /var/log
+chown root:wheel "$job"; chmod 644 "$job"
+launchctl unload "$job" 2>/dev/null
+echo "Converted apps:"
+encore-rhfix
+launchctl load "$job"
+exit 0

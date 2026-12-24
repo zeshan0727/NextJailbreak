@@ -1,0 +1,5 @@
+#!/bin/sh
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+launchctl unload /Library/LaunchDaemons/com.nextsolution.encorerhfix.plist 2>/dev/null
+if [ "$1" = remove ] || [ "$1" = deconfigure ]; then encore-rhfix remove; fi
+exit 0

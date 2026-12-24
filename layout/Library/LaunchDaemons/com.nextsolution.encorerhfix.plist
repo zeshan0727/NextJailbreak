@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>com.nextsolution.encorerhfix</string>
+<key>ProgramArguments</key><array><string>/usr/bin/encore-rhfix</string></array>
+<key>UserName</key><string>root</string>
+<key>RunAtLoad</key><true/>
+<key>WatchPaths</key><array><string>/rootfs/private/var/tmp/encore-launch.plist</string><string>/var/lib/encore-lite/apps</string></array>
+<key>StandardOutPath</key><string>/var/log/encore-rhfix.log</string>
+<key>StandardErrorPath</key><string>/var/log/encore-rhfix.log</string>
+</dict></plist>
