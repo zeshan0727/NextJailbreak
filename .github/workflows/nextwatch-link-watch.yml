@@ -32,31 +32,31 @@ jobs:
           rm -rf "$K"
           python3 ci/profile_check.py "$RUNNER_TEMP/p.mobileprovision" | tee "$RUNNER_TEMP/check.txt"
           grep -c WATCH_IN_PROFILE=yes "$RUNNER_TEMP/check.txt" || { echo "::error::The profile has no Apple Watch in it."; exit 1; }
-      - name: Build both apps
+      - name: Audit the build that would not install
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
         run: |
           set -euo pipefail
-          X="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; sudo xcode-select -s "$X/Contents/Developer"
-          xcodebuild -version; xcodebuild -showsdks | grep -iE 'watchos|iphoneos' || true
-          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-          xcodegen generate
-          build() {
-            if ! xcodebuild -project NextWatchLink.xcodeproj -scheme "$1" -configuration Release -destination "generic/platform=$2" -derivedDataPath build \
-              CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$RUNNER_TEMP/$1.log" 2>&1; then
-              grep -E 'error:' "$RUNNER_TEMP/$1.log" | sort -u | head -40 || true; tail -25 "$RUNNER_TEMP/$1.log"; exit 1
-            fi
-            grep -E 'warning:.*\.swift|\.swift.*warning:' "$RUNNER_TEMP/$1.log" | sort -u | head -20 || true
-          }
-          build Watch watchOS; build Host iOS
-          ls build/Build/Products
-      - name: Sign
+          command -v aws >/dev/null || { python3 -m venv "$RUNNER_TEMP/v"; "$RUNNER_TEMP/v/bin/pip" -q install awscli; export PATH="$RUNNER_TEMP/v/bin:$PATH"; }
+          E="https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com"
+          K="$(aws s3 ls s3://next-signer-apps/apps/private/ --recursive --endpoint-url "$E" | awk '/NextWatchLink-0.1.0-2.ipa$/{print $4}' | tail -1)"; echo "::add-mask::$(echo "$K" | cut -d/ -f3)"
+          aws s3 cp "s3://next-signer-apps/$K" "$RUNNER_TEMP/old.ipa" --endpoint-url "$E" --only-show-errors
+          ci/audit.sh "$RUNNER_TEMP/old.ipa"
+      - name: Archive and export with Xcode's own signing
         env:
           P12: ${{ secrets.NEXTSIGNER_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.NEXTSIGNER_P12_PASSWORD }}
         run: |
           set -euo pipefail
-          P=build/Build/Products; mkdir -p "$RUNNER_TEMP/out"
-          ci/sign_ipa.sh "$P/Release-iphoneos/NextWatchLink.app" "$P/Release-watchos/NextWatchLinkWatch.app" "$RUNNER_TEMP/out/NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER.ipa"
-          ls -la "$RUNNER_TEMP/out"
+          X="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
+          mkdir -p "$RUNNER_TEMP/out"
+          ci/export_ipa.sh "$RUNNER_TEMP/out/NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER.ipa"
+          ci/audit.sh "$RUNNER_TEMP/out/NextWatchLink-$VERSION-$GITHUB_RUN_NUMBER.ipa" strict
       - name: Upload to a private address
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
@@ -73,7 +73,5 @@ jobs:
           E="https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com"
           put() { aws s3 cp "$O/$1" "s3://next-signer-apps/$P/$2" --endpoint-url "$E" --content-type "$3" --cache-control no-cache --only-show-errors; }
           put "$N.ipa" "$N.ipa" application/octet-stream; put manifest.plist manifest.plist application/xml; put install.html install.html 'text/html; charset=utf-8'
-          # Remove the first, uninstallable upload.
-          aws s3 rm "s3://next-signer-apps/apps/ipa/nextwatch-link/0.1.0/" --recursive --endpoint-url "$E" --only-show-errors || true
           for x in "$N.ipa" manifest.plist install.html; do curl -fsSIL --retry 5 --retry-delay 3 "$B/$x" -o /dev/null -w "$x %{http_code} %{content_type}\n"; done
           echo "RUN_NUMBER=$GITHUB_RUN_NUMBER"

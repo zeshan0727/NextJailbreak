@@ -7,13 +7,14 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
-    CODE_SIGNING_ALLOWED: "NO"
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
 targets:
   Host:
     type: application
     platform: iOS
     sources: [PhoneApp]
+    dependencies:
+      - target: Watch
     info:
       path: Generated/Host.plist
       properties:
@@ -48,7 +49,6 @@ targets:
         PRODUCT_NAME: NextWatchLinkWatch
         PRODUCT_BUNDLE_IDENTIFIER: com.nextsolution.nextwatchlink.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        SKIP_INSTALL: "NO"
+        SKIP_INSTALL: "YES"
 schemes:
   Host: { build: { targets: { Host: all } } }
-  Watch: { build: { targets: { Watch: all } } }
