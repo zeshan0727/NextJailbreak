@@ -1,6 +1,5 @@
 // Rotor for SpringBoard: covers Apple's home screen with the dial and feeds it notifications.
 #import "RTLicense.h"
-#include <ctype.h>
 
 extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
 extern void MSHookFunction(void *symbol, void *replace, void **result);
@@ -114,50 +113,21 @@ static RTPerson *RTGuestFor(NSString *code, NSString **why) {      // the person
     RTPerson *p = [RTData.shared personForCode:code]; if (!p && why) *why = @"code did not match anyone; passed through to iOS"; return p;
 }
 
-// The outer unlock call. Its passcode is the typed code; return without calling through for a guest code, so iOS never evaluates it.
-static void (*oAttempt)(id, SEL, id);
-static void hAttempt(id self, SEL _cmd, id passcode) {
-    @try { RTPerson *p = RTGuestFor(RTString(passcode), NULL); if (p) { RTGuestEnter(self, p); return; } } @catch (NSException *e) { RTLog(@"attempt: %@", e.name); }
-    oAttempt(self, _cmd, passcode);
-}
-// iOS 15 and 16 type the code into this one (CSPasscodeViewController -> cover sheet context -> here); the one-argument call above is older.
-// For a guest code, nothing goes on to iOS: open the person, and let the passcode view finish as if it succeeded.
-static const char *RTBlockSignature(id block) {          // the block's type string, read from its descriptor, or NULL
-    struct RTBlock { void *isa; int flags; int reserved; void *invoke; struct { unsigned long reserved, size; void *rest[3]; } *descriptor; } *b = (__bridge void *)block;
-    if (!b || !(b->flags & (1 << 30)) || !b->descriptor) return NULL;
-    return (const char *)b->descriptor->rest[(b->flags & (1 << 25)) ? 2 : 0];
-}
-static void RTFinishPasscode(id completion) {            // call the passcode view's completion only when its type is known: (void) or (BOOL)
-    if (!completion) return;
-    const char *sig = RTBlockSignature(completion); if (!sig) return;
-    NSMutableString *t = [NSMutableString string]; for (const char *c = sig; *c; c++) if (!isdigit(*c)) [t appendFormat:@"%c", *c];
-    if ([t isEqualToString:@"v@?B"] || [t isEqualToString:@"v@?c"]) ((void (^)(BOOL))completion)(YES);
-    else if ([t isEqualToString:@"v@?"]) ((void (^)(void))completion)();
-    else RTLog(@"guest code: passcode view completion has type %s; left alone", sig);
-}
-static BOOL (*oAttempt3)(id, SEL, id, BOOL, id);
-static BOOL hAttempt3(id self, SEL _cmd, id passcode, BOOL finish, id completion) {
+// The keypad, the moment a full code is entered and BEFORE it is handed to the delegate for authentication. A guest code is caught here, so iOS
+// never starts an authentication for it: nothing is evaluated against the Secure Enclave, nothing counts as a failed attempt, and no authentication
+// assertion is ever created (that assertion's clean-up was what crashed SpringBoard when an earlier design short-circuited the evaluation instead).
+@interface SBUIPasscodeLockViewWithKeypad : UIView
+- (id)passcode;
+- (void)reset;
+@end
+static void (*oEntered)(id, SEL);
+static void hEntered(id self, SEL _cmd) {
     @try {
-        NSString *why = nil; RTPerson *p = RTGuestFor(RTString(passcode), &why);
-        if (p) { RTGuestEnter(self, p); dispatch_async(dispatch_get_main_queue(), ^{ @try { RTFinishPasscode(completion); } @catch (NSException *e) { RTLog(@"guest finish: %@", e.name); } }); return YES; }
+        NSString *code = RTString([(SBUIPasscodeLockViewWithKeypad *)self passcode]), *why = nil; RTPerson *p = RTGuestFor(code, &why);
+        if (p) { RTGuestEnter(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), p); @try { [(SBUIPasscodeLockViewWithKeypad *)self reset]; } @catch (NSException *e) { } return; }      // do not notify the delegate: no authentication is started
         if (why) RTLog(@"lock-screen code: %@", why);
-    } @catch (NSException *e) { RTLog(@"attempt: %@", e.name); }
-    return oAttempt3(self, _cmd, passcode, finish, completion);
-}
-// The inner evaluation, as a last safety net: if a guest code ever reaches here, do not evaluate it (no failed attempt) and open the person instead.
-// iOS always reports a refused code with an error; returning without one made SpringBoard crash while building its result (iOS 16, 1.2.3 test 6).
-static long long (*oEval)(id, SEL, id, void *);
-static long long hEval(id self, SEL _cmd, id attempt, void *err) {
-    @try {
-        NSString *code = RTString(RTGet(attempt, @"passcode")), *why = nil; RTPerson *p = RTGuestFor(code, &why);
-        if (p) {
-            if (err) *(NSError * __autoreleasing *)err = [NSError errorWithDomain:@"com.nextsolution.rotor.guest" code:1 userInfo:@{NSLocalizedDescriptionKey: @"Guest code"}];
-            RTLog(@"guest code reached the passcode check; opening %@ without evaluating it", p.name);
-            RTGuestEnter(RTGet(NSClassFromString(@"SBLockScreenManager"), @"sharedInstance"), p); return 0;
-        }
-        if (why) RTLog(@"lock-screen code: %@", why);
-    } @catch (NSException *e) { RTLog(@"eval: %@", e.name); }
-    return oEval(self, _cmd, attempt, err);
+    } @catch (NSException *e) { RTLog(@"entered: %@", e.name); }
+    oEntered(self, _cmd);
 }
 // On lock, the next unlock starts as the owner again.
 static void (*oLockPresent)(id, SEL);
@@ -242,9 +212,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     Class home = NSClassFromString(@"SBHomeScreenViewController");
     RTHook(home, @"viewDidLoad", (IMP)hLoad, (IMP *)&oLoad); RTHook(home, @"viewDidLayoutSubviews", (IMP)hLayout, (IMP *)&oLayout); RTHook(home, @"viewWillAppear:", (IMP)hAppear, (IMP *)&oAppear); RTHook(home, @"viewDidDisappear:", (IMP)hGone, (IMP *)&oGone);
     RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap); RTHook(NSClassFromString(@"SBHIconManager"), @"animateToDefaultStateWithCompletionHandler:", (IMP)hFirstPage, (IMP *)&oFirstPage);
-    RTHook(NSClassFromString(@"SBFUserAuthenticationController"), @"_evaluatePasscodeAttempt:outError:", (IMP)hEval, (IMP *)&oEval);
-    RTHook(NSClassFromString(@"SBLockScreenManager"), @"attemptUnlockWithPasscode:", (IMP)hAttempt, (IMP *)&oAttempt);
-    RTHook(NSClassFromString(@"SBLockScreenManager"), @"attemptUnlockWithPasscode:finishUIUnlock:completion:", (IMP)hAttempt3, (IMP *)&oAttempt3);
+    RTHook(NSClassFromString(@"SBUIPasscodeLockViewWithKeypad"), @"_notifyDelegatePasscodeEntered", (IMP)hEntered, (IMP *)&oEntered);
     RTHook(NSClassFromString(@"SBLockScreenManager"), @"lockScreenViewControllerDidPresent", (IMP)hLockPresent, (IMP *)&oLockPresent);
     RTHook(NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"), @"didMoveToWindow", (IMP)hBar, (IMP *)&oBar);
     Class island = NSClassFromString(@"SBSystemApertureContainerView"); if (island) RTHook(island, @"layoutSubviews", (IMP)hIsland, (IMP *)&oIsland);
