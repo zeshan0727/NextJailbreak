@@ -31,3 +31,6 @@ The DEB in `deb/` holds the arm64 build, which is what every converted app runs 
    empty tuple and no table, and the runtime stops at address 0 when it compares two requests for a generic type of which one has no
    table. Tables that are missing in the app's own requests are looked up by type and protocol. The last 64 requests are noted by the
    names of their types, and `report` has the newest crash logs, with the code around the place and what it refers to (`helper/Look.c`).
+10. In dark mode a large layer that stayed white gets the dark colour beside it, and a photo picker within an app's view moves below the
+    app's own button on top of it (`Screens.m`). `report` has the views (class, place, colours; no text, no pictures) of the last three
+    screenshots taken in the app and of the moment it was left.

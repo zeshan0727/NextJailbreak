@@ -10,6 +10,7 @@
 // It also mends mistakes of iOS 16.0: see skipEmptyLiteral and ClassNames.c.
 #include "ClassNames.h"
 #include "Generics.h"
+#include "Screens.h"
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <libkern/OSCacheControl.h>
@@ -407,12 +408,14 @@ __attribute__((constructor)) static void start(void) {
         if (errors >= 0) { dup2(errors, STDERR_FILENO); close(errors); }
         snprintf(path, sizeof path, "%s/Library/Caches/encore-rhfix.txt", home);
         report = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-        if (report >= 0) dprintf(report, "EncoreRHFix 0.7.0 on %s: pages %d, literal %s, class names %s, paragraphs %s\n", build, changed, literal, names, paragraphs);
+        if (report >= 0) dprintf(report, "EncoreRHFix 0.8.0 on %s: pages %d, literal %s, class names %s, paragraphs %s\n", build, changed, literal, names, paragraphs);
     }
     char types[1024]; const struct mach_header_64 *main = (const void *)_dyld_get_image_header(0);
     for (uint32_t i = 0; i < count; i++) if (_dyld_get_image_name(i) == program) main = (const void *)_dyld_get_image_header(i);
     if (home) snprintf(types, sizeof types, "%s/Library/Caches/encore-rhfix-types.txt", home);
     encoreGenericsStart(main, home ? types : NULL);
+    if (home) snprintf(types, sizeof types, "%s/Library/Caches", home);
+    encoreScreensStart(home ? types : NULL);
     // The app's own images: those next to its program, EncoreApps16 included.
     const char *slash = strrchr(program, '/'); size_t folder = slash ? (size_t)(slash - program) + 1 : 0;
     int filled = 0, replaced = 0;
@@ -422,5 +425,5 @@ __attribute__((constructor)) static void start(void) {
         if (header == encore || !strncmp(path, program, folder)) filled += supply(header, path, report, &replaced);
     }
     if (report >= 0) { const char *why = standIns() ? "loaded" : dlerror(); dprintf(report, "\nstand-ins %s, %d places filled, %d replaced\n", why ? why : "not loaded", filled, replaced); close(report); }
-    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.7.0: pages %d, literal %{public}s, class names %{public}s, paragraphs %{public}s, filled %d, replaced %d", changed, literal, names, paragraphs, filled, replaced);
+    os_log(OS_LOG_DEFAULT, "EncoreRHFix 0.8.0: pages %d, literal %{public}s, class names %{public}s, paragraphs %{public}s, filled %d, replaced %d", changed, literal, names, paragraphs, filled, replaced);
 }

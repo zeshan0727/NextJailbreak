@@ -189,6 +189,14 @@ int main(int argc, char **argv) {
                     [requests sortUsingComparator:^(NSArray *a, NSArray *b) { return [a[0] compare:b[0]]; }];
                     if (types) [all appendString:@"---- types\n"];
                     for (NSUInteger r = 0; r < requests.count; r++) if (r + 6 >= requests.count || [requests[r][1] hasPrefix:@"!"]) [all appendFormat:@"%@\n", requests[r][1]];
+                    // What was on the screen, oldest first.
+                    NSMutableArray *screens = [NSMutableArray array];
+                    for (int n = 0; n < 4; n++) {
+                        NSString *f = [caches stringByAppendingFormat:@"/encore-rhfix-screen-%d.txt", n]; NSDate *d = [NSFileManager.defaultManager attributesOfItemAtPath:f error:nil].fileModificationDate;
+                        if (d) [screens addObject:@[d, f]];
+                    }
+                    [screens sortUsingComparator:^(NSArray *a, NSArray *b) { return [a[0] compare:b[0]]; }];
+                    for (NSArray *x in screens) [all appendFormat:@"---- screen\n%@", [NSString stringWithContentsOfFile:x[1] encoding:NSUTF8StringEncoding error:nil]];
                     [all appendString:@"\n"];
                 }
             newestCrash(all, update(NO));
