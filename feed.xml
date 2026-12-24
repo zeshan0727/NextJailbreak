@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>BHTwitter vs NeoFreeBird: Which X (Twitter) Tweak Should You Use?</title>
+      <link>https://nextjailbreak.com/bhtwitter-vs-neofreebird-x-twitter-tweak-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/bhtwitter-vs-neofreebird-x-twitter-tweak-comparison/</guid>
+      <pubDate>Thu, 24 Dec 2026 09:50:00 GMT</pubDate>
+      <description>BHTwitter 4.4 vs NeoFreeBird 7.5.0: updates, X sign-in and posting, rootless and rootful debs, IPA and TrollStore builds, iOS limits and fixes.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
       <title>How to Install Frida on a Rootless or RootHide Jailbreak</title>
       <link>https://nextjailbreak.com/install-frida-rootless-roothide-jailbreak-guide/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/install-frida-rootless-roothide-jailbreak-guide/</guid>
@@ -254,14 +262,6 @@
       <pubDate>Mon, 14 Dec 2026 03:00:00 GMT</pubDate>
       <description>Find your exact model, chip, version and build, then compare Dopamine 3.0.13, palera1n, TrollStore 2.1.1, Erosion 1.0 and Liter8 0.4.0—with an explicit warning about conflicting Liter8 passcode documentation.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Regram 7.4.1 Fixes Instagram 458 Chats, Feature Flags and Launch Crashes</title>
-      <link>https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/regram-for-instagram-7-4-1-update/</guid>
-      <pubDate>Sun, 13 Dec 2026 15:00:00 GMT</pubDate>
-      <description>Regram 7.4.1 fixes Instagram 458 chat controls, Feature Flags and launch crashes. Check iOS 15.1+, jailbreak, TrollStore and sideload requirements.</description>
-      <category>Individual Tweak Update</category>
     </item>
   </channel>
 </rss>
