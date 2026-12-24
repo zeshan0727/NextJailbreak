@@ -8,7 +8,7 @@ permissions:
 jobs:
   package:
     # Whichever Mac is free first does the work.
-    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel, macos-14] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
@@ -21,7 +21,9 @@ jobs:
         if: steps.first.outputs.go == 'yes'
         run: |
           set -euo pipefail
-          brew install -q dpkg ldid >/dev/null
+          mkdir -p "$RUNNER_TEMP/tools"; cp ci/dpkg-deb "$RUNNER_TEMP/tools/"
+          curl -fsSL --retry 3 "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_$(uname -m)" -o "$RUNNER_TEMP/tools/ldid"
+          chmod +x "$RUNNER_TEMP/tools/"*; echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
           T="$RUNNER_TEMP/theos"; git init -q "$T"; git -C "$T" remote add origin https://github.com/roothide/theos.git
           git -C "$T" fetch -q --depth 1 origin 88506b2c22e9e07dd4ed055f23c9e398a117a2c7; git -C "$T" checkout -q --detach FETCH_HEAD; git -C "$T" submodule -q update --init --recursive --depth 1
           mkdir -p "$T/sdks"; curl -fsSL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"; echo "THEOS=$T" >> "$GITHUB_ENV"
@@ -41,7 +43,7 @@ jobs:
         if: steps.first.outputs.go == 'yes'
         run: |
           set -euo pipefail
-          D=deb/AppSyncUnified_116.0_RootHide.deb; X="$(mktemp -d)"; dpkg-deb -R "$D" "$X"
+          D=deb/AppSyncUnified_116.0_RootHide.deb; X="$(mktemp -d)"; dpkg-deb -x "$D" "$X"; dpkg-deb -e "$D" "$X/DEBIAN"
           {
             echo "commit $GITHUB_SHA  source roothider/AppSync b2476c8  $(sw_vers -productVersion)  $(xcodebuild -version | head -1)"
             shasum -a 256 "$D"; dpkg-deb -f "$D"; dpkg-deb -c "$D"
