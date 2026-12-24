@@ -85,6 +85,20 @@ static void RTHomeward(NSString *how) {
 }
 @end
 static BOOL (*oHomeTap)(id, SEL);
+
+#pragma mark - Lock-screen codes (test build: detection only)
+// Reads the code typed on the real lock screen ONLY to see whether it matches one you set for a person.
+// It never stores or logs the code, never changes the unlock, and your real passcode always passes straight through.
+static long long (*oEval)(id, SEL, id, void *);
+static long long hEval(id self, SEL _cmd, id attempt, void *err) {
+    @try {
+        if (gActive && RTData.shared.codesLock) {
+            NSString *code = RTString(RTGet(attempt, @"passcode"));
+            if (code.length) { RTPerson *p = [RTData.shared personForCode:code]; RTLog(@"lock-screen code: %@", p ? [@"matched " stringByAppendingString:p.name] : @"passed through to iOS"); }
+        }
+    } @catch (NSException *e) { RTLog(@"lock-screen check: %@", e.name); }
+    return oEval(self, _cmd, attempt, err);
+}
 static BOOL hHomeTap(id self, SEL _cmd) { RTHomeward(@"home tap"); return oHomeTap(self, _cmd); }
 static void (*oFirstPage)(id, SEL, id);
 static void hFirstPage(id self, SEL _cmd, id done) { RTHomeward(@"first page"); oFirstPage(self, _cmd, done); }
@@ -140,6 +154,7 @@ static void RTSignal(CFNotificationCenterRef c, void *o, CFStringRef name, const
     dispatch_async(dispatch_get_main_queue(), ^{
         if ([n isEqualToString:@"reload"]) RTApply(); else if ([n isEqualToString:@"respring"]) [RTSystem respring]; else if ([n isEqualToString:@"reset"]) [RTData.shared resetSections];
         else if ([n isEqualToString:@"log"]) UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"Rotor %s, iOS %@\n%@", RT_VERSION, UIDevice.currentDevice.systemVersion, RTLogText()];
+        else if ([n isEqualToString:@"preview"]) { NSString *pid = RTString(RTPref(@"previewPid")) ?: @"owner"; RTPerson *who = nil; for (RTPerson *p in RTData.shared.people) if ([p.pid isEqual:pid]) who = p; [gHome enter:who ?: RTData.shared.owner]; }
     });
 }
 // Two starts in a row that never reached 25 quiet seconds mean Rotor may be crashing SpringBoard: stay off.
@@ -164,6 +179,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     Class home = NSClassFromString(@"SBHomeScreenViewController");
     RTHook(home, @"viewDidLoad", (IMP)hLoad, (IMP *)&oLoad); RTHook(home, @"viewDidLayoutSubviews", (IMP)hLayout, (IMP *)&oLayout); RTHook(home, @"viewWillAppear:", (IMP)hAppear, (IMP *)&oAppear); RTHook(home, @"viewDidDisappear:", (IMP)hGone, (IMP *)&oGone);
     RTHook(NSClassFromString(@"SBIconController"), @"handleHomeButtonTap", (IMP)hHomeTap, (IMP *)&oHomeTap); RTHook(NSClassFromString(@"SBHIconManager"), @"animateToDefaultStateWithCompletionHandler:", (IMP)hFirstPage, (IMP *)&oFirstPage);
+    RTHook(NSClassFromString(@"SBFUserAuthenticationController"), @"_evaluatePasscodeAttempt:outError:", (IMP)hEval, (IMP *)&oEval);
     RTHook(NSClassFromString(@"UIStatusBar_Base") ?: NSClassFromString(@"UIStatusBar"), @"didMoveToWindow", (IMP)hBar, (IMP *)&oBar);
     Class island = NSClassFromString(@"SBSystemApertureContainerView"); if (island) RTHook(island, @"layoutSubviews", (IMP)hIsland, (IMP *)&oIsland);
     Class feed = NSClassFromString(@"NCNotificationDispatcher");
@@ -171,7 +187,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     RTHook(feed, @"_didRemoveNotificationRequest:", (IMP)hRemove, (IMP *)&oRemove); RTHook(feed, @"withdrawNotificationWithRequest:", (IMP)hWithdraw, (IMP *)&oWithdraw);
     RTHook(feed, @"destination:requestsClearingNotificationRequests:", (IMP)hClear, (IMP *)&oClear); RTHook(feed, @"destination:requestsClearingNotificationRequests:fromDestinations:", (IMP)hClearFrom, (IMP *)&oClearFrom);
 
-    for (NSString *n in @[@"reload", @"respring", @"reset", @"log"]) CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RTSignal, (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:n], NULL, CFNotificationSuspensionBehaviorCoalesce);
+    for (NSString *n in @[@"reload", @"respring", @"reset", @"log", @"preview"]) CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RTSignal, (__bridge CFStringRef)[@RT_DOMAIN "/" stringByAppendingString:n], NULL, CFNotificationSuspensionBehaviorCoalesce);
     gTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue()); dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), 2 * NSEC_PER_SEC, NSEC_PER_SEC / 4); dispatch_source_set_event_handler(gTimer, ^{ RTPulse(); }); dispatch_resume(gTimer);
     dispatch_async(dispatch_get_main_queue(), ^{ RTLicenseWatch(); });
     [NSNotificationCenter.defaultCenter addObserverForName:@"SBFrontmostDisplayChangedNotification" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) { RTPulse(); }];

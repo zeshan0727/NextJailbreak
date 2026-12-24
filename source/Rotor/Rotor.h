@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.3~test3"
+#define RT_VERSION "1.2.3~test4"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -103,6 +103,12 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 #define RTFolderMark @"folder:"                  // with the folder's key: a folder's place among the apps of a shelf
 #define RTIsFolder(x) [(x) hasPrefix:RTFolderMark]
 
+@interface RTPerson : NSObject               // who is using the phone, and which apps they may see
+@property(nonatomic, copy) NSString *pid, *name, *codeHash;   // codeHash nil: no code set yet
+@property(nonatomic) BOOL admin, guest;        // admin: sees everything; guest: the fallback set
+@property(nonatomic, strong) NSArray<NSString *> *apps;        // allowed bundle ids; ignored when admin
+@end
+NSString *RTHashCode(NSString *code);          // salted hash; nil for an empty code. The code itself is never stored
 @interface RTData : NSObject
 + (instancetype)shared;
 @property(nonatomic, readonly) NSArray<RTApp *> *apps;               // every app, A to Z
@@ -151,9 +157,22 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)remove:(NSString *)bid from:(RTSection *)section;
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index;      // section keys; counts installed apps only
 - (void)sort:(RTSection *)section;
+@property(nonatomic, readonly) NSArray<RTPerson *> *people;    // the owner first, the guest last, added people between
+@property(nonatomic, strong) RTPerson *activePerson;          // live, not saved; nil means the owner (admin)
+@property(nonatomic, readonly) RTPerson *owner, *guest;
+@property(nonatomic) BOOL codesLock;                          // the master switch for lock-screen codes (test 4: detection only)
+- (BOOL)visible:(NSString *)bid;                              // may the active person see this app
+- (RTPerson *)personForCode:(NSString *)typed;               // a person whose code matches, or nil
+- (RTPerson *)addPerson:(NSString *)name;
+- (void)removePerson:(RTPerson *)person;
+- (void)setApps:(NSArray<NSString *> *)apps forPerson:(NSString *)pid;    // pid "guest" or a person id
+- (void)setName:(NSString *)name forPerson:(NSString *)pid;               // owner, guest or a person
+- (void)setCode:(NSString *)code forPerson:(NSString *)pid;               // the plain code; it is hashed here and the code is dropped
+- (void)savePeople;
 - (void)open:(NSString *)bid;
 - (void)used:(NSString *)bid;                    // it was opened: the first of the recent ones, and no longer new
-- (void)prove:(NSString *)bid then:(void (^)(BOOL ok))done;        // asks for Face ID if the app is locked
+- (void)prove:(NSString *)bid then:(void (^)(BOOL ok))done;
+- (void)proveOwner:(void (^)(BOOL ok))done;    // Face ID or passcode, to switch back to the owner        // asks for Face ID if the app is locked
 - (void)erase:(NSString *)bid then:(void (^)(BOOL gone))done;      // deletes the app from the iPhone
 - (void)finish:(RTNote *)reminder;
 - (NSString *)badge:(NSString *)bid;
@@ -255,6 +274,7 @@ typedef BOOL (^RTHolding)(RTApp *app, RTSection *section, UIView *lift, CGRect k
 typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);                // NO: nothing listens, so the shelf or ring just moves
 
 @interface RTShelves : UIView
+@property(nonatomic) BOOL locked;              // a limited person: no dragging, no menu, no editing
 @property(nonatomic, copy) RTHolding menu;
 @property(nonatomic, copy) RTFlicking flick;
 @property(nonatomic, copy) void (^unhold)(void);                                 // the finger moved on, so the menu goes
@@ -314,6 +334,7 @@ BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers
 @end
 
 @interface RTDial : UIView
+@property(nonatomic) BOOL locked;
 @property(nonatomic, copy) RTHolding menu;
 @property(nonatomic, copy) RTFlicking flick;
 @property(nonatomic, copy) void (^unhold)(void);
@@ -345,4 +366,5 @@ void RTBarSeen(UIView *bar);
 - (void)say:(NSString *)text;
 - (void)copyLog;
 - (void)scene:(NSString *)name;                // shows one state, for the Settings preview and the tests
+- (void)enter:(RTPerson *)person;              // switch the live home to this person (nil owner = everything)
 @end
