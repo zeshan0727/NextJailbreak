@@ -41,7 +41,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
     BOOL _shelf; RTShelves *_shelves; RTReels *_reels; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // the second home style
-    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
+    UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet; RTMenu *_menu; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
 
@@ -67,7 +67,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _dial.open = ^(RTApp *a) { [RTData.shared open:a.bid]; };
     _dial.add = ^{ [me run:@"settings"]; };
     _dial.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; };
-    _dial.hold = ^{ [me edit:YES]; };
+    _dial.hold = ^{ [me edit:YES]; }; _dial.menu = ^BOOL(RTApp *a, RTSection *n, UIView *lift, CGRect key, UIView *from) { return [me menuOf:a in:n lift:lift key:key from:from]; }; _dial.unhold = ^{ [me closeMenu]; }; _dial.flick = ^BOOL(RTApp *a, CGRect key, UIView *from) { return [me flick:a key:key from:from]; };
     _dial.turned = ^(CGFloat a) { [me turned:a]; };
     _dial.folder = ^(BOOL open) { [me labelHub]; };
     _dial.scrub = ^(CGFloat p) { [me scrub:p]; };
@@ -92,6 +92,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)buildShelf {
     __weak typeof(self) me = self; [RTSystem lookAtNetwork]; _shelves = [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels];
     _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; }; _shelves.hold = ^{ [me edit:YES]; };
+    _shelves.menu = ^BOOL(RTApp *a, RTSection *n, UIView *lift, CGRect key, UIView *from) { return [me menuOf:a in:n lift:lift key:key from:from]; }; _shelves.unhold = ^{ [me closeMenu]; }; _shelves.flick = ^BOOL(RTApp *a, CGRect key, UIView *from) { return [me flick:a key:key from:from]; };
     _reels.tapped = ^{ [me coreTapped]; }; _reels.held = ^{ [me copyLog]; }; _reels.tool = ^(NSString *key) { [me run:key]; }; _reels.line = ^{ [me lineTapped]; };
     _veil = RTButton(nil, nil, 15, RTText, ^{ [me closeFeed]; }); _veil.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; _veil.hidden = YES; _veil.accessibilityLabel = @"Close the list"; [_home addSubview:_veil];
     _band = [RTWash new]; _band.hidden = YES; _band.alpha = 0; _band.colors = RTShelfWash(0, 6); if (RTSmooth()) { _band.layer.cornerRadius = 20; UIColor *line = RTShelfLine(0); _band.layer.borderWidth = line ? 1.5 : 0; _band.layer.borderColor = line.CGColor; } [_wheel addSubview:_band]; _slide = [RTSlide new]; _slide.moved = ^(CGFloat p) { [me scrub:p]; }; [_band addSubview:_slide];
@@ -101,11 +102,11 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)buildSearch {
     __weak typeof(self) me = self;
     _count = [UILabel new]; _count.font = RTFont(16, UIFontWeightMedium); _count.textColor = RTDim; _close = RTButton(@"Close", nil, 16, RTWheel, ^{ [me show:me.backMode]; });
-    NSMutableArray *rows = [NSMutableArray new]; for (int i = 0; i < 6; i++) { RTRow *r = [RTRow new]; [r addTarget:self action:@selector(rowTapped:) forControlEvents:UIControlEventTouchUpInside]; [rows addObject:r]; [_search addSubview:r]; } _results = rows;
+    NSMutableArray *rows = [NSMutableArray new]; for (int i = 0; i < 6; i++) { RTRow *r = [RTRow new]; [r addTarget:self action:@selector(rowTapped:) forControlEvents:UIControlEventTouchUpInside]; [r addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(foundHeld:)]]; [rows addObject:r]; [_search addSubview:r]; } _results = rows;
     _hero = [[UIView alloc] initWithFrame:CGRectMake(10, 0, 410, 132)]; _hero.backgroundColor = RTWheel; _hero.layer.cornerRadius = 24;
     _heroHole = [[RTHole alloc] initWithSize:60 back:RTInk tint:RTWheel]; _heroHole.center = CGPointMake(42, 42); _heroName = [[UILabel alloc] initWithFrame:CGRectMake(86, 12, 312, 60)]; _heroName.font = RTFont(28, UIFontWeightBold); _heroName.textColor = RTInk; _heroName.adjustsFontSizeToFitWidth = YES; _heroName.minimumScaleFactor = .6;
     _heroOpen = RTButton(@"Open", nil, 17, RTWheel, ^{ [me openFirst]; }); _heroOpen.backgroundColor = RTInk; _heroOpen.layer.cornerRadius = 23; _heroStar = RTButton(@"Star", nil, 16, RTInk, ^{ [me starFirst]; }); _heroStar.layer.cornerRadius = 23; _heroStar.layer.borderWidth = 2; _heroStar.layer.borderColor = RTInk.CGColor;
-    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(openFirst)]; [_hero addGestureRecognizer:tap]; for (UIView *v in @[_heroHole, _heroName, _heroOpen, _heroStar]) [_hero addSubview:v];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(openFirst)]; [_hero addGestureRecognizer:tap]; [_hero addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(foundHeld:)]]; for (UIView *v in @[_heroHole, _heroName, _heroOpen, _heroStar]) [_hero addSubview:v];
     _bar = [[UIView alloc] initWithFrame:CGRectMake(10, 0, 410, 54)]; _bar.backgroundColor = RTPanel; _bar.layer.cornerRadius = 27; _bar.layer.borderWidth = 2; _bar.layer.borderColor = RTWheel.CGColor;
     UILabel *prompt = [[UILabel alloc] initWithFrame:CGRectMake(20, 0, 40, 54)]; prompt.text = @"~ ›"; prompt.font = RTMono(19, UIFontWeightHeavy); prompt.textColor = RTWheel; [_bar addSubview:prompt];
     _field = [[UITextField alloc] initWithFrame:CGRectMake(66, 0, 334, 54)]; _field.font = RTMono(19, UIFontWeightBold); _field.textColor = RTText; _field.tintColor = RTWheel; _field.keyboardAppearance = RTLightPage() ? UIKeyboardAppearanceLight : UIKeyboardAppearanceDark; _field.autocorrectionType = UITextAutocorrectionTypeNo; _field.autocapitalizationType = UITextAutocapitalizationTypeNone; _field.spellCheckingType = UITextSpellCheckingTypeNo; _field.returnKeyType = UIReturnKeyGo; _field.clearButtonMode = UITextFieldViewModeWhileEditing; _field.delegate = self; _field.accessibilityLabel = @"Search apps or run a command";
@@ -224,8 +225,8 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
         for (UIView *v in @[self->_home, self->_all, self->_search]) v.alpha = v == on; self->_band.alpha = all; self->_wheel.transform = search ? CGAffineTransformMakeTranslation(0, 480) : CGAffineTransformIdentity;
     } completion:^(BOOL done) { for (UIView *v in @[self->_home, self->_all, self->_search]) v.hidden = v.alpha < .01; self->_band.hidden = self->_band.alpha < .01; }];
 }
-- (void)goHome { [self show:RTModeHome]; [self hideTools]; if (_shelf) [self closeFeed]; else _feed.open = NO; if (self.editingApps) [self edit:NO]; [self closeSheet]; [_dial closeFolder:YES]; [_shelves closeFolder:YES]; }
-- (BOOL)resting { return _mode == RTModeHome && !self.editingApps && !_dial.folderOpen && !_shelves.folderOpen && !_reels.showsTools && !_core.showsTools && !_feed.open && !_sheet; }
+- (void)goHome { [self show:RTModeHome]; [self hideTools]; if (_shelf) [self closeFeed]; else _feed.open = NO; if (self.editingApps) [self edit:NO]; [self closeSheet]; [self closeMenu]; [_dial closeFolder:YES]; [_shelves closeFolder:YES]; }
+- (BOOL)resting { return _mode == RTModeHome && !self.editingApps && !_dial.folderOpen && !_shelves.folderOpen && !_reels.showsTools && !_core.showsTools && !_feed.open && !_sheet && !_menu; }
 - (BOOL)editingApps { return _dial.editing || _shelves.editing; }
 - (void)hideTools { _core.showsTools = NO; if (_reels.showsTools) [_reels setTools:nil]; }
 - (void)focus:(BOOL)again {      // the home screen window isn't always the key window
@@ -358,13 +359,40 @@ static NSString *RTInstalled(NSDate *d) {
     [self openRow:_rows[p.row]];
 }
 - (void)openRow:(RTApp *)a { [_tick selectionChanged]; [RTData.shared open:a.bid]; [self homeSoon]; }
-- (void)holdRow:(RTApp *)a { if (_sheet) return; [[UIImpactFeedbackGenerator new] impactOccurred]; [self askAbout:a]; }
+#pragma mark Holding an app, or swiping it up
+
+- (BOOL)menuOf:(RTApp *)a in:(RTSection *)n lift:(UIView *)lift key:(CGRect)key from:(UIView *)from {      // n: the shelf or ring it is on, nil in All apps and search
+    if (_menu || _sheet || RTData.shared.sample || [a.bid hasPrefix:@"cmd:"] || !self.view.window) return NO; __weak typeof(self) me = self; NSString *bid = a.bid; UIView *host = self.view.superview ?: self.view; NSMutableArray<RTAction *> *all = [RTIconActions(bid, host, [host convertRect:key fromView:from]) mutableCopy];
+    for (RTAction *x in all) if (x.group < 2) { void (^run)(void) = x.run; BOOL opens = !x.group; x.run = ^{ [RTData.shared prove:bid then:^(BOOL ok) { if (!ok) { if (RTData.shared.denied) RTData.shared.denied(); return; } if (opens) [RTData.shared used:bid]; run(); }]; }; }
+    if (n) {
+        if (_shelf) [all addObject:[RTAction title:@"Move apps" symbol:@"arrow.up.and.down.and.arrow.left.and.right" group:2 run:^{ [me edit:YES]; }]];
+        RTAction *off = [RTAction title:n.folder ? @"Remove from folder" : _shelf ? @"Remove from shelf" : @"Remove from ring" symbol:@"minus.circle" group:2 run:^{ [RTData.shared remove:bid from:n]; }]; off.hot = YES; [all addObject:off];
+    } else if (_mode == RTModeAll && a.kind != RTKindSystem) { RTAction *gone = [RTAction title:@"Delete app" symbol:@"trash" group:2 run:^{ [me warn]; [me askAbout:a]; }]; gone.hot = YES; [all addObject:gone]; }
+    if (!all.count) return NO; [[UIImpactFeedbackGenerator new] impactOccurred]; CGPoint middle = [_stage convertPoint:lift.center fromView:from]; lift.center = middle;
+    RTMenu *m = [[RTMenu alloc] initWithFrame:CGRectMake(0, 0, 430, _height) actions:all key:[_stage convertRect:key fromView:from] lift:lift bottom:_height - MAX(_mode == RTModeSearch ? _keyboard + 8 : 0, 24)]; m.center = _stage.center; m.transform = _stage.transform; m.closed = ^{ [me closeMenu]; };
+    [self.view addSubview:m]; _menu = m; RTSoften(_stage, YES); [m open]; return YES;
+}
+- (void)closeMenu { RTMenu *m = _menu; if (!m) return; _menu = nil; RTSoften(_stage, NO); [m close]; }
+- (BOOL)flick:(RTApp *)a key:(CGRect)key from:(UIView *)from {
+    if (_menu || _sheet || RTData.shared.sample || ![RTData.shared on:@"flickUp"]) return NO; UIView *host = self.view.superview ?: self.view; void (^go)(void) = RTIconSwipeUp(a.bid, host, [host convertRect:key fromView:from]); if (!go) return NO;
+    [RTData.shared prove:a.bid then:^(BOOL ok) { if (ok) go(); else if (RTData.shared.denied) RTData.shared.denied(); }]; return YES;
+}
+- (UIView *)copyOf:(UIView *)v key:(CGRect *)key {      // a row, on a plate of its own
+    CGRect r = CGRectInset([_stage convertRect:v.bounds fromView:v], 4, 0); *key = r; UIView *box = [[UIView alloc] initWithFrame:r], *in = [v snapshotViewAfterScreenUpdates:NO]; box.backgroundColor = v == _hero ? UIColor.clearColor : RTSolid; box.layer.cornerRadius = v == _hero ? 24 : 16; in.frame = CGRectMake(-4, 0, r.size.width + 8, r.size.height); UIView *cut = [[UIView alloc] initWithFrame:box.bounds]; cut.clipsToBounds = YES; cut.layer.cornerRadius = box.layer.cornerRadius; if (in) [cut addSubview:in]; [box addSubview:cut]; return box;
+}
+- (void)foundHeld:(UILongPressGestureRecognizer *)g {      // in search
+    if (g.state != UIGestureRecognizerStateBegan) return; RTApp *a = g.view == _hero ? _found.firstObject : ((RTRow *)g.view).app; if (!a) return; CGRect key; UIView *lift = [self copyOf:g.view key:&key]; [self menuOf:a in:nil lift:lift key:key from:_stage];
+}
+
 #pragma mark Deleting an app
-// Only here, by holding a row in All apps. On the rings, holding an app just takes it off the ring.
+// Only in All apps, from the menu of a held row.
+
+- (void)warn { _asked.backgroundColor = [RTHot colorWithAlphaComponent:.2]; }
+- (void)hold:(RTApp *)a row:(UIView *)row key:(CGRect)key { UIView *lift = nil; if (row) lift = [self copyOf:row key:&key]; else { RTHole *h = [[RTHole alloc] initWithSize:50 back:RTKeyBack tint:RTKeyFront]; [h showApp:a]; h.center = CGPointMake(CGRectGetMidX(key), CGRectGetMidY(key)); lift = h; } if (![self menuOf:a in:nil lift:lift key:key from:_stage]) { [[UIImpactFeedbackGenerator new] impactOccurred]; [self warn]; [self askAbout:a]; } }
 
 - (void)rowHeld:(UILongPressGestureRecognizer *)g {
-    if (g.state != UIGestureRecognizerStateBegan || _sheet) return; NSIndexPath *p = [_table indexPathForRowAtPoint:[g locationInView:_table]]; if (!p) { RTApp *a = _headTall > 0 ? [_fresh appAt:g] : nil; if (a) [self holdRow:a]; return; } if (p.row >= (NSInteger)_rows.count) return;
-    [[UIImpactFeedbackGenerator new] impactOccurred]; _asked = [_table cellForRowAtIndexPath:p]; _asked.backgroundColor = [RTHot colorWithAlphaComponent:.2]; [self askAbout:_rows[p.row]];
+    if (g.state != UIGestureRecognizerStateBegan || _sheet || _menu) return; _asked = nil; NSIndexPath *p = [_table indexPathForRowAtPoint:[g locationInView:_table]]; if (!p) { RTApp *a = _headTall > 0 ? [_fresh appAt:g] : nil; if (a) [self hold:a row:nil key:[_stage convertRect:[_fresh keyAt:g] fromView:_fresh]]; return; } if (p.row >= (NSInteger)_rows.count) return;
+    _asked = [_table cellForRowAtIndexPath:p]; [self hold:_rows[p.row] row:_asked key:[_stage convertRect:_asked.bounds fromView:_asked]];
 }
 - (void)askAbout:(RTApp *)a {
     BOOL can = a.kind == RTKindNormal; __weak typeof(self) me = self; NSString *bid = a.bid, *title = can ? [NSString stringWithFormat:@"Delete %@?", a.name] : [a.name stringByAppendingString:a.kind == RTKindSystem ? @" stays" : @" is a package"];
@@ -428,7 +456,7 @@ static NSString *RTInstalled(NSDate *d) {
     [_feed reload]; if (_mode == RTModeAll) { CGPoint at = _table.contentOffset; [self loadRows]; _table.contentOffset = at; } else if (_mode == RTModeSearch) [self typed];
 }
 - (void)scene:(NSString *)name {
-    if ([name isEqual:@"home"]) { [self goHome]; return; }
+    if ([name isEqual:@"home"]) { [self goHome]; return; } if ([name isEqual:@"menu"]) { for (UIView *v in @[_shelves ?: _dial]) [v performSelector:@selector(showMenu)]; return; }
     if (_shelf && [name isEqual:@"social"]) { [_shelves climb:1]; [_shelves move:2 shelf:1]; [_shelves move:-2 shelf:2]; [_shelves move:1 shelf:-1]; return; } if (_shelf && [name isEqual:@"folder"]) { [_shelves openFolder]; return; } if (_shelf && [name isEqual:@"feed"]) { [self lineTapped]; return; }
     if ([name isEqual:@"drag"]) { for (RTApp *a in RTData.shared.apps) { CGPoint p = [_shelves middleOf:a.bid]; if (p.x < 0 || p.y > 200) continue; [_shelves liftAt:p]; [_shelves dragTo:CGPointMake(180, 262)]; break; } return; } if ([name isEqual:@"fresh"]) { [self show:RTModeAll]; return; } if ([name isEqual:@"new"]) { [self show:RTModeAll]; [self filter:1]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }

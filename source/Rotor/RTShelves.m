@@ -113,6 +113,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (RTKeyTile *)tileAt:(UIGestureRecognizer *)g { CGPoint p = [g locationInView:_row]; for (RTKeyTile *t in _tiles) if (CGRectContainsPoint(CGRectInset(t.frame, 0, -8), p)) return t; return nil; }
 - (void)tap:(UITapGestureRecognizer *)g { RTKeyTile *t = [self tileAt:g]; if (!t) return; [t press:YES]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.16 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [t press:NO]; }); if (self.picked) self.picked(t.place.app); }
 - (RTApp *)appAt:(UIGestureRecognizer *)g { return [self tileAt:g].place.app; }
+- (CGRect)keyAt:(UIGestureRecognizer *)g { RTKeyTile *t = [self tileAt:g]; return t ? [t convertRect:CGRectMake((kPitch - kKeyWide) / 2, 0, kKeyWide, kKeyTall) toView:self] : CGRectNull; }
 @end
 
 #pragma mark - One shelf on screen
@@ -161,7 +162,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     UIView *_view, *_drawer; RTRack *_low, *_inner; NSMutableArray<RTRack *> *_racks; NSArray<RTShelf *> *_loop; RTShelf *_pinned; NSMutableDictionary<NSString *, RTGlide *> *_glides; RTGlide *_stack; CGFloat _row, _start; BOOL _fixed, _editing;
     CADisplayLink *_link; CFTimeInterval _lastTime, _lastHaptic; UISelectionFeedbackGenerator *_tick; UIImpactFeedbackGenerator *_thud;
     RTPlace *_held; RTShelf *_to, *_from1; RTSection *_origin, *_into; NSInteger _gap, _slot, _firstGap; RTShelf *_moving; UIView *_float; CGPoint _finger, _grip; RTGlide *_pull; CFTimeInterval _edgeSince; int _edge; BOOL _stale;      // dragging: what is in the hand, the shelf with the open place, and that place in the list and on screen
-    RTRack *_touched; RTKeyTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; int _axis; BOOL _caught, _drawerUp; NSUInteger _press; NSString *_openKey;
+    RTRack *_touched; RTKeyTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; int _axis; BOOL _caught, _drawerUp, _asking; RTApp *_first; CGRect _firstKey; CFTimeInterval _began; NSUInteger _press; NSString *_openKey;
 }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
@@ -327,15 +328,23 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     for (RTRack *r in _racks) if (!r.hidden && CGRectContainsPoint(r.frame, p) && CGRectContainsPoint(_view.frame, p)) return r; return nil;
 }
 - (RTKeyTile *)tileAt:(CGPoint)p on:(RTRack *)r { CGPoint q = [r convertPoint:p fromView:self]; for (RTKeyTile *t in r.tiles) if (!t.hidden && t.place && fabs(q.x - t.center.x) < kPitch / 2 && q.y > t.frame.origin.y - 12) return t; return nil; }
+- (CGRect)keyOf:(RTKeyTile *)t { return [t.superview convertRect:CGRectMake(t.center.x - kKeyWide / 2, t.center.y - t.bounds.size.height / 2, kKeyWide, kKeyTall) toView:self]; }
+- (BOOL)askFor:(RTKeyTile *)t on:(RTRack *)r {      // a held app: its menu
+    if (!self.menu || _editing || !t.place.app || !r.shelf.section) return NO; CGRect key = [self keyOf:t]; RTKeyTile *f = [[RTKeyTile alloc] initDark:r == _inner]; [f setOn:UIColor.clearColor]; [f show:t.place editing:NO]; f.center = CGPointMake(CGRectGetMidX(key), key.origin.y + f.bounds.size.height / 2);
+    return self.menu(t.place.app, t.place.section ?: r.shelf.section, f, key, self);
+}
+- (void)showMenu { for (RTRack *r in @[_low, _racks.firstObject]) for (RTKeyTile *t in r.tiles) if (!r.hidden && !t.hidden && t.place.app && [self askFor:t on:r]) return; }      // for the test
 - (void)press:(RTKeyTile *)t { if (_pressed == t) return; [_pressed press:NO]; _pressed = t; [t press:YES]; }
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
     UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self]; RTRack *r = [self rackAt:p]; _axis = 0; _down = p; _touched = r; _lastMove = touch.timestamp; [_tick prepare]; if (!r) return;
     RTGlide *g = r.shelf.glide; _caught = fabs(g.v) > 60 || fabs(_stack.v) > 60; g.held = YES; g.v = 0; if (r != _low && r != _inner) { _stack.held = YES; _stack.v = 0; }
-    [self press:_caught ? nil : [self tileAt:p on:r]]; NSUInteger mine = ++_press; RTKeyTile *t = _pressed; BOOL name = !_caught && [self nameAt:p on:r]; if (!t.place.app && !name) return; if (!name && _editing && [t minusAt:[t convertPoint:p fromView:self]]) return;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((_editing ? .22 : .5) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (mine != self->_press || self->_axis || self->_pressed != t) return; self->_press++; [self press:nil]; self->_caught = YES; if (![self liftAt:self->_down]) [self->_thud impactOccurred]; });
+    [self press:_caught ? nil : [self tileAt:p on:r]]; _asking = NO; _began = touch.timestamp; _first = _pressed.place.app; _firstKey = _pressed ? [self keyOf:_pressed] : CGRectNull; NSUInteger mine = ++_press; RTKeyTile *t = _pressed; BOOL name = !_caught && [self nameAt:p on:r]; if (!t.place.app && !name) return; if (!name && _editing && [t minusAt:[t convertPoint:p fromView:self]]) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((_editing ? .22 : .5) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (mine != self->_press || self->_axis || self->_pressed != t) return; self->_press++; [self press:nil]; self->_caught = YES; if (!name && [self askFor:t on:r]) { self->_asking = YES; return; } if (![self liftAt:self->_down]) [self->_thud impactOccurred]; });
 }
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
-    UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self]; if (self.dragging) { [self dragTo:p]; return; } RTRack *r = _touched; if (!r) return; CGFloat dx = p.x - _down.x, dy = p.y - _down.y;
+    UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self]; if (self.dragging) { [self dragTo:p]; return; }
+    if (_asking) { if (hypot(p.x - _down.x, p.y - _down.y) < 12) return; _asking = NO; if (self.unhold) self.unhold(); if ([self liftAt:_down]) [self dragTo:p]; return; }      // the menu goes and the app comes along
+    RTRack *r = _touched; if (!r) return; CGFloat dx = p.x - _down.x, dy = p.y - _down.y;
     if (!_axis) {
         if (hypot(dx, dy) < 8) return; BOOL side = fabs(dx) > fabs(dy) || r == _low || r == _inner || _fixed; _axis = side ? 1 : 2; _press++; [self press:nil];
         if (!side) { [self closeFolder:YES]; [r.shelf.glide let:kPitch]; } else if (_stack.held) [_stack let:_row]; _grab = side ? p.x : p.y; _from = side ? r.shelf.glide.at : _stack.at; [self start]; return;
@@ -346,11 +355,15 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)letGo:(CFTimeInterval)time {
     RTRack *r = _touched; _touched = nil; RTGlide *g = r.shelf.glide; if (!_axis || time - _lastMove > .09) { g.v = 0; if (_stack.held) _stack.v = 0; } if (g.held) [g let:kPitch]; if (_stack.held) [_stack let:_row]; _axis = 0; [self start];
 }
+- (BOOL)flicked:(UITouch *)touch {      // a short, quick swipe up that starts on an app and ends about where its shelf ends. A longer one moves the shelves
+    CGPoint p = [touch locationInView:self]; CGFloat up = _down.y - p.y; RTRack *r = _touched; if (!r || !_first || !_axis || _asking || _editing || !self.flick || touch.timestamp - _began > .32 || up < 16 || up > .8 * _row || fabs(p.x - _down.x) > .7 * up) return NO;
+    if (!self.flick(_first, _firstKey, self)) return NO; BOOL side = _axis == 1; RTGlide *g = side ? r.shelf.glide : _stack; [self letGo:_lastMove + 1]; g.to = round(_from / (side ? kPitch : _row)) * (side ? kPitch : _row); [self start]; return YES;
+}
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
-    _press++; if (self.dragging) { [self dragTo:[touches.anyObject locationInView:self]]; [self drop:YES]; return; } RTRack *r = _touched; if (!r) { [self closeFolder:YES]; return; } RTKeyTile *t = _pressed; [self press:nil]; BOOL tap = !_axis && !_caught; [self letGo:touches.anyObject.timestamp]; RTPlace *p = t.place; if (!tap || !p) return; [_tick selectionChanged];
+    _press++; if (self.dragging) { [self dragTo:[touches.anyObject locationInView:self]]; [self drop:YES]; return; } if ([self flicked:touches.anyObject]) return; _asking = NO; RTRack *r = _touched; if (!r) { [self closeFolder:YES]; return; } RTKeyTile *t = _pressed; [self press:nil]; BOOL tap = !_axis && !_caught; [self letGo:touches.anyObject.timestamp]; RTPlace *p = t.place; if (!tap || !p) return; [_tick selectionChanged];
     if (p.folder) { if ([_openKey isEqual:p.folder.key]) [self closeFolder:YES]; else [self openFolder:p.folder on:r]; }
     else if (!p.app) { if (self.add) self.add(); } else if (_editing) { if (self.remove && [t minusAt:[t convertPoint:_down fromView:self]]) self.remove(p.app, p.section); }
     else { if (self.open) self.open(p.app); if (_openKey) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self closeFolder:YES]; }); }
 }
-- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; [self press:nil]; if (self.dragging) [self drop:NO]; else if (_touched) [self letGo:0]; }
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; _asking = NO; [self press:nil]; if (self.dragging) [self drop:NO]; else if (_touched) [self letGo:0]; }
 @end

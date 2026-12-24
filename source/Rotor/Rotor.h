@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.2"
+#define RT_VERSION "1.2.3~test1"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -140,6 +140,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index;      // section keys; counts installed apps only
 - (void)sort:(RTSection *)section;
 - (void)open:(NSString *)bid;
+- (void)used:(NSString *)bid;                    // it was opened: the first of the recent ones, and no longer new
 - (void)prove:(NSString *)bid then:(void (^)(BOOL ok))done;        // asks for Face ID if the app is locked
 - (void)erase:(NSString *)bid then:(void (^)(BOOL gone))done;      // deletes the app from the iPhone
 - (void)finish:(RTNote *)reminder;
@@ -219,7 +220,31 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 void RTPaint(UIButton *button, NSArray<UIColor *> *wash);
 UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void));      // a key with a lower edge, for the shelves
 
+@interface RTAction : NSObject                 // one line of the menu
+@property(nonatomic, copy) NSString *title, *detail;
+@property(nonatomic, strong) UIImage *image;
+@property(nonatomic) NSInteger group;          // 0: the app's own, 1: added by a tweak, 2: about the app
+@property(nonatomic) BOOL hot;
+@property(nonatomic, copy) void (^run)(void);
++ (instancetype)title:(NSString *)title symbol:(NSString *)symbol group:(NSInteger)group run:(void (^)(void))run;
+@end
+@interface RTMenu : UIView                     // the menu of a held app
+@property(nonatomic, copy) void (^closed)(void);
+- (instancetype)initWithFrame:(CGRect)frame actions:(NSArray<RTAction *> *)actions key:(CGRect)key lift:(UIView *)lift bottom:(CGFloat)bottom;      // lift: a copy of the key, above the shade
+- (void)open;
+- (void)close;
+@end
+void RTSoften(UIView *view, BOOL on);
+NSArray<RTAction *> *RTIconActions(NSString *bid, UIView *host, CGRect at);      // what Apple's menu would show, without the lines about Apple's own home screen
+void (^RTIconSwipeUp(NSString *bid, UIView *host, CGRect at))(void);             // what a tweak does when Apple's icon is swiped up, or nil
+
+typedef BOOL (^RTHolding)(RTApp *app, RTSection *section, UIView *lift, CGRect key, UIView *from);       // NO: there is no menu
+typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);                // NO: nothing listens, so the shelf or ring just moves
+
 @interface RTShelves : UIView
+@property(nonatomic, copy) RTHolding menu;
+@property(nonatomic, copy) RTFlicking flick;
+@property(nonatomic, copy) void (^unhold)(void);                                 // the finger moved on, so the menu goes
 @property(nonatomic) BOOL editing;
 @property(nonatomic, readonly) BOOL folderOpen;
 @property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void);
@@ -240,6 +265,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 @property(nonatomic, copy) void (^picked)(RTApp *app);
 - (void)show:(NSArray<RTApp *> *)apps;
 - (RTApp *)appAt:(UIGestureRecognizer *)gesture;
+- (CGRect)keyAt:(UIGestureRecognizer *)gesture;     // where its key is, in this view
 @end
 
 @interface RTReels : UIView                    // the top of the shelves
@@ -272,6 +298,9 @@ BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers
 @end
 
 @interface RTDial : UIView
+@property(nonatomic, copy) RTHolding menu;
+@property(nonatomic, copy) RTFlicking flick;
+@property(nonatomic, copy) void (^unhold)(void);
 @property(nonatomic) BOOL left, letters, editing;
 @property(nonatomic) CGPoint hub;              // centre, in the superview
 @property(nonatomic, readonly) BOOL folderOpen;

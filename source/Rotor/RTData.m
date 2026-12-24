@@ -68,7 +68,7 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
     id speed = RTPref(@"folderSpeed"); _folderSpeed = [speed isKindOfClass:NSNumber.class] ? MAX(.5, MIN(3, [speed doubleValue])) : 1;
     _shelves = [RTPref(@"homeStyle") isEqual:@"shelves"]; NSArray *order = RTPref(@"shelfOrder"); _order = [order isKindOfClass:NSArray.class] ? order : @[]; id old = RTPref(@"pinFavorites"); _fixedShelf = RTString(RTPref(@"fixedShelf")) ?: old && ![old boolValue] ? @"none" : @"fav"; [self loadIndicators];
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
-    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"showSpeed": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"lockApps": @NO } mutableCopy];
+    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"showSpeed": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"flickUp": @YES, @"lockApps": @NO } mutableCopy];
     for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
     _options = options;
     NSArray *recents = RTPref(@"recents"); _recents = [recents isKindOfClass:NSArray.class] ? recents : @[];
@@ -272,11 +272,13 @@ static BOOL RTIsFresh(RTApp *a) { return a.added && -a.added.timeIntervalSinceNo
 - (void)sawOpen:(RTApp *)a {
     if (![self isUnopened:a]) return; NSMutableDictionary *now = [NSMutableDictionary new]; [self.met enumerateKeysAndObjectsUsingBlock:^(NSString *bid, id when, BOOL *stop) { RTApp *b = self.byID[bid]; if (RTIsFresh(b)) now[bid] = when; }]; now[a.bid] = @((long long)a.added.timeIntervalSince1970); RTSetPref(@"met", now);
 }
-- (void)launch:(NSString *)bid {
+- (void)used:(NSString *)bid {
     if (self.byID[bid]) [self sawOpen:self.byID[bid]];
     NSMutableArray *r = [self.recents mutableCopy]; [r removeObject:bid]; [r insertObject:bid atIndex:0]; if (r.count > 12) [r removeLastObject];
     self.recents = r; RTSetPref(@"recents", r);
-    self.launching = YES;
+}
+- (void)launch:(NSString *)bid {
+    [self used:bid]; self.launching = YES;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{     // LaunchServices can block, so never on the main thread
         BOOL ok = NO; id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"openApplicationWithBundleID:");
         @try { ok = [space respondsToSelector:s] && ((BOOL (*)(id, SEL, id))objc_msgSend)(space, s, bid); } @catch (NSException *e) { RTLog(@"open: %@", e); }

@@ -93,7 +93,7 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 
 @implementation RTDial {
     NSArray<RTRing *> *_rings; RTRing *_inner; UIView *_box, *_foldBox; CALayer *_lid; UILabel *_foldName, *_foldCount; CADisplayLink *_link; CFTimeInterval _lastTime, _lastHaptic; UISelectionFeedbackGenerator *_tick; UIImpactFeedbackGenerator *_thud;
-    RTRing *_touched; RTTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; BOOL _dragging, _scrubbing, _caught; NSUInteger _press;
+    RTRing *_touched; RTTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; BOOL _dragging, _scrubbing, _caught, _asking; NSUInteger _press; RTApp *_first; CGRect _firstKey; CFTimeInterval _began;
     NSString *_openKey; NSInteger _openRing, _openIndex, _way; CGFloat _openTheta, _t;       // the open folder, where it came from, and how far it is open
 }
 - (instancetype)initWithFrame:(CGRect)f {
@@ -230,21 +230,32 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
     UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self.superview]; CGFloat a, r; [self polar:p angle:&a radius:&r]; _down = p; _dragging = _scrubbing = NO; _touched = nil; [_tick prepare];
     if (_letters) { if (r > 268) { _scrubbing = YES; [self slide:a]; } return; }
     if (_way || r < kHub) return; RTRing *ring = _openKey ? _inner : r < kShapes[0].edge ? _rings[0] : r < kShapes[1].edge ? _rings[1] : _rings[2];
-    _touched = ring; _caught = fabs(ring.v) > 40; ring.held = YES; ring.v = 0; ring.glow.opacity = .2; _grab = a; _from = ring.off; _lastMove = touch.timestamp; [self press:_caught ? nil : [self tileAt:p ring:ring]]; NSUInteger mine = ++_press; RTTile *t = _pressed; if (!t.item.app || _editing) return;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (mine != self->_press || self->_dragging || self->_pressed != t) return; self->_press++; [self press:nil]; self->_caught = YES; [self->_thud impactOccurred]; if (self.hold) self.hold(); });
+    _touched = ring; _caught = fabs(ring.v) > 40; ring.held = YES; ring.v = 0; ring.glow.opacity = .2; _grab = a; _from = ring.off; _lastMove = touch.timestamp; [self press:_caught ? nil : [self tileAt:p ring:ring]]; _asking = NO; _began = touch.timestamp; _first = _pressed.item.app; _firstKey = _pressed ? [self keyOf:_pressed] : CGRectNull; NSUInteger mine = ++_press; RTTile *t = _pressed; if (!t.item.app || _editing) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (mine != self->_press || self->_dragging || self->_pressed != t) return; self->_press++; [self press:nil]; self->_caught = YES; if ([self askFor:t on:ring]) { self->_asking = YES; return; } [self->_thud impactOccurred]; if (self.hold) self.hold(); });
 }
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
     UITouch *touch = touches.anyObject; CGPoint p = [touch locationInView:self.superview]; CGFloat a, r; [self polar:p angle:&a radius:&r]; if (_scrubbing) { [self slide:a]; return; }
+    if (_asking) { if (hypot(p.x - _down.x, p.y - _down.y) < 14) return; _asking = NO; if (self.unhold) self.unhold(); [_thud impactOccurred]; if (self.hold) self.hold(); return; }      // the menu goes, the red buttons come
     RTRing *ring = _touched; if (!ring) return; if (!_dragging) { if (hypot(p.x - _down.x, p.y - _down.y) < 8) return; _dragging = YES; [self press:nil]; _grab = a; _from = ring.off; return; }
     if (r < 36) return; CGFloat next = _from + remainder(a - _grab, 360), dt = touch.timestamp - _lastMove; if (fabs(next - _from) > 120) { _from = next; _grab = a; }      // so a full turn keeps counting
     if (dt > .001) { ring.v = ring.v * .35 + .65 * (next - ring.off) / dt; _lastMove = touch.timestamp; } ring.off = next; [self feel:ring]; if (!_link) [self pose];
 }
 - (void)letGo:(CFTimeInterval)time { RTRing *r = _touched; _touched = nil; r.held = NO; r.glow.opacity = 0; if (!_dragging || time - _lastMove > .09) r.v = 0; r.v = MAX(-1400, MIN(1400, r.v)); r.to = round((r.off + r.v * .34) / r.shape.step) * r.shape.step; [self start]; }
+- (CGRect)keyOf:(RTTile *)t { CGPoint c = [t convertPoint:t.hole.center toView:self.superview]; CGFloat s = t.hole.bounds.size.width; return CGRectMake(c.x - s / 2, c.y - s / 2, s, s); }
+- (BOOL)askFor:(RTTile *)t on:(RTRing *)r {      // a held app: its menu
+    RTItem *i = t.item; if (!self.menu || !i.app || !i.section) return NO; [UIView performWithoutAnimation:^{ [t.hole.layer removeAllAnimations]; t.hole.transform = CGAffineTransformIdentity; }]; CGRect key = [self keyOf:t]; UIView *copy = [t.hole snapshotViewAfterScreenUpdates:YES] ?: [UIView new]; copy.frame = key;
+    return self.menu(i.app, i.section, copy, key, self.superview);
+}
+- (void)showMenu { for (RTTile *t in _rings.lastObject.tiles) if (!t.hidden && t.item.app && t.theta > 195 && t.theta < 260 && [self askFor:t on:_rings.lastObject]) return; }      // for the test
+- (BOOL)flicked:(UITouch *)touch {      // a short, quick swipe up that starts on an app. A longer one turns the ring
+    CGPoint p = [touch locationInView:self.superview]; CGFloat up = _down.y - p.y; RTRing *r = _touched; if (!r || !_first || !_dragging || _asking || _editing || !self.flick || touch.timestamp - _began > .32 || up < 16 || up > 66 || fabs(p.x - _down.x) > .7 * up) return NO;
+    if (!self.flick(_first, _firstKey, self.superview)) return NO; [self letGo:_lastMove + 1]; _dragging = NO; r.to = round(_from / r.shape.step) * r.shape.step; [self start]; return YES;
+}
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
-    _press++; if (_scrubbing) { _scrubbing = NO; return; } RTRing *ring = _touched; if (!ring) return; RTTile *t = _pressed; [self press:nil]; BOOL tap = !_dragging && !_caught; [self letGo:touches.anyObject.timestamp]; _dragging = NO; if (!tap || !t.item) return;
+    _press++; if (_scrubbing) { _scrubbing = NO; return; } if ([self flicked:touches.anyObject]) return; _asking = NO; RTRing *ring = _touched; if (!ring) return; RTTile *t = _pressed; [self press:nil]; BOOL tap = !_dragging && !_caught; [self letGo:touches.anyObject.timestamp]; _dragging = NO; if (!tap || !t.item) return;
     RTItem *item = t.item; [_tick selectionChanged];
     if (item.folder) [self openFolder:t ring:[_rings indexOfObject:ring]]; else if (!item.app) { if (self.add) self.add(); } else if (_editing) { if (self.remove && [self minus:t at:_down]) self.remove(item.app, item.section); }
     else { if (self.open) self.open(item.app); if (_openKey) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self closeFolder:YES]; }); }
 }
-- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; _scrubbing = NO; [self press:nil]; if (_touched) { _dragging = NO; [self letGo:0]; } }
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; _scrubbing = _asking = NO; [self press:nil]; if (_touched) { _dragging = NO; [self letGo:0]; } }
 @end
