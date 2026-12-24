@@ -1,0 +1,85 @@
+commit 7d46c2b417b55d31e04a07168628d9e4bdf62390  source roothider/AppSync b2476c8  15.8.3  Xcode 16.4
+d4268515f4cf3b9065420448cf9c1422a5556a12c84be2995ff2bde7cda43196  deb/AppSyncUnified_116.0_RootHide.deb
+Conflicts: us.hackulo.appsync50, us.hackulo.appsync50plus, com.hackyouriphone.appsync7, com.teiron.ppsync, appsync50plus2.25pp, com.linusyang.appsync, com.sull.appsyncunified, com.sull.appsyncunifiedbeta, com.xsellize.appsync50, com.xsellize.appsync50plus, appsync50plus.178, appsync50plus2.178, cydia.net.angelxwind.appsyncunified, com.ifucker.appsync, com.sexyphonetech.appsyncunified, appsyncunifiedofficial, org.digbick.asufixed, cn.mingmei.asu623517234615234813, technology.goated.appsync, technology.goated.appsyncunified, vaginalfisting.appsynctool, science.xnu.substitute, akemi.appsink, akemi.appsyncunifed, akemi.appsyncunifed2, akemi.appsyncunifedpatched, appsyncpatched, appsyncrootless, weaponized.autism.technology.appsyncunified, ellekit (< 1.1)
+Depends: firmware (>= 5.0), mobilesubstrate (>= 0.9.5100), firmware (<= 18.2)
+Depiction: https://cydia.akemi.ai/?page/ai.akemi.appsyncunified
+Maintainer: Karen/あけみ <karen@akemi.ai>
+Homepage: https://cydia.akemi.ai/
+Provides: appsync, net.angelxwind.appsyncunified
+Replaces: us.hackulo.appsync50, net.angelxwind.appsyncunified
+Package: ai.akemi.appsyncunified
+Name: AppSync Unified
+Description: Enables the ability to install unsigned/fakesigned iOS applications.
+Section: Tweaks
+Author: Karen/あけみ, Linus Yang <karen@akemi.ai>
+Architecture: iphoneos-arm64e
+Version: 116.0
+Installed-Size: 412
+.
+Library
+Library/LaunchDaemons
+Library/LaunchDaemons/ai.akemi.asu_inject.plist
+Library/MobileSubstrate
+Library/MobileSubstrate/DynamicLibraries
+Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-FrontBoard.dylib
+Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-FrontBoard.plist
+Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-installd.dylib
+Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-installd.plist
+usr
+usr/bin
+usr/bin/asu_inject
+== /Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-installd.dylib
+arm64 arm64e 
+	@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-installd.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@loader_path/.jbroot/usr/lib/libroothide.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@loader_path/.jbroot/usr/lib/libsubstrate.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1500.65.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+CDHash=2eee0b18dfcd1cc9f18783bc9a046f2918ab15d1
+CDHash=7ff803266b1bf4f579b1314794c975772751fc11
+== /Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-FrontBoard.dylib
+arm64 arm64e 
+	@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/AppSyncUnified-FrontBoard.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@loader_path/.jbroot/usr/lib/libsubstrate.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+CDHash=5694b75e4f3c894ed4ae8c8edc9125d0327ae369
+CDHash=a33627a80926cd59fa8cd1d2384af600b140d925
+== /DEBIAN/postinst
+arm64
+	@loader_path/.jbroot/usr/lib/libroothide.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+	<key>platform-application</key>
+	<key>com.apple.private.security.no-sandbox</key>
+	<key>com.apple.private.security.storage.AppBundles</key>
+	<key>com.apple.private.security.storage.AppDataContainers</key>
+CDHash=fca6afd77545e189887174d1e1bc9f4ea1c8b9ef
+== /DEBIAN/prerm
+arm64
+	@loader_path/.jbroot/usr/lib/libroothide.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 1971.0.0)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 1971.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+	<key>platform-application</key>
+	<key>com.apple.private.security.no-sandbox</key>
+	<key>com.apple.private.security.storage.AppBundles</key>
+	<key>com.apple.private.security.storage.AppDataContainers</key>
+CDHash=3f80c6c2061ff105c70f9f9c6911168f6d3f3bc9
+== /usr/bin/asu_inject
+arm64
+	@loader_path/.jbroot/usr/lib/libroothide.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.100.3)
+	<key>platform-application</key>
+	<key>com.apple.private.security.no-sandbox</key>
+	<key>com.apple.private.security.storage.AppBundles</key>
+	<key>com.apple.private.security.storage.AppDataContainers</key>
+CDHash=e880cf5d8252781978507a452d2e2cf2ff586c9b
