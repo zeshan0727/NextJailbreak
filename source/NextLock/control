@@ -1,8 +1,8 @@
 Package: com.nextsolution.lockglyphtime
 Name: NextLock
-Version: 1.3.0~test1
+Version: 1.3.0
 Architecture: iphoneos-arm
-Description: Any font, size, color and place for your Lock Screen time and date, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
+Description: Any font, size, color and place for your Lock Screen time and date, plus 20 3D styles such as gold, glass, neon and balloon, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
