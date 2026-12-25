@@ -3,7 +3,7 @@
     {
       "action": "publish",
       "additional_media": [],
-      "article_sha256": "89150968a4a5be8fe87cc7cf51a381d2e528f8308a1210c824983b3ea008de7c",
+      "article_sha256": "63a66afabbfe1d8430193f5b2a65fd78b95a15fbcccba66b32d9d20fd1b2c6ed",
       "candidate_fingerprint": "individual-update.boringsslcertfix-1.2-cve-2026-114015-backport-2026-12-25",
       "category": {
         "id": "individual-tweak-update",
@@ -11,7 +11,7 @@
       },
       "channel": "scheduled-individual-tweak-update",
       "compat": "BoringSSLCertFix 1.2: developer-stated support for every vulnerable version, iOS 12.0–27.3; package depends on firmware >= 12.0 and mobilesubstrate. Rootful (iphoneos-arm, built for iOS 12+) and rootless (iphoneos-arm64, built for iOS 14+) packages on Havoc and iCraze's Repo; no RootHide (iphoneos-arm64e) build. Apple's fix for CVE-2026-114015 is in iOS/iPadOS 27.3.1 (24C101), iOS/iPadOS 18.7.13 (22H401), iPadOS 26.7.5 (23H250) and iPadOS 17.7.12 (21H472); every firmware in Dopamine 3.0.13's and palera1n's published ranges is older. Package iOS range does not prove a jailbreak exists for every device or build. Not tested on a device.",
-      "description": "BoringSSLCertFix 1.2 backports Apple's CVE-2026-114015 certificate fix to jailbroken iOS 12–27.3. Versions, rootless and rootful packages, limits and checks.",
+      "description": "BoringSSLCertFix 1.2 backports the Apple CVE-2026-114015 certificate fix to jailbroken iOS 12–27.3. Versions, rootless and rootful packages, limits and checks.",
       "developer": "iCraze (iCrazeiOS)",
       "entry_type": "individual-update",
       "href": "boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/",

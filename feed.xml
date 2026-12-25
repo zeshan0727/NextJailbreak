@@ -10,7 +10,7 @@
       <link>https://nextjailbreak.com/boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/</guid>
       <pubDate>Fri, 25 Dec 2026 15:45:00 GMT</pubDate>
-      <description>BoringSSLCertFix 1.2 backports Apple's CVE-2026-114015 certificate fix to jailbroken iOS 12–27.3. Versions, rootless and rootful packages, limits and checks.</description>
+      <description>BoringSSLCertFix 1.2 backports the Apple CVE-2026-114015 certificate fix to jailbroken iOS 12–27.3. Versions, rootless and rootful packages, limits and checks.</description>
       <category>Individual Tweak Update</category>
     </item>
     <item><title>Dopamine 3.0.13 vs palera1n 3.0 Beta 5: Which Jailbreak Fits?</title><link>https://nextjailbreak.com/dopamine-vs-palera1n-jailbreak-comparison/</link><guid isPermaLink="true">https://nextjailbreak.com/dopamine-vs-palera1n-jailbreak-comparison/</guid><pubDate>Fri, 25 Dec 2026 11:23:00 GMT</pubDate><description>Compare stable Dopamine 3.0.13 with palera1n 3.0 beta 5 and stable 2.4 by exact chip and firmware support, reboot workflow, A11 passcode limits and Linux fixes.</description><category>Jailbreak Comparison</category></item>
