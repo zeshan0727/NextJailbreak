@@ -2,6 +2,57 @@
   "entries": [
     {
       "action": "publish",
+      "additional_media": [],
+      "article_sha256": "89150968a4a5be8fe87cc7cf51a381d2e528f8308a1210c824983b3ea008de7c",
+      "candidate_fingerprint": "individual-update.boringsslcertfix-1.2-cve-2026-114015-backport-2026-12-25",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "BoringSSLCertFix 1.2: developer-stated support for every vulnerable version, iOS 12.0–27.3; package depends on firmware >= 12.0 and mobilesubstrate. Rootful (iphoneos-arm, built for iOS 12+) and rootless (iphoneos-arm64, built for iOS 14+) packages on Havoc and iCraze's Repo; no RootHide (iphoneos-arm64e) build. Apple's fix for CVE-2026-114015 is in iOS/iPadOS 27.3.1 (24C101), iOS/iPadOS 18.7.13 (22H401), iPadOS 26.7.5 (23H250) and iPadOS 17.7.12 (21H472); every firmware in Dopamine 3.0.13's and palera1n's published ranges is older. Package iOS range does not prove a jailbreak exists for every device or build. Not tested on a device.",
+      "description": "BoringSSLCertFix 1.2 backports Apple's CVE-2026-114015 certificate fix to jailbroken iOS 12–27.3. Versions, rootless and rootful packages, limits and checks.",
+      "developer": "iCraze (iCrazeiOS)",
+      "entry_type": "individual-update",
+      "href": "boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/",
+      "image": null,
+      "media_alt": null,
+      "media_credit": null,
+      "media_retrieval_status": "No visual embedded. The iCrazeiOS/BoringSSLCertFix and MobileBackupFix repositories contain no images at the v1.2/v1.0 tags, and the ios-repo-updates indexes for the Havoc and iCraze's Repo listings show no package screenshot or artwork. The Havoc depiction page (havoc.app/depiction/boringsslfix) could not be retrieved from this environment (retrieval blocked), so a Havoc icon or banner, if one exists, was not inspected. No generated, composite or substitute image was used; the article quotes the v1.2 Tweak.c hook as a code excerpt instead. Social preview uses the Next Jailbreak brand card.",
+      "media_sha256": null,
+      "media_source_url": null,
+      "modified_at": "2026-12-25T18:45:00+03:00",
+      "name": "BoringSSLCertFix",
+      "package": "com.icraze.boringsslcertfix",
+      "published_at": "2026-12-25T18:45:00+03:00",
+      "quality_target": 9,
+      "release": "v1.2 git tag 2026-12-24T06:40:44Z (commit 954d63e); on Havoc and iCraze's Repo 2026-12-24. v1.1 tag 2026-12-22T04:14:03Z; v1.0 tag 2026-12-21T19:49:17Z. Apple iOS 27.3.1 security notes dated 2026-12-21.",
+      "route": "boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/",
+      "run_id": "scheduled-2026-12-25T15:01:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport",
+      "source_name": "iCrazeiOS/BoringSSLCertFix tagged source and README, Apple iOS 27.3.1 security notes, BoringSSL advisory, CVE record, Havoc and iCraze's Repo package indexes",
+      "source_page_url": "https://github.com/iCrazeiOS/BoringSSLCertFix/releases/tag/v1.2",
+      "source_secondary_url": "https://support.apple.com/en-ae/150281",
+      "source_url": "https://github.com/iCrazeiOS/BoringSSLCertFix",
+      "source_visual_origin": null,
+      "source_visual_url": null,
+      "sources": [
+        "https://github.com/iCrazeiOS/BoringSSLCertFix",
+        "https://github.com/iCrazeiOS/BoringSSLCertFix/releases/tag/v1.2",
+        "https://support.apple.com/en-ae/150281",
+        "https://boringssl.googlesource.com/boringssl/+/refs/heads/main/docs/advisories/2026-12-21.md",
+        "https://app.opencve.io/cve/CVE-2026-114015",
+        "https://www.ios-repo-updates.com/repository/havoc/package/com.icraze.boringsslcertfix/",
+        "https://www.ios-repo-updates.com/repository/icraze-s-repo/package/com.icraze.boringsslcertfix/",
+        "https://github.com/iCrazeiOS/MobileBackupFix",
+        "https://boringcheck.pages.dev/"
+      ],
+      "title": "BoringSSLCertFix 1.2: Apple's iOS 27.3.1 TLS Fix for Jailbroken iOS",
+      "version": "1.2"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.palera1n-2.4-3.0.0-beta.5-force-revert-removal-2026-12-25",
       "category": {
         "id": "evergreen-jailbreak-guide",
@@ -10443,6 +10494,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "individual-update.boringsslcertfix-1.2-cve-2026-114015-backport-2026-12-25",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/",
+      "modified_at": "2026-12-25T18:45:00+03:00",
+      "package": "com.icraze.boringsslcertfix",
+      "published_at": "2026-12-25T18:45:00+03:00",
+      "run_id": "scheduled-2026-12-25T15:01:00Z",
+      "version": "1.2"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.palera1n-2.4-3.0.0-beta.5-force-revert-removal-2026-12-25",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "remove-palera1n-jailbreak-force-revert-guide/",
@@ -15047,5 +15109,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-25T10:15:00+03:00"
+  "updated_at": "2026-12-25T18:45:00+03:00"
 }
