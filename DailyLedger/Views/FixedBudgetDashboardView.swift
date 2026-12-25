@@ -1,68 +1,7 @@
 import SwiftUI
 import UIKit
 
-// Match the app's System / Light / Black appearance selection, including
-// live iOS light/dark changes. Semantic colors avoid a hard-coded white UI.
-private enum LedgerBudgetStyle {
-    static let navy = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark
-            ? UIColor(red: 0.94, green: 0.96, blue: 1, alpha: 1)
-            : UIColor(red: 0.052, green: 0.115, blue: 0.275, alpha: 1)
-    })
-    static let blue = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark
-            ? UIColor(red: 0.53, green: 0.62, blue: 1, alpha: 1)
-            : UIColor(red: 0.21, green: 0.26, blue: 0.94, alpha: 1)
-    })
-    static let violet = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark
-            ? UIColor(red: 0.70, green: 0.57, blue: 1, alpha: 1)
-            : UIColor(red: 0.37, green: 0.28, blue: 0.98, alpha: 1)
-    })
-    static let canvas = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-    static let green = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark
-            ? UIColor(red: 0.30, green: 0.88, blue: 0.62, alpha: 1)
-            : UIColor(red: 0, green: 0.60, blue: 0.37, alpha: 1)
-    })
-    static let red = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark
-            ? UIColor(red: 1, green: 0.45, blue: 0.54, alpha: 1)
-            : UIColor(red: 0.80, green: 0.12, blue: 0.24, alpha: 1)
-    })
-    static let muted = Color(uiColor: .secondaryLabel)
-}
-
-private extension View {
-    func budgetCard() -> some View {
-        self
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LedgerBudgetStyle.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(LedgerBudgetStyle.blue.opacity(0.035), lineWidth: 1)
-            }
-            .shadow(color: LedgerBudgetStyle.navy.opacity(0.055), radius: 14, y: 6)
-    }
-}
-
-private struct BudgetCircle: View {
-    let symbol: String
-    let color: Color
-    var size: CGFloat = 35
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: size * 0.42, weight: .semibold))
-            .foregroundStyle(color)
-            .frame(width: size, height: size)
-            .background(color.opacity(0.11), in: Circle())
-    }
-}
-
-/// Designed from the user-approved Next Ledger screenshot, not from Form/List defaults.
+/// Fixed income and expenses for a month, and how the rest is shared out.
 struct FixedBudgetDashboardView: View {
     @EnvironmentObject private var store: LedgerStore
     @Environment(\.dismiss) private var dismiss
@@ -76,7 +15,6 @@ struct FixedBudgetDashboardView: View {
     @State private var addingKind: FixedPlanKind = .expense
     @State private var adding = false
     @State private var editing: FixedPlanItem?
-    @State private var showBudgetNotice = false
     @State private var appliedNotice = false
     @State private var showPerformance = false
 
@@ -109,23 +47,28 @@ struct FixedBudgetDashboardView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            LazyVStack(spacing: 14) {
+            VStack(spacing: 14) {
                 heading
-                cycleHero
-                HStack(alignment: .top, spacing: 10) {
-                    fixedIncomeCard
-                    summaryCard
-                }
+                monthPicker
+                freeCard
                 performancePreview
+                NLSegmented(
+                    options: [
+                        (0, "All \(shortExpenses.count + longExpenses.count)"),
+                        (1, "Short term \(shortExpenses.count)"),
+                        (2, "Long term \(longExpenses.count)")
+                    ],
+                    selection: $filter
+                )
                 expenseCard
-                essentialsCard
+                incomeCard
+                shareCard
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 10)
-            .padding(.bottom, 28)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
-        .background(LedgerBudgetStyle.canvas.ignoresSafeArea())
-        .foregroundStyle(LedgerBudgetStyle.navy)
+        .nlPage()
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $adding) {
             NavigationStack {
@@ -140,11 +83,6 @@ struct FixedBudgetDashboardView: View {
                     save(value)
                 }
             }
-        }
-        .alert("Budget Overview", isPresented: $showBudgetNotice) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Current budget month: \(plan.reportTitle(for: displayedCycle)). Active income: \(money(income)). Fixed expenses: \(money(expenses)).")
         }
         .alert("Budget Plan Saved", isPresented: $appliedNotice) {
             Button("OK", role: .cancel) {}
@@ -180,444 +118,264 @@ struct FixedBudgetDashboardView: View {
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
-                    (
-                        Text("Next ").foregroundColor(LedgerBudgetStyle.navy) +
-                        Text("Ledger").foregroundColor(LedgerBudgetStyle.blue)
-                    )
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                    .minimumScaleFactor(0.8)
-                    Text("Plan Today. A Better Tomorrow.")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                }
-                Spacer(minLength: 4)
-                Button { showBudgetNotice = true } label: {
-                    ZStack(alignment: .topTrailing) {
-                        Image(systemName: "bell")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(LedgerBudgetStyle.navy)
-                            .frame(width: 39, height: 39)
-                            .background(LedgerBudgetStyle.surface, in: Circle())
-                        Circle().fill(Color.red).frame(width: 8, height: 8)
-                            .offset(x: -5, y: 3)
-                    }
-                }
-                .accessibilityLabel("Budget overview")
-                Text("Z")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 39, height: 39)
-                    .background(
-                        LinearGradient(colors: [Color(red: 0.31, green: 0.52, blue: 0.77),
-                                                Color(red: 0.23, green: 0.36, blue: 0.58)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: Circle()
-                    )
+        HStack(spacing: 8) {
+            Text("Budget").font(NLStyle.font(30, .bold))
+            Spacer()
+            Button { showPerformance = true } label: { NLCircleIcon(systemName: "chart.bar.fill") }
+                .accessibilityLabel("Budget performance, actual and forecast")
+            Menu {
+                Button { add(.expense) } label: { Label("Fixed expense", systemImage: "arrow.up.right") }
+                Button { add(.income) } label: { Label("Fixed income", systemImage: "arrow.down.left") }
+            } label: {
+                NLCircleIcon(systemName: "plus")
             }
-            HStack {
-                Spacer(minLength: 0)
-                Button { showPerformance = true } label: {
-                    HStack(spacing: 9) {
-                        Image(systemName: "chart.bar.fill")
-                            .font(.system(size: 17, weight: .medium))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Performance")
-                                .font(.system(size: 12.5, weight: .bold))
-                            Text("Actual & Forecast")
-                                .font(.system(size: 10.5))
-                        }
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
-                    }
-                    .foregroundStyle(LedgerBudgetStyle.blue)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(LedgerBudgetStyle.blue.opacity(0.08),
-                                in: Capsule())
-                    .overlay(Capsule().stroke(LedgerBudgetStyle.blue.opacity(0.17), lineWidth: 1))
+            .accessibilityLabel("Add fixed income or expense")
+        }
+        .buttonStyle(NLPressStyle())
+        .padding(.leading, 4)
+    }
+
+    private func add(_ kind: FixedPlanKind) {
+        addingKind = kind
+        adding = true
+    }
+
+    private var monthPicker: some View {
+        HStack {
+            if plan.customPeriod == nil { monthButton("chevron.left", -1, label: "Previous month") }
+            Spacer(minLength: 4)
+            Button { showPeriodEditor = true } label: {
+                HStack(spacing: 7) {
+                    Text(plan.reportTitle(for: displayedCycle)).lineLimit(1).minimumScaleFactor(0.7)
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Open Budget Performance, Actual and Forecast")
+                .font(NLStyle.font(16))
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, 18)
+                .frame(height: 44)
+                .nlGlass(Capsule())
+            }
+            .accessibilityHint("Choose the budget dates")
+            Spacer(minLength: 4)
+            if plan.customPeriod == nil { monthButton("chevron.right", 1, label: "Next month") }
+        }
+        .buttonStyle(NLPressStyle())
+    }
+
+    private func monthButton(_ icon: String, _ step: Int, label: String) -> some View {
+        Button {
+            NLHaptics.tap()
+            browsedCycle = BudgetCycle.shifted(browsedCycle, by: step)
+        } label: { NLCircleIcon(systemName: icon) }
+            .accessibilityLabel(label)
+    }
+
+    private var freeCard: some View {
+        let incomeValue = double(income)
+        let used: CGFloat = incomeValue > 0 ? CGFloat(min(1, double(expenses) / incomeValue)) : 0
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(available < 0 ? "Short after fixed costs" : "Free to plan after fixed costs")
+                    .font(NLStyle.font(15, .medium))
+                Text(money(available))
+                    .font(NLStyle.font(38))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+            }
+            GeometryReader { proxy in
+                HStack(spacing: 4) {
+                    Capsule().fill(NLStyle.hex(0xFFB3A3)).frame(width: max(8, (proxy.size.width - 4) * used))
+                    Capsule().fill(.white)
+                }
+            }
+            .frame(height: 8)
+            HStack {
+                total("Fixed income", income, alignment: .leading)
+                Spacer(minLength: 10)
+                total("Fixed expenses", expenses, alignment: .trailing)
             }
         }
-        .padding(.horizontal, 3)
+        .foregroundStyle(.white)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [NLStyle.hex(0x07573F), NLStyle.hex(0x0C7F56)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 30, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.8))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func total(_ title: String, _ value: Decimal, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 1) {
+            Text(title).font(NLStyle.font(13, .medium))
+            Text(NLFormat.plain(value)).font(NLStyle.font(16, .bold)).monospacedDigit()
+        }
     }
 
     private var performancePreview: some View {
         let snapshot = performanceSummary
         let projection = BudgetPerformanceEngine.projection(for: snapshot)
-        return Button {
-            showPerformance = true
-        } label: {
-            HStack(spacing: 11) {
-                Image(systemName: "chart.bar.xaxis")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(LedgerBudgetStyle.blue)
-                    .frame(width: 40, height: 40)
-                    .background(LedgerBudgetStyle.blue.opacity(0.11),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Actual vs Forecast")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(LedgerBudgetStyle.navy)
-                    Text("Actual \(money(snapshot.actualSpent)) · \(projection.isEstimated ? "Estimated" : "Final") \(money(projection.forecast))")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
+        let forecast = double(projection.forecast)
+        let share: Double = forecast > 0 ? min(1, double(snapshot.actualSpent) / forecast) : 0
+        return Button { showPerformance = true } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Actual vs forecast")
+                    Spacer()
+                    Text("\(Int((share * 100).rounded()))%")
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
                 }
-                Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 5) {
-                    Text(money(projection.forecast - snapshot.actualSpent))
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(LedgerBudgetStyle.blue)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Text("Forecast gap")
-                        .font(.system(size: 10))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                }
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(LedgerBudgetStyle.muted)
-                    .font(.system(size: 12, weight: .bold))
-            }
-            .padding(14)
-            .background(LedgerBudgetStyle.surface,
-                        in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 21, style: .continuous)
-                    .stroke(LedgerBudgetStyle.blue.opacity(0.10), lineWidth: 1)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Actual versus forecast, open Budget Performance")
-    }
-
-    private var cycleHero: some View {
-        HStack(spacing: 11) {
-            Image(systemName: "calendar")
-                .font(.system(size: 23, weight: .medium))
-                .foregroundStyle(Color(red: 0.33, green: 0.96, blue: 0.70))
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Monthly Budget")
-                    .font(.system(size: 21, weight: .bold))
-                    .foregroundStyle(.white)
-                Text("Cycle: \(plan.reportTitle(for: displayedCycle))")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.94))
-                Text(plan.customPeriod == nil ? "Calendar month · tap dates to change" : "Custom period · saved until changed")
-                    .font(.system(size: 10.3))
-                    .foregroundStyle(.white.opacity(0.70))
-            }
-            Spacer(minLength: 1)
-            HStack(spacing: 0) {
-                if plan.customPeriod == nil {
-                    Button {
-                        browsedCycle = BudgetCycle.shifted(browsedCycle, by: -1)
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .frame(width: 34, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                }
-                Button {
-                    showPeriodEditor = true
-                } label: {
-                    Image(systemName: "calendar.badge.clock")
-                        .font(.system(size: 20, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Choose budget start and closing dates")
-                if plan.customPeriod == nil {
-                    Button {
-                        browsedCycle = BudgetCycle.shifted(browsedCycle, by: 1)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                            .frame(width: 34, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 5)
-            .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 15))
-            .overlay(RoundedRectangle(cornerRadius: 15)
-                .stroke(.white.opacity(0.25), lineWidth: 0.8))
-        }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [Color(red: 0.21, green: 0.29, blue: 0.65),
-                                   Color(red: 0.16, green: 0.23, blue: 0.59)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 19, style: .continuous)
-        )
-    }
-
-    private var fixedIncomeCard: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            cardTitle("Monthly Fixed Income", icon: "wallet.pass.fill", color: LedgerBudgetStyle.green)
-            if incomes.isEmpty {
-                Text("Add your fixed salary or monthly income")
-                    .font(.system(size: 11))
-                    .foregroundStyle(LedgerBudgetStyle.muted)
-                    .frame(maxWidth: .infinity, minHeight: 67, alignment: .leading)
-            }
-            ForEach(incomes) { item in
-                Button { editing = item } label: {
-                    HStack(spacing: 5) {
-                        BudgetCircle(symbol: "person.fill", color: LedgerBudgetStyle.blue, size: 25)
-                        Text(item.title).font(.system(size: 10.5, weight: .medium))
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                        Text(money(plan.occurrences(item.kind, for: displayedCycle).filter { $0.item.id == item.id }.reduce(Decimal.zero) { $0 + $1.item.amount }))
-                            .font(.system(size: 10.2, weight: .bold))
-                            .foregroundStyle(LedgerBudgetStyle.green)
-                            .minimumScaleFactor(0.7)
-                            .lineLimit(1)
-                    }
-                    .padding(.vertical, 3)
-                }
-                .buttonStyle(.plain)
-                if item.id != incomes.last?.id {
-                    Divider().overlay(LedgerBudgetStyle.canvas)
-                }
-            }
-            HStack {
-                Text("Total Fixed Income")
-                    .font(.system(size: 11.5, weight: .bold))
-                Spacer(minLength: 0)
-                Text(money(income))
-                    .font(.system(size: 12.2, weight: .bold))
-            }
-            .foregroundStyle(LedgerBudgetStyle.green)
-            .padding(9)
-            .background(LedgerBudgetStyle.green.opacity(0.08),
-                        in: RoundedRectangle(cornerRadius: 10))
-            Button {
-                addingKind = .income
-                adding = true
-            } label: {
-                Label("Add Fixed Income", systemImage: "plus")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 34)
-                    .foregroundStyle(LedgerBudgetStyle.green)
-                    .background(LedgerBudgetStyle.green.opacity(0.11),
-                                in: RoundedRectangle(cornerRadius: 11))
-            }
-            .buttonStyle(.plain)
-        }
-        .budgetCard()
-    }
-
-    private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            cardTitle("Monthly Summary", icon: "chart.bar.fill", color: LedgerBudgetStyle.blue)
-            HStack {
-                Text("Total Fixed Income")
-                Spacer(minLength: 0)
-                Text(money(income)).foregroundStyle(LedgerBudgetStyle.green).bold()
-            }
-            .font(.system(size: 10.5))
-            HStack {
-                Text("Total Fixed Expenses")
-                Spacer(minLength: 0)
-                Text(money(expenses)).foregroundStyle(LedgerBudgetStyle.red).bold()
-            }
-            .font(.system(size: 10.5))
-            Rectangle()
-                .fill(LedgerBudgetStyle.canvas)
-                .frame(height: 1)
-            Text("Available Balance This Month")
-                .font(.system(size: 13, weight: .bold))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(money(available))
-                .font(.system(size: 23, weight: .heavy, design: .rounded))
-                .foregroundStyle(LedgerBudgetStyle.blue)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-            HStack(alignment: .top, spacing: 5) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(LedgerBudgetStyle.green)
-                Text("After fixed expenses, you have \(money(available)) to plan for this month.")
-                    .foregroundStyle(LedgerBudgetStyle.green)
-                    .font(.system(size: 10))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LedgerBudgetStyle.green.opacity(0.08),
-                        in: RoundedRectangle(cornerRadius: 10))
-            Spacer(minLength: 0)
-        }
-        .budgetCard()
-    }
-
-    private var expenseCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                cardTitle("Monthly Fixed Expenses", icon: "doc.plaintext.fill",
-                          color: Color(red: 0.88, green: 0.33, blue: 0.39))
-                Spacer(minLength: 3)
-                Button {
-                    addingKind = .expense
-                    adding = true
-                } label: {
-                    Label("Add Fixed Expense", systemImage: "plus")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(LedgerBudgetStyle.blue)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 8)
-                        .background(LedgerBudgetStyle.blue.opacity(0.10),
-                                    in: RoundedRectangle(cornerRadius: 11))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                }
-                .buttonStyle(.plain)
-            }
-            HStack(spacing: 4) {
-                filterButton("All (\(shortExpenses.count + longExpenses.count))", value: 0)
-                filterButton("Short Term (\(shortExpenses.count))", value: 1)
-                filterButton("Long Term (\(longExpenses.count))", value: 2)
-            }
-            if visibleExpenses.isEmpty {
-                Text("No fixed expenses for this cycle. Tap Add Fixed Expense to get started.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(LedgerBudgetStyle.muted)
-                    .frame(maxWidth: .infinity, minHeight: 65, alignment: .leading)
-            }
-            ForEach(visibleExpenses) { item in
-                Button { editing = item } label: {
-                    expenseRow(item)
-                }
-                .buttonStyle(.plain)
-                if item.id != visibleExpenses.last?.id {
-                    Divider().overlay(LedgerBudgetStyle.canvas)
-                }
-            }
-            HStack {
-                Text("Total Fixed Expenses")
-                Spacer()
-                Text(money(expenses))
-            }
-            .font(.system(size: 12.5, weight: .bold))
-            .foregroundStyle(LedgerBudgetStyle.red)
-            .padding(12)
-            .background(LedgerBudgetStyle.red.opacity(0.075),
-                        in: RoundedRectangle(cornerRadius: 10))
-        }
-        .budgetCard()
-    }
-
-    private func expenseRow(_ item: FixedPlanItem) -> some View {
-        let occurrences = plan.occurrences(.expense, for: displayedCycle).filter { $0.item.id == item.id }
-        return HStack(spacing: 8) {
-            BudgetCircle(symbol: expenseSymbol(item.title),
-                         color: expenseColor(item.title),
-                         size: 34)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(item.title)
-                    .font(.system(size: 11.5, weight: .bold))
-                    .lineLimit(1)
-                if plan.customPeriod != nil {
-                    Text(occurrences.map { $0.dueDate.formatted(.dateTime.day().month(.abbreviated)) }.joined(separator: " · "))
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                    Text("\(occurrences.count) payment(s) in period")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                }
-                if let count = item.durationCycles {
-                    Text("\(item.elapsedCycles(through: displayedCycle)) / \(count) months")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                } else {
-                    Text("Long term · recurring monthly")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                }
-            }
-            Spacer(minLength: 3)
-            Text(money(plan.occurrences(item.kind, for: displayedCycle).filter { $0.item.id == item.id }.reduce(Decimal.zero) { $0 + $1.item.amount }))
-                .font(.system(size: 11.5, weight: .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.74)
-            if let count = item.durationCycles {
-                VStack(alignment: .leading, spacing: 3) {
-                    ProgressView(value: min(1, Double(item.elapsedCycles(through: displayedCycle)) / Double(max(count, 1))))
-                        .tint(LedgerBudgetStyle.blue)
-                        .frame(width: 38)
-                    Text("\(item.elapsedCycles(through: displayedCycle))/\(count)")
-                        .font(.system(size: 8.5))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                }
-            } else {
-                Image(systemName: "infinity")
-                    .foregroundStyle(LedgerBudgetStyle.green)
-                    .font(.system(size: 14, weight: .bold))
-            }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(LedgerBudgetStyle.muted)
-        }
-        .padding(.vertical, 6)
-    }
-
-    private var essentialsCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 9) {
-                BudgetCircle(symbol: "chart.pie.fill",
-                             color: LedgerBudgetStyle.blue, size: 39)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("1-Click Essentials Budget")
-                        .font(.system(size: 15.5, weight: .bold))
-                    Text("Allocate your available balance (\(money(available))) across key categories.")
-                        .font(.system(size: 10.3))
-                        .foregroundStyle(LedgerBudgetStyle.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Button {
-                    grocery = 45
-                    fuel = 25
-                    eatOut = 15
-                } label: {
-                    Label("Reset", systemImage: "arrow.counterclockwise")
-                        .font(.system(size: 10.5))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 7)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(
-                            LedgerBudgetStyle.muted.opacity(0.22)))
-                }
-                .buttonStyle(.plain)
-            }
-            sliderRow("Grocery", symbol: "cart.fill", color: LedgerBudgetStyle.blue, value: $grocery)
-            sliderRow("Fuel", symbol: "fuelpump.fill", color: LedgerBudgetStyle.violet, value: $fuel)
-            sliderRow("Eat Out", symbol: "fork.knife", color: Color(red: 1, green: 0.48, blue: 0.13),
-                      value: $eatOut)
-            HStack(spacing: 8) {
-                BudgetCircle(symbol: "ellipsis", color: LedgerBudgetStyle.muted, size: 30)
-                Text("Other / Unassigned")
-                    .font(.system(size: 11))
-                Spacer(minLength: 3)
-                Text("\(max(0, 100 - allocated))%")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(LedgerBudgetStyle.muted)
-                Text(money(safeAvailable * Decimal(max(0, 100 - allocated)) / 100))
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(LedgerBudgetStyle.muted)
+                .font(NLStyle.font(16))
+                bar(share: CGFloat(share), color: NLStyle.hex(0xB9A6FF), height: 8)
+                Text("\(NLFormat.plain(snapshot.actualSpent)) spent, \(NLFormat.plain(projection.forecast)) \(projection.isEstimated ? "expected" : "in total")")
+                    .font(NLStyle.font(14, .medium))
+                    .foregroundStyle(NLStyle.soft)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
+            .foregroundStyle(Color.primary)
+            .padding(18)
+            .nlCard()
+        }
+        .buttonStyle(NLPressStyle())
+        .accessibilityHint("Opens budget performance")
+    }
+
+    private func bar(share: CGFloat, color: Color, height: CGFloat) -> some View {
+        Capsule()
+            .fill(Color.primary.opacity(0.14))
+            .frame(height: height)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule().fill(color).frame(width: max(height, proxy.size.width * share))
+                }
+            }
+    }
+
+    private var expenseCard: some View {
+        VStack(spacing: 0) {
+            if visibleExpenses.isEmpty {
+                Button { add(.expense) } label: {
+                    Text("Add your first fixed expense")
+                        .font(NLStyle.font(16))
+                        .frame(maxWidth: .infinity, minHeight: 72)
+                }
+            }
+            ForEach(Array(visibleExpenses.enumerated()), id: \.element.id) { index, item in
+                if index > 0 { Divider() }
+                Button { editing = item } label: { expenseRow(item, color: NLStyle.segments[index % NLStyle.segments.count]) }
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .nlCard()
+    }
+
+    private func expenseRow(_ item: FixedPlanItem, color: Color) -> some View {
+        let occurrences = plan.occurrences(item.kind, for: displayedCycle).filter { $0.item.id == item.id }
+        let amount = occurrences.reduce(Decimal.zero) { $0 + $1.item.amount }
+        let elapsed = item.elapsedCycles(through: displayedCycle)
+        let caption: String
+        let share: CGFloat
+        if let count = item.durationCycles {
+            caption = "\(elapsed) of \(count) months"
+            share = min(1, CGFloat(elapsed) / CGFloat(max(1, count)))
+        } else {
+            caption = "Every month"
+            share = 1
+        }
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 11) {
+                NLDisc(systemName: expenseSymbol(item.title), color: color, size: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(item.title).font(NLStyle.font(16)).lineLimit(1)
+                    if plan.customPeriod != nil {
+                        Text(occurrences.map { $0.dueDate.formatted(.dateTime.day().month(.abbreviated)) }.joined(separator: ", "))
+                            .font(NLStyle.font(13, .medium))
+                            .foregroundStyle(NLStyle.soft)
+                    }
+                }
+                Spacer(minLength: 8)
+                Text(NLFormat.plain(amount)).font(NLStyle.font(16, .bold)).monospacedDigit()
+            }
+            HStack(spacing: 10) {
+                bar(share: share, color: color, height: 4)
+                Text(caption).font(NLStyle.font(13, .medium)).foregroundStyle(NLStyle.soft).fixedSize()
+            }
+        }
+        .foregroundStyle(Color.primary)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+    }
+
+    private var incomeCard: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Fixed income").font(NLStyle.font(16))
+                Spacer()
+                Button("Add") { add(.income) }.font(NLStyle.font(15))
+            }
+            .frame(minHeight: 48)
+            ForEach(incomes) { item in
+                Divider()
+                Button { editing = item } label: {
+                    HStack(spacing: 11) {
+                        NLDisc(systemName: "arrow.down.left", color: NLStyle.segments[1], size: 34)
+                        Text(item.title).font(NLStyle.font(16)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(NLFormat.plain(incomeAmount(item)))
+                            .font(NLStyle.font(16, .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(NLStyle.moneyIn)
+                    }
+                    .foregroundStyle(Color.primary)
+                    .frame(minHeight: 58)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .nlCard()
+    }
+
+    private func incomeAmount(_ item: FixedPlanItem) -> Decimal {
+        plan.occurrences(item.kind, for: displayedCycle)
+            .filter { $0.item.id == item.id }
+            .reduce(Decimal.zero) { $0 + $1.item.amount }
+    }
+
+    private var shareCard: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                Text("Share the free amount").font(NLStyle.font(16))
+                Spacer()
+                Button("Reset") {
+                    grocery = 45
+                    fuel = 25
+                    eatOut = 15
+                }
+                .font(NLStyle.font(15))
+            }
+            shareRow("Grocery", color: NLStyle.segments[1], value: $grocery)
+            shareRow("Fuel", color: NLStyle.segments[3], value: $fuel)
+            shareRow("Eat out", color: NLStyle.segments[0], value: $eatOut)
+            HStack {
+                Text("Everything else").foregroundStyle(NLStyle.soft)
+                Spacer()
+                Text("\(max(0, 100 - allocated))%").foregroundStyle(NLStyle.soft)
+                Text(shareAmount(max(0, 100 - allocated))).frame(minWidth: 84, alignment: .trailing)
+            }
+            .font(NLStyle.font(14))
+            .monospacedDigit()
             if !validAllocations {
-                Label("Allocation percentages exceed 100%. Reduce a slider.", systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(LedgerBudgetStyle.red)
+                Label("The shares add up to more than 100%.", systemImage: "exclamationmark.triangle.fill")
+                    .font(NLStyle.font(14))
+                    .foregroundStyle(NLStyle.moneyOut)
             }
             Button {
                 guard validAllocations, available > 0 else { return }
@@ -625,106 +383,48 @@ struct FixedBudgetDashboardView: View {
                 updated.setAllocation(grocery: Int(grocery), fuel: Int(fuel),
                                       eatOut: Int(eatOut), cycle: displayedCycle)
                 store.saveFixedBudget(updated)
+                NLHaptics.success()
                 appliedNotice = true
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkles")
-                    Text("Apply Budget Plan")
-                        .font(.system(size: 15, weight: .bold))
-                    Image(systemName: "arrow.right")
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 47)
-                .background(
-                    LinearGradient(colors: [LedgerBudgetStyle.blue,
-                                            Color(red: 0.30, green: 0.39, blue: 0.99)],
-                                   startPoint: .leading, endPoint: .trailing),
-                    in: RoundedRectangle(cornerRadius: 14)
-                )
-                .shadow(color: LedgerBudgetStyle.blue.opacity(0.2), radius: 7, y: 3)
+                Text("Apply Budget Plan")
+                    .font(NLStyle.font(17, .bold))
+                    .foregroundStyle(NLStyle.onPill)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(NLStyle.pill, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NLPressStyle())
             .disabled(!validAllocations || available <= 0)
-            .opacity(validAllocations && available > 0 ? 1 : 0.55)
+            .opacity(validAllocations && available > 0 ? 1 : 0.5)
         }
-        .budgetCard()
+        .padding(18)
+        .nlCard()
     }
 
-    private func sliderRow(_ title: String, symbol: String, color: Color,
-                           value: Binding<Double>) -> some View {
-        HStack(spacing: 8) {
-            BudgetCircle(symbol: symbol, color: color, size: 30)
-            Text(title)
-                .font(.system(size: 11.5, weight: .semibold))
-                .frame(width: 48, alignment: .leading)
-            Text("\(Int(value.wrappedValue))%")
-                .font(.system(size: 11.5, weight: .bold))
-                .foregroundStyle(color)
-                .frame(width: 36, alignment: .trailing)
+    private func shareRow(_ title: String, color: Color, value: Binding<Double>) -> some View {
+        VStack(spacing: 2) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(Int(value.wrappedValue))%").foregroundStyle(NLStyle.soft)
+                Text(shareAmount(Int(value.wrappedValue))).fontWeight(.bold).frame(minWidth: 84, alignment: .trailing)
+            }
+            .font(NLStyle.font(15))
+            .monospacedDigit()
             Slider(value: value, in: 0...100, step: 5)
                 .tint(color)
-                .controlSize(.mini)
-                .frame(minWidth: 48)
-            Text(money(safeAvailable * Decimal(Int(value.wrappedValue)) / 100))
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(LedgerBudgetStyle.blue)
-                .frame(minWidth: 68, alignment: .trailing)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .accessibilityLabel(title)
         }
-        .padding(.vertical, 2)
     }
 
-    private func filterButton(_ title: String, value: Int) -> some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                filter = value
-            }
-        } label: {
-            Text(title)
-                .font(.system(size: 10.5, weight: .semibold))
-                .minimumScaleFactor(0.75)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: 30)
-                .foregroundStyle(filter == value ? LedgerBudgetStyle.blue : LedgerBudgetStyle.muted)
-                .background(filter == value ? LedgerBudgetStyle.blue.opacity(0.12)
-                                            : LedgerBudgetStyle.canvas,
-                            in: RoundedRectangle(cornerRadius: 10))
-        }
-        .buttonStyle(.plain)
+    private func shareAmount(_ percent: Int) -> String {
+        NLFormat.plain(safeAvailable * Decimal(percent) / 100)
     }
 
-    private func cardTitle(_ title: String, icon: String, color: Color) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(color, in: RoundedRectangle(cornerRadius: 9))
-            Text(title)
-                .font(.system(size: 12.1, weight: .bold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
+    private func double(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
 
     private func expenseSymbol(_ title: String) -> String {
-        let v = title.lowercased()
-        if v.contains("school") || v.contains("education") { return "graduationcap.fill" }
-        if v.contains("car") || v.contains("auto") { return "car.fill" }
-        if v.contains("rent") || v.contains("house") { return "house.fill" }
-        if v.contains("internet") || v.contains("wifi") { return "wifi" }
-        if v.contains("phone") || v.contains("mobile") { return "iphone" }
-        if v.contains("fuel") { return "fuelpump.fill" }
-        return "doc.plaintext.fill"
-    }
-
-    private func expenseColor(_ title: String) -> Color {
-        let v = title.lowercased()
-        if v.contains("school") { return LedgerBudgetStyle.blue }
-        if v.contains("car") { return LedgerBudgetStyle.red }
-        if v.contains("rent") { return LedgerBudgetStyle.green }
-        if v.contains("phone") { return LedgerBudgetStyle.blue }
-        return LedgerBudgetStyle.violet
+        let icon = AppTheme.categoryIcon(title)
+        return icon == "square.grid.2x2.fill" ? "calendar" : icon
     }
 
     private func money(_ amount: Decimal) -> String {
@@ -786,7 +486,7 @@ private struct FixedPlanItemEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section {
                 TextField(kind == .income ? "Salary / income name" : "Expense name", text: $title)
                     .textInputAutocapitalization(.words)
@@ -873,7 +573,7 @@ struct BudgetPeriodEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section {
                     Picker("Period type", selection: $custom) {
                         Text("Calendar month").tag(false)
@@ -895,7 +595,7 @@ struct BudgetPeriodEditor: View {
                     }
                     Section {
                         Text("Transactions are included by their actual dates. Every monthly due date inside the selected period is counted separately. Unspecified due dates use month end. Variable allocation percentages use the closing month.")
-                            .font(.footnote)
+                            .font(.system(.footnote, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                 }

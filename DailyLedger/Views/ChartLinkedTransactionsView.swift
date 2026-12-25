@@ -11,7 +11,7 @@ struct ChartLinkedTransactionsView: View {
     @State private var searchText = ""
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 ForEach(transactions) { transaction in
                     Button {

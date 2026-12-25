@@ -78,7 +78,7 @@ struct LedgerRestoreImportControl: View {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text("Reading selected backup…")
-                        .font(.subheadline)
+                        .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityIdentifier("ledger.restore.reading")
@@ -87,11 +87,11 @@ struct LedgerRestoreImportControl: View {
             if let selectedSummary, selectedBackup != nil {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Backup Ready to Review")
-                        .font(.subheadline.bold())
+                        .font(.system(.subheadline, design: .rounded).bold())
                     Text(selectedSummary)
-                        .font(.subheadline)
+                        .font(.system(.subheadline, design: .rounded))
                     Text("No records have changed yet. Merge adds missing IDs and may update preferences.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
 
                     HStack {
@@ -127,7 +127,7 @@ struct LedgerRestoreImportControl: View {
             if let statusMessage, !statusMessage.isEmpty {
                 Label {
                     Text(statusMessage)
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: statusIsError ? "exclamationmark.triangle" : "info.circle")

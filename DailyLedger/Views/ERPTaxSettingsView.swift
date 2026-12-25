@@ -11,7 +11,7 @@ struct ERPTaxSettingsView: View {
     @State private var adding = false
 
     var body: some View {
-        List {
+        NLList {
             Section("Tax Engine") {
                 Toggle("Enable Tax / VAT reporting", isOn: $enabled)
                 HStack {
@@ -45,11 +45,11 @@ struct ERPTaxSettingsView: View {
                     Button { editing = rule } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(rule.name).font(.headline).foregroundStyle(.primary)
+                                Text(rule.name).font(.system(.headline, design: .rounded)).foregroundStyle(.primary)
                                 Text("\(NSDecimalNumber(decimal: rule.ratePercent).stringValue)% · \(rule.inclusive ? "Inclusive" : "Exclusive") · Recoverable \(NSDecimalNumber(decimal: rule.recoverablePercent).stringValue)%")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                                 if !rule.categoryContains.isEmpty {
-                                    Text("Category contains: \(rule.categoryContains)").font(.caption2).foregroundStyle(.secondary)
+                                    Text("Category contains: \(rule.categoryContains)").font(.system(.caption2, design: .rounded)).foregroundStyle(.secondary)
                                 }
                             }
                             Spacer()
@@ -105,7 +105,7 @@ private struct ERPTaxRuleEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Rule") {
                 TextField("Rule name", text: $rule.name)
                 TextField("Category contains (blank = all)", text: $rule.categoryContains)
@@ -156,7 +156,7 @@ struct ERPTaxReportView: View {
     private var currencies: [String] { Array(Set([store.currencyCode, "QAR", "PKR", "USD", "EUR", "GBP", "AED", "SAR", "INR"] + store.accounts.map { $0.currencyCode.uppercased() })).sorted() }
 
     var body: some View {
-        List {
+        NLList {
             Section("Period") {
                 DatePicker("From", selection: $start, displayedComponents: .date)
                 DatePicker("To", selection: $end, in: start..., displayedComponents: .date)
@@ -170,7 +170,7 @@ struct ERPTaxReportView: View {
             }
             Section {
                 Text("This report applies the configured Tax/VAT rules to ledger transaction amounts. It is a reporting calculation and does not create separate tax journal entries automatically.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
             }
         }
         .navigationTitle("Tax / VAT Report")

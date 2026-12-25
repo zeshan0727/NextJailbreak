@@ -39,7 +39,7 @@ struct PeriodTransactionsView: View {
     }
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 ForEach(transactions) { transaction in
                     Button {

@@ -119,7 +119,7 @@ enum NLHaptics {
 }
 
 enum NLMood {
-    case expense, income, transfer, reports
+    case expense, income, transfer, reports, home, budget, ledger, settings
 
     var top: Color {
         switch self {
@@ -127,6 +127,10 @@ enum NLMood {
         case .income: return NLStyle.dynamic(light: 0xBFF0DC, dark: 0x0E7A5C)
         case .transfer: return NLStyle.dynamic(light: 0xD5CCFF, dark: 0x3B2A9C)
         case .reports: return NLStyle.dynamic(light: 0xC6DBFF, dark: 0x174A8C)
+        case .home: return NLStyle.dynamic(light: 0xD5CCFF, dark: 0x3B2A9C)
+        case .budget: return NLStyle.dynamic(light: 0xBFF0DF, dark: 0x0E6B5C)
+        case .ledger: return NLStyle.dynamic(light: 0xBFE9F2, dark: 0x0F5C6E)
+        case .settings: return NLStyle.dynamic(light: 0xE6CFFA, dark: 0x5A2C7A)
         }
     }
 
@@ -135,7 +139,10 @@ enum NLMood {
         case .expense: return NLStyle.dynamic(light: 0xF7DDEB, dark: 0x43182F)
         case .income: return NLStyle.dynamic(light: 0xD6EEF2, dark: 0x0B3B45)
         case .transfer: return NLStyle.dynamic(light: 0xDCE4FB, dark: 0x16265C)
-        case .reports: return NLStyle.dynamic(light: 0xDEDFFA, dark: 0x1B2560)
+        case .reports, .home: return NLStyle.dynamic(light: 0xDEDFFA, dark: 0x1B2560)
+        case .budget: return NLStyle.dynamic(light: 0xD8EAF6, dark: 0x123A5C)
+        case .ledger: return NLStyle.dynamic(light: 0xDAE4FA, dark: 0x17305C)
+        case .settings: return NLStyle.dynamic(light: 0xE1DDF9, dark: 0x2A2360)
         }
     }
 
@@ -143,7 +150,7 @@ enum NLMood {
         switch self {
         case .expense: return NLStyle.hex(0xFF8E78)
         case .income: return NLStyle.hex(0x5EE6B0)
-        case .transfer, .reports: return NLStyle.hex(0xB9A6FF)
+        default: return NLStyle.hex(0xB9A6FF)
         }
     }
 }
@@ -197,5 +204,136 @@ struct NLCircleIcon: View {
             .frame(width: 44, height: 44)
             .nlGlass(Circle())
             .contentShape(Circle())
+    }
+}
+
+// MARK: - Whole-app pages
+
+/// Each tab has its own colour, and every page opened from it keeps that colour.
+private struct NLMoodKey: EnvironmentKey {
+    static let defaultValue = NLMood.home
+}
+
+extension EnvironmentValues {
+    var nlMood: NLMood {
+        get { self[NLMoodKey.self] }
+        set { self[NLMoodKey.self] = newValue }
+    }
+}
+
+struct NLPageBackground: View {
+    @Environment(\.nlMood) private var mood
+    var body: some View { NLSky(mood: mood) }
+}
+
+extension View {
+    func nlPage() -> some View {
+        scrollContentBackground(.hidden).background(NLPageBackground())
+    }
+
+    func nlCard(_ radius: CGFloat = 26) -> some View {
+        nlGlass(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// A List with the coloured sky behind it and glass rows.
+struct NLList<Content: View>: View {
+    private let showsSky: Bool
+    private let content: Content
+
+    /// Pass false when the page around the list already draws the sky.
+    init(showsSky: Bool = true, @ViewBuilder content: () -> Content) {
+        self.showsSky = showsSky
+        self.content = content()
+    }
+
+    var body: some View {
+        List { Group { content }.listRowBackground(NLStyle.glass) }
+            .textCase(nil)
+            .scrollContentBackground(.hidden)
+            .background { if showsSky { NLPageBackground() } }
+    }
+}
+
+/// A Form with the coloured sky behind it and glass rows.
+struct NLForm<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        Form { Group { content }.listRowBackground(NLStyle.glass) }
+            .textCase(nil)
+            .nlPage()
+    }
+}
+
+struct NLSegmented<Value: Hashable>: View {
+    let options: [(value: Value, title: String)]
+    @Binding var selection: Value
+    var height: CGFloat = 40
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let isSelected = option.value == selection
+                Button {
+                    NLHaptics.tap()
+                    selection = option.value
+                } label: {
+                    Text(option.title)
+                        .font(NLStyle.font(15))
+                        .foregroundStyle(isSelected ? NLStyle.onPill : Color.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: height)
+                        .background { if isSelected { Capsule().fill(NLStyle.pill) } }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .nlGlass(Capsule())
+    }
+}
+
+/// A dark symbol on a bright disc.
+struct NLDisc: View {
+    let systemName: String
+    let color: Color
+    var size: CGFloat = 40
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size * 0.43, weight: .semibold))
+            .foregroundStyle(NLStyle.hex(0x0B0D12))
+            .frame(width: size, height: size)
+            .background(color, in: Circle())
+            .accessibilityHidden(true)
+    }
+}
+
+enum NLAppearance {
+    /// Titles and segmented controls that SwiftUI does not let views style.
+    static func apply() {
+        func rounded(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
+            let base = UIFont.systemFont(ofSize: size, weight: weight)
+            return base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? base
+        }
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: rounded(32, .bold)]
+        bar.titleTextAttributes = [.font: rounded(17, .semibold)]
+
+        let segments = UISegmentedControl.appearance()
+        segments.selectedSegmentTintColor = UIColor(NLStyle.pill)
+        segments.backgroundColor = UIColor(NLStyle.glass)
+        segments.setTitleTextAttributes(
+            [.foregroundColor: UIColor(NLStyle.onPill), .font: rounded(14, .semibold)], for: .selected)
+        segments.setTitleTextAttributes(
+            [.foregroundColor: UIColor.label, .font: rounded(14, .semibold)], for: .normal)
     }
 }

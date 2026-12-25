@@ -15,7 +15,7 @@ struct BudgetSettingsView: View {
 
     var body: some View {
         let snapshots = store.budgetConsumptionSnapshots()
-        List {
+        NLList {
             if budgets.isEmpty {
                 Section {
                     EmptyBudgetMessage(
@@ -101,7 +101,7 @@ struct BudgetConsumptionReportView: View {
 
     var body: some View {
         let snapshots = store.budgetConsumptionSnapshots()
-        List {
+        NLList {
             if snapshots.isEmpty {
                 Section {
                     EmptyBudgetMessage(
@@ -159,7 +159,7 @@ struct BudgetPlannerView: View {
             monthlyIncome: Decimal(primaryIncome + secondaryIncome),
             incomeCurrencyCode: store.currencyCode
         )
-        List {
+        NLList {
             Section("Monthly Income") {
                 Stepper(
                     "Primary: \(DisplayFormat.currency(Decimal(primaryIncome), code: store.currencyCode))",
@@ -191,17 +191,17 @@ struct BudgetPlannerView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(budget.displayName)
-                                        .font(.headline)
+                                        .font(.system(.headline, design: .rounded))
                                     Text("\(budget.categories.count) expense type\(budget.categories.count == 1 ? "" : "s") · \(budget.currencyCode)")
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(DisplayFormat.currency(suggestion, code: budget.currencyCode))
-                                        .font(.headline)
+                                        .font(.system(.headline, design: .rounded))
                                     Text("Suggested monthly")
-                                        .font(.caption2)
+                                        .font(.system(.caption2, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -261,11 +261,11 @@ private struct BudgetOverviewCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label("Budget Summary", systemImage: "chart.pie.fill")
-                    .font(.headline)
-                    .foregroundStyle(AppTheme.purple)
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(NLStyle.tint)
                 Spacer()
                 Text("\(snapshots.count) budget\(snapshots.count == 1 ? "" : "s")")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                     .foregroundStyle(.secondary)
             }
 
@@ -284,10 +284,10 @@ private struct BudgetOverviewCard: View {
                         Divider().frame(height: 34)
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("\(Int((summary.progress * 100).rounded()))%")
-                                .font(.title3.bold())
+                                .font(.system(.title3, design: .rounded).bold())
                                 .foregroundStyle(summary.progress >= 1 ? AppTheme.red : (summary.progress >= 0.8 ? AppTheme.orange : AppTheme.green))
                             Text("used")
-                                .font(.caption2)
+                                .font(.system(.caption2, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -297,7 +297,7 @@ private struct BudgetOverviewCard: View {
 
                     HStack {
                         Text(summary.currencyCode)
-                            .font(.caption.weight(.bold))
+                            .font(.system(.caption, design: .rounded).weight(.bold))
                             .foregroundStyle(.secondary)
                         Spacer()
                         Text(
@@ -305,7 +305,7 @@ private struct BudgetOverviewCard: View {
                                 ? "\(DisplayFormat.currency(summary.remaining, code: summary.currencyCode)) remaining"
                                 : "\(DisplayFormat.currency(abs(summary.remaining), code: summary.currencyCode)) over budget"
                         )
-                        .font(.caption.weight(.semibold))
+                        .font(.system(.caption, design: .rounded).weight(.semibold))
                         .foregroundStyle(summary.remaining >= 0 ? AppTheme.green : AppTheme.red)
                     }
                 }
@@ -316,7 +316,7 @@ private struct BudgetOverviewCard: View {
             }
         }
         .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(AppTheme.purple.opacity(0.16), lineWidth: 1)
@@ -332,10 +332,10 @@ private struct BudgetSummaryMetric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.caption2)
+                .font(.system(.caption2, design: .rounded))
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.subheadline.bold())
+                .font(.system(.subheadline, design: .rounded).bold())
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }
@@ -352,11 +352,11 @@ private struct EmptyBudgetMessage: View {
         VStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 30))
-                .foregroundStyle(AppTheme.purple)
+                .foregroundStyle(NLStyle.tint)
             Text(title)
-                .font(.headline)
+                .font(.system(.headline, design: .rounded))
             Text(detail)
-                .font(.subheadline)
+                .font(.system(.subheadline, design: .rounded))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -385,16 +385,16 @@ private struct BudgetProgressRow: View, Equatable {
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: AppTheme.categoryIcon(budget.categories.first ?? "Other"))
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(color)
                     .frame(width: 38, height: 38)
                     .background(color.opacity(0.12), in: Circle())
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(budget.displayName)
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                     Text(budget.categories.joined(separator: ", "))
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
@@ -403,11 +403,11 @@ private struct BudgetProgressRow: View, Equatable {
 
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("\(Int((snapshot.progress * 100).rounded()))%")
-                        .font(.subheadline.bold())
+                        .font(.system(.subheadline, design: .rounded).bold())
                         .foregroundStyle(color)
                     if budget.alertsEnabled {
                         Image(systemName: "bell.fill")
-                            .font(.caption2)
+                            .font(.system(.caption2, design: .rounded))
                             .foregroundStyle(progress >= 0.8 ? AppTheme.orange : .secondary)
                     }
                 }
@@ -435,11 +435,11 @@ private struct BudgetProgressRow: View, Equatable {
                 Text(snapshot.remaining >= 0 ? "Remaining \(DisplayFormat.currency(snapshot.remaining, code: budget.currencyCode))" : "Over \(DisplayFormat.currency(abs(snapshot.remaining), code: budget.currencyCode))")
                     .foregroundStyle(snapshot.remaining >= 0 ? AppTheme.green : AppTheme.red)
             }
-            .font(.caption2.weight(.semibold))
+            .font(.system(.caption2, design: .rounded).weight(.semibold))
             .foregroundStyle(.secondary)
         }
         .padding(14)
-        .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(color.opacity(0.18), lineWidth: 1)
@@ -469,15 +469,15 @@ private struct BudgetConsumptionCard: View, Equatable {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(snapshot.budget.displayName)
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                     Text(snapshot.budget.categories.joined(separator: ", "))
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
                 Spacer()
                 Text("\(Int((snapshot.progress * 100).rounded()))%")
-                    .font(.title3.bold())
+                    .font(.system(.title3, design: .rounded).bold())
                     .foregroundStyle(progressColor)
             }
 
@@ -508,16 +508,16 @@ private struct BudgetConsumptionCard: View, Equatable {
                 Label("\(snapshot.daysRemaining) days remaining", systemImage: "calendar")
                     .foregroundStyle(.secondary)
             }
-            .font(.caption.weight(.semibold))
+            .font(.system(.caption, design: .rounded).weight(.semibold))
 
             Text(
                 "\(snapshot.interval.start.formatted(date: .abbreviated, time: .omitted)) – \((snapshot.interval.end.addingTimeInterval(-1)).formatted(date: .abbreviated, time: .omitted))"
             )
-            .font(.caption2)
+            .font(.system(.caption2, design: .rounded))
             .foregroundStyle(.secondary)
         }
         .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(progressColor.opacity(0.18), lineWidth: 1)
@@ -533,10 +533,10 @@ private struct BudgetMetric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.caption2)
+                .font(.system(.caption2, design: .rounded))
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.subheadline.bold())
+                .font(.system(.subheadline, design: .rounded).bold())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -561,7 +561,7 @@ private struct BudgetTransactionsView: View {
 
     var body: some View {
         let visibleTransactions = transactions
-        List {
+        NLList {
             ForEach(visibleTransactions) { transaction in
                 Button {
                     selectedTransaction = transaction
@@ -626,7 +626,7 @@ private struct BudgetEditorView: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Budget") {
                 TextField("Budget name (optional)", text: $budget.name)
                     .textInputAutocapitalization(.words)

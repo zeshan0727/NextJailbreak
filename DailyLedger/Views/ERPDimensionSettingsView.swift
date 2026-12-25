@@ -6,7 +6,7 @@ struct ERPDimensionSettingsView: View {
     @State private var adding = false
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Button {
                     adding = true
@@ -26,16 +26,16 @@ struct ERPDimensionSettingsView: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(definition.name).font(.headline).foregroundStyle(.primary)
+                                Text(definition.name).font(.system(.headline, design: .rounded)).foregroundStyle(.primary)
                                 Text(definition.values.isEmpty ? "Free text" : "\(definition.values.count) allowed values")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                                 let required = [
                                     definition.requiredForIncome ? "Income" : nil,
                                     definition.requiredForExpense ? "Expense" : nil,
                                     definition.requiredForTransfer ? "Transfer" : nil
                                 ].compactMap { $0 }.joined(separator: ", ")
                                 if !required.isEmpty {
-                                    Text("Required: \(required)").font(.caption2).foregroundStyle(AppTheme.orange)
+                                    Text("Required: \(required)").font(.system(.caption2, design: .rounded)).foregroundStyle(AppTheme.orange)
                                 }
                             }
                             Spacer()
@@ -98,7 +98,7 @@ private struct ERPDimensionDefinitionEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Dimension") {
                 TextField("Name", text: $definition.name)
                 Toggle("Enabled", isOn: $definition.enabled)
@@ -116,7 +116,7 @@ private struct ERPDimensionDefinitionEditor: View {
                 }
                 if definition.values.isEmpty {
                     Text("Leave empty to allow free-text values on transactions.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                 }
                 ForEach(definition.values, id: \.self) { value in Text(value) }
                     .onDelete { definition.values.remove(atOffsets: $0) }
@@ -158,20 +158,20 @@ struct ERPTransactionDimensionsEditor: View {
         if !definitions.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Financial Dimensions")
-                    .font(.headline)
+                    .font(.system(.headline, design: .rounded))
                 ForEach(definitions) { definition in
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 4) {
-                            Text(definition.name).font(.subheadline.weight(.semibold))
+                            Text(definition.name).font(.system(.subheadline, design: .rounded).weight(.semibold))
                             if definition.required(for: type) {
-                                Text("Required").font(.caption2.bold()).foregroundStyle(AppTheme.orange)
+                                Text("Required").font(.system(.caption2, design: .rounded).bold()).foregroundStyle(AppTheme.orange)
                             }
                         }
                         if definition.values.isEmpty {
                             TextField("Enter \(definition.name)", text: binding(for: definition.name))
                                 .textInputAutocapitalization(.words)
                                 .padding(11)
-                                .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         } else {
                             Picker(definition.name, selection: binding(for: definition.name)) {
                                 Text("Not set").tag("")
@@ -180,7 +180,7 @@ struct ERPTransactionDimensionsEditor: View {
                             .pickerStyle(.menu)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)
-                            .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                     }
                 }

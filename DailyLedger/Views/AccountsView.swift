@@ -15,6 +15,7 @@ private enum PaymentBalanceClass: String, CaseIterable, Identifiable {
 
 struct AccountsView: View {
     @EnvironmentObject private var store: LedgerStore
+    @Binding var section: LedgerSection
     @State private var editingAccount: LedgerAccount?
     @State private var addingAccount = false
     @State private var showingTransfer = false
@@ -23,14 +24,17 @@ struct AccountsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            NLList {
+                LedgerSectionSwitch(section: $section)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 Section {
                     Button {
                         showingTransfer = true
                     } label: {
                         Label("Transfer Between Accounts", systemImage: "arrow.left.arrow.right.circle.fill")
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.purple)
+                            .font(.system(.headline, design: .rounded))
+                            .foregroundStyle(NLStyle.tint)
                     }
                     .disabled(store.activeAccounts.count < 2)
                 }
@@ -44,7 +48,7 @@ struct AccountsView: View {
                                 paymentGroupHeader(.receivable, accounts: receivables)
                                 if receivables.isEmpty {
                                     Text("No matching receivable accounts.")
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 } else {
                                     ForEach(receivables) { account in
@@ -55,7 +59,7 @@ struct AccountsView: View {
                                 paymentGroupHeader(.payable, accounts: payables)
                                 if payables.isEmpty {
                                     Text("No matching payable accounts.")
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 } else {
                                     ForEach(payables) { account in
@@ -64,10 +68,10 @@ struct AccountsView: View {
                                 }
                             } header: {
                                 HStack {
-                                    Text("PAYMENTS")
+                                    Text("Payments")
                                     Spacer()
                                     Text(groupBalanceText(receivables + payables))
-                                        .font(.caption.weight(.semibold))
+                                        .font(.system(.caption, design: .rounded).weight(.semibold))
                                 }
                             }
                         }
@@ -80,10 +84,10 @@ struct AccountsView: View {
                                 }
                             } header: {
                                 HStack {
-                                    Text(group.title.uppercased())
+                                    Text(group.title)
                                     Spacer()
                                     Text(groupBalanceText(accounts))
-                                        .font(.caption.weight(.semibold))
+                                        .font(.system(.caption, design: .rounded).weight(.semibold))
                                 }
                             }
                         }
@@ -91,7 +95,7 @@ struct AccountsView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle("Accounts")
+            .navigationTitle("Ledger")
             .searchable(text: $searchText, prompt: "Search accounts")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -102,7 +106,7 @@ struct AccountsView: View {
                             ? "eye.slash.circle.fill"
                             : "eye.circle")
                     }
-                    .tint(hideZeroBalanceAccounts ? AppTheme.purple : .primary)
+                    .tint(hideZeroBalanceAccounts ? NLStyle.tint : .primary)
                     .accessibilityLabel(hideZeroBalanceAccounts
                         ? "Show zero-balance accounts"
                         : "Hide zero-balance accounts")
@@ -177,14 +181,14 @@ struct AccountsView: View {
                 )
             VStack(alignment: .leading, spacing: 2) {
                 Text(type.pluralTitle)
-                    .font(.subheadline.bold())
+                    .font(.system(.subheadline, design: .rounded).bold())
                 Text("\(accounts.count) account\(accounts.count == 1 ? "" : "s")")
-                    .font(.caption2)
+                    .font(.system(.caption2, design: .rounded))
                     .foregroundStyle(.secondary)
             }
             Spacer()
             Text(groupBalanceText(accounts))
-                .font(.caption.bold().monospacedDigit())
+                .font(.system(.caption, design: .rounded).bold().monospacedDigit())
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
@@ -253,36 +257,29 @@ private struct AccountRow: View {
     let subAccountCount: Int
 
     var body: some View {
-        HStack(spacing: 13) {
-            Image(systemName: account.icon)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(parentName == nil ? AppTheme.blue : AppTheme.purple)
-                .frame(width: 40, height: 40)
-                .background(
-                    (parentName == nil ? AppTheme.blue : AppTheme.purple).opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 12)
-                )
+        HStack(spacing: 12) {
+            NLAccountBadge(account: account, size: 42)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     if parentName != nil {
                         Image(systemName: "arrow.turn.down.right")
-                            .font(.caption2.bold())
-                            .foregroundStyle(AppTheme.purple)
+                            .font(.system(.caption2, design: .rounded).bold())
+                            .foregroundStyle(NLStyle.tint)
                     }
                     Text(account.name)
-                        .font(.body.weight(.semibold))
+                        .font(.system(.body, design: .rounded).weight(.semibold))
                 }
                 if let parentName {
                     Text("Sub-account of \(parentName) · \(account.currencyCode)")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 } else if subAccountCount > 0 {
                     Text("Main account · \(subAccountCount) sub-account\(subAccountCount == 1 ? "" : "s")")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 } else {
                     Text(account.currencyCode)
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -290,19 +287,19 @@ private struct AccountRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if parentName != nil || subAccountCount == 0 {
                     Text(DisplayFormat.currency(ownBalance, code: account.currencyCode))
-                        .foregroundStyle(ownBalance < 0 ? AppTheme.red : .primary)
+                        .foregroundStyle(ownBalance < 0 ? NLStyle.moneyOut : Color.primary)
                 } else {
                     ForEach(consolidatedTotals.keys.sorted(), id: \.self) { currency in
                         let amount = consolidatedTotals[currency] ?? 0
                         Text(DisplayFormat.currency(amount, code: currency))
-                            .foregroundStyle(amount < 0 ? AppTheme.red : .primary)
+                            .foregroundStyle(amount < 0 ? NLStyle.moneyOut : Color.primary)
                     }
                     Text("Total incl. sub-accounts")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
-            .font(.subheadline.bold().monospacedDigit())
+            .font(.system(.subheadline, design: .rounded).bold().monospacedDigit())
             .multilineTextAlignment(.trailing)
             .lineLimit(2)
             .minimumScaleFactor(0.58)
@@ -321,12 +318,12 @@ private struct AccountDetailView: View {
     @State private var searchText = ""
 
     var body: some View {
-        List {
+        NLList {
             if let account {
                 Section {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text(hasSubAccounts ? "CONSOLIDATED BALANCE" : "CURRENT BALANCE")
-                            .font(.caption.weight(.semibold))
+                        Text(hasSubAccounts ? "Balance with sub-accounts" : "Current balance")
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
                             .foregroundStyle(.white.opacity(0.75))
                         ForEach(consolidatedBalanceCodes, id: \.self) { currency in
                             Text(DisplayFormat.currency(
@@ -340,13 +337,13 @@ private struct AccountDetailView: View {
                         }
                         if hasSubAccounts {
                             Text("Includes this account and \(subAccounts.count) direct sub-account\(subAccounts.count == 1 ? "" : "s")")
-                                .font(.caption2.weight(.semibold))
+                                .font(.system(.caption2, design: .rounded).weight(.semibold))
                                 .foregroundStyle(.white.opacity(0.78))
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
-                    .background(AppTheme.balanceGradient, in: RoundedRectangle(cornerRadius: 20))
+                    .background(NLStyle.cardGradient(NLStyle.cardIndex(for: accountID)), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
@@ -485,7 +482,7 @@ struct AccountEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("Account") {
                     TextField("Chart of accounts code", text: $chartCode)
                         .keyboardType(.numberPad)
@@ -507,11 +504,11 @@ struct AccountEditorView: View {
                     .disabled(hasSubAccounts)
                     if hasSubAccounts {
                         Text("This account already has sub-accounts, so it must remain a main account.")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                     } else if let parent = selectedParent {
                         Text("This sub-account will appear under \(parent.name). Its currency and opening balance remain independent.")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                     Picker("Account Nature", selection: $nature) {

@@ -30,7 +30,7 @@ struct FixedAssetRegisterView: View {
     @State private var showingExport = false
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Toggle("Custom As-of Date", isOn: $customAsOfEnabled)
                 if customAsOfEnabled {
@@ -238,11 +238,11 @@ private struct FixedAssetRegisterRow: View {
                 .frame(width: 38, height: 38)
                 .background(statusColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
             VStack(alignment: .leading, spacing: 3) {
-                Text(asset.name).font(.body.weight(.semibold))
+                Text(asset.name).font(.system(.body, design: .rounded).weight(.semibold))
                 Text([asset.assetNumber, asset.category].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary).lineLimit(1)
                 Text(asset.status.title)
-                    .font(.caption2.bold()).foregroundStyle(statusColor)
+                    .font(.system(.caption2, design: .rounded).bold()).foregroundStyle(statusColor)
                 if needsDetails {
                     Text("NEEDS DETAILS")
                         .font(.system(size: 9, weight: .bold, design: .rounded))
@@ -255,12 +255,12 @@ private struct FixedAssetRegisterRow: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 3) {
                 Text("NBV " + DisplayFormat.currency(asset.netBookValue(asOf: asOfDate), code: asset.currencyCode))
-                    .font(.caption.bold())
+                    .font(.system(.caption, design: .rounded).bold())
                 Text("Cost " + DisplayFormat.currency(asset.cost, code: asset.currencyCode))
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.system(.caption2, design: .rounded)).foregroundStyle(.secondary)
                 if let gainLoss = asset.disposalGainLoss {
                     Text((gainLoss >= 0 ? "Gain " : "Loss ") + DisplayFormat.currency(abs(gainLoss), code: asset.currencyCode))
-                        .font(.caption2.bold())
+                        .font(.system(.caption2, design: .rounded).bold())
                         .foregroundStyle(gainLoss >= 0 ? AppTheme.green : AppTheme.red)
                 }
             }
@@ -311,7 +311,7 @@ private struct FixedAssetEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("Asset Identity") {
                     TextField("Asset number / tag", text: $draft.assetNumber)
                     TextField("Asset name", text: $draft.name)
@@ -353,7 +353,7 @@ private struct FixedAssetEditorView: View {
                     TextField("Opening Accumulated Depreciation", text: $openingDepText)
                         .keyboardType(.numbersAndPunctuation)
                     Text("Full-month straight-line convention is used from the depreciation start month.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                 }
 
                 Section("Current Register Preview") {
@@ -444,7 +444,7 @@ private struct FixedAssetDisposalView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("Asset") {
                     LabeledContent("Asset", value: asset.name)
                     LabeledContent("Asset No.", value: asset.assetNumber)
@@ -507,7 +507,7 @@ struct FixedLiabilityRegisterView: View {
     @State private var searchText = ""
 
     var body: some View {
-        List {
+        NLList {
             filterSection
             summarySections
             liabilitySections
@@ -852,13 +852,13 @@ private struct FixedLiabilityRegisterRow: View {
                         in: RoundedRectangle(cornerRadius: 11)
                     )
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.name).font(.body.weight(.semibold))
+                    Text(item.name).font(.system(.body, design: .rounded).weight(.semibold))
                     Text([item.reference, item.lender].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                     HStack(spacing: 6) {
                         Text(snapshot.status.title.uppercased())
-                            .font(.caption2.bold())
+                            .font(.system(.caption2, design: .rounded).bold())
                             .foregroundStyle(snapshot.status == .settled ? AppTheme.green : AppTheme.orange)
                         if needsDetails {
                             Text("NEEDS DETAILS")
@@ -870,13 +870,13 @@ private struct FixedLiabilityRegisterRow: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("Outstanding " + DisplayFormat.currency(snapshot.outstanding, code: item.currencyCode))
-                        .font(.caption.bold())
+                        .font(.system(.caption, design: .rounded).bold())
                     Text("Repaid " + DisplayFormat.currency(snapshot.repayments, code: item.currencyCode))
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.green)
+                        .font(.system(.caption2, design: .rounded).bold())
+                        .foregroundStyle(NLStyle.moneyIn)
                     if let date = snapshot.settledDate, snapshot.status == .settled {
                         Text("Settled " + date.formatted(date: .abbreviated, time: .omitted))
-                            .font(.caption2)
+                            .font(.system(.caption2, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -892,7 +892,7 @@ private struct FixedLiabilityRegisterRow: View {
                 Spacer()
                 Text("Installments " + DisplayFormat.currency(snapshot.repayments, code: item.currencyCode))
             }
-            .font(.caption2)
+            .font(.system(.caption2, design: .rounded))
             .foregroundStyle(.secondary)
         }
         .padding(.vertical, 5)
@@ -908,7 +908,7 @@ private struct FixedLiabilityTransactionDrilldownView: View {
     let currencyCode: String
 
     var body: some View {
-        List {
+        NLList {
             if openingAmount > 0 {
                 Section("Opening Liability") {
                     LabeledContent(
@@ -916,7 +916,7 @@ private struct FixedLiabilityTransactionDrilldownView: View {
                         value: DisplayFormat.currency(openingAmount, code: currencyCode)
                     )
                     Text("Opening balance is counted once. It is not a transaction and is never added again as manual principal.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -984,7 +984,7 @@ private struct FixedLiabilityEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 liabilitySection
                 termsSection
                 settlementContent
@@ -1218,7 +1218,7 @@ private struct FixedLiabilityTermsEditorSection: View {
             if usesLinkedLedger {
                 LabeledContent("Loan Amount", value: "From linked account ledger")
                 Text("Manual Original Principal is not added for linked liabilities, preventing double counting.")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             } else {
                 TextField("Original Principal", text: $principalText)
@@ -1293,10 +1293,10 @@ private struct FixedLiabilityRepaymentsEditorSection: View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(transaction.details.isEmpty ? "Liability installment" : transaction.details)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .lineLimit(2)
                 Text(transaction.date.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption2)
+                    .font(.system(.caption2, design: .rounded))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -1304,8 +1304,8 @@ private struct FixedLiabilityRepaymentsEditorSection: View {
                 store.effectiveDestinationAmount(transaction),
                 code: currencyCode
             ))
-            .font(.caption.bold())
-            .foregroundStyle(AppTheme.green)
+            .font(.system(.caption, design: .rounded).bold())
+            .foregroundStyle(NLStyle.moneyIn)
         }
     }
 }
@@ -1348,46 +1348,46 @@ private struct FixedAssetRegisterExportView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("FIXED ASSET REGISTER SNAPSHOT")
-                            .font(.caption.bold())
+                            .font(.system(.caption, design: .rounded).bold())
                             .foregroundStyle(.secondary)
                         Text(registerTitle)
-                            .font(.title2.bold())
+                            .font(.system(.title2, design: .rounded).bold())
                         Text("As of \(asOfDate.formatted(date: .long, time: .omitted))")
-                            .font(.subheadline)
+                            .font(.system(.subheadline, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
 
                     ForEach(currencySummaries, id: \.currency) { summary in
                         VStack(alignment: .leading, spacing: 7) {
-                            Text(summary.currency).font(.headline)
+                            Text(summary.currency).font(.system(.headline, design: .rounded))
                             LabeledContent("Cost", value: DisplayFormat.currency(summary.cost, code: summary.currency))
                             LabeledContent("Accumulated Depreciation", value: DisplayFormat.currency(summary.accumulated, code: summary.currency))
                             LabeledContent("Net Book Value", value: DisplayFormat.currency(summary.nbv, code: summary.currency))
                             LabeledContent("Gain / (Loss)", value: DisplayFormat.currency(summary.gainLoss, code: summary.currency))
                         }
                         .padding(14)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Register Detail · \(assets.count) assets")
-                            .font(.headline)
+                            .font(.system(.headline, design: .rounded))
                         ForEach(assets.prefix(30)) { asset in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text(asset.assetNumber.isEmpty ? "—" : asset.assetNumber)
-                                        .font(.caption.bold())
-                                    Text(asset.name).font(.subheadline.bold())
+                                        .font(.system(.caption, design: .rounded).bold())
+                                    Text(asset.name).font(.system(.subheadline, design: .rounded).bold())
                                     Spacer()
-                                    Text(asset.status.title).font(.caption)
+                                    Text(asset.status.title).font(.system(.caption, design: .rounded))
                                 }
                                 HStack {
-                                    Text(asset.category).font(.caption).foregroundStyle(.secondary)
+                                    Text(asset.category).font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                                     Spacer()
                                     Text("Cost " + DisplayFormat.currency(asset.cost, code: asset.currencyCode))
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                     Text("NBV " + DisplayFormat.currency(asset.netBookValue(asOf: asOfDate), code: asset.currencyCode))
-                                        .font(.caption.bold())
+                                        .font(.system(.caption, design: .rounded).bold())
                                 }
                             }
                             .padding(.vertical, 5)
@@ -1395,17 +1395,17 @@ private struct FixedAssetRegisterExportView: View {
                         }
                         if assets.count > 30 {
                             Text("Snapshot shows first 30 rows. The downloaded file contains all \(assets.count) rows.")
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .padding(14)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                     if let exportError {
                         Label(exportError, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.red)
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundStyle(NLStyle.moneyOut)
                     }
                     if let generatedURL {
                         ShareLink(item: generatedURL) {
@@ -1417,7 +1417,7 @@ private struct FixedAssetRegisterExportView: View {
                 }
                 .padding(16)
             }
-            .background(AppTheme.page)
+            .nlPage()
             .navigationTitle("Report Snapshot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

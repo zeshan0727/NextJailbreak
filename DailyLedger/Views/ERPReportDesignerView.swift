@@ -7,7 +7,7 @@ struct ERPReportDesignerView: View {
     @State private var previewReport: ERPReportDefinition?
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 ForEach(reports) { report in
                     Button {
@@ -15,16 +15,16 @@ struct ERPReportDesignerView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "doc.text.fill")
-                                .foregroundStyle(AppTheme.purple)
+                                .foregroundStyle(NLStyle.tint)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(report.name).font(.headline)
+                                Text(report.name).font(.system(.headline, design: .rounded))
                                 Text("\(report.lines.count) lines · \(report.currencyCode)\(report.comparative ? " · Comparative" : "")")
-                                    .font(.caption)
+                                    .font(.system(.caption, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .font(.caption.bold())
+                                .font(.system(.caption, design: .rounded).bold())
                                 .foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())
@@ -41,7 +41,7 @@ struct ERPReportDesignerView: View {
                         } label: {
                             Label("Edit", systemImage: "pencil")
                         }
-                        .tint(AppTheme.purple)
+                        .tint(NLStyle.tint)
                     }
                     .contextMenu {
                         Button {
@@ -197,7 +197,7 @@ private struct ERPReportDefinitionEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Report") {
                 TextField("Report name", text: $report.name)
                 Picker("Currency", selection: $report.currencyCode) {
@@ -210,7 +210,7 @@ private struct ERPReportDefinitionEditor: View {
             Section {
                 if report.lines.isEmpty {
                     Text("No lines yet. Add a line and choose exactly what accounting component it should calculate.")
-                        .font(.subheadline)
+                        .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 ForEach(report.lines) { line in
@@ -222,15 +222,15 @@ private struct ERPReportDefinitionEditor: View {
                                 Text(line.label.isEmpty ? line.component.title : line.label)
                                     .foregroundStyle(.primary)
                                 Text(lineSubtitle(line))
-                                    .font(.caption)
+                                    .font(.system(.caption, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             Text(multiplierText(line.multiplier))
-                                .font(.caption.bold())
+                                .font(.system(.caption, design: .rounded).bold())
                                 .foregroundStyle(line.multiplier < 0 ? AppTheme.red : AppTheme.green)
                             Image(systemName: "chevron.right")
-                                .font(.caption.bold())
+                                .font(.system(.caption, design: .rounded).bold())
                                 .foregroundStyle(.tertiary)
                         }
                     }
@@ -328,7 +328,7 @@ private struct ERPReportLineEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Line") {
                 TextField("Label", text: $line.label)
                 Picker("Accounting component", selection: $line.component) {
@@ -345,7 +345,7 @@ private struct ERPReportLineEditor: View {
                 Section("Category Filter") {
                     TextField("Category contains", text: $line.categoryContains)
                     Text("Leave blank to include all categories for this component.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -387,7 +387,7 @@ private struct ERPReportLineEditor: View {
             Section("Result") {
                 LabeledContent("Report currency", value: currencyCode)
                 Text(componentExplanation)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             }
         }
@@ -465,7 +465,7 @@ private struct ERPReportAccountPicker: View {
     @State private var searchText = ""
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Button("Select All") { selectedIDs = visibleAccounts.map(\.id) }
                 Button("Clear All") { selectedIDs.removeAll() }
@@ -478,12 +478,12 @@ private struct ERPReportAccountPicker: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(account.name).foregroundStyle(.primary)
                             Text([account.chartCode, account.nature?.title, account.currencyCode].compactMap { $0 }.joined(separator: " · "))
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
                         Image(systemName: selectedIDs.contains(account.id) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(selectedIDs.contains(account.id) ? AppTheme.purple : .secondary)
+                            .foregroundStyle(selectedIDs.contains(account.id) ? NLStyle.tint : .secondary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -522,7 +522,7 @@ struct ERPReportPreviewView: View {
     @State private var endDate = Date()
 
     var body: some View {
-        List {
+        NLList {
             Section("Period") {
                 DatePicker("From", selection: $startDate, displayedComponents: .date)
                 DatePicker("To", selection: $endDate, in: startDate..., displayedComponents: .date)
@@ -546,17 +546,17 @@ struct ERPReportPreviewView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.line.label)
                                 Text(item.line.component.title)
-                                    .font(.caption)
+                                    .font(.system(.caption, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(DisplayFormat.currency(item.value, code: report.currencyCode))
-                                    .font(.subheadline.bold())
+                                    .font(.system(.subheadline, design: .rounded).bold())
                                     .foregroundStyle(item.value < 0 ? AppTheme.red : AppTheme.green)
                                 if report.comparative {
                                     Text("Prev " + DisplayFormat.currency(item.previous, code: report.currencyCode))
-                                        .font(.caption2)
+                                        .font(.system(.caption2, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -566,17 +566,17 @@ struct ERPReportPreviewView: View {
                 if report.showGrandTotal {
                     Divider()
                     HStack {
-                        Text("Grand Total").font(.headline)
+                        Text("Grand Total").font(.system(.headline, design: .rounded))
                         Spacer()
                         Text(DisplayFormat.currency(grandTotal, code: report.currencyCode))
-                            .font(.headline)
+                            .font(.system(.headline, design: .rounded))
                     }
                     if report.comparative {
                         HStack {
-                            Text("Previous Period").font(.caption).foregroundStyle(.secondary)
+                            Text("Previous Period").font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                             Spacer()
                             Text(DisplayFormat.currency(previousGrandTotal, code: report.currencyCode))
-                                .font(.caption.bold())
+                                .font(.system(.caption, design: .rounded).bold())
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -634,7 +634,7 @@ private struct ERPReportLineDrilldownView: View {
     let interval: DateInterval
 
     var body: some View {
-        List {
+        NLList {
             Section("Formula") {
                 LabeledContent("Component", value: line.component.title)
                 LabeledContent("Multiplier", value: NSDecimalNumber(decimal: line.multiplier).stringValue)
@@ -659,12 +659,12 @@ private struct ERPReportLineDrilldownView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(account.name)
                                 Text([account.chartCode, account.nature?.title, account.currencyCode].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.caption)
+                                    .font(.system(.caption, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             if let value = store.erpConvertedBalance(for: account, before: interval.end, to: report.currencyCode) {
-                                Text(DisplayFormat.currency(value, code: report.currencyCode)).font(.caption.bold())
+                                Text(DisplayFormat.currency(value, code: report.currencyCode)).font(.system(.caption, design: .rounded).bold())
                             }
                         }
                     }

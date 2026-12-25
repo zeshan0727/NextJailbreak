@@ -21,17 +21,17 @@ struct BudgetCategoryExpensesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            NLList {
                 Section {
                     HStack(spacing: 12) {
                         Image(systemName: "square.stack.3d.up")
-                            .font(.title2)
+                            .font(.system(.title2, design: .rounded))
                             .foregroundStyle(Color.indigo)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(categoryName)
-                                .font(.headline)
+                                .font(.system(.headline, design: .rounded))
                             Text("\(records.count) transactions · \(store.fixedBudget.reportTitle(for: cycleStart))")
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -62,7 +62,7 @@ struct BudgetCategoryExpensesView: View {
                         }
                     } label: {
                         Label("Assign all \(records.count) expenses to a budget", systemImage: "checkmark.circle")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .disabled(records.isEmpty)
@@ -76,15 +76,15 @@ struct BudgetCategoryExpensesView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(transaction.vendor?.isEmpty == false
                                          ? transaction.vendor! : transaction.category)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                                     Text(transaction.date.formatted(date: .abbreviated, time: .omitted))
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer(minLength: 10)
                                 Text(DisplayFormat.currency(transaction.amount,
                                     code: store.account(withID: transaction.accountID)?.currencyCode ?? store.currencyCode))
-                                    .font(.subheadline.weight(.bold))
+                                    .font(.system(.subheadline, design: .rounded).weight(.bold))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)
                             }
@@ -159,14 +159,14 @@ struct BudgetCategoryExpensesView: View {
         HStack(spacing: 8) {
             Image(systemName: symbol).foregroundStyle(Color.indigo)
             VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.subheadline.weight(.medium))
+                Text(label).font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
+                Text(value).font(.system(.subheadline, design: .rounded).weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.up.chevron.down")
-                .font(.caption)
+                .font(.system(.caption, design: .rounded))
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, 3)

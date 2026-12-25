@@ -18,11 +18,11 @@ struct ReportSnapshotCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("Report Snapshot", systemImage: "doc.text.image.fill")
-                    .font(.headline)
-                    .foregroundStyle(AppTheme.purple)
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(NLStyle.tint)
                 Spacer()
                 Text(format.rawValue.uppercased())
-                    .font(.caption2.bold())
+                    .font(.system(.caption2, design: .rounded).bold())
                     .foregroundStyle(.secondary)
             }
 
@@ -39,13 +39,13 @@ struct ReportSnapshotCard: View {
             }
 
             Text(document.title)
-                .font(.subheadline.bold())
+                .font(.system(.subheadline, design: .rounded).bold())
             Text(document.periodText)
-                .font(.caption)
+                .font(.system(.caption, design: .rounded))
                 .foregroundStyle(.secondary)
         }
         .padding(14)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private var pdfThumbnail: UIImage? {
@@ -58,7 +58,7 @@ struct ReportSnapshotCard: View {
             ForEach(Array(document.tables.prefix(2).enumerated()), id: \.offset) { _, table in
                 VStack(alignment: .leading, spacing: 5) {
                     Text(table.title)
-                        .font(.caption.bold())
+                        .font(.system(.caption, design: .rounded).bold())
                     ForEach(Array(table.rows.prefix(5).enumerated()), id: \.offset) { _, row in
                         HStack(alignment: .top, spacing: 8) {
                             ForEach(Array(row.cells.prefix(3).enumerated()), id: \.offset) { _, cell in
@@ -99,16 +99,16 @@ struct ReportGeneratedSnapshotSheet: View {
                         shareFile = QuickReportShareFile(url: payload.url)
                     } label: {
                         Label("Share / Save \(payload.format.rawValue)", systemImage: "square.and.arrow.up.fill")
-                            .font(.headline)
+                            .font(.system(.headline, design: .rounded))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.purple)
+                    .tint(NLStyle.tint)
                 }
                 .padding(16)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .nlPage()
             .navigationTitle("Generated Report")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -180,8 +180,8 @@ struct ReportDownloadButton: View {
                     ProgressView().controlSize(.small)
                 } else {
                     Image(systemName: "arrow.down.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.purple)
+                        .font(.system(.title3, design: .rounded))
+                        .foregroundStyle(NLStyle.tint)
                 }
             }
             .frame(width: 36, height: 36)
@@ -242,7 +242,7 @@ struct AccountStatementDownloadButton: View {
                 ProgressView().controlSize(.small)
             } else {
                 Image(systemName: "square.and.arrow.down.fill")
-                    .foregroundStyle(AppTheme.purple)
+                    .foregroundStyle(NLStyle.tint)
             }
         }
         .disabled(isGenerating)
@@ -313,17 +313,17 @@ struct ProfessionalReportTypeView: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section {
                 HStack(spacing: 14) {
                     Image(systemName: type.icon)
-                        .font(.title2.bold())
-                        .foregroundStyle(AppTheme.purple)
+                        .font(.system(.title2, design: .rounded).bold())
+                        .foregroundStyle(NLStyle.tint)
                         .frame(width: 48, height: 48)
                         .background(AppTheme.purple.opacity(0.11), in: RoundedRectangle(cornerRadius: 14))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(type.rawValue).font(.headline)
-                        Text(type.subtitle).font(.caption).foregroundStyle(.secondary)
+                        Text(type.rawValue).font(.system(.headline, design: .rounded))
+                        Text(type.subtitle).font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 5)
@@ -338,7 +338,7 @@ struct ProfessionalReportTypeView: View {
             }
             Section {
                 Label("Generate PDF or Excel from the download button. A snapshot is shown before sharing.", systemImage: "doc.text.image.fill")
-                    .font(.subheadline)
+                    .font(.system(.subheadline, design: .rounded))
                     .foregroundStyle(.secondary)
             }
         }

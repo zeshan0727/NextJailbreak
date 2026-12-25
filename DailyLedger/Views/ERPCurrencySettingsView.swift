@@ -26,7 +26,7 @@ struct ERPCurrencySettingsView: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Reporting Currency") {
                 Picker("Reporting currency", selection: $selectedReportingCurrency) {
                     ForEach(currencies, id: \.self) { Text($0).tag($0) }
@@ -67,7 +67,7 @@ struct ERPCurrencySettingsView: View {
                     Text("QAR").foregroundStyle(.secondary)
                 }
                 Text("These two rates remain the fallback for old QAR / PKR / USD behavior. Custom dated rates can override them.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
             }
 
             Section("Precision") {
@@ -95,11 +95,11 @@ struct ERPCurrencySettingsView: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(rate.pairTitle).font(.headline).foregroundStyle(.primary)
+                                    Text(rate.pairTitle).font(.system(.headline, design: .rounded)).foregroundStyle(.primary)
                                     Text("1 \(rate.fromCurrency.uppercased()) = \(NSDecimalNumber(decimal: rate.rate).stringValue) \(rate.toCurrency.uppercased())")
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                                     Text(rate.effectiveFrom.formatted(date: .abbreviated, time: .omitted) + (rate.effectiveTo.map { " → \($0.formatted(date: .abbreviated, time: .omitted))" } ?? " → Open"))
-                                        .font(.caption2).foregroundStyle(.secondary)
+                                        .font(.system(.caption2, design: .rounded)).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Image(systemName: rate.enabled ? "checkmark.circle.fill" : "pause.circle")
@@ -123,7 +123,7 @@ struct ERPCurrencySettingsView: View {
                     if let value = testConverted {
                         Text("\(NSDecimalNumber(decimal: value).stringValue) \(testTo)")
                     } else {
-                        Text("No rate").foregroundStyle(AppTheme.red)
+                        Text("No rate").foregroundStyle(NLStyle.moneyOut)
                     }
                 }
             }
@@ -187,7 +187,7 @@ private struct ERPCurrencyRateEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Pair") {
                 TextField("From currency", text: $rate.fromCurrency).textInputAutocapitalization(.characters)
                 TextField("To currency", text: $rate.toCurrency).textInputAutocapitalization(.characters)

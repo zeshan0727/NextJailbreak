@@ -7,6 +7,7 @@ struct DailyLedgerApp: App {
     @AppStorage("DailyLedgerAppearance") private var appearance = AppAppearance.system.rawValue
 
     init() {
+        NLAppearance.apply()
         BackupSyncService.shared.registerBackgroundTask()
         BudgetNotificationService.configure()
     }

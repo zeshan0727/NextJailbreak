@@ -63,7 +63,7 @@ struct ChartOfAccountsView: View {
     @State private var expandedMainAccountIDs: Set<UUID> = []
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Toggle(isOn: $hideZeroBalanceAccounts) {
                     Label("Hide Zero-Balance Accounts", systemImage: "eye.slash.fill")
@@ -134,7 +134,7 @@ struct ChartOfAccountsView: View {
                 let incomeCategories = filteredCategories(.income)
                 if incomeCategories.isEmpty {
                     Text("No matching income categories.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(incomeCategories, id: \.self) { category in
@@ -151,7 +151,7 @@ struct ChartOfAccountsView: View {
                 let expenseCategories = filteredCategories(.expense)
                 if expenseCategories.isEmpty {
                     Text("No matching expense categories.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(expenseCategories, id: \.self) { category in
@@ -192,7 +192,7 @@ struct ChartOfAccountsView: View {
                     )
                     if accounts.isEmpty {
                         Text("No matching \(bucket.title.lowercased()) accounts.")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                     } else {
                         accountHierarchyRows(accounts, bucket: bucket)
@@ -214,26 +214,26 @@ struct ChartOfAccountsView: View {
     ) -> some View {
         HStack(spacing: 10) {
             Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                .font(.caption.bold())
-                .foregroundStyle(AppTheme.purple)
+                .font(.system(.caption, design: .rounded).bold())
+                .foregroundStyle(NLStyle.tint)
                 .frame(width: 18)
             Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(AppTheme.purple)
+                .font(.system(.title3, design: .rounded))
+                .foregroundStyle(NLStyle.tint)
                 .frame(width: 34, height: 34)
                 .background(AppTheme.purple.opacity(0.11), in: RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.system(.headline, design: .rounded))
                     .foregroundStyle(.primary)
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             Text(isExpanded ? "Collapse" : "Show all")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.purple)
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
+                .foregroundStyle(NLStyle.tint)
         }
         .padding(.vertical, 7)
         .contentShape(Rectangle())
@@ -252,10 +252,10 @@ struct ChartOfAccountsView: View {
                 .frame(width: 30, height: 30)
                 .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
             Text(title)
-                .font(.subheadline.bold())
+                .font(.system(.subheadline, design: .rounded).bold())
             Spacer()
             Text(total)
-                .font(.caption.bold().monospacedDigit())
+                .font(.system(.caption, design: .rounded).bold().monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -277,14 +277,14 @@ struct ChartOfAccountsView: View {
                 .background(AppTheme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 2) {
                 Text(bucket.title)
-                    .font(.subheadline.bold())
+                    .font(.system(.subheadline, design: .rounded).bold())
                 Text("\(count) account\(count == 1 ? "" : "s")")
-                    .font(.caption2)
+                    .font(.system(.caption2, design: .rounded))
                     .foregroundStyle(.secondary)
             }
             Spacer()
             Text(total)
-                .font(.caption.bold().monospacedDigit())
+                .font(.system(.caption, design: .rounded).bold().monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -311,17 +311,17 @@ struct ChartOfAccountsView: View {
                         tint: type == .income ? AppTheme.green : AppTheme.red
                     )
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(category).font(.body.weight(.semibold))
+                        Text(category).font(.system(.body, design: .rounded).weight(.semibold))
                         let code = store.chartCode(for: category, type: type)
                         Text(code.isEmpty
                             ? "\(transactionCount(category: category, type: type)) transactions"
                             : "\(code) · \(transactionCount(category: category, type: type)) transactions")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
                     Text(categoryTotalsText(category: category, type: type))
-                        .font(.caption.bold().monospacedDigit())
+                        .font(.system(.caption, design: .rounded).bold().monospacedDigit())
                         .multilineTextAlignment(.trailing)
                         .lineLimit(2)
                         .minimumScaleFactor(0.62)
@@ -332,7 +332,7 @@ struct ChartOfAccountsView: View {
 
             Button { editor = .category(type, category) } label: {
                 Image(systemName: "pencil")
-                    .font(.caption.bold())
+                    .font(.system(.caption, design: .rounded).bold())
                     .foregroundStyle(.secondary)
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())
@@ -392,8 +392,8 @@ struct ChartOfAccountsView: View {
                     Image(systemName: expandedMainAccountIDs.contains(account.id)
                         ? "chevron.down"
                         : "chevron.right")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.purple)
+                        .font(.system(.caption, design: .rounded).bold())
+                        .foregroundStyle(NLStyle.tint)
                         .frame(width: 25, height: 34)
                         .contentShape(Rectangle())
                 }
@@ -432,7 +432,7 @@ struct ChartOfAccountsView: View {
 
             Button { editor = .account(account.id) } label: {
                 Image(systemName: "pencil")
-                    .font(.caption.bold())
+                    .font(.system(.caption, design: .rounded).bold())
                     .foregroundStyle(.secondary)
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())
@@ -651,7 +651,7 @@ private struct ChartAccountRow: View {
         HStack(spacing: 12) {
             Text(bucket.badge)
                 .font(.system(size: 10, weight: .bold, design: .rounded))
-                .foregroundStyle(AppTheme.purple)
+                .foregroundStyle(NLStyle.tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.42)
                 .allowsTightening(true)
@@ -661,23 +661,23 @@ private struct ChartAccountRow: View {
                 HStack(spacing: 5) {
                     if parentName != nil {
                         Image(systemName: "arrow.turn.down.right")
-                            .font(.caption2.bold())
-                            .foregroundStyle(AppTheme.purple)
+                            .font(.system(.caption2, design: .rounded).bold())
+                            .foregroundStyle(NLStyle.tint)
                     }
                     Text(account.name)
-                        .font(.body.weight(.semibold))
+                        .font(.system(.body, design: .rounded).weight(.semibold))
                 }
                 if let parentName {
                     Text("Sub-account of \(parentName) · \(account.currencyCode)")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 } else if subAccountCount > 0 {
                     Text("Main account · \(subAccountCount) sub-account\(subAccountCount == 1 ? "" : "s")")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 } else {
                     Text("\(account.group.title) · \(account.currencyCode)")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -690,11 +690,11 @@ private struct ChartAccountRow: View {
                         Text(DisplayFormat.currency(consolidatedTotals[currency] ?? 0, code: currency))
                     }
                     Text("Total incl. sub-accounts")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
-            .font(.caption.bold().monospacedDigit())
+            .font(.system(.caption, design: .rounded).bold().monospacedDigit())
             .multilineTextAlignment(.trailing)
             .lineLimit(2)
             .minimumScaleFactor(0.58)
@@ -719,7 +719,7 @@ private struct ChartCategoryEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("Chart Entry") {
                     TextField("Code", text: $code)
                         .keyboardType(.numberPad)

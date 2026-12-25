@@ -13,7 +13,7 @@ struct RefundTransactionView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("Original Transaction") {
                     LabeledContent("Type", value: transaction.type.title)
                     LabeledContent(

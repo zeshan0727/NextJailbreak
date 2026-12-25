@@ -119,7 +119,7 @@ struct FloatingTabBar: View {
                 Button { selection = tab } label: {
                     HStack(spacing: 7) {
                         Image(systemName: tab.icon)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.system(size: 18, weight: .semibold, design: .rounded))
                         if isSelected {
                             Text(tab.title)
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -159,21 +159,21 @@ private struct RecordingSuccessCard: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.title2)
+                .font(.system(.title2, design: .rounded))
                 .foregroundStyle(.white)
                 .frame(width: 42, height: 42)
                 .background(AppTheme.green, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text("Transaction Recorded")
-                    .font(.headline)
+                    .font(.system(.headline, design: .rounded))
                 Text(transaction.vendor ?? transaction.category)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .lineLimit(1)
                 Text(
                     DisplayFormat.currency(transaction.amount, code: currencyCode) +
                     " · " + transaction.date.formatted(date: .abbreviated, time: .shortened)
                 )
-                .font(.caption)
+                .font(.system(.caption, design: .rounded))
                 .foregroundStyle(.secondary)
             }
             Spacer()

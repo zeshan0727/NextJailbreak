@@ -4,11 +4,10 @@ import UIKit
 // Report-only design tokens. The established Monthly Budget screen is unchanged.
 // System surfaces and text remain legible in Light, Dark and Black appearances.
 private enum PerformanceStyle {
-    static let background = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let surface = NLStyle.glass
     static let primary = Color(uiColor: .label)
     static let secondary = Color(uiColor: .secondaryLabel)
-    static let indigo = Color(red: 0.38, green: 0.40, blue: 0.94)
+    static let indigo = Color(red: 0.66, green: 0.60, blue: 1)
     static let mint = Color(red: 0.17, green: 0.75, blue: 0.59)
     static let coral = Color(red: 0.92, green: 0.34, blue: 0.40)
     static let amber = Color(red: 0.92, green: 0.61, blue: 0.22)
@@ -107,7 +106,7 @@ struct BudgetPerformanceReportView: View {
                 cyclePicker
                 if !summary.usesSavedAllocations {
                     Label("Allocations for this cycle are not saved. Current percentages are shown as a preview.", systemImage: "info.circle")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(PerformanceStyle.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
@@ -128,7 +127,7 @@ struct BudgetPerformanceReportView: View {
                         selectedPage = .overview
                     } label: {
                         Label("Back to Performance", systemImage: "chevron.left")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     }
                     .buttonStyle(.plain)
                 }
@@ -146,7 +145,7 @@ struct BudgetPerformanceReportView: View {
             .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .background(PerformanceStyle.background.ignoresSafeArea())
+        .nlPage()
         .navigationTitle("Budget Performance")
         .navigationBarTitleDisplayMode(.inline)
         .tint(PerformanceStyle.indigo)
@@ -185,7 +184,7 @@ struct BudgetPerformanceReportView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Text("\(store.fixedBudget.customPeriod == nil ? "Calendar month" : "Saved custom period") · \(store.currencyCode)")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(PerformanceStyle.secondary)
             }
             Spacer(minLength: 6)
@@ -197,7 +196,7 @@ struct BudgetPerformanceReportView: View {
                     showPeriodEditor = true
                 } label: {
                     Image(systemName: "calendar.badge.clock")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(size: 18, weight: .semibold, design: .rounded))
                         .frame(width: 39, height: 39)
                         .background(PerformanceStyle.surface, in: RoundedRectangle(cornerRadius: 12))
                 }
@@ -218,7 +217,7 @@ struct BudgetPerformanceReportView: View {
             showAssignedTransactions = false
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(PerformanceStyle.primary)
                 .frame(width: 39, height: 39)
                 .background(PerformanceStyle.surface,
@@ -248,17 +247,17 @@ struct BudgetPerformanceReportView: View {
             HStack(spacing: 12) {
                 Image(systemName: "chart.xyaxis.line")
                     .foregroundStyle(PerformanceStyle.indigo)
-                    .font(.system(size: 23, weight: .semibold))
+                    .font(.system(size: 23, weight: .semibold, design: .rounded))
                     .frame(width: 39, height: 42)
                     .background(PerformanceStyle.indigo.opacity(0.10),
                                 in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Actual vs Forecast")
-                        .font(.subheadline.weight(.bold))
+                        .font(.system(.subheadline, design: .rounded).weight(.bold))
                     Text(projection.isEstimated ?
                          "Forecast uses unpaid fixed bills and variable-spending pace." :
                          "Cycle completed · final recorded spending.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(PerformanceStyle.secondary)
                 }
                 Spacer(minLength: 0)
@@ -294,7 +293,7 @@ struct BudgetPerformanceReportView: View {
                 selectedPage = .breakdown
             } label: {
                 Label("View fixed expense details", systemImage: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.top, 7)
             }
@@ -313,27 +312,27 @@ struct BudgetPerformanceReportView: View {
                 let visible = displayAmount(line, projection: projection)
                 HStack(spacing: 9) {
                     Image(systemName: categoryIcon(line.title))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(PerformanceStyle.indigo)
                         .frame(width: 30, height: 30)
                         .background(PerformanceStyle.indigo.opacity(0.08), in: Circle())
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(line.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.system(.subheadline, design: .rounded).weight(.semibold))
                                 .lineLimit(1)
                             Spacer(minLength: 5)
                             Text(percent(line.budget > 0
                                 ? NSDecimalNumber(decimal: visible / line.budget).doubleValue * 100
                                 : (visible > 0 ? 100 : 0)))
-                                .font(.caption.weight(.bold))
+                                .font(.system(.caption, design: .rounded).weight(.bold))
                                 .foregroundStyle(visible > line.budget ? PerformanceStyle.coral : PerformanceStyle.indigo)
                         }
                         ProgressView(value: line.budget > 0 ?
                                      min(1, max(0, NSDecimalNumber(decimal: visible / line.budget).doubleValue)) : 0)
                             .tint(visible > line.budget ? PerformanceStyle.coral : PerformanceStyle.indigo)
                         Text("Plan \(amount(line.budget)) · \(performanceMode.rawValue) \(amount(visible))")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(PerformanceStyle.secondary)
                             .lineLimit(2)
                     }
@@ -349,7 +348,7 @@ struct BudgetPerformanceReportView: View {
                     Spacer()
                     Image(systemName: "chevron.right")
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 .foregroundStyle(PerformanceStyle.indigo)
                 .padding(.top, 10)
             }
@@ -367,19 +366,19 @@ struct BudgetPerformanceReportView: View {
                                 in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Review / Outside Budget")
-                        .font(.subheadline.weight(.bold))
+                        .font(.system(.subheadline, design: .rounded).weight(.bold))
                         .foregroundStyle(PerformanceStyle.primary)
                     Text("Unplanned expenses and assignment corrections")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(PerformanceStyle.secondary)
                 }
                 Spacer(minLength: 5)
                 Text("\(summary.unassignedExpenses.count) to review")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                     .foregroundStyle(PerformanceStyle.coral)
                     .lineLimit(1)
                 Image(systemName: "chevron.right")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(PerformanceStyle.secondary)
             }
             .padding(15)
@@ -392,7 +391,7 @@ struct BudgetPerformanceReportView: View {
             reportCard {
                 Label("No budget is planned for this cycle. Recorded spending remains visible outside budget.",
                       systemImage: "info.circle")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
             }
         }
     }
@@ -409,7 +408,7 @@ struct BudgetPerformanceReportView: View {
     private func miniKPI(_ title: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 9, weight: .bold, design: .rounded))
                 .tracking(0.5)
                 .foregroundStyle(PerformanceStyle.secondary)
             Text(value)
@@ -424,9 +423,9 @@ struct BudgetPerformanceReportView: View {
                                tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Text(title).font(.caption.weight(.semibold))
+                Text(title).font(.system(.caption, design: .rounded).weight(.semibold))
                 Spacer(minLength: 5)
-                Text(amount(value)).font(.caption.weight(.bold))
+                Text(amount(value)).font(.system(.caption, design: .rounded).weight(.bold))
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             ProgressView(value: plan > 0
@@ -444,18 +443,18 @@ struct BudgetPerformanceReportView: View {
             HStack(spacing: 11) {
                 Image(systemName: "chart.bar.fill")
                     .foregroundStyle(Color(red: 0.26, green: 0.94, blue: 0.66))
-                    .font(.system(size: 25, weight: .semibold))
+                    .font(.system(size: 25, weight: .semibold, design: .rounded))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Budget Performance")
                         .font(.system(.title3, design: .rounded, weight: .bold))
                         .foregroundStyle(.white)
                     Text("Cycle progress · \(projection.elapsedDays) of \(projection.totalDays) days")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.white.opacity(0.78))
                 }
                 Spacer(minLength: 1)
                 Text(percent(projection.progress * 100))
-                    .font(.subheadline.weight(.bold))
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .foregroundStyle(.white)
             }
             ProgressView(value: projection.progress)
@@ -471,7 +470,7 @@ struct BudgetPerformanceReportView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(performanceMode == .actual ? "Actual vs plan" : "Forecast vs plan")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(Color.white.opacity(0.77))
                     Text(amount(focus - summary.totalBudget))
                         .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -481,7 +480,7 @@ struct BudgetPerformanceReportView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("Remaining to plan")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(Color.white.opacity(0.77))
                     Text(amount(max(0, summary.totalBudget - focus)))
                         .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -506,7 +505,7 @@ struct BudgetPerformanceReportView: View {
     private func heroMetric(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(label)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 10, weight: .medium, design: .rounded))
                 .foregroundStyle(Color.white.opacity(0.68))
             Text(value)
                 .font(.system(size: 11.5, weight: .bold, design: .rounded))
@@ -555,21 +554,21 @@ struct BudgetPerformanceReportView: View {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(category.name)
-                                            .font(.subheadline.weight(.medium))
+                                            .font(.system(.subheadline, design: .rounded).weight(.medium))
                                             .foregroundStyle(PerformanceStyle.primary)
                                         Text("\(category.transactionCount) transaction\(category.transactionCount == 1 ? "" : "s") · Tap to review and assign")
-                                            .font(.caption)
+                                            .font(.system(.caption, design: .rounded))
                                             .foregroundStyle(PerformanceStyle.secondary)
                                     }
                                     Spacer(minLength: 6)
                                     Text(amount(category.spent))
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                                         .monospacedDigit()
                                         .foregroundStyle(PerformanceStyle.primary)
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.75)
                                     Image(systemName: "chevron.right")
-                                        .font(.caption.weight(.semibold))
+                                        .font(.system(.caption, design: .rounded).weight(.semibold))
                                         .foregroundStyle(PerformanceStyle.indigo)
                                 }
                                 .contentShape(Rectangle())
@@ -586,10 +585,10 @@ struct BudgetPerformanceReportView: View {
                 } label: {
                     HStack {
                         Text("Original category breakdown")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         Spacer(minLength: 6)
                         Text(amount(summary.otherRecordedCategories.reduce(Decimal.zero) { $0 + $1.spent }))
-                            .font(.caption.weight(.semibold))
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
                             .foregroundStyle(PerformanceStyle.secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
@@ -599,7 +598,7 @@ struct BudgetPerformanceReportView: View {
             }
         }
         Text("Original categories remain intact (e.g. Uber recorded as Taxi stays Taxi). Fixed expenses are counted as paid only when a matching transaction exists.")
-            .font(.caption)
+            .font(.system(.caption, design: .rounded))
             .foregroundStyle(PerformanceStyle.secondary)
             .padding(.horizontal, 4)
     }
@@ -608,35 +607,35 @@ struct BudgetPerformanceReportView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(item.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .foregroundStyle(PerformanceStyle.primary)
                 Spacer(minLength: 10)
                 Text(percent(item.spentPercentage))
-                    .font(.subheadline.weight(.bold))
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .foregroundStyle(item.overBudget > 0 ? PerformanceStyle.coral : PerformanceStyle.indigo)
             }
             ProgressView(value: min(1, max(0, item.spentPercentage / 100)))
                 .tint(item.overBudget > 0 ? PerformanceStyle.coral : PerformanceStyle.indigo)
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("PAID").font(.system(size: 9, weight: .bold)).tracking(1)
+                    Text("PAID").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1)
                         .foregroundStyle(PerformanceStyle.secondary)
-                    Text(amount(item.spent)).font(.caption.weight(.semibold))
+                    Text(amount(item.spent)).font(.system(.caption, design: .rounded).weight(.semibold))
                 }
                 Spacer(minLength: 10)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("PLANNED").font(.system(size: 9, weight: .bold)).tracking(1)
+                    Text("PLANNED").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1)
                         .foregroundStyle(PerformanceStyle.secondary)
-                    Text(amount(item.budget)).font(.caption.weight(.semibold))
+                    Text(amount(item.budget)).font(.system(.caption, design: .rounded).weight(.semibold))
                 }
             }
             if item.overBudget > 0 {
                 Label("Over by \(amount(item.overBudget))", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(PerformanceStyle.coral)
             } else {
                 Text("Remaining \(amount(item.remaining))")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(PerformanceStyle.secondary)
             }
         }
@@ -655,11 +654,11 @@ struct BudgetPerformanceReportView: View {
                     .foregroundStyle(pending.isEmpty ? PerformanceStyle.mint : PerformanceStyle.amber)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(pending.isEmpty ? "All caught up" : "\(pending.count) expense\(pending.count == 1 ? "" : "s") to review")
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                         .foregroundStyle(PerformanceStyle.primary)
                     Text(pending.isEmpty ? "Every expense has an available budget classification." :
                             "Review automatic imports and expenses without a chosen plan.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(PerformanceStyle.secondary)
                 }
                 Spacer(minLength: 0)
@@ -670,20 +669,20 @@ struct BudgetPerformanceReportView: View {
         reportCard {
             HStack {
                 Text("Outside-budget total")
-                    .font(.subheadline)
+                    .font(.system(.subheadline, design: .rounded))
                 Spacer()
                 Text(amount(summary.outsideSpent))
-                    .font(.subheadline.weight(.bold))
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .foregroundStyle(summary.outsideSpent > 0 ? PerformanceStyle.coral : PerformanceStyle.mint)
             }
             if !summary.outsideRecordedCategories.isEmpty {
                 Divider().padding(.vertical, 6)
                 ForEach(summary.outsideRecordedCategories) { category in
                     HStack {
-                        Text(category.name).font(.subheadline)
+                        Text(category.name).font(.system(.subheadline, design: .rounded))
                         Spacer()
                         Text(amount(category.spent))
-                            .font(.caption.weight(.semibold))
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
                             .foregroundStyle(PerformanceStyle.secondary)
                     }
                     .padding(.vertical, 5)
@@ -706,7 +705,7 @@ struct BudgetPerformanceReportView: View {
                     Button("Show all \(pending.count) unassigned expenses") {
                         showAllTransactions = true
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .padding(.top, 10)
                 }
             }
@@ -728,10 +727,10 @@ struct BudgetPerformanceReportView: View {
                 } label: {
                     HStack {
                         Text("Show categorized expenses")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         Spacer()
                         Text("\(summary.assignedExpenses.count)")
-                            .font(.caption.weight(.bold))
+                            .font(.system(.caption, design: .rounded).weight(.bold))
                             .foregroundStyle(PerformanceStyle.secondary)
                     }
                 }
@@ -746,17 +745,17 @@ struct BudgetPerformanceReportView: View {
             reportCard {
                 ForEach(summary.unconvertedByCurrency.keys.sorted(), id: \.self) { currency in
                     HStack {
-                        Text(currency).font(.subheadline)
+                        Text(currency).font(.system(.subheadline, design: .rounded))
                         Spacer()
                         Text(summary.unconvertedByCurrency[currency]?.formatted() ?? "0")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     }
                     .padding(.vertical, 5)
                 }
             }
         }
         Text("Budget assignments are stored separately from recorded accounting categories. Bank-to-bank transfers are not spending; bank-to-Payments transfers are.")
-            .font(.caption)
+            .font(.system(.caption, design: .rounded))
             .foregroundStyle(PerformanceStyle.secondary)
             .padding(.horizontal, 4)
     }
@@ -772,23 +771,23 @@ struct BudgetPerformanceReportView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(expense.record.vendor?.isEmpty == false
                          ? expense.record.vendor! : expense.record.category)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .foregroundStyle(PerformanceStyle.primary)
                         .lineLimit(2)
                     Text("\(expense.record.date.formatted(date: .abbreviated, time: .omitted)) · \(expense.record.category)")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(PerformanceStyle.secondary)
                 }
                 Spacer(minLength: 8)
                 Text(amount(expense.record.amount))
-                    .font(.subheadline.weight(.bold))
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .foregroundStyle(PerformanceStyle.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             HStack(spacing: 7) {
                 Text(expense.needsReview ? "Unassigned · Review" : bucketTitle(expense.bucket))
-                    .font(.caption.weight(.medium))
+                    .font(.system(.caption, design: .rounded).weight(.medium))
                     .foregroundStyle(expense.bucket == .outside ? PerformanceStyle.coral : PerformanceStyle.indigo)
                     .lineLimit(1)
                 if expense.matchedManually {
@@ -815,9 +814,9 @@ struct BudgetPerformanceReportView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text(expense.matchedManually ? "Change" : "Assign")
-                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold, design: .rounded))
                     }
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(PerformanceStyle.indigo.opacity(0.09),
@@ -852,7 +851,7 @@ struct BudgetPerformanceReportView: View {
     private func sectionHeading(_ title: String, subtitle: String, symbol: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(PerformanceStyle.indigo)
                 .frame(width: 34, height: 34)
                 .background(PerformanceStyle.indigo.opacity(0.10),
@@ -862,7 +861,7 @@ struct BudgetPerformanceReportView: View {
                     .font(.system(.headline, design: .rounded))
                     .foregroundStyle(PerformanceStyle.primary)
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(PerformanceStyle.secondary)
             }
             Spacer(minLength: 0)
@@ -886,7 +885,7 @@ struct BudgetPerformanceReportView: View {
 
     private func emptyMessage(_ message: String) -> some View {
         Label(message, systemImage: "checkmark.circle")
-            .font(.subheadline)
+            .font(.system(.subheadline, design: .rounded))
             .foregroundStyle(PerformanceStyle.secondary)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)

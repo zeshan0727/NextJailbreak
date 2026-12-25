@@ -40,13 +40,13 @@ struct DeepSeekChatView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "bubble.left.and.bubble.right.fill")
                         .font(.system(size: 38))
-                        .foregroundStyle(AppTheme.purple)
+                        .foregroundStyle(NLStyle.tint)
                     Text(isLedgerMode ? "Search My Ledger" : "Ask DeepSeek")
-                        .font(.title2.bold())
+                        .font(.system(.title2, design: .rounded).bold())
                     Text(isLedgerMode
                          ? "Ask for an amount, vendor, category, account, or date. Results stay on this iPhone and use no API tokens."
                          : "General AI chat does not receive your ledger data. Switch to Ledger Search to query transactions.")
-                        .font(.subheadline)
+                        .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -64,7 +64,7 @@ struct DeepSeekChatView: View {
                                 HStack {
                                     ProgressView()
                                     Text("DeepSeek is responding…")
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                     Spacer()
                                 }
@@ -83,8 +83,8 @@ struct DeepSeekChatView: View {
 
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.red)
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(NLStyle.moneyOut)
                     .padding(.horizontal)
                     .padding(.bottom, 6)
             }
@@ -126,8 +126,8 @@ struct DeepSeekChatView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "key.fill")
                         .font(.system(size: 38))
-                        .foregroundStyle(AppTheme.purple)
-                    Text("DeepSeek Not Connected").font(.title2.bold())
+                        .foregroundStyle(NLStyle.tint)
+                    Text("DeepSeek Not Connected").font(.system(.title2, design: .rounded).bold())
                     Text("Save a DeepSeek API key in Settings first.")
                         .foregroundStyle(.secondary)
                 }
@@ -149,7 +149,7 @@ struct DeepSeekChatView: View {
                             selectedTransaction = transaction
                         } label: {
                             Label("Open \(transaction.vendor?.isEmpty == false ? transaction.vendor! : transaction.category) transaction", systemImage: "arrow.up.right.square")
-                                .font(.caption.bold())
+                                .font(.system(.caption, design: .rounded).bold())
                                 .lineLimit(1)
                         }
                         .buttonStyle(.bordered)

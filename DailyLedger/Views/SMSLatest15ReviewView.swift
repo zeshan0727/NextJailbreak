@@ -178,7 +178,7 @@ struct SMSLatest15ReviewView: View {
     @AppStorage("SMSLatest15AIClearGeneration") private var aiClearGeneration = 0
 
     var body: some View {
-        List {
+        NLList {
             Section("Review Pipeline") {
                 LabeledContent("Messages Collected", value: "\(items.count) / 15")
                 LabeledContent("Pending Review", value: "\(pendingItems.count)")
@@ -207,7 +207,7 @@ struct SMSLatest15ReviewView: View {
                         value: "Latest \(min(aiVisibleLimit, pendingItems.count)) of \(pendingItems.count) pending"
                     )
                     Text("SMS AI starts with only the latest 10 pending review messages. Loading more always requires your tap.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
 
                     HStack(spacing: 9) {
@@ -227,7 +227,7 @@ struct SMSLatest15ReviewView: View {
                         }
                         .buttonStyle(.bordered)
                     }
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                 }
 
                 if aiRunning || aiTotal > 0 {
@@ -239,7 +239,7 @@ struct SMSLatest15ReviewView: View {
                             Text("\(Int((aiProgress * 100).rounded()))%")
                                 .monospacedDigit()
                         }
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                     }
                 }
@@ -247,10 +247,10 @@ struct SMSLatest15ReviewView: View {
                 if !aiLog.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AI Progress Log")
-                            .font(.caption.bold())
+                            .font(.system(.caption, design: .rounded).bold())
                         ForEach(Array(aiLog.suffix(8).enumerated()), id: \.offset) { _, line in
                             Text(line)
-                                .font(.caption2.monospaced())
+                                .font(.system(.caption2, design: .rounded).monospaced())
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
                         }
@@ -268,15 +268,15 @@ struct SMSLatest15ReviewView: View {
                     Section {
                         HStack {
                             Text(item.sender.isEmpty ? "Unknown sender" : item.sender)
-                                .font(.headline)
+                                .font(.system(.headline, design: .rounded))
                             Spacer()
                             Text(item.date.formatted(date: .abbreviated, time: .shortened))
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
 
                         Text(item.details)
-                            .font(.body)
+                            .font(.system(.body, design: .rounded))
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
 
@@ -287,7 +287,7 @@ struct SMSLatest15ReviewView: View {
                         if let result = results[item.id] {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text("AI Suggestion")
-                                    .font(.caption.bold())
+                                    .font(.system(.caption, design: .rounded).bold())
                                 LabeledContent("Nature", value: result.transactionType.replacingOccurrences(of: "_", with: " ").capitalized)
                                 if let amount = result.amount, let currency = result.currency {
                                     LabeledContent("Amount", value: "\(currency.uppercased()) \(amount)")
@@ -298,7 +298,7 @@ struct SMSLatest15ReviewView: View {
                                 LabeledContent("Confidence", value: "\(Int((result.confidence * 100).rounded()))%")
                                 if let reason = result.reason, !reason.isEmpty {
                                     Text(reason)
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -352,7 +352,7 @@ struct SMSLatest15ReviewView: View {
                                 }
                             }
                         }
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                     }
                 }
             }

@@ -235,7 +235,7 @@ struct NLAccountPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            NLList {
                 if currencies.count > 1 {
                     Section {
                         Picker("Currency", selection: $currency) {
@@ -338,7 +338,7 @@ struct NLCategoryPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            NLList {
                 if let newName {
                     Section {
                         Button { choose(newName) } label: {

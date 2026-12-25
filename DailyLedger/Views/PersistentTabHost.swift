@@ -10,11 +10,11 @@ struct PersistentTabHost: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> PersistentTabViewController {
         let controller = PersistentTabViewController()
         controller.install([
-            .home: host(DashboardView(onAdd: onAdd, onTransfer: onTransfer)),
-            .budget: host(NavigationStack { FixedBudgetDashboardView() }),
-            .ledger: host(LedgerWorkspaceView(onAdd: onAdd, onTransfer: onTransfer)),
-            .reports: host(ReportsView()),
-            .settings: host(SettingsView(onAdd: onAdd))
+            .home: host(DashboardView(onAdd: onAdd, onTransfer: onTransfer), .home),
+            .budget: host(NavigationStack { FixedBudgetDashboardView() }, .budget),
+            .ledger: host(LedgerWorkspaceView(onAdd: onAdd, onTransfer: onTransfer), .ledger),
+            .reports: host(ReportsView(), .reports),
+            .settings: host(SettingsView(onAdd: onAdd), .settings)
         ])
         controller.show(selectedTab)
         return controller
@@ -24,8 +24,13 @@ struct PersistentTabHost: UIViewControllerRepresentable {
         controller.show(selectedTab)
     }
 
-    private func host<Content: View>(_ content: Content) -> UIViewController {
-        UIHostingController(rootView: content.environmentObject(store))
+    private func host<Content: View>(_ content: Content, _ mood: NLMood) -> UIViewController {
+        // A hosted tab does not inherit the app's tint, font or colour.
+        UIHostingController(rootView: content
+            .environmentObject(store)
+            .environment(\.nlMood, mood)
+            .environment(\.font, .system(.body, design: .rounded))
+            .tint(NLStyle.tint))
     }
 }
 

@@ -27,16 +27,16 @@ struct InsightsView: View {
 
     var body: some View {
         Group {
-            List {
+            NLList {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("This Month")
-                            .font(.caption.weight(.semibold))
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
                             .foregroundStyle(.secondary)
                         Text(DisplayFormat.currency(currentExpense, code: store.currencyCode))
                             .font(.system(size: 32, weight: .bold, design: .rounded))
                         Text(monthComparisonText)
-                            .font(.subheadline)
+                            .font(.system(.subheadline, design: .rounded))
                             .foregroundStyle(monthChange > 0 ? AppTheme.red : AppTheme.green)
                     }
                     .padding(.vertical, 8)
@@ -61,9 +61,9 @@ struct InsightsView: View {
                                     .frame(width: 36, height: 36)
                                     .background(suggestion.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(suggestion.title).font(.headline)
+                                    Text(suggestion.title).font(.system(.headline, design: .rounded))
                                     Text(suggestion.detail)
-                                        .font(.subheadline)
+                                        .font(.system(.subheadline, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -75,7 +75,7 @@ struct InsightsView: View {
                         Text("Suggestions to Cut Expenses")
                         Spacer()
                         Text(localInsightRefresh, style: .time)
-                            .font(.caption2)
+                            .font(.system(.caption2, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -91,7 +91,7 @@ struct InsightsView: View {
                         BudgetLine(title: "Safety buffer", amount: monthlyBudgetIncome * Decimal(string: "0.05")!, color: AppTheme.teal, currencyCode: store.currencyCode)
                     }
                     Text("Income amounts stay in this app on your device. Refresh DeepSeek Recommendations for a plan adjusted to current spending.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
 
@@ -121,20 +121,20 @@ struct InsightsView: View {
 
                     if let serverError {
                         Label(serverError, systemImage: "exclamationmark.triangle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.red)
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundStyle(NLStyle.moneyOut)
                     }
 
                     if !serverAdvice.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
                                 Image(systemName: "brain.head.profile")
-                                    .foregroundStyle(AppTheme.purple)
+                                    .foregroundStyle(NLStyle.tint)
                                 Text("Your Spending Plan")
-                                    .font(.headline)
+                                    .font(.system(.headline, design: .rounded))
                             }
                             Text(serverAdvice)
-                                .font(.body)
+                                .font(.system(.body, design: .rounded))
                                 .textSelection(.enabled)
                                 .lineSpacing(4)
                         }
@@ -147,7 +147,7 @@ struct InsightsView: View {
                                 sendFollowUp()
                             } label: {
                                 Image(systemName: "arrow.up.circle.fill")
-                                    .font(.title2)
+                                    .font(.system(.title2, design: .rounded))
                             }
                             .disabled(followUp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || loadingAdvice)
                         }
@@ -158,10 +158,10 @@ struct InsightsView: View {
                     VStack(alignment: .leading, spacing: 9) {
                         HStack {
                             Text("\(deepSeekUsage.totalTokens.formatted()) tokens")
-                                .font(.headline)
+                                .font(.system(.headline, design: .rounded))
                             Spacer()
                             Text("Target: \(tokenBudget.formatted())")
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                         ProgressView(value: min(Double(deepSeekUsage.totalTokens) / Double(max(tokenBudget, 1)), 1))
@@ -171,7 +171,7 @@ struct InsightsView: View {
                             Spacer()
                             Text("Output \(deepSeekUsage.completionTokens.formatted())")
                         }
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                     }
                     Stepper("Usage target: \(tokenBudget.formatted())", value: $tokenBudget, in: 5_000...500_000, step: 5_000)
@@ -187,12 +187,12 @@ struct InsightsView: View {
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("OpenAI Chat").font(.headline)
+                                Text("OpenAI Chat").font(.system(.headline, design: .rounded))
                                 Text("Separate persistent text chat")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                             }
                         } icon: {
-                            Image(systemName: "bubble.left.fill").foregroundStyle(AppTheme.green)
+                            Image(systemName: "bubble.left.fill").foregroundStyle(NLStyle.moneyIn)
                         }
                     }
                     NavigationLink {
@@ -200,9 +200,9 @@ struct InsightsView: View {
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("DeepSeek Chat").font(.headline)
+                                Text("DeepSeek Chat").font(.system(.headline, design: .rounded))
                                 Text("Separate DeepSeek window and history")
-                                    .font(.caption)
+                                    .font(.system(.caption, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
@@ -214,7 +214,7 @@ struct InsightsView: View {
 
                 Section {
                     Text("Local suggestions stay on this iPhone. DeepSeek is contacted only when you press Generate or send a follow-up, using summarized categories and totals without raw transaction descriptions, account numbers, or individual vendor descriptions.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }

@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct BalanceCard: View {
-    @DevSetting(DeveloperLabKey.enabled) private var devEnabled = true
-    @DevSetting(DeveloperLabKey.cardCornerRadius) private var devCornerRadius = 28.0
     let balance: Decimal
     let income: Decimal
     let expense: Decimal
@@ -13,114 +11,63 @@ struct BalanceCard: View {
 
     var body: some View {
         Button(action: action) {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("REMAINING ACCOUNT BALANCE")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.75))
-                Text(DisplayFormat.currency(balance, code: currencyCode))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .minimumScaleFactor(0.65)
-                    .lineLimit(1)
-                Text(accountSummary)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.82))
-            }
-
-            HStack(spacing: 16) {
-                BalanceMiniStat(
-                    title: "Income",
-                    value: income,
-                    icon: "arrow.down.left",
-                    currencyCode: currencyCode
-                )
-                BalanceMiniStat(
-                    title: "Expenses",
-                    value: expense,
-                    icon: "arrow.up.right",
-                    currencyCode: currencyCode
-                )
-                LoanMovementMiniStat(movements: loanMovements)
-            }
-        }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.balanceGradient)
-        .clipShape(RoundedRectangle(cornerRadius: devEnabled ? CGFloat(devCornerRadius) : 28, style: .continuous))
-        .developerSurface()
-        .overlay(alignment: .topTrailing) {
-            Circle()
-                .fill(.white.opacity(0.10))
-                .frame(width: 140, height: 140)
-                .offset(x: 45, y: -55)
-        }
-        .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-private struct LoanMovementMiniStat: View {
-    let movements: [LoanNetMovement]
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "banknote.fill")
-                .font(.caption.bold())
-                .frame(width: 28, height: 28)
-                .background(.white.opacity(0.18), in: Circle())
-            VStack(alignment: .leading, spacing: 3) {
-                if movements.isEmpty {
-                    Text("No net loan movement")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.72))
-                } else {
-                    ForEach(movements) { movement in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(movement.title)
-                                .font(.caption2)
-                                .foregroundStyle(.white.opacity(0.72))
-                            Text(DisplayFormat.currency(
-                                abs(movement.netAmount),
-                                code: movement.currencyCode
-                            ))
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.62)
+            VStack(alignment: .leading, spacing: 15) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Remaining balance").font(NLStyle.font(15, .medium))
+                    Text(DisplayFormat.currency(balance, code: currencyCode))
+                        .font(NLStyle.font(38))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                    Text(accountSummary).font(NLStyle.font(14, .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                if income + expense > 0 { flowBar }
+                HStack(alignment: .top, spacing: 10) {
+                    stat("Income", NLFormat.plain(income))
+                    stat("Expenses", NLFormat.plain(expense))
+                    if loanMovements.isEmpty {
+                        stat("Loans", "No change")
+                    } else {
+                        VStack(alignment: .leading, spacing: 5) {
+                            ForEach(loanMovements) { movement in
+                                stat(movement.title, DisplayFormat.currency(abs(movement.netAmount), code: movement.currencyCode))
+                            }
                         }
                     }
                 }
             }
+            .foregroundStyle(.white)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                LinearGradient(colors: [NLStyle.hex(0x4A2FD6), NLStyle.hex(0x7B4BFF)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 30, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.8))
+            .accessibilityElement(children: .combine)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(NLPressStyle())
     }
-}
 
-private struct BalanceMiniStat: View {
-    let title: String
-    let value: Decimal
-    let icon: String
-    let currencyCode: String
-
-    var body: some View {
-        HStack(spacing: 9) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-                .frame(width: 28, height: 28)
-                .background(.white.opacity(0.18), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.72))
-                Text(DisplayFormat.currency(value, code: currencyCode))
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+    private var flowBar: some View {
+        let total = NSDecimalNumber(decimal: income + expense).doubleValue
+        let share: CGFloat = total > 0 ? CGFloat(NSDecimalNumber(decimal: income).doubleValue / total) : 0
+        return GeometryReader { proxy in
+            HStack(spacing: 4) {
+                Capsule().fill(NLStyle.hex(0x7DF0C8)).frame(width: max(8, (proxy.size.width - 4) * share))
+                Capsule().fill(NLStyle.hex(0xFFB3A3))
             }
         }
+        .frame(height: 8)
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(NLStyle.font(13, .medium))
+            Text(value).font(NLStyle.font(16, .bold)).monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -141,24 +88,21 @@ struct TransactionRow: View {
     var body: some View {
         HStack(spacing: effectiveCompactRow ? 9 : 13) {
             if !devEnabled || devShowIcon {
-            Image(systemName: AppTheme.categoryIcon(transaction.category))
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(iconColor)
-                .frame(width: 42, height: 42)
-                .background(
-                    iconColor.opacity(0.13),
-                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                NLDisc(
+                    systemName: AppTheme.categoryIcon(transaction.type == .transfer ? "transfer" : transaction.category),
+                    color: iconColor,
+                    size: 42
                 )
             }
 
             VStack(alignment: .leading, spacing: effectiveCompactRow ? 2 : 4) {
                 Text(primaryText)
-                    .font(.body.weight(.semibold))
+                    .font(.system(.body, design: .rounded).weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 if !devEnabled || devShowSecondary {
                     Text(secondaryText)
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -169,23 +113,23 @@ struct TransactionRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if !devEnabled || devShowDate {
                     Text(transaction.date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption2.weight(.medium))
+                        .font(.system(.caption2, design: .rounded).weight(.medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Text(amountText)
-                    .font(.subheadline.bold())
+                    .font(.system(.subheadline, design: .rounded).bold())
                     .foregroundStyle(amountColor)
                 if (!devEnabled || devShowTransferSecondary),
                    accountID == nil,
                    transaction.type == .transfer,
                    let destination = destinationAccount {
-                    Text("IN +" + DisplayFormat.currency(
+                    Text("+" + DisplayFormat.currency(
                         store.effectiveDestinationAmount(transaction),
                         code: destination.currencyCode
                     ))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.green)
+                    .font(.system(.caption2, design: .rounded).weight(.semibold))
+                    .foregroundStyle(NLStyle.moneyIn)
                 }
                 if (!devEnabled || devShowRunningBalance),
                    let runningBalance = store.runningBalance(
@@ -196,7 +140,7 @@ struct TransactionRow: View {
                         runningBalance,
                         code: balanceAccount?.currencyCode ?? store.currencyCode
                     ))
-                    .font(.caption2.weight(.medium))
+                    .font(.system(.caption2, design: .rounded).weight(.medium))
                     .foregroundStyle(.secondary)
                 }
             }
@@ -224,9 +168,9 @@ struct TransactionRow: View {
             code: balanceAccount?.currencyCode ?? store.currencyCode
         )
         if transaction.type == .transfer {
-            return (isDestinationTransfer ? "IN " : "OUT ") + signed
+            return accountID == nil ? DisplayFormat.currency(value, code: balanceAccount?.currencyCode ?? store.currencyCode) : signed
         }
-        return (transaction.type == .income ? "IN " : "OUT ") + signed
+        return signed
     }
 
     private var isDestinationTransfer: Bool {
@@ -269,20 +213,11 @@ struct TransactionRow: View {
     }
 
     private var amountColor: Color {
-        switch transaction.type {
-        case .income:
-            return AppTheme.green
-        case .expense:
-            return AppTheme.red
-        case .transfer:
-            return isDestinationTransfer ? AppTheme.green : AppTheme.red
-        }
+        transaction.type == .income || isDestinationTransfer ? NLStyle.moneyIn : Color.primary
     }
 
     private var iconColor: Color {
-        transaction.type == .transfer
-            ? amountColor
-            : AppTheme.categoryColor(transaction.category)
+        transaction.type == .transfer ? NLStyle.segments[4] : NLStyle.categoryTint(transaction.category)
     }
 }
 
@@ -294,13 +229,13 @@ struct EmptyLedgerView: View {
         VStack(spacing: 12) {
             Image(systemName: "tray.fill")
                 .font(.system(size: 34))
-                .foregroundStyle(AppTheme.purple.opacity(0.7))
+                .foregroundStyle(NLStyle.tint)
                 .frame(width: 72, height: 72)
-                .background(AppTheme.purple.opacity(0.10), in: Circle())
+                .background(NLStyle.glass, in: Circle())
             Text(title)
-                .font(.headline)
+                .font(.system(.headline, design: .rounded))
             Text(message)
-                .font(.subheadline)
+                .font(.system(.subheadline, design: .rounded))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }

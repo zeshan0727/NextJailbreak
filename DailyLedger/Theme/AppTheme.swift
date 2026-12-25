@@ -15,12 +15,6 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 }
 
-enum AppVisualTheme: String, CaseIterable, Identifiable {
-    case native = "Native Classic"
-    case glass = "iOS 26 Glass Style"
-    var id: String { rawValue }
-}
-
 enum AppTheme {
     static let purple = Color(red: 0.39, green: 0.25, blue: 0.93)
     static let blue = Color(red: 0.16, green: 0.48, blue: 0.96)
@@ -95,37 +89,6 @@ enum AppTheme {
 
     private static func keywordIcon(_ category: String) -> String {
         iconKeywords.first { entry in entry.words.contains { category.contains($0) } }?.icon ?? "square.grid.2x2.fill"
-    }
-}
-
-extension View {
-    @ViewBuilder
-    func dailyLedgerGlass(tint: Color = AppTheme.purple, interactive: Bool = false) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            if interactive {
-                self.glassEffect(.regular.tint(tint.opacity(0.22)).interactive(), in: .rect(cornerRadius: 22))
-            } else {
-                self.glassEffect(.regular.tint(tint.opacity(0.16)), in: .rect(cornerRadius: 22))
-            }
-        } else {
-            self
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .stroke(.white.opacity(0.28), lineWidth: 0.8)
-                }
-                .shadow(color: tint.opacity(0.18), radius: 12, y: 6)
-        }
-        #else
-        self
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(.white.opacity(0.28), lineWidth: 0.8)
-            }
-            .shadow(color: tint.opacity(0.18), radius: 12, y: 6)
-        #endif
     }
 }
 

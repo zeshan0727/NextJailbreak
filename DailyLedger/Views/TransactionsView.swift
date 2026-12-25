@@ -26,6 +26,7 @@ private struct TransactionDayGroup: Identifiable {
 
 struct TransactionsView: View {
     @EnvironmentObject private var store: LedgerStore
+    @Binding var section: LedgerSection
     @State private var filter: TransactionFilter = .all
     @State private var searchText = ""
     @State private var editingTransaction: LedgerTransaction?
@@ -44,14 +45,12 @@ struct TransactionsView: View {
         let groups = groupedDays
         return NavigationStack {
             VStack(spacing: 0) {
-                Picker("Transaction type", selection: $filter) {
-                    ForEach(TransactionFilter.allCases) { item in
-                        Text(item.rawValue).tag(item)
-                    }
+                VStack(spacing: 10) {
+                    LedgerSectionSwitch(section: $section)
+                    NLSegmented(options: TransactionFilter.allCases.map { ($0, $0.rawValue) }, selection: $filter, height: 36)
                 }
-                .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.vertical, 8)
 
                 if groups.isEmpty {
                     Spacer()
@@ -63,7 +62,7 @@ struct TransactionsView: View {
                     )
                     Spacer()
                 } else {
-                    List {
+                    NLList(showsSky: false) {
                         ForEach(groups) { group in
                             Section(group.title) {
                                 ForEach(group.transactions) { transaction in
@@ -87,8 +86,8 @@ struct TransactionsView: View {
                     .scrollContentBackground(.hidden)
                 }
             }
-            .background(AppTheme.page)
-            .navigationTitle("Transactions")
+            .nlPage()
+            .navigationTitle("Ledger")
             .searchable(text: $searchText, prompt: "Search transactions")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -113,7 +112,7 @@ struct TransactionsView: View {
                         }
                     } label: {
                         Image(systemName: "plus.circle.fill")
-                            .font(.title3)
+                            .font(.system(.title3, design: .rounded))
                     }
                     .accessibilityLabel("Add transaction")
                 }
@@ -129,7 +128,7 @@ struct TransactionsView: View {
             }
             .sheet(isPresented: $showingFilters) {
                 NavigationStack {
-                    Form {
+                    NLForm {
                         Section("Date") {
                             Picker("Period", selection: $dateFilter) {
                                 ForEach(DateFilterPreset.allCases) { Text($0.rawValue).tag($0) }

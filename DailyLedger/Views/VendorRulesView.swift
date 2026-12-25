@@ -7,7 +7,7 @@ struct VendorRulesView: View {
     @State private var searchText = ""
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 if store.settings.vendorRules.isEmpty {
                     Text("No rules yet. Unmatched vendors are saved as Other.")
@@ -19,18 +19,18 @@ struct VendorRulesView: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: AppTheme.categoryIcon(rule.category))
-                                    .foregroundStyle(AppTheme.categoryColor(rule.category))
+                                    .foregroundStyle(NLStyle.categoryTint(rule.category))
                                     .frame(width: 34, height: 34)
                                     .background(
-                                        AppTheme.categoryColor(rule.category).opacity(0.12),
+                                        NLStyle.categoryTint(rule.category).opacity(0.12),
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     )
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(rule.keyword)
-                                        .font(.body.weight(.medium))
+                                        .font(.system(.body, design: .rounded).weight(.medium))
                                         .foregroundStyle(.primary)
                                     Text(rule.category)
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -113,7 +113,7 @@ private struct VendorRuleEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("When vendor contains") {
                     TextField("Example: restaurant", text: $keyword)
                         .textInputAutocapitalization(.never)

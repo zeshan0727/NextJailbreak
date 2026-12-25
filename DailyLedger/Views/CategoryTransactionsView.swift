@@ -8,7 +8,7 @@ struct CategoryTransactionsView: View {
     let interval: DateInterval
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 ForEach(transactions) { transaction in
                     Button {
@@ -77,7 +77,7 @@ struct TransactionSnapshotView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("Transaction") {
                     LabeledContent("Type", value: transaction.type.title)
                     LabeledContent("Amount", value: DisplayFormat.currency(
@@ -107,9 +107,9 @@ struct TransactionSnapshotView: View {
                 if transaction.refundOfTransactionID != nil {
                     Section("Refund") {
                         Label("Refund transaction", systemImage: "arrow.uturn.backward.circle.fill")
-                            .foregroundStyle(AppTheme.green)
+                            .foregroundStyle(NLStyle.moneyIn)
                         Text("This entry reverses an earlier transaction on this refund date.")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                 } else if transaction.type != .transfer {

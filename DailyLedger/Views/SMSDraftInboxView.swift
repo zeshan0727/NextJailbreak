@@ -21,16 +21,16 @@ struct SMSDraftInboxView: View {
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        List {
+        NLList {
             if drafts.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "tray")
                         .font(.system(size: 34))
                         .foregroundStyle(.secondary)
                     Text("No SMS Drafts")
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                     Text("Only new, never-reviewed bank SMS will appear here.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -44,21 +44,21 @@ struct SMSDraftInboxView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(draft.cleanedVendor.isEmpty ? "Unknown Vendor" : draft.cleanedVendor)
-                                    .font(.headline)
+                                    .font(.system(.headline, design: .rounded))
                                     .lineLimit(2)
                                 Spacer()
                                 Text("\(draft.currency) \(draft.amount.formatted())")
-                                    .font(.headline)
+                                    .font(.system(.headline, design: .rounded))
                             }
                             HStack {
                                 Label(draft.displayType, systemImage: draft.transactionType == .transfer ? "arrow.left.arrow.right.circle.fill" : (draft.transactionType == .income ? "arrow.down.circle.fill" : "arrow.up.circle.fill"))
                                 Spacer()
                                 Text(draft.date.formatted(date: .abbreviated, time: .shortened))
                             }
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                             Text("Tap to review type, accounts, category and all transaction details")
-                                .font(.caption2)
+                                .font(.system(.caption2, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 7)
@@ -101,7 +101,7 @@ struct SMSDraftReviewView: View {
     @State private var notice: String?
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Transaction") {
                 Picker("Type", selection: $reviewType) {
                     ForEach(SMSDraftReviewType.allCases) { type in
@@ -113,7 +113,7 @@ struct SMSDraftReviewView: View {
                 TextField("Amount", text: $amountText)
                     .keyboardType(.decimalPad)
                 Text(draft.currency)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
                 DatePicker("Date", selection: $date)
                 TextField("Vendor / Counterparty", text: $vendor)
@@ -143,17 +143,17 @@ struct SMSDraftReviewView: View {
                         if aiAnalyzing { ProgressView() }
                         if let aiRecognitionNote {
                             Text(aiRecognitionNote)
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                         if !SMSAIRecognitionService.isAvailable {
                             Text("Add an OpenAI or DeepSeek API key in Settings to use AI recognition.")
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                     } else {
                         Text("AI Recognition is off. Enable it in the SMS Import Console if you want AI to classify messages the local parser cannot recognize confidently.")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -163,7 +163,7 @@ struct SMSDraftReviewView: View {
                 TextEditor(text: $details)
                     .frame(minHeight: 130)
                 Text("The complete original SMS is retained as the description. You may correct it before approval.")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             }
 

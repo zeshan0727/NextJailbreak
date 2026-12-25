@@ -113,6 +113,8 @@ struct AddTransactionView: View {
         } message: {
             Text(errorText ?? "")
         }
+        .environment(\.nlMood, mood)
+        .tint(NLStyle.tint)
     }
 
     // MARK: - Main screen
@@ -223,7 +225,7 @@ struct AddTransactionView: View {
         } label: {
             VStack(spacing: 7) {
                 Image(systemName: icon)
-                    .font(.system(size: 21, weight: .semibold))
+                    .font(.system(size: 21, weight: .semibold, design: .rounded))
                     .foregroundStyle(isSelected ? NLStyle.hex(0x0B0D12) : tint)
                     .frame(width: 58, height: 58)
                     .background(isSelected ? tint : NLStyle.glass, in: Circle())
@@ -281,7 +283,7 @@ struct AddTransactionView: View {
             }
         case .date:
             NavigationStack {
-                Form {
+                NLForm {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                         .datePickerStyle(.graphical)
                     DatePicker("Time", selection: $date, displayedComponents: .hourAndMinute)
@@ -304,7 +306,7 @@ struct AddTransactionView: View {
 
     private var detailsSheet: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section(type == .income ? "Received from" : "Paid to") {
                     TextField("Vendor or person", text: $vendor)
                         .textInputAutocapitalization(.words)
@@ -387,14 +389,14 @@ struct AddTransactionView: View {
                 Image(systemName: "square.stack.3d.up")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(budgetAssignmentTitle)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     Text("Independent of the recorded category")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(Color.primary)

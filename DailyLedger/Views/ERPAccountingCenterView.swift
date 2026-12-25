@@ -9,7 +9,7 @@ struct ERPAccountingCenterView: View {
     private let presets = ["Preserve Current Logic", "Accrual Accounting", "Cash Management", "Strict Posting", "Personal Finance"]
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Toggle("Enable ERP Accounting Engine", isOn: $enabled)
                 Picker("Accounting Preset", selection: $preset) {
@@ -100,11 +100,11 @@ private struct ERPAccountingCenterRow: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.system(.headline, design: .rounded))
+                Text(subtitle).font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
             }
         } icon: {
-            Image(systemName: icon).foregroundStyle(AppTheme.purple)
+            Image(systemName: icon).foregroundStyle(NLStyle.tint)
         }
         .padding(.vertical, 4)
     }
@@ -134,7 +134,7 @@ struct ERPPostingSettingsView: View {
     @AppStorage(ERPKey.transferUseConfiguredRate) private var transferConfiguredRate = true
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Required Posting Data") {
                 Toggle("Require account", isOn: $requireAccount)
                 Toggle("Require category", isOn: $requireCategory)
@@ -202,7 +202,7 @@ struct ERPSummarySettingsView: View {
     @AppStorage(ERPKey.summaryIncludeUnlinkedFixedLiabilityRegister) private var unlinkedLiabilities = false
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Money In") {
                 Toggle("Direct income", isOn: $directIncome)
                 Toggle("Refunds", isOn: $refunds)
@@ -267,7 +267,7 @@ struct ERPReportSettingsView: View {
     @AppStorage(ERPKey.reportRoundingMode) private var rounding = ERPRoundingMode.plain.rawValue
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Income Classification") {
                 Toggle("Refunds appear in income reports", isOn: $refundsAsIncome)
                 Toggle("Receivable collections appear as income", isOn: $receivableAsIncome)
@@ -311,7 +311,7 @@ struct ERPLoanReceivablePayableSettingsView: View {
     @AppStorage(ERPKey.reportPayableFundingAsIncome) private var payableFunding = false
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Loan Detection") {
                 Picker("Loan account detection", selection: $loanMode) {
                     ForEach(ERPLoanDetectionMode.allCases) { Text($0.rawValue).tag($0.rawValue) }
@@ -325,7 +325,7 @@ struct ERPLoanReceivablePayableSettingsView: View {
             }
             Section {
                 Text("Use Account Nature in Chart of Accounts to classify dedicated Receivable, Payable, Loan and Fixed Liability accounts. These rules control how their transfers enter reports without changing the underlying bank balances.")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             }
         }
@@ -342,7 +342,7 @@ struct ERPBudgetEngineSettingsView: View {
     @AppStorage(ERPKey.budgetRoundingDecimals) private var roundingDecimals = 0
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Consumption Alert") {
                 Stepper("Alert at \(alertPercent)%", value: $alertPercent, in: 1...100)
             }
@@ -368,7 +368,7 @@ struct ERPFixedAssetEngineSettingsView: View {
     @AppStorage(ERPKey.summaryIncludeUnlinkedFixedLiabilityRegister) private var includeUnlinkedLiabilities = false
 
     var body: some View {
-        Form {
+        NLForm {
             Section("New Fixed Asset Defaults") {
                 HStack { Text("Annual depreciation %"); Spacer(); TextField("15", value: $defaultRate, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                 Stepper("Useful life: \(lifeMonths) months", value: $lifeMonths, in: 1...600)
@@ -398,7 +398,7 @@ struct ERPFiscalAndAuditSettingsView: View {
     private let monthNames = Calendar.current.monthSymbols
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Fiscal Calendar") {
                 Picker("Fiscal year starts", selection: $fiscalMonth) {
                     ForEach(1...12, id: \.self) { month in Text(monthNames[month - 1]).tag(month) }
@@ -430,7 +430,7 @@ struct ERPSummaryBalanceAccountPicker: View {
     }
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Button("Select All Active") { save(Set(store.activeAccounts.map(\.id))) }
                 Button("Select Bank Accounts") { save(Set(store.activeAccounts.filter { $0.nature == .bank }.map(\.id))) }
@@ -447,11 +447,11 @@ struct ERPSummaryBalanceAccountPicker: View {
                             VStack(alignment: .leading) {
                                 Text(account.name).foregroundStyle(.primary)
                                 Text("\(account.currencyCode) · \(account.nature?.title ?? "Unassigned")\(account.isArchived ? " · Archived" : "")")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: selected.contains(account.id) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(selected.contains(account.id) ? AppTheme.purple : .secondary)
+                                .foregroundStyle(selected.contains(account.id) ? NLStyle.tint : .secondary)
                         }
                     }
                 }
@@ -473,7 +473,7 @@ struct ERPConfigurationBackupView: View {
     @State private var status = ""
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Configuration JSON") {
                 TextEditor(text: $text)
                     .font(.system(.caption, design: .monospaced))
@@ -491,7 +491,7 @@ struct ERPConfigurationBackupView: View {
                         store.reload(); status = "Imported successfully"
                     } else { status = "Invalid configuration JSON" }
                 } label: { Label("Import & Apply", systemImage: "square.and.arrow.down") }
-                if !status.isEmpty { Text(status).font(.caption).foregroundStyle(.secondary) }
+                if !status.isEmpty { Text(status).font(.system(.caption, design: .rounded)).foregroundStyle(.secondary) }
             }
         }
         .navigationTitle("ERP Configuration")

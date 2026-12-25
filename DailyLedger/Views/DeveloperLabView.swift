@@ -303,7 +303,7 @@ private struct DeveloperChartLegend: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
             Text(title)
-                .font(.caption2.weight(.semibold))
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundStyle(.secondary)
         }
     }
@@ -401,7 +401,7 @@ struct DeveloperActivityChart: View {
                 .cornerRadius(CGFloat(enabled ? barCornerRadius : 3))
                 .annotation(position: .top) {
                     if enabled && showValues && point.income != 0 {
-                        Text(String(format: "%.0f", point.income)).font(.caption2)
+                        Text(String(format: "%.0f", point.income)).font(.system(.caption2, design: .rounded))
                     }
                 }
             } else {
@@ -413,7 +413,7 @@ struct DeveloperActivityChart: View {
                 .cornerRadius(CGFloat(enabled ? barCornerRadius : 3))
                 .annotation(position: .top) {
                     if enabled && showValues && point.income != 0 {
-                        Text(String(format: "%.0f", point.income)).font(.caption2)
+                        Text(String(format: "%.0f", point.income)).font(.system(.caption2, design: .rounded))
                     }
                 }
             }
@@ -422,14 +422,14 @@ struct DeveloperActivityChart: View {
                 x: .value("Period", point.label),
                 y: .value("Income", point.income)
             )
-            .foregroundStyle(AppTheme.green)
+            .foregroundStyle(NLStyle.moneyIn)
             .interpolationMethod(.catmullRom)
             if enabled && showPoints {
                 PointMark(
                     x: .value("Period", point.label),
                     y: .value("Income", point.income)
                 )
-                .foregroundStyle(AppTheme.green)
+                .foregroundStyle(NLStyle.moneyIn)
             }
         case .area:
             AreaMark(
@@ -442,7 +442,7 @@ struct DeveloperActivityChart: View {
                 x: .value("Period", point.label),
                 y: .value("Income", point.income)
             )
-            .foregroundStyle(AppTheme.green)
+            .foregroundStyle(NLStyle.moneyIn)
             .interpolationMethod(.catmullRom)
         }
     }
@@ -461,7 +461,7 @@ struct DeveloperActivityChart: View {
                 .cornerRadius(CGFloat(enabled ? barCornerRadius : 3))
                 .annotation(position: .top) {
                     if enabled && showValues && point.expense != 0 {
-                        Text(String(format: "%.0f", point.expense)).font(.caption2)
+                        Text(String(format: "%.0f", point.expense)).font(.system(.caption2, design: .rounded))
                     }
                 }
             } else {
@@ -473,7 +473,7 @@ struct DeveloperActivityChart: View {
                 .cornerRadius(CGFloat(enabled ? barCornerRadius : 3))
                 .annotation(position: .top) {
                     if enabled && showValues && point.expense != 0 {
-                        Text(String(format: "%.0f", point.expense)).font(.caption2)
+                        Text(String(format: "%.0f", point.expense)).font(.system(.caption2, design: .rounded))
                     }
                 }
             }
@@ -482,14 +482,14 @@ struct DeveloperActivityChart: View {
                 x: .value("Period", point.label),
                 y: .value("Expense", point.expense)
             )
-            .foregroundStyle(AppTheme.red)
+            .foregroundStyle(NLStyle.moneyOut)
             .interpolationMethod(.catmullRom)
             if enabled && showPoints {
                 PointMark(
                     x: .value("Period", point.label),
                     y: .value("Expense", point.expense)
                 )
-                .foregroundStyle(AppTheme.red)
+                .foregroundStyle(NLStyle.moneyOut)
             }
         case .area:
             AreaMark(
@@ -502,7 +502,7 @@ struct DeveloperActivityChart: View {
                 x: .value("Period", point.label),
                 y: .value("Expense", point.expense)
             )
-            .foregroundStyle(AppTheme.red)
+            .foregroundStyle(NLStyle.moneyOut)
             .interpolationMethod(.catmullRom)
         }
     }
@@ -514,7 +514,7 @@ struct DeveloperLabView: View {
     @State private var showingNotice = false
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Toggle("Enable Developer Overrides", isOn: $enabled)
                 Label(
@@ -613,7 +613,7 @@ private struct DeveloperAppearanceSettingsView: View {
     @AppStorage(DeveloperLabKey.reportPagePadding) private var reportPagePadding = 16.0
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Layout") {
                 Picker("Density", selection: $density) {
                     ForEach(DeveloperDensity.allCases) { Text($0.rawValue).tag($0.rawValue) }
@@ -639,14 +639,14 @@ private struct DeveloperAppearanceSettingsView: View {
             Section("Preview") {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Live Card Preview", systemImage: "cube.fill")
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                     Text("Use 2D for maximum clarity, Soft 3D for subtle depth, or Deep 3D for a more dimensional developer-style interface.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.background, in: RoundedRectangle(cornerRadius: CGFloat(cardCornerRadius), style: .continuous))
+                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: CGFloat(cardCornerRadius), style: .continuous))
                 .developerSurface()
             }
         }
@@ -678,7 +678,7 @@ private struct DeveloperChartSettingsView: View {
     ]
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Chart Type") {
                 Picker("Style", selection: $chartType) {
                     ForEach(DeveloperChartType.allCases) { Text($0.rawValue).tag($0.rawValue) }
@@ -731,7 +731,7 @@ private struct DeveloperFinancialSummarySettingsView: View {
     @AppStorage(DeveloperLabKey.summaryLoanSort) private var loanSort = DeveloperLoanSort.alphabetical.rawValue
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Main Summary") {
                 Toggle("Show Net Balance", isOn: $showNet)
                 Toggle("Show Fixed-Rate Note", isOn: $showRate)
@@ -778,7 +778,7 @@ private struct DeveloperReportSettingsView: View {
     @AppStorage(DeveloperLabKey.showReportsStatements) private var showStatements = true
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Report Detail Screen") {
                 Toggle("Show Period Selector", isOn: $showPeriodPicker)
                 Toggle("Show Period Navigator", isOn: $showPeriodNavigator)
@@ -819,7 +819,7 @@ private struct DeveloperDashboardSettingsView: View {
     @AppStorage(DeveloperLabKey.dashboardRecentLimit) private var recentLimit = 6
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Sections") {
                 Toggle("Header / Logo", isOn: $showHeader)
                 Toggle("Spending Shortcuts", isOn: $showSpending)
@@ -849,7 +849,7 @@ private struct DeveloperTransactionSettingsView: View {
     @AppStorage(DeveloperLabKey.transactionCompactRows) private var compactRows = false
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Transaction Row Content") {
                 Toggle("Category / Type Icon", isOn: $showIcon)
                 Toggle("Date & Time", isOn: $showDate)

@@ -57,7 +57,7 @@ struct OpenAIChatView: View {
                                                 selectedTransaction = transaction
                                             } label: {
                                                 Label("Open \(transaction.vendor ?? transaction.category)", systemImage: "arrow.up.right.square")
-                                                    .font(.caption.bold())
+                                                    .font(.system(.caption, design: .rounded).bold())
                                                     .lineLimit(1)
                                             }
                                             .buttonStyle(.bordered)
@@ -65,7 +65,7 @@ struct OpenAIChatView: View {
                                     }
                                 }
                                 .padding(12)
-                                .background(message.role == "user" ? AppTheme.purple : Color.secondary.opacity(0.13),
+                                .background(message.role == "user" ? NLStyle.tint : Color.secondary.opacity(0.13),
                                             in: RoundedRectangle(cornerRadius: 16))
                                 .foregroundStyle(message.role == "user" ? .white : .primary)
                                 if message.role != "user" { Spacer(minLength: 36) }
@@ -83,8 +83,8 @@ struct OpenAIChatView: View {
 
             if let error {
                 Text(error)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.red)
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(NLStyle.moneyOut)
                     .padding(.horizontal)
             }
 
@@ -92,7 +92,7 @@ struct OpenAIChatView: View {
                 TextField(isLedgerMode ? "Search your ledger locally" : "Message OpenAI", text: $draft, axis: .vertical)
                     .lineLimit(1...5)
                 Button { send() } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.title2)
+                    Image(systemName: "arrow.up.circle.fill").font(.system(.title2, design: .rounded))
                 }
                 .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
             }

@@ -25,7 +25,7 @@ private struct NextSolutionHeaderLogo: View {
                     .scaledToFit()
             } else {
                 Image(systemName: "shippingbox.fill")
-                    .font(.system(size: 21, weight: .semibold))
+                    .font(.system(size: 21, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(AppTheme.balanceGradient)
@@ -119,7 +119,7 @@ struct DashboardView: View {
                 .padding(.horizontal, effectiveDashboardHorizontalPadding)
                 .padding(.bottom, 28)
             }
-            .background(AppTheme.page)
+            .nlPage()
             .navigationBarHidden(true)
             .onAppear {
                 let key = "\(store.revision)|\(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)"
@@ -139,7 +139,7 @@ struct DashboardView: View {
             }
             .sheet(isPresented: $showingCustomDates) {
                 NavigationStack {
-                    Form {
+                    NLForm {
                         DatePicker("From", selection: $draftStartDate, displayedComponents: .date)
                         DatePicker("To", selection: $draftEndDate, displayedComponents: .date)
                     }
@@ -162,7 +162,7 @@ struct DashboardView: View {
             }
             .sheet(isPresented: $showingAccountSelection) {
                 NavigationStack {
-                    List {
+                    NLList {
                         Button {
                             selectedAccountValue = "all"
                         } label: {
@@ -205,7 +205,7 @@ struct DashboardView: View {
             }
             .sheet(isPresented: $showingCardOrder) {
                 NavigationStack {
-                    List {
+                    NLList {
                         ForEach(cardOrder) { card in Text(cardTitle(card)) }
                             .onMove(perform: moveCards)
                     }
@@ -225,20 +225,20 @@ struct DashboardView: View {
     private var dailySpending: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Spending shortcuts").font(.headline)
+                Text("Spending shortcuts").font(.system(.headline, design: .rounded))
                 Spacer()
                 Button { showingCardOrder = true } label: {
                     Label("Edit", systemImage: "arrow.up.arrow.down")
-                        .font(.caption.bold())
+                        .font(.system(.caption, design: .rounded).bold())
                 }
             }
-            LazyVGrid(columns: effectiveDashboardGridColumns, spacing: 12) {
+            LazyVGrid(columns: effectiveDashboardGridColumns, spacing: 10) {
                 ForEach(cardOrder) { card in
                     DailySpendButton(
                         title: cardTitle(card),
                         amount: dashboardSnapshot.spending[card, default: 0],
                         currencyCode: store.currencyCode,
-                        icon: cardIcon(card), colors: cardColors(card)
+                        icon: cardIcon(card), color: cardColor(card)
                     ) { openCard(card) }
                     .contextMenu {
                         Button("Rearrange Cards") { showingCardOrder = true }
@@ -265,8 +265,13 @@ struct DashboardView: View {
     private func cardIcon(_ card: SpendingCardKind) -> String {
         switch card { case .today: return "clock.fill"; case .yesterday: return "sun.haze.fill"; case .thisWeek: return "calendar"; case .lastWeek: return "calendar.badge.clock" }
     }
-    private func cardColors(_ card: SpendingCardKind) -> [Color] {
-        switch card { case .today: return [AppTheme.orange, AppTheme.red]; case .yesterday: return [AppTheme.purple, AppTheme.blue]; case .thisWeek: return [AppTheme.teal, AppTheme.blue]; case .lastWeek: return [AppTheme.green, AppTheme.teal] }
+    private func cardColor(_ card: SpendingCardKind) -> Color {
+        switch card {
+        case .yesterday: return NLStyle.segments[4]
+        case .today: return NLStyle.segments[0]
+        case .thisWeek: return NLStyle.segments[2]
+        case .lastWeek: return NLStyle.segments[1]
+        }
     }
     private func cardInterval(_ card: SpendingCardKind) -> DateInterval {
         let calendar = Calendar.current
@@ -301,41 +306,34 @@ struct DashboardView: View {
     private var dateFilter: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("Dashboard period").font(.headline)
+                Text("Dashboard period").font(.system(.headline, design: .rounded))
                 Spacer()
                 Text(periodTitle)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.purple)
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .foregroundStyle(NLStyle.soft)
             }
-            Menu {
-                ForEach(DashboardDatePreset.allCases) { preset in
-                    Button {
-                        if preset == .custom {
-                            draftStartDate = Date(timeIntervalSince1970: storedCustomStart)
-                            draftEndDate = Date(timeIntervalSince1970: storedCustomEnd)
-                            showingCustomDates = true
-                        } else {
-                            storedDatePreset = preset.rawValue
-                        }
-                    } label: {
-                        if selectedDatePreset == preset {
-                            Label(preset.rawValue, systemImage: "checkmark")
-                        } else {
-                            Text(preset.rawValue)
-                        }
-                    }
+            NLSegmented(
+                options: [
+                    (.today, "Today"), (.week, "Week"), (.month, "Month"), (.year, "Year"), (.custom, "Custom")
+                ],
+                selection: Binding(get: { selectedDatePreset }, set: choosePeriod)
+            )
+            if selectedDatePreset == .custom {
+                Button { choosePeriod(.custom) } label: {
+                    Label("Change dates", systemImage: "calendar")
+                        .font(NLStyle.font(14))
                 }
-            } label: {
-                HStack {
-                    Image(systemName: "calendar")
-                    Text(selectedDatePreset.rawValue)
-                    Spacer()
-                    Image(systemName: "chevron.up.chevron.down")
-                }
-                .font(.subheadline.weight(.semibold))
-                .padding(13)
-                .background(.background, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
+        }
+    }
+
+    private func choosePeriod(_ preset: DashboardDatePreset) {
+        if preset == .custom {
+            draftStartDate = Date(timeIntervalSince1970: storedCustomStart)
+            draftEndDate = Date(timeIntervalSince1970: storedCustomEnd)
+            showingCustomDates = true
+        } else {
+            storedDatePreset = preset.rawValue
         }
     }
 
@@ -343,9 +341,9 @@ struct DashboardView: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Next Ledger")
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .font(NLStyle.font(28, .bold))
                 Text("Your money at a glance")
-                    .font(.subheadline)
+                    .font(.system(.subheadline, design: .rounded))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -357,28 +355,12 @@ struct DashboardView: View {
     private var quickActions: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Quick add")
-                .font(.headline)
-            HStack(spacing: 12) {
-                QuickActionButton(
-                    title: "Income",
-                    subtitle: "Money received",
-                    icon: "plus",
-                    colors: [AppTheme.green, AppTheme.teal]
-                ) { onAdd(.income) }
-
-                QuickActionButton(
-                    title: "Expense",
-                    subtitle: "Money spent",
-                    icon: "minus",
-                    colors: [AppTheme.orange, AppTheme.red]
-                ) { onAdd(.expense) }
+                .font(.system(.headline, design: .rounded))
+            HStack(spacing: 10) {
+                QuickActionButton(title: "Income", icon: "arrow.down.left", colors: [0x0D7A5E, 0x0B4A4A]) { onAdd(.income) }
+                QuickActionButton(title: "Expense", icon: "arrow.up.right", colors: [0xB0463F, 0x6A2140]) { onAdd(.expense) }
+                QuickActionButton(title: "Transfer", icon: "arrow.left.arrow.right", colors: [0x4B35B8, 0x2C2478]) { onTransfer() }
             }
-            QuickActionButton(
-                title: "Transfer",
-                subtitle: "Move money between accounts",
-                icon: "arrow.left.arrow.right",
-                colors: [AppTheme.purple, AppTheme.blue]
-            ) { onTransfer() }
         }
     }
 
@@ -386,10 +368,10 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Recent transactions")
-                    .font(.headline)
+                    .font(.system(.headline, design: .rounded))
                 Spacer()
                 Text("\(periodTitle): \(dashboardSnapshot.totals.count)")
-                    .font(.caption.weight(.medium))
+                    .font(.system(.caption, design: .rounded).weight(.medium))
                     .foregroundStyle(.secondary)
             }
 
@@ -410,20 +392,20 @@ struct DashboardView: View {
                 }
             }
             .padding(12)
-            .background(.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(NLStyle.glass, in: Capsule())
 
             if dashboardSnapshot.recentTransactions.isEmpty {
                 EmptyLedgerView(
                     title: "No transactions yet",
                     message: "Use one of the colorful buttons above to add your first entry."
                 )
-                .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
             } else {
                 HomeRecentList(
                     transactions: Array(dashboardSnapshot.recentTransactions.prefix(effectiveDashboardRecentLimit))
                 ) { selectedTransaction = $0 }
                 .padding(.vertical, 6)
-                .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
             }
         }
     }
@@ -438,7 +420,7 @@ struct DashboardView: View {
 
     private var effectiveDashboardGridColumns: [GridItem] {
         let count = devEnabled ? max(1, min(3, devDashboardColumns)) : 2
-        return Array(repeating: GridItem(.flexible()), count: count)
+        return Array(repeating: GridItem(.flexible(), spacing: 10), count: count)
     }
 
     private var effectiveDashboardRecentLimit: Int {
@@ -552,7 +534,7 @@ struct DashboardView: View {
             Spacer()
             if selected {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(AppTheme.purple)
+                    .foregroundStyle(NLStyle.tint)
             }
         }
         .foregroundStyle(.primary)
@@ -572,81 +554,61 @@ struct DashboardView: View {
 }
 
 private struct DailySpendButton: View {
-    @AppStorage("DailyLedgerVisualTheme") private var visualTheme = AppVisualTheme.glass.rawValue
     let title: String
     let amount: Decimal
     let currencyCode: String
     let icon: String
-    let colors: [Color]
+    let color: Color
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-        Group {
-            if visualTheme == AppVisualTheme.glass.rawValue { cardContent.dailyLedgerGlass(tint: colors.first ?? AppTheme.purple, interactive: true) }
-            else { cardContent }
-        }
-        .developerSurface()
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var cardContent: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.headline)
-                .frame(width: 34, height: 34)
-                .background(.white.opacity(0.18), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption.weight(.semibold))
-                Text(DisplayFormat.currency(amount, code: currencyCode))
-                    .font(.subheadline.bold())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+            HStack(spacing: 11) {
+                NLDisc(systemName: icon, color: color)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(NLStyle.font(14, .medium)).foregroundStyle(NLStyle.soft)
+                    Text(NLFormat.plain(amount))
+                        .font(NLStyle.font(18, .bold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                Spacer(minLength: 0)
             }
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 13)
+            .frame(minHeight: 74)
+            .nlCard(24)
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(
-            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-        )
-        .accessibilityElement(children: .combine)
+        .buttonStyle(NLPressStyle())
+        .accessibilityLabel("\(title), \(DisplayFormat.currency(amount, code: currencyCode))")
     }
 }
 
 private struct QuickActionButton: View {
     let title: String
-    let subtitle: String
     let icon: String
-    let colors: [Color]
+    let colors: [UInt32]
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 13) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .bold))
-                    .frame(width: 34, height: 34)
-                    .background(.white.opacity(0.20), in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.78))
-                }
+            VStack(alignment: .leading) {
+                Image(systemName: icon).font(.system(size: 21, weight: .bold))
+                Spacer(minLength: 0)
+                Text(title).font(NLStyle.font(16, .bold)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(.white)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
+            .frame(height: 92)
             .background(
-                LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                LinearGradient(colors: colors.map { NLStyle.hex($0) }, startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 26, style: .continuous)
             )
-            .developerSurface()
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.8))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NLPressStyle())
     }
 }
 

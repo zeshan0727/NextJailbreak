@@ -19,7 +19,7 @@ struct SMSImportConsoleView: View {
     private let timer = Timer.publish(every: 0.35, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Toggle("SMS Detection", isOn: $configuration.enabled)
                 Toggle("Auto Record", isOn: $configuration.autoRecord)
@@ -29,15 +29,15 @@ struct SMSImportConsoleView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "arrow.triangle.branch")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
                             .foregroundStyle(AppTheme.blue)
                             .frame(width: 38, height: 38)
                             .background(AppTheme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Account Mapping")
-                                .font(.body.weight(.semibold))
+                                .font(.system(.body, design: .rounded).weight(.semibold))
                             Text("Cards, current account, cash and approved senders")
-                                .font(.caption)
+                                .font(.system(.caption, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -47,18 +47,18 @@ struct SMSImportConsoleView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Scheduled SMS Scan Interval")
                         Text("Every \(configuration.automaticScanIntervalHours) hour\(configuration.automaticScanIntervalHours == 1 ? "" : "s")")
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if configuration.realtimeCaptureEnabled {
                     Text("Realtime mode is ON: the daemon may inspect approved-bank SMS every few seconds and Auto Record may post immediately. Turn this OFF to obey the scheduled interval.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.orange)
                 } else {
                     Text("Scheduled mode: Messages are not scanned continuously. Automatic detection and Auto Record run only at the selected interval. Collect Latest 15 wakes the daemon immediately for a manual review scan.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
 
@@ -94,12 +94,12 @@ struct SMSImportConsoleView: View {
                             Text("\(scanProgressPercent)%")
                                 .monospacedDigit()
                         }
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                     }
                 } else if snapshot.scanInProgress == true {
                     Text("Previous scan status is stale. You can start a new Latest 15 scan.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
 
@@ -110,7 +110,7 @@ struct SMSImportConsoleView: View {
                         Label("Review Fetched SMS", systemImage: "text.bubble.fill")
                         Spacer()
                         Text("\(reviewCount)")
-                            .font(.caption.weight(.semibold))
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -118,21 +118,21 @@ struct SMSImportConsoleView: View {
 
                 if reviewCount == 0 && !effectiveManualScanActive {
                     Text("No fetched SMS are stored. Tap Fetch Latest 15 SMS to load a fresh review list.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
 
                 VStack(alignment: .leading, spacing: 9) {
                     HStack {
                         Label("SMS AI Helper", systemImage: "sparkles")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         Spacer()
                         Text(OpenAIService.shared.hasAPIKey ? "Ready" : "API required")
-                            .font(.caption.weight(.semibold))
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
                             .foregroundStyle(OpenAIService.shared.hasAPIKey ? AppTheme.green : .secondary)
                     }
                     Text("AI starts with the latest 10 pending review messages. Clearing here removes the fetched review list and SMS AI results only; it does not delete phone messages or ledger data.")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
 
                     Button(role: .destructive) {
@@ -141,7 +141,7 @@ struct SMSImportConsoleView: View {
                         Label("Clear Fetched SMS & AI", systemImage: "trash.fill")
                     }
                     .buttonStyle(.bordered)
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                 }
                 .padding(.vertical, 4)
 
@@ -176,7 +176,7 @@ struct SMSImportConsoleView: View {
                 )
                 statusRow(title: "Last Heartbeat", value: formatted(snapshot.lastHeartbeat), icon: "waveform.path.ecg")
                 Text("In Battery Safe mode the daemon can sleep between scheduled scans. Use Fetch Latest 15 SMS to test manual wake; a saved Running flag is not proof of a live process.")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
                 statusRow(title: "Last Scan", value: formatted(snapshot.lastScanDate), icon: "message.badge")
                 statusRow(title: "Last Import", value: formatted(snapshot.lastImportDate), icon: "tray.and.arrow.down.fill")
@@ -185,7 +185,7 @@ struct SMSImportConsoleView: View {
                 LabeledContent("Parse Failures", value: "\(snapshot.totalParseFailures)")
                 LabeledContent("Pending Queue", value: "\(snapshot.pendingCount)")
                 Text(snapshot.lastResult)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
@@ -490,7 +490,7 @@ private struct SMSAccountMappingView: View {
     @State private var savedStatus = ""
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 mappingPicker("Credit Card **6760", selection: cardBinding("6760"))
                 mappingPicker("Debit Card **0023", selection: cardBinding("0023"))
@@ -527,7 +527,7 @@ private struct SMSAccountMappingView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Text("Only SMS from these sender names are considered for the automatic bank-SMS pipeline.")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             } header: {
                 Label("Approved Senders", systemImage: "person.crop.circle.badge.checkmark")
@@ -545,7 +545,7 @@ private struct SMSAccountMappingView: View {
 
                 if !savedStatus.isEmpty {
                     Text(savedStatus)
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -666,7 +666,7 @@ private struct SMSImportLogsView: View {
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        List {
+        NLList {
             if snapshot.logs.isEmpty {
                 Section {
                     HStack {
@@ -682,14 +682,14 @@ private struct SMSImportLogsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(entry.level.uppercased())
-                                    .font(.caption2.bold())
+                                    .font(.system(.caption2, design: .rounded).bold())
                                 Spacer()
                                 Text(entry.date.formatted(date: .abbreviated, time: .shortened))
-                                    .font(.caption2)
+                                    .font(.system(.caption2, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
                             Text(entry.message)
-                                .font(.caption.monospaced())
+                                .font(.system(.caption, design: .rounded).monospaced())
                                 .textSelection(.enabled)
                         }
                         .padding(.vertical, 3)
@@ -737,14 +737,14 @@ private struct SMSInstallerDiagnosticView: View {
     @State private var diagnostic = ""
 
     var body: some View {
-        List {
+        NLList {
             Section("Installer Diagnostic") {
                 if diagnostic.isEmpty {
                     Text("No installer diagnostic is available yet.")
                         .foregroundStyle(.secondary)
                 } else {
                     Text(diagnostic)
-                        .font(.caption.monospaced())
+                        .font(.system(.caption, design: .rounded).monospaced())
                         .textSelection(.enabled)
                 }
             }
@@ -796,7 +796,7 @@ private struct SMSAIRecognitionStatusView: View {
     }
 
     var body: some View {
-        List {
+        NLList {
             Section("Connection") {
                 LabeledContent("AI available", value: SMSAIRecognitionService.isAvailable ? "Yes" : "No API key")
                 LabeledContent("Last provider", value: provider)
@@ -807,13 +807,13 @@ private struct SMSAIRecognitionStatusView: View {
                 LabeledContent("Confidence", value: confidence)
                 if let lastError, !lastError.isEmpty {
                     Text("Last error: \(lastError)")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
                 if let message {
                     Text(message)
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }

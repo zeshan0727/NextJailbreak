@@ -21,7 +21,7 @@ struct SplitTransactionView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section("Original Transaction") {
                     LabeledContent("Total", value: DisplayFormat.currency(transaction.amount, code: currencyCode))
                     LabeledContent("Date & Time", value: transaction.date.formatted(date: .abbreviated, time: .shortened))
@@ -44,8 +44,8 @@ struct SplitTransactionView: View {
                     LabeledContent("Split Total", value: DisplayFormat.currency(splitTotal, code: currencyCode))
                     if splitTotal != transaction.amount {
                         Text("The two amounts must equal the original transaction total.")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.red)
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundStyle(NLStyle.moneyOut)
                     }
                 }
             }
@@ -130,7 +130,7 @@ struct SplitTransactionView: View {
             .buttonStyle(.borderedProminent)
             .frame(maxWidth: .infinity)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(.system(.subheadline, design: .rounded).weight(.semibold))
     }
 
     private var firstValue: Decimal { decimal(firstAmount) ?? 0 }

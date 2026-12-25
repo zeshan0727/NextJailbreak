@@ -42,7 +42,6 @@ struct SettingsView: View {
     @AppStorage("OpenAIModel") private var openAIModel = "gpt-4.1-nano"
     @AppStorage("DeepSeekModel") private var deepSeekModel = "deepseek-v4-flash"
     @AppStorage("DailyLedgerAppearance") private var appearance = AppAppearance.system.rawValue
-    @AppStorage("DailyLedgerVisualTheme") private var visualTheme = AppVisualTheme.glass.rawValue
     @State private var showingSMSStatus = true
     @AppStorage("AccountingPeriodLockEnabled") private var accountingPeriodLockEnabled = false
     @AppStorage("AccountingPeriodLockThroughTimestamp") private var accountingPeriodLockThroughTimestamp = 0.0
@@ -71,29 +70,8 @@ struct SettingsView: View {
 
     private var settingsNavigation: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "slider.horizontal.3")
-                                .font(.system(size: 22, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 46, height: 46)
-                                .background(AppTheme.purple, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Next Ledger Settings")
-                                    .font(.title3.bold())
-                                Text("Simple controls for your ledger, automation and privacy")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                        }
-                    }
-                    .padding(14)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .padding(.bottom, 4)
-                Section {
+            NLList {
+                Section("General") {
                     NavigationLink {
                         SettingsSectionPage(title: "Display") {
                         Picker("Reporting Currency", selection: $selectedCurrency) {
@@ -106,12 +84,6 @@ struct SettingsView: View {
                                 Text(option.rawValue).tag(option.rawValue)
                             }
                         }
-                        Picker("App Theme", selection: $visualTheme) {
-                            ForEach(AppVisualTheme.allCases) { theme in
-                                Text(theme.rawValue).tag(theme.rawValue)
-                            }
-                        }
-
                         NavigationLink {
                             TabOrderSettingsView()
                         } label: {
@@ -124,11 +96,9 @@ struct SettingsView: View {
                         }
                         }
                     } label: {
-                        SettingsHomeLinkLabel(title: "Display", subtitle: "Currency, appearance and visual theme", icon: "paintpalette.fill", tint: AppTheme.purple)
+                        SettingsHomeLinkLabel(title: "Display", subtitle: "Currency, appearance and tab order", icon: "paintpalette.fill", tint: NLStyle.segments[4])
                     }
-                }
-
-                Section {
+                
                     NavigationLink {
                         SettingsSectionPage(title: "Accounting Period") {
                         LabeledContent("Period Start", value: "1st of every month")
@@ -145,23 +115,23 @@ struct SettingsView: View {
                                 "Transactions on or before this date are protected",
                                 systemImage: "lock.fill"
                             )
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                         }
                         }
                     } label: {
-                        SettingsHomeLinkLabel(title: "Accounting Period", subtitle: "Calendar month and period lock", icon: "calendar.badge.clock", tint: AppTheme.blue)
+                        SettingsHomeLinkLabel(title: "Accounting Period", subtitle: "Calendar month and period lock", icon: "calendar.badge.clock", tint: NLStyle.segments[2])
                     }
+                
                 }
-
-                Section {
+                Section("Data") {
                     NavigationLink {
                         SettingsGroupedDetailPage(title: "Backup & Sync") {
                             Section {
                                 Toggle(isOn: $iCloudSyncEnabled) {
                                     Label("iCloud Drive Sync", systemImage: "icloud.fill")
                                 }
-                                .tint(AppTheme.purple)
+                                .tint(NLStyle.tint)
 
                                 Button {
                                     store.syncBackupNow()
@@ -197,17 +167,17 @@ struct SettingsView: View {
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Backup Status")
-                                        .font(.subheadline.weight(.medium))
+                                        .font(.system(.subheadline, design: .rounded).weight(.medium))
                                     Text(backupSync.status)
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("iCloud Diagnostics")
-                                        .font(.subheadline.weight(.medium))
+                                        .font(.system(.subheadline, design: .rounded).weight(.medium))
                                     Text(backupSync.cloudDiagnostic)
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -220,7 +190,7 @@ struct SettingsView: View {
                                 Toggle(isOn: $deviceSyncEnabled) {
                                     Label("Sync Across Devices", systemImage: "iphone")
                                 }
-                                .tint(AppTheme.purple)
+                                .tint(NLStyle.tint)
                                 .onChange(of: deviceSyncEnabled) { enabled in
                                     deviceSync.setEnabled(enabled, store: store)
                                 }
@@ -247,9 +217,9 @@ struct SettingsView: View {
 
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text("Device Sync Status")
-                                        .font(.subheadline.weight(.medium))
+                                        .font(.system(.subheadline, design: .rounded).weight(.medium))
                                     Text(deviceSync.status)
-                                        .font(.caption)
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundStyle(.secondary)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -290,68 +260,9 @@ struct SettingsView: View {
                             .listRowSeparator(.visible)
                         }
                     } label: {
-                        SettingsHomeLinkLabel(title: "Backup & Sync", subtitle: "iCloud and Google Drive", icon: "icloud.fill", tint: AppTheme.blue)
+                        SettingsHomeLinkLabel(title: "Backup & Sync", subtitle: "iCloud and Google Drive", icon: "icloud.fill", tint: NLStyle.segments[1])
                     }
-                }
-
-                Section {
-                    NavigationLink {
-                        ModernAISettingsView()
-                    } label: {
-                        SettingsHomeLinkLabel(title: "AI", subtitle: "API keys, models and AI access", icon: "brain.head.profile", tint: AppTheme.purple)
-                    }
-                }
-
-                Section {
-                    NavigationLink {
-                        SettingsSectionPage(title: "Shortcuts") {
-                        Button { onAdd(.expense) } label: {
-                            SettingsRow(
-                                title: "Add Expense",
-                                subtitle: "",
-                                icon: "minus.circle.fill",
-                                color: AppTheme.red
-                            )
-                        }
-                        Button { onAdd(.income) } label: {
-                            SettingsRow(
-                                title: "Add Income",
-                                subtitle: "",
-                                icon: "plus.circle.fill",
-                                color: AppTheme.green
-                            )
-                        }
-                        Link(destination: URL(string: "shortcuts://")!) {
-                            SettingsRow(
-                                title: "Open Shortcuts App",
-                                subtitle: "",
-                                icon: "square.stack.3d.up.fill",
-                                color: AppTheme.purple
-                            )
-                        }
-                        }
-                    } label: {
-                        SettingsHomeLinkLabel(title: "Shortcuts", subtitle: "Quick expense and income actions", icon: "wand.and.stars", tint: AppTheme.orange)
-                    }
-                }
-
-                Section {
-                    NavigationLink {
-                        SMSImportConsoleView()
-                    } label: {
-                        SettingsHomeLinkLabel(title: "Automatic Bank SMS", subtitle: "Scheduled SMS import and review", icon: "message.badge.filled.fill", tint: AppTheme.orange)
-                    }
-                }
-
-                Section {
-                    NavigationLink {
-                        VendorRulesView()
-                    } label: {
-                        SettingsHomeLinkLabel(title: "Vendor Rules", subtitle: "Merchant categorization rules", icon: "tag.fill", tint: AppTheme.purple)
-                    }
-                }
-
-                Section {
+                
                     NavigationLink {
                         SettingsSectionPage(title: "Planning & Categorization") {
                         Button {
@@ -383,27 +294,74 @@ struct SettingsView: View {
                         .disabled(store.uncategorizedTransactions.isEmpty)
                         }
                     } label: {
-                        SettingsHomeLinkLabel(title: "Planning & Categorization", subtitle: "Auto-categorize and review transactions", icon: "target", tint: AppTheme.green)
+                        SettingsHomeLinkLabel(title: "Planning & Categorization", subtitle: "Auto-categorize and review transactions", icon: "target", tint: NLStyle.segments[3])
                     }
+                
+                    NavigationLink {
+                        VendorRulesView()
+                    } label: {
+                        SettingsHomeLinkLabel(title: "Vendor Rules", subtitle: "Merchant categorization rules", icon: "tag.fill", tint: NLStyle.segments[0])
+                    }
+                
                 }
-
-                Section {
+                Section("Automation") {
+                    NavigationLink {
+                        SMSImportConsoleView()
+                    } label: {
+                        SettingsHomeLinkLabel(title: "Automatic Bank SMS", subtitle: "Scheduled SMS import and review", icon: "message.badge.filled.fill", tint: NLStyle.segments[3])
+                    }
+                
+                    NavigationLink {
+                        SettingsSectionPage(title: "Shortcuts") {
+                        Button { onAdd(.expense) } label: {
+                            SettingsRow(
+                                title: "Add Expense",
+                                subtitle: "",
+                                icon: "minus.circle.fill",
+                                color: AppTheme.red
+                            )
+                        }
+                        Button { onAdd(.income) } label: {
+                            SettingsRow(
+                                title: "Add Income",
+                                subtitle: "",
+                                icon: "plus.circle.fill",
+                                color: AppTheme.green
+                            )
+                        }
+                        Link(destination: URL(string: "shortcuts://")!) {
+                            SettingsRow(
+                                title: "Open Shortcuts App",
+                                subtitle: "",
+                                icon: "square.stack.3d.up.fill",
+                                color: NLStyle.tint
+                            )
+                        }
+                        }
+                    } label: {
+                        SettingsHomeLinkLabel(title: "Shortcuts", subtitle: "Quick expense and income actions", icon: "wand.and.stars", tint: NLStyle.segments[2])
+                    }
+                
+                    NavigationLink {
+                        ModernAISettingsView()
+                    } label: {
+                        SettingsHomeLinkLabel(title: "AI", subtitle: "API keys, models and AI access", icon: "brain.head.profile", tint: NLStyle.segments[4])
+                    }
+                
+                }
+                Section("About") {
                     NavigationLink {
                         SettingsSectionPage(title: "About") {
                         LabeledContent("Version", value: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.84") + " (Build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "93") + ")")
                         LabeledContent("Author", value: "Next Solution – Zeeshan Barvi")
                         }
                     } label: {
-                        SettingsHomeLinkLabel(title: "About", subtitle: "Version and developer information", icon: "info.circle.fill", tint: AppTheme.blue)
+                        SettingsHomeLinkLabel(title: "About", subtitle: "Version and developer information", icon: "info.circle.fill", tint: NLStyle.segments[7])
                     }
+                
                 }
-
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
             }
-            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+            .listStyle(.insetGrouped)
             .navigationTitle("Settings")
             .onAppear {
                 backupSync.refreshCloudDiagnostics()
@@ -681,12 +639,12 @@ private struct SettingsGroupedDetailPage<Content: View>: View {
     }
 
     var body: some View {
-        List {
+        NLList {
             content
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 50)
-        .tint(AppTheme.purple)
+        .tint(NLStyle.tint)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -702,7 +660,7 @@ private struct SettingsSectionPage<Content: View>: View {
     }
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 content
             }
@@ -772,14 +730,14 @@ private struct OpenAIAPIKeyEntryView: View {
                     .buttonStyle(.bordered)
                 }
             }
-            .font(.caption)
+            .font(.system(.caption, design: .rounded))
 
             Text(pasteStatus.isEmpty
                  ? (connected
                     ? "OpenAI key saved. Tap the field to replace it, or use Paste."
                     : "Tap directly inside the field for the keyboard, or use Paste from clipboard.")
                  : pasteStatus)
-                .font(.caption)
+                .font(.system(.caption, design: .rounded))
                 .foregroundStyle(.secondary)
         }
     }
@@ -902,18 +860,14 @@ private struct SettingsRow: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(color, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            NLDisc(systemName: icon, color: color, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body.weight(.medium))
+                    .font(.system(.body, design: .rounded).weight(.medium))
                     .foregroundStyle(.primary)
                 if !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -931,32 +885,13 @@ private struct SettingsHomeLinkLabel: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 38, height: 38)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+            NLDisc(systemName: icon, color: tint, size: 38)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(NLStyle.font(16)).foregroundStyle(Color.primary)
+                Text(subtitle).font(NLStyle.font(13, .medium)).foregroundStyle(NLStyle.soft).lineLimit(2)
             }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.tertiary)
         }
-        .padding(13)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .stroke(Color.primary.opacity(0.055), lineWidth: 1)
-        }
-        .contentShape(Rectangle())
+        .padding(.vertical, 4)
     }
 }
 
@@ -987,7 +922,7 @@ private struct ModernAISettingsView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
         }
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+        .nlPage()
         .navigationTitle("AI")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -1013,15 +948,15 @@ private struct ModernAISettingsView: View {
                         .fill(.white.opacity(0.18))
                         .frame(width: 58, height: 58)
                     Image(systemName: "brain.head.profile")
-                        .font(.system(size: 26, weight: .semibold))
+                        .font(.system(size: 26, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Next Ledger AI")
-                        .font(.title2.bold())
+                        .font(.system(.title2, design: .rounded).bold())
                         .foregroundStyle(.white)
                     Text("Connections, models and privacy in one place")
-                        .font(.subheadline)
+                        .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(.white.opacity(0.82))
                 }
                 Spacer()
@@ -1035,13 +970,13 @@ private struct ModernAISettingsView: View {
         .padding(18)
         .background(
             LinearGradient(
-                colors: [AppTheme.purple, AppTheme.blue],
+                colors: [NLStyle.tint, AppTheme.blue],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
-        .shadow(color: AppTheme.purple.opacity(0.16), radius: 16, y: 8)
+        .shadow(color: NLStyle.tint.opacity(0.16), radius: 16, y: 8)
     }
 
     private var openAICard: some View {
@@ -1058,7 +993,7 @@ private struct ModernAISettingsView: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 Text("Text Model")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                     .foregroundStyle(.secondary)
                 Picker("OpenAI Text Model", selection: $openAIModel) {
                     ForEach(OpenAIService.selectableModels, id: \.self) { model in
@@ -1069,7 +1004,7 @@ private struct ModernAISettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 7)
-                .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
             HStack(spacing: 9) {
@@ -1108,12 +1043,12 @@ private struct ModernAISettingsView: View {
 
             if !openAIStatus.isEmpty {
                 Label(openAIStatus, systemImage: openAIConnected ? "checkmark.circle.fill" : "info.circle")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(openAIConnected ? AppTheme.green : .secondary)
             }
         }
         .padding(16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(Color.primary.opacity(0.055), lineWidth: 1)
@@ -1127,7 +1062,7 @@ private struct ModernAISettingsView: View {
                 subtitle: "Insights + recommendations",
                 icon: "waveform.path.ecg.rectangle",
                 connected: deepSeekConnected,
-                tint: AppTheme.purple
+                tint: NLStyle.tint
             )
 
             SecureField(
@@ -1138,11 +1073,11 @@ private struct ModernAISettingsView: View {
             .autocorrectionDisabled()
             .padding(.horizontal, 12)
             .frame(height: 46)
-            .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 7) {
                 Text("Model")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                     .foregroundStyle(.secondary)
                 Picker("DeepSeek Model", selection: $deepSeekModel) {
                     Text("V4 Flash · Faster").tag("deepseek-v4-flash")
@@ -1152,7 +1087,7 @@ private struct ModernAISettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 7)
-                .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
             HStack(spacing: 9) {
@@ -1191,12 +1126,12 @@ private struct ModernAISettingsView: View {
 
             if !deepSeekStatus.isEmpty {
                 Label(deepSeekStatus, systemImage: deepSeekConnected ? "checkmark.circle.fill" : "info.circle")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(deepSeekConnected ? AppTheme.green : .secondary)
             }
         }
         .padding(16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(Color.primary.opacity(0.055), lineWidth: 1)
@@ -1207,15 +1142,15 @@ private struct ModernAISettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundStyle(AppTheme.blue)
                     .frame(width: 38, height: 38)
                     .background(AppTheme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AI Privacy")
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                     Text("You stay in control of what is sent")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -1226,7 +1161,7 @@ private struct ModernAISettingsView: View {
             AIInfoRow(icon: "hand.tap.fill", text: "More SMS data requires Load 10 More inside the SMS review screen.")
         }
         .padding(16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     @ViewBuilder
@@ -1239,15 +1174,15 @@ private struct ModernAISettingsView: View {
     ) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(tint)
                 .frame(width: 42, height: 42)
                 .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.system(.headline, design: .rounded))
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -1351,11 +1286,11 @@ private struct AIStatusPill: View {
                 .fill(connected ? AppTheme.green : Color.secondary.opacity(0.7))
                 .frame(width: 7, height: 7)
             Text(title)
-                .font(.caption2.weight(.semibold))
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
-        .background(Color(uiColor: .tertiarySystemGroupedBackground), in: Capsule())
+        .background(NLStyle.glass, in: Capsule())
     }
 }
 
@@ -1366,11 +1301,11 @@ private struct AIInfoRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 9) {
             Image(systemName: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.purple)
+                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .foregroundStyle(NLStyle.tint)
                 .frame(width: 20)
             Text(text)
-                .font(.caption)
+                .font(.system(.caption, design: .rounded))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }

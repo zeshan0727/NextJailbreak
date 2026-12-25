@@ -58,7 +58,7 @@ struct ProfessionalReportExportView: View {
             }
             .padding(16)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .nlPage()
         .navigationTitle("Export Reports")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $shareFile) { file in
@@ -83,22 +83,22 @@ struct ProfessionalReportExportView: View {
                         .fill(.white.opacity(0.18))
                         .frame(width: 54, height: 54)
                     Image(systemName: "doc.badge.arrow.up.fill")
-                        .font(.title2.bold())
+                        .font(.system(.title2, design: .rounded).bold())
                         .foregroundStyle(.white)
                 }
                 Spacer()
                 Text("PDF + EXCEL")
-                    .font(.caption2.bold())
+                    .font(.system(.caption2, design: .rounded).bold())
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(.white.opacity(0.18), in: Capsule())
             }
             Text("Professional Report Center")
-                .font(.title2.bold())
+                .font(.system(.title2, design: .rounded).bold())
                 .foregroundStyle(.white)
             Text("Create polished financial statements and aging reports, then share them to Mail, WhatsApp, Files, Drive or any supported app.")
-                .font(.subheadline)
+                .font(.system(.subheadline, design: .rounded))
                 .foregroundStyle(.white.opacity(0.86))
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 18) {
@@ -124,7 +124,7 @@ struct ProfessionalReportExportView: View {
             Image(systemName: icon)
             Text(title)
         }
-        .font(.caption2.weight(.semibold))
+        .font(.system(.caption2, design: .rounded).weight(.semibold))
         .foregroundStyle(.white.opacity(0.9))
     }
 
@@ -142,29 +142,29 @@ struct ProfessionalReportExportView: View {
             } label: {
                 HStack(spacing: 14) {
                     Image(systemName: selectedType.icon)
-                        .font(.title3.bold())
-                        .foregroundStyle(AppTheme.purple)
+                        .font(.system(.title3, design: .rounded).bold())
+                        .foregroundStyle(NLStyle.tint)
                         .frame(width: 42, height: 42)
                         .background(AppTheme.purple.opacity(0.11), in: RoundedRectangle(cornerRadius: 13))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(selectedType.rawValue)
-                            .font(.headline)
+                            .font(.system(.headline, design: .rounded))
                             .foregroundStyle(.primary)
                         Text(selectedType.subtitle)
-                            .font(.caption)
+                            .font(.system(.caption, design: .rounded))
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption.bold())
+                        .font(.system(.caption, design: .rounded).bold())
                         .foregroundStyle(.secondary)
                 }
                 .padding(14)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 16))
             }
             Text("The selected report and dates are remembered automatically.")
-                .font(.caption2)
+                .font(.system(.caption2, design: .rounded))
                 .foregroundStyle(.secondary)
         }
         .reportCard()
@@ -177,7 +177,7 @@ struct ProfessionalReportExportView: View {
                 DatePicker("As Of", selection: endDate, displayedComponents: .date)
                     .datePickerStyle(.compact)
                 Text("Aging includes every open balance outstanding on this date.")
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
             } else {
                 HStack(spacing: 12) {
@@ -197,7 +197,7 @@ struct ProfessionalReportExportView: View {
     private func dateField(_ title: String, binding: Binding<Date>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.system(.caption, design: .rounded).weight(.semibold))
                 .foregroundStyle(.secondary)
             DatePicker(title, selection: binding, displayedComponents: .date)
                 .labelsHidden()
@@ -205,7 +205,7 @@ struct ProfessionalReportExportView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private enum PeriodPreset {
@@ -217,13 +217,13 @@ struct ProfessionalReportExportView: View {
             applyPreset(preset)
         } label: {
             Text(title)
-                .font(.caption2.weight(.semibold))
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
                 .background(AppTheme.purple.opacity(0.09), in: Capsule())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(AppTheme.purple)
+        .foregroundStyle(NLStyle.tint)
     }
 
     private var exportCard: some View {
@@ -237,7 +237,7 @@ struct ProfessionalReportExportView: View {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text("Building \(selectedType.rawValue)…")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -257,15 +257,15 @@ struct ProfessionalReportExportView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Image(systemName: format.icon)
-                        .font(.title3.bold())
+                        .font(.system(.title3, design: .rounded).bold())
                     Spacer()
                     Image(systemName: "arrow.up.right")
-                        .font(.caption.bold())
+                        .font(.system(.caption, design: .rounded).bold())
                 }
                 Text(title)
-                    .font(.subheadline.bold())
+                    .font(.system(.subheadline, design: .rounded).bold())
                 Text(subtitle)
-                    .font(.caption2)
+                    .font(.system(.caption2, design: .rounded))
                     .opacity(0.82)
             }
             .foregroundStyle(.white)
@@ -291,7 +291,7 @@ struct ProfessionalReportExportView: View {
             sectionHeader("Ready to Share", icon: "checkmark.seal.fill")
             HStack(spacing: 12) {
                 Image(systemName: format.icon)
-                    .font(.title2.bold())
+                    .font(.system(.title2, design: .rounded).bold())
                     .foregroundStyle(format == .pdf ? AppTheme.red : AppTheme.green)
                     .frame(width: 48, height: 48)
                     .background(
@@ -300,10 +300,10 @@ struct ProfessionalReportExportView: View {
                     )
                 VStack(alignment: .leading, spacing: 3) {
                     Text(url.lastPathComponent)
-                        .font(.subheadline.bold())
+                        .font(.system(.subheadline, design: .rounded).bold())
                         .lineLimit(2)
                     Text(fileSizeText(url))
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -311,12 +311,12 @@ struct ProfessionalReportExportView: View {
                     shareFile = ReportShareFile(url: url)
                 } label: {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                         .frame(width: 40, height: 40)
                         .background(AppTheme.purple.opacity(0.11), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(AppTheme.purple)
+                .foregroundStyle(NLStyle.tint)
             }
         }
         .reportCard()
@@ -343,19 +343,19 @@ struct ProfessionalReportExportView: View {
     private func methodRow(_ title: String, detail: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(AppTheme.green)
+                .foregroundStyle(NLStyle.moneyIn)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption.bold())
-                Text(detail).font(.caption2).foregroundStyle(.secondary)
+                Text(title).font(.system(.caption, design: .rounded).bold())
+                Text(detail).font(.system(.caption2, design: .rounded)).foregroundStyle(.secondary)
             }
         }
     }
 
     private func sectionHeader(_ title: String, icon: String) -> some View {
         Label(title, systemImage: icon)
-            .font(.headline)
-            .foregroundStyle(AppTheme.purple)
+            .font(.system(.headline, design: .rounded))
+            .foregroundStyle(NLStyle.tint)
     }
 
     private func applyPreset(_ preset: PeriodPreset) {

@@ -126,6 +126,8 @@ struct TransferView: View {
         } message: {
             Text(errorText ?? "")
         }
+        .environment(\.nlMood, .transfer)
+        .tint(NLStyle.tint)
     }
 
     // MARK: - Main screen
@@ -165,7 +167,7 @@ struct TransferView: View {
                 swapAccounts()
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
                     .foregroundStyle(NLStyle.hex(0x17123A))
                     .frame(width: 46, height: 46)
                     .background(.white, in: Circle())
@@ -192,7 +194,7 @@ struct TransferView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text("\(label) \(account?.name ?? "account")").lineLimit(1)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold, design: .rounded))
                     Spacer(minLength: 8)
                     Text(account?.currencyCode.uppercased() ?? "")
                 }
@@ -272,7 +274,7 @@ struct TransferView: View {
                 Button { pickingAccount = .destination } label: {
                     VStack(spacing: 7) {
                         Image(systemName: "square.grid.2x2.fill")
-                            .font(.system(size: 19, weight: .semibold))
+                            .font(.system(size: 19, weight: .semibold, design: .rounded))
                             .foregroundStyle(Color.primary)
                             .frame(width: 54, height: 54)
                             .nlGlass(Circle())
@@ -299,7 +301,7 @@ struct TransferView: View {
 
     private var rateSheet: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section {
                     if let fixedRate {
                         Toggle("Use custom rate", isOn: $useCustomRate)
@@ -336,7 +338,7 @@ struct TransferView: View {
 
     private var detailsSheet: some View {
         NavigationStack {
-            Form {
+            NLForm {
                 Section {
                     DatePicker("Date", selection: $date, displayedComponents: [.date])
                     DatePicker("Time", selection: $date, displayedComponents: [.hourAndMinute])

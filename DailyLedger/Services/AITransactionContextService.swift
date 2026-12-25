@@ -57,21 +57,21 @@ struct AITransactionContextControls: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: "tray.full.fill")
-                    .foregroundStyle(AppTheme.purple)
+                    .foregroundStyle(NLStyle.tint)
                     .frame(width: 34, height: 34)
                     .background(AppTheme.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AI Transaction Data")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     Text(loadedCount == 0 ? "No transaction data fetched" : "\(loadedCount) transaction\(loadedCount == 1 ? "" : "s") loaded")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
             }
 
             Text("Only the fetched snapshot can be sent to server AI. The default is the latest 10 transactions. More data requires your action.")
-                .font(.caption)
+                .font(.system(.caption, design: .rounded))
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 8) {
@@ -100,9 +100,9 @@ struct AITransactionContextControls: View {
                     .buttonStyle(.bordered)
                 }
             }
-            .font(.caption.weight(.semibold))
+            .font(.system(.caption, design: .rounded).weight(.semibold))
         }
         .padding(12)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

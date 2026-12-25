@@ -149,7 +149,6 @@ struct ModernReportView: View {
         .background(NLSky(mood: kind.mood))
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) { periodMenu }
             ToolbarItem(placement: .navigationBarTrailing) {

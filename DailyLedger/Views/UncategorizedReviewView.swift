@@ -11,7 +11,7 @@ struct UncategorizedReviewView: View {
     var body: some View {
         Group {
             if let transaction = currentTransaction {
-                Form {
+                NLForm {
                     Section("Transaction") {
                         LabeledContent("Amount") {
                             Text(DisplayFormat.currency(transaction.amount, code: currencyCode(for: transaction)))
@@ -23,7 +23,7 @@ struct UncategorizedReviewView: View {
                         }
                         if !transaction.details.isEmpty {
                             Text(transaction.details)
-                                .font(.subheadline)
+                                .font(.system(.subheadline, design: .rounded))
                                 .textSelection(.enabled)
                         }
                     }
@@ -43,7 +43,7 @@ struct UncategorizedReviewView: View {
                                     Spacer()
                                     if selectedCategory == category {
                                         Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(AppTheme.green)
+                                            .foregroundStyle(NLStyle.moneyIn)
                                     }
                                 }
                             }
@@ -65,7 +65,7 @@ struct UncategorizedReviewView: View {
                             splittingTransaction = transaction
                         } label: {
                             Label("Split Between Two Accounts", systemImage: "rectangle.split.2x1")
-                                .font(.caption.weight(.semibold))
+                                .font(.system(.caption, design: .rounded).weight(.semibold))
                         }
                         Button(role: .destructive) {
                             deletingTransaction = transaction

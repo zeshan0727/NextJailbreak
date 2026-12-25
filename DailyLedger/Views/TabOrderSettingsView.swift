@@ -25,7 +25,7 @@ struct TabOrderSettingsView: View {
     @AppStorage("DailyLedgerTabOrder") private var tabOrder = LedgerTabOrder.defaultValue
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 ForEach(LedgerTabOrder.resolve(tabOrder), id: \.self) { tab in
                     Label(tab.title, systemImage: tab.icon)

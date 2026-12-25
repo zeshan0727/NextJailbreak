@@ -358,7 +358,7 @@ struct ReportsView: View {
                         Image(systemName: entry.icon).frame(width: 26)
                         Text(entry.rawValue)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold, design: .rounded))
                     }
                     .font(NLStyle.font(16))
                     .foregroundStyle(Color.primary)
@@ -508,7 +508,7 @@ struct ReportsView: View {
                             .minimumScaleFactor(0.7)
                     }
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold))
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold, design: .rounded))
                 }
                 .foregroundStyle(Color.primary)
                 .padding(.horizontal, 18)
@@ -595,7 +595,7 @@ struct ReportsView: View {
                 ForEach(ReportEntry.more) { entry in
                     NavigationLink { entryView(entry) } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: entry.icon).font(.system(size: 15, weight: .semibold)).frame(width: 22)
+                            Image(systemName: entry.icon).font(.system(size: 15, weight: .semibold, design: .rounded)).frame(width: 22)
                             Text(entry.rawValue).font(NLStyle.font(15)).lineLimit(2).multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                         }
@@ -678,7 +678,7 @@ private struct ReportComparisonView: View {
     @State private var customEnd = Date()
 
     var body: some View {
-        List {
+        NLList {
             Picker("Period", selection: $period) {
                 ForEach(ReportPeriod.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.menu)
@@ -741,7 +741,7 @@ private struct ReportComparisonView: View {
             Text("Period").frame(maxWidth: .infinity, alignment: .leading)
             Text("Income").frame(width: 100, alignment: .trailing)
             Text("Expense").frame(width: 100, alignment: .trailing)
-        }.font(.caption.bold()).foregroundStyle(.secondary)
+        }.font(.system(.caption, design: .rounded).bold()).foregroundStyle(.secondary)
     }
     private func comparisonRow(_ title: String, interval: DateInterval) -> some View {
         NavigationLink {
@@ -756,14 +756,14 @@ private struct ReportComparisonView: View {
     }
     private func comparisonValues(title: String, income: Decimal, expense: Decimal) -> some View {
         HStack {
-            Text(title).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+            Text(title).font(.system(.subheadline, design: .rounded)).frame(maxWidth: .infinity, alignment: .leading)
             Text(DisplayFormat.currency(income, code: store.currencyCode))
-                .font(.caption.bold())
-                .foregroundStyle(AppTheme.green)
+                .font(.system(.caption, design: .rounded).bold())
+                .foregroundStyle(NLStyle.moneyIn)
                 .frame(width: 100, alignment: .trailing)
             Text(DisplayFormat.currency(expense, code: store.currencyCode))
-                .font(.caption.bold())
-                .foregroundStyle(AppTheme.red)
+                .font(.system(.caption, design: .rounded).bold())
+                .foregroundStyle(NLStyle.moneyOut)
                 .frame(width: 100, alignment: .trailing)
         }.minimumScaleFactor(0.65)
     }
@@ -787,7 +787,7 @@ private struct CustomAccountReportView: View {
     @State private var initialized = false
 
     var body: some View {
-        List {
+        NLList {
             Section("Accounts") {
                 HStack {
                     Button("Select All") { selected = Set(store.activeAccounts.map(\.id)) }
@@ -799,7 +799,7 @@ private struct CustomAccountReportView: View {
                         Label(account.name, systemImage: account.icon)
                         Spacer()
                         Image(systemName: selected.contains(account.id) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(selected.contains(account.id) ? AppTheme.purple : .secondary)
+                            .foregroundStyle(selected.contains(account.id) ? NLStyle.tint : .secondary)
                     }
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -859,11 +859,11 @@ private struct CustomAccountReportView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                     Text("\(matchingTransactions(type, in: interval).count) transactions")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(formatted(total(type, in: interval)))
-                    .font(.subheadline.bold())
+                    .font(.system(.subheadline, design: .rounded).bold())
                     .foregroundStyle(type == .income ? AppTheme.green : AppTheme.red)
             }
         }
@@ -919,7 +919,7 @@ private struct LoanMovementReportView: View {
     @AppStorage("LoanReportEnd") private var storedEnd = Date().timeIntervalSince1970
 
     var body: some View {
-        List {
+        NLList {
             Section {
                 Toggle("Custom Date Range", isOn: $customDates)
                 if customDates {
@@ -1102,7 +1102,6 @@ private struct ReportDetailView: View {
                 .padding(.bottom, 24)
             }
             .background(NLSky(mood: .reports))
-            .toolbarBackground(.hidden, for: .navigationBar)
             .navigationTitle(kind.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1153,7 +1152,7 @@ private struct ReportDetailView: View {
             }
             .sheet(isPresented: $showingCustomDates) {
                 NavigationStack {
-                    Form {
+                    NLForm {
                         DatePicker("From", selection: $draftStartDate, displayedComponents: .date)
                         DatePicker("To", selection: $draftEndDate, displayedComponents: .date)
                     }
@@ -1201,7 +1200,7 @@ private struct ReportDetailView: View {
     private var transactionList: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(kind.rawValue)
-                .font(.headline)
+                .font(.system(.headline, design: .rounded))
             if selectedTransactions.isEmpty {
                 EmptyLedgerView(
                     title: "No transactions",
@@ -1225,17 +1224,17 @@ private struct ReportDetailView: View {
                     Divider()
                     HStack {
                         Text((!devEnabled || devShowTransactionCount) ? "Total · \(selectedTransactions.count) transactions" : "Total")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         Spacer()
                         Text(DisplayFormat.currency(transactionListTotal, code: store.currencyCode))
-                            .font(.headline)
+                            .font(.system(.headline, design: .rounded))
                     }
                     .padding(.top, 4)
                 }
             }
         }
         .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .developerSurface()
     }
 
@@ -1257,7 +1256,7 @@ private struct ReportDetailView: View {
             Button { movePeriod(-1) } label: {
                 Image(systemName: "chevron.left")
                     .frame(width: 40, height: 40)
-                    .background(.background, in: Circle())
+                    .background(NLStyle.glass, in: Circle())
             }
             .disabled(selectedPeriod == .custom)
             .opacity(selectedPeriod == .custom ? 0.35 : 1)
@@ -1270,16 +1269,16 @@ private struct ReportDetailView: View {
                         showingCustomDates = true
                     } label: {
                         Label(periodTitle, systemImage: "calendar")
-                            .font(.headline)
+                            .font(.system(.headline, design: .rounded))
                     }
                     .accessibilityHint("Change the dates")
                 } else {
                     Text(periodTitle)
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                 }
                 if !devEnabled || devShowTransactionCount {
                     Text("\(selectedTransactions.count) transactions")
-                        .font(.caption)
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -1287,7 +1286,7 @@ private struct ReportDetailView: View {
             Button { movePeriod(1) } label: {
                 Image(systemName: "chevron.right")
                     .frame(width: 40, height: 40)
-                    .background(.background, in: Circle())
+                    .background(NLStyle.glass, in: Circle())
             }
             .disabled(isCurrentPeriod || selectedPeriod == .custom)
             .opacity(isCurrentPeriod || selectedPeriod == .custom ? 0.35 : 1)
@@ -1315,7 +1314,7 @@ private struct ReportDetailView: View {
 
             if !devEnabled || devShowSummaryRate {
                 Text(store.erpRateSummaryText())
-                    .font(.caption2)
+                    .font(.system(.caption2, design: .rounded))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1387,7 +1386,7 @@ private struct ReportDetailView: View {
                             }
                         } label: {
                             Image(systemName: "ellipsis.circle.fill")
-                                .font(.title2)
+                                .font(.system(.title2, design: .rounded))
                                 .frame(width: 42, height: 42)
                         }
                         .accessibilityLabel("Options for \(customSummaryTitle(card))")
@@ -1397,11 +1396,11 @@ private struct ReportDetailView: View {
 
             if !devEnabled || devShowOpeningBalance {
                 HStack {
-                    Rectangle().frame(height: 2).foregroundStyle(AppTheme.purple)
+                    Rectangle().frame(height: 2).foregroundStyle(NLStyle.tint)
                     Text("Opening Balance")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.purple)
-                    Rectangle().frame(height: 2).foregroundStyle(AppTheme.purple)
+                        .font(.system(.caption, design: .rounded).bold())
+                        .foregroundStyle(NLStyle.tint)
+                    Rectangle().frame(height: 2).foregroundStyle(NLStyle.tint)
                 }
                 .padding(.top, 2)
 
@@ -1607,7 +1606,7 @@ private struct ReportDetailView: View {
     ) -> some View {
         VStack(spacing: devEnabled && devSummaryCompactCards ? 6 : 8) {
             Text(title.uppercased())
-                .font(.caption2.bold())
+                .font(.system(.caption2, design: .rounded).bold())
                 .foregroundStyle(color)
                 .frame(maxWidth: .infinity)
 
@@ -1770,7 +1769,7 @@ private struct ReportDetailView: View {
 
     private func formulaOperator(_ symbol: String, color: Color) -> some View {
         Text(symbol)
-            .font(.title3.bold())
+            .font(.system(.title3, design: .rounded).bold())
             .foregroundStyle(color)
             .frame(width: 28, height: 28)
             .background(color.opacity(0.12), in: Circle())
@@ -1854,7 +1853,7 @@ private struct ReportDetailView: View {
     private var activityChart: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Activity")
-                .font(.headline)
+                .font(.system(.headline, design: .rounded))
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if buckets.allSatisfy({ $0.income == 0 && $0.expense == 0 }) {
@@ -1876,18 +1875,18 @@ private struct ReportDetailView: View {
             }
         }
         .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .developerSurface()
     }
 
     private var categoryBreakdown: some View {
         VStack(alignment: .leading, spacing: 15) {
             Text("Spending by category")
-                .font(.headline)
+                .font(.system(.headline, design: .rounded))
 
             if categoryTotals.isEmpty {
                 Text("No expenses in this period.")
-                    .font(.subheadline)
+                    .font(.system(.subheadline, design: .rounded))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 24)
@@ -1901,25 +1900,25 @@ private struct ReportDetailView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: AppTheme.categoryIcon(item.name))
-                                .font(.caption.bold())
-                                .foregroundStyle(AppTheme.categoryColor(item.name))
+                                .font(.system(.caption, design: .rounded).bold())
+                                .foregroundStyle(NLStyle.categoryTint(item.name))
                                 .frame(width: 34, height: 34)
-                                .background(AppTheme.categoryColor(item.name).opacity(0.12), in: Circle())
+                                .background(NLStyle.categoryTint(item.name).opacity(0.12), in: Circle())
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     Text(item.name)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                                     Spacer()
                                     Text(DisplayFormat.currency(item.amount, code: store.currencyCode))
-                                        .font(.subheadline.bold())
+                                        .font(.system(.subheadline, design: .rounded).bold())
                                 }
                                 if !devEnabled || devShowCategoryProgress {
                                     ProgressView(value: categoryRatio(item.amount))
-                                        .tint(AppTheme.categoryColor(item.name))
+                                        .tint(NLStyle.categoryTint(item.name))
                                 }
                             }
                             Image(systemName: "chevron.right")
-                                .font(.caption.bold())
+                                .font(.system(.caption, design: .rounded).bold())
                                 .foregroundStyle(.tertiary)
                         }
                     }
@@ -1927,15 +1926,15 @@ private struct ReportDetailView: View {
                 }
                 Divider()
                 HStack {
-                    Text("Total Expenses").font(.headline)
+                    Text("Total Expenses").font(.system(.headline, design: .rounded))
                     Spacer()
                     Text(DisplayFormat.currency(totals.expense, code: store.currencyCode))
-                        .font(.headline)
+                        .font(.system(.headline, design: .rounded))
                 }
             }
         }
         .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .developerSurface()
     }
 
@@ -2173,7 +2172,7 @@ private struct ReportTotalCard: View {
                 .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
                 Text(DisplayFormat.currency(value, code: currencyCode))
                     .font(compact ? .subheadline.bold() : .title3.bold())
@@ -2181,7 +2180,7 @@ private struct ReportTotalCard: View {
                     .minimumScaleFactor(0.65)
                 if let secondaryText {
                     Text(secondaryText)
-                        .font(.caption.weight(.semibold))
+                        .font(.system(.caption, design: .rounded).weight(.semibold))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -2191,7 +2190,7 @@ private struct ReportTotalCard: View {
         }
         .padding(compact ? 13 : 16)
         .frame(maxWidth: .infinity)
-        .background(.background, in: RoundedRectangle(cornerRadius: devEnabled ? CGFloat(devCornerRadius) : 19, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: devEnabled ? CGFloat(devCornerRadius) : 19, style: .continuous))
         .developerSurface()
     }
 }
@@ -2206,7 +2205,7 @@ private struct FinanceSummaryBalanceCard: View {
     var body: some View {
         HStack(spacing: 13) {
             Image(systemName: "wallet.pass.fill")
-                .font(.title3.weight(.semibold))
+                .font(.system(.title3, design: .rounded).weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
                 .background(
@@ -2220,10 +2219,10 @@ private struct FinanceSummaryBalanceCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.caption.weight(.semibold))
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
                     .foregroundStyle(.secondary)
                 Text(DisplayFormat.currency(value, code: currencyCode))
-                    .font(.title3.bold())
+                    .font(.system(.title3, design: .rounded).bold())
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
                 HStack(spacing: 5) {
@@ -2231,8 +2230,8 @@ private struct FinanceSummaryBalanceCard: View {
                     Text("·")
                     Text("\(accountCount) account\(accountCount == 1 ? "" : "s")")
                 }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.purple)
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
+                .foregroundStyle(NLStyle.tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
@@ -2298,7 +2297,7 @@ private struct QatarClosingBalanceEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section {
                 HStack {
                     Button("Select All") { selectedIDs = Set(qatarAccounts.map(\.id)) }
@@ -2312,10 +2311,10 @@ private struct QatarClosingBalanceEditor: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             Text("QAR")
-                                .font(.caption.weight(.semibold))
+                                .font(.system(.caption, design: .rounded).weight(.semibold))
                                 .foregroundStyle(.secondary)
                             Image(systemName: selectedIDs.contains(account.id) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(selectedIDs.contains(account.id) ? AppTheme.purple : .secondary)
+                                .foregroundStyle(selectedIDs.contains(account.id) ? NLStyle.tint : .secondary)
                         }
                     }
                 }
@@ -2399,7 +2398,7 @@ private struct FinanceSummaryCardEditor: View {
     }
 
     var body: some View {
-        Form {
+        NLForm {
             Section("Card") {
                 TextField("Card title", text: $card.title)
                     .textInputAutocapitalization(.words)
@@ -2434,10 +2433,10 @@ private struct FinanceSummaryCardEditor: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             Text(DisplayFormat.currency(store.balance(for: account), code: account.currencyCode))
-                                .font(.caption.bold())
+                                .font(.system(.caption, design: .rounded).bold())
                                 .foregroundStyle(.secondary)
                             Image(systemName: selectedIDs.contains(account.id) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(selectedIDs.contains(account.id) ? AppTheme.purple : .secondary)
+                                .foregroundStyle(selectedIDs.contains(account.id) ? NLStyle.tint : .secondary)
                         }
                     }
                 }
@@ -2479,7 +2478,7 @@ private struct FinanceSummaryCardEditor: View {
                         Label("Follows the selected Financial Summary period", systemImage: "calendar.badge.clock")
                         Text("Closing: \((Calendar.current.date(byAdding: .day, value: -1, to: reportPeriodEnd) ?? reportPeriodEnd).formatted(date: .abbreviated, time: .omitted))")
                     }
-                    .font(.caption)
+                    .font(.system(.caption, design: .rounded))
                     .foregroundStyle(.secondary)
                 }
             } header: {
@@ -2548,7 +2547,7 @@ private struct ChartLegend: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(title).font(.caption2).foregroundStyle(.secondary)
+            Text(title).font(.system(.caption2, design: .rounded)).foregroundStyle(.secondary)
         }
     }
 }
@@ -2559,7 +2558,7 @@ private struct ComparisonTransactionsView: View {
     let interval: DateInterval
 
     var body: some View {
-        List {
+        NLList {
             Section("Income") { rows(for: .income) }
             Section("Expenses") { rows(for: .expense) }
         }
@@ -2615,7 +2614,7 @@ private struct AccountReportTransactionsView: View {
     @State private var selectedTransaction: LedgerTransaction?
 
     var body: some View {
-        List {
+        NLList {
             ForEach(transactions) { transaction in
                 Button { selectedTransaction = transaction } label: {
                     TransactionRow(
@@ -2673,7 +2672,7 @@ private struct LoanTransactionsView: View {
     @State private var selectedTransaction: LedgerTransaction?
 
     var body: some View {
-        List {
+        NLList {
             ForEach(transactions) { transaction in
                 Button { selectedTransaction = transaction } label: {
                     TransactionRow(transaction: transaction)
@@ -2719,7 +2718,7 @@ private struct AccountNatureReportView: View {
     @State private var end = Date()
 
     var body: some View {
-        List {
+        NLList {
             Section("Custom Dates") {
                 DatePicker("From", selection: $start, displayedComponents: .date)
                 DatePicker("To", selection: $end, in: start..., displayedComponents: .date)
@@ -2779,11 +2778,11 @@ private struct AccountNatureReportView: View {
         return HStack {
             VStack(alignment: .leading) {
                 Text(title)
-                Text("\(items.count) transactions").font(.caption).foregroundStyle(.secondary)
+                Text("\(items.count) transactions").font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
             }
             Spacer()
             Text(currencySummary(items))
-                .font(.caption.bold())
+                .font(.system(.caption, design: .rounded).bold())
                 .foregroundStyle(type == .income ? AppTheme.green : AppTheme.red)
         }
     }
@@ -2812,7 +2811,7 @@ private struct NatureTransactionsView: View {
     let type: TransactionType
     @State private var selectedTransaction: LedgerTransaction?
     var body: some View {
-        List {
+        NLList {
             ForEach(transactions) { item in
                 Button { selectedTransaction = item } label: {
                     TransactionRow(
@@ -2851,7 +2850,7 @@ private struct NatureTransactionsView: View {
 private struct BalanceReconciliationReportView: View {
     @EnvironmentObject private var store: LedgerStore
     var body: some View {
-        List {
+        NLList {
             ForEach(store.activeAccounts) { account in
                 Section(account.name) {
                     LabeledContent("Books balance",
@@ -2868,10 +2867,10 @@ private struct BalanceReconciliationReportView: View {
                         )
                         .foregroundStyle(reported.amount == store.balance(for: account) ? AppTheme.green : AppTheme.orange)
                         Text("From \(reported.date.formatted(date: .abbreviated, time: .shortened))")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                     } else {
                         Text("No balance or available-limit value was found in this account’s imported messages.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -2910,7 +2909,7 @@ private struct LoanSummaryComparisonView: View {
     @State private var initialized = false
 
     var body: some View {
-        List {
+        NLList {
             Section("Comparison Period") {
                 Toggle("Use Accounting Period by Default", isOn: $useAccountingPeriod)
                     .onChange(of: useAccountingPeriod) { enabled in
@@ -2994,7 +2993,7 @@ private struct LoanSummaryComparisonView: View {
                         Text(currency)
                         Spacer()
                         Text("Original Currency")
-                            .font(.caption2)
+                            .font(.system(.caption2, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -3104,7 +3103,7 @@ private struct LoanSummaryComparisonView: View {
             Text("Previous")
                 .frame(width: 92, alignment: .trailing)
         }
-        .font(.caption2.bold())
+        .font(.system(.caption2, design: .rounded).bold())
         .foregroundStyle(.secondary)
     }
 
@@ -3118,9 +3117,9 @@ private struct LoanSummaryComparisonView: View {
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(title == "Net Movement" ? .bold : .regular))
+                    .font(.system(.subheadline, design: .rounded).weight(title == "Net Movement" ? .bold : .regular))
                 Text("Change: \(DisplayFormat.currency(change, code: currency))")
-                    .font(.caption2)
+                    .font(.system(.caption2, design: .rounded))
                     .foregroundStyle(change >= 0 ? AppTheme.green : AppTheme.red)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
@@ -3128,13 +3127,13 @@ private struct LoanSummaryComparisonView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(DisplayFormat.currency(current, code: currency))
-                .font(.caption.bold().monospacedDigit())
+                .font(.system(.caption, design: .rounded).bold().monospacedDigit())
                 .frame(width: 92, alignment: .trailing)
                 .lineLimit(1)
                 .minimumScaleFactor(0.45)
 
             Text(DisplayFormat.currency(previous, code: currency))
-                .font(.caption.bold().monospacedDigit())
+                .font(.system(.caption, design: .rounded).bold().monospacedDigit())
                 .frame(width: 92, alignment: .trailing)
                 .lineLimit(1)
                 .minimumScaleFactor(0.45)
@@ -3145,10 +3144,10 @@ private struct LoanSummaryComparisonView: View {
     private func consolidatedRow(title: String, amount: Decimal) -> some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(.subheadline.weight(title == "Change" ? .bold : .regular))
+                .font(.system(.subheadline, design: .rounded).weight(title == "Change" ? .bold : .regular))
             Spacer(minLength: 8)
             Text(DisplayFormat.currency(amount, code: store.currencyCode))
-                .font(.subheadline.bold().monospacedDigit())
+                .font(.system(.subheadline, design: .rounded).bold().monospacedDigit())
                 .foregroundStyle(amount >= 0 ? AppTheme.green : AppTheme.red)
                 .multilineTextAlignment(.trailing)
         }
