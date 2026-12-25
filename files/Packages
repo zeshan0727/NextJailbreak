@@ -88,12 +88,12 @@ Author: Next Solution
 Section: Utilities
 Depends: firmware (>= 16.0)
 Architecture: iphoneos-arm64e
-Version: 0.1.1
+Version: 0.1.2
 Installed-Size: 300
-Filename: ./debfiles/NextCharge_0.1.1_RootHide.deb
-Size: 72494
-MD5sum: 17b60a304c9cacdaf875a52fec285314
-SHA256: e664a82c2c5e1c753388096e4eefb83911b4e1a022d2ff9ed23f2a13590abbca
+Filename: ./debfiles/NextCharge_0.1.2_RootHide.deb
+Size: 73138
+MD5sum: 7f43c44eabcde7f7fd1567086b44364d
+SHA256: a3a90a369d5d3a01e9e1671cd882bcb36768180e00100e0fe2472167287c5cda
 
 Package: com.nextsolution.nsadminhelper
 Name: NS Admin Helper
