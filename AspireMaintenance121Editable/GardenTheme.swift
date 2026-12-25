@@ -247,10 +247,10 @@ private struct AspireSave: ViewModifier {
             content.safeAreaInset(edge: .bottom) {
                 GardenPrimaryButton(title: modernTitle, action: action)
                     .disabled(disabled)
-                    .opacity(disabled ? 0.45 : 1)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
-                    .background(G.bg.opacity(0.94).ignoresSafeArea(edges: .bottom))
+                    .frame(maxWidth: .infinity)
+                    .background { G.bg.ignoresSafeArea(edges: .bottom) }
             }
         } else {
             content.toolbar {
@@ -330,13 +330,14 @@ struct GardenPress: ButtonStyle {
 }
 
 struct GardenPrimaryButton: View {
+    @Environment(\.isEnabled) private var isEnabled
     let title: String
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(G.text(17, .bold)).foregroundStyle(G.onLeaf)
+            Text(title).font(G.text(17, .bold)).foregroundStyle(isEnabled ? G.onLeaf : G.mut)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(G.leaf, in: Capsule())
+                .background(isEnabled ? G.leaf : G.soft, in: Capsule())
         }
         .buttonStyle(GardenPress())
     }
