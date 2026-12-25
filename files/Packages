@@ -1,0 +1,696 @@
+Package: com.nextsolution.dailyledger.smsimport
+Name: Daily Ledger SMS Import
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Description: Native RootHide SpringBoard tweak that automatically imports matching bank SMS into Daily Ledger and vibrates after successful recording.
+Maintainer: NextSolution
+Author: NextSolution
+Section: Tweaks
+Priority: optional
+Architecture: iphoneos-arm64e
+Version: 1.4.0
+Installed-Size: 176
+Filename: ./debfiles/DailyLedgerSMSImport-1.4.0-roothide.deb
+Size: 16932
+MD5sum: 5711170bd7e2e2f20e08926db430710a
+SHA256: 757cb7e0626855d40196458e1bd7ed63d1345749878c16efd640faab8d1af33a
+
+Package: com.nextsolution.drainfinder
+Name: Drain Finder
+Description: Finds what drains the battery. Records every process, names the tweak behind SpringBoard's work, keeps screen on and screen off apart, and shares it all as one log.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Utilities
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 0.1.1
+Installed-Size: 484
+Filename: ./debfiles/DrainFinder_0.1.1_RootHide.deb
+Size: 71816
+MD5sum: 30358ce26b0ee90ea2ed9f6b6746d8ed
+SHA256: 32ea02f2ee66279b436728e036d5aa874e9c806bc7076b800b5ba379f73e49dc
+
+Package: com.nextsolution.nexthometorch
+Name: Home Screen Flashlight
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Description: Double-tap an empty Home Screen area to toggle the iPhone flashlight. Version 1.0.4 adds verified SpringBoard injection diagnostics, a Settings test command, framework loading, haptic gesture confirmation and multiple flashlight routes.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Priority: optional
+Homepage: https://nextsolution.cc/
+Depiction: https://nextsolution.cc/depictions/nexthometorch.html
+Architecture: iphoneos-arm64e
+Version: 1.0.4
+Installed-Size: 348
+Filename: ./debfiles/HomeScreenFlashlight_1.0.4_RootHide.deb
+Size: 13228
+MD5sum: 58fca1804af5c4e2828d2f756e390af0
+SHA256: 7c464634a3f5baf098b70640c90a812481c2f91119d513586def6245bcc15fc0
+
+Package: com.nextsolution.nexthometorch
+Name: Home Screen Flashlight
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Description: Double-tap an empty Home Screen area to toggle the iPhone flashlight. Version 1.0.4 adds verified SpringBoard injection diagnostics, a Settings test command, framework loading, haptic gesture confirmation and multiple flashlight routes.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Priority: optional
+Homepage: https://nextsolution.cc/
+Depiction: https://nextsolution.cc/depictions/nexthometorch.html
+Architecture: iphoneos-arm64
+Version: 1.0.4
+Installed-Size: 348
+Filename: ./debfiles/HomeScreenFlashlight_1.0.4_Rootless.deb
+Size: 13282
+MD5sum: ddfcc291025f861645f767a4f44f7ccf
+SHA256: 08550d59745fcdaede6a4590e5950ead68be4199384c7ddcadc1a838a3cd514a
+
+Package: com.nextsolution.medtrack.floating
+Name: MedTrack Floating Pills
+Description: Opt-in MedTrack notification pills with sensor-based floating and native dose actions.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 1.1.2
+Installed-Size: 148
+Filename: ./debfiles/MedTrackFloating-1.1.2-roothide.deb
+Size: 32108
+MD5sum: 2e40f5ca4f5683f69b232a4a8b5630f1
+SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
+
+Package: com.nextsolution.nsadminhelper
+Name: NS Admin Helper
+Description: Shows NS Admin notifications for new tweak license purchases, refunds and test purchases, even when NS Admin is closed. For the Next Jailbreak admin iPhone only.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 1.0.1
+Installed-Size: 204
+Filename: ./debfiles/NSAdminHelper_1.0.1_RootHide.deb
+Size: 27414
+MD5sum: f83a3d162650e76c2605d756b6ee4aa9
+SHA256: 09a9220abeba34d9f74c2c8cda0cbd148261c793b1e27f2d6f1e017d7430e255
+
+Package: com.nextsolution.nexabuildbullet
+Name: NexaBuild Bullet
+Description: Compact SpringBoard workflow status overlay with standalone test settings.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 0.1.2
+Installed-Size: 1388
+Filename: ./debfiles/NexaBuildBullet_0.1.2_RootHide.deb
+Size: 682620
+MD5sum: 8af1bbce5d23d8957a37a0024b42fd9b
+SHA256: 4a41bbca55e998cb7ef412aebe3983307aa86a55fc75a3a1356c19bb10eef9c8
+
+Package: uk.zeshanbarvi.nexafloatingremote
+Name: NexaPlay Floating Remote
+Description: Floating Chromecast and TV remote companion for NexaPlay 1.5.23 or later.
+Maintainer: NEXT
+Author: NEXT
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 16.0)
+Architecture: iphoneos-arm64e
+Version: 1.0.6
+Installed-Size: 132
+Filename: ./debfiles/NexaFloatingRemote_1.0.6_RootHide.deb
+Size: 22548
+MD5sum: a5d0faff00d4184e7e0cd9958a827097
+SHA256: 0763017203015303ff9c3295f007ac44f74a68fa522593e29b41fbd506f147c1
+
+Package: com.nextsolution.nexalens
+Name: Nexa Lens (Test 10)
+Description: User-triggered AI screen reader. Sends one screenshot to Claude and shows an organized report of apps, badges, notifications, wallpaper and visible text.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0)
+Architecture: iphoneos-arm64e
+Version: 0.1.10
+Installed-Size: 848
+Filename: ./debfiles/NexaLens_0.1.10_RootHide.deb
+Size: 94124
+MD5sum: 59d83c0190e42bec0338ae218d6d4720
+SHA256: 422bfd48f513495b888304766b4d4105c5b1581843f3b6889a3a49a8946b3fae
+
+Package: com.nextsolution.nexio
+Name: Nexio
+Description: RootHide native package manager and local DEB installer
+Maintainer: Next Solution
+Author: Next Solution
+Section: Utilities
+Depends: firmware (>= 16.0), apt, dpkg
+Architecture: iphoneos-arm64e
+Version: 1.0.0~test13
+Installed-Size: 616
+Filename: ./debfiles/Nexio-RootHide-test13.deb
+Size: 72770
+MD5sum: 6ae807ac8530e2b2e57e191eedcbf118
+SHA256: 0ef311ccc18c076ec31d83b8d249a1eb8ddef0e6a0a241ce311f38f05287062b
+
+Package: uk.zeshanbarvi.nextagentd.roothide
+Name: Next Agent Root Helper (RootHide)
+Version: 0.7.20-3
+Architecture: iphoneos-arm64e
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), mobilesubstrate
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Description: Privileged root helper and stable SpringBoard automation bridge for Next Agent 0.7.20 on RootHide. Preserves the verified uid-0 daemon and uses the physically verified 0.7.17 capture/OCR/HID bridge retargeted to the current v0719 protocol. HUD is discontinued.
+Filename: ./debfiles/NextAgentDaemon-0.7.20-RootHide.deb
+Size: 62656
+MD5sum: bc9a3a8d40fca3ef095649c36013f1a7
+SHA256: e6e7f084772059bc89ccb5e7988207f0651594d5252a22c6fe8e05f6ad1d2a63
+
+Package: uk.zeshanbarvi.nextagent.statushud.roothide
+Name: Next Agent System HUD
+Version: 0.7.19
+Architecture: iphoneos-arm64e
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), mobilesubstrate
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Description: RootHide SpringBoard-only floating HUD for Next Agent, anchored to SpringBoard's status-bar/window surface and driven by Darwin status notifications.
+Filename: ./debfiles/NextAgentStatusHUD-0.7.19-RootHide.deb
+Size: 12496
+MD5sum: 0f46d578a1d07c8ba3803097985fdab8
+SHA256: 75e4b79d613ef8ff05b1299211bf402393d8b2851ebfb627af514ef4d40601df
+
+Package: com.nextsolution.nextaura.runtime.advanced
+Name: NextAura Runtime (advanced)
+Version: 1.0.0
+Architecture: iphoneos-arm64e
+Description: Internal advanced runtime shared by modular NextAura categories.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: System
+Depends: firmware (>= 16.0), mobilesubstrate
+Conflicts: com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
+Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
+Priority: optional
+Homepage: https://nextsolution.cc/
+Tag: role::cydia
+Filename: ./debfiles/NextAura_Runtime_advanced_1.0.0_RootHide.deb
+Size: 27760
+MD5sum: 276ea47abd4fc439770348f2d85cd87f
+SHA256: 556c484dbf9c269d6589d606cf64efb13284a17be7f09998b2247ffc426194de
+
+Package: com.nextsolution.nextaura.runtime.extended
+Name: NextAura Runtime (extended)
+Version: 1.0.0
+Architecture: iphoneos-arm64e
+Description: Internal extended runtime shared by modular NextAura categories.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: System
+Depends: firmware (>= 16.0), mobilesubstrate
+Conflicts: com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
+Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
+Priority: optional
+Homepage: https://nextsolution.cc/
+Tag: role::cydia
+Filename: ./debfiles/NextAura_Runtime_extended_1.0.0_RootHide.deb
+Size: 13928
+MD5sum: 9ee3b7e0e3438b65f622caa314ed31a3
+SHA256: 24b1606804d0b6dd019658cdd4e93de58e0494ee3b9018a104d2f12645de9984
+
+Package: com.nextsolution.nextaura.runtime.preferences
+Name: Aura Preferences Runtime
+Version: 1.0.5
+Architecture: iphoneos-arm64e
+Description: Internal native category Preferences controller shared by modular tweaks, with native Module Glass Volume icon color picker.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: System
+Depends: firmware (>= 16.0), preferenceloader, mobilesubstrate
+Conflicts: com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
+Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
+Priority: optional
+Homepage: https://nextsolution.cc/
+Tag: role::cydia
+Filename: ./debfiles/NextAura_Runtime_preferences_1.0.5_RootHide.deb
+Size: 54268
+MD5sum: 60aafd9396bd3fb09de3194b5b574c5e
+SHA256: fadadf7be5672fc492d6ca45f2c6acdaf342f09fd2509be05251eb128ee67ac6
+
+Package: com.nextsolution.nextaura.runtime.safe
+Name: NextAura Runtime (safe)
+Version: 1.0.0
+Architecture: iphoneos-arm64e
+Description: Internal safe runtime shared by modular NextAura categories.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: System
+Depends: firmware (>= 16.0), mobilesubstrate
+Conflicts: com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
+Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
+Priority: optional
+Homepage: https://nextsolution.cc/
+Tag: role::cydia
+Filename: ./debfiles/NextAura_Runtime_safe_1.0.0_RootHide.deb
+Size: 21560
+MD5sum: cee34a7bc9b5973a30f701231a80f353
+SHA256: 248418fb32ff48b66fc6344649a95fb354e074e5181018af953a4914781baa2d
+
+Package: com.nextsolution.nextaura.runtime.springboard
+Name: NextAura Runtime (springboard)
+Version: 1.0.0
+Architecture: iphoneos-arm64e
+Description: Internal springboard runtime shared by modular NextAura categories.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: System
+Depends: firmware (>= 16.0), mobilesubstrate
+Conflicts: com.nextsolution.unlockvibrate
+Replaces: com.nextsolution.unlockvibrate (<= 4.5.3)
+Breaks: com.nextsolution.unlockvibrate (<= 4.5.3)
+Priority: optional
+Homepage: https://nextsolution.cc/
+Tag: role::cydia
+Filename: ./debfiles/NextAura_Runtime_springboard_1.0.0_RootHide.deb
+Size: 9668
+MD5sum: 21acc789a62e5fe9b04679d00ba5d974
+SHA256: 8e037712ce9a54403f3314f2f59530a4a63cda72ce7b864204f77a33b52d8923
+
+Package: com.nextsolution.nextaura.app-switcher
+Name: SwitchDeck
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: App Switcher card scale, opacity, spacing, labels, icons and background controls.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/app-switcher.png
+Filename: ./debfiles/NextAura_app_switcher_1.0.4_RootHide.deb
+Size: 1360
+MD5sum: 718d47d59ad5f2c8fbe38df52f5e88be
+SHA256: 214cb116ae38407b99f42c340b8afdf8118d6104831b8a4ca973051b37ab0cfd
+
+Package: com.nextsolution.nextaura.cc-second-page
+Name: Control Deck
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Second Control Center page with configurable tiles, spacing, information and haptics.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.advanced (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/cc-second-page.png
+Filename: ./debfiles/NextAura_cc_second_page_1.0.4_RootHide.deb
+Size: 1372
+MD5sum: 69591ac2c807b1fa7ec2445d4b0193d3
+SHA256: 779e12568d10bd62618ce797466ba991ba41e5469b52e0a3e7d99de46c33f3eb
+
+Package: com.nextsolution.nextaura.control-center
+Name: ControlKit
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Control Center labels, module sizing, background appearance and advanced stock-layout controls.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/control-center.png
+Filename: ./debfiles/NextAura_control_center_1.0.4_RootHide.deb
+Size: 1372
+MD5sum: 6f2e02864069285a390f7b7a8d188b37
+SHA256: 852c083a127f026d3b0034b7ba84706510a961bf65bfbea3a8446a8bfe5e7026
+
+Package: com.nextsolution.nextaura.dock-folders
+Name: DockCraft
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Dock and folder backgrounds, labels, sizing, opacity and advanced layout controls.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.springboard (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/dock-folders.png
+Filename: ./debfiles/NextAura_dock_folders_1.0.4_RootHide.deb
+Size: 1368
+MD5sum: ac6fab166dde49a4fb290102a385fbdd
+SHA256: 04ab591d0dc6fc7258da3d20a834b810bb29dc4db13538ea95ea38111de0ccaf
+
+Package: com.nextsolution.nextaura.home-screen
+Name: HomeFlow
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Home Screen labels, badges, icon sizing, opacity and advanced visual controls.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.springboard (>= 1.0.0), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/home-screen.png
+Filename: ./debfiles/NextAura_home_screen_1.0.4_RootHide.deb
+Size: 1372
+MD5sum: 606e354ecfcc931c54099ee6b703ac89
+SHA256: 293c2493393728322839a852d932b4128b95ae40020c10a7150886c082b06236
+
+Package: com.nextsolution.nextaura.lock-screen
+Name: LockCraft
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Lock Screen clock, quick actions, status elements, charging text and notification-list visuals.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.springboard (>= 1.0.0), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/lock-screen.png
+Filename: ./debfiles/NextAura_lock_screen_1.0.4_RootHide.deb
+Size: 1388
+MD5sum: 049d8d8e7987154040e851941d0b5754
+SHA256: 8464f5a491bbbced35cd3a7cf98bf37aea9488d1115e45b7059e08b134555b30
+
+Package: com.nextsolution.nextaura.notifications
+Name: NotifyKit
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Stock notification icon, app name, time, buttons, scale, opacity and advanced card appearance.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/notifications.png
+Filename: ./debfiles/NextAura_notifications_1.0.4_RootHide.deb
+Size: 1368
+MD5sum: bb8f9f3d86f4b48a0dc21de4bb24ed3f
+SHA256: 393e670f10720dc2077d436c289d80fa823c54cff9da45a1c431a08d50c57553
+
+Package: com.nextsolution.nextaura.now-playing
+Name: NowPlay
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Now Playing artwork, title, artist, controls, opacity, scaling and background appearance.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/now-playing.png
+Filename: ./debfiles/NextAura_now_playing_1.0.4_RootHide.deb
+Size: 1368
+MD5sum: c1fda11d780646fa7da14193a7341710
+SHA256: d08b5fc74cacd01e58bf4e2b1d6ac8612c78492d81a2141d6b6ccf2e628ce4cc
+
+Package: com.nextsolution.nextaura.safety-recovery
+Name: Rescue
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Crash-guard recovery and reset tools for advanced visual controls.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/safety-recovery.png
+Filename: ./debfiles/NextAura_safety_recovery_1.0.4_RootHide.deb
+Size: 1352
+MD5sum: 7584b70e2d89f21bb25c95a9fd0758f7
+SHA256: 04ef5115b2452363d3c15902b4ca039ae1ef957233b07101e3d1b59ed793a8c0
+
+Package: com.nextsolution.nextaura.status-bar
+Name: StatusKit
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Status Bar visibility, opacity, scale, positioning and individual indicator controls.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.extended (>= 1.0.0), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/status-bar.png
+Filename: ./debfiles/NextAura_status_bar_1.0.4_RootHide.deb
+Size: 1364
+MD5sum: 90aa47c1745a7318ed7ff6f87f966a8b
+SHA256: 4f1af20c195d5031e977c1519556c87cba111156f2093d16ae3115ef48884e2e
+
+Package: com.nextsolution.nextaura.system-overlays
+Name: HUDKit
+Version: 1.0.4
+Architecture: iphoneos-arm64e
+Description: Screenshot flash/preview controls plus Volume and Ringer HUD visibility options.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader, com.nextsolution.nextaura.runtime.preferences (>= 1.0.4), com.nextsolution.nextaura.runtime.safe (>= 1.0.0)
+Conflicts: com.nextsolution.unlockvibrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Icon: https://nextsolution.cc/icons/nextaura/system-overlays.png
+Filename: ./debfiles/NextAura_system_overlays_1.0.4_RootHide.deb
+Size: 1364
+MD5sum: 2dc3ea2900c2b72ee80eb6c1f17b8128
+SHA256: 3ce671486466dd1555b0471c004b7bd3400e5e5ac1c22fdfe63d83a588ec0113
+
+Package: com.nextsolution.nextdiagnostics.runtime
+Name: Next Diagnostics Runtime
+Version: 1.0.2
+Architecture: iphoneos-arm64e
+Description: Next Log diagnostic runtime with Module Glass touch, gesture, Control Center lifecycle, hierarchy and main-thread stall tracing. Capture activates only for the module-glass profile.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: System
+Depends: firmware (>= 15.0), mobilesubstrate
+Priority: optional
+Homepage: https://nextsolution.cc/
+Tag: role::cydia
+Filename: ./debfiles/NextDiagnosticsRuntime_1.0.2_RootHide.deb
+Size: 23400
+MD5sum: 84ef0cef1ae954ca4c911f5ed8f59128
+SHA256: 6952a1e17d10e9176dbb4da421f3b4ca2fec8746b9f2598ab4f4c039b0d072a0
+
+Package: com.nextsolution.nexthomelock
+Name: Next Home Lock
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Description: Double-tap an empty Home Screen area to lock the device. Version 1.0.5 keeps the verified SBIconListView runtime and replaces the diagnostic-heavy Settings page with one simple enable or disable switch.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Priority: optional
+Architecture: iphoneos-arm64e
+Version: 1.0.5
+Installed-Size: 348
+Filename: ./debfiles/NextHomeLock_1.0.5_RootHide.deb
+Size: 12262
+MD5sum: 44805104b3ea0efb36aab58be63ab534
+SHA256: d56c4188687d703bc7abc4f68951748bdbab739e18206376ca88df7605ab3745
+
+Package: com.nextsolution.nexthomelock
+Name: Next Home Lock
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Description: Double-tap an empty Home Screen area to lock the device. Version 1.0.5 keeps the verified SBIconListView runtime and replaces the diagnostic-heavy Settings page with one simple enable or disable switch.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Priority: optional
+Architecture: iphoneos-arm64
+Version: 1.0.5
+Installed-Size: 348
+Filename: ./debfiles/NextHomeLock_1.0.5_Rootless.deb
+Size: 12236
+MD5sum: 46ca08c86bbca11dfd535cf7abbdcd0a
+SHA256: a7ec52389bdbd4bd8e959bb63a776b000eac4ff13b6688edf0badd34924743d2
+
+Package: com.nextsolution.nextmessage
+Name: Next Message
+Description: A free PhoneAura-inspired redesign for the iOS 16 Messages app with elegant conversation cards, dark glass styling, swipe-to-view conversation details, message count, first-message date, safe conversation deletion, haptics, animations and a branded Settings pane. Built for RootHide.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Homepage: https://zeshan0727.github.io/
+Depiction: https://zeshan0727.github.io/depictions/nextmessage.html
+Icon: https://zeshan0727.github.io/CydiaIcon.png
+Architecture: iphoneos-arm64e
+Version: 1.1.0
+Installed-Size: 424
+Filename: ./debfiles/NextMessage_1.1.0_RootHide_iOS16.deb
+Size: 47158
+MD5sum: df278ca66df86b7c84b8888f5bed4efb
+SHA256: 3a5d181776dbb892510f0cd18e02c3dc9aa53baa3403d290b3633ed248d49140
+
+Package: com.nextsolution.nextmessage
+Name: Next Message
+Description: A free PhoneAura-inspired redesign for the iOS 16 Messages app with elegant conversation cards, dark glass styling, swipe-to-view conversation details, message count, first-message date, safe conversation deletion, haptics, animations and a branded Settings pane. Built for rootless jailbreaks.
+Maintainer: Next Solution
+Author: Next Solution - zeshan0727
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Homepage: https://zeshan0727.github.io/
+Depiction: https://zeshan0727.github.io/depictions/nextmessage.html
+Icon: https://zeshan0727.github.io/CydiaIcon.png
+Architecture: iphoneos-arm64
+Version: 1.1.0
+Installed-Size: 424
+Filename: ./debfiles/NextMessage_1.1.0_Rootless_iOS16.deb
+Size: 47254
+MD5sum: 4c3f7e41e2581be203c03301489d353c
+SHA256: b371c2cecc2c1955e6f8d7d3cddc7e573b3c31574ef907bebac6dc1ad595dae2
+
+Package: com.nextjailbreak.nextphonecontrol
+Name: Next Phone Control
+Description: Explicitly authorized USB-only local screen and input testing for Next Phone Link.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 0.1.7
+Installed-Size: 96
+Filename: ./debfiles/NextPhoneControl-0.1.7-RootHide.deb
+Size: 15900
+MD5sum: 41bd60005163fc877beb940b984e3d52
+SHA256: 90b8aa9dc56aadd405f97100f8051e3add8674a5206e9f69e01ad52c101eb0fa
+
+Package: com.nextsolution.nextquickreminder
+Name: Next Quick Reminder
+Description: RootHide quick reminder with multi-trigger access, a compact Quick Reminder / Send Report action chooser, background scheduling and live island controls.
+Maintainer: Next Solution - Zeeshan Barvi
+Author: Next Solution - Zeeshan Barvi
+Section: Tweaks
+Depends: mobilesubstrate, preferenceloader
+Conflicts: com.nextsolution.nextquickreminder.beta
+Architecture: iphoneos-arm64e
+Version: 1.0.17
+Installed-Size: 740
+Filename: ./debfiles/NextQuickReminder_1.0.17_RootHide.deb
+Size: 114120
+MD5sum: 9309d12ea8c0a38d51b033dbbc1fad0f
+SHA256: 2f48ca6408ff8f0027d52d1afe27e77ba4f159bacb01cc121f5d03a6c211111b
+
+Package: com.nextsolution.nextwatch
+Name: NextWatch Compatibility Test
+Description: Native Watch camera support, a camera-scan filter test, Watch broadcast identification, a Watch connection probe, a native discovery trace and an optional Network Relay test for RootHide on iOS 16.0 (20A362).
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 1.2.3
+Installed-Size: 580
+Filename: ./debfiles/NextWatch_1.2.3_RootHide.deb
+Size: 77430
+MD5sum: 6e4a01c6d6b6943559ffdaa9f65d280a
+SHA256: 0b90d2f3951e009f6732bddd015b3fd5a55070f83f2f14f1cdf887888dce8dad
+
+Package: com.zeshan.phoneaura
+Name: PhoneAura
+Description: PhoneAura is a free, modern redesign of the iOS 16 Phone app. Version 0.4.16 is an emergency stability hotfix that removes the crashing global long-press phone-number editing hooks introduced in 0.4.15 and restores the proven 0.4.14 runtime behavior. It preserves the fixed saved-number suggestion area, Number not saved status, corrected Next Solution header logo, original Number Options menu, custom Favorites, smart Recents filters, Contacts, haptics and animations. Built for RootHide.
+Depiction: https://zeshan0727.github.io/depictions/phoneaura.html
+Homepage: https://zeshan0727.github.io/
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Architecture: iphoneos-arm64e
+Version: 0.4.16
+Installed-Size: 1084
+Filename: ./debfiles/PhoneAura_0.4.16_RootHide_iOS16.deb
+Size: 165562
+MD5sum: c28f125b2cdfa68b3fa40fb53c18a616
+SHA256: c5e8f0c0e9e2b46adf82e4456d36853fd758ece9227e55766affebb9e8e90c2d
+
+Package: com.zeshan.phoneaura
+Name: PhoneAura
+Description: PhoneAura is a free, modern redesign of the iOS 16 Phone app. Version 0.4.16 is an emergency stability hotfix that removes the crashing global long-press phone-number editing hooks introduced in 0.4.15 and restores the proven 0.4.14 runtime behavior. It preserves the fixed saved-number suggestion area, Number not saved status, corrected Next Solution header logo, original Number Options menu, custom Favorites, smart Recents filters, Contacts, haptics and animations. Built for rootless jailbreaks.
+Depiction: https://zeshan0727.github.io/depictions/phoneaura.html
+Homepage: https://zeshan0727.github.io/
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Architecture: iphoneos-arm64
+Version: 0.4.16
+Installed-Size: 1084
+Filename: ./debfiles/PhoneAura_0.4.16_Rootless_iOS16.deb
+Size: 166812
+MD5sum: 0b033f8a7ce252dd6400d1f6dd0a6dab
+SHA256: 953d3eadfbc379bc57349cb92ed2cad8fae78d9c35092c33bce437573fe4fbc4
+
+Package: com.nextsolution.processguard
+Name: Process Guard (Live Monitor)
+Description: SpringBoard floating process alert with dedicated Home Screen configuration app. Read-only live CPU monitoring and automatic independent alerts.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 0.1.2
+Installed-Size: 464
+Filename: ./debfiles/ProcessGuard_0.1.2_Live_RootHide.deb
+Size: 54226
+MD5sum: 02b9177102767a3ae685a632bc712adc
+SHA256: 488fa4a43e902866e57d5e914251d13f54f76d87ec9aca4be05dcf69d8443d43
+
+Package: com.nextsolution.shaketorun
+Name: Shake to Run Automation (RootHide)
+Description: Detects shakes directly, vibrates as confirmation, and runs the most recent Shortcuts automation prompt while unlocked. Includes an enabled-by-default Settings pane. Separate SpringBoard-only RootHide Bootstrap tweak for iOS 16.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Priority: optional
+Architecture: iphoneos-arm64e
+Version: 1.1.0
+Installed-Size: 380
+Filename: ./debfiles/ShakeToRun_RootHide_1.1.0_iOS16.deb
+Size: 11872
+MD5sum: 3b04ba29e3923c9af0798276be92079c
+SHA256: 24ec6ef33be3fc7d27554d28dc5ef9d4b3ba601fb99c1311094db1d2f8584f8e
+
+Package: com.nextsolution.unlockvibrate
+Name: Sweat My Phone (RootHide)
+Description: Unified RootHide iOS 16 tweak suite with reliable choice controls, icon-labeled Settings categories, a selectable second Control Center page, and separate local background images for Control Center modules. Advanced visual controls activate when changed and reset automatically after an incomplete SpringBoard startup. Every dylib remains SpringBoard-only.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader
+Priority: optional
+Architecture: iphoneos-arm64e
+Version: 4.1.0
+Installed-Size: 1820
+Filename: ./debfiles/SweatMyPhone_RootHide_4.1.0_UnifiedControls_CCBackgrounds_iOS16.deb
+Size: 134878
+MD5sum: 8df335ee4fc2ab0cc1e37db3055c05f1
+SHA256: 2a0d35e387714e5c5be5e15bf2e17875b466fb3f4ebf9f2364cf01d667f2e55c

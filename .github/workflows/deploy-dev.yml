@@ -1,0 +1,36 @@
+name: Deploy dev source
+on:
+  push:
+    branches: [dev-source]
+permissions:
+  contents: read
+concurrency:
+  group: dev-source-deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm install --global wrangler@latest && wrangler deploy
+      - name: Check every package on the live address
+        run: |
+          U=https://devrepo.nextjailbreak.com
+          check() {
+            curl -fsS -m 20 "$U/Release" | cmp -s - files/Release || return 1
+            curl -fsS -m 20 "$U/Packages.gz" | gzip -dc | cmp -s - files/Packages || return 1
+            curl -fsS -m 20 "$U/Packages.xz" | xz -dc | cmp -s - files/Packages || return 1
+            while read -r h f; do
+              [ "$(curl -fsS -m 60 "$U/$f" | sha256sum | cut -d' ' -f1)" = "$h" ] || { echo "not ready: $f"; return 1; }
+            done < <(paste <(sed -n 's/^SHA256: //p' files/Packages) <(sed -n 's#^Filename: \./##p' files/Packages))
+          }
+          # New files reach all Cloudflare servers within a minute or so.
+          for i in $(seq 1 12); do
+            if check; then echo "all $(grep -c '^Package:' files/Packages) packages download correctly"; exit 0; fi
+            sleep 15
+          done
+          exit 1
