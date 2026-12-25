@@ -1,0 +1,22 @@
+2026-12-25 07:13:23.563 SimHost[37752:110640] [NextLock] 1.3.0 loaded, clock view found
+2026-12-25 07:13:25.823 SimHost[37752:110640] SIMHOST scene tests alive
+2026-12-25 07:13:26.844 SimHost[37752:110640] SIMHOST ok   idle for 2 s caused 0 layouts
+2026-12-25 07:13:26.844 SimHost[37752:110640] SIMHOST ok   canvas is on the clock
+2026-12-25 07:13:26.845 SimHost[37752:110640] SIMHOST ok   Apple's time is masked, its own state untouched
+2026-12-25 07:13:26.845 SimHost[37752:110640] SIMHOST ok   Apple's font untouched
+2026-12-25 07:13:27.463 SimHost[37752:110640] SIMHOST ok   master switch off gives Apple's clock back
+2026-12-25 07:13:28.069 SimHost[37752:110640] SIMHOST ok   Custom Time off always shows Apple's time
+2026-12-25 07:13:28.675 SimHost[37752:110640] SIMHOST ok   huge clock stays on screen {{66.5, 55}, {297, 191}}
+2026-12-25 07:13:28.676 SimHost[37752:110640] SIMHOST ok   position is stable while the Lock Screen scrolls
+2026-12-25 07:13:29.084 SimHost[37752:110640] SIMHOST ok   2000 forced layouts, 204 microseconds each
+2026-12-25 07:13:33.211 SimHost[37752:110640] SIMHOST ok   20 3D styles drawn, 199 ms on average, slowest Lava 321 ms
+2026-12-25 07:13:34.756 SimHost[37752:110640] SIMHOST ok   a 3D clock follows the minutes (1702 pixels at once)
+2026-12-25 07:13:35.526 SimHost[37752:110640] SIMHOST ok   Classic brings the plain clock back
+2026-12-25 07:13:35.767 SimHost[37752:110640] [NextLock] SBFStatusBarLegibilityView is not on this iOS version
+2026-12-25 07:13:35.768 SimHost[37752:110640] [NextLock] SBUICallToActionLabel is not on this iOS version
+2026-12-25 07:13:35.769 SimHost[37752:110640] [NextLock] CSFocusActivityView is not on this iOS version
+2026-12-25 07:13:35.769 SimHost[37752:110640] [NextLock] CSFixedFooterView is not on this iOS version
+2026-12-25 07:13:35.769 SimHost[37752:110640] [NextLock] CSQuickActionsView is not on this iOS version
+2026-12-25 07:13:35.770 SimHost[37752:110640] [NextLock] CSTeachableMomentsContainerView is not on this iOS version
+2026-12-25 07:13:56.862 SimHost[37752:110640] SIMHOST TESTS OK
+com.nextjailbreak.nextlock.simhost: 37752

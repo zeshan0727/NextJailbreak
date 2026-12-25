@@ -1,0 +1,130 @@
+[0;36m==> [1;39mCleaning…[m
+[1;31m> [1;3;39mMaking clean in prefs…[m
+[0;36m==> [1;39mCleaning…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for tweak NextLock…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLConfig.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLAssets.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLCanvas.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLLookArt.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLLook.c (arm64)…[m
+[0;33m==> [1;39mLinking tweak NextLock (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLock…[m
+[0;34m==> [1;39mStripping NextLock (arm64)…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLConfig.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLAssets.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLCanvas.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLLookArt.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLLook.c (arm64e)…[m
+[0;33m==> [1;39mLinking tweak NextLock (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLock…[m
+[0;34m==> [1;39mStripping NextLock (arm64e)…[m
+[0;34m==> [1;39mMerging tweak NextLock…[m
+[0;34m==> [1;39mSigning NextLock…[m
+[1;31m> [1;3;39mMaking all in prefs…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for bundle NextLockPrefs…[m
+[0;35m==> [1;39mCopying resource directories into the bundle wrapper…[m
+[0;32m==> [1;39mCompiling NLPrefs.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLPages.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLFonts.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLLooks.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLArrange.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLConfig.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLAssets.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLCanvas.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLLookArt.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLLook.c (arm64)…[m
+[0;33m==> [1;39mLinking bundle NextLockPrefs (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLockPrefs…[m
+[0;34m==> [1;39mStripping NextLockPrefs (arm64)…[m
+[0;32m==> [1;39mCompiling NLPrefs.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLPages.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLFonts.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLLooks.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLArrange.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLConfig.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLAssets.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLCanvas.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLLookArt.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLLook.c (arm64e)…[m
+[0;33m==> [1;39mLinking bundle NextLockPrefs (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLockPrefs…[m
+[0;34m==> [1;39mStripping NextLockPrefs (arm64e)…[m
+[0;34m==> [1;39mMerging bundle NextLockPrefs…[m
+[0;34m==> [1;39mSigning NextLockPrefs…[m
+[1;31m> [1;3;39mMaking stage for tweak NextLock…[m
+[1;31m> [1;3;39mMaking stage in prefs…[m
+[1;31m> [1;3;39mMaking stage for bundle NextLockPrefs…[m
+dm.pl: building package `com.nextsolution.lockglyphtime:iphoneos-arm64e' in `./packages/com.nextsolution.lockglyphtime_1.3.0_iphoneos-arm64e.deb'
+[0;36m==> [1;39mCleaning…[m
+[1;31m> [1;3;39mMaking clean in prefs…[m
+[0;36m==> [1;39mCleaning…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for tweak NextLock…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLConfig.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLAssets.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLCanvas.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLLookArt.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLLook.c (arm64)…[m
+[0;33m==> [1;39mLinking tweak NextLock (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLock…[m
+[0;34m==> [1;39mStripping NextLock (arm64)…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLConfig.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLAssets.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLCanvas.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLLookArt.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLLook.c (arm64e)…[m
+[0;33m==> [1;39mLinking tweak NextLock (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLock…[m
+[0;34m==> [1;39mStripping NextLock (arm64e)…[m
+[0;34m==> [1;39mMerging tweak NextLock…[m
+[0;34m==> [1;39mSigning NextLock…[m
+[1;31m> [1;3;39mMaking all in prefs…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for bundle NextLockPrefs…[m
+[0;35m==> [1;39mCopying resource directories into the bundle wrapper…[m
+[0;32m==> [1;39mCompiling NLPrefs.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLPages.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLFonts.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLLooks.m (arm64)…[m
+[0;32m==> [1;39mCompiling NLArrange.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLConfig.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLAssets.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLCanvas.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLLookArt.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NLLook.c (arm64)…[m
+[0;33m==> [1;39mLinking bundle NextLockPrefs (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLockPrefs…[m
+[0;34m==> [1;39mStripping NextLockPrefs (arm64)…[m
+[0;32m==> [1;39mCompiling NLPrefs.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLPages.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLFonts.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLLooks.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NLArrange.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLConfig.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLAssets.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLCanvas.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLLookArt.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NLLook.c (arm64e)…[m
+[0;33m==> [1;39mLinking bundle NextLockPrefs (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextLockPrefs…[m
+[0;34m==> [1;39mStripping NextLockPrefs (arm64e)…[m
+[0;34m==> [1;39mMerging bundle NextLockPrefs…[m
+[0;34m==> [1;39mSigning NextLockPrefs…[m
+[1;31m> [1;3;39mMaking stage for tweak NextLock…[m
+[1;31m> [1;3;39mMaking stage in prefs…[m
+[1;31m> [1;3;39mMaking stage for bundle NextLockPrefs…[m
+dm.pl: building package `com.nextsolution.lockglyphtime:iphoneos-arm64' in `./packages/com.nextsolution.lockglyphtime_1.3.0_iphoneos-arm64.deb'
