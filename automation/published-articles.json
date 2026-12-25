@@ -1,6 +1,62 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.palera1n-2.4-3.0.0-beta.5-force-revert-removal-2026-12-25",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "palera1n 2.4 (latest stable, tag 2026-07-27) and 3.0.0 beta 5 (pre-release, 2026-12-18; notes list only Linux GUI/TUI fixes). Both remove the jailbreak with --force-revert, keeping user data; rootful needs -f (2.4: --fakefs, 3.0: --rootful). With -f, palera1n boots rootless, deletes /var/lib and /var/cache and, on SSV systems (iOS/iPadOS 15+, tvOS 18.2+), deletes the fakefs APFS volume (role-checked) and the p1-fakefs-rootdev NVRAM variable; on realfs it reverts to Apple's snapshot. Rootless revert deletes /var/jb and /private/preboot/<boot-manifest-hash>/jb-*. A 'Reboot required' alert offers Reboot now, Enter recovery mode or Reboot later; bootstrapping is refused in force-revert mode. Loader (main 9faf509) Settings > Reset > Restore System uninstalls without erasing data and reboots; on rootful fakefs it shows Clean FakeFS instead, which keeps the fakefs; on rootless iOS 18+ it first runs uicache -u on each jailbreak app. p1ctl revert-install: not supported on rootful fakefs, reboots on rootful realfs. 3.0 GUI/TUI label the flag Restore System; 2.4 TUI labels it Force Revert; ios.cfw.guide palen1x steps call it Restore RootFS. Devices: arm64 A8-A11 (iPhone 6s-X, listed iPads, iPod touch 7, Apple TV HD/4K 1st gen rootful only, T2 Macs without bootstrap), iOS/iPadOS 15.0-26.0 per beta 5 manual; arm64e never. Read from source and docs; not run on a device.",
+      "description": "Remove palera1n 2.4 or 3.0 beta 5 and keep your data: the loader's Restore System button, palera1n --force-revert for rootless or rootful, and fixes.",
+      "developer": "palera1n team (Nick Chan, Ploosh, Samara, Mineek, staturnz, kok3shidoll and contributors)",
+      "entry_type": "evergreen-guide",
+      "href": "remove-palera1n-jailbreak-force-revert-guide/",
+      "image": "assets/articles/source-media/palera1n-2-4-official-terminal-screenshot-social.jpg",
+      "media_alt": "macOS Terminal window running palera1n -l: the palera1n-c banner and credits, then the lines Waiting for devices, Entering recovery mode and Press Enter when ready for DFU mode, a button countdown reading Hold volume down + side button and Hold volume down button, then Device entered DFU mode successfully and About to execute checkra1n, followed by the checkra1n 0.1337.2 banner",
+      "media_credit": "palera1n project — official Terminal screenshot from the palera1n/palera1n README at the v2.4 tag, unmodified",
+      "media_git_blob_sha": "2920da8a12fd47205d7e39af6aad298e735c41c4",
+      "media_retrieval_status": "Downloaded palera1n's official Terminal screenshot (assets/image-1.png, Git blob 2920da8a12fd47205d7e39af6aad298e735c41c4, SHA-256 a12fc6618661f1b87e873eeacc4bda20fe323f3c209e0598166d90839f9d6c5f, PNG 1276x878 RGBA) from the palera1n/palera1n repository at the v2.4 tag via raw.githubusercontent.com; it is the screenshot the project README embeds as 'A screenshot of palera1n being used in a Terminal'. Stored unmodified and visually inspected; it shows a rootless jailbreak run (palera1n -l) through recovery, the DFU countdown and checkra1n, the same sequence --force-revert uses, and the caption says so. The article figure shows it on a white background because its margins are transparent. Social preview and listing cards use assets/articles/source-media/palera1n-2-4-official-terminal-screenshot-social.jpg (1190x792, SHA-256 9062593a53ee84a6af71ff6bb6c4cc9ce455f9c45262ed49276043f940ee536b), an unscaled crop (x 43-1233, y 27-819) of the same screenshot flattened onto white and saved as JPEG, to meet the 1.20-2.20 ratio and 240 KB rules. The article's second figure reuses the already registered official palera1n 3.0 GUI demo (assets/articles/source-media/palera1n-v3-official-demo.png, SHA-256 84f7447946ebad6976f528ab3906806f099f8839e38f634a28f27b9e2c9c3e38), confirmed byte-identical to .github/demo.png at the v3.0.0-beta.5 tag. No compositing, generated or substitute art. palera1n publishes no screenshot of the loader's Restore System button or of a force-revert run.",
+      "media_sha256": "a12fc6618661f1b87e873eeacc4bda20fe323f3c209e0598166d90839f9d6c5f",
+      "media_source_url": "https://raw.githubusercontent.com/palera1n/palera1n/v2.4/assets/image-1.png",
+      "modified_at": "2026-12-25T06:45:00+03:00",
+      "name": "Remove palera1n jailbreak guide",
+      "package": "guide.palera1n.remove-force-revert",
+      "published_at": "2026-12-25T06:45:00+03:00",
+      "quality_target": 9,
+      "release": "palera1n 2.4 (2026-07-27, latest stable); 3.0.0-beta.5 (2026-12-18, pre-release, commit 1e032a8); loader main 9faf509; jbinit main df653b8",
+      "route": "remove-palera1n-jailbreak-force-revert-guide/",
+      "run_id": "scheduled-2026-12-25T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "remove-palera1n-jailbreak-force-revert-guide",
+      "source_name": "Official palera1n manual pages, loader and jbinit source, releases and removal guide",
+      "source_page_url": "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/docs/palera1n.1",
+      "source_secondary_url": "https://ios.cfw.guide/removing-palera1n",
+      "source_url": "https://github.com/palera1n/palera1n",
+      "source_visual_origin": "official-repository-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/palera1n/palera1n/v2.4/assets/image-1.png",
+      "sources": [
+        "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/docs/palera1n.1",
+        "https://github.com/palera1n/palera1n/blob/v2.4/docs/palera1n.1",
+        "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/docs/p1ctl.8",
+        "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
+        "https://github.com/palera1n/palera1n/releases/tag/v2.4",
+        "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/src/wx/SettingsPanel.cpp",
+        "https://github.com/palera1n/palera1n/blob/v2.4/src/tui_screen_options.c",
+        "https://github.com/palera1n/loader/blob/9faf50968854aa47de65231e2985d60f6944d627/Loader/Views/Settings/LRSettingsViewController.swift",
+        "https://github.com/palera1n/loader/blob/9faf50968854aa47de65231e2985d60f6944d627/Loader/Utilities/Environment/LREnvironment%2Breset.swift",
+        "https://github.com/palera1n/jbinit/blob/df653b8a4cc30cdc3bcec65d4aff0ed7b598da22/src/payload/jailbreakd/obliterate.c",
+        "https://github.com/palera1n/jbinit/blob/df653b8a4cc30cdc3bcec65d4aff0ed7b598da22/src/payload/loader/sysstatuscheck.c",
+        "https://github.com/palera1n/jbinit/blob/df653b8a4cc30cdc3bcec65d4aff0ed7b598da22/src/payload/loader/prelaunchd.c",
+        "https://github.com/palera1n/jbinit/blob/df653b8a4cc30cdc3bcec65d4aff0ed7b598da22/src/payload/loader/launchdaemons.c",
+        "https://ios.cfw.guide/removing-palera1n",
+        "https://github.com/palera1n/palera1n/blob/v2.4/README.md"
+      ],
+      "title": "How to Remove the palera1n Jailbreak Without Restoring",
+      "version": "palera1n 2.4 / 3.0.0 beta 5"
+    },
+    {
       "action": "update",
       "additional_media": [],
       "candidate_fingerprint": "development.vphone-3.4.1-template-upgrade-120hz-cloudos27.2-2026-12-25",
@@ -10375,6 +10431,17 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.palera1n-2.4-3.0.0-beta.5-force-revert-removal-2026-12-25",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "remove-palera1n-jailbreak-force-revert-guide/",
+      "modified_at": "2026-12-25T06:45:00+03:00",
+      "package": "guide.palera1n.remove-force-revert",
+      "published_at": "2026-12-25T06:45:00+03:00",
+      "run_id": "scheduled-2026-12-25T03:01:00Z",
+      "version": "palera1n 2.4 / 3.0.0 beta 5"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "development.vphone-3.4.1-template-upgrade-120hz-cloudos27.2-2026-12-25",
       "channel": "scheduled-current-jailbreak-development",
@@ -14969,5 +15036,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-25T00:35:00+03:00"
+  "updated_at": "2026-12-25T06:45:00+03:00"
 }

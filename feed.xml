@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Remove the palera1n Jailbreak Without Restoring</title>
+      <link>https://nextjailbreak.com/remove-palera1n-jailbreak-force-revert-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/remove-palera1n-jailbreak-force-revert-guide/</guid>
+      <pubDate>Fri, 25 Dec 2026 03:45:00 GMT</pubDate>
+      <description>Remove palera1n 2.4 or 3.0 beta 5 and keep your data: the loader's Restore System button, palera1n --force-revert for rootless or rootful, and fixes.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>vphone 3.4 Setup Guide: Template Upgrades, 120 Hz and Moving From 3.3</title>
       <link>https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</guid>
@@ -256,14 +264,6 @@
       <pubDate>Mon, 14 Dec 2026 07:28:37 GMT</pubDate>
       <description>SpeedAds2k26 1.0.5 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
       <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>How to Check Your iPhone Model and iOS Build Before Jailbreaking</title>
-      <link>https://nextjailbreak.com/check-iphone-model-ios-build-jailbreak-compatibility/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/check-iphone-model-ios-build-jailbreak-compatibility/</guid>
-      <pubDate>Mon, 14 Dec 2026 03:00:00 GMT</pubDate>
-      <description>Find your exact model, chip, version and build, then compare Dopamine 3.0.13, palera1n, TrollStore 2.1.1, Erosion 1.0 and Liter8 0.4.0—with an explicit warning about conflicting Liter8 passcode documentation.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
   </channel>
 </rss>
