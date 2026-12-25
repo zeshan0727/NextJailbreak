@@ -61,7 +61,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "**BY NEXT JAILBREAK**\n\nA new home screen in two styles: shelves that slide in every direction, or three rings of apps that you turn with your thumb. It covers Apple's home screen completely, and one switch brings Apple's back.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Rotor and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Rotor turns on by itself."
+          "markdown": "**BY NEXT JAILBREAK**\n\nA new home screen in six styles: rings around your thumb, shelves, one endless track, a metro map, pads with a knob, or a board of split flaps. It covers Apple's home screen completely, and one switch brings Apple's back.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Rotor and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Rotor turns on by itself."
         },
         {
           "class": "DepictionSeparatorView"
@@ -77,12 +77,21 @@
         },
         {
           "class": "DepictionSubheaderView",
-          "title": "Or three rings",
+          "title": "Rings",
           "useBoldText": true
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- The first home style, unchanged: three rings that turn separately and never end\n- Switch between rings and shelves at any time; both keep their own order\n- Move any section to any ring, rename or hide it, or add your own\n- Wheel on the right or the left"
+          "markdown": "- The first home style, unchanged: three rings that turn separately and never end\n- Switch between the six styles at any time; the rings keep an order of their own\n- Move any section to any ring, rename or hide it, or add your own\n- Wheel on the right or the left"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Track, Lines, Pads and Flaps",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Track:** one endless belt with a color for every section, and live readings between its bends\n- **Lines:** a metro map of your apps. Every section is a line, and one of them crosses all others so it stays in reach\n- **Pads:** four apps that never move, a knob that turns to the next section, and faders for brightness and volume\n- **Flaps:** a board of split flaps. Pull down and it turns over to the next section, with a color for each"
         },
         {
           "class": "DepictionSubheaderView",
@@ -91,7 +100,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "Any section can be a folder. On the shelves it slides open over its shelf; on the rings it grows into a wheel of its own. A slider sets the speed."
+          "markdown": "Any section can be a folder. It opens right where it is, on every style; on the rings it grows into a wheel of its own. A slider sets the speed."
         },
         {
           "class": "DepictionSubheaderView",
@@ -127,7 +136,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "With Apple's status bar hidden, the shelves show Rotor's own on the home screen: battery around the Dynamic Island, both SIM signals beside it, and Wi-Fi along the top. Without Wi-Fi you see 5G or 4G. Apps and the lock screen keep Apple's."
+          "markdown": "With Apple's status bar hidden, every style except the rings shows Rotor's own on the home screen: battery around the Dynamic Island, both SIM signals beside it, and Wi-Fi along the top. Without Wi-Fi you see 5G or 4G. Apps and the lock screen keep Apple's."
         },
         {
           "class": "DepictionSubheaderView",
@@ -144,7 +153,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.2.3"
+          "text": "1.3.0"
         },
         {
           "class": "DepictionTableTextView",
@@ -177,6 +186,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.3.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Four new home styles. That makes six with rings and shelves; pick one from pictures in Settings, and it changes at once\n- Track: one endless belt with a color for every section, and live readings between its bends\n- Lines: a metro map of your apps. Every section is a line, and one of them crosses all others so it stays in reach\n- Pads: four apps that never move, a knob that turns to the next section, and faders for brightness and volume\n- Flaps: a board of split flaps. Pull down and it turns over to the next section, with a color for each\n- All of them work with your folders, themes, app lock, live indicators, All apps and search"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.2.3",

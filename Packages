@@ -1,6 +1,6 @@
 Package: com.nextsolution.rotor
 Name: Rotor
-Description: A new home screen in two styles: three endless rings of apps around your thumb, or shelves that slide in every direction. Many themes, your own colors, or colors from your wallpaper. Live indicators, internet speed and its own status bar. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
+Description: A new home screen in six styles: three endless rings around your thumb, shelves that slide in every direction, one endless track, a metro map, pads with a knob, or a board of split flaps. Many themes, your own colors, or colors from your wallpaper. Live indicators, internet speed and its own status bar. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
@@ -10,17 +10,17 @@ Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
 Architecture: iphoneos-arm64e
-Version: 1.2.3
-Installed-Size: 2720
-Filename: ./debfiles/Rotor_1.2.3_RootHide.deb
-Size: 516850
-MD5sum: 5bb07dc59df1ef86af7204b9cc593807
-SHA1: c2b99d05dd0cc0c4a51c1fe58dc1634b182b64bc
-SHA256: 31ee77df132ebeb875ac6d518c7c91caa05a9b03a6bf560a5f184e100c8b1d47
+Version: 1.3.0
+Installed-Size: 3352
+Filename: ./debfiles/Rotor_1.3.0_RootHide.deb
+Size: 669174
+MD5sum: 3d1ab904165972a93f624d5c6077abe1
+SHA1: 2db492ec2f37c720288112c0bfe5008c88f06742
+SHA256: a8242c8da718446abea0d6be06a56a95fc4eb616a07c6b074f3edb9cb1850de1
 
 Package: com.nextsolution.rotor
 Name: Rotor
-Description: A new home screen in two styles: three endless rings of apps around your thumb, or shelves that slide in every direction. Many themes, your own colors, or colors from your wallpaper. Live indicators, internet speed and its own status bar. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
+Description: A new home screen in six styles: three endless rings around your thumb, shelves that slide in every direction, one endless track, a metro map, pads with a knob, or a board of split flaps. Many themes, your own colors, or colors from your wallpaper. Live indicators, internet speed and its own status bar. Slide through every app by letter, search above the keyboard, lock apps with Face ID, and see notifications, reminders and system health at a glance. One-time $1.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
@@ -30,13 +30,13 @@ Icon: https://nextjailbreak.com/icons/rotor.png
 Depiction: https://nextjailbreak.com/depictions/rotor.html
 SileoDepiction: https://nextjailbreak.com/depictions/rotor.json
 Architecture: iphoneos-arm64
-Version: 1.2.3
-Installed-Size: 2720
-Filename: ./debfiles/Rotor_1.2.3_Rootless.deb
-Size: 513672
-MD5sum: 3ba19db4743aa05a4a0c1c1f28041f1f
-SHA1: 8ee01b045bf290b192a6d3e61cd07ca81bbc1125
-SHA256: 5a7d30b1c13f9a134ccd35a3e67337030fc85ae96598ecdbec68cfb3296e2e86
+Version: 1.3.0
+Installed-Size: 3352
+Filename: ./debfiles/Rotor_1.3.0_Rootless.deb
+Size: 673468
+MD5sum: 5989fc293a3a5bb1cf9676ecee41c201
+SHA1: ef4efdde265e2ad643c460858d303b954beb23d2
+SHA256: 80cef928bdb63a36725686ef75dcaef16aac08bdf3d786a334b94b3a937db0c8
 
 Package: com.nextsolution.lockglyphtime
 Name: NextLock
