@@ -34,14 +34,14 @@ void RTHideStock(UIView *host, UIView *rotor, BOOL active) {
 // Apple's status bar sits in a window that the public lists leave out, and SpringBoard trades one bar for another.
 // So every bar reports itself when it appears (RTBarSeen, hooked in Tweak.m), and one search finds those that were there before.
 static BOOL gHiding;
-static NSString *RTPlace(UIView *v) { NSMutableArray *up = [NSMutableArray new]; for (UIView *s = v; s && up.count < 5; s = s.superview) [up addObject:NSStringFromClass(s.class)]; if (v.window && ![up containsObject:NSStringFromClass(v.window.class)]) [up addObject:NSStringFromClass(v.window.class)]; return [up componentsJoinedByString:@" < "]; }
+static NSString *RTPlaceIn(UIView *v) { NSMutableArray *up = [NSMutableArray new]; for (UIView *s = v; s && up.count < 5; s = s.superview) [up addObject:NSStringFromClass(s.class)]; if (v.window && ![up containsObject:NSStringFromClass(v.window.class)]) [up addObject:NSStringFromClass(v.window.class)]; return [up componentsJoinedByString:@" < "]; }
 static void RTHideBar(UIView *v, BOOL hide) {
     if (hide) for (UIView *s = v; s; s = s.superview) { NSString *n = NSStringFromClass(s.class); if ([n containsString:@"ControlCenter"] || [n hasPrefix:@"CCUI"] || [n containsString:@"CoverSheet"] || [n hasPrefix:@"CSC"]) { hide = NO; break; } }      // Control Center and the lock screen keep theirs
     CALayer *mask = v.layer.mask; if (mask && ![mask.name isEqualToString:@"Rotor"]) { for (UIView *s in v.subviews) RTMask(s, hide); return; }      // it has a mask of its own: hide what is in it
     RTMask(v, hide); if (!hide) for (UIView *s in v.subviews) RTMask(s, NO);
 }
 void RTBarSeen(UIView *v) {
-    if (!gBars) gBars = [NSHashTable weakObjectsHashTable]; if (![gBars containsObject:v]) { [gBars addObject:v]; static int left = 14; if (left-- > 0) RTLog(@"status bar: %@", RTPlace(v)); } if (gHiding && v.window) RTHideBar(v, YES);
+    if (!gBars) gBars = [NSHashTable weakObjectsHashTable]; if (![gBars containsObject:v]) { [gBars addObject:v]; static int left = 14; if (left-- > 0) RTLog(@"status bar: %@", RTPlaceIn(v)); } if (gHiding && v.window) RTHideBar(v, YES);
 }
 void RTHideStatusBar(UIWindow *home, BOOL hide) {
     gHiding = hide; if (!gBars) gBars = [NSHashTable weakObjectsHashTable];
