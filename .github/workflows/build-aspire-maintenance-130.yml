@@ -17,14 +17,21 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
             AspireMaintenance121Editable
             .github
+      - name: Choose Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version; sw_vers -productVersion
       - name: Check the source is complete
         run: |
           set -euo pipefail
@@ -56,26 +63,13 @@ jobs:
           (cd out && shasum -a 256 *.ipa > sha256.txt && cat sha256.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: aspire-130-unsigned
+          name: aspire-130-unsigned-${{ matrix.os }}
           path: out
-
-  screens:
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            AspireMaintenance121Editable
-            .github
       - name: Build for the simulator and photograph every screen
         run: |
           set -o pipefail
-          cp -R AspireMaintenance121Editable AspireMaintenance
-          brew install xcodegen >/dev/null
-          (cd AspireMaintenance && xcodegen generate >/dev/null)
           xcrun simctl list devices available | grep -E 'iPhone 1[4-7]' | head
-          ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[4-7] Pro Max|iPhone 16 Plus' | head -1 | grep -oE '[0-9A-F-]{36}')
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[4-8] Pro Max|iPhone 16 Plus' | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$ID" &
           xcodebuild -project AspireMaintenance/AspireMaintenance.xcodeproj -scheme AspireMaintenance -configuration Release -sdk iphonesimulator -destination "id=$ID" -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -60; exit 1; }
           wait || true
@@ -102,5 +96,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aspire-130-screens
+          name: aspire-130-screens-${{ matrix.os }}
           path: shots

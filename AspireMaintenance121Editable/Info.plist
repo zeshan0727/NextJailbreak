@@ -47,6 +47,8 @@
 		<string>AspireSans-Bold.ttf</string>
 		<string>AspireDisplay-SemiBold.ttf</string>
 	</array>
+	<key>UIDesignRequiresCompatibility</key>
+	<true/>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchScreen</key>
