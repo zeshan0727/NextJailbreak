@@ -122,19 +122,19 @@
     },
     {
       "id": "com-nextsolution-aspire",
-      "name": "Aspire",
-      "version": "1.2.3",
-      "build": "16",
+      "name": "Aspire Maintenance",
+      "version": "1.3.0",
+      "build": "17",
       "platform": "iPhone",
       "minimumOS": "iOS 16.0+",
       "bundleId": "com.nextsolution.aspire",
       "icon": "/install/icons/com-nextsolution-aspire-156bc8af5ce9.png",
-      "manifest": "/install/manifests/com-nextsolution-aspire-1.2.3-build16-icloud-r2.plist",
+      "manifest": "/install/manifests/com-nextsolution-aspire-1.3.0-build17.plist",
       "available": true,
       "status": "Ready to install",
-      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-aspire/1.2.3/com-nextsolution-aspire-1.2.3-16-icloud-r2.ipa",
-      "sha256": "d0aaf6c716ce6255f954f9e9629c617577e63c867aa6a6c1ebd42ce3c91041f6",
-      "sizeBytes": 9095342,
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-aspire/1.3.0/com-nextsolution-aspire-1.3.0-17.ipa",
+      "sha256": "811d7692894727cd53592671f7143690f454b36f30f6284ec4d1dfc3b1fdea3f",
+      "sizeBytes": 13708656,
       "storage": "Cloudflare R2",
       "duplicateSigned": false,
       "tweakCount": 0,
@@ -673,5 +673,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-24"
+  "updated": "2026-12-25"
 }
