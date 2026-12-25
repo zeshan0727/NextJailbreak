@@ -1252,7 +1252,7 @@ struct DashboardSettingsView: View {
                     .font(.aspire(.footnote)).foregroundStyle(.secondary)
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Dashboard Settings")
@@ -1290,7 +1290,7 @@ struct DashboardSectionVisibilityView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Dashboard Sections")
@@ -1337,7 +1337,7 @@ struct DashboardSectionOrderView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Reorder Sections")

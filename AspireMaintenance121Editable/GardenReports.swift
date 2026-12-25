@@ -32,7 +32,7 @@ struct GardenReportsView: View {
                     tile("Receivables", store.money(store.outstandingTotal()), "banknote", .receivables(.outstanding))
                 }
                 HStack(spacing: 12) {
-                    tile("Advances this month", store.money(store.advanceTotal(in: nav.month)), "wallet.pass", .advances)
+                    tile("Advances this month", store.money(store.advanceTotal(in: nav.month)), "tray.and.arrow.down", .advances)
                     tile("Contracts and quotes", "\(store.quotations.count) quote\(store.quotations.count == 1 ? "" : "s")", "text.badge.checkmark", .contracts)
                 }
                 tile("Items and price list", "\(store.activeCatalogItems.count) item\(store.activeCatalogItems.count == 1 ? "" : "s")", "tag", .prices)
@@ -116,7 +116,7 @@ struct GardenContractsView: View {
         let quotes = store.quotations
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                GardenTitle("Customers by type").padding(.bottom, 10)
+                GardenTitle("Customers by type").padding(.top, 10).padding(.bottom, 10)
                 GardenCard {
                     ForEach(CustomerType.allCases) { type in
                         NavigationLink(value: GardenRoute.customers(type)) {

@@ -119,7 +119,7 @@ struct CustomerTypeListView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .listStyle(.insetGrouped)
@@ -237,9 +237,9 @@ struct QuotationEditorView: View {
                         if let item = lineItems.first(where: { $0.id == itemID }) {
                             let itemBinding = lineItemBinding(itemID)
                             VStack(alignment: .leading, spacing: 8) {
-                                TextField("Item / service name", text: itemBinding.description, axis: .vertical)
+                                AspireLabeled("Item / service name", shown: !itemBinding.description.wrappedValue.isEmpty) { TextField("Item / service name", text: itemBinding.description, axis: .vertical) }
                                     .lineLimit(1...3)
-                                TextField("Item details — shown in grey below the item name", text: detailsBinding(itemID), axis: .vertical)
+                                AspireLabeled("Item details", shown: !detailsBinding(itemID).wrappedValue.isEmpty) { TextField("Item details — shown in grey below the item name", text: detailsBinding(itemID), axis: .vertical) }
                                     .lineLimit(1...4)
 
                                 if let catalog = catalogForLineItem(item), !catalog.availableVariants.isEmpty {
@@ -250,12 +250,12 @@ struct QuotationEditorView: View {
                                         }
                                     }
                                 }
-                                TextField("Variant / color / option (optional)", text: variantBinding(itemID))
+                                AspireLabeled("Variant / color / option", shown: !variantBinding(itemID).wrappedValue.isEmpty) { TextField("Variant / color / option (optional)", text: variantBinding(itemID)) }
 
                                 HStack {
-                                    TextField("Qty", value: itemBinding.quantity, format: .number.precision(.fractionLength(0...2)))
+                                    AspireLabeled("Qty", shown: true) { TextField("Qty", value: itemBinding.quantity, format: .number.precision(.fractionLength(0...2))) }
                                         .keyboardType(.decimalPad)
-                                    TextField("Unit price", value: itemBinding.unitPrice, format: .number.precision(.fractionLength(2)))
+                                    AspireLabeled("Unit price", shown: true) { TextField("Unit price", value: itemBinding.unitPrice, format: .number.precision(.fractionLength(2))) }
                                         .keyboardType(.decimalPad)
                                 }
                                 if lineItems.count > 1 {
@@ -303,7 +303,7 @@ struct QuotationEditorView: View {
                 }
 
                 Section("Terms / Notes") {
-                    TextField("Quotation notes, scope, exclusions or validity terms", text: $notes, axis: .vertical).lineLimit(3...8)
+                    AspireLabeled("Quotation notes, scope, exclusions or validity terms", shown: !notes.isEmpty) { TextField("Quotation notes, scope, exclusions or validity terms", text: $notes, axis: .vertical) }.lineLimit(3...8)
                 }
 
                 Section("Document") {
@@ -315,7 +315,7 @@ struct QuotationEditorView: View {
                         .font(.aspire(.caption)).foregroundStyle(.secondary)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave(existing == nil ? "Save" : "Update", modern: "Save quotation", disabled: customerID == nil || validItems.isEmpty || total <= 0) { save() }
@@ -513,7 +513,7 @@ struct QuotationInvoiceConversionView: View {
                         .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Create Invoice", modern: "Create invoice", disabled: customerID == nil) { create() }
@@ -639,7 +639,9 @@ struct QuotationDetailView: View {
                 .navigationBarTitleDisplayMode(AspireDesign.titleMode)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        Button { showingEditQuotation = true } label: { Label("Edit", systemImage: "pencil") }
+                        if !AspireDesign.isModern {
+                            Button { showingEditQuotation = true } label: { Label("Edit", systemImage: "pencil") }
+                        }
                     }
                 }
                 .sheet(item: $shareItems) { ShareSheet(items: $0.items) }
@@ -897,14 +899,14 @@ struct PriceBookView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .listStyle(.insetGrouped)
         .navigationTitle(AspireDesign.isModern ? "Price list" : "Items & Price List")
         .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .searchable(text: $searchText, prompt: "Item, service or category")
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") } } }
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
         .sheet(isPresented: $adding) { CatalogItemEditorView() }
         .sheet(item: $editing) { CatalogItemEditorView(existing: $0) }
     }
@@ -929,19 +931,19 @@ struct CatalogItemEditorView: View {
             Form {
                 Group {
                 Section("Item / Service") {
-                    TextField("Name", text: $name)
-                    TextField("Description", text: $details, axis: .vertical).lineLimit(2...5)
-                    TextField("Category", text: $category)
-                    TextField("Unit (Each, m², visit, etc.)", text: $unit)
-                    TextField("Variants / colors / options — one per line or comma-separated", text: $variantsText, axis: .vertical)
+                    AspireLabeled("Name", shown: !name.isEmpty) { TextField("Name", text: $name) }
+                    AspireLabeled("Description", shown: !details.isEmpty) { TextField("Description", text: $details, axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Category", shown: !category.isEmpty) { TextField("Category", text: $category) }
+                    AspireLabeled("Unit", shown: !unit.isEmpty) { TextField("Unit (Each, m², visit, etc.)", text: $unit) }
+                    AspireLabeled("Variants / colors / options", shown: !variantsText.isEmpty) { TextField("Variants / colors / options — one per line or comma-separated", text: $variantsText, axis: .vertical) }
                         .lineLimit(2...6)
                     Text("Example: White, Beige, Black — or stone size / finish options. These become selectable when adding the item to a quotation.")
                         .font(.aspire(.caption)).foregroundStyle(.secondary)
-                    TextField("Unit price", value: $unitPrice, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
+                    AspireLabeled("Unit price", shown: true) { TextField("Unit price", value: $unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                     Toggle("Active in quotation picker", isOn: $isActive)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save item", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || unitPrice < 0) { save() }

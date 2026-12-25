@@ -18,7 +18,7 @@ enum GardenTab: Int, CaseIterable, Identifiable {
         switch self {
         case .home: return "house"
         case .visits: return "calendar"
-        case .finance: return "wallet.pass"
+        case .finance: return "creditcard"
         case .reports: return "chart.bar"
         case .settings: return "slider.horizontal.3"
         }
@@ -105,7 +105,12 @@ struct GardenRootView: View {
 
             NavigationStack(path: $nav.path) {
                 root
-                    .navigationDestination(for: GardenRoute.self) { GardenDestination(route: $0) }
+                    .navigationDestination(for: GardenRoute.self) { route in
+                        GardenDestination(route: route)
+                            .font(G.text(16))
+                            .navigationBarBackButtonHidden(true)
+                            .toolbar { ToolbarItem(placement: .navigationBarLeading) { GardenBackButton() } }
+                    }
             }
             .id(nav.tab)
             .transition(.asymmetric(insertion: .offset(x: 26 * nav.direction).combined(with: .opacity), removal: .opacity))
@@ -126,7 +131,7 @@ struct GardenRootView: View {
             nav.afterSheet = nil
             next?()
         }) { sheet in
-            GardenSheetHost(sheet: sheet).environmentObject(nav)
+            GardenSheetHost(sheet: sheet).environmentObject(nav).tint(G.leafT)
         }
         #if targetEnvironment(simulator)
         .onAppear { GardenPreviewSupport.route(nav, store: store) }
@@ -173,7 +178,7 @@ struct GardenTabBar: View {
             GeometryReader { geo in
                 let w = (geo.size.width - 10) / CGFloat(GardenTab.allCases.count)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(G.soft)
+                    Capsule().fill(G.barPick)
                         .frame(width: w, height: 52)
                         .offset(x: 5 + w * CGFloat(nav.tab.rawValue))
                         .animation(G.spring(0.4, 0.74), value: nav.tab)

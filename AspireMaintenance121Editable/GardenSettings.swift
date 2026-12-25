@@ -170,7 +170,7 @@ struct GardenHomeSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                GardenTitle("Show on Home").padding(.bottom, 10)
+                GardenTitle("Show on Home").padding(.top, 10).padding(.bottom, 10)
                 GardenCard {
                     toggle("Today", $showToday, first: true)
                     toggle("Money this month", $showMoney)

@@ -177,7 +177,7 @@ struct ReceivableListView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .listStyle(.insetGrouped)
@@ -242,17 +242,17 @@ struct AdvancePaymentEditorView: View {
                     DatePicker("Collection date", selection: $date, displayedComponents: .date)
                 }
                 Section("Advance Collection") {
-                    TextField("Amount", text: $amountText).keyboardType(.decimalPad)
-                    TextField("Received into", text: $paymentAccount)
-                    TextField("Reference / receipt no.", text: $reference)
+                    AspireLabeled("Amount", shown: !amountText.isEmpty) { TextField("Amount", text: $amountText) }.keyboardType(.decimalPad)
+                    AspireLabeled("Received into", shown: !paymentAccount.isEmpty) { TextField("Received into", text: $paymentAccount) }
+                    AspireLabeled("Reference / receipt no.", shown: !reference.isEmpty) { TextField("Reference / receipt no.", text: $reference) }
                     Picker("Collected by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { Text($0.name).tag(Optional($0.id)) }
                     }
-                    TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5)
+                    AspireLabeled("Notes", shown: !notes.isEmpty) { TextField("Notes", text: $notes, axis: .vertical) }.lineLimit(2...5)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save advance", disabled: customerID == nil || (parsedAmount ?? 0) <= 0) { save() }
@@ -378,11 +378,11 @@ struct ExpenseRefundEditorView: View {
                 }
                 Section("Refund") {
                     DatePicker("Refund date", selection: $date, displayedComponents: .date)
-                    TextField("Refund amount", text: $amountText).keyboardType(.decimalPad)
-                    TextField("Reason / reference", text: $notes, axis: .vertical).lineLimit(2...5)
+                    AspireLabeled("Refund amount", shown: !amountText.isEmpty) { TextField("Refund amount", text: $amountText) }.keyboardType(.decimalPad)
+                    AspireLabeled("Reason / reference", shown: !notes.isEmpty) { TextField("Reason / reference", text: $notes, axis: .vertical) }.lineLimit(2...5)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save refund", disabled: (parsed ?? 0) <= 0 || (parsed ?? 0) > remaining + 0.005) { save() }
@@ -495,7 +495,7 @@ struct VisitsReportView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Visits • \(DateFormatter.monthAndYear.string(from: month))")
@@ -537,7 +537,7 @@ struct ExpensesReportView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Expenses • \(DateFormatter.monthAndYear.string(from: month))")
@@ -563,7 +563,7 @@ struct ReceivablesReportView: View {
                 else { ForEach(invoices) { invoice in NavigationLink { InvoiceDetailView(invoiceID: invoice.id) } label: { InvoiceRow(invoice: invoice) } } }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Receivables Report")
@@ -598,7 +598,7 @@ struct SettingsView: View {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Settings")
@@ -629,19 +629,20 @@ struct CompanyInformationSettingsView: View {
         Form {
             Group {
             Section("Company Identity") {
-                TextField("Full legal company name", text: $company.fullName, axis: .vertical)
-                TextField("Trading name", text: $company.tradingName)
-                TextField("Address", text: $company.address, axis: .vertical)
-                TextField("Phone", text: $company.phone)
-                TextField("Company email", text: $company.email).textInputAutocapitalization(.never)
-                TextField("Website", text: $company.website).textInputAutocapitalization(.never)
-                TextField("TRN / Tax number", text: $company.taxRegistrationNumber)
+                AspireLabeled("Full legal company name", shown: !company.fullName.isEmpty) { TextField("Full legal company name", text: $company.fullName, axis: .vertical) }
+                AspireLabeled("Trading name", shown: !company.tradingName.isEmpty) { TextField("Trading name", text: $company.tradingName) }
+                AspireLabeled("Address", shown: !company.address.isEmpty) { TextField("Address", text: $company.address, axis: .vertical) }
+                AspireLabeled("Phone", shown: !company.phone.isEmpty) { TextField("Phone", text: $company.phone) }
+                AspireLabeled("Company email", shown: !company.email.isEmpty) { TextField("Company email", text: $company.email) }.textInputAutocapitalization(.never)
+                AspireLabeled("Website", shown: !company.website.isEmpty) { TextField("Website", text: $company.website) }.textInputAutocapitalization(.never)
+                AspireLabeled("TRN / Tax number", shown: !company.taxRegistrationNumber.isEmpty) { TextField("TRN / Tax number", text: $company.taxRegistrationNumber) }
             }
-            Section { Button("Save Company Information") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) }
+            if !AspireDesign.isModern { Section { Button("Save Company Information") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) } }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
+        .aspireModernSave("Save") { store.updateCompany(company); saved = true }
         .navigationTitle(AspireDesign.isModern ? "Company information" : "Company Information")
         .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .onAppear { company = store.company }
@@ -657,17 +658,18 @@ struct InvoiceSettingsView: View {
         Form {
             Group {
             Section("Invoice Rules") {
-                TextField("Invoice prefix", text: $company.invoicePrefix)
-                TextField("Currency", text: $company.currencyCode)
+                AspireLabeled("Invoice prefix", shown: !company.invoicePrefix.isEmpty) { TextField("Invoice prefix", text: $company.invoicePrefix) }
+                AspireLabeled("Currency", shown: !company.currencyCode.isEmpty) { TextField("Currency", text: $company.currencyCode) }
                 Stepper("Payment terms: \(company.paymentTermsDays) days", value: $company.paymentTermsDays, in: 0...90)
                 Stepper("Long overdue: \(company.longOverdueDays) days", value: $company.longOverdueDays, in: 7...180)
-                TextField("Default invoice terms", text: $company.invoiceTerms, axis: .vertical).lineLimit(3...7)
+                AspireLabeled("Default invoice terms", shown: !company.invoiceTerms.isEmpty) { TextField("Default invoice terms", text: $company.invoiceTerms, axis: .vertical) }.lineLimit(3...7)
             }
-            Section { Button("Save Invoice Settings") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) }
+            if !AspireDesign.isModern { Section { Button("Save Invoice Settings") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) } }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
+        .aspireModernSave("Save") { store.updateCompany(company); saved = true }
         .navigationTitle(AspireDesign.isModern ? "Invoice settings" : "Invoice Settings")
         .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .onAppear { company = store.company }
@@ -704,11 +706,12 @@ struct BankAccountsSettingsView: View {
                 }
             } footer: { Text("The default account appears on generated invoice PDFs.") }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle(AspireDesign.isModern ? "Bank accounts" : "Bank Accounts")
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") } } }
+        .navigationBarTitleDisplayMode(AspireDesign.isModern ? .large : .automatic)
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
         .sheet(isPresented: $adding) { BankAccountEditorView(existing: nil) }
         .sheet(item: $editing) { account in BankAccountEditorView(existing: account) }
         .confirmationDialog("Delete bank account?", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } }), titleVisibility: .visible) {
@@ -736,17 +739,17 @@ struct BankAccountEditorView: View {
             Form {
                 Group {
                 Section("Account") {
-                    TextField("Account label", text: $label)
-                    TextField("Bank name", text: $bankName)
-                    TextField("Account holder", text: $holder)
-                    TextField("Account number", text: $number)
-                    TextField("IBAN", text: $iban).textInputAutocapitalization(.characters)
-                    TextField("SWIFT", text: $swift).textInputAutocapitalization(.characters)
-                    TextField("Currency", text: $currency).textInputAutocapitalization(.characters)
+                    AspireLabeled("Account label", shown: !label.isEmpty) { TextField("Account label", text: $label) }
+                    AspireLabeled("Bank name", shown: !bankName.isEmpty) { TextField("Bank name", text: $bankName) }
+                    AspireLabeled("Account holder", shown: !holder.isEmpty) { TextField("Account holder", text: $holder) }
+                    AspireLabeled("Account number", shown: !number.isEmpty) { TextField("Account number", text: $number) }
+                    AspireLabeled("IBAN", shown: !iban.isEmpty) { TextField("IBAN", text: $iban) }.textInputAutocapitalization(.characters)
+                    AspireLabeled("SWIFT", shown: !swift.isEmpty) { TextField("SWIFT", text: $swift) }.textInputAutocapitalization(.characters)
+                    AspireLabeled("Currency", shown: !currency.isEmpty) { TextField("Currency", text: $currency) }.textInputAutocapitalization(.characters)
                     Toggle("Default invoice account", isOn: $isDefault)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save account", disabled: bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
@@ -785,23 +788,25 @@ struct EmployeesSettingsView: View {
                 ForEach(store.employees) { employee in
                     Button { editing = employee } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "person.crop.circle.fill").font(.aspire(.title2)).foregroundStyle(employee.isActive ? Color.aspireGreen : .secondary)
+                            if !AspireDesign.isModern { Image(systemName: "person.crop.circle.fill").font(.aspire(.title2)).foregroundStyle(employee.isActive ? Color.aspireGreen : .secondary) }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(employee.name).font(.aspire(.headline))
                                 Text([employee.role, store.currency(employee.monthlySalary) + "/month"].filter { !$0.isEmpty }.joined(separator: " • ")).font(.aspire(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer(); Text(employee.isActive ? "Active" : "Inactive").font(.aspire(.caption2, .bold)).foregroundStyle(employee.isActive ? Color.aspireGreen : .secondary)
                         }
+                        .padding(.vertical, AspireDesign.isModern ? 7 : 0)
                     }.buttonStyle(.plain)
                     .swipeActions { Button(role: .destructive) { deleteID = employee.id } label: { Label("Delete", systemImage: "trash") } }
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Employees")
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") } } }
+        .navigationBarTitleDisplayMode(AspireDesign.isModern ? .large : .automatic)
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
         .sheet(isPresented: $adding) { EmployeeEditorView(existing: nil) }
         .sheet(item: $editing) { EmployeeEditorView(existing: $0) }
         .confirmationDialog("Delete employee record?", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } }), titleVisibility: .visible) {
@@ -829,17 +834,17 @@ struct EmployeeEditorView: View {
             Form {
                 Group {
                 Section("Employee") {
-                    TextField("Full name", text: $name)
-                    TextField("Role / position", text: $role)
-                    TextField("Phone", text: $phone).keyboardType(.phonePad)
-                    TextField("Email", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                    AspireLabeled("Full name", shown: !name.isEmpty) { TextField("Full name", text: $name) }
+                    AspireLabeled("Role / position", shown: !role.isEmpty) { TextField("Role / position", text: $role) }
+                    AspireLabeled("Phone", shown: !phone.isEmpty) { TextField("Phone", text: $phone) }.keyboardType(.phonePad)
+                    AspireLabeled("Email", shown: !email.isEmpty) { TextField("Email", text: $email) }.keyboardType(.emailAddress).textInputAutocapitalization(.never)
                     DatePicker("Joining date", selection: $joiningDate, displayedComponents: .date)
                     Toggle("Active employee", isOn: $isActive)
                 }
-                Section("Salary") { TextField("Monthly salary", text: $salaryText).keyboardType(.decimalPad) }
-                Section("Notes") { TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5) }
+                Section("Salary") { AspireLabeled("Monthly salary", shown: !salaryText.isEmpty) { TextField("Monthly salary", text: $salaryText) }.keyboardType(.decimalPad) }
+                Section("Notes") { AspireLabeled("Notes", shown: !notes.isEmpty) { TextField("Notes", text: $notes, axis: .vertical) }.lineLimit(2...5) }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save employee", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
@@ -881,9 +886,9 @@ struct EmailAndDataSettingsView: View {
             Group {
             Section("Invoice Email Delivery") {
                 Picker("Preferred method", selection: $config.preferredMode) { ForEach(EmailDeliveryMode.allCases) { Text($0.title).tag($0) } }
-                TextField("Scheduler HTTPS URL", text: $config.schedulerEndpoint).textInputAutocapitalization(.never).keyboardType(.URL)
-                SecureField("Scheduler API key", text: $apiKey)
-                TextField("Email signature", text: $config.signature, axis: .vertical).lineLimit(3...6)
+                AspireLabeled("Scheduler HTTPS URL", shown: !config.schedulerEndpoint.isEmpty) { TextField("Scheduler HTTPS URL", text: $config.schedulerEndpoint) }.textInputAutocapitalization(.never).keyboardType(.URL)
+                AspireLabeled("Scheduler API key", shown: !apiKey.isEmpty) { SecureField("Scheduler API key", text: $apiKey) }
+                AspireLabeled("Email signature", shown: !config.signature.isEmpty) { TextField("Email signature", text: $config.signature, axis: .vertical) }.lineLimit(3...6)
                 if config.connectorID.isEmpty {
                     Button { connect() } label: { Label(isConnecting ? "Connecting…" : "Connect Gmail", systemImage: "envelope.badge") }
                         .disabled(isConnecting || config.schedulerEndpoint.isEmpty || apiKey.isEmpty)
@@ -956,7 +961,7 @@ struct EmailAndDataSettingsView: View {
                 Button { importing = true } label: { Label("Import Backup", systemImage: "square.and.arrow.down") }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle(AspireDesign.isModern ? "Email and backup" : "Email, Alerts & Backup")
@@ -1036,7 +1041,7 @@ struct PrintCenterView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle(AspireDesign.isModern ? "Print center" : "Print Center")
@@ -1317,7 +1322,7 @@ struct PDFZoneEditorView: View {
                 }
                 Section { Text("Changes appear in the live preview immediately. You can also drag this section directly on the PDF page.").font(.aspire(.footnote)).foregroundStyle(.secondary) }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .navigationTitle(zone.title)
@@ -1330,12 +1335,12 @@ struct PDFZoneEditorView: View {
         switch zone {
         case .companyName:
             Toggle("Show company name", isOn: $settings.showCompanyName)
-            TextField("Custom company name (optional)", text: $settings.companyNameOverride, axis: .vertical)
+            AspireLabeled("Custom company name", shown: !settings.companyNameOverride.isEmpty) { TextField("Custom company name (optional)", text: $settings.companyNameOverride, axis: .vertical) }
         case .companyContact:
             Toggle("Show company contact", isOn: $settings.showCompanyContact)
-            TextField("Custom contact line (optional)", text: $settings.companyContactOverride, axis: .vertical)
+            AspireLabeled("Custom contact line", shown: !settings.companyContactOverride.isEmpty) { TextField("Custom contact line (optional)", text: $settings.companyContactOverride, axis: .vertical) }
         case .invoiceTitle:
-            TextField("Document title", text: $settings.invoiceTitle)
+            AspireLabeled("Document title", shown: !settings.invoiceTitle.isEmpty) { TextField("Document title", text: $settings.invoiceTitle) }
         case .paymentStatus:
             Toggle("Show document status", isOn: $settings.showPaymentStatus)
             TextField(documentKind == .quotation ? "Accepted text" : "Paid text", text: $settings.paidText)
@@ -1343,20 +1348,20 @@ struct PDFZoneEditorView: View {
             TextField(documentKind == .quotation ? "Sent text" : "Part-paid text", text: $settings.partialPaidText)
         case .billTo:
             Toggle("Show customer section", isOn: $settings.showBillTo)
-            TextField("Section title", text: $settings.billToTitle)
+            AspireLabeled("Section title", shown: !settings.billToTitle.isEmpty) { TextField("Section title", text: $settings.billToTitle) }
         case .invoiceMeta:
             Toggle("Show dates / details", isOn: $settings.showInvoiceMeta)
         case .items:
             Toggle("Show items / amount", isOn: $settings.showItems)
         case .payment:
             Toggle("Show payment details", isOn: $settings.showPayment)
-            TextField("Section title", text: $settings.paymentTitle)
+            AspireLabeled("Section title", shown: !settings.paymentTitle.isEmpty) { TextField("Section title", text: $settings.paymentTitle) }
         case .terms:
             Toggle("Show terms / notes", isOn: $settings.showTerms)
-            TextField("Section title", text: $settings.termsTitle)
+            AspireLabeled("Section title", shown: !settings.termsTitle.isEmpty) { TextField("Section title", text: $settings.termsTitle) }
         case .footer:
             Toggle("Show footer", isOn: $settings.showFooter)
-            TextField("Footer text", text: $settings.footerText, axis: .vertical)
+            AspireLabeled("Footer text", shown: !settings.footerText.isEmpty) { TextField("Footer text", text: $settings.footerText, axis: .vertical) }
         case .logo:
             EmptyView()
         }
@@ -1390,7 +1395,7 @@ struct PDFLogoEditorView: View {
                     if settings.logoData != nil { Button("Use Dashboard / Default Aspire Logo", role: .destructive) { settings.logoData = nil } }
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .navigationTitle("Logo Editor")
@@ -1441,7 +1446,7 @@ struct PDFOverlayImageEditorView: View {
                     Section { Button("Remove Photo", role: .destructive) { settings.overlayImages.remove(at: index); dismiss() } }
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .navigationTitle("Photo Editor")

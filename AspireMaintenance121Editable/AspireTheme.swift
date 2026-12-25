@@ -167,7 +167,7 @@ struct ThemeAppearanceSettingsView: View {
                 LabeledContent("Dashboard Layout", value: "Configured separately")
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .navigationTitle("Theme & Appearance")

@@ -3,6 +3,7 @@ import SwiftUI
 struct GardenHomeView: View {
     @EnvironmentObject private var store: AspireStore
     @EnvironmentObject private var nav: GardenNav
+    @Environment(\.colorScheme) private var scheme
     @AppStorage(GardenKeys.showToday) private var showToday = true
     @AppStorage(GardenKeys.showMoney) private var showMoney = true
     @AppStorage(GardenKeys.showNeeds) private var showNeeds = true
@@ -34,7 +35,7 @@ struct GardenHomeView: View {
         .gardenRootPage()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(G.pine, for: .navigationBar)
+        .toolbarBackground(scheme == .dark ? G.pineDark : G.pineLight, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
@@ -129,7 +130,7 @@ struct GardenHero: View {
             GardenBladeStrip(days: month.days, todayIndex: todayIndex, firstDay: firstDay, summary: summary)
                 .padding(.top, 18)
         }
-        .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 18)
+        .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .bottom) {
             // Taller than the hero, so pulling the page down keeps showing green.

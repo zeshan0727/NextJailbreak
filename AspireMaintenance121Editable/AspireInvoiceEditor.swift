@@ -75,9 +75,9 @@ struct AspireInvoiceEditorView: View {
                         if let item = lineItems.first(where: { $0.id == itemID }) {
                             let binding = lineBinding(for: itemID)
                             VStack(alignment: .leading, spacing: 9) {
-                                TextField("Item / service", text: binding.description, axis: .vertical)
+                                AspireLabeled("Item / service", shown: !binding.description.wrappedValue.isEmpty) { TextField("Item / service", text: binding.description, axis: .vertical) }
                                     .lineLimit(1...3)
-                                TextField("Details (optional)", text: detailsBinding(for: itemID), axis: .vertical)
+                                AspireLabeled("Details", shown: !detailsBinding(for: itemID).wrappedValue.isEmpty) { TextField("Details (optional)", text: detailsBinding(for: itemID), axis: .vertical) }
                                     .lineLimit(1...4)
                                 if let catalogID = item.catalogItemID,
                                    let catalog = store.catalogItem(id: catalogID),
@@ -89,7 +89,7 @@ struct AspireInvoiceEditorView: View {
                                         }
                                     }
                                 }
-                                TextField("Variant / color (optional)", text: variantBinding(for: itemID))
+                                AspireLabeled("Variant / color", shown: !variantBinding(for: itemID).wrappedValue.isEmpty) { TextField("Variant / color (optional)", text: variantBinding(for: itemID)) }
                                 HStack(spacing: 12) {
                                     TextField(
                                         "Quantity", value: binding.quantity,
@@ -157,7 +157,7 @@ struct AspireInvoiceEditorView: View {
                         LabeledContent("Already received", value: store.currency(original.amountPaid))
                     }
                     LabeledContent("Remaining", value: store.currency(max(0, total - original.amountPaid)))
-                    TextField("Terms / notes", text: $notes, axis: .vertical)
+                    AspireLabeled("Terms / notes", shown: !notes.isEmpty) { TextField("Terms / notes", text: $notes, axis: .vertical) }
                         .lineLimit(2...5)
                 }
 
@@ -170,7 +170,7 @@ struct AspireInvoiceEditorView: View {
                     .foregroundStyle(.secondary)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save Changes", modern: "Save changes", disabled: !validForSave || !hasChanges) { if original.status == .sent || original.status == .partial {

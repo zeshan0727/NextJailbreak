@@ -114,7 +114,7 @@ struct DashboardTransactionsView: View {
                 }
             }
             }
-            .listRowBackground(Color.aspireRow)
+            .aspireRows()
         }
         .aspireListStyle()
         .listStyle(.insetGrouped)
@@ -217,7 +217,7 @@ struct CustomersView: View {
                         }
                         .onDelete { offsets in store.deleteCustomers(at: offsets, from: filteredCustomers) }
                         }
-                        .listRowBackground(Color.aspireRow)
+                        .aspireRows()
                     }
                     .aspireListStyle()
                     .listStyle(.insetGrouped)
@@ -463,15 +463,15 @@ struct CustomerEditorView: View {
                         .foregroundStyle(.secondary)
                 }
                 Section("Customer") {
-                    TextField("Customer name", text: $name)
-                    TextField("Site address", text: $address, axis: .vertical).lineLimit(2...4)
-                    TextField("Email", text: $email).textInputAutocapitalization(.never).keyboardType(.emailAddress)
-                    TextField("Phone", text: $phone).keyboardType(.phonePad)
+                    AspireLabeled("Customer name", shown: !name.isEmpty) { TextField("Customer name", text: $name) }
+                    AspireLabeled("Site address", shown: !address.isEmpty) { TextField("Site address", text: $address, axis: .vertical) }.lineLimit(2...4)
+                    AspireLabeled("Email", shown: !email.isEmpty) { TextField("Email", text: $email) }.textInputAutocapitalization(.never).keyboardType(.emailAddress)
+                    AspireLabeled("Phone", shown: !phone.isEmpty) { TextField("Phone", text: $phone) }.keyboardType(.phonePad)
                     Toggle("Active customer", isOn: $isActive)
                 }
                 if customerType == .monthlyMaintenance {
                     Section("Monthly Maintenance") {
-                        TextField("Monthly rate", value: $monthlyRate, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
+                        AspireLabeled("Monthly rate", shown: true) { TextField("Monthly rate", value: $monthlyRate, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                         Stepper("Planned visits: \(visitsPerMonth)", value: $visitsPerMonth, in: 1...12)
                     }
                 } else {
@@ -482,10 +482,10 @@ struct CustomerEditorView: View {
                     }
                 }
                 Section("Notes") {
-                    TextField("Access details, garden requirements or instructions", text: $notes, axis: .vertical).lineLimit(3...6)
+                    AspireLabeled("Access details, garden requirements or instructions", shown: !notes.isEmpty) { TextField("Access details, garden requirements or instructions", text: $notes, axis: .vertical) }.lineLimit(3...6)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save customer", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
@@ -553,14 +553,14 @@ struct VisitEditorView: View {
                             Text(employee.name).tag(Optional(employee.id))
                         }
                     }
-                    TextField("Team / staff note", text: $staffName)
+                    AspireLabeled("Team / staff note", shown: !staffName.isEmpty) { TextField("Team / staff note", text: $staffName) }
                 }
                 Section("Work") {
-                    TextField("Work completed", text: $workDone, axis: .vertical).lineLimit(2...5)
-                    TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5)
+                    AspireLabeled("Work completed", shown: !workDone.isEmpty) { TextField("Work completed", text: $workDone, axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Notes", shown: !notes.isEmpty) { TextField("Notes", text: $notes, axis: .vertical) }.lineLimit(2...5)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Log visit", disabled: workDone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { let selectedName = store.employee(id: employeeID)?.name ?? staffName
@@ -710,7 +710,7 @@ struct QuickInvoiceView: View {
                 Group {
                 Section(customer.name) {
                     DatePicker("Service month", selection: $month, displayedComponents: .date)
-                    TextField("Invoice amount", value: $amount, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
+                    AspireLabeled("Invoice amount", shown: true) { TextField("Invoice amount", value: $amount, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                     Picker("Job done by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { employee in Text(employee.name).tag(Optional(employee.id)) }
@@ -721,7 +721,7 @@ struct QuickInvoiceView: View {
                         .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Create", modern: "Create invoice", disabled: amount <= 0) { _ = store.createMonthlyInvoice(for: customer, serviceMonth: month, customAmount: amount, employeeID: employeeID)
@@ -786,18 +786,18 @@ struct ManualInvoiceView: View {
                     ForEach(lineItems) { item in
                         if let index = lineItems.firstIndex(where: { $0.id == item.id }) {
                             VStack(alignment: .leading, spacing: 8) {
-                                TextField("Item / service name", text: $lineItems[index].description, axis: .vertical).lineLimit(1...3)
-                                TextField("Item details — shown in grey below the item name", text: lineDetailsBinding(item.id), axis: .vertical).lineLimit(1...4)
+                                AspireLabeled("Item / service name", shown: !lineItems[index].description.isEmpty) { TextField("Item / service name", text: $lineItems[index].description, axis: .vertical) }.lineLimit(1...3)
+                                AspireLabeled("Item details", shown: !lineDetailsBinding(item.id).wrappedValue.isEmpty) { TextField("Item details — shown in grey below the item name", text: lineDetailsBinding(item.id), axis: .vertical) }.lineLimit(1...4)
                                 if let catalog = lineCatalog(item), !catalog.availableVariants.isEmpty {
                                     Picker("Variant / Color / Option", selection: lineVariantBinding(item.id)) {
                                         Text("Not selected").tag("")
                                         ForEach(catalog.availableVariants, id: \.self) { variant in Text(variant).tag(variant) }
                                     }
                                 }
-                                TextField("Variant / color / option (optional)", text: lineVariantBinding(item.id))
+                                AspireLabeled("Variant / color / option", shown: !lineVariantBinding(item.id).wrappedValue.isEmpty) { TextField("Variant / color / option (optional)", text: lineVariantBinding(item.id)) }
                                 HStack {
-                                    TextField("Qty", value: $lineItems[index].quantity, format: .number.precision(.fractionLength(0...2))).keyboardType(.decimalPad)
-                                    TextField("Unit price", value: $lineItems[index].unitPrice, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
+                                    AspireLabeled("Qty", shown: true) { TextField("Qty", value: $lineItems[index].quantity, format: .number.precision(.fractionLength(0...2))) }.keyboardType(.decimalPad)
+                                    AspireLabeled("Unit price", shown: true) { TextField("Unit price", value: $lineItems[index].unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                                 }
                                 if lineItems.count > 1 {
                                     Button(role: .destructive) {
@@ -835,10 +835,10 @@ struct ManualInvoiceView: View {
 
                 Section("Summary") {
                     LabeledContent("Invoice total", value: store.currency(total))
-                    TextField("Terms / notes", text: $notes, axis: .vertical).lineLimit(2...5)
+                    AspireLabeled("Terms / notes", shown: !notes.isEmpty) { TextField("Terms / notes", text: $notes, axis: .vertical) }.lineLimit(2...5)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Create", modern: "Create invoice", disabled: customerID == nil || validItems.isEmpty || total <= 0) { create() }
@@ -921,7 +921,7 @@ struct BulkInvoiceGeneratorView: View {
                     Section { Label("Generated \(generatedCount) new invoice(s)", systemImage: "checkmark.circle.fill").foregroundStyle(Color.aspireGreen) }
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Generate", modern: "Generate invoices", disabled: store.monthlyMaintenanceCustomers.isEmpty) { generatedCount = store.generateMonthlyInvoices(for: month).count }
@@ -981,7 +981,15 @@ struct InvoiceDetailView: View {
                             Button { showingPDFEditor = true } label: { Label("Edit PDF / Logo", systemImage: "doc.richtext") }
                             Divider()
                             Button(role: .destructive) { showingDelete = true } label: { Label("Delete Invoice", systemImage: "trash") }
-                        } label: { Image(systemName: "ellipsis.circle") }
+                        } label: {
+                            if AspireDesign.isModern {
+                                Image(systemName: "ellipsis").font(.system(size: 16, weight: .bold)).foregroundStyle(G.ink)
+                                    .frame(width: 38, height: 38).background(G.surf, in: Circle())
+                            } else {
+                                Image(systemName: "ellipsis.circle")
+                            }
+                        }
+                        .accessibilityLabel("More")
                     }
                 }
                 .sheet(item: $mailDraft) { draft in
@@ -1313,11 +1321,11 @@ struct PaymentEntryView: View {
                 Group {
                 Section(invoice.number) {
                     LabeledContent("Outstanding", value: CurrencyFormatter.string(invoice.outstanding, code: "AED"))
-                    TextField("Payment amount", value: $amount, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
+                    AspireLabeled("Payment amount", shown: true) { TextField("Payment amount", value: $amount, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                     DatePicker("Payment date", selection: $date, displayedComponents: .date)
                 }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save payment", disabled: amount <= 0) { store.recordPayment(invoiceID: invoice.id, amount: amount, paymentDate: date); dismiss() }
@@ -1530,13 +1538,13 @@ struct ExpenseEditorView: View {
                 Section("Expense") {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     Picker("Category", selection: $category) { ForEach(ExpenseCategory.allCases) { Text($0.rawValue).tag($0) } }
-                    TextField("Vendor / payee", text: $vendor)
-                    TextField("Amount", text: $amountText).keyboardType(.decimalPad)
-                    TextField("Paid from", text: $paymentAccount)
+                    AspireLabeled("Vendor / payee", shown: !vendor.isEmpty) { TextField("Vendor / payee", text: $vendor) }
+                    AspireLabeled("Amount", shown: !amountText.isEmpty) { TextField("Amount", text: $amountText) }.keyboardType(.decimalPad)
+                    AspireLabeled("Paid from", shown: !paymentAccount.isEmpty) { TextField("Paid from", text: $paymentAccount) }
                 }
-                Section("Notes") { TextField("Description or receipt reference", text: $notes, axis: .vertical).lineLimit(2...5) }
+                Section("Notes") { AspireLabeled("Description or receipt reference", shown: !notes.isEmpty) { TextField("Description or receipt reference", text: $notes, axis: .vertical) }.lineLimit(2...5) }
                 }
-                .listRowBackground(Color.aspireRow)
+                .aspireRows()
             }
             .aspireListStyle()
             .aspireSave("Save", modern: "Save expense", disabled: parsedAmount == nil) { saveExpense() }

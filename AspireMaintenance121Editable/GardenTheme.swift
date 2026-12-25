@@ -74,6 +74,9 @@ enum G {
     static let surf = Color(uiColor: uSurf)
     static let ink = Color(uiColor: uInk)
     static let pine = Color(uiColor: uPine)
+    // Fixed copies for the Home bar, which iOS always draws as if it were dark.
+    static let pineLight = Color(uiColor: rgb(0x10291C))
+    static let pineDark = Color(uiColor: rgb(0x143022))
     static let mut = Color(uiColor: dyn(0x53665A, 0xA3B7A9))
     static let line = Color(uiColor: dyn(0xD5DFD1, 0x283A2F))
     static let leaf = Color(uiColor: dyn(0x2B7430, 0x8FD14F))
@@ -81,6 +84,10 @@ enum G {
     static let leafT = Color(uiColor: dyn(0x256A2B, 0x8FD14F))
     static let soft = Color(uiColor: dyn(0xDDE8D8, 0x1C2E24))
     static let bar = Color(uiColor: dyn(0xFFFFFF, 0x1B2C22))
+    /// The chosen item in the tab bar and in segments. Lighter in dark mode so it stands out.
+    static let barPick = Color(uiColor: dyn(0xDDE8D8, 0x33503F))
+    static let segPick = Color(uiColor: dyn(0xFFFFFF, 0x33503F))
+    static let uLeafT = dyn(0x256A2B, 0x8FD14F)
     static let late = Color(uiColor: dyn(0xB3195E, 0xFF7DB0))
     static let onLate = Color(uiColor: dyn(0xFFFFFF, 0x2A0817))
     static let lateT = Color(uiColor: dyn(0xAB1558, 0xFF8FBB))
@@ -141,9 +148,9 @@ enum G {
             bar.standardAppearance = standard
             bar.compactAppearance = nil
             bar.scrollEdgeAppearance = nil
+            bar.tintColor = nil
             return
         }
-        let back = backImage()
         func make(_ solid: Bool) -> UINavigationBarAppearance {
             let a = UINavigationBarAppearance()
             if solid {
@@ -162,42 +169,12 @@ enum G {
                 .foregroundColor: uInk,
                 .kern: -0.4
             ]
-            a.setBackIndicatorImage(back, transitionMaskImage: back)
-            let item = UIBarButtonItemAppearance(style: .plain)
-            for state in [item.normal, item.highlighted, item.focused, item.disabled] {
-                state.titleTextAttributes = [.foregroundColor: UIColor.clear, .font: UIFont.systemFont(ofSize: 0.1)]
-            }
-            a.backButtonAppearance = item
             return a
         }
         bar.standardAppearance = make(true)
         bar.compactAppearance = make(true)
         bar.scrollEdgeAppearance = make(false)
-    }
-
-    private static func backImage() -> UIImage {
-        func draw(_ style: UIUserInterfaceStyle) -> UIImage {
-            let traits = UITraitCollection(userInterfaceStyle: style)
-            let size = CGSize(width: 40, height: 40)
-            return UIGraphicsImageRenderer(size: size).image { ctx in
-                uSurf.resolvedColor(with: traits).setFill()
-                UIBezierPath(ovalIn: CGRect(origin: .zero, size: size)).fill()
-                let p = UIBezierPath()
-                p.move(to: CGPoint(x: 22.5, y: 13))
-                p.addLine(to: CGPoint(x: 15.5, y: 20))
-                p.addLine(to: CGPoint(x: 22.5, y: 27))
-                p.lineWidth = 2.1
-                p.lineCapStyle = .round
-                p.lineJoinStyle = .round
-                uInk.resolvedColor(with: traits).setStroke()
-                p.stroke()
-            }
-        }
-        let asset = UIImageAsset()
-        asset.register(draw(.light), with: UITraitCollection(userInterfaceStyle: .light))
-        asset.register(draw(.dark), with: UITraitCollection(userInterfaceStyle: .dark))
-        return asset.image(with: UITraitCollection(userInterfaceStyle: UITraitCollection.current.userInterfaceStyle == .dark ? .dark : .light))
-            .withRenderingMode(.alwaysOriginal)
+        bar.tintColor = uLeafT
     }
 }
 
@@ -242,8 +219,6 @@ extension Font {
 extension Color {
     static var aspireBackground: Color { AspireDesign.isModern ? G.bg : Color(.systemGroupedBackground) }
     static var aspireSurface: Color { AspireDesign.isModern ? G.surf : Color(.secondarySystemGroupedBackground) }
-    /// Nil keeps the system row colour in the Original design.
-    static var aspireRow: Color? { AspireDesign.isModern ? G.surf : nil }
 }
 
 private struct AspireListStyle: ViewModifier {
@@ -254,6 +229,7 @@ private struct AspireListStyle: ViewModifier {
                 .background(G.bg.ignoresSafeArea())
                 .font(.aspire(.body))
                 .tint(G.leafT)
+                .listItemTint(G.leafT)
         } else {
             content
         }
@@ -284,9 +260,56 @@ private struct AspireSave: ViewModifier {
     }
 }
 
+/// A small label above a field once it holds something, so filled forms stay readable.
+struct AspireLabeled<Content: View>: View {
+    private let label: String
+    private let shown: Bool
+    private let content: Content
+
+    init(_ label: String, shown: Bool, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.shown = shown
+        self.content = content()
+    }
+
+    var body: some View {
+        if AspireDesign.isModern {
+            VStack(alignment: .leading, spacing: 1) {
+                if shown { Text(label).font(G.text(13)).foregroundStyle(G.mut) }
+                content
+            }
+            .padding(.vertical, shown ? 1 : 5)
+        } else {
+            content
+        }
+    }
+}
+
+/// "Add" at the top right: a plus in Original, a green capsule in Garden Modern.
+struct AspireAddLabel: View {
+    var title = "Add"
+    var body: some View {
+        if AspireDesign.isModern { GardenCapsuleLabel(title: title) } else { Image(systemName: "plus") }
+    }
+}
+
 extension View {
+    /// Row colour and sentence-case headers for Garden Modern; nothing changes in Original.
+    @ViewBuilder func aspireRows() -> some View {
+        if AspireDesign.isModern {
+            self.listRowBackground(G.surf).listRowSeparatorTint(G.line).textCase(nil)
+        } else {
+            self
+        }
+    }
+
     /// Gives a Form or List the current design's background, font and tint.
     func aspireListStyle() -> some View { modifier(AspireListStyle()) }
+
+    /// A full-width save button in Garden Modern only, for pages that already have their own in Original.
+    @ViewBuilder func aspireModernSave(_ title: String, action: @escaping () -> Void) -> some View {
+        if AspireDesign.isModern { self.modifier(AspireSave(title: title, modernTitle: title, disabled: false, action: action)) } else { self }
+    }
 
     /// The save action: a toolbar button in Original, a full-width button in Garden Modern.
     func aspireSave(_ title: String, modern: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {
@@ -410,7 +433,7 @@ struct GardenSegments<Value: Hashable>: View {
                     Text(option.1).font(G.text(14, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                         .foregroundStyle(on ? G.ink : G.mut)
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .background { if on { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(G.surf) } }
+                        .background { if on { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(G.segPick) } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -625,5 +648,32 @@ struct GardenBlades: View {
             BladeShape(days: days, kind: .dated).stroke(G.bladePlan, lineWidth: 1.2)
             BladeShape(days: days, kind: .done).fill(G.blade)
         }
+    }
+}
+
+// MARK: - Going back
+
+/// The round back button. Swiping from the left edge works too.
+struct GardenBackButton: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        Button { dismiss() } label: {
+            Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold)).foregroundStyle(G.ink)
+                .frame(width: 38, height: 38).background(G.surf, in: Circle())
+        }
+        .buttonStyle(GardenPress())
+        .accessibilityLabel("Back")
+    }
+}
+
+/// iOS turns the edge swipe off when a screen draws its own back button. This keeps it on.
+extension UINavigationController: UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        viewControllers.count > 1
     }
 }
