@@ -80,6 +80,21 @@ Size: 32108
 MD5sum: 2e40f5ca4f5683f69b232a4a8b5630f1
 SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
 
+Package: com.nextsolution.nextcharge
+Name: Next Charge
+Description: Keeps the battery cool while it charges. Eases the phone's own load as it warms up, pauses at the temperature you pick and carries on once it has cooled.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Utilities
+Depends: firmware (>= 16.0)
+Architecture: iphoneos-arm64e
+Version: 0.1.0
+Installed-Size: 300
+Filename: ./debfiles/NextCharge_0.1.0_RootHide.deb
+Size: 71254
+MD5sum: 37ab5aaf368735da33f2b6774ceffe20
+SHA256: d70df5a2b3223fe7d36a99a2afb32fcfea4fff827dcf2dfa277d357a9e4e48f2
+
 Package: com.nextsolution.nsadminhelper
 Name: NS Admin Helper
 Description: Shows NS Admin notifications for new tweak license purchases, refunds and test purchases, even when NS Admin is closed. For the Next Jailbreak admin iPhone only.
