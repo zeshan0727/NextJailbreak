@@ -589,25 +589,25 @@
       },
       "channel": "original-release",
       "compat": "iOS 15.0 or later, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and iOS 15 are not yet confirmed on a device.",
-      "description": "NextLock puts any font, size, color and position on the iPhone Lock Screen time and date, and adds photo frames and stickers. iOS 15+, RootHide and rootless, $1.99.",
+      "description": "NextLock gives the iPhone Lock Screen time and date 20 3D styles, any font, size and place, plus photo frames and stickers. iOS 15+, RootHide and rootless, $1.99.",
       "developer": "Next Jailbreak",
       "entry_type": "original-release",
       "href": "nextlock-tweak/",
       "image": "depictions/nextlock/card.jpg",
       "media_alt": "NextLock banner with the app icon and customized Lock Screens",
       "media_credit": "Next Jailbreak",
-      "modified_at": "2026-12-22T17:16:00+03:00",
+      "modified_at": "2026-12-25T10:15:00+03:00",
       "name": "NextLock",
       "package": "com.nextsolution.lockglyphtime",
       "published_at": "2026-12-22T17:16:00+03:00",
-      "release": "NextLock 1.2.0",
+      "release": "NextLock 1.3.0",
       "route": "/nextlock-tweak/",
       "slug": "nextlock-tweak",
       "source_name": "Next Jailbreak repo",
       "source_page_url": "https://nextjailbreak.com/depictions/nextlock.html",
       "source_url": "https://repo.nextjailbreak.com/",
-      "title": "NextLock 1.2: Any Font, Size and Place for Your Lock Screen Clock",
-      "version": "1.2.0"
+      "title": "NextLock 1.3: 3D Clock Styles, Any Font and Any Size for Your Lock Screen",
+      "version": "1.3.0"
     },
     {
       "action": "update",
@@ -15036,5 +15036,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-25T06:45:00+03:00"
+  "updated_at": "2026-12-25T10:15:00+03:00"
 }

@@ -40,7 +40,7 @@ SHA256: 5a7d30b1c13f9a134ccd35a3e67337030fc85ae96598ecdbec68cfb3296e2e86
 
 Package: com.nextsolution.lockglyphtime
 Name: NextLock
-Description: Any font, size, color and place for your Lock Screen time and date, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
+Description: Any font, size, color and place for your Lock Screen time and date, plus 20 3D styles such as gold, glass, neon and balloon, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
@@ -50,17 +50,17 @@ Icon: https://nextjailbreak.com/NextLockIcon.png
 Depiction: https://nextjailbreak.com/depictions/nextlock.html
 SileoDepiction: https://nextjailbreak.com/depictions/nextlock.json
 Architecture: iphoneos-arm64e
-Version: 1.2.0
-Installed-Size: 1084
-Filename: ./debfiles/NextLock_1.2.0_RootHide.deb
-Size: 197742
-MD5sum: dd19e80905a162b76fc18551356e222b
-SHA1: ee90a3c1ed518ccb2ee40dfe4d4a2129faa89f57
-SHA256: 49551314c11a4044c37ff34269a281d7418ed8e6586b34fb9dc109a364de91d6
+Version: 1.3.0
+Installed-Size: 1312
+Filename: ./debfiles/NextLock_1.3.0_RootHide.deb
+Size: 243618
+MD5sum: 6b82e12129bfe2dfb2ec9f75f6b60023
+SHA1: 2e81d65a30d42c3225363faf02bdc52e8a30af9d
+SHA256: 43b979cff1918c9be378b9642da0e32868455ecad9896716670c519e8c63a583
 
 Package: com.nextsolution.lockglyphtime
 Name: NextLock
-Description: Any font, size, color and place for your Lock Screen time and date, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
+Description: Any font, size, color and place for your Lock Screen time and date, plus 20 3D styles such as gold, glass, neon and balloon, with four photo or sticker frames, an icon, battery level and options to hide Apple's items. Arrange everything by hand on a live preview. One-time $1.99 license per device.
 Maintainer: Next Jailbreak
 Author: Next Jailbreak
 Section: Tweaks
@@ -70,13 +70,13 @@ Icon: https://nextjailbreak.com/NextLockIcon.png
 Depiction: https://nextjailbreak.com/depictions/nextlock.html
 SileoDepiction: https://nextjailbreak.com/depictions/nextlock.json
 Architecture: iphoneos-arm64
-Version: 1.2.0
-Installed-Size: 1084
-Filename: ./debfiles/NextLock_1.2.0_Rootless.deb
-Size: 198246
-MD5sum: b4e6d25f8423c8a833e49584ead68c67
-SHA1: d2c24139216d92509565d18b63c5e3c2a75ed244
-SHA256: 9597a584ece71a679fe7ae4caa32296c06d785855dd94839fa57955620b5cb8d
+Version: 1.3.0
+Installed-Size: 1312
+Filename: ./debfiles/NextLock_1.3.0_Rootless.deb
+Size: 244664
+MD5sum: bd7401c0217f751f79cd114887737a78
+SHA1: 89bade2e16b8a691e56856c0f7c2160deefe3ec0
+SHA256: 320c08950ae7fc2bc61f82b3a1eb01ba6d112a65a896dde6d6624ce2ce42576e
 
 Package: com.nextjailbreak.nextsummary
 Version: 0.1.4
