@@ -408,9 +408,10 @@ struct ReportsView: View {
     }
 
     private var chart: some View {
-        let scale = max(1, months.flatMap { [double($0.income), double($0.expense)] }.max() ?? 1)
-        let income = months.map { double($0.income) / scale }
-        let expense = months.map { double($0.expense) / scale }
+        var scale: Double = 1
+        for item in months { scale = max(scale, double(item.income), double(item.expense)) }
+        let income: [Double] = months.map { double($0.income) / scale }
+        let expense: [Double] = months.map { double($0.expense) / scale }
         return ZStack {
             trend(income, color: NLStyle.moneyIn)
             trend(expense, color: NLStyle.moneyOut)
@@ -521,7 +522,7 @@ struct ReportsView: View {
     }
 
     private var expenseTile: some View {
-        let top = max(1, month.weeks.max() ?? 1)
+        let top: Double = max(1, month.weeks.max() ?? 1)
         return tile(colors: [0xA8403F, 0x5C1F3D]) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Expenses").font(NLStyle.font(16))
@@ -529,10 +530,11 @@ struct ReportsView: View {
                 Spacer(minLength: 12)
                 HStack(alignment: .bottom, spacing: 7) {
                     ForEach(month.weeks.indices, id: \.self) { index in
-                        let share = month.weeks[index] / top
+                        let share: Double = month.weeks[index] / top
+                        let barHeight: CGFloat = max(8, CGFloat(share) * 100)
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(.white.opacity(share == 1 ? 1 : 0.34))
-                            .frame(height: CGFloat(max(8, 100 * share)))
+                            .frame(height: barHeight)
                     }
                 }
                 .frame(height: 100, alignment: .bottom)
@@ -562,13 +564,15 @@ struct ReportsView: View {
     }
 
     private var miniRing: some View {
-        let total = max(1, double(month.categories.values.reduce(0, +)))
-        let top = month.categories.values.map(double).sorted(by: >).prefix(3)
-        var position = 0.0
-        let arcs = top.map { value -> (Double, Double) in
+        let values: [Double] = month.categories.values.map { double($0) }.sorted { $0 > $1 }
+        var total: Double = 0
+        for value in values { total += value }
+        var arcs: [(Double, Double)] = []
+        var position: Double = 0
+        for value in values.prefix(3) where total > 0 {
             let start = position
             position += value / total
-            return (start + 0.03, max(start + 0.035, position - 0.03))
+            arcs.append((start + 0.03, max(start + 0.035, position - 0.03)))
         }
         return ZStack {
             Circle().stroke(.white.opacity(0.18), lineWidth: 8)

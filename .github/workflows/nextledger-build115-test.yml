@@ -17,7 +17,7 @@ concurrency:
 jobs:
   test_ipa:
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 14
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
@@ -41,7 +41,8 @@ jobs:
           xcodegen generate
           xcodebuild -project DailyLedger.xcodeproj -scheme DailyLedger -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > /tmp/build.log 2>&1 || {
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=20' build > /tmp/build.log 2>&1 || {
               grep -E 'error:' /tmp/build.log | sort -u | head -40 | while IFS= read -r line; do echo "::error::$line"; done
               exit 1
             }

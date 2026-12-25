@@ -684,6 +684,12 @@ private struct HomeRecentList: View {
         .scrollDisabled(true)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 1)
-        .frame(height: transactions.reduce(0) { $0 + (heights[$1.id] ?? estimatedHeight) })
+        .frame(height: totalHeight)
+    }
+
+    private var totalHeight: CGFloat {
+        var total: CGFloat = 0
+        for transaction in transactions { total += heights[transaction.id] ?? estimatedHeight }
+        return total
     }
 }

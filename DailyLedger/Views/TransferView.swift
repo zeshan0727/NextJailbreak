@@ -68,7 +68,7 @@ struct TransferView: View {
                 NLKeypad(
                     text: $amountText,
                     accent: NLMood.transfer.accent,
-                    keyHeight: min(56, max(42, (proxy.size.height - 560) / 4))
+                    keyHeight: keyHeight(in: proxy.size.height)
                 )
                 SlideToConfirm(
                     title: saveValidationMessage ?? (editingTransaction == nil ? "Slide to transfer" : "Slide to update"),
@@ -123,6 +123,11 @@ struct TransferView: View {
     }
 
     // MARK: - Main screen
+
+    private func keyHeight(in height: CGFloat) -> CGFloat {
+        let available: CGFloat = (height - 560) / 4
+        return min(56, max(42, available))
+    }
 
     private var topBar: some View {
         HStack {

@@ -69,7 +69,7 @@ struct AddTransactionView: View {
                 NLKeypad(
                     text: $amountText,
                     accent: mood.accent,
-                    keyHeight: min(58, max(42, (proxy.size.height - 424) / 4))
+                    keyHeight: keyHeight(in: proxy.size.height)
                 )
                 Spacer(minLength: 8)
                 actionRow
@@ -142,9 +142,7 @@ struct AddTransactionView: View {
 
     private var amountArea: some View {
         VStack(spacing: 8) {
-            Text(AmountExpression.hasOperator(amountText)
-                 ? amountText
-                 : (Calendar.current.isDateInToday(date) ? " " : date.formatted(date: .abbreviated, time: .shortened)))
+            Text(amountCaption)
                 .font(NLStyle.font(16, .medium))
                 .foregroundStyle(NLStyle.soft)
                 .lineLimit(1)
@@ -182,6 +180,18 @@ struct AddTransactionView: View {
             }
             .buttonStyle(NLPressStyle())
         }
+    }
+
+    /// The calculation being typed, or the date when it is not today.
+    private var amountCaption: String {
+        if AmountExpression.hasOperator(amountText) { return amountText }
+        if Calendar.current.isDateInToday(date) { return " " }
+        return date.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    private func keyHeight(in height: CGFloat) -> CGFloat {
+        let available: CGFloat = (height - 424) / 4
+        return min(58, max(42, available))
     }
 
     private var categoryStrip: some View {

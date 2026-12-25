@@ -196,7 +196,12 @@ struct ModernReportView: View {
     }
 
     private var refreshKey: String {
-        "\(store.revision)|\(interval.start.timeIntervalSince1970)|\(interval.end.timeIntervalSince1970)|\(store.currencyCode)"
+        [
+            String(store.revision),
+            String(interval.start.timeIntervalSince1970),
+            String(interval.end.timeIntervalSince1970),
+            store.currencyCode
+        ].joined(separator: "|")
     }
 
     private func title(for interval: DateInterval) -> String {
@@ -206,8 +211,9 @@ struct ModernReportView: View {
         case .year: return interval.start.formatted(.dateTime.year())
         case .custom:
             let end = interval.end.addingTimeInterval(-1)
-            return interval.start.formatted(.dateTime.day().month(.abbreviated)) + " to " +
-                end.formatted(.dateTime.day().month(.abbreviated).year())
+            let first: String = interval.start.formatted(.dateTime.day().month(.abbreviated))
+            let last: String = end.formatted(.dateTime.day().month(.abbreviated).year())
+            return "\(first) to \(last)"
         }
     }
 
@@ -332,18 +338,20 @@ struct ModernReportView: View {
         let total = NSDecimalNumber(decimal: snapshot.total).doubleValue
         guard total > 0 else { return [] }
         let groups = ringGroups.filter { $0.amount > 0 }
-        let gap = groups.count > 1 ? 0.021 : 0
-        var position = 0.0
+        let gap: Double = groups.count > 1 ? 0.021 : 0
+        var position: Double = 0
         var result: [ReportRing] = []
         for (index, group) in groups.enumerated() {
             // Everything past the seventh colour shares one closing segment.
             let isLast = index == NLStyle.segments.count - 1
-            let share = isLast ? 1 - position : NSDecimalNumber(decimal: group.amount).doubleValue / total
-            let start = position + gap
+            let value: Double = NSDecimalNumber(decimal: group.amount).doubleValue
+            let share: Double = isLast ? 1 - position : value / total
+            let start: Double = position + gap
+            let end: Double = max(start + 0.0015, position + share - gap)
             result.append(ReportRing(
                 id: group.name,
                 start: start,
-                end: max(start + 0.0015, position + share - gap),
+                end: end,
                 color: color(at: index)
             ))
             position += share
@@ -429,7 +437,8 @@ struct ModernReportView: View {
 
     private func groupRow(_ group: ReportGroup, color: Color, largest: Decimal) -> some View {
         let isSelected = selectedName == group.name
-        let share = largest > 0 ? NSDecimalNumber(decimal: group.amount / largest).doubleValue : 0
+        let share: Double = largest > 0 ? NSDecimalNumber(decimal: group.amount / largest).doubleValue : 0
+        let fill: CGFloat = CGFloat(min(1, max(0, share)))
         return VStack(alignment: .leading, spacing: 9) {
             Button {
                 NLHaptics.tap()
@@ -447,7 +456,7 @@ struct ModernReportView: View {
                         .frame(height: 4)
                         .overlay(alignment: .leading) {
                             GeometryReader { proxy in
-                                Capsule().fill(color).frame(width: max(4, proxy.size.width * CGFloat(min(1, max(0, share)))))
+                                Capsule().fill(color).frame(width: max(4, proxy.size.width * fill))
                             }
                         }
                 }
@@ -618,6 +627,8 @@ struct ModernReportView: View {
         let weekEnd = calendar.date(byAdding: .day, value: 6, to: start) ?? start
         let lastDay = interval.end.addingTimeInterval(-1)
         let end = period == .month && index == 3 ? lastDay : min(weekEnd, lastDay)
-        return (start, "\(calendar.component(.day, from: start)) to \(end.formatted(.dateTime.day().month(.abbreviated)))")
+        let firstDay: Int = calendar.component(.day, from: start)
+        let lastText: String = end.formatted(.dateTime.day().month(.abbreviated))
+        return (start, "\(firstDay) to \(lastText)")
     }
 }
