@@ -1,5 +1,6 @@
 {
   "active" : [
+    "027695187182a48bf643cc75f7cce30599060a2f52652d3e2cac27919c9b85cd",
     "ad3a2d68506ce7aa2c01080350c45dde5c5267ba83bf72364fcbf5bc4f8f81ef",
     "d6ddc0eeb3e34ae6ae4e64607587f590ccca65a049b3360f6a6855800bacaa96"
   ],
@@ -16,11 +17,16 @@
       "activatedAt" : "2026-12-21T08:24:36Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "d6ddc0eeb3e34ae6ae4e64607587f590ccca65a049b3360f6a6855800bacaa96"
+    },
+    {
+      "activatedAt" : "2026-12-25T06:40:27Z",
+      "maskedDeviceID" : "NJ-DA56-••••-••••-••••-••••-7279",
+      "token" : "027695187182a48bf643cc75f7cce30599060a2f52652d3e2cac27919c9b85cd"
     }
   ],
   "package" : "com.nextsolution.nextnotify",
   "price" : "2.99",
   "product" : "Next Notify",
   "schema" : 1,
-  "updatedAt" : "2026-12-22T16:17:12Z"
+  "updatedAt" : "2026-12-25T06:40:27Z"
 }
