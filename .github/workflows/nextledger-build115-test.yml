@@ -34,11 +34,18 @@ jobs:
           xcrun swiftc DailyLedger/Models/MonthlyFixedBudget.swift Tests/NextLedgerBudget/main.swift -o /tmp/budget && /tmp/budget
           xcrun swiftc DailyLedger/Services/SafeDeviceMerge.swift Tests/NextLedgerDeviceSync/main.swift -o /tmp/sync && /tmp/sync
 
+      - name: Create the Xcode project
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+          "$(find /tmp/xcodegen -type f -path '*bin/xcodegen' | head -1)" generate
+
       - name: Build
+        timeout-minutes: 9
         run: |
           set -o pipefail
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen >/dev/null
-          xcodegen generate
           xcodebuild -project DailyLedger.xcodeproj -scheme DailyLedger -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
