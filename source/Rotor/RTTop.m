@@ -90,10 +90,6 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 }
 @end
 
-@interface RTSpeed : UIView                    // download and upload, and between them the network they run over
-@property(nonatomic, copy) NSString *name;
-- (void)down:(double)down up:(double)up;
-@end
 @implementation RTSpeed { UILabel *_down, *_up, *_network; }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {

@@ -2,6 +2,7 @@
 A home screen built around a thumb dial. It covers Apple's home screen inside SpringBoard; it never changes it.
 `Tweak.m` hooks SpringBoard. `RTHome` is the screen, `RTDial` the three rings and the folders, `RTViews` the small parts, `RTTheme` the colors, `RTStock` hides Apple's items, `RTData` holds apps, notifications and reminders, `RTSystem` reads the sensors. `prefs/RTSettings` is the settings page.
 Private API goes through `RTGet` and `RTYes`, so a missing method is a nil, not a crash. After two failed starts Rotor turns itself off.
+`RTBoards.m` has four more home styles, track, lines, pads and flaps: `RTBoard` holds what they share (sections, folders, menus, dragging, touches), each style only its own shape and movement. `RTHeads.m` is their top. `RTHome` reaches them and the shelves through the protocols `RTStack` and `RTTop`. Colors for lines and grounds come from `RTTrail`.
 `RTLicense.h` is the one-time license shared with the other Next Jailbreak tweaks; the home screen only starts on an activated iPhone, the Settings preview always works.
 Apps are arranged and added in Settings (`RTAppsPage`, `RTAddPage`); on the dial they can only be removed. `RTData place:from:to:at:` changes the order.
 `ci/spacing.py` proves that icons and names on the rings never touch; run it after changing `kShapes`. `ci/verify.py` checks both DEBs; `ci/simulate.sh` runs the screens in the iOS Simulator.

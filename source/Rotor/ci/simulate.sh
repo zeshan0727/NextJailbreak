@@ -4,7 +4,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$1"; WORK="$(mktemp -d)"; ID=com.nextsolution.rotor.simhost; mkdir -p "$OUT"; cd "$SRC"
 APP="$WORK/SimHost.app"; mkdir -p "$APP"; SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"; ARCH="$(uname -m)"
 FLAGS=(-target "$ARCH-apple-ios16.0-simulator" -isysroot "$SDK" -fobjc-arc -fblocks -g -DRT_SIM -Wno-deprecated-declarations -Wno-nullability-completeness)
-xcrun clang "${FLAGS[@]}" RTTheme.m RTData.m RTSystem.m RTViews.m RTDial.m RTShelves.m RTTop.m RTStock.m RTMenu.m RTHome.m prefs/RTSettings.m tests/SimHost.m -o "$APP/SimHost" -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework AVFoundation -framework EventKit -framework CoreTelephony -framework Network -framework LocalAuthentication -lsqlite3
+xcrun clang "${FLAGS[@]}" RTTheme.m RTData.m RTSystem.m RTViews.m RTDial.m RTShelves.m RTBoards.m RTHeads.m RTTop.m RTStock.m RTMenu.m RTHome.m prefs/RTSettings.m tests/SimHost.m -o "$APP/SimHost" -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework AVFoundation -framework EventKit -framework CoreTelephony -framework Network -framework LocalAuthentication -framework MediaPlayer -lsqlite3
 python3 - "$APP/Info.plist" "$ID" <<'P'
 import plistlib, sys
 plistlib.dump(dict(CFBundleIdentifier=sys.argv[2], CFBundleExecutable="SimHost", CFBundleName="SimHost", CFBundlePackageType="APPL", CFBundleVersion="1", CFBundleShortVersionString="1", MinimumOSVersion="16.0", UILaunchScreen={}, UIDeviceFamily=[1], NSFaceIDUsageDescription="Test"), open(sys.argv[1], "wb"))

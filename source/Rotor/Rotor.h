@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.2.3"
+#define RT_VERSION "1.3.0~test1"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -52,6 +52,7 @@ UIColor *RTRingOn(NSInteger ring);
 UIColor *RTRingLine(NSInteger ring);
 UIColor *RTRingTeeth(void);
 UIColor *RTKeyLine(void);                      // the outline of keys, or nil
+UIColor *RTTrail(NSInteger index, NSInteger count);        // a line, a pad or a whole ground in the color of a section, always clear of the page
 UIColor *RTReelColor(NSInteger index);         // behind the rolling numbers
 UIColor *RTDigitOn(UIColor *color);
 UIColor *RTFadeAt(CGFloat alpha);              // where a reel turns away
@@ -112,7 +113,10 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic, readonly) NSMutableArray<RTSection *> *sections; // all of them, in the user's order
 @property(nonatomic) BOOL enabled, leftHand, sample;                  // sample: the preview in Settings, which opens and saves nothing
 @property(nonatomic) RTIcons icons;
-@property(nonatomic) BOOL shelves;                // the home style: shelves, or the rings
+@property(nonatomic, copy) NSString *style;       // the home style, one of +styles
+@property(nonatomic, readonly) BOOL shelves;      // every style but the rings: the sections in the order of the shelves, and Rotor's own status bar
++ (NSArray<NSArray<NSString *> *> *)styles;       // [id, name, what it does]
+- (NSArray<NSString *> *)nextStyle;
 @property(nonatomic, copy) NSString *fixedShelf;                  // the shelf that stays at the bottom, @"none" for none
 @property(nonatomic, strong) NSArray<NSString *> *shelfKeys;      // the sections as shelves, top to bottom; their order is kept apart from the rings
 @property(nonatomic, strong) NSArray<NSString *> *indicators;      // the live indicators on the home screen, four at most
@@ -254,7 +258,48 @@ void (^RTIconSwipeUp(NSString *bid, UIView *host, CGRect at))(void);            
 typedef BOOL (^RTHolding)(RTApp *app, RTSection *section, UIView *lift, CGRect key, UIView *from);       // NO: there is no menu
 typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);                // NO: nothing listens, so the shelf or ring just moves
 
-@interface RTShelves : UIView
+@interface RTGlide : NSObject                  // one direction of movement: a spring that comes to rest on a whole place
+@property(nonatomic) CGFloat at, v, to;
+@property(nonatomic) BOOL held;
+@property(nonatomic) NSInteger notch;
+- (BOOL)move:(CGFloat)dt;
+- (void)let:(CGFloat)step;
+- (void)rest:(CGFloat)step;
+- (void)shift:(CGFloat)d;
+@end
+
+@interface RTPlace : NSObject                  // an app, a folder, or with neither the Add button
+@property(nonatomic, strong) RTApp *app;
+@property(nonatomic, strong) RTSection *folder, *section;
+@property(nonatomic) BOOL gap;                 // where a dragged app would land
+@property(nonatomic) BOOL blank;               // an empty pad or flap at the end of its section
+@property(nonatomic, copy) NSString *title;    // the name of its section, on the track
+@property(nonatomic, readonly) NSString *ident;   // the app or the folder
+@end
+
+@protocol RTStack <NSObject>                   // what the home screen asks of the shelves, and of the four styles in RTBoards.m
+@property(nonatomic, copy) RTHolding menu;
+@property(nonatomic, copy) RTFlicking flick;
+@property(nonatomic, copy) void (^unhold)(void), (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^hint)(NSString *text), (^rename)(RTSection *folder);
+@property(nonatomic) BOOL editing;
+@property(nonatomic, readonly) BOOL folderOpen, dragging;
+- (void)reload;
+- (void)move:(NSInteger)places shelf:(NSInteger)index;
+- (void)climb:(NSInteger)rows;
+- (void)first;
+- (void)openFolder;
+- (void)closeFolder:(BOOL)animated;
+- (BOOL)liftAt:(CGPoint)point;
+- (void)dragTo:(CGPoint)point;
+- (void)drop:(BOOL)keep;
+- (CGPoint)middleOf:(NSString *)ident;
+@optional
+@property(nonatomic, copy) void (^tone)(UIColor *ground);      // the flaps: the color behind them, also halfway from one to the next
+- (void)beat;                                  // the pads: brightness and volume may have changed
+@end
+UIView<RTStack> *RTMakeBoard(NSString *style, CGRect frame);   // track, lines, pads or flaps
+
+@interface RTShelves : UIView <RTStack>
 @property(nonatomic, copy) RTHolding menu;
 @property(nonatomic, copy) RTFlicking flick;
 @property(nonatomic, copy) void (^unhold)(void);                                 // the finger moved on, so the menu goes
@@ -284,7 +329,38 @@ typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);               
 - (CGRect)keyAt:(UIGestureRecognizer *)gesture;     // where its key is, in this view
 @end
 
-@interface RTReels : UIView                    // the top of the shelves
+@protocol RTTop <NSObject>                     // the clock, the lines and the counters above the apps
+@property(nonatomic, readonly) BOOL showsTools;
+@property(nonatomic, copy) void (^tapped)(void), (^held)(void), (^line)(void), (^tool)(NSString *key);
+@property(nonatomic) BOOL showsSpeed;
+@property(nonatomic, copy) NSString *network;
+- (void)beat;
+- (void)stats:(RTStats)stats;
+- (void)setKeys:(NSArray<NSString *> *)keys;
+- (void)setLines:(NSArray<NSArray<NSString *> *> *)lines count:(NSUInteger)count hidden:(BOOL)hidden;
+- (void)setTools:(NSArray<NSArray *> *)tools;
+- (void)flash:(NSString *)text;
+@optional
+- (CGRect)fit:(CGFloat)room;                   // lays itself out from the status bar down to the keys, and says where the apps go
+- (void)tone:(UIColor *)ground;
+@end
+UIView<RTTop> *RTMakeHead(NSString *style);    // the same four
+
+@interface RTSplit : UIView                    // two cards behind each other, each cut in the middle
+- (instancetype)initWithFrame:(CGRect)f corner:(CGFloat)corner back:(UIColor *)back make:(UIView *(^)(CGRect bounds))make;
+- (NSArray *)card:(NSInteger)k;                // its two copies, one for each half
+- (void)pose:(CGFloat)p from:(NSInteger)k;     // 0: card k, 1: the other one
+@property(nonatomic) NSInteger shows0, shows1; // which page each card has
+@end
+UIColor *RTFlapBack(void);
+
+@interface RTSpeed : UIView                    // download and upload, and between them the network they run over
+@property(nonatomic, copy) NSString *name;
+- (void)down:(double)down up:(double)up;
++ (NSString *)text:(double)v;
+@end
+
+@interface RTReels : UIView <RTTop>            // the top of the shelves
 @property(nonatomic, readonly) BOOL showsTools;
 @property(nonatomic, copy) void (^tapped)(void), (^held)(void), (^line)(void), (^tool)(NSString *key);
 - (void)beat;

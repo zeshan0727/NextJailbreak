@@ -104,6 +104,13 @@ NSArray<UIColor *> *RTShelfWash(NSInteger i, NSInteger count) {      // the shel
     if (gTop) { CGFloat n = MAX(1, count), at = i < 0 ? count : i; if (!gSmooth) return @[RTMixed(at / n)]; return i < 0 ? @[RTMixed(1), RTMixed(1)] : @[RTMixed(at / n), RTMixed((at + 1) / n)]; }
     NSInteger n = gShelves.count; if (n > 1 && i > 0 && i == count - 1 && i % n == 0) i = 2; return i < 0 ? gShelves.lastObject : gShelves[i % n];
 }
+UIColor *RTTrail(NSInteger i, NSInteger count) {
+    RTReady(); UIColor *line = RTShelfLine(i); if (line && !RTSeeThrough(line)) return line; NSArray<UIColor *> *w = RTShelfWash(i, count); UIColor *c = w[0];
+    if (!gClassic && !gTop && (gShelves.count < 2 || RTSeeThrough(c))) { NSInteger k = i < 0 ? 2 : i % 3; c = k == 0 ? RTWheel : k == 1 ? RTSecond : RTBlend(RTWheel, RTText, .6); }      // all shelves look the same there
+    else if (w.count > 1) c = RTBlend(w[0], w.lastObject, .5);
+    if (gLight) { CGFloat h, s, v, a; if ([c getHue:&h saturation:&s brightness:&v alpha:&a]) c = [UIColor colorWithHue:h saturation:MIN(.85, s * 2.1 + .06) brightness:v * .93 alpha:1]; }      // pale shelves are too faint for a thin line
+    return RTAwayFrom(c, RTBase, RTText, gLight ? 1.7 : 2.2);
+}
 static UIColor *RTOnWash(NSArray<UIColor *> *w) { return gTop ? RTReadable(RTBlend(w[0], w.lastObject, .5)) : RTTint(tOn); }
 UIColor *RTShelfOn(NSInteger i, NSInteger count) { return RTOnWash(RTShelfWash(i, count)); }
 UIColor *RTShelfLine(NSInteger i) { RTReady(); NSInteger n = gLines.count; return !n ? nil : i < 0 || n == 1 ? gLines.lastObject : gLines[i % (n - 1)]; }

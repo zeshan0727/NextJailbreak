@@ -6,15 +6,6 @@ static CGFloat kPitch = 86, kLead = 0;       // set with the theme: rounded shel
 static const CGFloat kRow = 108, kDrawer = 118, kKeyWide = 58, kKeyTall = 50; // one app's place (above), a shelf, an open folder, a key
 static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n : 0; }
 
-@interface RTGlide : NSObject                  // one direction of movement: a spring that comes to rest on a whole place
-@property(nonatomic) CGFloat at, v, to;
-@property(nonatomic) BOOL held;
-@property(nonatomic) NSInteger notch;
-- (BOOL)move:(CGFloat)dt;
-- (void)let:(CGFloat)step;
-- (void)rest:(CGFloat)step;
-- (void)shift:(CGFloat)d;
-@end
 @implementation RTGlide
 - (BOOL)move:(CGFloat)dt {                     // NO when it rests
     if (_held || (_at == _to && !_v)) return NO; int n = MAX(1, (int)ceil(dt / .006)); CGFloat h = dt / n;
@@ -26,12 +17,6 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)rest:(CGFloat)step { _held = NO; _v = 0; _at = _to = round(_at / step) * step; }
 @end
 
-@interface RTPlace : NSObject                  // an app, a folder, or with neither the Add button
-@property(nonatomic, strong) RTApp *app;
-@property(nonatomic, strong) RTSection *folder, *section;
-@property(nonatomic) BOOL gap;                 // where a dragged app would land
-@property(nonatomic, readonly) NSString *ident;   // the app or the folder
-@end
 @implementation RTPlace
 - (NSString *)ident { return self.app ? self.app.bid : self.folder.mark; }
 @end
@@ -102,7 +87,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 @implementation RTFresh { RTWash *_face; UILabel *_title, *_about; UIScrollView *_row; NSArray<RTKeyTile *> *_tiles; NSArray<RTApp *> *_apps; }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
-        if (!RTData.shared.shelves) kPitch = 82; UIColor *on = RTShelfOn(1, 6), *line = RTShelfLine(1);
+        if (![RTData.shared.style isEqual:@"shelves"]) kPitch = 82; UIColor *on = RTShelfOn(1, 6), *line = RTShelfLine(1);
         _face = [[RTWash alloc] initWithFrame:CGRectMake(8, 3, 414, 108)]; _face.colors = RTShelfWash(1, 6); _face.layer.cornerRadius = RTSmooth() ? 20 : 12; _face.clipsToBounds = YES; _face.layer.borderWidth = line ? 1.5 : 0; _face.layer.borderColor = line.CGColor; [self addSubview:_face];
         _title = [[UILabel alloc] initWithFrame:CGRectMake(14, 6, 120, 17)]; _title.text = @"New"; _title.font = RTFont(14, UIFontWeightBold); _title.textColor = on; _about = [[UILabel alloc] initWithFrame:CGRectMake(180, 6, 220, 17)]; _about.text = @"Installed this week"; _about.font = RTFont(13, UIFontWeightSemibold); _about.textAlignment = NSTextAlignmentRight; _about.textColor = [on colorWithAlphaComponent:.8]; [_face addSubview:_title]; [_face addSubview:_about];
         _row = [[UIScrollView alloc] initWithFrame:CGRectMake(0, 22, 414, 84)]; _row.showsHorizontalScrollIndicator = NO; _row.scrollsToTop = NO; _row.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_face addSubview:_row];

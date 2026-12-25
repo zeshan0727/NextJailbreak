@@ -40,7 +40,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTPass *_stage, *_home, *_all, *_search, *_wheel; CGSize _size; CGFloat _height, _scale; BOOL _left; RTMode _mode, _back;
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
-    BOOL _shelf; RTShelves *_shelves; RTReels *_reels; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // the second home style
+    BOOL _shelf, _own; UIView<RTStack> *_shelves; UIView<RTTop> *_reels; UIView *_ground; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // every home style but the rings; _own: the four that lay out their own top
     UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet; RTMenu *_menu; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
@@ -90,15 +90,18 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     [self clock];
 }
 - (void)buildShelf {
-    __weak typeof(self) me = self; [RTSystem lookAtNetwork]; _shelves = [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels];
+    __weak typeof(self) me = self; [RTSystem lookAtNetwork]; NSString *style = RTData.shared.style; BOOL flaps = [style isEqual:@"flaps"]; _own = ![style isEqual:@"shelves"];
+    if (flaps) { _ground = [UIView new]; _ground.userInteractionEnabled = NO; _ground.layer.cornerRadius = 28; _ground.layer.cornerCurve = kCACornerCurveContinuous; _ground.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner; [_home addSubview:_ground]; }
+    _shelves = _own ? RTMakeBoard(style, CGRectMake(0, 306, 430, 540)) : [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = _own ? RTMakeHead(style) : [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels]; if (flaps) _shelves.tone = ^(UIColor *c) { [me toned:c]; };
     _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; [RTData.shared tidy:n]; }; _shelves.hint = ^(NSString *t) { [me say:t]; }; _shelves.rename = ^(RTSection *f) { [me nameFolder:f]; }; _shelves.hold = ^{ [me edit:YES]; };
     _shelves.menu = ^BOOL(RTApp *a, RTSection *n, UIView *lift, CGRect key, UIView *from) { return [me menuOf:a in:n lift:lift key:key from:from]; }; _shelves.unhold = ^{ [me closeMenu]; }; _shelves.flick = ^BOOL(RTApp *a, CGRect key, UIView *from) { return [me flick:a key:key from:from]; };
     _reels.tapped = ^{ [me coreTapped]; }; _reels.held = ^{ [me copyLog]; }; _reels.tool = ^(NSString *key) { [me run:key]; }; _reels.line = ^{ [me lineTapped]; };
     _veil = RTButton(nil, nil, 15, RTText, ^{ [me closeFeed]; }); _veil.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; _veil.hidden = YES; _veil.accessibilityLabel = @"Close the list"; [_home addSubview:_veil];
     _band = [RTWash new]; _band.hidden = YES; _band.alpha = 0; _band.colors = RTShelfWash(0, 6); if (RTSmooth()) { _band.layer.cornerRadius = 20; UIColor *line = RTShelfLine(0); _band.layer.borderWidth = line ? 1.5 : 0; _band.layer.borderColor = line.CGColor; } [_wheel addSubview:_band]; _slide = [RTSlide new]; _slide.moved = ^(CGFloat p) { [me scrub:p]; }; [_band addSubview:_slide];
-    _keys = [UIView new]; [_wheel addSubview:_keys]; _keyGear = RTKeyCap(nil, @"gearshape.fill", 20, YES, ^{ [me run:@"settings"]; }); _keyGear.imageEdgeInsets = UIEdgeInsetsZero; _keyGear.accessibilityLabel = @"Rotor settings";
-    _hubTop = RTKeyCap(@"All apps", @"list.bullet", 17, YES, ^{ [me hubTapped]; }); _hubBottom = RTKeyCap(@"Search", @"magnifyingglass", 17, YES, ^{ [me show:RTModeSearch]; }); for (UIView *v in @[_keyGear, _hubTop, _hubBottom]) [_keys addSubview:v];
+    _keys = [UIView new]; [_wheel addSubview:_keys]; _keyGear = RTKeyCap(nil, @"gearshape.fill", 20, !flaps, ^{ [me run:@"settings"]; }); _keyGear.imageEdgeInsets = UIEdgeInsetsZero; _keyGear.accessibilityLabel = @"Rotor settings";
+    _hubTop = RTKeyCap(@"All apps", @"list.bullet", 17, !flaps, ^{ [me hubTapped]; }); _hubBottom = RTKeyCap(@"Search", @"magnifyingglass", 17, !flaps, ^{ [me show:RTModeSearch]; }); for (UIView *v in @[_keyGear, _hubTop, _hubBottom]) [_keys addSubview:v];
 }
+- (void)toned:(UIColor *)c { _ground.backgroundColor = c; [_reels tone:c]; }      // the flaps: the ground takes the color of the section
 - (void)buildSearch {
     __weak typeof(self) me = self;
     _count = [UILabel new]; _count.font = RTFont(16, UIFontWeightMedium); _count.textColor = RTDim; _close = RTButton(@"Close", nil, 16, RTWheel, ^{ [me show:me.backMode]; });
@@ -113,7 +116,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"app or command" attributes:@{ NSForegroundColorAttributeName: RTDim }]; [_field addTarget:self action:@selector(typed) forControlEvents:UIControlEventEditingChanged]; [_bar addSubview:_field];
     for (UIView *v in @[_count, _close, _hero, _bar]) [_search addSubview:v];
     NSMutableArray *commands = [NSMutableArray new];
-    for (NSArray *c in @[@[@"respring", @"Respring"], @[@"uicache", @"uicache"], @[@"torch", @"Torch"], @[@"hand", @"Switch hand"], @[@"theme", @"Next theme"], @[@"icons", @"Change icons"], @[@"settings", @"Rotor settings"], @[@"style", RTData.shared.shelves ? @"Rings home style" : @"Shelves home style"], @[@"stock", @"Stock home screen"], @[@"log", @"Copy log"]]) { RTApp *a = [RTApp new]; a.bid = [@"cmd:" stringByAppendingString:c[0]]; a.name = c[1]; a.symbol = @"terminal.fill"; [commands addObject:a]; }
+    for (NSArray *c in @[@[@"respring", @"Respring"], @[@"uicache", @"uicache"], @[@"torch", @"Torch"], @[@"hand", @"Switch hand"], @[@"theme", @"Next theme"], @[@"icons", @"Change icons"], @[@"settings", @"Rotor settings"], @[@"style", @"Next home style"], @[@"stock", @"Stock home screen"], @[@"log", @"Copy log"]]) { RTApp *a = [RTApp new]; a.bid = [@"cmd:" stringByAppendingString:c[0]]; a.name = c[1]; a.symbol = @"terminal.fill"; [commands addObject:a]; }
     _commands = commands;
 }
 - (RTMode)backMode { return _back; }
@@ -148,7 +151,9 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     [self placeRing]; [self placeSearch]; [self showOptions];
 }
 - (void)placeStack {      // the shelves start under the numbers, a little lower with the speed strip
-    BOOL speed = [RTData.shared on:@"showSpeed"]; CGFloat head = speed ? 274 : 246; _reels.showsSpeed = speed; _reels.frame = CGRectMake(0, _top, 430, head - 6); CGRect f = CGRectMake(0, _top + head, 430, _height - 86 - _top - head); if (CGRectEqualToRect(f, _shelves.frame)) return; [_shelves closeFolder:NO]; _shelves.frame = f; [_shelves reload];
+    BOOL speed = [RTData.shared on:@"showSpeed"];
+    if (_own) { CGFloat room = _height - 86 - _top; _reels.showsSpeed = speed; _reels.frame = CGRectMake(0, _top, 430, room); _ground.frame = CGRectMake(0, _top - 10, 430, _height - _top + 60); CGRect f = CGRectOffset([_reels fit:room], 0, _top); if (CGRectEqualToRect(f, _shelves.frame)) return; [_shelves closeFolder:NO]; _shelves.frame = f; [_shelves reload]; return; }
+    CGFloat head = speed ? 274 : 246; _reels.showsSpeed = speed; _reels.frame = CGRectMake(0, _top, 430, head - 6); CGRect f = CGRectMake(0, _top + head, 430, _height - 86 - _top - head); if (CGRectEqualToRect(f, _shelves.frame)) return; [_shelves closeFolder:NO]; _shelves.frame = f; [_shelves reload];
 }
 - (void)placeShelf {      // counted from the bottom up for the thumb: keys, shelves, then the rolling numbers
     CGFloat end = _height - 86; BOOL small = _height < 830; [self placeStack]; [_shelves reload]; _veil.frame = CGRectMake(0, 0, 430, _height);
@@ -184,8 +189,8 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 #pragma mark - The shelves' top
 
 - (void)shelfOptions {
-    RTData *d = RTData.shared; [self placeStack]; BOOL gear = [d on:@"showSettings"]; CGFloat x = gear ? 64 : 0, w = (402 - x - 8) / 2; _keyGear.hidden = !gear; _keyGear.frame = CGRectMake(0, 0, 56, 56); _hubTop.frame = CGRectMake(x, 0, w, 56); _hubBottom.frame = CGRectMake(x + w + 8, 0, w, 56);
-    NSMutableArray *keys = [NSMutableArray new]; if ([d on:@"showGauges"]) for (NSString *k in d.indicators) if (![d.missing containsObject:k]) [keys addObject:k]; [_reels setKeys:keys]; _status.hidden = ![d on:@"hideStatusBar"]; [self shelfLines]; [self shelfStatus];
+    RTData *d = RTData.shared; BOOL gear = [d on:@"showSettings"]; CGFloat x = gear ? 64 : 0, w = (402 - x - 8) / 2; _keyGear.hidden = !gear; _keyGear.frame = CGRectMake(0, 0, 56, 56); _hubTop.frame = CGRectMake(x, 0, w, 56); _hubBottom.frame = CGRectMake(x + w + 8, 0, w, 56);
+    NSMutableArray *keys = [NSMutableArray new]; if ([d on:@"showGauges"]) for (NSString *k in d.indicators) if (![d.missing containsObject:k]) [keys addObject:k]; [_reels setKeys:keys]; [self placeStack]; _status.hidden = ![d on:@"hideStatusBar"]; [self shelfLines]; [self shelfStatus];
 }
 - (void)shelfLines {      // what rolls through the line: notifications, reminders, the next event, and what the status bar has no room for
     RTData *d = RTData.shared; NSMutableArray *out = [NSMutableArray new]; NSUInteger count = 0; static NSDateFormatter *hour; if (!hour) { hour = [NSDateFormatter new]; hour.dateFormat = @"HH:mm"; } BOOL feed = [d on:@"showFeed"];
@@ -246,7 +251,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 
 - (void)clock {
     static NSDateFormatter *hour, *day; if (!hour) { hour = [NSDateFormatter new]; hour.dateFormat = @"HH:mm"; day = [NSDateFormatter new]; [day setLocalizedDateFormatFromTemplate:@"EEEdMMM"]; }
-    _clock = [hour stringFromDate:NSDate.date]; _date = [day stringFromDate:NSDate.date]; if (_shelf) [_reels beat]; else [self face];
+    _clock = [hour stringFromDate:NSDate.date]; _date = [day stringFromDate:NSDate.date]; if (_shelf) { [_reels beat]; if ([_shelves respondsToSelector:@selector(beat)]) [_shelves beat]; } else [self face];
 }
 - (void)face {
     RTStats s = _stats; NSString *k = _picked;
@@ -265,7 +270,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)gaugeTapped:(RTGauge *)g { [_tick selectionChanged]; _core.showsTools = NO; _picked = [_picked isEqual:g.key] ? nil : g.key; for (RTGauge *o in _gauges) o.selected = [o.key isEqual:_picked]; [self face]; }
 - (void)coreTapped { [_tick selectionChanged]; if (_shelf) { [self loadTools]; return; } if (_picked) { _picked = nil; for (RTGauge *o in _gauges) o.selected = NO; [self face]; return; } [self loadTools]; _core.showsTools = YES; }
 - (void)loadTools {
-    RTData *d = RTData.shared; if (_shelf) { [_reels setTools:@[@[@"respring", @"Respring", @NO], @[@"uicache", @"uicache", @NO], @[@"torch", @"Torch", @(_torch)], @[@"icons", @[@"Line icons", @"Round icons", @"Original icons"][d.icons], @(d.icons != RTIconsLine)], @[@"theme", @"Next theme", @NO], @[@"style", @"Rings", @NO], @[@"stock", @"Stock home", @NO], @[@"close", @"Close", @YES]]]; return; }
+    RTData *d = RTData.shared; if (_shelf) { [_reels setTools:@[@[@"respring", @"Respring", @NO], @[@"uicache", @"uicache", @NO], @[@"torch", @"Torch", @(_torch)], @[@"icons", @[@"Line icons", @"Round icons", @"Original icons"][d.icons], @(d.icons != RTIconsLine)], @[@"theme", @"Next theme", @NO], @[@"style", d.nextStyle[1], @NO], @[@"stock", @"Stock home", @NO], @[@"close", @"Close", @YES]]]; return; }
     [_core setTools:@[@[@"respring", @"Respring", @NO], @[@"uicache", @"uicache", @NO], @[@"torch", @"Torch", @(_torch)], @[@"hand", d.leftHand ? @"Right hand" : @"Left hand", @NO], @[@"icons", @[@"Line icons", @"Round icons", @"Original icons"][d.icons], @(d.icons != RTIconsLine)], @[@"stock", @"Stock home", @NO]]];
 }
 - (void)run:(NSString *)key {
@@ -279,7 +284,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     else if ([key isEqual:@"icons"]) { d.icons = (d.icons + 1) % 3; [self refresh]; [self loadTools]; }
     else if ([key isEqual:@"theme"]) { NSMutableArray *ids = [NSMutableArray new]; for (NSArray *t in [RTStyles() arrayByAddingObjectsFromArray:RTThemes()]) [ids addObject:t[0]]; NSUInteger at = [ids indexOfObject:RTThemeNow()]; RTSetPref(@"themeAuto", nil); RTSetPref(@"theme", ids[at == NSNotFound ? 0 : (at + 1) % ids.count]); [self tellReload]; }
     else if ([key isEqual:@"settings"]) { NSURL *u = [NSURL URLWithString:@"prefs:root=Rotor"]; id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"openSensitiveURL:withOptions:"); if ([space respondsToSelector:s]) dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ if (!((BOOL (*)(id, SEL, id, id))objc_msgSend)(space, s, u, nil)) { RTLog(@"settings page didn't open"); dispatch_async(dispatch_get_main_queue(), ^{ [RTData.shared open:@"com.apple.Preferences"]; }); } }); }
-    else if ([key isEqual:@"style"]) { [self hideTools]; d.shelves = !d.shelves; [self tellReload]; }
+    else if ([key isEqual:@"style"]) { [self hideTools]; d.style = d.nextStyle[0]; [self tellReload]; }
     else if ([key isEqual:@"stock"]) { [self hideTools]; d.enabled = NO; [self tellReload]; }
     else if ([key isEqual:@"log"]) [self copyLog];
 }
@@ -370,7 +375,7 @@ static NSString *RTInstalled(NSDate *d) {
         RTAction *open = [RTAction title:@"Ungroup" symbol:@"square.grid.2x2" group:2 run:^{ RTSection *f = [RTData.shared folderAt:mark]; if (f) [RTData.shared ungroup:f]; }]; open.hot = YES; [all addObject:open];
     } else if (n) {
         if (_shelf) [all addObject:[RTAction title:@"Move apps" symbol:@"arrow.up.and.down.and.arrow.left.and.right" group:2 run:^{ [me edit:YES]; }]];
-        RTAction *off = [RTAction title:n.folder ? @"Remove from folder" : _shelf ? @"Remove from shelf" : @"Remove from ring" symbol:@"minus.circle" group:2 run:^{ [RTData.shared remove:bid from:n]; [RTData.shared tidy:n]; }]; off.hot = YES; [all addObject:off];
+        RTAction *off = [RTAction title:n.folder ? @"Remove from folder" : _own ? @"Remove from section" : _shelf ? @"Remove from shelf" : @"Remove from ring" symbol:@"minus.circle" group:2 run:^{ [RTData.shared remove:bid from:n]; [RTData.shared tidy:n]; }]; off.hot = YES; [all addObject:off];
     } else if (_mode == RTModeAll && a.kind != RTKindSystem) { RTAction *gone = [RTAction title:@"Delete app" symbol:@"trash" group:2 run:^{ [me warn]; [me askAbout:a]; }]; gone.hot = YES; [all addObject:gone]; }
     if (!all.count) return NO; [[UIImpactFeedbackGenerator new] impactOccurred]; CGPoint middle = [_stage convertPoint:lift.center fromView:from]; lift.center = middle;
     RTMenu *m = [[RTMenu alloc] initWithFrame:CGRectMake(0, 0, 430, _height) actions:all key:[_stage convertRect:key fromView:from] lift:lift bottom:_height - MAX(_mode == RTModeSearch ? _keyboard + 8 : 0, 24)]; m.center = _stage.center; m.transform = _stage.transform; m.closed = ^{ [me closeMenu]; };
@@ -471,7 +476,7 @@ static NSString *RTInstalled(NSDate *d) {
 - (void)scene:(NSString *)name {
     if ([name isEqual:@"home"]) { [self goHome]; return; } if ([name isEqual:@"menu"]) { for (UIView *v in @[_shelves ?: _dial]) [v performSelector:@selector(showMenu)]; return; }
     if (_shelf && [name isEqual:@"social"]) { [_shelves climb:1]; [_shelves move:2 shelf:1]; [_shelves move:-2 shelf:2]; [_shelves move:1 shelf:-1]; return; } if (_shelf && [name isEqual:@"folder"]) { [_shelves openFolder]; return; } if (_shelf && [name isEqual:@"feed"]) { [self lineTapped]; return; }
-    if ([name isEqual:@"drag"]) { for (RTApp *a in RTData.shared.apps) { CGPoint p = [_shelves middleOf:a.bid]; if (p.x < 0 || p.y > 200) continue; [_shelves liftAt:p]; [_shelves dragTo:CGPointMake(180, 262)]; break; } return; } if ([name isEqual:@"fresh"]) { [self show:RTModeAll]; return; } if ([name isEqual:@"new"]) { [self show:RTModeAll]; [self filter:1]; return; }
+    if (_own && [name isEqual:@"drag"]) { for (RTApp *a in RTData.shared.apps) { CGPoint p = [_shelves middleOf:a.bid]; if (p.x < 0) continue; [_shelves liftAt:p]; [_shelves dragTo:CGPointMake(200, _shelves.bounds.size.height / 2)]; break; } return; } if ([name isEqual:@"drag"]) { for (RTApp *a in RTData.shared.apps) { CGPoint p = [_shelves middleOf:a.bid]; if (p.x < 0 || p.y > 200) continue; [_shelves liftAt:p]; [_shelves dragTo:CGPointMake(180, 262)]; break; } return; } if ([name isEqual:@"fresh"]) { [self show:RTModeAll]; return; } if ([name isEqual:@"new"]) { [self show:RTModeAll]; [self filter:1]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
     else if ([name isEqual:@"social"]) { [_dial spin:1 ring:0]; [_dial spin:-3 ring:1]; [_dial spin:4 ring:2]; } else if ([name isEqual:@"last"]) [_dial spin:-2 ring:2]; else if ([name isEqual:@"folder"]) [_dial openFolder]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
     else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges.lastObject]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES];
