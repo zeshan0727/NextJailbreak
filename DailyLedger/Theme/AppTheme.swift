@@ -66,8 +66,35 @@ enum AppTheme {
         case "refund": return "arrow.uturn.backward.circle.fill"
         case "gift": return "gift.fill"
         case "investment": return "chart.line.uptrend.xyaxis"
-        default: return "square.grid.2x2.fill"
+        default: return keywordIcon(category.lowercased())
         }
+    }
+
+    private static let iconKeywords: [(words: [String], icon: String)] = [
+        (["restaurant", "cafe", "coffee", "dining", "food", "tea"], "fork.knife"),
+        (["grocer", "baqala", "supermarket", "mart", "vegetable"], "basket.fill"),
+        (["fuel", "petrol"], "fuelpump.fill"),
+        (["taxi", "uber", "transport", "karwa", "parking", "car"], "car.fill"),
+        (["travel", "flight", "ticket", "hotel"], "airplane"),
+        (["school", "education", "tuition", "course"], "graduationcap.fill"),
+        (["pharmacy", "medic", "hospital", "clinic", "health", "doctor"], "cross.case.fill"),
+        (["rent", "house", "home", "furniture"], "house.fill"),
+        (["internet", "wifi", "telecom"], "wifi"),
+        (["mobile", "phone", "gadget", "electronic"], "iphone"),
+        (["electric", "water", "utilit"], "bolt.fill"),
+        (["subscription", "installment"], "repeat"),
+        (["cloth", "shop", "fashion"], "bag.fill"),
+        (["loan", "bank", "fee", "charge", "credit"], "building.columns.fill"),
+        (["kid", "baby", "family", "child"], "person.2.fill"),
+        (["salon", "barber", "hair", "beauty"], "scissors"),
+        (["gym", "sport", "fitness"], "figure.walk"),
+        (["gift", "charity", "donation", "zakat"], "gift.fill"),
+        (["repair", "maintenance", "service"], "wrench.and.screwdriver.fill"),
+        (["transfer"], "arrow.left.arrow.right")
+    ]
+
+    private static func keywordIcon(_ category: String) -> String {
+        iconKeywords.first { entry in entry.words.contains { category.contains($0) } }?.icon ?? "square.grid.2x2.fill"
     }
 }
 

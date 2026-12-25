@@ -13,13 +13,13 @@ final class LedgerDiskStore {
     private let queue = DispatchQueue(label: "com.nextsolution.dailyledger.storage")
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    /// The ledger as last read or saved, valid only while the file is unchanged.
+    /// Used on `queue`.
+    private var cached: (stamp: LedgerFileStamp, ledger: LedgerData)?
 
     private init() {
-        encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-
-        decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        encoder = LedgerCoding.makeEncoder()
+        decoder = LedgerCoding.makeDecoder()
     }
 
     func load() -> LedgerData {
@@ -147,13 +147,25 @@ final class LedgerDiskStore {
         _ = Darwin.fcntl(descriptor, blocking ? F_SETLKW : F_SETLK, &lock)
     }
 
+    private func cachedLedger() -> LedgerData? {
+        guard let cached, let current = stamp(), current == cached.stamp else { return nil }
+        return cached.ledger
+    }
+
+    private func remember(_ ledger: LedgerData) {
+        cached = stamp().map { ($0, ledger) }
+    }
+
     private func loadUnlocked() -> LedgerData {
+        if let ledger = cachedLedger() { return ledger }
         guard let data = try? Data(contentsOf: fileURL),
               let decoded = try? decoder.decode(LedgerData.self, from: data) else {
             return LedgerData()
         }
         if data.range(of: Data("\"chartOfAccountsMigrationVersion\"".utf8)) == nil {
             try? saveUnlocked(decoded)
+        } else {
+            remember(decoded)
         }
         return decoded
     }
@@ -161,7 +173,10 @@ final class LedgerDiskStore {
     // Never erase financial history merely because the ledger is unreadable.
     private func loadForMutationUnlocked() throws -> LedgerData {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return LedgerData() }
-        return try decoder.decode(LedgerData.self, from: Data(contentsOf: fileURL))
+        if let ledger = cachedLedger() { return ledger }
+        let ledger = try decoder.decode(LedgerData.self, from: Data(contentsOf: fileURL))
+        remember(ledger)
+        return ledger
     }
 
     private func saveUnlocked(_ ledger: LedgerData) throws {
@@ -185,6 +200,7 @@ final class LedgerDiskStore {
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
             ofItemAtPath: fileURL.path
         )
+        remember(ledger)
     }
 
     private var fileURL: URL {

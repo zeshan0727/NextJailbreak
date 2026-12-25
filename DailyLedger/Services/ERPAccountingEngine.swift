@@ -352,31 +352,83 @@ struct ERPTaxSummary {
 enum ERPStorage {
     static let defaults = UserDefaults.standard
 
-    static func has(_ key: String) -> Bool { defaults.object(forKey: key) != nil }
+    // Reports read these settings many times per transaction. Any change to
+    // UserDefaults clears the copies before the next read.
+    private static let lock = NSLock()
+    private static var objects: [String: Any?] = [:]
+    private static var decimals: [String: Decimal] = [:]
+    private static var decoded: [String: Any] = [:]
+    private static let observer = NotificationCenter.default.addObserver(
+        forName: UserDefaults.didChangeNotification, object: nil, queue: nil
+    ) { _ in
+        lock.lock()
+        objects.removeAll(keepingCapacity: true)
+        decimals.removeAll(keepingCapacity: true)
+        decoded.removeAll(keepingCapacity: true)
+        lock.unlock()
+    }
+
+    private static func object(_ key: String) -> Any? {
+        _ = observer
+        lock.lock()
+        let stored = objects[key]
+        lock.unlock()
+        if let stored { return stored }
+        let value = defaults.object(forKey: key)
+        lock.lock()
+        objects[key] = .some(value)
+        lock.unlock()
+        return value
+    }
+
+    static func has(_ key: String) -> Bool { object(key) != nil }
     static func bool(_ key: String, _ fallback: Bool) -> Bool {
-        has(key) ? defaults.bool(forKey: key) : fallback
+        guard let value = object(key) else { return fallback }
+        return (value as? NSNumber)?.boolValue ?? defaults.bool(forKey: key)
     }
     static func int(_ key: String, _ fallback: Int) -> Int {
-        has(key) ? defaults.integer(forKey: key) : fallback
+        guard let value = object(key) else { return fallback }
+        return (value as? NSNumber)?.intValue ?? defaults.integer(forKey: key)
     }
     static func double(_ key: String, _ fallback: Double) -> Double {
-        has(key) ? defaults.double(forKey: key) : fallback
+        guard let value = object(key) else { return fallback }
+        return (value as? NSNumber)?.doubleValue ?? defaults.double(forKey: key)
     }
     static func string(_ key: String, _ fallback: String) -> String {
-        defaults.string(forKey: key) ?? fallback
+        guard let value = object(key) else { return fallback }
+        return (value as? String) ?? defaults.string(forKey: key) ?? fallback
     }
     static func decimal(_ key: String, _ fallback: Decimal) -> Decimal {
         guard has(key) else { return fallback }
-        if let text = defaults.string(forKey: key), let value = Decimal(string: text) { return value }
-        return Decimal(defaults.double(forKey: key))
+        lock.lock()
+        let stored = decimals[key]
+        lock.unlock()
+        if let stored { return stored }
+        let value: Decimal
+        if let text = defaults.string(forKey: key), let parsed = Decimal(string: text) {
+            value = parsed
+        } else {
+            value = Decimal(defaults.double(forKey: key))
+        }
+        lock.lock()
+        decimals[key] = value
+        lock.unlock()
+        return value
     }
     static func setDecimal(_ value: Decimal, for key: String) {
         defaults.set(NSDecimalNumber(decimal: value).stringValue, forKey: key)
     }
 
     static func decode<T: Decodable>(_ type: T.Type, key: String, fallback: T) -> T {
-        guard let text = defaults.string(forKey: key), let data = text.data(using: .utf8),
-              let value = try? JSONDecoder().decode(type, from: data) else { return fallback }
+        guard let text = object(key) as? String else { return fallback }
+        lock.lock()
+        let stored = decoded[key] as? T
+        lock.unlock()
+        if let stored { return stored }
+        guard let value = try? JSONDecoder().decode(type, from: Data(text.utf8)) else { return fallback }
+        lock.lock()
+        decoded[key] = value
+        lock.unlock()
         return value
     }
     static func encode<T: Encodable>(_ value: T, key: String) {

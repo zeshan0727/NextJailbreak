@@ -63,13 +63,15 @@ struct NLKeypad: View {
     let accent: Color
     let keyHeight: CGFloat
 
-    private let digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"]
+    private let rows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], [".", "0", "⌫"]]
     private let operators = ["÷", "×", "−", "+"]
 
     var body: some View {
         HStack(spacing: 10) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 3), spacing: 0) {
-                ForEach(digits, id: \.self) { key in
+            VStack(spacing: 0) {
+                ForEach(rows, id: \.self) { row in
+                    HStack(spacing: 0) {
+                ForEach(row, id: \.self) { key in
                     Button { press(key) } label: {
                         Group {
                             if key == "⌫" {
@@ -89,7 +91,10 @@ struct NLKeypad: View {
                     })
                     .accessibilityLabel(label(for: key))
                 }
+                    }
+                }
             }
+            .frame(maxWidth: .infinity)
             VStack(spacing: 0) {
                 ForEach(operators, id: \.self) { key in
                     Button { press(key) } label: {
@@ -104,6 +109,7 @@ struct NLKeypad: View {
                 }
             }
             .nlGlass(Capsule())
+            .fixedSize()
         }
     }
 
@@ -210,7 +216,7 @@ struct NLAccountBadge: View {
     private var initials: String {
         let words = account.name.split(separator: " ").filter { $0.first?.isLetter == true }
         if words.count > 1 { return words.prefix(2).compactMap(\.first).map(String.init).joined().uppercased() }
-        return String(account.name.prefix(2)).capitalized
+        return account.name.prefix(2).uppercased()
     }
 }
 
@@ -293,7 +299,7 @@ struct NLAccountPicker: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if account.id == selectedID {
-                    Image(systemName: "checkmark").foregroundStyle(AppTheme.purple)
+                    Image(systemName: "checkmark").foregroundStyle(NLStyle.tint)
                 }
             }
             .foregroundStyle(Color.primary)
@@ -351,7 +357,7 @@ struct NLCategoryPicker: View {
                                 Text(category).foregroundStyle(Color.primary)
                                 Spacer()
                                 if category == selected {
-                                    Image(systemName: "checkmark").foregroundStyle(AppTheme.purple)
+                                    Image(systemName: "checkmark").foregroundStyle(NLStyle.tint)
                                 }
                             }
                             .contentShape(Rectangle())

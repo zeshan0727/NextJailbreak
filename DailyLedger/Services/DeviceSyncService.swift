@@ -142,9 +142,7 @@ final class DeviceSyncService: NSObject, ObservableObject {
             let local = LedgerDiskStore.shared.load()
             // Never upload an empty placeholder, even from a freshly installed device.
             if !local.transactions.isEmpty {
-                let encoder = JSONEncoder()
-                encoder.outputFormatting = [.sortedKeys]
-                encoder.dateEncodingStrategy = .iso8601
+                let encoder = LedgerCoding.makeEncoder(formatting: [.sortedKeys])
                 let fingerprint = try encoder.encode(local)
                 let destination = directory.appendingPathComponent("device-" + deviceID.uuidString + ".json")
                 // The metadata query also sees our own writes. Without
@@ -172,8 +170,7 @@ final class DeviceSyncService: NSObject, ObservableObject {
 
             var snapshots: [LedgerDeviceSnapshot] = []
             var pending = 0
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
+            let decoder = LedgerCoding.makeDecoder()
             for url in urls {
                 if url.lastPathComponent == "device-" + deviceID.uuidString + ".json" { continue }
                 let values = try? url.resourceValues(forKeys: [

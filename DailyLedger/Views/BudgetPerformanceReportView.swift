@@ -26,8 +26,10 @@ enum BudgetPerformanceSnapshot {
         let accountLookup = Dictionary(uniqueKeysWithValues: store.accounts.map {
             ($0.id, $0)
         })
+        let interval = store.fixedBudget.reportInterval(for: cycleStart)
         let transactions = store.transactions
             .compactMap { transaction -> BudgetSpendRecord? in
+                guard transaction.date >= interval.start, transaction.date < interval.end else { return nil }
                 let source = transaction.accountID.flatMap { accountLookup[$0] }
                 let destination = transaction.destinationAccountID.flatMap { accountLookup[$0] }
                 let sourceIsBank = source?.nature == .bank ||

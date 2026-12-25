@@ -6,8 +6,12 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
     @EnvironmentObject private var store: LedgerStore
     let transaction: LedgerTransaction
 
-    @State private var editingTransaction: LedgerTransaction?
-    @State private var refundingTransaction: LedgerTransaction?
+    private enum RowSheet: String, Identifiable {
+        case edit, refund
+        var id: String { rawValue }
+    }
+
+    @State private var sheet: RowSheet?
     @State private var deletingTransaction: LedgerTransaction?
 
     func body(content: Content) -> some View {
@@ -24,7 +28,7 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
 
                 if canRefund {
                     Button {
-                        refundingTransaction = transaction
+                        sheet = .refund
                     } label: {
                         Label("Refund", systemImage: "arrow.uturn.backward.circle")
                     }
@@ -32,7 +36,7 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
                 }
 
                 Button {
-                    editingTransaction = transaction
+                    sheet = .edit
                 } label: {
                     Label("Edit", systemImage: "pencil")
                 }
@@ -40,13 +44,13 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
             }
             .contextMenu {
                 Button {
-                    editingTransaction = transaction
+                    sheet = .edit
                 } label: {
                     Label("Edit", systemImage: "pencil")
                 }
                 if canRefund {
                     Button {
-                        refundingTransaction = transaction
+                        sheet = .refund
                     } label: {
                         Label("Refund", systemImage: "arrow.uturn.backward.circle")
                     }
@@ -58,18 +62,17 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
                 }
             }
             .confirmsDeletion(of: $deletingTransaction)
-            .sheet(item: $editingTransaction) { item in
-                if item.type == .transfer {
-                    TransferView(transaction: item)
-                        .environmentObject(store)
-                } else {
-                    AddTransactionView(transaction: item)
-                        .environmentObject(store)
+            .sheet(item: $sheet) { sheet in
+                Group {
+                    if sheet == .refund {
+                        RefundTransactionView(transaction: transaction)
+                    } else if transaction.type == .transfer {
+                        TransferView(transaction: transaction)
+                    } else {
+                        AddTransactionView(transaction: transaction)
+                    }
                 }
-            }
-            .sheet(item: $refundingTransaction) { item in
-                RefundTransactionView(transaction: item)
-                    .environmentObject(store)
+                .environmentObject(store)
             }
     }
 

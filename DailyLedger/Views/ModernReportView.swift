@@ -121,6 +121,7 @@ struct ModernReportView: View {
     @State private var snapshot = ReportSnapshot()
     @State private var openedTransaction: LedgerTransaction?
     @State private var editingDates = false
+    @State private var builtFor = ""
 
     init(kind: ModernReportKind, anchor: Date = Date()) {
         self.kind = kind
@@ -577,6 +578,8 @@ struct ModernReportView: View {
 
     /// One pass over the ledger per change, instead of one per row or chart bar.
     private func rebuild() {
+        guard refreshKey != builtFor else { return }
+        builtFor = refreshKey
         let current = interval
         let previous = previousInterval
         var next = ReportSnapshot()

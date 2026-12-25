@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct BalanceCard: View {
-    @AppStorage(DeveloperLabKey.enabled) private var devEnabled = true
-    @AppStorage(DeveloperLabKey.cardCornerRadius) private var devCornerRadius = 28.0
+    @DevSetting(DeveloperLabKey.enabled) private var devEnabled = true
+    @DevSetting(DeveloperLabKey.cardCornerRadius) private var devCornerRadius = 28.0
     let balance: Decimal
     let income: Decimal
     let expense: Decimal
@@ -127,14 +127,14 @@ private struct BalanceMiniStat: View {
 
 struct TransactionRow: View {
     @EnvironmentObject private var store: LedgerStore
-    @AppStorage(DeveloperLabKey.enabled) private var devEnabled = true
-    @AppStorage(DeveloperLabKey.density) private var devDensity = DeveloperDensity.standard.rawValue
-    @AppStorage(DeveloperLabKey.transactionShowIcon) private var devShowIcon = true
-    @AppStorage(DeveloperLabKey.transactionShowDate) private var devShowDate = true
-    @AppStorage(DeveloperLabKey.transactionShowSecondary) private var devShowSecondary = true
-    @AppStorage(DeveloperLabKey.transactionShowRunningBalance) private var devShowRunningBalance = true
-    @AppStorage(DeveloperLabKey.transactionShowTransferSecondary) private var devShowTransferSecondary = true
-    @AppStorage(DeveloperLabKey.transactionCompactRows) private var devCompactRows = false
+    @DevSetting(DeveloperLabKey.enabled) private var devEnabled = true
+    @DevSetting(DeveloperLabKey.density) private var devDensity = DeveloperDensity.standard.rawValue
+    @DevSetting(DeveloperLabKey.transactionShowIcon) private var devShowIcon = true
+    @DevSetting(DeveloperLabKey.transactionShowDate) private var devShowDate = true
+    @DevSetting(DeveloperLabKey.transactionShowSecondary) private var devShowSecondary = true
+    @DevSetting(DeveloperLabKey.transactionShowRunningBalance) private var devShowRunningBalance = true
+    @DevSetting(DeveloperLabKey.transactionShowTransferSecondary) private var devShowTransferSecondary = true
+    @DevSetting(DeveloperLabKey.transactionCompactRows) private var devCompactRows = false
     let transaction: LedgerTransaction
     var accountID: UUID? = nil
 

@@ -59,18 +59,19 @@ struct DashboardView: View {
     @State private var spendingDay: SpendingDay?
     @State private var showingCardOrder = false
     @AppStorage("DashboardSpendingCardOrder") private var storedCardOrder = "yesterday,today,thisWeek,lastWeek"
-    @AppStorage(DeveloperLabKey.enabled) private var devEnabled = true
-    @AppStorage(DeveloperLabKey.dashboardShowHeader) private var devShowHeader = true
-    @AppStorage(DeveloperLabKey.dashboardShowSpending) private var devShowSpending = true
-    @AppStorage(DeveloperLabKey.dashboardShowDateFilter) private var devShowDateFilter = true
-    @AppStorage(DeveloperLabKey.dashboardShowBalance) private var devShowBalance = true
-    @AppStorage(DeveloperLabKey.dashboardShowQuickActions) private var devShowQuickActions = true
-    @AppStorage(DeveloperLabKey.dashboardShowRecent) private var devShowRecent = true
-    @AppStorage(DeveloperLabKey.dashboardColumns) private var devDashboardColumns = 2
-    @AppStorage(DeveloperLabKey.dashboardHorizontalPadding) private var devDashboardHorizontalPadding = 18.0
-    @AppStorage(DeveloperLabKey.dashboardSectionSpacing) private var devDashboardSectionSpacing = 22.0
-    @AppStorage(DeveloperLabKey.dashboardRecentLimit) private var devDashboardRecentLimit = 6
+    @DevSetting(DeveloperLabKey.enabled) private var devEnabled = true
+    @DevSetting(DeveloperLabKey.dashboardShowHeader) private var devShowHeader = true
+    @DevSetting(DeveloperLabKey.dashboardShowSpending) private var devShowSpending = true
+    @DevSetting(DeveloperLabKey.dashboardShowDateFilter) private var devShowDateFilter = true
+    @DevSetting(DeveloperLabKey.dashboardShowBalance) private var devShowBalance = true
+    @DevSetting(DeveloperLabKey.dashboardShowQuickActions) private var devShowQuickActions = true
+    @DevSetting(DeveloperLabKey.dashboardShowRecent) private var devShowRecent = true
+    @DevSetting(DeveloperLabKey.dashboardColumns) private var devDashboardColumns = 2
+    @DevSetting(DeveloperLabKey.dashboardHorizontalPadding) private var devDashboardHorizontalPadding = 18.0
+    @DevSetting(DeveloperLabKey.dashboardSectionSpacing) private var devDashboardSectionSpacing = 22.0
+    @DevSetting(DeveloperLabKey.dashboardRecentLimit) private var devDashboardRecentLimit = 6
     @State private var dashboardSnapshot = DashboardSnapshot.empty
+    @State private var refreshedFor = ""
 
     private struct SpendingDay: Identifiable {
         let id = UUID()
@@ -120,7 +121,12 @@ struct DashboardView: View {
             }
             .background(AppTheme.page)
             .navigationBarHidden(true)
-            .onAppear(perform: refreshDashboardSnapshot)
+            .onAppear {
+                let key = "\(store.revision)|\(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)"
+                guard key != refreshedFor else { return }
+                refreshedFor = key
+                refreshDashboardSnapshot()
+            }
             .onChange(of: store.revision) { _ in refreshDashboardSnapshot() }
             .onChange(of: storedDatePreset) { _ in refreshDashboardSnapshot() }
             .onChange(of: storedCustomStart) { _ in refreshDashboardSnapshot() }

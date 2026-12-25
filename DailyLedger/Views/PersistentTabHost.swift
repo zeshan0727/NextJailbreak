@@ -32,6 +32,7 @@ struct PersistentTabHost: UIViewControllerRepresentable {
 final class PersistentTabViewController: UIViewController {
     private var controllers: [AppTab: UIViewController] = [:]
     private var visibleTab: AppTab?
+    private var hasPrepared = false
 
     func install(_ controllers: [AppTab: UIViewController]) {
         guard self.controllers.isEmpty else { return }
@@ -62,5 +63,19 @@ final class PersistentTabViewController: UIViewController {
         ])
         next.didMove(toParent: self)
         visibleTab = tab
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !hasPrepared else { return }
+        hasPrepared = true
+        for (index, controller) in controllers.values.filter({ $0.parent == nil }).enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7 + Double(index) * 0.25) { [weak self] in
+                guard let self, controller.parent == nil else { return }
+                controller.loadViewIfNeeded()
+                controller.view.frame = self.view.bounds
+                controller.view.layoutIfNeeded()
+            }
+        }
     }
 }

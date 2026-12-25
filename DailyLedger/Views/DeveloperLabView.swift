@@ -3,6 +3,21 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// A saved developer option, read once at launch. Rows used to register an
+/// observer for each option, which slowed every list.
+@propertyWrapper
+struct DevSetting<Value> {
+    let wrappedValue: Value
+
+    init(wrappedValue: Value, _ key: String) {
+        self.wrappedValue = DevSettingStore.values[key] as? Value ?? wrappedValue
+    }
+}
+
+private enum DevSettingStore {
+    static let values = UserDefaults.standard.dictionaryRepresentation().filter { $0.key.hasPrefix("NLDev") }
+}
+
 enum DeveloperLabKey {
     static let enabled = "NLDevEnabled"
 
@@ -231,12 +246,12 @@ enum DeveloperLabStore {
 }
 
 struct DeveloperSurfaceModifier: ViewModifier {
-    @AppStorage(DeveloperLabKey.enabled) private var enabled = true
-    @AppStorage(DeveloperLabKey.cardDepth) private var depth = DeveloperDepthStyle.flat2D.rawValue
-    @AppStorage(DeveloperLabKey.cardShadowOpacity) private var shadowOpacity = 0.12
-    @AppStorage(DeveloperLabKey.cardShadowRadius) private var shadowRadius = 8.0
-    @AppStorage(DeveloperLabKey.cardBorderWidth) private var borderWidth = 0.0
-    @AppStorage(DeveloperLabKey.cardCornerRadius) private var cornerRadius = 20.0
+    @DevSetting(DeveloperLabKey.enabled) private var enabled = true
+    @DevSetting(DeveloperLabKey.cardDepth) private var depth = DeveloperDepthStyle.flat2D.rawValue
+    @DevSetting(DeveloperLabKey.cardShadowOpacity) private var shadowOpacity = 0.12
+    @DevSetting(DeveloperLabKey.cardShadowRadius) private var shadowRadius = 8.0
+    @DevSetting(DeveloperLabKey.cardBorderWidth) private var borderWidth = 0.0
+    @DevSetting(DeveloperLabKey.cardCornerRadius) private var cornerRadius = 20.0
 
     func body(content: Content) -> some View {
         let style = DeveloperDepthStyle(rawValue: depth) ?? .flat2D
@@ -297,20 +312,20 @@ private struct DeveloperChartLegend: View {
 struct DeveloperActivityChart: View {
     let points: [DeveloperChartPoint]
 
-    @AppStorage(DeveloperLabKey.enabled) private var enabled = true
-    @AppStorage(DeveloperLabKey.chartType) private var chartType = DeveloperChartType.bar.rawValue
-    @AppStorage(DeveloperLabKey.chartDepth) private var chartDepth = DeveloperDepthStyle.flat2D.rawValue
-    @AppStorage(DeveloperLabKey.chartHeight) private var chartHeight = 230.0
-    @AppStorage(DeveloperLabKey.chartCornerRadius) private var barCornerRadius = 3.0
-    @AppStorage(DeveloperLabKey.chartSideBySide) private var sideBySide = true
-    @AppStorage(DeveloperLabKey.chartShowLegend) private var showLegend = true
-    @AppStorage(DeveloperLabKey.chartShowIncome) private var showIncome = true
-    @AppStorage(DeveloperLabKey.chartShowExpense) private var showExpense = true
-    @AppStorage(DeveloperLabKey.chartShowXAxis) private var showXAxis = true
-    @AppStorage(DeveloperLabKey.chartShowYAxis) private var showYAxis = true
-    @AppStorage(DeveloperLabKey.chartShowGrid) private var showGrid = true
-    @AppStorage(DeveloperLabKey.chartShowPoints) private var showPoints = false
-    @AppStorage(DeveloperLabKey.chartShowValues) private var showValues = false
+    @DevSetting(DeveloperLabKey.enabled) private var enabled = true
+    @DevSetting(DeveloperLabKey.chartType) private var chartType = DeveloperChartType.bar.rawValue
+    @DevSetting(DeveloperLabKey.chartDepth) private var chartDepth = DeveloperDepthStyle.flat2D.rawValue
+    @DevSetting(DeveloperLabKey.chartHeight) private var chartHeight = 230.0
+    @DevSetting(DeveloperLabKey.chartCornerRadius) private var barCornerRadius = 3.0
+    @DevSetting(DeveloperLabKey.chartSideBySide) private var sideBySide = true
+    @DevSetting(DeveloperLabKey.chartShowLegend) private var showLegend = true
+    @DevSetting(DeveloperLabKey.chartShowIncome) private var showIncome = true
+    @DevSetting(DeveloperLabKey.chartShowExpense) private var showExpense = true
+    @DevSetting(DeveloperLabKey.chartShowXAxis) private var showXAxis = true
+    @DevSetting(DeveloperLabKey.chartShowYAxis) private var showYAxis = true
+    @DevSetting(DeveloperLabKey.chartShowGrid) private var showGrid = true
+    @DevSetting(DeveloperLabKey.chartShowPoints) private var showPoints = false
+    @DevSetting(DeveloperLabKey.chartShowValues) private var showValues = false
 
     private var effectiveType: DeveloperChartType {
         enabled ? (DeveloperChartType(rawValue: chartType) ?? .bar) : .bar

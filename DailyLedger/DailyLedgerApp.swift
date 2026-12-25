@@ -15,7 +15,7 @@ struct DailyLedgerApp: App {
         WindowGroup {
             AppRootView()
                 .environmentObject(store)
-                .tint(AppTheme.purple)
+                .tint(NLStyle.tint)
                 .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
                 .onAppear {
                     BackupSyncService.shared.backupOnAppOpen()

@@ -31,6 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           xcrun swiftc DailyLedger/Services/AmountExpression.swift Tests/NextLedgerAmounts/main.swift -o /tmp/amounts && /tmp/amounts
+          xcrun swiftc DailyLedger/Services/LedgerCoding.swift Tests/NextLedgerCoding/main.swift -o /tmp/coding && /tmp/coding
           xcrun swiftc DailyLedger/Models/MonthlyFixedBudget.swift Tests/NextLedgerBudget/main.swift -o /tmp/budget && /tmp/budget
           xcrun swiftc DailyLedger/Services/SafeDeviceMerge.swift Tests/NextLedgerDeviceSync/main.swift -o /tmp/sync && /tmp/sync
 

@@ -173,19 +173,21 @@ struct LedgerTransaction: Identifiable, Codable, Hashable {
 
 extension LedgerTransaction {
     static func vendorFromMessage(_ text: String) -> String? {
-        let patterns = [
-            #"(?i)\b(?:at|to|merchant)\s+([A-Z0-9][A-Z0-9 '&.-]{1,40}?)(?=\s+(?:on|at|for|using|card|amount|date|available)\b|[,.;\n]|$)"#,
-            #"(?i)\bfrom\s+([A-Z0-9][A-Z0-9 '&.-]{1,40}?)(?=\s+(?:on|at|for|using|card|amount|date)\b|[,.;\n]|$)"#
-        ]
-        for pattern in patterns {
-            guard let expression = try? NSRegularExpression(pattern: pattern),
-                  let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+        guard !text.isEmpty else { return nil }
+        for expression in vendorExpressions {
+            guard let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
                   let range = Range(match.range(at: 1), in: text) else { continue }
             let value = text[range].trimmingCharacters(in: .whitespacesAndNewlines)
             if value.count >= 2 { return value }
         }
         return nil
     }
+
+    /// Compiled once. This runs for every transaction on each load and save.
+    private static let vendorExpressions: [NSRegularExpression] = [
+            #"(?i)\b(?:at|to|merchant)\s+([A-Z0-9][A-Z0-9 '&.-]{1,40}?)(?=\s+(?:on|at|for|using|card|amount|date|available)\b|[,.;\n]|$)"#,
+            #"(?i)\bfrom\s+([A-Z0-9][A-Z0-9 '&.-]{1,40}?)(?=\s+(?:on|at|for|using|card|amount|date)\b|[,.;\n]|$)"#
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
 }
 
 struct VendorCategoryRule: Identifiable, Codable, Equatable, Hashable {

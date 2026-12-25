@@ -27,6 +27,7 @@ struct TransferView: View {
     @State private var convertingTo: TransactionType?
     @State private var deletingTransaction: LedgerTransaction?
     @State private var errorText: String?
+    @State private var quickTargets: [LedgerAccount] = []
     private let editingTransaction: LedgerTransaction?
     private let onSaved: (() -> Void)?
     private let onSwitchType: ((TransactionType) -> Void)?
@@ -88,6 +89,11 @@ struct TransferView: View {
         .onAppear {
             chooseDefaults()
             configureConversion(preserveEditingRate: true)
+            refreshQuickTargets()
+        }
+        .onChange(of: sourceAccountID) { _ in refreshQuickTargets() }
+        .onChange(of: destinationAccountID) { id in
+            if !quickTargets.contains(where: { $0.id == id }) { refreshQuickTargets() }
         }
         .sheet(item: $pickingAccount) { role in
             NLAccountPicker(
@@ -378,7 +384,7 @@ struct TransferView: View {
     }
 
     /// Accounts this source pays most often, then the remaining ones by name.
-    private var quickTargets: [LedgerAccount] {
+    private func refreshQuickTargets() {
         var usage: [UUID: Int] = [:]
         for transaction in store.transactions where transaction.type == .transfer {
             guard let id = transaction.destinationAccountID else { continue }
@@ -396,7 +402,7 @@ struct TransferView: View {
             if result.count == 4 { result.removeLast() }
             result.append(destinationAccount)
         }
-        return result
+        quickTargets = result
     }
 
     /// Current balance without the transfer being edited.

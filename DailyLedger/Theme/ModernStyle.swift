@@ -10,6 +10,8 @@ enum NLStyle {
     static let pill = dynamic(light: 0x14172B, dark: 0xFFFFFF)
     static let onPill = dynamic(light: 0xFFFFFF, dark: 0x12131F)
     static let soft = Color.primary.opacity(0.78)
+    /// Buttons and links. The brand purple is too dark on black.
+    static let tint = dynamic(light: 0x5A3BEA, dark: 0xB3A6FF)
     static let moneyIn = dynamic(light: 0x0B7A55, dark: 0x6FEBC0)
     static let moneyOut = dynamic(light: 0xB8392A, dark: 0xFFA28F)
 
@@ -56,7 +58,7 @@ enum NLStyle {
     /// Bright, repeatable colour for a category on dark glass.
     static func categoryTint(_ category: String) -> Color {
         switch category.lowercased() {
-        case "grocery", "salary": return segments[1]
+        case "grocery", "groceries", "salary": return segments[1]
         case "fuel": return segments[3]
         case "food", "restaurant": return segments[0]
         case "bills": return segments[2]

@@ -273,6 +273,7 @@ struct ReportsView: View {
     @State private var toReceive: Decimal = 0
     @State private var toPay: Decimal = 0
     @State private var isSearching = false
+    @State private var builtFor = ""
     @State private var searchText = ""
     @FocusState private var searchFocused: Bool
 
@@ -617,6 +618,9 @@ struct ReportsView: View {
     private func rebuild() {
         let calendar = Calendar.current
         guard let thisMonth = calendar.dateInterval(of: .month, for: Date()) else { return }
+        let key = "\(store.revision)|\(thisMonth.start.timeIntervalSince1970)|\(store.currencyCode)"
+        guard key != builtFor else { return }
+        builtFor = key
         let starts = (0..<6).reversed().compactMap { calendar.date(byAdding: .month, value: -$0, to: thisMonth.start) }
         var result = starts.map { ReportMonth(start: $0) }
         for transaction in store.transactions {
@@ -1029,35 +1033,35 @@ private struct ReportDetailView: View {
     @State private var cachedExpenseTransactions: [LedgerTransaction] = []
     @State private var editingSummaryCard: FinanceSummaryCustomCard?
     @State private var editingClosingBalance = false
-    @AppStorage(DeveloperLabKey.enabled) private var devEnabled = true
-    @AppStorage(DeveloperLabKey.density) private var devDensity = DeveloperDensity.standard.rawValue
-    @AppStorage(DeveloperLabKey.reportBlockSpacing) private var devReportBlockSpacing = 18.0
-    @AppStorage(DeveloperLabKey.reportPagePadding) private var devReportPagePadding = 16.0
-    @AppStorage(DeveloperLabKey.showReportPeriodPicker) private var devShowPeriodPicker = true
-    @AppStorage(DeveloperLabKey.showReportPeriodNavigator) private var devShowPeriodNavigator = true
-    @AppStorage(DeveloperLabKey.showReportActivityChart) private var devShowActivityChart = true
-    @AppStorage(DeveloperLabKey.showReportCategoryBreakdown) private var devShowCategoryBreakdown = true
-    @AppStorage(DeveloperLabKey.showReportTransactionList) private var devShowTransactionList = true
-    @AppStorage(DeveloperLabKey.showReportDownload) private var devShowReportDownload = true
-    @AppStorage(DeveloperLabKey.showReportFooterTotal) private var devShowFooterTotal = true
-    @AppStorage(DeveloperLabKey.showReportTransactionCount) private var devShowTransactionCount = true
-    @AppStorage(DeveloperLabKey.reportTransactionOrder) private var devTransactionOrder = DeveloperTransactionOrder.newest.rawValue
-    @AppStorage(DeveloperLabKey.reportCategoryLimit) private var devCategoryLimit = 20
-    @AppStorage(DeveloperLabKey.showCategoryProgress) private var devShowCategoryProgress = true
-    @AppStorage(DeveloperLabKey.showSummaryNetBalance) private var devShowSummaryNet = true
-    @AppStorage(DeveloperLabKey.showSummaryRateNote) private var devShowSummaryRate = true
-    @AppStorage(DeveloperLabKey.showSummaryConnectors) private var devShowSummaryConnectors = true
-    @AppStorage(DeveloperLabKey.showSummaryIncomeColumn) private var devShowIncomeColumn = true
-    @AppStorage(DeveloperLabKey.showSummaryExpenseColumn) private var devShowExpenseColumn = true
-    @AppStorage(DeveloperLabKey.showSummaryPrimaryCards) private var devShowPrimaryCards = true
-    @AppStorage(DeveloperLabKey.showSummaryRefunds) private var devShowRefunds = true
-    @AppStorage(DeveloperLabKey.showSummaryLoans) private var devShowLoans = true
-    @AppStorage(DeveloperLabKey.showSummaryOperators) private var devShowSummaryOperators = true
-    @AppStorage(DeveloperLabKey.showSummaryOpeningBalance) private var devShowOpeningBalance = true
-    @AppStorage(DeveloperLabKey.showSummaryCustomBalanceCards) private var devShowCustomBalanceCards = true
-    @AppStorage(DeveloperLabKey.showSummaryPKRConversion) private var devShowPKRConversion = true
-    @AppStorage(DeveloperLabKey.summaryCompactCards) private var devSummaryCompactCards = true
-    @AppStorage(DeveloperLabKey.summaryLoanSort) private var devSummaryLoanSort = DeveloperLoanSort.alphabetical.rawValue
+    @DevSetting(DeveloperLabKey.enabled) private var devEnabled = true
+    @DevSetting(DeveloperLabKey.density) private var devDensity = DeveloperDensity.standard.rawValue
+    @DevSetting(DeveloperLabKey.reportBlockSpacing) private var devReportBlockSpacing = 18.0
+    @DevSetting(DeveloperLabKey.reportPagePadding) private var devReportPagePadding = 16.0
+    @DevSetting(DeveloperLabKey.showReportPeriodPicker) private var devShowPeriodPicker = true
+    @DevSetting(DeveloperLabKey.showReportPeriodNavigator) private var devShowPeriodNavigator = true
+    @DevSetting(DeveloperLabKey.showReportActivityChart) private var devShowActivityChart = true
+    @DevSetting(DeveloperLabKey.showReportCategoryBreakdown) private var devShowCategoryBreakdown = true
+    @DevSetting(DeveloperLabKey.showReportTransactionList) private var devShowTransactionList = true
+    @DevSetting(DeveloperLabKey.showReportDownload) private var devShowReportDownload = true
+    @DevSetting(DeveloperLabKey.showReportFooterTotal) private var devShowFooterTotal = true
+    @DevSetting(DeveloperLabKey.showReportTransactionCount) private var devShowTransactionCount = true
+    @DevSetting(DeveloperLabKey.reportTransactionOrder) private var devTransactionOrder = DeveloperTransactionOrder.newest.rawValue
+    @DevSetting(DeveloperLabKey.reportCategoryLimit) private var devCategoryLimit = 20
+    @DevSetting(DeveloperLabKey.showCategoryProgress) private var devShowCategoryProgress = true
+    @DevSetting(DeveloperLabKey.showSummaryNetBalance) private var devShowSummaryNet = true
+    @DevSetting(DeveloperLabKey.showSummaryRateNote) private var devShowSummaryRate = true
+    @DevSetting(DeveloperLabKey.showSummaryConnectors) private var devShowSummaryConnectors = true
+    @DevSetting(DeveloperLabKey.showSummaryIncomeColumn) private var devShowIncomeColumn = true
+    @DevSetting(DeveloperLabKey.showSummaryExpenseColumn) private var devShowExpenseColumn = true
+    @DevSetting(DeveloperLabKey.showSummaryPrimaryCards) private var devShowPrimaryCards = true
+    @DevSetting(DeveloperLabKey.showSummaryRefunds) private var devShowRefunds = true
+    @DevSetting(DeveloperLabKey.showSummaryLoans) private var devShowLoans = true
+    @DevSetting(DeveloperLabKey.showSummaryOperators) private var devShowSummaryOperators = true
+    @DevSetting(DeveloperLabKey.showSummaryOpeningBalance) private var devShowOpeningBalance = true
+    @DevSetting(DeveloperLabKey.showSummaryCustomBalanceCards) private var devShowCustomBalanceCards = true
+    @DevSetting(DeveloperLabKey.showSummaryPKRConversion) private var devShowPKRConversion = true
+    @DevSetting(DeveloperLabKey.summaryCompactCards) private var devSummaryCompactCards = true
+    @DevSetting(DeveloperLabKey.summaryLoanSort) private var devSummaryLoanSort = DeveloperLoanSort.alphabetical.rawValue
 
     init(kind: ReportKind, anchorDate: Date = Date()) {
         self.kind = kind
@@ -2157,8 +2161,8 @@ private struct ReportTotalCard: View {
     let color: Color
     var compact = false
     var secondaryText: String? = nil
-    @AppStorage(DeveloperLabKey.enabled) private var devEnabled = true
-    @AppStorage(DeveloperLabKey.cardCornerRadius) private var devCornerRadius = 20.0
+    @DevSetting(DeveloperLabKey.enabled) private var devEnabled = true
+    @DevSetting(DeveloperLabKey.cardCornerRadius) private var devCornerRadius = 20.0
 
     var body: some View {
         HStack(spacing: 12) {

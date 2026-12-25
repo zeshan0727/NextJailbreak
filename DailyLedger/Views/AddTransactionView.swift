@@ -232,8 +232,9 @@ struct AddTransactionView: View {
                 Text(title)
                     .font(NLStyle.font(13))
                     .foregroundStyle(isSelected ? Color.primary : NLStyle.soft)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
         }
@@ -420,7 +421,11 @@ struct AddTransactionView: View {
 
     private func prepare() {
         if accountID == nil { accountID = store.defaultAccountID }
-        if quickCategories.isEmpty { refreshQuickCategories() }
+        if quickCategories.isEmpty {
+            // Start on the category used most, not on a default that may be unused.
+            if editingTransaction == nil, let favourite = mostUsedCategory { category = favourite }
+            refreshQuickCategories()
+        }
         guard !loadedBudget else { return }
         loadedBudget = true
         if let transaction = editingTransaction {
@@ -434,12 +439,22 @@ struct AddTransactionView: View {
         }
     }
 
-    /// The four categories used most, always including the selected one.
-    private func refreshQuickCategories() {
+    private var categoryUsage: [String: Int] {
         var usage: [String: Int] = [:]
         for transaction in store.transactions where transaction.type == type {
             usage[transaction.category, default: 0] += 1
         }
+        return usage
+    }
+
+    private var mostUsedCategory: String? {
+        let available = Set(store.categories(for: type))
+        return categoryUsage.filter { available.contains($0.key) }.max { $0.value < $1.value }?.key
+    }
+
+    /// The four categories used most, always including the selected one.
+    private func refreshQuickCategories() {
+        let usage = categoryUsage
         let ranked = sortedCategories.enumerated().sorted {
             let left = usage[$0.element] ?? 0
             let right = usage[$1.element] ?? 0

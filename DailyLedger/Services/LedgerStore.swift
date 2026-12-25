@@ -48,6 +48,7 @@ final class LedgerStore: ObservableObject {
     private var performanceCache: (cycle: Date, day: Date, currency: String, result: BudgetPerformanceResult)?
     private var hasLoaded = false
     private var loadedStamp: LedgerFileStamp?
+    private var widgetUpdate: DispatchWorkItem?
     private var loadedDay = Date.distantPast
 
     init() {
@@ -185,7 +186,17 @@ final class LedgerStore: ObservableObject {
             }
         }
         hasLoaded = true
-        UpcomingWidgetPublisher.publish(store: self)
+        scheduleWidgetUpdate()
+    }
+
+    private func scheduleWidgetUpdate() {
+        widgetUpdate?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            UpcomingWidgetPublisher.publish(store: self)
+        }
+        widgetUpdate = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
     }
 
     @discardableResult

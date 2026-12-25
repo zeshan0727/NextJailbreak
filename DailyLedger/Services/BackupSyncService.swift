@@ -19,15 +19,13 @@ final class BackupSyncService: ObservableObject {
         label: "com.nextsolution.dailyledger.backup", qos: .utility
     )
     private var pendingBackup: DispatchWorkItem?
+    private var pendingOpenBackup: DispatchWorkItem?
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 
     private init() {
-        encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        encoder = LedgerCoding.makeEncoder(formatting: [.prettyPrinted, .sortedKeys])
+        decoder = LedgerCoding.makeDecoder()
         lastBackupDate = UserDefaults.standard.object(forKey: "DailyLedgerLastBackupDate") as? Date
         lastCloudBackupDate = UserDefaults.standard.object(forKey: "DailyLedgerLastCloudBackupDate") as? Date
     }
@@ -69,8 +67,10 @@ final class BackupSyncService: ObservableObject {
         }
     }
 
+    /// Waits until the app has settled, and runs once per opening.
     func backupOnAppOpen() {
-        backupQueue.async { [weak self] in
+        pendingOpenBackup?.cancel()
+        let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             let url = FileManager.default.urls(for: .applicationSupportDirectory,
                                                 in: .userDomainMask)[0]
@@ -80,6 +80,8 @@ final class BackupSyncService: ObservableObject {
                 forKey: "DailyLedgerICloudSync"
             ))
         }
+        pendingOpenBackup = work
+        backupQueue.asyncAfter(deadline: .now() + 4, execute: work)
     }
 
     func syncNow(ledger: LedgerData) {
