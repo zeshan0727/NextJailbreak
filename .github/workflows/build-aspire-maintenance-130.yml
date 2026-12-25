@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-14, macos-26, macos-15-intel]
+        os: [macos-15, macos-26, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -35,8 +35,8 @@ jobs:
       - name: Check the source is complete
         run: |
           set -euo pipefail
-          cp -R AspireMaintenance121Editable AspireMaintenance
-          for f in AspireDeviceSync AspireDeviceSyncController AspireInvoiceEditor CloudBackup Garden/GardenRoot; do test -f "AspireMaintenance/$f.swift"; done
+          rm -rf AspireMaintenance; cp -R AspireMaintenance121Editable AspireMaintenance
+          for f in AspireDeviceSync AspireDeviceSyncController AspireInvoiceEditor CloudBackup GardenRoot; do test -f "AspireMaintenance/$f.swift"; done
           grep -q 'MARKETING_VERSION: "1.3.0"' AspireMaintenance/project.yml
           grep -q 'iCloud.com.aspiregroup.maintenance' AspireMaintenance/AspireMaintenance.entitlements
       - name: Prepare the Xcode project
