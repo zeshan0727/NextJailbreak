@@ -3,6 +3,58 @@
     {
       "action": "publish",
       "additional_media": [],
+      "article_sha256": "4e0234f9c48691634cd994f6f74ffbef64cb5b3eb86601c9b28f68baea8a6e09",
+      "candidate_fingerprint": "development.calif-airdrop-cve-2026-114015-ios-27.3-chain-2026-12-24",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Calif's chain was demonstrated on an iPhone 18 Pro running iOS 27.3 (24C69) with AirDrop on Contacts Only; Calif saw the same TLS behaviour on an iPhone 15 Pro on iOS 27.2.1. Apple fixed CVE-2026-114015 in iOS/iPadOS 27.3.1 (24C101), iOS 18.7.13, iPadOS 26.7.5 and iPadOS 17.7.12. Calif states the stolen-AirDrop-key attack (up to 30 days) and a separate non-TLS bug still work on 27.3.1, and a PDF exploit for 27.3.1 was opened on a 27.3.1 phone. PDF viewer, sandbox escape and kernel exploits are private. No jailbreak, code or app released; Dopamine 3.0.13 has no iOS 27 support. Not tested.",
+      "description": "Calif took over an iOS 27.3 iPhone through AirDrop and opened a 27.3.1 exploit. What is public, what 27.3.1 fixes, the jailbreak impact and AirDrop steps.",
+      "developer": "Calif (Stefan Esser)",
+      "entry_type": "development",
+      "href": "calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/",
+      "image": null,
+      "media_alt": null,
+      "media_credit": null,
+      "media_retrieval_status": "No visual embedded. Calif's write-up has official figures (calif.io/poster.41db8641.jpeg, demo-chain-overview.b591cd86.png, bssl-loop.e11697c4.png and others) and two YouTube videos (m-ISd0yRGlQ, dVNeWEJqo0I), but calif.io and YouTube image hosts could not be downloaded from this environment (retrieval blocked), so none could be inspected or stored. Calif's public GitHub repository califio/publications has no AirDrop material (last commit 2026-10-16). No generated, composite or substitute image was used; the article shows Calif's log indicators as a text excerpt instead. Social preview uses the Next Jailbreak brand card.",
+      "media_sha256": null,
+      "media_source_url": null,
+      "modified_at": "2026-12-26T00:35:00+03:00",
+      "name": "Calif AirDrop exploit chain",
+      "package": "research.calif.airdrop-cve-2026-114015",
+      "published_at": "2026-12-26T00:35:00+03:00",
+      "quality_target": 9,
+      "release": "Calif research post 'AirDrop Me If You Can' dated 2026-12-24; Apple iOS 27.3.1 (24C101) security notes dated 2026-12-21; technical details of the PDF, sandbox and kernel bugs promised 'in the future' with no date.",
+      "route": "calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/",
+      "run_id": "scheduled-2026-12-25T21:01:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact",
+      "source_name": "Calif research write-up and videos, Apple iOS 27.3.1 security notes and diagnostics guide, BoringSSLCertFix 1.2 source, Dopamine README, Liter8 tags",
+      "source_page_url": "https://calif.io/research/airdrop",
+      "source_secondary_url": "https://support.apple.com/en-us/150281",
+      "source_url": "https://calif.io/research/airdrop",
+      "source_visual_origin": null,
+      "source_visual_url": null,
+      "sources": [
+        "https://calif.io/research/airdrop",
+        "https://www.youtube.com/watch?v=m-ISd0yRGlQ",
+        "https://www.youtube.com/watch?v=dVNeWEJqo0I",
+        "https://support.apple.com/en-us/150281",
+        "https://support.apple.com/guide/platform-support/supd3f43814e",
+        "https://github.com/iCrazeiOS/BoringSSLCertFix/blob/v1.2/Tweak.c",
+        "https://github.com/iCrazeiOS/BoringSSLCertFix/blob/v1.2/BoringSSLCertFix.plist",
+        "https://github.com/opa334/Dopamine",
+        "https://github.com/Xplo8E/Liter8/releases/tag/v0.4.2",
+        "https://pbxscience.com/calif-delays-ios-27-kernel-exploit-release-pushing-back-jailbreak-hopes/"
+      ],
+      "title": "Calif AirDrop Exploit Chain on iOS 27.3: What It Means for Jailbreaks",
+      "version": "Calif write-up 2026-12-24 / iOS 27.3.1 (24C101)"
+    },
+    {
+      "action": "publish",
+      "additional_media": [],
       "article_sha256": "63a66afabbfe1d8430193f5b2a65fd78b95a15fbcccba66b32d9d20fd1b2c6ed",
       "candidate_fingerprint": "individual-update.boringsslcertfix-1.2-cve-2026-114015-backport-2026-12-25",
       "category": {
@@ -10494,6 +10546,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "development.calif-airdrop-cve-2026-114015-ios-27.3-chain-2026-12-24",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/",
+      "modified_at": "2026-12-26T00:35:00+03:00",
+      "package": "research.calif.airdrop-cve-2026-114015",
+      "published_at": "2026-12-26T00:35:00+03:00",
+      "run_id": "scheduled-2026-12-25T21:01:00Z",
+      "version": "Calif write-up 2026-12-24 / iOS 27.3.1 (24C101)"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "individual-update.boringsslcertfix-1.2-cve-2026-114015-backport-2026-12-25",
       "channel": "scheduled-individual-tweak-update",
       "href": "boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/",
@@ -15109,5 +15172,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-25T18:45:00+03:00"
+  "updated_at": "2026-12-26T00:35:00+03:00"
 }

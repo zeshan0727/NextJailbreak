@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Calif AirDrop Exploit Chain on iOS 27.3: What It Means for Jailbreaks</title>
+      <link>https://nextjailbreak.com/calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/</guid>
+      <pubDate>Fri, 25 Dec 2026 21:35:00 GMT</pubDate>
+      <description>Calif took over an iOS 27.3 iPhone through AirDrop and opened a 27.3.1 exploit. What is public, what 27.3.1 fixes, the jailbreak impact and AirDrop steps.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>BoringSSLCertFix 1.2: Apple's iOS 27.3.1 TLS Fix for Jailbroken iOS</title>
       <link>https://nextjailbreak.com/boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/boringsslcertfix-1-2-cve-2026-114015-jailbreak-backport/</guid>
@@ -256,14 +264,6 @@
       <pubDate>Tue, 15 Dec 2026 03:03:37 GMT</pubDate>
       <description>Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Return YouTube Dislike 1.15.2 Fixes Duplicate Counts on iPhone</title>
-      <link>https://nextjailbreak.com/return-youtube-dislike-1-4-0-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/return-youtube-dislike-1-4-0-update/</guid>
-      <pubDate>Mon, 14 Dec 2026 15:00:00 GMT</pubDate>
-      <description>Return YouTube Dislike 1.15.2 fixes duplicate like/dislike counts on iPhone, with earlier crash and Shorts fixes plus clear iOS, rootless, RootHide and privacy details.</description>
-      <category>Individual Tweak Update</category>
     </item>
     
   </channel>
