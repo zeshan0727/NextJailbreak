@@ -23,13 +23,11 @@ struct DailyLedgerApp: App {
                 }
                 .onChange(of: scenePhase) { phase in
                     if phase == .active {
-                        store.reload()
+                        store.reloadIfChanged()
                         BackupSyncService.shared.backupOnAppOpen()
                         DeviceSyncService.shared.start(store: store)
                     } else if phase == .background {
-                        BackupSyncService.shared.handleDidEnterBackground(
-                            ledger: LedgerDiskStore.shared.load()
-                        )
+                        BackupSyncService.shared.handleDidEnterBackground()
                     }
                 }
         }

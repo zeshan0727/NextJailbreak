@@ -18,13 +18,6 @@ struct CategoryTransactionsView: View {
                     }
                     .buttonStyle(.plain)
                     .transactionSwipeActions(transaction)
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            store.delete(transaction)
-                        } label: {
-                            Label("Delete Transaction", systemImage: "trash")
-                        }
-                    }
                 }
             } footer: {
                 HStack {
@@ -79,6 +72,7 @@ struct TransactionSnapshotView: View {
     @State private var editing = false
     @State private var splitting = false
     @State private var refunding = false
+    @State private var deletingTransaction: LedgerTransaction?
     let transaction: LedgerTransaction
 
     var body: some View {
@@ -147,14 +141,14 @@ struct TransactionSnapshotView: View {
                 }
                 Section {
                     Button("Delete Transaction", role: .destructive) {
-                        store.delete(transaction)
-                        dismiss()
+                        deletingTransaction = transaction
                     }
                 } footer: {
                     Text("Deleting removes this entry from all reports and account balances. Linked refunds are also removed when deleting the original transaction.")
                 }
             }
             .navigationTitle("Transaction Snapshot")
+            .confirmsDeletion(of: $deletingTransaction) { dismiss() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

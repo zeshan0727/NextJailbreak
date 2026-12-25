@@ -10,6 +10,7 @@ concurrency:
 on:
   workflow_dispatch:
   push:
+    branches-ignore: ['feature/nextledger-1.3.84-build115-*']
     paths:
       - "DailyLedger/**"
       - "scripts/**"

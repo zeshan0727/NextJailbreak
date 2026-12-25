@@ -313,13 +313,14 @@ struct FixedBudgetDashboardView: View {
                     .foregroundStyle(.white.opacity(0.70))
             }
             Spacer(minLength: 1)
-            HStack(spacing: 6) {
+            HStack(spacing: 0) {
                 if plan.customPeriod == nil {
                     Button {
                         browsedCycle = BudgetCycle.shifted(browsedCycle, by: -1)
                     } label: {
                         Image(systemName: "chevron.left")
-                            .frame(width: 19, height: 40)
+                            .frame(width: 34, height: 44)
+                            .contentShape(Rectangle())
                     }
                 }
                 Button {
@@ -335,7 +336,8 @@ struct FixedBudgetDashboardView: View {
                         browsedCycle = BudgetCycle.shifted(browsedCycle, by: 1)
                     } label: {
                         Image(systemName: "chevron.right")
-                            .frame(width: 19, height: 40)
+                            .frame(width: 34, height: 44)
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -459,7 +461,7 @@ struct FixedBudgetDashboardView: View {
     private var expenseCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                cardTitle("Monthly Fixed Expenses", icon: "receipt.fill",
+                cardTitle("Monthly Fixed Expenses", icon: "doc.plaintext.fill",
                           color: Color(red: 0.88, green: 0.33, blue: 0.39))
                 Spacer(minLength: 3)
                 Button {
@@ -713,7 +715,7 @@ struct FixedBudgetDashboardView: View {
         if v.contains("internet") || v.contains("wifi") { return "wifi" }
         if v.contains("phone") || v.contains("mobile") { return "iphone" }
         if v.contains("fuel") { return "fuelpump.fill" }
-        return "receipt.fill"
+        return "doc.plaintext.fill"
     }
 
     private func expenseColor(_ title: String) -> Color {

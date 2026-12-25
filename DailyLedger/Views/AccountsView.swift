@@ -123,7 +123,7 @@ struct AccountsView: View {
                     .environmentObject(store)
             }
             .sheet(isPresented: $showingTransfer) {
-                TransferView()
+                RecordFlowView(type: .transfer)
                     .environmentObject(store)
             }
         }
@@ -375,13 +375,6 @@ private struct AccountDetailView: View {
                         }
                         .buttonStyle(.plain)
                         .transactionSwipeActions(transaction)
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                store.delete(transaction)
-                            } label: {
-                                Label("Delete Transaction", systemImage: "trash")
-                            }
-                        }
                     }
                 }
             }
@@ -394,15 +387,15 @@ private struct AccountDetailView: View {
             }
         }
         .sheet(isPresented: $addingExpense) {
-            AddTransactionView(initialType: .expense, accountID: accountID)
+            RecordFlowView(type: .expense, accountID: accountID)
                 .environmentObject(store)
         }
         .sheet(isPresented: $addingIncome) {
-            AddTransactionView(initialType: .income, accountID: accountID)
+            RecordFlowView(type: .income, accountID: accountID)
                 .environmentObject(store)
         }
         .sheet(isPresented: $transferring) {
-            TransferView(sourceAccountID: accountID)
+            RecordFlowView(type: .transfer, accountID: accountID)
                 .environmentObject(store)
         }
         .sheet(item: $editingTransaction) { transaction in

@@ -14,7 +14,7 @@ struct PersistentTabHost: UIViewControllerRepresentable {
             .budget: host(NavigationStack { FixedBudgetDashboardView() }),
             .ledger: host(LedgerWorkspaceView(onAdd: onAdd, onTransfer: onTransfer)),
             .reports: host(ReportsView()),
-            .settings: host(SettingsView())
+            .settings: host(SettingsView(onAdd: onAdd))
         ])
         controller.show(selectedTab)
         return controller
@@ -36,6 +36,10 @@ final class PersistentTabViewController: UIViewController {
     func install(_ controllers: [AppTab: UIViewController]) {
         guard self.controllers.isEmpty else { return }
         self.controllers = controllers
+        // Content scrolls behind the floating tab bar but can always clear it.
+        for controller in controllers.values {
+            controller.additionalSafeAreaInsets.bottom = FloatingTabBar.reservedHeight
+        }
     }
 
     func show(_ tab: AppTab) {

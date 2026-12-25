@@ -54,13 +54,6 @@ struct PeriodTransactionsView: View {
                     }
                     .buttonStyle(.plain)
                     .transactionSwipeActions(transaction)
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            store.delete(transaction)
-                        } label: {
-                            Label("Delete Transaction", systemImage: "trash")
-                        }
-                    }
                 }
             } footer: {
                 HStack {

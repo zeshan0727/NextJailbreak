@@ -26,7 +26,7 @@ struct InsightsView: View {
     @AppStorage("MonthlyIncomeSecondary") private var secondaryIncome = 0.0
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {

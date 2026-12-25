@@ -274,7 +274,7 @@ struct BudgetPerformanceReportView: View {
         let fixedSpent = fixedLines.reduce(Decimal.zero) { $0 + $1.spent }
         sectionHeading("Fixed Expenses Performance",
                        subtitle: "Paid against recurring commitments",
-                       symbol: "checkmark.calendar")
+                       symbol: "calendar")
         reportCard {
             HStack(alignment: .top, spacing: 10) {
                 miniKPI("PLANNED", value: amount(fixedPlan), color: PerformanceStyle.primary)

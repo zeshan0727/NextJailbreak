@@ -15,13 +15,13 @@ private enum ImportSource {
 
 struct SettingsView: View {
     @EnvironmentObject private var store: LedgerStore
+    let onAdd: (TransactionType) -> Void
     @StateObject private var backupSync = BackupSyncService.shared
     @StateObject private var deviceSync = DeviceSyncService.shared
     @AppStorage(DeviceSyncService.enabledKey) private var deviceSyncEnabled = false
     @AppStorage("DailyLedgerICloudSync") private var iCloudSyncEnabled = false
     @State private var selectedCurrency = "QAR"
     @State private var exportingBackup = false
-    @State private var exportingCSV = false
     @State private var showingImporter = false
     @State private var stagedImportResult: Result<Data, Error>?
     @State private var showingNativeBackupPicker = false
@@ -305,18 +305,22 @@ struct SettingsView: View {
                 Section {
                     NavigationLink {
                         SettingsSectionPage(title: "Shortcuts") {
-                        SettingsRow(
-                            title: "Add Expense",
-                            subtitle: "",
-                            icon: "minus.circle.fill",
-                            color: AppTheme.red
-                        )
-                        SettingsRow(
-                            title: "Add Income",
-                            subtitle: "",
-                            icon: "plus.circle.fill",
-                            color: AppTheme.green
-                        )
+                        Button { onAdd(.expense) } label: {
+                            SettingsRow(
+                                title: "Add Expense",
+                                subtitle: "",
+                                icon: "minus.circle.fill",
+                                color: AppTheme.red
+                            )
+                        }
+                        Button { onAdd(.income) } label: {
+                            SettingsRow(
+                                title: "Add Income",
+                                subtitle: "",
+                                icon: "plus.circle.fill",
+                                color: AppTheme.green
+                            )
+                        }
                         Link(destination: URL(string: "shortcuts://")!) {
                             SettingsRow(
                                 title: "Open Shortcuts App",
@@ -410,14 +414,6 @@ struct SettingsView: View {
                 }
             }
             .onChange(of: selectedCurrency) { store.updateCurrency($0) }
-            .fileExporter(
-                isPresented: $exportingCSV,
-                document: csvDocument,
-                contentType: .commaSeparatedText,
-                defaultFilename: "DailyLedger-Transactions"
-            ) { result in
-                showExportResult(result, format: "CSV file")
-            }
             .alert(item: $notice) { notice in
                 Alert(
                     title: Text(notice.title),
@@ -434,13 +430,6 @@ struct SettingsView: View {
             accounts: store.accounts,
             settings: store.settings,
             fixedBudget: store.fixedBudget
-        ))
-    }
-
-    private var csvDocument: CSVDocument {
-        CSVDocument(data: ImportExportCodec.csvData(
-            transactions: store.transactions,
-            accounts: store.accounts
         ))
     }
 

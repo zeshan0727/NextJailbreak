@@ -38,8 +38,14 @@ enum AppTheme {
 
     static func categoryColor(_ category: String) -> Color {
         let colors = [purple, blue, teal, green, orange, red, .pink, .indigo]
-        let index = Int(category.hashValue.magnitude % UInt(colors.count))
-        return colors[index]
+        return colors[stableIndex(category.lowercased(), count: colors.count)]
+    }
+
+    /// Swift's hashValue changes on every launch, which reshuffled the colours.
+    static func stableIndex(_ text: String, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        let hash = text.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+        return Int(hash % UInt64(count))
     }
 
     static func categoryIcon(_ category: String) -> String {
@@ -97,12 +103,22 @@ extension View {
 }
 
 enum DisplayFormat {
+    private static let currencyFormatters = NSCache<NSString, NumberFormatter>()
+
+    /// Creating a NumberFormatter is slow, and every row shows several amounts.
     static func currency(_ amount: Decimal, code: String) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = code
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 2
+        let key = "\(Locale.current.identifier)|\(code)" as NSString
+        let formatter: NumberFormatter
+        if let cached = currencyFormatters.object(forKey: key) {
+            formatter = cached
+        } else {
+            formatter = NumberFormatter()
+            formatter.numberStyle = .currency
+            formatter.currencyCode = code
+            formatter.maximumFractionDigits = 2
+            formatter.minimumFractionDigits = 2
+            currencyFormatters.setObject(formatter, forKey: key)
+        }
         return formatter.string(from: NSDecimalNumber(decimal: amount))
             ?? "\(code) \(NSDecimalNumber(decimal: amount).stringValue)"
     }

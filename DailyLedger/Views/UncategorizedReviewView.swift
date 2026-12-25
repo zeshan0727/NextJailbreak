@@ -6,6 +6,7 @@ struct UncategorizedReviewView: View {
     @State private var categorySearch = ""
     @State private var skippedIDs: Set<UUID> = []
     @State private var splittingTransaction: LedgerTransaction?
+    @State private var deletingTransaction: LedgerTransaction?
 
     var body: some View {
         Group {
@@ -67,8 +68,7 @@ struct UncategorizedReviewView: View {
                                 .font(.caption.weight(.semibold))
                         }
                         Button(role: .destructive) {
-                            store.delete(transaction)
-                            skippedIDs.remove(transaction.id)
+                            deletingTransaction = transaction
                         } label: {
                             Label("Delete Transaction", systemImage: "trash")
                         }
@@ -88,6 +88,7 @@ struct UncategorizedReviewView: View {
         }
         .navigationTitle("Review Uncategorized")
         .navigationBarTitleDisplayMode(.inline)
+        .confirmsDeletion(of: $deletingTransaction)
         .sheet(item: $splittingTransaction) { transaction in
             SplitTransactionView(transaction: transaction)
                 .environmentObject(store)

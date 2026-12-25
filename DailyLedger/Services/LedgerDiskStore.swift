@@ -1,6 +1,12 @@
 import Foundation
 import Darwin
 
+/// Identifies one saved version of ledger.json without decoding it.
+struct LedgerFileStamp: Equatable {
+    let modified: Date
+    let size: Int
+}
+
 final class LedgerDiskStore {
     static let shared = LedgerDiskStore()
 
@@ -22,6 +28,13 @@ final class LedgerDiskStore {
                 loadUnlocked()
             }
         }
+    }
+
+    func stamp() -> LedgerFileStamp? {
+        guard let values = try? FileManager.default.attributesOfItem(atPath: fileURL.path),
+              let modified = values[.modificationDate] as? Date,
+              let size = values[.size] as? NSNumber else { return nil }
+        return LedgerFileStamp(modified: modified, size: size.intValue)
     }
 
     /// Export the authoritative ledger.json bytes. Never substitute the empty

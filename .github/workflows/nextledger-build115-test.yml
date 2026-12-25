@@ -1,0 +1,87 @@
+name: Next Ledger 1.3.84 Build 115 - Test IPA
+
+# One job, no certificate signing. The IPA keeps the bundle ID so it installs
+# over the current app. It is not added to the public install page.
+on:
+  push:
+    branches: [feature/nextledger-1.3.84-build115-modern-record-transfer-reports]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextledger-build115-test
+  cancel-in-progress: true
+
+jobs:
+  test_ipa:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: "true"
+      IPA: NextLedger-1.3.84-115-test${{ github.run_number }}.ipa
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Quick checks
+        run: |
+          set -euo pipefail
+          xcrun swiftc DailyLedger/Services/AmountExpression.swift Tests/NextLedgerAmounts/main.swift -o /tmp/amounts && /tmp/amounts
+          xcrun swiftc DailyLedger/Models/MonthlyFixedBudget.swift Tests/NextLedgerBudget/main.swift -o /tmp/budget && /tmp/budget
+          xcrun swiftc DailyLedger/Services/SafeDeviceMerge.swift Tests/NextLedgerDeviceSync/main.swift -o /tmp/sync && /tmp/sync
+
+      - name: Build
+        run: |
+          set -o pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen >/dev/null
+          xcodegen generate
+          xcodebuild -project DailyLedger.xcodeproj -scheme DailyLedger -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > /tmp/build.log 2>&1 || {
+              grep -E 'error:' /tmp/build.log | sort -u | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+              exit 1
+            }
+
+      - name: Package with the app's own entitlements, no certificate
+        run: |
+          set -euo pipefail
+          APP="$(find /tmp/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          EXT="$APP/PlugIns/NextLedgerWidgets.appex"
+          read_plist() { /usr/libexec/PlistBuddy -c "Print $2" "$1/Info.plist"; }
+          test "$(read_plist "$APP" CFBundleIdentifier)" = com.nextsolution.dailyledger
+          test "$(read_plist "$APP" CFBundleShortVersionString)" = 1.3.84
+          test "$(read_plist "$APP" CFBundleVersion)" = 115
+          test "$(read_plist "$EXT" CFBundleIdentifier)" = com.nextsolution.dailyledger.widgets
+          python3 - <<'PY'
+          import plistlib
+          for source, target, app in [
+              ('DailyLedger/DailyLedger.entitlements', '/tmp/app.plist', 'com.nextsolution.dailyledger'),
+              ('DailyLedgerWidgets/NextLedgerWidgets.entitlements', '/tmp/widget.plist', 'com.nextsolution.dailyledger.widgets')]:
+              values = plistlib.load(open(source, 'rb'))
+              values['application-identifier'] = 'T52CDY8W32.' + app
+              values['com.apple.developer.team-identifier'] = 'T52CDY8W32'
+              plistlib.dump(values, open(target, 'wb'))
+          PY
+          codesign --force --sign - --entitlements /tmp/widget.plist "$EXT"
+          codesign --force --sign - --entitlements /tmp/app.plist "$APP"
+          mkdir Payload && cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload "$IPA"
+          unzip -tq "$IPA"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextLedger-115-test
+          path: ${{ env.IPA }}
+
+      - name: Upload for direct download
+        run: |
+          set -euo pipefail
+          URL="https://files.nextsolution.cc/apps/ipa/com-nextsolution-dailyledger/test/$IPA"
+          aws s3 cp "$IPA" "s3://next-signer-apps/apps/ipa/com-nextsolution-dailyledger/test/$IPA" --endpoint-url 'https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com' --content-type application/octet-stream --only-show-errors
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors "$URL" -o /tmp/remote.ipa
+          cmp "$IPA" /tmp/remote.ipa
+          echo "::notice title=Direct link::$URL"

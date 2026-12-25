@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Records or edits an expense or income: amount first, everything else one tap away.
 struct AddTransactionView: View {
     @EnvironmentObject private var store: LedgerStore
     @Environment(\.dismiss) private var dismiss
@@ -11,26 +12,31 @@ struct AddTransactionView: View {
     @State private var details = ""
     @State private var accountID: UUID?
     @State private var erpDimensions: [String: String] = [:]
-    @State private var newCategory = ""
-    @State private var categorySearch = ""
     @State private var budgetAssignment: BudgetSpendAssignment?
     @State private var loadedBudget = false
+    @State private var quickCategories: [String] = []
+    @State private var activeSheet: RecordSheet?
     @State private var showingTransferConversion = false
-    @FocusState private var focusedField: Field?
+    @State private var deletingTransaction: LedgerTransaction?
+    @State private var errorText: String?
     private let editingTransaction: LedgerTransaction?
     private let onSaved: (() -> Void)?
+    private let onSwitchToTransfer: (() -> Void)?
 
-    private enum Field: Hashable {
-        case amount
-        case newCategory
-        case categorySearch
-        case vendor
-        case details
+    private enum RecordSheet: String, Identifiable {
+        case account, category, details, date
+        var id: String { rawValue }
     }
 
-    init(initialType: TransactionType, accountID: UUID? = nil, onSaved: (() -> Void)? = nil) {
+    init(
+        initialType: TransactionType,
+        accountID: UUID? = nil,
+        onSwitchToTransfer: (() -> Void)? = nil,
+        onSaved: (() -> Void)? = nil
+    ) {
         editingTransaction = nil
         self.onSaved = onSaved
+        self.onSwitchToTransfer = onSwitchToTransfer
         _type = State(initialValue: initialType)
         _category = State(initialValue: initialType == .expense ? "Food" : "Salary")
         _accountID = State(initialValue: accountID)
@@ -39,6 +45,7 @@ struct AddTransactionView: View {
     init(transaction: LedgerTransaction, convertTo: TransactionType? = nil, onSaved: (() -> Void)? = nil) {
         editingTransaction = transaction
         self.onSaved = onSaved
+        onSwitchToTransfer = nil
         let initialType = convertTo ?? (transaction.type == .transfer ? .expense : transaction.type)
         _type = State(initialValue: initialType)
         _amountText = State(initialValue: NSDecimalNumber(decimal: transaction.amount).stringValue)
@@ -51,70 +58,43 @@ struct AddTransactionView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    if editingTransaction != nil { transactionNatureEditor }
-                    typePicker
-                    accountPicker
-                    amountEditor
-                    categoryPicker
-                    if type == .expense { budgetAssignmentEditor }
-                    detailsEditor
-                    vendorEditor
-                    ERPTransactionDimensionsEditor(values: $erpDimensions, type: type)
-                    dateEditor
-                    if let editingTransaction {
-                        deleteEditor(editingTransaction)
-                    }
-                }
-                .padding(18)
-                .padding(.bottom, 82)
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: 6)
+                amountArea
+                Spacer(minLength: 8)
+                categoryStrip
+                Spacer(minLength: 8)
+                NLKeypad(
+                    text: $amountText,
+                    accent: mood.accent,
+                    keyHeight: min(58, max(42, (proxy.size.height - 424) / 4))
+                )
+                Spacer(minLength: 8)
+                actionRow
             }
-            .background(AppTheme.page)
-            .navigationTitle(navigationTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    ForEach(["+", "−", "×", "÷"], id: \.self) { symbol in
-                        Button(symbol) { amountText = AmountExpression.appending(symbol, to: amountText) }
-                    }
-                    Button("=") {
-                        if let value = AmountExpression.evaluate(amountText) {
-                            amountText = NSDecimalNumber(decimal: value).stringValue
-                        }
-                    }
-                    Spacer()
-                    Button {
-                        focusedField = nil
-                    } label: {
-                        Image(systemName: "keyboard.chevron.compact.down")
-                    }
-                    .accessibilityLabel("Hide keyboard")
-                }
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .background(NLSky(mood: mood))
+        .preferredColorScheme(.dark)
+        .presentationDetents([.large])
+        .onAppear(perform: prepare)
+        .onChange(of: type) { newType in
+            let available = store.categories(for: newType)
+            if !available.contains(category) {
+                category = newType == .expense ? "Food" : "Salary"
             }
-            .safeAreaInset(edge: .bottom) {
-                saveButton
-            }
-            .onAppear {
-                if accountID == nil { accountID = store.defaultAccountID }
-                if !loadedBudget {
-                    loadedBudget = true
-                    if let transaction = editingTransaction {
-                        budgetAssignment = store.fixedBudget.spendAssignments[transaction.id]
-                    }
-                }
-            }
-            .onChange(of: type) { newType in
-                let available = categories(for: newType)
-                if !available.contains(category) {
-                    category = newType == .expense ? "Food" : "Salary"
-                }
-                if newType != .expense { budgetAssignment = nil }
-            }
+            if newType != .expense { budgetAssignment = nil }
+            refreshQuickCategories()
+        }
+        .sheet(item: $activeSheet) { sheet in
+            sheetContent(sheet)
+                .environmentObject(store)
+                .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showingTransferConversion) {
             if let editingTransaction {
@@ -125,238 +105,289 @@ struct AddTransactionView: View {
                 .environmentObject(store)
             }
         }
-        .presentationDetents([.large])
+        .alert("Not saved", isPresented: Binding(
+            get: { errorText != nil },
+            set: { if !$0 { errorText = nil } }
+        )) {
+            Button("OK", role: .cancel) { errorText = nil }
+        } message: {
+            Text(errorText ?? "")
+        }
     }
 
-    private var transactionNatureEditor: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Transaction Nature")
-                .font(.headline)
-            HStack(spacing: 8) {
-                Button {
-                    type = .expense
-                } label: {
-                    Label("Expense", systemImage: type == .expense ? "checkmark.circle.fill" : "minus.circle")
-                }
-                .buttonStyle(.bordered)
+    // MARK: - Main screen
 
-                Button {
-                    type = .income
-                } label: {
-                    Label("Income", systemImage: type == .income ? "checkmark.circle.fill" : "plus.circle")
-                }
-                .buttonStyle(.bordered)
+    private var mood: NLMood { type == .income ? .income : .expense }
 
-                Button {
+    private var topBar: some View {
+        HStack {
+            Button { dismiss() } label: { NLCircleIcon(systemName: "xmark") }
+                .accessibilityLabel("Close")
+            Spacer(minLength: 4)
+            NLTypeSwitch(selection: type) { choice in
+                if choice != .transfer {
+                    type = choice
+                } else if let onSwitchToTransfer {
+                    onSwitchToTransfer()
+                } else {
                     showingTransferConversion = true
-                } label: {
-                    Label("Transfer", systemImage: "arrow.left.arrow.right.circle")
-                }
-                .buttonStyle(.bordered)
-            }
-            Text("Changing the nature recalculates the affected account balances after you save.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(14)
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private var typePicker: some View {
-        Picker("Transaction type", selection: $type) {
-            Text("Expense").tag(TransactionType.expense)
-            Text("Income").tag(TransactionType.income)
-        }
-        .pickerStyle(.segmented)
-    }
-
-    private var accountPicker: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Account")
-                .font(.headline)
-            Picker("Account", selection: $accountID) {
-                ForEach(store.activeAccounts) { account in
-                    Text("\(account.name) · \(account.currencyCode)")
-                        .tag(Optional(account.id))
                 }
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Spacer(minLength: 4)
+            Button { activeSheet = .date } label: { NLCircleIcon(systemName: "calendar") }
+                .accessibilityLabel("Date, \(date.formatted(date: .abbreviated, time: .shortened))")
         }
+        .buttonStyle(NLPressStyle())
     }
 
-    private var amountEditor: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Amount")
-                .font(.headline)
-            HStack(alignment: .firstTextBaseline, spacing: 9) {
+    private var amountArea: some View {
+        VStack(spacing: 8) {
+            Text(AmountExpression.hasOperator(amountText)
+                 ? amountText
+                 : (Calendar.current.isDateInToday(date) ? " " : date.formatted(date: .abbreviated, time: .shortened)))
+                .font(NLStyle.font(16, .medium))
+                .foregroundStyle(NLStyle.soft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(selectedAccount?.currencyCode ?? store.currencyCode)
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                TextField("0.00", text: $amountText)
-                    .keyboardType(.decimalPad)
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
-                    .focused($focusedField, equals: .amount)
-                    .accessibilityLabel("Transaction amount")
+                    .font(NLStyle.font(20))
+                    .foregroundStyle(NLStyle.soft)
+                Text(NLFormat.typed(amountText))
+                    .font(NLStyle.font(76))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.34)
             }
-            .padding(18)
-            .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            amountCalculator
+            .frame(height: 84)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Amount")
+            HStack(spacing: 8) {
+                Button { activeSheet = .account } label: {
+                    HStack(spacing: 9) {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(NLStyle.cardGradient(selectedAccount.map { NLStyle.cardIndex(for: $0.id) } ?? 0))
+                            .frame(width: 30, height: 21)
+                        Text(selectedAccount?.name ?? "Choose account").lineLimit(1)
+                    }
+                    .chip()
+                }
+                .accessibilityLabel("Account, \(selectedAccount?.name ?? "none")")
+                Button { activeSheet = .details } label: {
+                    Text(vendor.isEmpty ? (type == .income ? "Received from" : "Paid to") : vendor)
+                        .lineLimit(1)
+                        .chip()
+                }
+                .accessibilityLabel(vendor.isEmpty ? "Add vendor" : "Vendor, \(vendor)")
+            }
+            .buttonStyle(NLPressStyle())
         }
     }
 
-    private var amountCalculator: some View {
-        HStack(spacing: 8) {
-            ForEach(["+", "−", "×", "÷"], id: \.self) { symbol in
-                Button(symbol) {
-                    amountText = AmountExpression.appending(symbol, to: amountText)
-                    focusedField = .amount
-                }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity)
+    private var categoryStrip: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(quickCategories, id: \.self) { item in
+                categoryButton(
+                    title: item,
+                    icon: AppTheme.categoryIcon(item),
+                    tint: NLStyle.categoryTint(item),
+                    isSelected: item == category
+                ) { category = item }
             }
-            Button("=") {
-                if let value = AmountExpression.evaluate(amountText) {
-                    amountText = NSDecimalNumber(decimal: value).stringValue
-                }
-                focusedField = .amount
+            categoryButton(title: "All", icon: "square.grid.2x2.fill", tint: .white, isSelected: false) {
+                activeSheet = .category
             }
-            .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func categoryButton(
+        title: String,
+        icon: String,
+        tint: Color,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            NLHaptics.tap()
+            action()
+        } label: {
+            VStack(spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(isSelected ? NLStyle.hex(0x0B0D12) : tint)
+                    .frame(width: 58, height: 58)
+                    .background(isSelected ? tint : NLStyle.glass, in: Circle())
+                    .overlay(Circle().strokeBorder(NLStyle.glassEdge, lineWidth: isSelected ? 0 : 0.8))
+                    .shadow(color: isSelected ? tint.opacity(0.4) : .clear, radius: 12, y: 4)
+                Text(title)
+                    .font(NLStyle.font(13))
+                    .foregroundStyle(isSelected ? Color.primary : NLStyle.soft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
             .frame(maxWidth: .infinity)
         }
-        .font(.headline)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Amount calculator")
+        .buttonStyle(NLPressStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var categoryPicker: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Category")
-                .font(.headline)
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField("Search categories", text: $categorySearch)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($focusedField, equals: .categorySearch)
-                if !categorySearch.isEmpty {
-                    Button {
-                        categorySearch = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear category search")
-                }
+    private var actionRow: some View {
+        HStack(spacing: 10) {
+            Button { activeSheet = .details } label: {
+                Text("Details")
+                    .font(NLStyle.font(16))
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 20)
+                    .frame(height: 60)
+                    .nlGlass(Capsule())
             }
-            .padding(12)
-            .background(.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            Menu {
-                ForEach(categories(for: type), id: \.self) { saved in
-                    Button(saved) { category = saved }
-                }
-            } label: {
-                Label("Choose from all saved categories", systemImage: "list.bullet")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 5)
+            Button(action: save) {
+                Text(editingTransaction == nil ? (type == .income ? "Save income" : "Save expense") : "Update")
+                    .font(NLStyle.font(18, .bold))
+                    .foregroundStyle(NLStyle.hex(0x12080A))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 60)
+                    .background(mood.accent, in: Capsule())
+                    .shadow(color: mood.accent.opacity(parsedAmount == nil ? 0 : 0.35), radius: 16, y: 6)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 10)], spacing: 10) {
-                ForEach(visibleCategories, id: \.self) { item in
-                    Button {
-                        category = item
-                    } label: {
-                        VStack(spacing: 8) {
-                            Image(systemName: AppTheme.categoryIcon(item))
-                                .font(.system(size: 17, weight: .semibold))
-                            Text(item)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(category == item ? .white : AppTheme.categoryColor(item))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(
-                            category == item
-                                ? AppTheme.categoryColor(item)
-                                : AppTheme.categoryColor(item).opacity(0.11),
-                            in: RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(category == item ? .isSelected : [])
-                }
+            .disabled(parsedAmount == nil)
+            .opacity(parsedAmount == nil ? 0.5 : 1)
+        }
+        .buttonStyle(NLPressStyle())
+    }
+
+    // MARK: - Sheets
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: RecordSheet) -> some View {
+        switch sheet {
+        case .account:
+            NLAccountPicker(title: "Account", selectedID: accountID) { accountID = $0.id }
+        case .category:
+            NLCategoryPicker(categories: sortedCategories, selected: category) { choice in
+                category = choice
+                refreshQuickCategories()
             }
-            HStack {
-                TextField("Create a new category", text: $newCategory)
-                    .textInputAutocapitalization(.words)
-                    .focused($focusedField, equals: .newCategory)
-                    .padding(12)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                Button("Add") {
-                    let cleaned = newCategory.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !cleaned.isEmpty else { return }
-                    category = cleaned
-                    newCategory = ""
+        case .date:
+            NavigationStack {
+                Form {
+                    DatePicker("Date", selection: $date, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                    DatePicker("Time", selection: $date, displayedComponents: .hourAndMinute)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(newCategory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .navigationTitle("Date and time")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { doneButton }
             }
+            .presentationDetents([.large])
+        case .details:
+            detailsSheet
         }
     }
 
-    private var budgetAssignmentEditor: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Budget Assignment", systemImage: "chart.pie.fill")
-                .font(.headline)
-            Menu {
-                Button("Automatic matching") { budgetAssignment = nil }
-                Button("Unassigned — Review in Budget") {
-                    budgetAssignment = BudgetSpendAssignment(kind: .unassigned)
-                }
-                let fixed = store.fixedBudget.activeItems(.expense, in: BudgetCycle.start(containing: date))
-                if !fixed.isEmpty {
-                    Section("Fixed budget installments") {
-                        ForEach(fixed) { item in
-                            Button("\(item.title) · \(item.amount.formatted())") {
-                                budgetAssignment = BudgetSpendAssignment(kind: .fixed, fixedItemID: item.id)
+    private var doneButton: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Done") { activeSheet = nil }
+        }
+    }
+
+    private var detailsSheet: some View {
+        NavigationStack {
+            Form {
+                Section(type == .income ? "Received from" : "Paid to") {
+                    TextField("Vendor or person", text: $vendor)
+                        .textInputAutocapitalization(.words)
+                    if !suggestedVendors.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(suggestedVendors, id: \.self) { suggestion in
+                                    Button(suggestion) { vendor = suggestion }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.small)
+                                }
                             }
                         }
                     }
                 }
-                Section("Planned variable allocations") {
-                    Button("Grocery") { budgetAssignment = BudgetSpendAssignment(kind: .grocery) }
-                    Button("Fuel") { budgetAssignment = BudgetSpendAssignment(kind: .fuel) }
-                    Button("Eat Out") { budgetAssignment = BudgetSpendAssignment(kind: .eatOut) }
-                    Button("Other Planned Expenses") { budgetAssignment = BudgetSpendAssignment(kind: .other) }
+                Section("Note") {
+                    TextField("Lunch, petrol, client payment", text: $details, axis: .vertical)
+                        .lineLimit(3...6)
+                        .textInputAutocapitalization(.sentences)
                 }
-                Button("Outside Budget") { budgetAssignment = BudgetSpendAssignment(kind: .outside) }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "square.stack.3d.up")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(budgetAssignmentTitle)
-                            .font(.subheadline.weight(.semibold))
-                        Text("Independent of the recorded category")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                Section {
+                    DatePicker("Date", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                }
+                if type == .expense {
+                    Section {
+                        budgetAssignmentMenu
+                    } header: {
+                        Text("Budget")
+                    } footer: {
+                        Text("An expense recorded under Gadgets can still pay an installment under your fixed budget.")
                     }
-                    Spacer()
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption.weight(.semibold))
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .foregroundStyle(.primary)
-                .background(.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                ERPTransactionDimensionsEditor(values: $erpDimensions, type: type)
+                if let editingTransaction {
+                    Section {
+                        Button(role: .destructive) {
+                            deletingTransaction = editingTransaction
+                        } label: {
+                            Label("Delete transaction", systemImage: "trash")
+                        }
+                    }
+                }
             }
-            Text("An expense recorded under Gadgets can still pay an installment under your fixed budget.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { doneButton }
+            .confirmsDeletion(of: $deletingTransaction) {
+                onSaved?()
+                dismiss()
+            }
+        }
+    }
+
+    private var budgetAssignmentMenu: some View {
+        Menu {
+            Button("Automatic matching") { budgetAssignment = nil }
+            Button("Unassigned — Review in Budget") {
+                budgetAssignment = BudgetSpendAssignment(kind: .unassigned)
+            }
+            let fixed = store.fixedBudget.activeItems(.expense, in: BudgetCycle.start(containing: date))
+            if !fixed.isEmpty {
+                Section("Fixed budget installments") {
+                    ForEach(fixed) { item in
+                        Button("\(item.title) · \(item.amount.formatted())") {
+                            budgetAssignment = BudgetSpendAssignment(kind: .fixed, fixedItemID: item.id)
+                        }
+                    }
+                }
+            }
+            Section("Planned variable allocations") {
+                Button("Grocery") { budgetAssignment = BudgetSpendAssignment(kind: .grocery) }
+                Button("Fuel") { budgetAssignment = BudgetSpendAssignment(kind: .fuel) }
+                Button("Eat Out") { budgetAssignment = BudgetSpendAssignment(kind: .eatOut) }
+                Button("Other Planned Expenses") { budgetAssignment = BudgetSpendAssignment(kind: .other) }
+            }
+            Button("Outside Budget") { budgetAssignment = BudgetSpendAssignment(kind: .outside) }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "square.stack.3d.up")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(budgetAssignmentTitle)
+                        .font(.subheadline.weight(.semibold))
+                    Text("Independent of the recorded category")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(Color.primary)
+            .contentShape(Rectangle())
         }
     }
 
@@ -375,146 +406,50 @@ struct AddTransactionView: View {
         }
     }
 
-    private var detailsEditor: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Description")
-                .font(.headline)
-            TextField("Example: Lunch, petrol, client payment", text: $details, axis: .vertical)
-                .lineLimit(4...5)
-                .frame(minHeight: 96, alignment: .topLeading)
-                .textInputAutocapitalization(.sentences)
-                .focused($focusedField, equals: .details)
-                .padding(16)
-                .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            if !suggestedVendors.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        Text("Suggested:").font(.caption).foregroundStyle(.secondary)
-                        ForEach(suggestedVendors, id: \.self) { suggestion in
-                            Button(suggestion) { vendor = suggestion }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                        }
-                    }
-                }
-            }
+    // MARK: - Data
+
+    private func prepare() {
+        if accountID == nil { accountID = store.defaultAccountID }
+        if quickCategories.isEmpty { refreshQuickCategories() }
+        guard !loadedBudget else { return }
+        loadedBudget = true
+        if let transaction = editingTransaction {
+            budgetAssignment = store.fixedBudget.spendAssignments[transaction.id]
         }
     }
 
-    private var vendorEditor: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Vendor")
-                .font(.headline)
-            TextField("Example: NEW NASCO RESTAURANT", text: $vendor)
-                .textInputAutocapitalization(.words)
-                .focused($focusedField, equals: .vendor)
-                .padding(16)
-                .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-    }
-
-    private var dateEditor: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Date")
-                .font(.headline)
-            DatePicker("Transaction date", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                .datePickerStyle(.compact)
-                .padding(16)
-                .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-    }
-
-    private func deleteEditor(_ transaction: LedgerTransaction) -> some View {
-        Button(role: .destructive) {
-            store.delete(transaction)
-            dismiss()
-        } label: {
-            Label("Delete Transaction", systemImage: "trash.fill")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-        }
-        .buttonStyle(.bordered)
-        .tint(AppTheme.red)
-    }
-
-    private var saveButton: some View {
-        Button {
-            save()
-        } label: {
-            Label(
-                editingTransaction == nil
-                    ? (type == .income ? "Save Income" : "Save Expense")
-                    : "Update Transaction",
-                systemImage: editingTransaction == nil
-                    ? (type == .income ? "plus.circle.fill" : "minus.circle.fill")
-                    : "checkmark.circle.fill"
-            )
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(buttonGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .disabled(parsedAmount == nil)
-        .opacity(parsedAmount == nil ? 0.5 : 1)
-        .padding(.horizontal, 18)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
-        .background(.ultraThinMaterial)
-    }
-
-    private var buttonGradient: LinearGradient {
-        LinearGradient(
-            colors: type == .income
-                ? [AppTheme.green, AppTheme.teal]
-                : [AppTheme.orange, AppTheme.red],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
-    }
-
-    private var navigationTitle: String {
-        if editingTransaction != nil { return "Edit Transaction" }
-        return type == .income ? "Add Income" : "Add Expense"
-    }
-
-    private var parsedAmount: Decimal? {
-        guard let amount = AmountExpression.evaluate(amountText), amount > 0 else { return nil }
-        return amount
-    }
-
-    private var selectedAccount: LedgerAccount? {
-        store.account(withID: accountID)
-    }
-
-    private func categories(for type: TransactionType) -> [String] {
+    private var sortedCategories: [String] {
         store.categories(for: type).sorted {
             $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
         }
     }
 
-    private var filteredCategories: [String] {
-        let items = categories(for: type)
-        let query = categorySearch.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return items }
-        return items.filter { $0.localizedCaseInsensitiveContains(query) }
+    /// The four categories used most, always including the selected one.
+    private func refreshQuickCategories() {
+        var usage: [String: Int] = [:]
+        for transaction in store.transactions where transaction.type == type {
+            usage[transaction.category, default: 0] += 1
+        }
+        let ranked = sortedCategories.enumerated().sorted {
+            let left = usage[$0.element] ?? 0
+            let right = usage[$1.element] ?? 0
+            return left == right ? $0.offset < $1.offset : left > right
+        }
+        var result = ranked.prefix(4).map(\.element)
+        if !result.contains(category) {
+            if result.count == 4 { result.removeLast() }
+            result.append(category)
+        }
+        quickCategories = result
     }
 
-    private var visibleCategories: [String] {
-        let searched = filteredCategories
-        if !categorySearch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return searched }
-        let usage = Dictionary(grouping: store.transactions.filter { $0.type == type }, by: \.category)
-        let top = searched.sorted {
-            let left = usage[$0]?.count ?? 0
-            let right = usage[$1]?.count ?? 0
-            return left == right
-                ? $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
-                : left > right
-        }
-        var result = Array(top.prefix(3))
-        if !result.contains(category) { result.append(category) }
-        return result
+    private var parsedAmount: Decimal? {
+        guard let amount = AmountExpression.evaluate(AmountExpression.completed(amountText)), amount > 0 else { return nil }
+        return amount
+    }
+
+    private var selectedAccount: LedgerAccount? {
+        store.account(withID: accountID)
     }
 
     private var suggestedVendors: [String] {
@@ -579,8 +514,25 @@ struct AddTransactionView: View {
                 budgetAssignment: type == .expense ? budgetAssignment : nil
             )
         }
-        guard saved else { return }
+        guard saved else {
+            // The app-wide alert cannot appear over this sheet.
+            errorText = store.errorMessage ?? "The transaction could not be saved."
+            store.errorMessage = nil
+            NLHaptics.failure()
+            return
+        }
+        NLHaptics.success()
         onSaved?()
         dismiss()
+    }
+}
+
+private extension View {
+    func chip() -> some View {
+        font(NLStyle.font(15))
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .nlGlass(Capsule())
     }
 }

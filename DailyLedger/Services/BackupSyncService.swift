@@ -83,11 +83,13 @@ final class BackupSyncService: ObservableObject {
     }
 
     func syncNow(ledger: LedgerData) {
+        backupQueue.async { [weak self] in self?.writeFullBackup(ledger) }
+    }
+
+    /// Runs on backupQueue.
+    private func writeFullBackup(_ ledger: LedgerData) {
         do {
-            let data = try encoder.encode(ledger)
-            backupQueue.async { [weak self] in
-                self?.saveSnapshot(data, includeICloud: true)
-            }
+            saveSnapshot(try encoder.encode(ledger), includeICloud: true)
         } catch {
             publishBackupStatus("Backup could not be encoded: \(error.localizedDescription)",
                                 localDate: nil, cloudDate: nil)
@@ -112,19 +114,23 @@ final class BackupSyncService: ObservableObject {
         try? BGTaskScheduler.shared.submit(request)
     }
 
-    func handleDidEnterBackground(ledger: LedgerData) {
+    /// Keeps the app awake until the backup is written. Ending the background
+    /// task straight away let iOS suspend the app in the middle of a backup.
+    func handleDidEnterBackground() {
         var taskID = UIBackgroundTaskIdentifier.invalid
-        taskID = UIApplication.shared.beginBackgroundTask(withName: "DailyLedgerBackup") {
-            if taskID != .invalid {
-                UIApplication.shared.endBackgroundTask(taskID)
-                taskID = .invalid
-            }
-        }
-        syncNow(ledger: ledger)
-        scheduleBackgroundRefresh()
-        if taskID != .invalid {
+        let finish: () -> Void = {
+            guard taskID != .invalid else { return }
             UIApplication.shared.endBackgroundTask(taskID)
+            taskID = .invalid
         }
+        taskID = UIApplication.shared.beginBackgroundTask(withName: "DailyLedgerBackup") {
+            finish()
+        }
+        backupQueue.async { [weak self] in
+            self?.writeFullBackup(LedgerDiskStore.shared.load())
+            DispatchQueue.main.async { finish() }
+        }
+        scheduleBackgroundRefresh()
     }
 
     func registerBackgroundTask() {

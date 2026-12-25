@@ -137,116 +137,529 @@ private enum ClosingBalanceAccountStorage {
     }
 }
 
+/// Every report reachable from the Reports tab, used by the hub and its search.
+private enum ReportEntry: String, CaseIterable, Identifiable {
+    case summary = "Financial summary"
+    case expenses = "Expenses"
+    case income = "Income"
+    case categories = "Categories"
+    case loans = "Loans and transfers"
+    case compare = "Compare periods"
+    case customAccount = "Custom account"
+    case loanMovement = "Loan movement"
+    case loanComparison = "Loan comparison"
+    case accountNature = "Account nature"
+    case booksVsMessages = "Books vs messages"
+    case chartOfAccounts = "Chart of accounts"
+    case insights = "Insights and AI"
+    case export = "Export PDF or Excel"
+
+    var id: String { rawValue }
+
+    static let more: [ReportEntry] = [
+        .compare, .customAccount, .loanMovement, .loanComparison,
+        .accountNature, .booksVsMessages, .chartOfAccounts, .insights
+    ]
+
+    var icon: String {
+        switch self {
+        case .summary: return "chart.bar.xaxis"
+        case .expenses: return "arrow.up.right"
+        case .income: return "arrow.down.left"
+        case .categories: return "chart.pie.fill"
+        case .loans: return "arrow.left.arrow.right"
+        case .compare: return "chart.xyaxis.line"
+        case .customAccount: return "slider.horizontal.3"
+        case .loanMovement: return "banknote.fill"
+        case .loanComparison: return "chart.bar.doc.horizontal.fill"
+        case .accountNature: return "folder.badge.gearshape"
+        case .booksVsMessages: return "books.vertical.fill"
+        case .chartOfAccounts: return "list.bullet.rectangle.portrait.fill"
+        case .insights: return "sparkles"
+        case .export: return "square.and.arrow.up"
+        }
+    }
+
+    var keywords: String {
+        switch self {
+        case .summary: return "net balance opening refunds overview"
+        case .expenses: return "spending money out list weeks"
+        case .income: return "salary money in received"
+        case .categories: return "spending breakdown"
+        case .loans: return "payments sent payable receivable"
+        case .compare: return "previous change difference"
+        case .customAccount: return "selected accounts dates"
+        case .loanMovement, .loanComparison: return "debt currency borrowed repaid"
+        case .accountNature: return "bank asset payable receivable"
+        case .booksVsMessages: return "sms reconciliation bank balance"
+        case .chartOfAccounts: return "codes categories accounts"
+        case .insights: return "chat openai deepseek suggestions advice"
+        case .export: return "download share print"
+        }
+    }
+
+    @ViewBuilder
+    func destination(anchor: Date) -> some View {
+        switch self {
+        case .summary: ReportDetailView(kind: .summary, anchorDate: anchor)
+        case .expenses: ModernReportView(kind: .expenses, anchor: anchor)
+        case .income: ModernReportView(kind: .income, anchor: anchor)
+        case .categories: ModernReportView(kind: .categories, anchor: anchor)
+        case .loans: ModernReportView(kind: .loans, anchor: anchor)
+        case .compare: ReportComparisonView()
+        case .customAccount: CustomAccountReportView()
+        case .loanMovement: LoanMovementReportView()
+        case .loanComparison: LoanSummaryComparisonView()
+        case .accountNature: AccountNatureReportView()
+        case .booksVsMessages: BalanceReconciliationReportView()
+        case .chartOfAccounts: ChartOfAccountsView()
+        case .insights: InsightsView()
+        case .export: ProfessionalReportExportView()
+        }
+    }
+}
+
+private struct ReportMonth: Identifiable {
+    let start: Date
+    var income: Decimal = 0
+    var expense: Decimal = 0
+    var weeks: [Double] = [0, 0, 0, 0, 0]
+    var categories: [String: Decimal] = [:]
+    var id: Date { start }
+}
+
+private struct TrendShape: Shape {
+    let values: [Double]
+    let isClosed: Bool
+
+    /// Points sit in the middle of each month label below the chart.
+    static func point(_ index: Int, _ values: [Double], in rect: CGRect) -> CGPoint {
+        let step = rect.width / CGFloat(max(1, values.count))
+        return CGPoint(
+            x: rect.minX + step * (CGFloat(index) + 0.5),
+            y: rect.maxY - 10 - CGFloat(values[index]) * (rect.height - 26)
+        )
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        guard !values.isEmpty else { return path }
+        let inner = values.indices.map { Self.point($0, values, in: rect) }
+        let points = [CGPoint(x: rect.minX, y: inner[0].y)] + inner +
+            [CGPoint(x: rect.maxX, y: inner[inner.count - 1].y)]
+        path.move(to: points[0])
+        for index in 1..<points.count {
+            let middle = (points[index - 1].x + points[index].x) / 2
+            path.addCurve(
+                to: points[index],
+                control1: CGPoint(x: middle, y: points[index - 1].y),
+                control2: CGPoint(x: middle, y: points[index].y)
+            )
+        }
+        if isClosed {
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
+        }
+        return path
+    }
+}
+
 struct ReportsView: View {
-    @State private var searchText = ""
+    @EnvironmentObject private var store: LedgerStore
     @AppStorage("ReportPeriodSelection") private var storedPeriod = ReportPeriod.month.rawValue
-    @AppStorage("ReportCustomStart") private var storedCustomStart = Date().timeIntervalSince1970
-    @AppStorage("ReportCustomEnd") private var storedCustomEnd = Date().timeIntervalSince1970
-    @AppStorage("ProfessionalReportStartDateV1") private var professionalStart = Calendar.current.date(byAdding: .month, value: -1, to: Date())?.timeIntervalSince1970 ?? Date().timeIntervalSince1970
-    @AppStorage("ProfessionalReportEndDateV1") private var professionalEnd = Date().timeIntervalSince1970
-    @AppStorage(DeveloperLabKey.enabled) private var devEnabled = true
-    @AppStorage(DeveloperLabKey.showReportsPlanning) private var devShowPlanning = true
-    @AppStorage(DeveloperLabKey.showReportsCore) private var devShowCore = true
+    @State private var months: [ReportMonth] = []
+    @State private var selectedMonth = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
+    @State private var toReceive: Decimal = 0
+    @State private var toPay: Decimal = 0
+    @State private var isSearching = false
+    @State private var searchText = ""
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         NavigationStack {
-            List {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    header
+                    if isSearching {
+                        searchResults
+                    } else {
+                        NavigationLink { entryView(.summary) } label: { summary }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the financial summary")
+                            .simultaneousGesture(TapGesture().onEnded { storedPeriod = ReportPeriod.month.rawValue })
+                        monthPicker
+                        tiles
+                        moreReports
+                    }
+                }
+                .padding(.bottom, 20)
+            }
+            .background(NLSky(mood: .reports))
+            .toolbar(.hidden, for: .navigationBar)
+            .onAppear(perform: rebuild)
+            .onChange(of: store.revision) { _ in rebuild() }
+        }
+    }
 
-                if !devEnabled || devShowPlanning {
-                Section("Planning & Comparison") {
-                    NavigationLink { ProfessionalReportExportView() } label: {
-                        Label("Export PDF & Excel Reports", systemImage: "doc.badge.arrow.up.fill")
-                    }
-                    NavigationLink { ChartOfAccountsView() } label: {
-                        Label("Chart of Accounts", systemImage: "list.bullet.rectangle.portrait.fill")
-                    }
-                    NavigationLink { ReportComparisonView() } label: {
-                        Label("Compare Reports", systemImage: "chart.xyaxis.line")
-                    }
-                    NavigationLink { CustomAccountReportView() } label: {
-                        Label("Custom Account Report", systemImage: "slider.horizontal.3")
-                    }
-                    NavigationLink { LoanMovementReportView() } label: {
-                        Label("Loan Movement by Currency", systemImage: "banknote.fill")
-                    }
-                    NavigationLink { LoanSummaryComparisonView() } label: {
-                        Label("Loan Summary Comparison", systemImage: "chart.bar.doc.horizontal.fill")
-                    }
-                    NavigationLink { AccountNatureReportView() } label: {
-                        Label("Account Nature Report", systemImage: "folder.badge.gearshape")
-                    }
-                    NavigationLink { BalanceReconciliationReportView() } label: {
-                        Label("Books vs Messages Balance", systemImage: "books.vertical.fill")
-                    }
+    private var month: ReportMonth {
+        months.first { $0.start == selectedMonth } ?? ReportMonth(start: selectedMonth)
+    }
+
+    private func entryView(_ entry: ReportEntry) -> some View {
+        entry.destination(anchor: selectedMonth)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            if isSearching {
+                HStack(spacing: 9) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(NLStyle.soft)
+                    TextField("Search all reports", text: $searchText)
+                        .focused($searchFocused)
+                        .onAppear { searchFocused = true }
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 }
+                .padding(.horizontal, 15)
+                .frame(height: 44)
+                .nlGlass(Capsule())
+            } else {
+                Text("Reports").font(NLStyle.font(30, .bold))
+                Spacer()
+            }
+            Button {
+                isSearching.toggle()
+                searchText = ""
+            } label: { NLCircleIcon(systemName: isSearching ? "xmark" : "magnifyingglass") }
+                .accessibilityLabel(isSearching ? "Close search" : "Search all reports")
+            if !isSearching {
+                NavigationLink { entryView(.export) } label: { NLCircleIcon(systemName: "square.and.arrow.up") }
+                    .accessibilityLabel("Export PDF or Excel")
+            }
+        }
+        .buttonStyle(NLPressStyle())
+        .padding(.leading, isSearching ? 16 : 20)
+        .padding(.trailing, 16)
+        .padding(.top, 8)
+    }
+
+    private var searchResults: some View {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let results = ReportEntry.allCases.filter {
+            query.isEmpty || $0.rawValue.localizedCaseInsensitiveContains(query) ||
+                $0.keywords.localizedCaseInsensitiveContains(query)
+        }
+        return VStack(spacing: 8) {
+            ForEach(results) { entry in
+                NavigationLink { entryView(entry) } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: entry.icon).frame(width: 26)
+                        Text(entry.rawValue)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                    }
+                    .font(NLStyle.font(16))
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 18)
+                    .frame(height: 56)
+                    .nlGlass(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                if !devEnabled || devShowCore {
-                Section {
-                    ForEach(filteredReportKinds) { kind in
-                        NavigationLink {
-                            ReportDetailView(kind: kind)
-                        } label: {
-                            Label {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(kind.rawValue).font(.headline)
-                                    Text(kind.subtitle)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            } icon: {
-                                Image(systemName: kind.icon)
-                                    .foregroundStyle(AppTheme.purple)
+            }
+            if results.isEmpty {
+                Text("No report matches \"\(query)\"")
+                    .font(NLStyle.font(16, .medium))
+                    .foregroundStyle(NLStyle.soft)
+                    .padding(.vertical, 30)
+            }
+        }
+        .buttonStyle(NLPressStyle())
+        .padding(.horizontal, 16)
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Left over in \(selectedMonth.formatted(.dateTime.month(.wide)))")
+                        .font(NLStyle.font(15, .medium))
+                        .foregroundStyle(NLStyle.soft)
+                    Text(NLFormat.plain(month.income - month.expense))
+                        .font(NLStyle.font(42))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                Spacer(minLength: 10)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("+" + NLFormat.plain(month.income)).foregroundStyle(NLStyle.moneyIn)
+                    Text("−" + NLFormat.plain(month.expense)).foregroundStyle(NLStyle.moneyOut)
+                }
+                .font(NLStyle.font(15))
+                .monospacedDigit()
+                .fixedSize()
+                .padding(.bottom, 6)
+            }
+            .padding(.horizontal, 20)
+            chart.frame(height: 138)
+        }
+        .foregroundStyle(Color.primary)
+        .contentShape(Rectangle())
+    }
+
+    private var chart: some View {
+        let scale = max(1, months.flatMap { [double($0.income), double($0.expense)] }.max() ?? 1)
+        let income = months.map { double($0.income) / scale }
+        let expense = months.map { double($0.expense) / scale }
+        return ZStack {
+            trend(income, color: NLStyle.moneyIn)
+            trend(expense, color: NLStyle.moneyOut)
+            GeometryReader { proxy in
+                if let index = months.firstIndex(where: { $0.start == selectedMonth }) {
+                    let area = CGRect(origin: .zero, size: proxy.size)
+                    let top = TrendShape.point(index, income, in: area)
+                    let bottom = TrendShape.point(index, expense, in: area)
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.35))
+                        .frame(width: 1.5, height: proxy.size.height)
+                        .position(x: top.x, y: proxy.size.height / 2)
+                    marker(NLStyle.moneyIn).position(top)
+                    marker(NLStyle.moneyOut).position(bottom)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func trend(_ values: [Double], color: Color) -> some View {
+        ZStack {
+            TrendShape(values: values, isClosed: true)
+                .fill(LinearGradient(colors: [color.opacity(0.36), color.opacity(0)], startPoint: .top, endPoint: .bottom))
+            TrendShape(values: values, isClosed: false)
+                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+    }
+
+    private func marker(_ color: Color) -> some View {
+        Circle().fill(.white).frame(width: 13, height: 13).overlay(Circle().strokeBorder(color, lineWidth: 3))
+    }
+
+    private var monthPicker: some View {
+        HStack(spacing: 0) {
+            ForEach(months) { item in
+                let isSelected = item.start == selectedMonth
+                Button {
+                    NLHaptics.tap()
+                    selectedMonth = item.start
+                } label: {
+                    Text(item.start.formatted(.dateTime.month(.abbreviated)))
+                        .font(NLStyle.font(14))
+                        .foregroundStyle(isSelected ? NLStyle.onPill : Color.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 11)
+                        .frame(height: 34)
+                        .background { if isSelected { Capsule().fill(NLStyle.pill) } }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+    }
+
+    private var tiles: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                NavigationLink { entryView(.expenses) } label: { expenseTile }
+                VStack(spacing: 10) {
+                    NavigationLink { entryView(.income) } label: {
+                        tile(colors: [0x0D6B55, 0x0B3F47]) {
+                            VStack(alignment: .leading) {
+                                Text("Income").font(NLStyle.font(16))
+                                Spacer(minLength: 0)
+                                tileAmount(month.income, size: 21)
                             }
-                            .padding(.vertical, 5)
                         }
                     }
-                } header: {
-                    Text("Choose a report")
-                } footer: {
-                    Text("Open a report or tap its download icon for PDF or Excel.")
+                    NavigationLink { entryView(.categories) } label: {
+                        tile(colors: [0x4B35B8, 0x2A2168]) {
+                            HStack(alignment: .top) {
+                                Text("Categories").font(NLStyle.font(16)).lineLimit(1).minimumScaleFactor(0.8)
+                                Spacer(minLength: 4)
+                                miniRing.frame(maxHeight: .infinity, alignment: .bottom)
+                            }
+                        }
+                    }
                 }
-                }
-
-
-
-
             }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Reports")
-            .searchable(text: $searchText, prompt: "Search reports")
+            .frame(height: 212)
+            NavigationLink { entryView(.loans) } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Loans and transfers").font(NLStyle.font(16))
+                        Text("\(NLFormat.plain(toReceive)) to receive, \(NLFormat.plain(toPay)) to pay")
+                            .font(NLStyle.font(14, .medium))
+                            .foregroundStyle(NLStyle.soft)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold))
+                }
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 72)
+                .nlGlass(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            }
+        }
+        .buttonStyle(NLPressStyle())
+        .padding(.horizontal, 16)
+        // Reports opened from a month start on that month.
+        .simultaneousGesture(TapGesture().onEnded { storedPeriod = ReportPeriod.month.rawValue })
+    }
+
+    private var expenseTile: some View {
+        let top = max(1, month.weeks.max() ?? 1)
+        return tile(colors: [0xA8403F, 0x5C1F3D]) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Expenses").font(NLStyle.font(16))
+                tileAmount(month.expense, size: 24)
+                Spacer(minLength: 12)
+                HStack(alignment: .bottom, spacing: 7) {
+                    ForEach(month.weeks.indices, id: \.self) { index in
+                        let share = month.weeks[index] / top
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(.white.opacity(share == 1 ? 1 : 0.34))
+                            .frame(height: CGFloat(max(8, 100 * share)))
+                    }
+                }
+                .frame(height: 100, alignment: .bottom)
+            }
         }
     }
 
-    private var quickReportInterval: DateInterval {
-        let period = ReportPeriod(rawValue: storedPeriod) ?? .month
-        if period == .custom {
-            let start = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: storedCustomStart))
-            let end = Calendar.current.date(
-                byAdding: .day,
-                value: 1,
-                to: Calendar.current.startOfDay(for: Date(timeIntervalSince1970: storedCustomEnd))
-            ) ?? Date()
-            return DateInterval(start: start, end: end)
-        }
-        let component: Calendar.Component
-        switch period {
-        case .day: component = .day
-        case .year: component = .year
-        default: component = .month
-        }
-        return Calendar.current.dateInterval(of: component, for: Date()) ?? DateInterval(start: Date(), duration: 1)
+    private func tileAmount(_ value: Decimal, size: CGFloat) -> some View {
+        Text(NLFormat.plain(value))
+            .font(NLStyle.font(size, .bold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
     }
 
-    private var quickReportEndDate: Date {
-        Calendar.current.date(byAdding: .day, value: -1, to: quickReportInterval.end) ?? quickReportInterval.end
+    private func tile<Content: View>(colors: [UInt32], @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .foregroundStyle(.white)
+            .padding(17)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(
+                LinearGradient(colors: colors.map(NLStyle.hex), startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(.white.opacity(0.18), lineWidth: 0.8))
     }
 
-    private var filteredReportKinds: [ReportKind] {
-        guard !searchText.isEmpty else { return ReportKind.allCases }
-        return ReportKind.allCases.filter {
-            $0.rawValue.localizedCaseInsensitiveContains(searchText) ||
-            $0.subtitle.localizedCaseInsensitiveContains(searchText)
+    private var miniRing: some View {
+        let total = max(1, double(month.categories.values.reduce(0, +)))
+        let top = month.categories.values.map(double).sorted(by: >).prefix(3)
+        var position = 0.0
+        let arcs = top.map { value -> (Double, Double) in
+            let start = position
+            position += value / total
+            return (start + 0.03, max(start + 0.035, position - 0.03))
         }
+        return ZStack {
+            Circle().stroke(.white.opacity(0.18), lineWidth: 8)
+            ForEach(arcs.indices, id: \.self) { index in
+                Circle()
+                    .trim(from: arcs[index].0, to: arcs[index].1)
+                    .stroke(NLStyle.segments[index], style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .frame(width: 46, height: 46)
+        .padding(4)
+    }
+
+    private var moreReports: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("More reports").font(NLStyle.font(18, .bold)).padding(.leading, 4)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
+                ForEach(ReportEntry.more) { entry in
+                    NavigationLink { entryView(entry) } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: entry.icon).font(.system(size: 15, weight: .semibold)).frame(width: 22)
+                            Text(entry.rawValue).font(NLStyle.font(15)).lineLimit(2).multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                        }
+                        .foregroundStyle(Color.primary)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 60)
+                        .nlGlass(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    }
+                    .buttonStyle(NLPressStyle())
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+    }
+
+    private func double(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
+
+    /// One pass over the last six months, using the same rules as the reports.
+    private func rebuild() {
+        let calendar = Calendar.current
+        guard let thisMonth = calendar.dateInterval(of: .month, for: Date()) else { return }
+        let starts = (0..<6).reversed().compactMap { calendar.date(byAdding: .month, value: -$0, to: thisMonth.start) }
+        var result = starts.map { ReportMonth(start: $0) }
+        for transaction in store.transactions {
+            guard let first = starts.first, transaction.date >= first else { break }
+            guard transaction.date < thisMonth.end,
+                  let index = starts.lastIndex(where: { $0 <= transaction.date }) else { continue }
+            if let amount = ModernReportKind.income.amount(of: transaction, in: store) {
+                result[index].income += amount
+            }
+            if let amount = ModernReportKind.expenses.amount(of: transaction, in: store) {
+                result[index].expense += amount
+                let day = calendar.component(.day, from: transaction.date)
+                result[index].weeks[min(4, (day - 1) / 7)] += double(amount)
+            }
+            if let amount = ModernReportKind.categories.amount(of: transaction, in: store) {
+                result[index].categories[transaction.category, default: 0] += amount
+            }
+        }
+        months = result
+        if !starts.contains(selectedMonth), let latest = starts.last { selectedMonth = latest }
+
+        var receive = Decimal.zero
+        var pay = Decimal.zero
+        for account in store.activeAccounts where account.group == .payments {
+            let balance = store.balance(for: account)
+            guard let rate = ERPAccountingEngine.rate(from: account.currencyCode, to: store.currencyCode) else { continue }
+            if balance > 0 { receive += balance * rate } else { pay -= balance * rate }
+        }
+        toReceive = receive
+        toPay = pay
+    }
+}
+
+/// Keeps each figure of a report until the period or the ledger changes.
+private final class ReportMemo {
+    private var key = ""
+    private var values: [String: Any] = [:]
+
+    func value<Value>(_ name: String, key: String, _ make: () -> Value) -> Value {
+        if key != self.key {
+            self.key = key
+            values.removeAll()
+        }
+        if let stored = values[name] as? Value { return stored }
+        let made = make()
+        values[name] = made
+        return made
     }
 }
 
@@ -602,7 +1015,8 @@ private struct ReportDetailView: View {
     @AppStorage("ReportCustomEnd") private var storedCustomEnd = Date().timeIntervalSince1970
     @AppStorage("FinanceSummaryCustomCardsV1") private var storedCustomSummaryCards = "[]"
     @AppStorage("FinanceSummaryQatarClosingAccountsV1") private var storedClosingAccountIDs = "[]"
-    @State private var anchorDate = Date()
+    @State private var anchorDate: Date
+    @State private var memo = ReportMemo()
     @State private var selectedTransaction: LedgerTransaction?
     @State private var showingCustomDates = false
     @State private var draftStartDate = Date()
@@ -641,8 +1055,18 @@ private struct ReportDetailView: View {
     @AppStorage(DeveloperLabKey.summaryCompactCards) private var devSummaryCompactCards = true
     @AppStorage(DeveloperLabKey.summaryLoanSort) private var devSummaryLoanSort = DeveloperLoanSort.alphabetical.rawValue
 
+    init(kind: ReportKind, anchorDate: Date = Date()) {
+        self.kind = kind
+        _anchorDate = State(initialValue: anchorDate)
+    }
+
+    private var memoKey: String {
+        "\(store.revision)|\(selectedInterval.start.timeIntervalSince1970)|\(selectedInterval.end.timeIntervalSince1970)|\(store.currencyCode)"
+    }
+
     var body: some View {
-        NavigationStack {
+        // Pushed from Reports, which already provides the navigation bar.
+        Group {
             ScrollView {
                 LazyVStack(spacing: 18) {
                     if !devEnabled || devShowPeriodPicker {
@@ -669,7 +1093,8 @@ private struct ReportDetailView: View {
                 .padding(effectiveReportPagePadding)
                 .padding(.bottom, 24)
             }
-            .background(AppTheme.page)
+            .background(NLSky(mood: .reports))
+            .toolbarBackground(.hidden, for: .navigationBar)
             .navigationTitle(kind.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -704,7 +1129,7 @@ private struct ReportDetailView: View {
             .onChange(of: storedCustomStart) { _ in refreshExpenseCache() }
             .onChange(of: storedCustomEnd) { _ in refreshExpenseCache() }
             .onChange(of: searchText) { _ in refreshExpenseCache() }
-            .onChange(of: store.transactions.count) { _ in refreshExpenseCache() }
+            .onChange(of: store.revision) { _ in refreshExpenseCache() }
             .onChange(of: storedPeriod) { value in
                 anchorDate = Date()
                 if value == ReportPeriod.custom.rawValue {
@@ -786,13 +1211,6 @@ private struct ReportDetailView: View {
                     }
                     .buttonStyle(.plain)
                     .transactionSwipeActions(transaction)
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            store.delete(transaction)
-                        } label: {
-                            Label("Delete Transaction", systemImage: "trash")
-                        }
-                    }
                     if transaction.id != selectedTransactions.last?.id { Divider() }
                 }
                 if !devEnabled || devShowFooterTotal {
@@ -837,8 +1255,20 @@ private struct ReportDetailView: View {
             .opacity(selectedPeriod == .custom ? 0.35 : 1)
             Spacer()
             VStack(spacing: 2) {
-                Text(periodTitle)
-                    .font(.headline)
+                if selectedPeriod == .custom {
+                    Button {
+                        draftStartDate = Date(timeIntervalSince1970: storedCustomStart)
+                        draftEndDate = Date(timeIntervalSince1970: storedCustomEnd)
+                        showingCustomDates = true
+                    } label: {
+                        Label(periodTitle, systemImage: "calendar")
+                            .font(.headline)
+                    }
+                    .accessibilityHint("Change the dates")
+                } else {
+                    Text(periodTitle)
+                        .font(.headline)
+                }
                 if !devEnabled || devShowTransactionCount {
                     Text("\(selectedTransactions.count) transactions")
                         .font(.caption)
@@ -871,7 +1301,7 @@ private struct ReportDetailView: View {
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .stroke(financeSummaryNetBalance >= 0 ? AppTheme.purple : AppTheme.red, lineWidth: 2.5)
+                        .stroke(financeSummaryNetBalance >= 0 ? AppTheme.purple : AppTheme.red, lineWidth: 1.2)
                 }
             }
 
@@ -982,7 +1412,7 @@ private struct ReportDetailView: View {
                     )
                     .overlay {
                         RoundedRectangle(cornerRadius: 19, style: .continuous)
-                            .stroke(AppTheme.purple, lineWidth: 2.5)
+                            .stroke(AppTheme.purple, lineWidth: 1.2)
                     }
                 }
                 .buttonStyle(.plain)
@@ -1001,33 +1431,45 @@ private struct ReportDetailView: View {
         selectedInterval.start
     }
 
-    private var qatarClosingBalance: Decimal {
+    private var qatarClosingBalance: Decimal { memo.value("qatarClosingBalance|\(storedClosingAccountIDs)", key: memoKey) { makeQatarClosingBalance() } }
+
+    private func makeQatarClosingBalance() -> Decimal {
         store.erpSummaryOpeningBalance(existingAccounts: closingBalanceAccounts, interval: selectedInterval)
     }
 
-    private var financialSummaryDirectIncomeTotal: Decimal {
+    private var financialSummaryDirectIncomeTotal: Decimal { memo.value("financialSummaryDirectIncomeTotal", key: memoKey) { makeFinancialSummaryDirectIncomeTotal() } }
+
+    private func makeFinancialSummaryDirectIncomeTotal() -> Decimal {
         store.transactions.lazy
             .filter { selectedInterval.contains($0.date) && store.isFinancialSummaryDirectIncome($0) }
             .reduce(Decimal.zero) { $0 + (store.convertedReportIncomeAmount($1) ?? 0) }
     }
 
-    private var financialSummaryRefundTotal: Decimal {
+    private var financialSummaryRefundTotal: Decimal { memo.value("financialSummaryRefundTotal", key: memoKey) { makeFinancialSummaryRefundTotal() } }
+
+    private func makeFinancialSummaryRefundTotal() -> Decimal {
         store.transactions.lazy
             .filter { selectedInterval.contains($0.date) && store.isFinancialSummaryRefund($0) }
             .reduce(Decimal.zero) { $0 + (store.convertedReportIncomeAmount($1) ?? 0) }
     }
 
-    private var financialSummaryDirectExpenseTotal: Decimal {
+    private var financialSummaryDirectExpenseTotal: Decimal { memo.value("financialSummaryDirectExpenseTotal", key: memoKey) { makeFinancialSummaryDirectExpenseTotal() } }
+
+    private func makeFinancialSummaryDirectExpenseTotal() -> Decimal {
         store.transactions.lazy
             .filter { selectedInterval.contains($0.date) && store.isFinancialSummaryDirectExpense($0) }
             .reduce(Decimal.zero) { $0 + (store.convertedReportExpenseAmount($1) ?? 0) }
     }
 
-    private var loanIncreaseMovements: [LoanNetMovement] {
+    private var loanIncreaseMovements: [LoanNetMovement] { memo.value("loanIncreaseMovements|\(devSummaryLoanSort)", key: memoKey) { makeLoanIncreaseMovements() } }
+
+    private func makeLoanIncreaseMovements() -> [LoanNetMovement] {
         financialLoanMovements(increase: true)
     }
 
-    private var loanDecreaseMovements: [LoanNetMovement] {
+    private var loanDecreaseMovements: [LoanNetMovement] { memo.value("loanDecreaseMovements|\(devSummaryLoanSort)", key: memoKey) { makeLoanDecreaseMovements() } }
+
+    private func makeLoanDecreaseMovements() -> [LoanNetMovement] {
         financialLoanMovements(increase: false)
     }
 
@@ -1076,19 +1518,25 @@ private struct ReportDetailView: View {
         }
     }
 
-    private var financialSummaryLoanIncreaseConvertedTotal: Decimal {
+    private var financialSummaryLoanIncreaseConvertedTotal: Decimal { memo.value("financialSummaryLoanIncreaseConvertedTotal", key: memoKey) { makeFinancialSummaryLoanIncreaseConvertedTotal() } }
+
+    private func makeFinancialSummaryLoanIncreaseConvertedTotal() -> Decimal {
         store.transactions.lazy
             .filter { selectedInterval.contains($0.date) }
             .reduce(Decimal.zero) { $0 + (store.convertedFinancialSummaryLoanIncreaseAmount($1) ?? 0) }
     }
 
-    private var financialSummaryLoanPaidConvertedTotal: Decimal {
+    private var financialSummaryLoanPaidConvertedTotal: Decimal { memo.value("financialSummaryLoanPaidConvertedTotal", key: memoKey) { makeFinancialSummaryLoanPaidConvertedTotal() } }
+
+    private func makeFinancialSummaryLoanPaidConvertedTotal() -> Decimal {
         store.transactions.lazy
             .filter { selectedInterval.contains($0.date) }
             .reduce(Decimal.zero) { $0 + (store.convertedFinancialSummaryLoanPaidAmount($1) ?? 0) }
     }
 
-    private var financialSummaryReceivableCollectionTotal: Decimal {
+    private var financialSummaryReceivableCollectionTotal: Decimal { memo.value("financialSummaryReceivableCollectionTotal", key: memoKey) { makeFinancialSummaryReceivableCollectionTotal() } }
+
+    private func makeFinancialSummaryReceivableCollectionTotal() -> Decimal {
         guard ERPAccountingEngine.isEnabled, ERPStorage.bool(ERPKey.summaryIncludeReceivableCollections, false) else { return 0 }
         return store.transactions.lazy.filter { selectedInterval.contains($0.date) }.reduce(Decimal.zero) { total, transaction in
             let amount = store.receivableCollectionAmount(transaction)
@@ -1097,7 +1545,9 @@ private struct ReportDetailView: View {
         }
     }
 
-    private var financialSummaryAssetToBankTotal: Decimal {
+    private var financialSummaryAssetToBankTotal: Decimal { memo.value("financialSummaryAssetToBankTotal", key: memoKey) { makeFinancialSummaryAssetToBankTotal() } }
+
+    private func makeFinancialSummaryAssetToBankTotal() -> Decimal {
         guard ERPAccountingEngine.isEnabled, ERPStorage.bool(ERPKey.summaryIncludeAssetToBank, false) else { return 0 }
         return store.transactions.lazy.filter { selectedInterval.contains($0.date) }.reduce(Decimal.zero) { total, transaction in
             guard transaction.type == .transfer,
@@ -1109,7 +1559,9 @@ private struct ReportDetailView: View {
         }
     }
 
-    private var financialSummaryBankToAssetTotal: Decimal {
+    private var financialSummaryBankToAssetTotal: Decimal { memo.value("financialSummaryBankToAssetTotal", key: memoKey) { makeFinancialSummaryBankToAssetTotal() } }
+
+    private func makeFinancialSummaryBankToAssetTotal() -> Decimal {
         guard ERPAccountingEngine.isEnabled, ERPStorage.bool(ERPKey.summaryIncludeBankToAsset, false) else { return 0 }
         return store.transactions.lazy.filter { selectedInterval.contains($0.date) }.reduce(Decimal.zero) { total, transaction in
             guard transaction.type == .transfer,
@@ -1163,7 +1615,7 @@ private struct ReportDetailView: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 19, style: .continuous)
-                    .stroke(color, lineWidth: 2.4)
+                    .stroke(color, lineWidth: 1.2)
             }
 
             if (!devEnabled || devShowSummaryOperators) && (!devEnabled || devShowPrimaryCards) {
@@ -1523,7 +1975,9 @@ private struct ReportDetailView: View {
             ?? DateInterval(start: anchorDate, duration: 1)
     }
 
-    private var selectedTransactions: [LedgerTransaction] {
+    private var selectedTransactions: [LedgerTransaction] { memo.value("selectedTransactions|\(searchText)|\(cachedExpenseTransactions.count)", key: memoKey) { makeSelectedTransactions() } }
+
+    private func makeSelectedTransactions() -> [LedgerTransaction] {
         if kind == .expenses { return cachedExpenseTransactions }
         return store.transactions.filter {
             guard selectedInterval.contains($0.date) else { return false }
@@ -1590,7 +2044,9 @@ private struct ReportDetailView: View {
         return calendar.isDate(anchorDate, equalTo: Date(), toGranularity: .year)
     }
 
-    private var buckets: [ReportBucket] {
+    private var buckets: [ReportBucket] { memo.value("buckets|\(storedPeriod)|\(searchText)", key: memoKey) { makeBuckets() } }
+
+    private func makeBuckets() -> [ReportBucket] {
         let calendar = Calendar.current
         if selectedPeriod == .day {
             return makeHourlyBuckets()
@@ -1630,7 +2086,9 @@ private struct ReportDetailView: View {
         }
     }
 
-    private var categoryTotals: [CategoryTotal] {
+    private var categoryTotals: [CategoryTotal] { memo.value("categoryTotals|\(searchText)", key: memoKey) { makeCategoryTotals() } }
+
+    private func makeCategoryTotals() -> [CategoryTotal] {
         let expenses = selectedTransactions.filter { $0.type == .expense }
         let grouped = Dictionary(grouping: expenses, by: \.category)
         return grouped.map { category, items in
@@ -1784,7 +2242,7 @@ private struct FinanceSummaryBalanceCard: View {
         )
         .overlay {
             RoundedRectangle(cornerRadius: 19, style: .continuous)
-                .stroke(AppTheme.purple, lineWidth: 2.5)
+                .stroke(AppTheme.purple, lineWidth: 1.2)
         }
     }
 }
@@ -2121,13 +2579,6 @@ private struct ComparisonTransactionsView: View {
                 }
                 .buttonStyle(.plain)
                 .transactionSwipeActions(transaction)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        store.delete(transaction)
-                    } label: {
-                        Label("Delete Transaction", systemImage: "trash")
-                    }
-                }
             }
             LabeledContent("Total", value: DisplayFormat.currency(items.reduce(0) {
                 $0 + (type == .income
@@ -2166,13 +2617,6 @@ private struct AccountReportTransactionsView: View {
                 }
                 .buttonStyle(.plain)
                 .transactionSwipeActions(transaction)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        store.delete(transaction)
-                    } label: {
-                        Label("Delete Transaction", systemImage: "trash")
-                    }
-                }
             }
             Section {
                 LabeledContent("\(type.title) Total", value: formatted(total))
@@ -2228,13 +2672,6 @@ private struct LoanTransactionsView: View {
                 }
                 .buttonStyle(.plain)
                 .transactionSwipeActions(transaction)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        store.delete(transaction)
-                    } label: {
-                        Label("Delete Transaction", systemImage: "trash")
-                    }
-                }
             }
             LabeledContent("Total", value: DisplayFormat.currency(total, code: currency))
         }
@@ -2377,13 +2814,6 @@ private struct NatureTransactionsView: View {
                 }
                 .buttonStyle(.plain)
                 .transactionSwipeActions(item)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        store.delete(item)
-                    } label: {
-                        Label("Delete Transaction", systemImage: "trash")
-                    }
-                }
             }
         }
         .navigationTitle("\(nature.title) \(type.title)")
@@ -2495,7 +2925,7 @@ private struct LoanSummaryComparisonView: View {
                 } label: {
                     Label(
                         "Apply Current \(accountingPeriodLabel) Period",
-                        systemImage: "calendar.badge.checkmark"
+                        systemImage: "calendar.badge.clock"
                     )
                 }
 

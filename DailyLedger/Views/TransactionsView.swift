@@ -41,7 +41,8 @@ struct TransactionsView: View {
     let onTransfer: () -> Void
 
     var body: some View {
-        NavigationStack {
+        let groups = groupedDays
+        return NavigationStack {
             VStack(spacing: 0) {
                 Picker("Transaction type", selection: $filter) {
                     ForEach(TransactionFilter.allCases) { item in
@@ -52,7 +53,7 @@ struct TransactionsView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
 
-                if filteredTransactions.isEmpty {
+                if groups.isEmpty {
                     Spacer()
                     EmptyLedgerView(
                         title: searchText.isEmpty ? "No transactions" : "No matching transactions",
@@ -63,7 +64,7 @@ struct TransactionsView: View {
                     Spacer()
                 } else {
                     List {
-                        ForEach(groupedDays) { group in
+                        ForEach(groups) { group in
                             Section(group.title) {
                                 ForEach(group.transactions) { transaction in
                                     Button {
@@ -78,18 +79,6 @@ struct TransactionsView: View {
                                     }
                                     .buttonStyle(.plain)
                                     .transactionSwipeActions(transaction)
-                                    .contextMenu {
-                                        Button {
-                                            editingTransaction = transaction
-                                        } label: {
-                                            Label("Edit", systemImage: "pencil")
-                                        }
-                                        Button(role: .destructive) {
-                                            store.delete(transaction)
-                                        } label: {
-                                            Label("Delete", systemImage: "trash")
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -251,10 +240,7 @@ struct TransactionsView: View {
     }
 
     private func decimalFilter(_ text: String) -> Decimal? {
-        Decimal(
-            string: text.replacingOccurrences(of: ",", with: "."),
-            locale: Locale(identifier: "en_US_POSIX")
-        )
+        AmountExpression.number(text)
     }
 
     private func resetAdvancedFilters() {

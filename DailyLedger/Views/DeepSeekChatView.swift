@@ -124,7 +124,7 @@ struct DeepSeekChatView: View {
         .overlay {
             if !DeepSeekService.shared.hasAPIKey && !isLedgerMode {
                 VStack(spacing: 12) {
-                    Image(systemName: "key.slash.fill")
+                    Image(systemName: "key.fill")
                         .font(.system(size: 38))
                         .foregroundStyle(AppTheme.purple)
                     Text("DeepSeek Not Connected").font(.title2.bold())

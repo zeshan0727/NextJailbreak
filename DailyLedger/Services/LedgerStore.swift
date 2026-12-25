@@ -30,10 +30,14 @@ final class LedgerStore: ObservableObject {
     @Published private(set) var fixedBudget = MonthlyFixedBudget()
     @Published var errorMessage: String?
     @Published private(set) var recordingCards: [LedgerTransaction] = []
+    /// Changes only after every balance and cache below is up to date, so
+    /// screens that observe it never read values from before the last save.
+    @Published private(set) var revision = 0
     private(set) var runningBalances: [UUID: Decimal] = [:]
     private var runningBalancesByAccount: [UUID: [UUID: Decimal]] = [:]
     private var accountsByID: [UUID: LedgerAccount] = [:]
     private var currentBalances: [UUID: Decimal] = [:]
+    private var refundedByOriginal: [UUID: Decimal] = [:]
     private var budgetSnapshotsCache: [BudgetConsumptionSnapshot] = []
     private var budgetSnapshotDay = Date.distantPast
     private var categoriesCache: [TransactionType: [String]] = [:]
@@ -43,6 +47,8 @@ final class LedgerStore: ObservableObject {
     /// Reuse expensive report calculations across SwiftUI redraws.
     private var performanceCache: (cycle: Date, day: Date, currency: String, result: BudgetPerformanceResult)?
     private var hasLoaded = false
+    private var loadedStamp: LedgerFileStamp?
+    private var loadedDay = Date.distantPast
 
     init() {
         reload()
@@ -77,7 +83,18 @@ final class LedgerStore: ObservableObject {
     var fixedLiabilityCategories: [String] { settings.fixedLiabilityCategories }
 
     func reload() {
+        loadedStamp = LedgerDiskStore.shared.stamp()
+        loadedDay = Calendar.current.startOfDay(for: Date())
         apply(LedgerDiskStore.shared.load())
+    }
+
+    /// Used when the app becomes active. Shortcuts and SMS imports write to the
+    /// same file, so reload only when it changed or a new day has started.
+    func reloadIfChanged() {
+        let stamp = LedgerDiskStore.shared.stamp()
+        let today = Calendar.current.startOfDay(for: Date())
+        guard stamp == nil || stamp != loadedStamp || today != loadedDay else { return }
+        reload()
     }
 
     private func apply(_ ledger: LedgerData) {
@@ -149,8 +166,12 @@ final class LedgerStore: ObservableObject {
         fixedBudget = ledger.fixedBudget
         runningBalances = running
         runningBalancesByAccount = accountRunning
+        refundedByOriginal = ledger.transactions.reduce(into: [:]) { result, item in
+            if let original = item.refundOfTransactionID { result[original, default: 0] += item.amount }
+        }
         transactions = Array(ordered.reversed())
         rebuildPerformanceCaches()
+        revision &+= 1
         if hasLoaded {
             let additions = transactions.filter { !previousIDs.contains($0.id) }
             if !additions.isEmpty {
@@ -230,9 +251,7 @@ final class LedgerStore: ObservableObject {
     }
 
     func refundedAmount(for transaction: LedgerTransaction) -> Decimal {
-        transactions.reduce(Decimal.zero) { total, item in
-            item.refundOfTransactionID == transaction.id ? total + item.amount : total
-        }
+        refundedByOriginal[transaction.id] ?? 0
     }
 
     func refundableAmount(for transaction: LedgerTransaction) -> Decimal {
@@ -392,19 +411,12 @@ final class LedgerStore: ObservableObject {
         let normalizedAmount = ERPAccountingEngine.postingAmount(amount)
         let cleanedDetails = details.trimmingCharacters(in: .whitespacesAndNewlines)
         var normalizedDestination = ERPAccountingEngine.postingAmount(destinationAmount)
-        if ERPAccountingEngine.isEnabled,
-           ERPStorage.bool(ERPKey.transferUseConfiguredRate, true),
-           let source = account(withID: sourceID),
-           let destination = account(withID: destinationID) {
-            if source.currencyCode.caseInsensitiveCompare(destination.currencyCode) == .orderedSame {
-                normalizedDestination = normalizedAmount
-            } else if let rate = ERPAccountingEngine.rate(
-                from: source.currencyCode,
-                to: destination.currencyCode,
-                on: date
-            ) {
-                normalizedDestination = ERPAccountingEngine.round(normalizedAmount * rate)
-            }
+        // Post the received amount exactly as confirmed on screen. Replacing it
+        // with the fixed rate here discarded custom conversion rates.
+        if let source = account(withID: sourceID),
+           let destination = account(withID: destinationID),
+           source.currencyCode.caseInsensitiveCompare(destination.currencyCode) == .orderedSame {
+            normalizedDestination = normalizedAmount
         }
         if let error = erpPostingError(
             type: .transfer,

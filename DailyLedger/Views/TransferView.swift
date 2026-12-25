@@ -1,4 +1,3 @@
-import Foundation
 import SwiftUI
 
 private enum TransferAccountRole: String, Identifiable {
@@ -6,9 +5,9 @@ private enum TransferAccountRole: String, Identifiable {
     case destination
 
     var id: String { rawValue }
-    var title: String { self == .source ? "Source" : "Destination" }
 }
 
+/// Moves money between two accounts, shown as cards with the balance after.
 struct TransferView: View {
     @EnvironmentObject private var store: LedgerStore
     @Environment(\.dismiss) private var dismiss
@@ -22,26 +21,31 @@ struct TransferView: View {
     @State private var date = Date()
     @State private var details = ""
     @State private var erpDimensions: [String: String] = [:]
-    @State private var addingAccountFor: TransferAccountRole?
+    @State private var pickingAccount: TransferAccountRole?
+    @State private var showingDetails = false
+    @State private var showingRate = false
     @State private var convertingTo: TransactionType?
-    @FocusState private var focusedAmount: AmountField?
+    @State private var deletingTransaction: LedgerTransaction?
+    @State private var errorText: String?
     private let editingTransaction: LedgerTransaction?
     private let onSaved: (() -> Void)?
+    private let onSwitchType: ((TransactionType) -> Void)?
 
-    private enum AmountField {
-        case source
-        case rate
-    }
-
-    init(sourceAccountID: UUID? = nil, onSaved: (() -> Void)? = nil) {
+    init(
+        sourceAccountID: UUID? = nil,
+        onSwitchType: ((TransactionType) -> Void)? = nil,
+        onSaved: (() -> Void)? = nil
+    ) {
         editingTransaction = nil
         self.onSaved = onSaved
+        self.onSwitchType = onSwitchType
         _sourceAccountID = State(initialValue: sourceAccountID)
     }
 
     init(transaction: LedgerTransaction, onSaved: (() -> Void)? = nil) {
         editingTransaction = transaction
         self.onSaved = onSaved
+        onSwitchType = nil
         _sourceAccountID = State(initialValue: transaction.accountID)
         _destinationAccountID = State(initialValue: transaction.destinationAccountID)
         _amountText = State(initialValue: NSDecimalNumber(decimal: transaction.amount).stringValue)
@@ -50,409 +54,354 @@ struct TransferView: View {
         _erpDimensions = State(initialValue: ERPAccountingEngine.dimensionDictionary(transaction))
     }
 
-
-    // Design 2: native, accessible and compact without changing transfer posting logic.
-    private enum TransferDesign {
-        static let canvas = Color(uiColor: .systemGroupedBackground)
-        static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-        static let blue = Color(red: 0.18, green: 0.37, blue: 0.96)
-        static let navy = Color(uiColor: .label)
-        static let muted = Color(uiColor: .secondaryLabel)
-        static let line = Color(uiColor: .separator)
-    }
-
     var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 17) {
-                    transferHeading
-                    transferRoute
-                    transferAmountCard
-                    if isCrossCurrency {
-                        exchangeCard
+        GeometryReader { proxy in
+            VStack(spacing: 12) {
+                topBar
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 18) {
+                        cards(height: proxy.size.height < 720 ? 104 : 126)
+                        targets
                     }
-                    transferDetailsCard
-                    ERPTransactionDimensionsEditor(values: $erpDimensions, type: .transfer)
-                    if let saveValidationMessage {
-                        Label(saveValidationMessage, systemImage: "info.circle")
-                            .font(.footnote)
-                            .foregroundStyle(TransferDesign.muted)
-                            .padding(.horizontal, 7)
-                    }
-                    if let editingTransaction {
-                        editActions(for: editingTransaction)
-                    }
+                    .padding(.top, 4)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 16)
+                NLKeypad(
+                    text: $amountText,
+                    accent: NLMood.transfer.accent,
+                    keyHeight: min(56, max(42, (proxy.size.height - 560) / 4))
+                )
+                SlideToConfirm(
+                    title: saveValidationMessage ?? (editingTransaction == nil ? "Slide to transfer" : "Slide to update"),
+                    isEnabled: canSave,
+                    accent: NLMood.transfer.accent,
+                    action: save
+                )
             }
-            .background(TransferDesign.canvas.ignoresSafeArea())
-            .navigationTitle(editingTransaction == nil ? "New Transfer" : "Edit Transfer")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    ForEach(["+", "−", "×", "÷"], id: \.self) { symbol in
-                        Button(symbol) { appendOperator(symbol) }
-                    }
-                    Button("=", action: calculateFocusedAmount)
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                transferActionBar
-            }
-            .onAppear {
-                chooseDefaults()
-                configureConversion(preserveEditingRate: true)
-            }
-            // Do not observe currency and account IDs independently.
-            // Those four onChange handlers could invalidate each other's
-            // selections after currency changes and account swaps. All
-            // updates now use a single intentional selection action.
-            .sheet(item: $addingAccountFor) { role in
-                AccountEditorView(
-                    initialGroup: .other,
-                    initialCurrency: role == .source
-                        ? normalizedCurrency(sourceCurrencySelection)
-                        : normalizedCurrency(destinationCurrencySelection)
-                ) { account in
-                    selectNewAccount(account, for: role)
-                }
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .background(NLSky(mood: .transfer))
+        .preferredColorScheme(.dark)
+        .presentationDetents([.large])
+        .onAppear {
+            chooseDefaults()
+            configureConversion(preserveEditingRate: true)
+        }
+        .sheet(item: $pickingAccount) { role in
+            NLAccountPicker(
+                title: role == .source ? "From" : "To",
+                selectedID: role == .source ? sourceAccountID : destinationAccountID
+            ) { chooseAccount($0, for: role) }
+            .environmentObject(store)
+            .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showingRate) { rateSheet.preferredColorScheme(.dark) }
+        .sheet(isPresented: $showingDetails) {
+            detailsSheet
+                .environmentObject(store)
+                .preferredColorScheme(.dark)
+        }
+        .sheet(item: $convertingTo) { newType in
+            if let editingTransaction, newType != .transfer {
+                AddTransactionView(transaction: editingTransaction, convertTo: newType, onSaved: {
+                    onSaved?()
+                    dismiss()
+                })
                 .environmentObject(store)
             }
-            .sheet(item: $convertingTo) { newType in
-                if let editingTransaction, newType != .transfer {
-                    AddTransactionView(transaction: editingTransaction, convertTo: newType, onSaved: {
-                        onSaved?()
-                        dismiss()
-                    })
-                    .environmentObject(store)
-                }
-            }
+        }
+        .alert("Not saved", isPresented: Binding(
+            get: { errorText != nil },
+            set: { if !$0 { errorText = nil } }
+        )) {
+            Button("OK", role: .cancel) { errorText = nil }
+        } message: {
+            Text(errorText ?? "")
         }
     }
 
+    // MARK: - Main screen
 
-    private var transferHeading: some View {
-        HStack(alignment: .center, spacing: 11) {
-            Image(systemName: "arrow.left.arrow.right")
-                .font(.system(size: 21, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 50, height: 50)
-                .background(TransferDesign.blue,
-                            in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(editingTransaction == nil ? "Transfer" : "Edit Transfer")
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .foregroundStyle(TransferDesign.navy)
-                Text("Move money between your accounts")
-                    .font(.subheadline)
-                    .foregroundStyle(TransferDesign.muted)
+    private var topBar: some View {
+        HStack {
+            Button { dismiss() } label: { NLCircleIcon(systemName: "xmark") }
+                .accessibilityLabel("Close")
+            Spacer(minLength: 4)
+            NLTypeSwitch(selection: .transfer) { choice in
+                guard choice != .transfer else { return }
+                if let onSwitchType { onSwitchType(choice) } else { convertingTo = choice }
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 4)
+            Button { showingDetails = true } label: { NLCircleIcon(systemName: "calendar") }
+                .accessibilityLabel("Date and note")
         }
-        .padding(.vertical, 8)
+        .buttonStyle(NLPressStyle())
     }
 
-    private var transferRoute: some View {
-        VStack(spacing: 0) {
-            routeAccount(
-                label: "From Account", role: .source,
-                account: sourceAccount, currencySelection: sourceCurrencySelection
-            )
-            HStack {
-                Spacer()
-                Button(action: swapAccounts) {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(TransferDesign.blue)
-                        .frame(width: 40, height: 40)
-                        .background(TransferDesign.canvas, in: Circle())
-                        .overlay(Circle().stroke(TransferDesign.blue.opacity(0.14), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .disabled(sourceAccountID == nil || destinationAccountID == nil)
-                .accessibilityLabel("Swap source and destination accounts")
-                Spacer()
-            }
-            .padding(.vertical, 10)
-            .zIndex(2)
-            routeAccount(
-                label: "To Account", role: .destination,
-                account: destinationAccount, currencySelection: destinationCurrencySelection
-            )
-            HStack {
-                Button {
-                    addingAccountFor = .source
-                } label: {
-                    Label("Add Source", systemImage: "plus.circle")
-                }
-                Spacer(minLength: 8)
-                Button {
-                    addingAccountFor = .destination
-                } label: {
-                    Label("Add Destination", systemImage: "plus.circle")
-                }
-            }
-            .font(.caption.weight(.semibold))
-            .padding(.top, 14)
+    private func cards(height: CGFloat) -> some View {
+        let from = sourceAccountID.map(NLStyle.cardIndex(for:)) ?? 0
+        let to = destinationAccountID.map(NLStyle.cardIndex(for:)) ?? 1
+        return VStack(spacing: 8) {
+            card("From", .source, account: sourceAccount, amount: sourceAmount, sign: -1, colour: from, height: height)
+            card("To", .destination, account: destinationAccount, amount: receivedAmount, sign: 1,
+                 colour: to == from ? to + 1 : to, height: height)
         }
-        .padding(14)
-        .background(TransferDesign.surface,
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private func routeAccount(label: String, role: TransferAccountRole,
-                              account: LedgerAccount?, currencySelection: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(label)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(TransferDesign.muted)
-                Spacer()
-                Menu {
-                    ForEach(availableCurrencies, id: \.self) { currency in
-                        Button(currency) { chooseCurrency(currency, for: role) }
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(normalizedCurrency(currencySelection))
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(TransferDesign.blue)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(TransferDesign.blue.opacity(0.08), in: Capsule())
-                }
-                .accessibilityLabel(label + " currency")
-            }
-            Menu {
-                let preferred = filteredAccounts(currency: currencySelection)
-                let otherCurrencies = filteredAccounts(currency: "")
-                    .filter { $0.currencyCode.caseInsensitiveCompare(currencySelection) != .orderedSame }
-
-                if !preferred.isEmpty {
-                    Section("Accounts · \(normalizedCurrency(currencySelection))") {
-                        ForEach(preferred) { item in
-                            Button(accountDisplayName(item)) { chooseAccount(item, for: role) }
-                        }
-                    }
-                }
-                if !otherCurrencies.isEmpty {
-                    Section("Other currencies") {
-                        ForEach(otherCurrencies) { item in
-                            Button("\(accountDisplayName(item)) · \(item.currencyCode)") {
-                                chooseAccount(item, for: role)
-                            }
-                        }
-                    }
-                }
-                Divider()
-                Button {
-                    addingAccountFor = role
-                } label: {
-                    Label("Add a new account", systemImage: "plus.circle")
-                }
-            } label: {
-                HStack(spacing: 9) {
-                    Image(systemName: role == .source ? "wallet.bifold.fill" : "building.columns.fill")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(TransferDesign.blue)
-                        .frame(width: 28)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(account?.name ?? "Select Account")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(TransferDesign.navy)
-                            .lineLimit(1)
-                        Text(account?.currencyCode ?? normalizedCurrency(currencySelection))
-                            .font(.caption)
-                            .foregroundStyle(TransferDesign.muted)
-                    }
-                    Spacer(minLength: 4)
-                    if let account {
-                        Text(DisplayFormat.currency(store.balance(for: account),
-                                                   code: account.currencyCode))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(TransferDesign.navy)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(TransferDesign.muted)
-                }
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel(label)
-            .accessibilityHint("Select an account; accounts in other currencies are also available")
-            accountAvailabilityMessage(for: role)
-        }
-        .padding(14)
-        .background(TransferDesign.canvas,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(TransferDesign.blue.opacity(0.08), lineWidth: 1)
-        }
-    }
-
-    private var transferAmountCard: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                Text("Amount")
-                    .font(.headline)
-                Spacer()
-                Text(sourceCurrency)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(TransferDesign.blue)
-            }
-            HStack(spacing: 8) {
-                Image(systemName: "creditcard")
-                    .foregroundStyle(TransferDesign.blue)
-                TextField("0.00", text: $amountText)
-                    .keyboardType(.decimalPad)
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                    .focused($focusedAmount, equals: .source)
-                    .accessibilityLabel("Amount sent in " + sourceCurrency)
-            }
-            .padding(.horizontal, 13)
-            .frame(minHeight: 70)
-            .background(TransferDesign.canvas,
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(TransferDesign.blue.opacity(0.18), lineWidth: 1)
-            }
-            HStack(spacing: 6) {
-                ForEach(["100", "500", "1000", "5000", "10000"], id: \.self) { amount in
-                    Button {
-                        amountText = amount
-                        focusedAmount = nil
-                    } label: {
-                        Text(Decimal(string: amount)?.formatted(.number) ?? amount)
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(maxWidth: .infinity, minHeight: 34)
-                            .foregroundStyle(TransferDesign.blue)
-                            .background(TransferDesign.blue.opacity(0.08),
-                                        in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Set amount to " + amount)
-                }
-            }
-        }
-        .padding(16)
-        .background(TransferDesign.surface,
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private var exchangeCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Currency Conversion", systemImage: "arrow.left.arrow.right.circle.fill")
-                .font(.headline)
-                .foregroundStyle(TransferDesign.navy)
-            if let fixedRate {
-                Toggle("Use Custom Rate", isOn: $useCustomRate)
-                    .tint(TransferDesign.blue)
-                if !useCustomRate {
-                    LabeledContent("Conversion Rate",
-                                   value: "1 \(sourceCurrency) = \(rateString(fixedRate)) \(destinationCurrency)")
-                }
-            }
-            if fixedRate == nil {
-                Label("Custom conversion rate required", systemImage: "info.circle")
-                    .font(.footnote)
-                    .foregroundStyle(TransferDesign.muted)
-            }
-            if useCustomRate || fixedRate == nil { rateField }
-            Divider()
-            LabeledContent("Amount Sent",
-                           value: sourceAmount.map { DisplayFormat.currency($0, code: sourceCurrency) } ?? "—")
-            LabeledContent("Amount Received",
-                           value: receivedAmount.map { DisplayFormat.currency($0, code: destinationCurrency) } ?? "—")
-            Text(conversionFooter)
-                .font(.caption)
-                .foregroundStyle(TransferDesign.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .background(TransferDesign.surface,
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private var transferDetailsCard: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Label("Details", systemImage: "note.text")
-                .font(.headline)
-            HStack {
-                Image(systemName: "text.alignleft")
-                    .foregroundStyle(TransferDesign.blue)
-                TextField("Note (optional)", text: $details)
-                    .textInputAutocapitalization(.sentences)
-            }
-            .padding(.vertical, 12)
-            Divider()
-            DatePicker("Date", selection: $date, displayedComponents: [.date])
-                .font(.subheadline.weight(.medium))
-            Divider()
-            DatePicker("Time", selection: $date, displayedComponents: [.hourAndMinute])
-                .font(.subheadline.weight(.medium))
-        }
-        .padding(16)
-        .background(TransferDesign.surface,
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private var transferActionBar: some View {
-        Button(action: save) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.left.arrow.right")
-                Text(editingTransaction == nil ? "Transfer" : "Update Transfer")
-            }
-            .font(.headline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .foregroundStyle(.white)
-            .background(TransferDesign.blue.opacity(canSave ? 1 : 0.38),
-                        in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(!canSave)
-        .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 7)
-        .background(.regularMaterial)
-    }
-
-    private func editActions(for transaction: LedgerTransaction) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Change transaction type")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(TransferDesign.muted)
-            HStack {
-                Button("Convert to Income") { convertingTo = .income }
-                Spacer()
-                Button("Convert to Expense") { convertingTo = .expense }
-            }
-            .font(.subheadline)
-            Divider()
-            Button(role: .destructive) {
-                store.delete(transaction)
-                dismiss()
+            Button {
+                NLHaptics.tap()
+                swapAccounts()
             } label: {
-                Label("Delete Transfer", systemImage: "trash")
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(NLStyle.hex(0x17123A))
+                    .frame(width: 46, height: 46)
+                    .background(.white, in: Circle())
+                    .padding(5)
+                    .background(NLStyle.hex(0x10142E), in: Circle())
             }
-            .font(.subheadline)
+            .buttonStyle(NLPressStyle())
+            .disabled(sourceAccountID == nil || destinationAccountID == nil)
+            .offset(x: 44)
+            .accessibilityLabel("Swap accounts")
         }
-        .padding(16)
-        .background(TransferDesign.surface,
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func card(
+        _ label: String,
+        _ role: TransferAccountRole,
+        account: LedgerAccount?,
+        amount: Decimal?,
+        sign: Decimal,
+        colour: Int,
+        height: CGFloat
+    ) -> some View {
+        Button { pickingAccount = role } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Text("\(label) \(account?.name ?? "account")").lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                    Spacer(minLength: 8)
+                    Text(account?.currencyCode.uppercased() ?? "")
+                }
+                .font(NLStyle.font(15))
+                Spacer(minLength: 0)
+                HStack(alignment: .bottom) {
+                    Text(amount.map(NLFormat.plain) ?? (role == .source ? NLFormat.typed(amountText) : "0"))
+                        .font(NLStyle.font(38))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .padding(.trailing, 46)
+                    Spacer(minLength: 0)
+                    if let account {
+                        let balance = balanceBefore(account)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(NLFormat.plain(balance))
+                            Text("→ " + NLFormat.plain(balance + sign * (amount ?? 0))).fontWeight(.bold)
+                        }
+                        .font(NLStyle.font(13, .medium))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                    }
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 15)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background(NLStyle.cardGradient(colour), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(.white.opacity(0.22), lineWidth: 0.8))
+        }
+        .buttonStyle(NLPressStyle())
+        .accessibilityHint("Choose another account")
+    }
+
+    private var targets: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("Send to").font(NLStyle.font(15))
+                Spacer()
+                if isCrossCurrency {
+                    Button { showingRate = true } label: {
+                        Text(rateTitle)
+                            .font(NLStyle.font(14))
+                            .foregroundStyle(selectedRate == nil ? NLStyle.hex(0xFFC861) : Color.primary)
+                            .lineLimit(1)
+                            .padding(.horizontal, 14)
+                            .frame(height: 36)
+                            .nlGlass(Capsule())
+                    }
+                    .buttonStyle(NLPressStyle())
+                    .accessibilityHint("Change the conversion rate")
+                }
+            }
+            .frame(minHeight: 36)
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(quickTargets) { account in
+                    let isSelected = account.id == destinationAccountID
+                    Button {
+                        NLHaptics.tap()
+                        chooseAccount(account, for: .destination)
+                    } label: {
+                        VStack(spacing: 7) {
+                            NLAccountBadge(account: account)
+                                .padding(3)
+                                .overlay(Circle().strokeBorder(.white, lineWidth: isSelected ? 2 : 0))
+                            targetLabel(account.name, isSelected: isSelected)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+                Button { pickingAccount = .destination } label: {
+                    VStack(spacing: 7) {
+                        Image(systemName: "square.grid.2x2.fill")
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(Color.primary)
+                            .frame(width: 54, height: 54)
+                            .nlGlass(Circle())
+                            .padding(3)
+                        targetLabel("All", isSelected: false)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .accessibilityLabel("All accounts")
+            }
+            .buttonStyle(NLPressStyle())
+        }
+    }
+
+    private func targetLabel(_ text: String, isSelected: Bool) -> some View {
+        Text(text)
+            .font(NLStyle.font(13))
+            .foregroundStyle(isSelected ? Color.primary : NLStyle.soft)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+    }
+
+    // MARK: - Sheets
+
+    private var rateSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if let fixedRate {
+                        Toggle("Use custom rate", isOn: $useCustomRate)
+                        if !useCustomRate {
+                            LabeledContent("Rate", value: "1 \(sourceCurrency) = \(rateString(fixedRate)) \(destinationCurrency)")
+                        }
+                    }
+                    if useCustomRate || fixedRate == nil {
+                        HStack {
+                            Text("1 \(sourceCurrency) =").foregroundStyle(.secondary)
+                            TextField("Rate", text: $exchangeRateText)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                            Text(destinationCurrency).foregroundStyle(.secondary)
+                        }
+                    }
+                    LabeledContent("Received", value: receivedAmount.map {
+                        DisplayFormat.currency($0, code: destinationCurrency)
+                    } ?? "Enter an amount and a rate")
+                } footer: {
+                    Text(conversionFooter)
+                }
+            }
+            .navigationTitle("Conversion rate")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showingRate = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var detailsSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("Date", selection: $date, displayedComponents: [.date])
+                    DatePicker("Time", selection: $date, displayedComponents: [.hourAndMinute])
+                }
+                Section("Note") {
+                    TextField("Optional", text: $details, axis: .vertical)
+                        .lineLimit(2...5)
+                        .textInputAutocapitalization(.sentences)
+                }
+                ERPTransactionDimensionsEditor(values: $erpDimensions, type: .transfer)
+                if let editingTransaction {
+                    Section {
+                        Button(role: .destructive) {
+                            deletingTransaction = editingTransaction
+                        } label: {
+                            Label("Delete transfer", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Date and note")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showingDetails = false }
+                }
+            }
+            .confirmsDeletion(of: $deletingTransaction) {
+                onSaved?()
+                dismiss()
+            }
+        }
+    }
+
+    // MARK: - Data
+
+    private var rateTitle: String {
+        guard let selectedRate else { return "Set the rate" }
+        // Show the readable direction: 1 QAR = 77 PKR rather than 1 PKR = 0.012987 QAR.
+        if selectedRate < 1, selectedRate > 0 {
+            return "1 \(destinationCurrency) = \(NSDecimalNumber(decimal: rounded(1 / selectedRate, scale: 4)).stringValue) \(sourceCurrency)"
+        }
+        return "1 \(sourceCurrency) = \(NSDecimalNumber(decimal: rounded(selectedRate, scale: 4)).stringValue) \(destinationCurrency)"
+    }
+
+    /// Accounts this source pays most often, then the remaining ones by name.
+    private var quickTargets: [LedgerAccount] {
+        var usage: [UUID: Int] = [:]
+        for transaction in store.transactions where transaction.type == .transfer {
+            guard let id = transaction.destinationAccountID else { continue }
+            usage[id, default: 0] += transaction.accountID == sourceAccountID ? 3 : 1
+        }
+        let ranked = store.activeAccounts.filter { $0.id != sourceAccountID }.sorted {
+            let left = usage[$0.id] ?? 0
+            let right = usage[$1.id] ?? 0
+            return left == right
+                ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+                : left > right
+        }
+        var result = Array(ranked.prefix(4))
+        if let destinationAccount, destinationAccount.id != sourceAccountID, !result.contains(destinationAccount) {
+            if result.count == 4 { result.removeLast() }
+            result.append(destinationAccount)
+        }
+        return result
+    }
+
+    /// Current balance without the transfer being edited.
+    private func balanceBefore(_ account: LedgerAccount) -> Decimal {
+        var balance = store.balance(for: account)
+        if let original = editingTransaction, original.type == .transfer {
+            if original.accountID == account.id { balance += original.amount }
+            if original.destinationAccountID == account.id { balance -= store.effectiveDestinationAmount(original) }
+        }
+        return balance
     }
 
     /// All mutations are explicit and atomic from the user's action.
@@ -483,26 +432,6 @@ struct TransferView: View {
         configureConversion(preserveEditingRate: false)
     }
 
-    private func chooseCurrency(_ currency: String, for role: TransferAccountRole) {
-        let code = normalizedCurrency(currency)
-        if role == .source {
-            sourceCurrencySelection = code
-            if sourceAccount?.currencyCode.caseInsensitiveCompare(code) != .orderedSame {
-                sourceAccountID = filteredAccounts(currency: code)
-                    .first(where: { $0.id != destinationAccountID })?.id
-            }
-        } else {
-            destinationCurrencySelection = code
-            if destinationAccount?.currencyCode.caseInsensitiveCompare(code) != .orderedSame {
-                destinationAccountID = filteredAccounts(currency: code)
-                    .first(where: { $0.id != sourceAccountID })?.id
-            }
-        }
-        // With no accounts in the requested currency, the chooser still
-        // offers all other currencies plus Add Account. No greyed-out menu.
-        configureConversion(preserveEditingRate: false)
-    }
-
     private func swapAccounts() {
         guard let from = sourceAccountID, let to = destinationAccountID,
               from != to else { return }
@@ -513,100 +442,6 @@ struct TransferView: View {
         sourceCurrencySelection = toCurrency
         destinationCurrencySelection = fromCurrency
         configureConversion(preserveEditingRate: false)
-    }
-
-    private func currencyPicker(_ title: String, selection: Binding<String>) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(availableCurrencies, id: \.self) { currency in
-                Text(currency).tag(currency)
-            }
-        }
-        .pickerStyle(.menu)
-    }
-
-    private func accountPicker(
-        _ title: String,
-        selection: Binding<UUID?>,
-        currency: String
-    ) -> some View {
-        Picker(title, selection: selection) {
-            Text("Select Account").tag(Optional<UUID>.none)
-            ForEach(filteredAccounts(currency: currency)) { account in
-                Text(accountDisplayName(account))
-                    .tag(Optional(account.id))
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func accountAvailabilityMessage(for role: TransferAccountRole) -> some View {
-        let currency = role == .source ? sourceCurrencySelection : destinationCurrencySelection
-        if filteredAccounts(currency: currency).isEmpty {
-            Label(
-                "No \(normalizedCurrency(currency)) account is available.",
-                systemImage: "exclamationmark.circle"
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-    }
-
-    private func addAccountButton(for role: TransferAccountRole) -> some View {
-        Button {
-            addingAccountFor = role
-        } label: {
-            Label("Add \(role.title) Account", systemImage: "plus.circle.fill")
-        }
-    }
-
-    private func amountField(_ title: String, text: Binding<String>, currency: String) -> some View {
-        VStack(spacing: 8) {
-            HStack {
-                Text(currency)
-                    .foregroundStyle(.secondary)
-                TextField(title, text: text)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .focused($focusedAmount, equals: .source)
-            }
-            calculatorButtons(for: .source)
-        }
-    }
-
-    private var rateField: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Text("1 \(sourceCurrency) =")
-                    .foregroundStyle(.secondary)
-                TextField("Rate", text: $exchangeRateText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .focused($focusedAmount, equals: .rate)
-                Text(destinationCurrency)
-                    .foregroundStyle(.secondary)
-            }
-            calculatorButtons(for: .rate)
-        }
-    }
-
-    private func calculatorButtons(for field: AmountField) -> some View {
-        HStack(spacing: 8) {
-            ForEach(["+", "−", "×", "÷"], id: \.self) { symbol in
-                Button(symbol) {
-                    focusedAmount = field
-                    appendOperator(symbol)
-                }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity)
-            }
-            Button("=") {
-                focusedAmount = field
-                calculateFocusedAmount()
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(maxWidth: .infinity)
-        }
-        .font(.subheadline.weight(.semibold))
     }
 
     private var availableCurrencies: [String] {
@@ -621,22 +456,6 @@ struct TransferView: View {
                 if $0.group != $1.group { return $0.group.title < $1.group.title }
                 return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
             }
-    }
-
-    private func accountDisplayName(_ account: LedgerAccount) -> String {
-        if let parent = store.account(withID: account.parentAccountID) {
-            return "↳ \(parent.name) / \(account.name)"
-        }
-        return account.name
-    }
-
-    private func normalizedCurrency(_ value: String) -> String {
-        let cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        return cleaned.isEmpty ? "QAR" : cleaned
-    }
-
-    private func selectNewAccount(_ account: LedgerAccount, for role: TransferAccountRole) {
-        chooseAccount(account, for: role)
     }
 
     private var sourceAccount: LedgerAccount? {
@@ -663,7 +482,7 @@ struct TransferView: View {
     }
 
     private var sourceAmount: Decimal? {
-        positiveDecimal(amountText)
+        positiveDecimal(AmountExpression.completed(amountText))
     }
 
     private var fixedRate: Decimal? {
@@ -697,12 +516,12 @@ struct TransferView: View {
     }
 
     private var saveValidationMessage: String? {
-        if sourceAccountID == nil { return "Select a source account." }
-        if destinationAccountID == nil { return "Select a destination account." }
-        if sourceAccountID == destinationAccountID { return "Source and destination accounts must be different." }
-        if sourceAmount == nil { return "Enter a valid amount greater than zero." }
+        if sourceAccountID == nil { return "Choose the account to send from" }
+        if destinationAccountID == nil { return "Choose the account to send to" }
+        if sourceAccountID == destinationAccountID { return "Choose two different accounts" }
+        if sourceAmount == nil { return "Enter an amount" }
         if isCrossCurrency && receivedAmount == nil {
-            return "Enter a conversion rate for this currency pair."
+            return "Set the conversion rate"
         }
         return nil
     }
@@ -717,24 +536,6 @@ struct TransferView: View {
     private func positiveDecimal(_ text: String) -> Decimal? {
         guard let value = AmountExpression.evaluate(text), value > 0 else { return nil }
         return value
-    }
-
-    private func appendOperator(_ symbol: String) {
-        if focusedAmount == .rate {
-            exchangeRateText = AmountExpression.appending(symbol, to: exchangeRateText)
-        } else {
-            amountText = AmountExpression.appending(symbol, to: amountText)
-        }
-    }
-
-    private func calculateFocusedAmount() {
-        if focusedAmount == .rate {
-            if let value = AmountExpression.evaluate(exchangeRateText) {
-                exchangeRateText = NSDecimalNumber(decimal: value).stringValue
-            }
-        } else if let value = AmountExpression.evaluate(amountText) {
-            amountText = NSDecimalNumber(decimal: value).stringValue
-        }
     }
 
     private func chooseDefaults() {
@@ -819,11 +620,11 @@ struct TransferView: View {
         return difference <= tolerance
     }
 
-    private func save() {
+    private func save() -> Bool {
         guard let sourceAccountID,
               let destinationAccountID,
               let sourceAmount,
-              let receivedAmount else { return }
+              let receivedAmount else { return false }
         let dimensions = ERPAccountingEngine.dimensions(from: erpDimensions)
         let saved: Bool
         if var transaction = editingTransaction {
@@ -849,8 +650,16 @@ struct TransferView: View {
                 dimensions: dimensions
             )
         }
-        guard saved else { return }
+        guard saved else {
+            // The app-wide alert cannot appear over this sheet.
+            errorText = store.errorMessage ?? "The transfer could not be saved."
+            store.errorMessage = nil
+            NLHaptics.failure()
+            return false
+        }
+        NLHaptics.success()
         onSaved?()
         dismiss()
+        return true
     }
 }

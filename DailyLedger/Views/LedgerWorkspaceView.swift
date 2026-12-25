@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Keeps Accounts and Transactions accessible while matching the 5-tab
 /// reference navigation: Home / Budget / Ledger / Reports / Settings.
@@ -10,6 +11,7 @@ struct LedgerWorkspaceView: View {
     }
 
     @State private var section: Section = .accounts
+    @State private var openedTransactions = false
     let onAdd: (TransactionType) -> Void
     let onTransfer: () -> Void
 
@@ -26,15 +28,26 @@ struct LedgerWorkspaceView: View {
             .padding(.bottom, 8)
             .background(Color(uiColor: .systemBackground))
 
-            Group {
-                switch section {
-                case .accounts:
-                    AccountsView()
-                case .transactions:
+            // Both areas stay alive, so switching keeps search, filters and scroll.
+            ZStack {
+                AccountsView()
+                    .opacity(section == .accounts ? 1 : 0)
+                    .allowsHitTesting(section == .accounts)
+                    .accessibilityHidden(section != .accounts)
+                if openedTransactions {
                     TransactionsView(onAdd: onAdd, onTransfer: onTransfer)
+                        .opacity(section == .transactions ? 1 : 0)
+                        .allowsHitTesting(section == .transactions)
+                        .accessibilityHidden(section != .transactions)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onChange(of: section) { value in
+                if value == .transactions { openedTransactions = true }
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+                )
+            }
         }
     }
 }

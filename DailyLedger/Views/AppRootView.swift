@@ -38,47 +38,24 @@ struct AppRootView: View {
     @AppStorage("DailyLedgerTabOrder") private var tabOrder = LedgerTabOrder.defaultValue
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             PersistentTabHost(
                 selectedTab: $selectedTab,
                 store: store,
                 onAdd: presentAdd,
                 onTransfer: { showingTransfer = true }
             )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
-            HStack(spacing: 0) {
-                ForEach(LedgerTabOrder.resolve(tabOrder), id: \.self) { tab in
-                    Button {
-                        select(tab)
-                    } label: {
-                        VStack(spacing: 3) {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 18, weight: .semibold))
-                            Text(tab.title)
-                                .font(.caption2.weight(.medium))
-                            Capsule()
-                                .fill(selectedTab == tab ? Color(red: 0.21, green: 0.26, blue: 0.94) : .clear)
-                                .frame(width: 30, height: 2)
-                        }
-                        .foregroundStyle(selectedTab == tab ? Color(red: 0.21, green: 0.26, blue: 0.94) : .secondary)
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
-                }
-            }
-            .padding(.top, 8)
-            .padding(.bottom, 5)
-            .background(.ultraThinMaterial)
+            .ignoresSafeArea()
+            FloatingTabBar(tabs: LedgerTabOrder.resolve(tabOrder), selection: $selectedTab)
         }
+        // The tab bar stays behind the keyboard instead of jumping above it.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .sheet(item: $addSheet) { sheet in
-            AddTransactionView(initialType: sheet.type)
+            RecordFlowView(type: sheet.type)
                 .environmentObject(store)
         }
         .sheet(isPresented: $showingTransfer) {
-            TransferView()
+            RecordFlowView(type: .transfer)
                 .environmentObject(store)
         }
         .onAppear(perform: consumeShortcutRequest)
@@ -88,7 +65,6 @@ struct AppRootView: View {
         }
         .onChange(of: scenePhase) { phase in
             guard phase == .active else { return }
-            store.reload()
             consumeShortcutRequest()
         }
         .alert("Next Ledger", isPresented: errorBinding) {
@@ -112,10 +88,6 @@ struct AppRootView: View {
         }
     }
 
-    private func select(_ tab: AppTab) {
-        selectedTab = tab
-    }
-
     private var errorBinding: Binding<Bool> {
         Binding(
             get: { store.errorMessage != nil },
@@ -131,6 +103,48 @@ struct AppRootView: View {
         guard let type = ShortcutRouter.consumePendingType() else { return }
         selectedTab = .home
         addSheet = AddSheet(type: type)
+    }
+}
+
+struct FloatingTabBar: View {
+    static let reservedHeight: CGFloat = 70
+
+    let tabs: [AppTab]
+    @Binding var selection: AppTab
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(tabs, id: \.self) { tab in
+                let isSelected = tab == selection
+                Button { selection = tab } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: tab.icon)
+                            .font(.system(size: 18, weight: .semibold))
+                        if isSelected {
+                            Text(tab.title)
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                                .fixedSize()
+                        }
+                    }
+                    .foregroundStyle(isSelected ? NLStyle.onPill : Color.primary.opacity(0.82))
+                    .padding(.horizontal, isSelected ? 17 : 0)
+                    .frame(maxWidth: isSelected ? nil : .infinity)
+                    .frame(height: 50)
+                    .background { if isSelected { Capsule().fill(NLStyle.pill) } }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(NLStyle.glassEdge, lineWidth: 0.8).allowsHitTesting(false))
+        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+        .animation(.spring(response: 0.3, dampingFraction: 0.84), value: selection)
     }
 }
 

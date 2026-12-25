@@ -121,12 +121,12 @@ struct DashboardView: View {
             .background(AppTheme.page)
             .navigationBarHidden(true)
             .onAppear(perform: refreshDashboardSnapshot)
-            .onReceive(store.$transactions) { _ in refreshDashboardSnapshot() }
+            .onChange(of: store.revision) { _ in refreshDashboardSnapshot() }
             .onChange(of: storedDatePreset) { _ in refreshDashboardSnapshot() }
             .onChange(of: storedCustomStart) { _ in refreshDashboardSnapshot() }
             .onChange(of: storedCustomEnd) { _ in refreshDashboardSnapshot() }
             .onChange(of: selectedAccountValue) { _ in refreshDashboardSnapshot() }
-            .onChange(of: transactionSearch) { _ in refreshDashboardSnapshot() }
+            .onChange(of: transactionSearch) { _ in refreshRecentTransactions() }
             .sheet(item: $selectedTransaction) { transaction in
                 TransactionSnapshotView(transaction: transaction)
                     .environmentObject(store)
@@ -413,29 +413,9 @@ struct DashboardView: View {
                 )
                 .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(dashboardSnapshot.recentTransactions.prefix(effectiveDashboardRecentLimit).enumerated()), id: \.element.id) { index, transaction in
-                        Button {
-                            selectedTransaction = transaction
-                        } label: {
-                            TransactionRow(transaction: transaction)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 7)
-                        }
-                        .buttonStyle(.plain)
-                        .transactionSwipeActions(transaction)
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                store.delete(transaction)
-                            } label: {
-                                Label("Delete Transaction", systemImage: "trash")
-                            }
-                        }
-                        if index < min(dashboardSnapshot.recentTransactions.count, effectiveDashboardRecentLimit) - 1 {
-                            Divider().padding(.leading, 68)
-                        }
-                    }
-                }
+                HomeRecentList(
+                    transactions: Array(dashboardSnapshot.recentTransactions.prefix(effectiveDashboardRecentLimit))
+                ) { selectedTransaction = $0 }
                 .padding(.vertical, 6)
                 .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
@@ -484,22 +464,36 @@ struct DashboardView: View {
         }
     }
 
-    private func refreshDashboardSnapshot() {
+    private func refreshRecentTransactions() {
+        dashboardSnapshot = DashboardSnapshot(
+            balance: dashboardSnapshot.balance,
+            totals: dashboardSnapshot.totals,
+            loanMovements: dashboardSnapshot.loanMovements,
+            spending: dashboardSnapshot.spending,
+            recentTransactions: matchingTransactions()
+        )
+    }
+
+    private func matchingTransactions() -> [LedgerTransaction] {
         let interval = selectedInterval
         let accountIDs = selectedAccountIDs
         let query = transactionSearch
-        let recent = store.transactions.filter {
+        return store.transactions.filter {
             let accountMatches = accountIDs == nil ||
                 accountIDs?.contains($0.accountID ?? LedgerAccount.legacyMainID) == true ||
                 accountIDs?.contains($0.destinationAccountID ?? LedgerAccount.legacyMainID) == true
-            guard interval.contains($0.date), accountMatches, !query.isEmpty else {
-                return interval.contains($0.date) && accountMatches
-            }
+            guard interval.contains($0.date), accountMatches else { return false }
+            guard !query.isEmpty else { return true }
             return $0.category.localizedCaseInsensitiveContains(query) ||
                 ($0.vendor?.localizedCaseInsensitiveContains(query) ?? false) ||
                 $0.details.localizedCaseInsensitiveContains(query) ||
                 NSDecimalNumber(decimal: $0.amount).stringValue.contains(query)
         }
+    }
+
+    private func refreshDashboardSnapshot() {
+        let interval = selectedInterval
+        let accountIDs = selectedAccountIDs
 
         var spending: [SpendingCardKind: Decimal] = [:]
         for card in SpendingCardKind.allCases {
@@ -515,7 +509,7 @@ struct DashboardView: View {
             totals: store.totals(in: interval, accountIDs: accountIDs),
             loanMovements: store.loanNetMovements(in: interval, accountIDs: accountIDs),
             spending: spending,
-            recentTransactions: recent
+            recentTransactions: matchingTransactions()
         )
     }
 
@@ -647,5 +641,49 @@ private struct QuickActionButton: View {
             .developerSurface()
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The Home rows inside a fixed-height List, because swipe actions only work in
+/// a List. Row heights are measured so nothing is clipped at any text size.
+private struct HomeRecentList: View {
+    let transactions: [LedgerTransaction]
+    let onSelect: (LedgerTransaction) -> Void
+    @State private var heights: [UUID: CGFloat] = [:]
+    @ScaledMetric(relativeTo: .body) private var estimatedHeight: CGFloat = 74
+
+    var body: some View {
+        List {
+            ForEach(transactions) { transaction in
+                Button { onSelect(transaction) } label: {
+                    TransactionRow(transaction: transaction)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .overlay(alignment: .bottom) {
+                    if transaction.id != transactions.last?.id {
+                        Divider().padding(.leading, 68)
+                    }
+                }
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { heights[transaction.id] = proxy.size.height }
+                            .onChange(of: proxy.size.height) { heights[transaction.id] = $0 }
+                    }
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .transactionSwipeActions(transaction)
+            }
+        }
+        .listStyle(.plain)
+        .scrollDisabled(true)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 1)
+        .frame(height: transactions.reduce(0) { $0 + (heights[$1.id] ?? estimatedHeight) })
     }
 }
