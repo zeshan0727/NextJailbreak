@@ -162,7 +162,7 @@ private struct RecordingSuccessCard: View {
                 .font(.system(.title2, design: .rounded))
                 .foregroundStyle(.white)
                 .frame(width: 42, height: 42)
-                .background(AppTheme.green, in: Circle())
+                .background(AppTheme.Solid.green, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text("Transaction Recorded")
                     .font(.system(.headline, design: .rounded))

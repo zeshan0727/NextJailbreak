@@ -120,14 +120,14 @@ struct SplitTransactionView: View {
                     focusedAmount = field
                     appendOperator(symbol)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NLSoftButtonStyle())
                 .frame(maxWidth: .infinity)
             }
             Button("=") {
                 focusedAmount = field
                 calculateFocusedAmount()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(NLPillButtonStyle())
             .frame(maxWidth: .infinity)
         }
         .font(.system(.subheadline, design: .rounded).weight(.semibold))

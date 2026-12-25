@@ -217,7 +217,7 @@ struct SMSLatest15ReviewView: View {
                             } label: {
                                 Label("Load 10 More for AI", systemImage: "plus.circle.fill")
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(NLSoftButtonStyle())
                         }
 
                         Button(role: .destructive) {
@@ -225,7 +225,7 @@ struct SMSLatest15ReviewView: View {
                         } label: {
                             Label("Clear Fetched SMS", systemImage: "trash.fill")
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(NLSoftButtonStyle())
                     }
                     .font(.system(.caption, design: .rounded).weight(.semibold))
                 }
@@ -322,7 +322,7 @@ struct SMSLatest15ReviewView: View {
                                 } label: {
                                     Label("Book As", systemImage: "square.and.pencil")
                                 }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(NLPillButtonStyle())
 
                                 if let result = results[item.id], canCreateDraft(result) {
                                     Button {

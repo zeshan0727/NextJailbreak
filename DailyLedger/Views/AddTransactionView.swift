@@ -315,7 +315,7 @@ struct AddTransactionView: View {
                             HStack(spacing: 8) {
                                 ForEach(suggestedVendors, id: \.self) { suggestion in
                                     Button(suggestion) { vendor = suggestion }
-                                        .buttonStyle(.bordered)
+                                        .buttonStyle(NLSoftButtonStyle())
                                         .controlSize(.small)
                                 }
                             }

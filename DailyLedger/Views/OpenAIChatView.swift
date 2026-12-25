@@ -31,10 +31,10 @@ struct OpenAIChatView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Chat mode", selection: $chatMode) {
-                ForEach(OpenAIChatMode.allCases) { Text($0.rawValue).tag($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
+            NLSegmented(
+                options: OpenAIChatMode.allCases.map { (value: $0.rawValue, title: $0.rawValue) },
+                selection: $chatMode
+            )
             .padding(.horizontal)
             .padding(.top, 10)
 
@@ -60,13 +60,13 @@ struct OpenAIChatView: View {
                                                     .font(.system(.caption, design: .rounded).bold())
                                                     .lineLimit(1)
                                             }
-                                            .buttonStyle(.bordered)
+                                            .buttonStyle(NLSoftButtonStyle())
                                         }
                                     }
                                 }
                                 .padding(12)
-                                .background(message.role == "user" ? NLStyle.tint : Color.secondary.opacity(0.13),
-                                            in: RoundedRectangle(cornerRadius: 16))
+                                .background(message.role == "user" ? AppTheme.Solid.purple : NLStyle.glass,
+                                            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                                 .foregroundStyle(message.role == "user" ? .white : .primary)
                                 if message.role != "user" { Spacer(minLength: 36) }
                             }
@@ -91,14 +91,18 @@ struct OpenAIChatView: View {
             HStack(alignment: .bottom) {
                 TextField(isLedgerMode ? "Search your ledger locally" : "Message OpenAI", text: $draft, axis: .vertical)
                     .lineLimit(1...5)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 Button { send() } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.system(.title2, design: .rounded))
+                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 34))
                 }
                 .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
             }
-            .padding()
-            .background(.ultraThinMaterial)
+            .padding(.horizontal)
+            .padding(.vertical, 10)
         }
+        .background(NLPageBackground())
         .navigationTitle("OpenAI Chat")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {

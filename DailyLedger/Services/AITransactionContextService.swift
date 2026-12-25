@@ -59,7 +59,7 @@ struct AITransactionContextControls: View {
                 Image(systemName: "tray.full.fill")
                     .foregroundStyle(NLStyle.tint)
                     .frame(width: 34, height: 34)
-                    .background(AppTheme.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(AppTheme.purple.opacity(0.22), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AI Transaction Data")
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
@@ -81,14 +81,14 @@ struct AITransactionContextControls: View {
                     } label: {
                         Label("Fetch Latest 10", systemImage: "arrow.down.circle.fill")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(NLPillButtonStyle())
                 } else if loadedCount < store.transactions.count {
                     Button {
                         context.load10More(from: store.transactions)
                     } label: {
                         Label("Load 10 More", systemImage: "plus.circle.fill")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(NLSoftButtonStyle())
                 }
 
                 if loadedCount > 0 {
@@ -97,12 +97,12 @@ struct AITransactionContextControls: View {
                     } label: {
                         Label("Clear Fetched Data", systemImage: "trash.fill")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(NLSoftButtonStyle())
                 }
             }
             .font(.system(.caption, design: .rounded).weight(.semibold))
         }
         .padding(12)
-        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }

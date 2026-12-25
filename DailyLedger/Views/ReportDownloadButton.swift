@@ -72,7 +72,7 @@ struct ReportSnapshotCard: View {
                     }
                 }
                 .padding(9)
-                .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 10))
+                .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 14))
             }
         }
     }
@@ -103,7 +103,7 @@ struct ReportGeneratedSnapshotSheet: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(NLPillButtonStyle())
                     .tint(NLStyle.tint)
                 }
                 .padding(16)
@@ -320,7 +320,7 @@ struct ProfessionalReportTypeView: View {
                         .font(.system(.title2, design: .rounded).bold())
                         .foregroundStyle(NLStyle.tint)
                         .frame(width: 48, height: 48)
-                        .background(AppTheme.purple.opacity(0.11), in: RoundedRectangle(cornerRadius: 14))
+                        .background(AppTheme.purple.opacity(0.22), in: Circle())
                     VStack(alignment: .leading, spacing: 4) {
                         Text(type.rawValue).font(.system(.headline, design: .rounded))
                         Text(type.subtitle).font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)

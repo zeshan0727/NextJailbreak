@@ -221,7 +221,7 @@ struct ChartOfAccountsView: View {
                 .font(.system(.title3, design: .rounded))
                 .foregroundStyle(NLStyle.tint)
                 .frame(width: 34, height: 34)
-                .background(AppTheme.purple.opacity(0.11), in: RoundedRectangle(cornerRadius: 10))
+                .background(AppTheme.purple.opacity(0.22), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(.headline, design: .rounded))
@@ -250,7 +250,7 @@ struct ChartOfAccountsView: View {
             Image(systemName: icon)
                 .foregroundStyle(tint)
                 .frame(width: 30, height: 30)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+                .background(tint.opacity(0.22), in: Circle())
             Text(title)
                 .font(.system(.subheadline, design: .rounded).bold())
             Spacer()
@@ -262,7 +262,7 @@ struct ChartOfAccountsView: View {
                 .minimumScaleFactor(0.62)
         }
         .padding(.vertical, 5)
-        .listRowBackground(tint.opacity(0.055))
+        .listRowBackground(tint.opacity(0.16))
     }
 
     private func balanceGroupHeader(
@@ -274,7 +274,7 @@ struct ChartOfAccountsView: View {
             Image(systemName: bucket.icon)
                 .foregroundStyle(AppTheme.blue)
                 .frame(width: 30, height: 30)
-                .background(AppTheme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+                .background(AppTheme.blue.opacity(0.22), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(bucket.title)
                     .font(.system(.subheadline, design: .rounded).bold())
@@ -291,7 +291,7 @@ struct ChartOfAccountsView: View {
                 .minimumScaleFactor(0.62)
         }
         .padding(.vertical, 5)
-        .listRowBackground(AppTheme.blue.opacity(0.045))
+        .listRowBackground(AppTheme.blue.opacity(0.14))
     }
 
     private func categoryRow(_ category: String, type: TransactionType) -> some View {
@@ -446,7 +446,7 @@ struct ChartOfAccountsView: View {
             bottom: 4,
             trailing: 16
         ))
-        .listRowBackground(isChild ? AppTheme.purple.opacity(0.025) : Color.clear)
+        .listRowBackground(NLStyle.glass)
     }
 
     private func topLevelAccounts(in accounts: [LedgerAccount]) -> [LedgerAccount] {

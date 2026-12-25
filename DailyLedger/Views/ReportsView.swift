@@ -2210,7 +2210,7 @@ private struct FinanceSummaryBalanceCard: View {
                 .frame(width: 44, height: 44)
                 .background(
                     LinearGradient(
-                        colors: [AppTheme.purple, AppTheme.blue],
+                        colors: [AppTheme.Solid.purple, AppTheme.Solid.blue],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -2241,7 +2241,7 @@ private struct FinanceSummaryBalanceCard: View {
         .frame(maxWidth: .infinity)
         .background(
             LinearGradient(
-                colors: [Color(.systemBackground), AppTheme.purple.opacity(0.055)],
+                colors: [NLStyle.glass, AppTheme.purple.opacity(0.16)],
                 startPoint: .leading,
                 endPoint: .trailing
             ),

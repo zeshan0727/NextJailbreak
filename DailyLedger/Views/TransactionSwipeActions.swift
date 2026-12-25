@@ -24,7 +24,7 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
                 } label: {
                     Label("Delete", systemImage: "trash")
                 }
-                .tint(AppTheme.red)
+                .tint(AppTheme.Solid.red)
 
                 if canRefund {
                     Button {
@@ -32,7 +32,7 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
                     } label: {
                         Label("Refund", systemImage: "arrow.uturn.backward.circle")
                     }
-                    .tint(AppTheme.green)
+                    .tint(AppTheme.Solid.green)
                 }
 
                 Button {
@@ -40,7 +40,7 @@ private struct TransactionSwipeActionsModifier: ViewModifier {
                 } label: {
                     Label("Edit", systemImage: "pencil")
                 }
-                .tint(AppTheme.blue)
+                .tint(AppTheme.Solid.blue)
             }
             .contextMenu {
                 Button {

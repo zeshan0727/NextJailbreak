@@ -210,7 +210,7 @@ struct BudgetPlannerView: View {
                                 updated.monthlyAmount = suggestion
                                 store.saveBudget(updated)
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(NLSoftButtonStyle())
                         }
                         .padding(.vertical, 5)
                     }

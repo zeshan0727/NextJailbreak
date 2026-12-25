@@ -110,7 +110,7 @@ struct ProfessionalReportExportView: View {
         .padding(20)
         .background(
             LinearGradient(
-                colors: [AppTheme.purple, AppTheme.blue],
+                colors: [AppTheme.Solid.purple, AppTheme.Solid.blue],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
@@ -145,7 +145,7 @@ struct ProfessionalReportExportView: View {
                         .font(.system(.title3, design: .rounded).bold())
                         .foregroundStyle(NLStyle.tint)
                         .frame(width: 42, height: 42)
-                        .background(AppTheme.purple.opacity(0.11), in: RoundedRectangle(cornerRadius: 13))
+                        .background(AppTheme.purple.opacity(0.22), in: Circle())
                     VStack(alignment: .leading, spacing: 3) {
                         Text(selectedType.rawValue)
                             .font(.system(.headline, design: .rounded))
@@ -274,7 +274,7 @@ struct ProfessionalReportExportView: View {
             .background(
                 format == .pdf
                     ? LinearGradient(colors: [AppTheme.red, AppTheme.orange], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    : LinearGradient(colors: [AppTheme.green, AppTheme.blue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    : LinearGradient(colors: [AppTheme.Solid.green, AppTheme.Solid.blue], startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
         }
@@ -426,10 +426,10 @@ private struct ReportActivityView: UIViewControllerRepresentable {
 private extension View {
     func reportCard() -> some View {
         padding(16)
-            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Color.primary.opacity(0.055), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(NLStyle.glassEdge, lineWidth: 1)
             )
     }
 }

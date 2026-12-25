@@ -152,7 +152,7 @@ struct AccountsView: View {
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
-            .tint(AppTheme.blue)
+            .tint(AppTheme.Solid.blue)
         }
     }
 
@@ -176,8 +176,8 @@ struct AccountsView: View {
                 .foregroundStyle(type == .receivable ? AppTheme.green : AppTheme.orange)
                 .frame(width: 30, height: 30)
                 .background(
-                    (type == .receivable ? AppTheme.green : AppTheme.orange).opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 9)
+                    (type == .receivable ? AppTheme.green : AppTheme.orange).opacity(0.22),
+                    in: Circle()
                 )
             VStack(alignment: .leading, spacing: 2) {
                 Text(type.pluralTitle)
@@ -196,7 +196,7 @@ struct AccountsView: View {
         }
         .padding(.vertical, 5)
         .listRowBackground(
-            (type == .receivable ? AppTheme.green : AppTheme.orange).opacity(0.055)
+            (type == .receivable ? AppTheme.green : AppTheme.orange).opacity(0.16)
         )
     }
 

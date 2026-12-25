@@ -702,14 +702,14 @@ private struct OpenAIAPIKeyEntryView: View {
                 } label: {
                     Label("Paste", systemImage: "doc.on.clipboard")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NLSoftButtonStyle())
 
                 Button {
                     focusRequest += 1
                 } label: {
                     Label("Tap to Edit", systemImage: "keyboard")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NLSoftButtonStyle())
 
                 Button {
                     reveal.toggle()
@@ -717,7 +717,7 @@ private struct OpenAIAPIKeyEntryView: View {
                 } label: {
                     Label(reveal ? "Hide" : "Show", systemImage: reveal ? "eye.slash" : "eye")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NLSoftButtonStyle())
 
                 if !apiKey.isEmpty {
                     Button(role: .destructive) {
@@ -727,7 +727,7 @@ private struct OpenAIAPIKeyEntryView: View {
                     } label: {
                         Image(systemName: "xmark.circle")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(NLSoftButtonStyle())
                 }
             }
             .font(.system(.caption, design: .rounded))
@@ -970,7 +970,7 @@ private struct ModernAISettingsView: View {
         .padding(18)
         .background(
             LinearGradient(
-                colors: [NLStyle.tint, AppTheme.blue],
+                colors: [AppTheme.Solid.purple, AppTheme.Solid.blue],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
@@ -1013,7 +1013,7 @@ private struct ModernAISettingsView: View {
                 } label: {
                     Label("Save", systemImage: "checkmark.circle.fill")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(NLPillButtonStyle())
                 .disabled(openAIAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                 Button {
@@ -1025,7 +1025,7 @@ private struct ModernAISettingsView: View {
                         Label("Test", systemImage: "network")
                     }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NLSoftButtonStyle())
                 .disabled(!openAIConnected || testingOpenAI)
 
                 if openAIConnected {
@@ -1037,7 +1037,7 @@ private struct ModernAISettingsView: View {
                     } label: {
                         Image(systemName: "power")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(NLSoftButtonStyle())
                 }
             }
 
@@ -1096,7 +1096,7 @@ private struct ModernAISettingsView: View {
                 } label: {
                     Label("Save", systemImage: "checkmark.circle.fill")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(NLPillButtonStyle())
                 .disabled(deepSeekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                 Button {
@@ -1108,7 +1108,7 @@ private struct ModernAISettingsView: View {
                         Label("Test", systemImage: "network")
                     }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NLSoftButtonStyle())
                 .disabled(!deepSeekConnected || testingDeepSeek)
 
                 if deepSeekConnected {
@@ -1120,7 +1120,7 @@ private struct ModernAISettingsView: View {
                     } label: {
                         Image(systemName: "power")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(NLSoftButtonStyle())
                 }
             }
 
@@ -1145,7 +1145,7 @@ private struct ModernAISettingsView: View {
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundStyle(AppTheme.blue)
                     .frame(width: 38, height: 38)
-                    .background(AppTheme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(AppTheme.blue.opacity(0.22), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AI Privacy")
                         .font(.system(.headline, design: .rounded))
@@ -1177,7 +1177,7 @@ private struct ModernAISettingsView: View {
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(tint)
                 .frame(width: 42, height: 42)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(tint.opacity(0.22), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(.headline, design: .rounded))

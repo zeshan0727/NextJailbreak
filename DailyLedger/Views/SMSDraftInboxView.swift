@@ -174,7 +174,7 @@ struct SMSDraftReviewView: View {
                     Label("Approve and Record", systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(NLPillButtonStyle())
 
                 Button(role: .destructive) {
                     reject()

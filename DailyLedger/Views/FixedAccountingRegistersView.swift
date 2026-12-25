@@ -94,10 +94,10 @@ struct FixedAssetRegisterView: View {
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 if asset.status == .active {
                                     Button { disposingAsset = asset } label: { Label("Dispose", systemImage: "arrow.uturn.down.square") }
-                                        .tint(AppTheme.orange)
+                                        .tint(AppTheme.Solid.orange)
                                 }
                                 Button { editingAsset = asset } label: { Label("Edit", systemImage: "pencil") }
-                                    .tint(AppTheme.blue)
+                                    .tint(AppTheme.Solid.blue)
                             }
                         }
                     }
@@ -236,7 +236,7 @@ private struct FixedAssetRegisterRow: View {
             Image(systemName: asset.status == .active ? "building.2.fill" : "archivebox.fill")
                 .foregroundStyle(statusColor)
                 .frame(width: 38, height: 38)
-                .background(statusColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+                .background(statusColor.opacity(0.22), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(asset.name).font(.system(.body, design: .rounded).weight(.semibold))
                 Text([asset.assetNumber, asset.category].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -600,7 +600,7 @@ struct FixedLiabilityRegisterView: View {
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
-            .tint(AppTheme.blue)
+            .tint(AppTheme.Solid.blue)
         }
     }
 
@@ -1412,7 +1412,7 @@ private struct FixedAssetRegisterExportView: View {
                             Label("Share / Save \(generatedLabel)", systemImage: "square.and.arrow.up.fill")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(NLPillButtonStyle())
                     }
                 }
                 .padding(16)

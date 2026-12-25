@@ -26,12 +26,10 @@ struct DeepSeekChatView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Chat mode", selection: $chatMode) {
-                ForEach(AIChatMode.allCases) { mode in
-                    Text(mode.rawValue).tag(mode.rawValue)
-                }
-            }
-            .pickerStyle(.segmented)
+            NLSegmented(
+                options: AIChatMode.allCases.map { (value: $0.rawValue, title: $0.rawValue) },
+                selection: $chatMode
+            )
             .padding(.horizontal)
             .padding(.vertical, 8)
 
@@ -92,17 +90,19 @@ struct DeepSeekChatView: View {
             HStack(alignment: .bottom, spacing: 9) {
                 TextField(isLedgerMode ? "Search transactions" : "Message DeepSeek", text: $draft, axis: .vertical)
                     .lineLimit(1...5)
-                    .padding(11)
-                    .background(AppTheme.page, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(NLStyle.glass, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 31))
                 }
                 .disabled(cleanedDraft.isEmpty || sending || (!isLedgerMode && !DeepSeekService.shared.hasAPIKey))
             }
-            .padding()
-            .background(.ultraThinMaterial)
+            .padding(.horizontal)
+            .padding(.vertical, 10)
         }
+        .background(NLPageBackground())
         .navigationTitle("DeepSeek Chat")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -152,15 +152,15 @@ struct DeepSeekChatView: View {
                                 .font(.system(.caption, design: .rounded).bold())
                                 .lineLimit(1)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(NLSoftButtonStyle())
                     }
                 }
             }
             .padding(12)
             .foregroundStyle(message.role == "user" ? .white : .primary)
             .background(
-                message.role == "user" ? AppTheme.purple : Color(uiColor: .secondarySystemBackground),
-                in: RoundedRectangle(cornerRadius: 17, style: .continuous)
+                message.role == "user" ? AppTheme.Solid.purple : NLStyle.glass,
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
             )
             if message.role != "user" { Spacer(minLength: 42) }
         }

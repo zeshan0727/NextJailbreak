@@ -55,7 +55,7 @@ struct UncategorizedReviewView: View {
                         } label: {
                             Label("Save Category", systemImage: "checkmark.circle.fill")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(NLPillButtonStyle())
 
                         Button("Skip for Now") {
                             skippedIDs.insert(transaction.id)

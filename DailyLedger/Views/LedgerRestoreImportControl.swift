@@ -100,7 +100,7 @@ struct LedgerRestoreImportControl: View {
                         } label: {
                             Label("Merge Verified Backup", systemImage: "checkmark.shield")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(NLPillButtonStyle())
                         .disabled(merging || reading)
                         .accessibilityIdentifier("ledger.restore.merge")
 
@@ -110,7 +110,7 @@ struct LedgerRestoreImportControl: View {
                             statusMessage = "Import cancelled. Existing ledger data is unchanged."
                             statusIsError = false
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(NLSoftButtonStyle())
                         .disabled(merging)
                     }
                 }

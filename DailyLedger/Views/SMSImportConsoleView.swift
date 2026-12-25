@@ -32,7 +32,7 @@ struct SMSImportConsoleView: View {
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
                             .foregroundStyle(AppTheme.blue)
                             .frame(width: 38, height: 38)
-                            .background(AppTheme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .background(AppTheme.blue.opacity(0.22), in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Account Mapping")
                                 .font(.system(.body, design: .rounded).weight(.semibold))
@@ -140,7 +140,7 @@ struct SMSImportConsoleView: View {
                     } label: {
                         Label("Clear Fetched SMS & AI", systemImage: "trash.fill")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(NLSoftButtonStyle())
                     .font(.system(.caption, design: .rounded).weight(.semibold))
                 }
                 .padding(.vertical, 4)
@@ -541,7 +541,7 @@ private struct SMSAccountMappingView: View {
                     Label("Save Account Mapping", systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(NLPillButtonStyle())
 
                 if !savedStatus.isEmpty {
                     Text(savedStatus)

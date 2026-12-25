@@ -194,6 +194,39 @@ struct NLPressStyle: ButtonStyle {
     }
 }
 
+/// Filled capsule for the main action. Replaces the system bordered-prominent look.
+struct NLPillButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(NLStyle.font(15))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(NLStyle.onPill)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 11)
+            .background(NLStyle.pill, in: Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+    }
+}
+
+/// Glass capsule for secondary actions. Replaces the system bordered look.
+struct NLSoftButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(NLStyle.font(13))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(configuration.role == .destructive ? NLStyle.moneyOut : Color.primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(NLStyle.glass, in: Capsule())
+            .overlay(Capsule().stroke(NLStyle.glassEdge, lineWidth: 1))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
+    }
+}
+
 struct NLCircleIcon: View {
     let systemName: String
 

@@ -16,16 +16,25 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 }
 
 enum AppTheme {
-    static let purple = Color(red: 0.39, green: 0.25, blue: 0.93)
-    static let blue = Color(red: 0.16, green: 0.48, blue: 0.96)
-    static let teal = Color(red: 0.06, green: 0.72, blue: 0.65)
-    static let green = Color(red: 0.09, green: 0.70, blue: 0.42)
-    static let orange = Color(red: 0.98, green: 0.50, blue: 0.16)
-    static let red = Color(red: 0.94, green: 0.24, blue: 0.32)
-    static let page = Color(uiColor: .systemGroupedBackground)
+    // Brighter in dark mode: the original shades disappeared on the dark sky.
+    static let purple = NLStyle.dynamic(light: 0x6340ED, dark: 0xB3A6FF)
+    static let blue = NLStyle.dynamic(light: 0x297AF5, dark: 0x74B4FF)
+    static let teal = NLStyle.dynamic(light: 0x0F9F90, dark: 0x4FCFDC)
+    static let green = NLStyle.dynamic(light: 0x128A55, dark: 0x5FE3B0)
+    static let orange = NLStyle.dynamic(light: 0xE5701A, dark: 0xFFB066)
+    static let red = NLStyle.dynamic(light: 0xD93A48, dark: 0xFF8A7A)
+
+    /// Same shades in both modes, for places with white text or icons on top.
+    enum Solid {
+        static let purple = NLStyle.hex(0x6340ED)
+        static let blue = NLStyle.hex(0x297AF5)
+        static let green = NLStyle.hex(0x128A55)
+        static let orange = NLStyle.hex(0xE5701A)
+        static let red = NLStyle.hex(0xD93A48)
+    }
 
     static let balanceGradient = LinearGradient(
-        colors: [purple, blue, teal],
+        colors: [Solid.purple, Solid.blue],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )

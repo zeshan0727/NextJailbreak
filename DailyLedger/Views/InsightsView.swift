@@ -59,7 +59,7 @@ struct InsightsView: View {
                                 Image(systemName: suggestion.icon)
                                     .foregroundStyle(suggestion.color)
                                     .frame(width: 36, height: 36)
-                                    .background(suggestion.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+                                    .background(suggestion.color.opacity(0.22), in: Circle())
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(suggestion.title).font(.system(.headline, design: .rounded))
                                     Text(suggestion.detail)
