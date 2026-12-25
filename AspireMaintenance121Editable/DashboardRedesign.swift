@@ -207,7 +207,7 @@ struct AspireDashboardHostView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 18)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color.aspireBackground)
             .navigationTitle("Aspire Maintenance")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -241,7 +241,7 @@ struct DashboardBrandHeader: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(style.title)
-                        .font(.caption.weight(.bold))
+                        .font(.aspire(.caption, .bold))
                         .foregroundStyle(Color.aspireGreen)
                     Text("ASPIRE GARDEN • EST. 2009")
                         .font(.system(size: 9, weight: .semibold))
@@ -251,7 +251,7 @@ struct DashboardBrandHeader: View {
             DashboardMonthStrip(month: $month)
         }
         .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .padding(.top, 8)
     }
 }
@@ -266,7 +266,7 @@ struct DashboardMonthStrip: View {
             }
             Spacer()
             Label(DateFormatter.monthAndYear.string(from: month), systemImage: "calendar")
-                .font(.subheadline.weight(.semibold))
+                .font(.aspire(.subheadline, .semibold))
             Spacer()
             Button { month = Calendar.current.addingMonths(1, to: month) } label: {
                 Image(systemName: "chevron.right").frame(width: 28, height: 28)
@@ -330,18 +330,18 @@ struct ExecutiveDashboardLayout: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Executive Overview").font(.headline)
-                            Text(DateFormatter.monthAndYear.string(from: month)).font(.caption).foregroundStyle(.secondary)
+                            Text("Executive Overview").font(.aspire(.headline))
+                            Text(DateFormatter.monthAndYear.string(from: month)).font(.aspire(.caption)).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Image(systemName: "chart.bar.xaxis").foregroundStyle(Color.aspireGreen)
                     }
                     HStack(alignment: .bottom, spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(store.currency(revenue)).font(.title2.bold()).minimumScaleFactor(0.7)
-                            Text("Revenue this month").font(.caption).foregroundStyle(.secondary)
+                            Text(store.currency(revenue)).font(.aspire(.title2, .bold)).minimumScaleFactor(0.7)
+                            Text("Revenue this month").font(.aspire(.caption)).foregroundStyle(.secondary)
                             Text(profit >= 0 ? "Net profit \(store.currency(profit))" : "Net loss \(store.currency(abs(profit)))")
-                                .font(.caption2.weight(.semibold))
+                                .font(.aspire(.caption2, .semibold))
                                 .foregroundStyle(profit >= 0 ? Color.aspireGreen : Color.red)
                         }
                         Spacer()
@@ -394,11 +394,11 @@ struct TodayFirstDashboardLayout: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(DateFormatter.weekdayLong.string(from: Date())).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                            Text(DateFormatter.longDate.string(from: Date())).font(.headline)
+                            Text(DateFormatter.weekdayLong.string(from: Date())).font(.aspire(.caption, .semibold)).foregroundStyle(.secondary)
+                            Text(DateFormatter.longDate.string(from: Date())).font(.aspire(.headline))
                         }
                         Spacer()
-                        Image(systemName: "calendar.badge.clock").font(.title2).foregroundStyle(Color.aspireGreen)
+                        Image(systemName: "calendar.badge.clock").font(.aspire(.title2)).foregroundStyle(Color.aspireGreen)
                     }
                     HStack(spacing: 10) {
                         VisitHeroNumber(value: todaySchedules.count, label: "Scheduled")
@@ -438,12 +438,12 @@ struct VisitHeroNumber: View {
     let label: String
     var body: some View {
         VStack(spacing: 3) {
-            Text("\(value)").font(.title2.bold())
-            Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text("\(value)").font(.aspire(.title2, .bold))
+            Text(label).font(.aspire(.caption2, .semibold)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 11)
-        .background(Color(.secondarySystemGroupedBackground).opacity(0.82), in: RoundedRectangle(cornerRadius: 14))
+        .background(Color.aspireSurface.opacity(0.82), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -470,9 +470,9 @@ struct FinanceOperationsDashboardLayout: View {
                     }
                     let netCash = store.collectedIncome(in: month) - store.expensesTotal(in: month)
                     HStack {
-                        Text("Net Cash Flow").font(.subheadline.weight(.semibold))
+                        Text("Net Cash Flow").font(.aspire(.subheadline, .semibold))
                         Spacer()
-                        Text(store.currency(netCash)).font(.headline).foregroundStyle(netCash >= 0 ? Color.aspireGreen : Color.red)
+                        Text(store.currency(netCash)).font(.aspire(.headline)).foregroundStyle(netCash >= 0 ? Color.aspireGreen : Color.red)
                     }
                     .padding(12)
                     .background(Color.aspireGreen.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
@@ -491,8 +491,8 @@ struct FinanceOperationsDashboardLayout: View {
                                 .stroke(Color.aspireGreen, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                             VStack(spacing: 1) {
-                                Text("\(done)/\(planned)").font(.headline.bold())
-                                Text("Visits").font(.caption2).foregroundStyle(.secondary)
+                                Text("\(done)/\(planned)").font(.aspire(.headline, .bold))
+                                Text("Visits").font(.aspire(.caption2)).foregroundStyle(.secondary)
                             }
                         }
                         .frame(width: 105, height: 105)
@@ -523,9 +523,9 @@ struct OperationalLine: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon).foregroundStyle(Color.aspireGreen).frame(width: 22)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.aspire(.caption)).foregroundStyle(.secondary)
             Spacer()
-            Text(value).font(.subheadline.weight(.bold))
+            Text(value).font(.aspire(.subheadline, .bold))
         }
     }
 }
@@ -550,9 +550,9 @@ struct AppleModularDashboardLayout: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Revenue This Month").font(.caption.weight(.semibold)).opacity(0.78)
-                            Text(store.currency(store.invoicedIncome(in: month))).font(.title.bold()).minimumScaleFactor(0.7)
-                            Text("Business performance").font(.caption2).opacity(0.70)
+                            Text("Revenue This Month").font(.aspire(.caption, .semibold)).opacity(0.78)
+                            Text(store.currency(store.invoicedIncome(in: month))).font(.aspire(.title, .bold)).minimumScaleFactor(0.7)
+                            Text("Business performance").font(.aspire(.caption2)).opacity(0.70)
                         }
                         Spacer()
                         MiniTrendBars(values: trend, accent: .white).frame(width: 120, height: 65)
@@ -598,10 +598,10 @@ struct AppleWidgetCard: View {
     let detail: String
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Image(systemName: icon).font(.title3).foregroundStyle(accent)
-            Text(value).font(.headline).lineLimit(1).minimumScaleFactor(0.65)
-            Text(title).font(.subheadline.weight(.semibold))
-            Text(detail).font(.caption2).foregroundStyle(.secondary)
+            Image(systemName: icon).font(.aspire(.title3)).foregroundStyle(accent)
+            Text(value).font(.aspire(.headline)).lineLimit(1).minimumScaleFactor(0.65)
+            Text(title).font(.aspire(.subheadline, .semibold))
+            Text(detail).font(.aspire(.caption2)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -616,12 +616,12 @@ struct SmallAppleWidget: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: icon).foregroundStyle(Color.aspireGreen)
-            Text(value).font(.headline.bold())
-            Text(title).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
+            Text(value).font(.aspire(.headline, .bold))
+            Text(title).font(.aspire(.caption2)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 15))
+        .background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: 15))
     }
 }
 
@@ -658,7 +658,7 @@ struct CustomerPipelineDashboardLayout: View {
                     VerticalPipelineRow(title: "Paid", value: paid.count, icon: "checkmark.circle.fill", accent: .aspireGreen)
                     NavigationLink { ContractsCenterView() } label: {
                         Label("Open Contracts & Quotations", systemImage: "arrow.right.circle.fill")
-                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
+                            .font(.aspire(.subheadline, .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.aspireGreen)
@@ -704,9 +704,9 @@ struct VerticalPipelineRow: View {
                 RoundedRectangle(cornerRadius: 11).fill(accent.opacity(0.12))
                 Image(systemName: icon).foregroundStyle(accent)
             }.frame(width: 42, height: 42)
-            Text(title).font(.subheadline.weight(.semibold))
+            Text(title).font(.aspire(.subheadline, .semibold))
             Spacer()
-            Text("\(value)").font(.title3.bold()).foregroundStyle(accent)
+            Text("\(value)").font(.aspire(.title3, .bold)).foregroundStyle(accent)
         }
         .padding(12)
         .background(accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
@@ -716,7 +716,7 @@ struct VerticalPipelineRow: View {
 struct PipelineConnector: View {
     var body: some View {
         HStack {
-            Image(systemName: "arrow.down").font(.caption.bold()).foregroundStyle(.secondary)
+            Image(systemName: "arrow.down").font(.aspire(.caption, .bold)).foregroundStyle(.secondary)
             Spacer()
         }
         .padding(.leading, 14)
@@ -764,13 +764,13 @@ struct DashboardMetricCard: View {
                 Image(systemName: icon).foregroundStyle(accent)
                 Spacer()
             }
-            Text(value).font(.headline).lineLimit(1).minimumScaleFactor(0.62)
-            Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
-            if let detail { Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+            Text(value).font(.aspire(.headline)).lineLimit(1).minimumScaleFactor(0.62)
+            Text(title).font(.aspire(.caption, .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            if let detail { Text(detail).font(.aspire(.caption2)).foregroundStyle(.secondary).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, minHeight: 102, alignment: .leading)
         .padding(13)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(accent.opacity(0.12), lineWidth: 1))
     }
 }
@@ -796,15 +796,15 @@ struct DashboardPipelineSection: View {
             HStack {
                 SectionHeader(title: "Business Pipeline", subtitle: "Quotation to payment")
                 Spacer()
-                NavigationLink { ContractsCenterView() } label: { Text("View All").font(.caption.weight(.semibold)) }
+                NavigationLink { ContractsCenterView() } label: { Text("View All").font(.aspire(.caption, .semibold)) }
             }
             HStack(spacing: 5) {
                 PipelineStep(label: "Quotes", value: monthQuotes.count, accent: .purple)
-                Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                Image(systemName: "arrow.right").font(.aspire(.caption2)).foregroundStyle(.secondary)
                 PipelineStep(label: "Accepted", value: accepted, accent: .orange)
-                Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                Image(systemName: "arrow.right").font(.aspire(.caption2)).foregroundStyle(.secondary)
                 PipelineStep(label: "Invoiced", value: invoiced, accent: .blue)
-                Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                Image(systemName: "arrow.right").font(.aspire(.caption2)).foregroundStyle(.secondary)
                 PipelineStep(label: "Paid", value: paid, accent: .aspireGreen)
             }
         }
@@ -818,7 +818,7 @@ struct PipelineStep: View {
     let accent: Color
     var body: some View {
         VStack(spacing: 5) {
-            Text("\(value)").font(.headline.bold()).foregroundStyle(accent)
+            Text("\(value)").font(.aspire(.headline, .bold)).foregroundStyle(accent)
             Text(label).font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
@@ -839,7 +839,7 @@ struct DashboardTodayVisitsSection: View {
             HStack {
                 SectionHeader(title: "Today's Visits", subtitle: DateFormatter.longDate.string(from: Date()))
                 Spacer()
-                NavigationLink { VisitCenterView() } label: { Text("View All").font(.caption.weight(.semibold)) }
+                NavigationLink { VisitCenterView() } label: { Text("View All").font(.aspire(.caption, .semibold)) }
             }
 
             if schedules.isEmpty {
@@ -850,19 +850,19 @@ struct DashboardTodayVisitsSection: View {
                     NavigationLink { VisitCustomerDetailView(customerID: schedule.customerID, month: schedule.scheduledAt) } label: {
                         HStack(spacing: 11) {
                             Text(DateFormatter.timeOnly.string(from: schedule.scheduledAt))
-                                .font(.caption.weight(.bold))
+                                .font(.aspire(.caption, .bold))
                                 .foregroundStyle(Color.aspireGreen)
                                 .frame(width: 66, alignment: .leading)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(store.customer(id: schedule.customerID)?.name ?? "Customer")
-                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                                    .font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary).lineLimit(1)
                                 Text("\(VisitOrdinal.text(schedule.slot)) monthly visit")
-                                    .font(.caption2).foregroundStyle(.secondary)
+                                    .font(.aspire(.caption2)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: assignment == nil ? "clock" : "checkmark.circle.fill")
                                 .foregroundStyle(assignment == nil ? Color.orange : Color.aspireGreen)
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                            Image(systemName: "chevron.right").font(.aspire(.caption)).foregroundStyle(.tertiary)
                         }
                         .padding(.vertical, 4)
                     }
@@ -914,12 +914,12 @@ struct AttentionRow: View {
         HStack(spacing: 10) {
             ZStack {
                 Circle().fill(accent.opacity(0.12))
-                Image(systemName: icon).font(.caption).foregroundStyle(accent)
+                Image(systemName: icon).font(.aspire(.caption)).foregroundStyle(accent)
             }.frame(width: 30, height: 30)
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+            Text(title).font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary)
             Spacer()
-            Text("\(value)").font(.subheadline.bold()).foregroundStyle(accent)
-            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+            Text("\(value)").font(.aspire(.subheadline, .bold)).foregroundStyle(accent)
+            Image(systemName: "chevron.right").font(.aspire(.caption2)).foregroundStyle(.tertiary)
         }
     }
 }
@@ -997,7 +997,7 @@ struct QuickActionTile: View {
                     RoundedRectangle(cornerRadius: 10).fill(accent.opacity(0.12))
                     Image(systemName: icon).foregroundStyle(accent)
                 }.frame(width: 38, height: 38)
-                Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                Text(title).font(.aspire(.caption2, .semibold)).foregroundStyle(.primary).lineLimit(1)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
@@ -1029,7 +1029,7 @@ struct DashboardMonthlyVisitsSection: View {
             HStack {
                 SectionHeader(title: "Monthly Visits Progress", subtitle: "Monthly-maintenance customers only")
                 Spacer()
-                NavigationLink { VisitCenterView() } label: { Text("View All").font(.caption.weight(.semibold)) }
+                NavigationLink { VisitCenterView() } label: { Text("View All").font(.aspire(.caption, .semibold)) }
             }
 
             if progress.isEmpty {
@@ -1066,9 +1066,9 @@ struct MonthlyVisitProgressRow: View {
                 }.frame(width: 38, height: 38)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(progress.customer.name)
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(2).minimumScaleFactor(0.78)
+                        .font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary).lineLimit(2).minimumScaleFactor(0.78)
                     Text("\(progress.completed) of \(progress.customer.plannedVisitsPerMonth) visits completed")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.aspire(.caption2)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 6)
                 VStack(alignment: .trailing, spacing: 2) {
@@ -1076,7 +1076,7 @@ struct MonthlyVisitProgressRow: View {
                         .font(.system(size: 9, weight: .heavy))
                         .foregroundStyle(progress.remaining == 0 ? Color.aspireGreen : Color.orange)
                     Text("\(Int((fraction * 100).rounded()))%")
-                        .font(.caption.weight(.bold)).foregroundStyle(Color.aspireGreen)
+                        .font(.aspire(.caption, .bold)).foregroundStyle(Color.aspireGreen)
                 }
             }
 
@@ -1085,18 +1085,18 @@ struct MonthlyVisitProgressRow: View {
             HStack {
                 if progress.remaining == 0 {
                     Label("Monthly plan completed", systemImage: "checkmark.seal.fill")
-                        .font(.caption2).foregroundStyle(Color.aspireGreen)
+                        .font(.aspire(.caption2)).foregroundStyle(Color.aspireGreen)
                 } else if let next {
                     let overdue = next.scheduledAt < Date()
                     Label("Next: \(DateFormatter.shortDateTime.string(from: next.scheduledAt))", systemImage: overdue ? "exclamationmark.circle.fill" : "calendar")
-                        .font(.caption2)
+                        .font(.aspire(.caption2))
                         .foregroundStyle(overdue ? Color.red : .secondary)
                 } else {
                     Label("Next visit not scheduled", systemImage: "calendar.badge.plus")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.aspire(.caption2)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.aspire(.caption2)).foregroundStyle(.tertiary)
             }
         }
         .padding(.vertical, 4)
@@ -1158,11 +1158,11 @@ struct DashboardActivityRow: View {
         HStack(spacing: 10) {
             Image(systemName: icon).foregroundStyle(accent).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(title).font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary)
+                Text(subtitle).font(.aspire(.caption2)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Text(trailing).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Text(trailing).font(.aspire(.caption, .semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 }
@@ -1195,12 +1195,13 @@ struct DashboardSettingsView: View {
 
     var body: some View {
         List {
+            Group {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Dashboard Style", systemImage: "paintpalette.fill")
-                        .font(.headline).foregroundStyle(Color.aspireGreen)
+                        .font(.aspire(.headline)).foregroundStyle(Color.aspireGreen)
                     Text("Choose the layout that best fits your role. You can switch at any time without changing your business data.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
             }
@@ -1211,8 +1212,8 @@ struct DashboardSettingsView: View {
                         HStack(spacing: 12) {
                             Image(systemName: style.icon).foregroundStyle(Color.aspireGreen).frame(width: 30)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(style.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                                Text(style.subtitle).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text(style.title).font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary)
+                                Text(style.subtitle).font(.aspire(.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer()
                             if selectedStyle == style { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.aspireGreen) }
@@ -1220,6 +1221,17 @@ struct DashboardSettingsView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                Button { AspireDesign.select(.gardenModern) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "leaf.fill").foregroundStyle(Color.aspireGreen).frame(width: 30)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Garden Modern").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            Text("Style 7: a new design for the whole app").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                }
+                .buttonStyle(.plain)
             }
 
             Section("Customize Dashboard") {
@@ -1237,9 +1249,12 @@ struct DashboardSettingsView: View {
             Section("Current Default") {
                 LabeledContent("Landing Dashboard", value: selectedStyle.title)
                 Text("The selected style opens automatically whenever you return to Dashboard.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.aspire(.footnote)).foregroundStyle(.secondary)
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Dashboard Settings")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -1257,6 +1272,7 @@ struct DashboardSectionVisibilityView: View {
 
     var body: some View {
         List {
+            Group {
             Section("Visible Sections") {
                 DashboardVisibilityToggle(title: "Summary Cards", icon: "square.grid.2x2", isOn: $showSummary)
                 DashboardVisibilityToggle(title: "Business Pipeline", icon: "arrow.right.circle", isOn: $showPipeline)
@@ -1273,7 +1289,10 @@ struct DashboardSectionVisibilityView: View {
                     showQuickActions = true; showMonthlyVisits = true; showReceivables = true; showRecentActivity = true
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Dashboard Sections")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -1297,9 +1316,10 @@ struct DashboardSectionOrderView: View {
 
     var body: some View {
         List {
+            Group {
             Section {
                 Text("Drag sections into the order you want on the Hybrid Default dashboard. Hidden sections keep their position for when you show them again.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.aspire(.footnote)).foregroundStyle(.secondary)
             }
             Section("Hybrid Section Order") {
                 ForEach(order) { section in
@@ -1316,7 +1336,10 @@ struct DashboardSectionOrderView: View {
                     save()
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Reorder Sections")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }

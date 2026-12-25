@@ -39,6 +39,14 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>AspireSans-Regular.ttf</string>
+		<string>AspireSans-Medium.ttf</string>
+		<string>AspireSans-SemiBold.ttf</string>
+		<string>AspireSans-Bold.ttf</string>
+		<string>AspireDisplay-SemiBold.ttf</string>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchScreen</key>

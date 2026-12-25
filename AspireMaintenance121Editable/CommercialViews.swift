@@ -28,13 +28,13 @@ struct ContractsCenterView: View {
                                     .foregroundStyle(Color.aspireGreen)
                                     .frame(width: 34)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(type.rawValue).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                    Text(type.rawValue).font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary)
                                     Text(type == .monthlyMaintenance ? "Tracked in Visit Center" : "Manual quotes and invoices")
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.aspire(.caption)).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Text("\(count(type))").font(.headline).foregroundStyle(Color.aspireGreen)
-                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                                Text("\(count(type))").font(.aspire(.headline)).foregroundStyle(Color.aspireGreen)
+                                Image(systemName: "chevron.right").font(.aspire(.caption)).foregroundStyle(.tertiary)
                             }
                             .padding(.vertical, 4)
                         }
@@ -49,7 +49,7 @@ struct ContractsCenterView: View {
                         SectionHeader(title: "Quotations", subtitle: "Printable Aspire quotations with discounts")
                         Spacer()
                         Button { showingNewQuotation = true } label: {
-                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.aspireGreen)
+                            Image(systemName: "plus.circle.fill").font(.aspire(.title2)).foregroundStyle(Color.aspireGreen)
                         }
                     }
 
@@ -69,7 +69,7 @@ struct ContractsCenterView: View {
             }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color.aspireBackground)
         .navigationTitle("Contracts & Quotations")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -89,12 +89,12 @@ struct CommercialCountCard: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: icon).foregroundStyle(Color.aspireGreen)
-            Text("\(value)").font(.title3.bold())
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+            Text("\(value)").font(.aspire(.title3, .bold))
+            Text(title).font(.aspire(.caption2, .semibold)).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -108,6 +108,7 @@ struct CustomerTypeListView: View {
 
     var body: some View {
         List {
+            Group {
             if customers.isEmpty {
                 EmptyInlineView(icon: type.icon, text: "No \(type.rawValue.lowercased()) customers")
             } else {
@@ -117,7 +118,10 @@ struct CustomerTypeListView: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .listStyle(.insetGrouped)
         .navigationTitle(type.rawValue)
         .navigationBarTitleDisplayMode(.inline)
@@ -138,17 +142,17 @@ struct QuotationRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(store.customer(id: quotation.customerID)?.name ?? "Unknown Customer")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.aspire(.subheadline, .semibold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
                 Text(quotation.number).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                Text(quotation.jobType.rawValue).font(.caption2).foregroundStyle(.secondary)
+                Text(quotation.jobType.rawValue).font(.aspire(.caption2)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 3) {
-                Text(store.currency(quotation.total)).font(.subheadline.weight(.bold))
+                Text(store.currency(quotation.total)).font(.aspire(.subheadline, .bold))
                 Text(quotation.status.rawValue)
-                    .font(.caption2.weight(.bold))
+                    .font(.aspire(.caption2, .bold))
                     .foregroundStyle(quotation.status == .accepted ? Color.aspireGreen : .secondary)
             }
         }
@@ -205,6 +209,7 @@ struct QuotationEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Customer & Work") {
                     Picker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
@@ -257,7 +262,7 @@ struct QuotationEditorView: View {
                                     Button(role: .destructive) { pendingRemovalID = itemID } label: {
                                         Label("Remove Item", systemImage: "trash")
                                     }
-                                    .font(.caption)
+                                    .font(.aspire(.caption))
                                     .buttonStyle(.borderless)
                                 }
                             }
@@ -307,16 +312,17 @@ struct QuotationEditorView: View {
                     }
                     .disabled(customerID == nil || validItems.isEmpty || total <= 0)
                     Text("Preview uses the current unsaved edits, item details and selected variants.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.aspire(.caption)).foregroundStyle(.secondary)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave(existing == nil ? "Save" : "Update", modern: "Save quotation", disabled: customerID == nil || validItems.isEmpty || total <= 0) { save() }
             .navigationTitle(existing == nil ? "New Quotation" : "Edit Quotation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(existing == nil ? "Save" : "Update") { save() }.disabled(customerID == nil || validItems.isEmpty || total <= 0)
-                }
             }
             .onChange(of: customerID) { id in
                 guard existing == nil, let id, let customer = store.customer(id: id) else { return }
@@ -489,6 +495,7 @@ struct QuotationInvoiceConversionView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Assign Invoice To") {
                     Picker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
@@ -503,16 +510,17 @@ struct QuotationInvoiceConversionView: View {
                     LabeledContent("Quotation", value: quotation.number)
                     LabeledContent("Total", value: store.currency(quotation.total))
                     Text("The quotation items, discount, notes and assigned employee will be carried into the invoice.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Create Invoice", modern: "Create invoice", disabled: customerID == nil) { create() }
             .navigationTitle("Create Invoice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create Invoice") { create() }.disabled(customerID == nil)
-                }
             }
             .sheet(isPresented: $showingNewCustomer) {
                 CustomerEditorView { customer in customerID = customer.id }
@@ -543,6 +551,9 @@ struct QuotationDetailView: View {
         Group {
             if let quotation = store.quotation(id: quotationID), let customer = store.customer(id: quotation.customerID) {
                 ScrollView {
+                    if AspireDesign.isModern {
+                        gardenContent(quotation: quotation, customer: customer)
+                    } else {
                     LazyVStack(spacing: 14) {
                         quotationHeader(quotation: quotation, customer: customer)
                         quotationItems(quotation: quotation)
@@ -550,7 +561,7 @@ struct QuotationDetailView: View {
                         if !quotation.notes.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
                                 SectionHeader(title: "Terms / Notes", subtitle: nil)
-                                Text(quotation.notes).font(.subheadline)
+                                Text(quotation.notes).font(.aspire(.subheadline))
                             }
                             .aspirePanel()
                         }
@@ -570,13 +581,13 @@ struct QuotationDetailView: View {
                                 }
                             } else if quotation.status != .accepted && quotation.convertedInvoiceID == nil {
                                 Label("Mark the quotation Accepted to enable invoice creation.", systemImage: "info.circle")
-                                    .font(.footnote).foregroundStyle(.secondary)
+                                    .font(.aspire(.footnote)).foregroundStyle(.secondary)
                             }
 
                             if let invoiceID = quotation.convertedInvoiceID, let invoice = store.invoice(id: invoiceID), let invoiceCustomer = store.customer(id: invoice.customerID) {
                                 Divider()
                                 Label("Invoice created: \(invoice.number)", systemImage: "checkmark.circle.fill")
-                                    .font(.subheadline.weight(.bold)).foregroundStyle(Color.aspireGreen)
+                                    .font(.aspire(.subheadline, .bold)).foregroundStyle(Color.aspireGreen)
                                 NavigationLink { InvoiceDetailView(invoiceID: invoice.id) } label: {
                                     Label("Open Invoice", systemImage: "doc.text.fill").frame(maxWidth: .infinity)
                                 }
@@ -596,7 +607,7 @@ struct QuotationDetailView: View {
                                     }
                                 } else {
                                     Label("Mark the invoice paid to enable the payment receipt.", systemImage: "banknote")
-                                        .font(.footnote).foregroundStyle(.secondary)
+                                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -608,10 +619,10 @@ struct QuotationDetailView: View {
                             }
                         } label: {
                             Label("Change Status", systemImage: "checkmark.seal")
-                                .font(.subheadline.weight(.bold))
+                                .font(.aspire(.subheadline, .bold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                                .background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
 
@@ -621,10 +632,11 @@ struct QuotationDetailView: View {
                         .padding(.top, 4)
                     }
                     .padding()
+                    }
                 }
-                .background(Color(.systemGroupedBackground))
-                .navigationTitle("Quotation")
-                .navigationBarTitleDisplayMode(.inline)
+                .background(Color.aspireBackground.ignoresSafeArea())
+                .navigationTitle(AspireDesign.isModern ? quotation.number : "Quotation")
+                .navigationBarTitleDisplayMode(AspireDesign.titleMode)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button { showingEditQuotation = true } label: { Label("Edit", systemImage: "pencil") }
@@ -652,17 +664,87 @@ struct QuotationDetailView: View {
         }
     }
 
+    // MARK: Garden Modern
+
+    private func gardenContent(quotation: Quotation, customer: Customer) -> some View {
+        let linked = quotation.convertedInvoiceID.flatMap { store.invoice(id: $0) }
+        var totals: [(String, String)] = []
+        if quotation.discountAmount > 0 {
+            totals = [("Subtotal", store.money(quotation.subtotal)), ("Discount", "-\(store.money(quotation.discountAmount))")]
+        }
+        return VStack(alignment: .leading, spacing: 16) {
+            GardenPaper(
+                status: linked != nil ? "Invoiced" : quotation.status.rawValue,
+                tone: quotation.status == .accepted ? .good : ((quotation.status == .rejected || quotation.status == .expired) ? .late : .plain),
+                recipientLabel: "Quotation for",
+                recipient: customer.name,
+                issued: quotation.issueDate,
+                secondDateLabel: "Valid until",
+                secondDate: quotation.validUntil,
+                lines: quotation.lineItems.map { item in
+                    let sum = "\(item.quantity.formatted(.number.precision(.fractionLength(0...2)))) × \(store.money(item.unitPrice))"
+                    return .init(id: item.id, title: item.description, detail: item.hasSecondaryText ? "\(item.secondaryDisplayText)\n\(sum)" : sum, amount: store.money(item.amount))
+                },
+                totals: totals,
+                dueLabel: "Total",
+                due: store.money(quotation.total)
+            )
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                if let linked {
+                    NavigationLink(value: GardenRoute.invoice(linked.id)) {
+                        Text("Open invoice").font(G.text(15.5, .bold)).foregroundStyle(G.onLeaf)
+                            .frame(maxWidth: .infinity, minHeight: 52).background(G.leaf, in: Capsule())
+                    }
+                    .buttonStyle(GardenPress())
+                } else if quotation.status == .accepted {
+                    GardenSoftButton(title: "Create invoice", strong: true) { showingConversion = true }
+                } else {
+                    GardenSoftButton(title: "Mark accepted", strong: true) {
+                        withAnimation(G.spring()) { setStatus(.accepted, quotation: quotation) }
+                        G.success()
+                    }
+                }
+                GardenSoftButton(title: "Share PDF") { shareQuotationPDF(quotation: quotation, customer: customer) }
+                GardenSoftButton(title: "Preview PDF") {
+                    previewItem = GeneratedPDFPreviewItem(title: quotation.number, data: quotationPDF(quotation: quotation, customer: customer))
+                }
+                GardenSoftButton(title: "Edit") { showingEditQuotation = true }
+            }
+            if !quotation.notes.isEmpty {
+                GardenTitle("Terms and notes").padding(.top, 8)
+                Text(quotation.notes).font(G.text(15.5)).foregroundStyle(G.ink)
+            }
+            HStack(spacing: 10) {
+                Menu {
+                    ForEach(QuotationStatus.allCases) { status in
+                        Button(status.rawValue) { setStatus(status, quotation: quotation) }
+                    }
+                } label: {
+                    Text("Change status").font(G.text(15.5, .bold)).foregroundStyle(G.ink)
+                        .frame(maxWidth: .infinity, minHeight: 52).background(G.soft, in: Capsule())
+                }
+                Button { confirmDelete = true } label: {
+                    Text("Delete").font(G.text(15.5, .bold)).foregroundStyle(G.lateT)
+                        .frame(maxWidth: .infinity, minHeight: 52).background(G.soft, in: Capsule())
+                }
+                .buttonStyle(GardenPress())
+            }
+            .padding(.top, 8)
+        }
+        .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 40)
+    }
+
     private func quotationHeader(quotation: Quotation, customer: Customer) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(quotation.number).font(.headline.monospaced())
-                    Text(customer.name).font(.title3.bold()).lineLimit(2).minimumScaleFactor(0.8)
-                    Text(quotation.jobType.rawValue).font(.caption).foregroundStyle(.secondary)
+                    Text(customer.name).font(.aspire(.title3, .bold)).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(quotation.jobType.rawValue).font(.aspire(.caption)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(quotation.status.rawValue.uppercased())
-                    .font(.caption2.weight(.heavy))
+                    .font(.aspire(.caption2, .heavy))
                     .padding(.horizontal, 9).padding(.vertical, 5)
                     .background(Color.aspireGreen.opacity(0.10), in: Capsule())
                     .foregroundStyle(quotation.status == .accepted ? Color.aspireGreen : .secondary)
@@ -680,23 +762,23 @@ struct QuotationDetailView: View {
             ForEach(quotation.lineItems) { item in
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.description).font(.subheadline.weight(.semibold))
+                        Text(item.description).font(.aspire(.subheadline, .semibold))
                         if item.hasSecondaryText {
                             Text(item.secondaryDisplayText)
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.aspire(.caption)).foregroundStyle(.secondary)
                         }
                         Text("\(item.quantity, specifier: "%.2f") × \(store.currency(item.unitPrice))")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.aspire(.caption)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(store.currency(item.amount)).font(.subheadline.weight(.semibold))
+                    Text(store.currency(item.amount)).font(.aspire(.subheadline, .semibold))
                 }
                 if item.id != quotation.lineItems.last?.id { Divider() }
             }
             Divider()
             LabeledContent("Subtotal", value: store.currency(quotation.subtotal))
             if quotation.discountAmount > 0 { LabeledContent("Discount", value: "-\(store.currency(quotation.discountAmount))") }
-            LabeledContent("Total", value: store.currency(quotation.total)).font(.headline)
+            LabeledContent("Total", value: store.currency(quotation.total)).font(.aspire(.headline))
         }
         .aspirePanel()
     }
@@ -785,6 +867,7 @@ struct PriceBookView: View {
 
     var body: some View {
         List {
+            Group {
             if items.isEmpty {
                 EmptyInlineView(icon: "list.bullet.rectangle", text: searchText.isEmpty ? "Add reusable products and services for quotations" : "No matching price-list items")
             } else {
@@ -794,16 +877,16 @@ struct PriceBookView: View {
                             Image(systemName: item.isActive ? "checkmark.circle.fill" : "pause.circle")
                                 .foregroundStyle(item.isActive ? Color.aspireGreen : .secondary)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(item.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
-                                if !item.details.isEmpty { Text(item.details).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                                Text(item.name).font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary).lineLimit(2)
+                                if !item.details.isEmpty { Text(item.details).font(.aspire(.caption)).foregroundStyle(.secondary).lineLimit(2) }
                                 HStack(spacing: 6) {
                                     if !item.category.isEmpty { Text(item.category) }
                                     if !item.unit.isEmpty { Text("• \(item.unit)") }
                                 }
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.aspire(.caption2)).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text(store.currency(item.unitPrice)).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
+                            Text(store.currency(item.unitPrice)).font(.aspire(.subheadline, .bold)).foregroundStyle(.primary)
                         }
                         .padding(.vertical, 4)
                     }
@@ -813,10 +896,13 @@ struct PriceBookView: View {
                     for offset in offsets { store.deleteCatalogItem(items[offset].id) }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .listStyle(.insetGrouped)
-        .navigationTitle("Items & Price List")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(AspireDesign.isModern ? "Price list" : "Items & Price List")
+        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .searchable(text: $searchText, prompt: "Item, service or category")
         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") } } }
         .sheet(isPresented: $adding) { CatalogItemEditorView() }
@@ -841,6 +927,7 @@ struct CatalogItemEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Item / Service") {
                     TextField("Name", text: $name)
                     TextField("Description", text: $details, axis: .vertical).lineLimit(2...5)
@@ -849,16 +936,19 @@ struct CatalogItemEditorView: View {
                     TextField("Variants / colors / options — one per line or comma-separated", text: $variantsText, axis: .vertical)
                         .lineLimit(2...6)
                     Text("Example: White, Beige, Black — or stone size / finish options. These become selectable when adding the item to a quotation.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.aspire(.caption)).foregroundStyle(.secondary)
                     TextField("Unit price", value: $unitPrice, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
                     Toggle("Active in quotation picker", isOn: $isActive)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save item", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || unitPrice < 0) { save() }
             .navigationTitle(existing == nil ? "New Price Item" : "Edit Price Item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || unitPrice < 0) }
             }
             .onAppear {
                 guard let existing else { return }

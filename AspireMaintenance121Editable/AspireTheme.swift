@@ -103,6 +103,30 @@ struct ThemeAppearanceSettingsView: View {
 
     var body: some View {
         List {
+            Group {
+            Section {
+                Button { AspireDesign.select(.gardenModern) } label: {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(G.pine).frame(width: 40, height: 40)
+                            SproutShape(part: .stem).stroke(G.blade, lineWidth: 2).frame(width: 24, height: 30)
+                            SproutShape(part: .leaves).fill(G.blade).frame(width: 24, height: 30)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Garden Modern").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            Text("The new design for the whole app").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text("Switch").font(.subheadline.weight(.semibold)).foregroundStyle(Color.aspireGreen)
+                    }
+                }
+                .buttonStyle(.plain)
+            } header: {
+                Text("App Design")
+            } footer: {
+                Text("You are using the original design. Your data is the same in both.")
+            }
+
             Section {
                 ThemeLivePreview(theme: selectedTheme)
                     .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
@@ -124,8 +148,8 @@ struct ThemeAppearanceSettingsView: View {
                                     .foregroundStyle(theme.primary)
                             }
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(theme.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                                Text(theme.subtitle).font(.caption).foregroundStyle(.secondary)
+                                Text(theme.title).font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary)
+                                Text(theme.subtitle).font(.aspire(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if selectedTheme == theme {
@@ -142,7 +166,10 @@ struct ThemeAppearanceSettingsView: View {
                 Toggle("Compact density", isOn: $compactDensity)
                 LabeledContent("Dashboard Layout", value: "Configured separately")
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Theme & Appearance")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -155,8 +182,8 @@ private struct ThemeLivePreview: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ASPIRE").font(.headline.weight(.heavy)).foregroundStyle(theme.primary)
-                    Text(theme.title).font(.caption).foregroundStyle(.secondary)
+                    Text("ASPIRE").font(.aspire(.headline, .heavy)).foregroundStyle(theme.primary)
+                    Text(theme.title).font(.aspire(.caption)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: theme.icon).foregroundStyle(theme.accent)
@@ -180,12 +207,12 @@ private struct ThemeLivePreview: View {
         HStack(spacing: 8) {
             Image(systemName: icon).foregroundStyle(theme.primary)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.caption2).foregroundStyle(.secondary)
-                Text(value).font(.caption.weight(.bold))
+                Text(title).font(.aspire(.caption2)).foregroundStyle(.secondary)
+                Text(value).font(.aspire(.caption, .bold))
             }
             Spacer(minLength: 0)
         }
         .padding(9)
-        .background(Color(.secondarySystemGroupedBackground).opacity(theme == .darkMode ? 0.65 : 0.95), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.aspireSurface.opacity(theme == .darkMode ? 0.65 : 0.95), in: RoundedRectangle(cornerRadius: 12))
     }
 }

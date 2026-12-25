@@ -52,6 +52,7 @@ struct AspireInvoiceEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Invoice") {
                     LabeledContent("Number", value: original.number)
                     LabeledContent(
@@ -103,10 +104,10 @@ struct AspireInvoiceEditorView: View {
                                 }
                                 HStack {
                                     Text("Amount")
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.aspire(.caption)).foregroundStyle(.secondary)
                                     Spacer()
                                     Text(store.currency(item.amount))
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.aspire(.subheadline, .semibold))
                                 }
                                 if lineItems.count > 1 {
                                     Button(role: .destructive) {
@@ -114,7 +115,7 @@ struct AspireInvoiceEditorView: View {
                                     } label: {
                                         Label("Remove Item", systemImage: "trash")
                                     }
-                                    .font(.caption)
+                                    .font(.aspire(.caption))
                                     .buttonStyle(.borderless)
                                 }
                             }
@@ -165,25 +166,23 @@ struct AspireInvoiceEditorView: View {
                         Label("The invoice number and payment history stay unchanged.", systemImage: "checkmark.shield")
                         Text("After saving, send the revised invoice PDF to your customer.")
                     }
-                    .font(.footnote)
+                    .font(.aspire(.footnote))
                     .foregroundStyle(.secondary)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save Changes", modern: "Save changes", disabled: !validForSave || !hasChanges) { if original.status == .sent || original.status == .partial {
+                            showingSaveConfirmation = true
+                        } else {
+                            save()
+                        } }
             .navigationTitle("Edit Invoice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save Changes") {
-                        if original.status == .sent || original.status == .partial {
-                            showingSaveConfirmation = true
-                        } else {
-                            save()
-                        }
-                    }
-                    .disabled(!validForSave || !hasChanges)
                 }
             }
             .confirmationDialog(

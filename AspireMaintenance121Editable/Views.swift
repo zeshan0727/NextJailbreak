@@ -9,10 +9,33 @@ struct AppRootView: View {
     @EnvironmentObject private var store: AspireStore
     @State private var showingError = false
     @AppStorage(ThemePreferenceKeys.appTheme) private var appThemeRaw = AspireAppTheme.professionalGreen.rawValue
+    @AppStorage(AspireDesign.key) private var designRaw = AspireDesign.gardenModern.rawValue
+    @AppStorage(GardenAppearance.key) private var appearanceRaw = GardenAppearance.system.rawValue
 
     private var appTheme: AspireAppTheme { AspireAppTheme(rawValue: appThemeRaw) ?? .professionalGreen }
+    private var modern: Bool { (AspireDesign(rawValue: designRaw) ?? .gardenModern) == .gardenModern }
 
     var body: some View {
+        ZStack {
+            if modern {
+                GardenRootView().transition(.opacity)
+            } else {
+                originalTabs.transition(.opacity)
+            }
+        }
+        .preferredColorScheme(modern ? (GardenAppearance(rawValue: appearanceRaw) ?? .system).scheme : appTheme.preferredColorScheme)
+        .onChange(of: store.lastErrorMessage) { value in
+            showingError = value != nil
+        }
+        .alert("Aspire Maintenance", isPresented: $showingError) {
+            Button("OK") { store.lastErrorMessage = nil }
+        } message: {
+            Text(store.lastErrorMessage ?? "Unknown error")
+        }
+    }
+
+    /// The original design, unchanged.
+    private var originalTabs: some View {
         TabView {
             DashboardView()
                 .tabItem { Label("Dashboard", systemImage: "square.grid.2x2.fill") }
@@ -30,15 +53,6 @@ struct AppRootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
         }
         .tint(appTheme.primary)
-        .preferredColorScheme(appTheme.preferredColorScheme)
-        .onChange(of: store.lastErrorMessage) { value in
-            showingError = value != nil
-        }
-        .alert("Aspire Maintenance", isPresented: $showingError) {
-            Button("OK") { store.lastErrorMessage = nil }
-        } message: {
-            Text(store.lastErrorMessage ?? "Unknown error")
-        }
     }
 }
 
@@ -72,6 +86,7 @@ struct DashboardTransactionsView: View {
 
     var body: some View {
         List {
+            Group {
             switch kind {
             case .invoiced:
                 Section(DateFormatter.monthAndYear.string(from: month)) {
@@ -98,7 +113,10 @@ struct DashboardTransactionsView: View {
                     else { ForEach(monthExpenses) { expense in ExpenseRow(expense: expense) } }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .listStyle(.insetGrouped)
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -119,10 +137,10 @@ struct VisitProgressSection: View {
                     let completed = store.visits(for: customer.id, in: month).count
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
-                            Text(customer.name).font(.subheadline.weight(.semibold))
+                            Text(customer.name).font(.aspire(.subheadline, .semibold))
                             Spacer()
                             Text("\(completed) / \(customer.plannedVisitsPerMonth)")
-                                .font(.caption.weight(.bold))
+                                .font(.aspire(.caption, .bold))
                                 .foregroundStyle(completed >= customer.plannedVisitsPerMonth ? Color.aspireGreen : .secondary)
                         }
                         ProgressView(value: Double(min(completed, customer.plannedVisitsPerMonth)), total: Double(max(1, customer.plannedVisitsPerMonth)))
@@ -188,6 +206,7 @@ struct CustomersView: View {
                     )
                 } else {
                     List {
+                        Group {
                         ForEach(filteredCustomers) { customer in
                             NavigationLink {
                                 CustomerDetailView(customerID: customer.id)
@@ -197,7 +216,10 @@ struct CustomersView: View {
                             .buttonStyle(.plain)
                         }
                         .onDelete { offsets in store.deleteCustomers(at: offsets, from: filteredCustomers) }
+                        }
+                        .listRowBackground(Color.aspireRow)
                     }
+                    .aspireListStyle()
                     .listStyle(.insetGrouped)
                 }
             }
@@ -225,20 +247,20 @@ struct CustomerRow: View {
             .frame(width: 42, height: 42)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(customer.name).font(.headline)
+                Text(customer.name).font(.aspire(.headline))
                 Text(customer.email.isEmpty ? customer.phone : customer.email)
-                    .font(.caption)
+                    .font(.aspire(.caption))
                     .foregroundStyle(.secondary)
                 Text("\(customer.plannedVisitsPerMonth) visits/month")
-                    .font(.caption2)
+                    .font(.aspire(.caption2))
                     .foregroundStyle(customer.isActive ? Color.aspireGreen : .secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 Text(CurrencyFormatter.string(customer.monthlyRate, code: "AED"))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.aspire(.subheadline, .semibold))
                 Text(customer.isActive ? "Active" : "Inactive")
-                    .font(.caption2.weight(.bold))
+                    .font(.aspire(.caption2, .bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background((customer.isActive ? Color.aspireGreen : Color.gray).opacity(0.12), in: Capsule())
@@ -272,7 +294,7 @@ struct CustomerDetailView: View {
                             }
                             .frame(width: 84, height: 84)
                             Text(customer.name)
-                                .font(.title2.bold())
+                                .font(.aspire(.title2, .bold))
                                 .multilineTextAlignment(.center)
                                 .lineLimit(3)
                                 .minimumScaleFactor(0.82)
@@ -281,7 +303,7 @@ struct CustomerDetailView: View {
                                 Text("•")
                                 Text(customer.resolvedArchived ? "Archived" : (customer.isActive ? "Active" : "Inactive"))
                             }
-                            .font(.subheadline.weight(.semibold))
+                            .font(.aspire(.subheadline, .semibold))
                             .foregroundStyle(customer.resolvedArchived ? .secondary : (customer.isActive ? Color.aspireGreen : .secondary))
                         }
                         .frame(maxWidth: .infinity)
@@ -348,12 +370,12 @@ struct CustomerDetailView: View {
                                     ForEach(visits.prefix(6)) { visit in
                                         VStack(alignment: .leading, spacing: 3) {
                                             HStack {
-                                                Text(DateFormatter.shortDate.string(from: visit.date)).font(.subheadline.weight(.semibold))
+                                                Text(DateFormatter.shortDate.string(from: visit.date)).font(.aspire(.subheadline, .semibold))
                                                 Spacer()
-                                                Text(visit.staffName).font(.caption).foregroundStyle(.secondary)
+                                                Text(visit.staffName).font(.aspire(.caption)).foregroundStyle(.secondary)
                                             }
-                                            Text(visit.workDone).font(.subheadline)
-                                            if !visit.notes.isEmpty { Text(visit.notes).font(.caption).foregroundStyle(.secondary) }
+                                            Text(visit.workDone).font(.aspire(.subheadline))
+                                            if !visit.notes.isEmpty { Text(visit.notes).font(.aspire(.caption)).foregroundStyle(.secondary) }
                                         }
                                         if visit.id != visits.prefix(6).last?.id { Divider() }
                                     }
@@ -378,7 +400,7 @@ struct CustomerDetailView: View {
                     }
                     .padding()
                 }
-                .background(Color(.systemGroupedBackground))
+                .background(Color.aspireBackground)
                 .navigationTitle("Customer")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -426,6 +448,7 @@ struct CustomerEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Customer Type") {
                     Picker("Type", selection: $customerType) {
                         ForEach(CustomerType.allCases) { type in
@@ -436,7 +459,7 @@ struct CustomerEditorView: View {
                     Text(customerType == .monthlyMaintenance
                          ? "Monthly customers appear in Visit Center and planned-visit totals."
                          : "One-time and project customers are not counted in monthly Visit Center totals; invoices are created manually with selected items/services.")
-                        .font(.footnote)
+                        .font(.aspire(.footnote))
                         .foregroundStyle(.secondary)
                 }
                 Section("Customer") {
@@ -454,21 +477,22 @@ struct CustomerEditorView: View {
                 } else {
                     Section("Billing") {
                         Label("Use manual invoices/quotations to select exact items and services for this customer.", systemImage: "doc.text")
-                            .font(.footnote)
+                            .font(.aspire(.footnote))
                             .foregroundStyle(.secondary)
                     }
                 }
                 Section("Notes") {
                     TextField("Access details, garden requirements or instructions", text: $notes, axis: .vertical).lineLimit(3...6)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save customer", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
             .navigationTitle(existing == nil ? "New Customer" : "Edit Customer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
             }
             .onAppear {
                 guard let existing else { return }
@@ -520,6 +544,7 @@ struct VisitEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section(customer.name) {
                     DatePicker("Visit date", selection: $date, displayedComponents: [.date, .hourAndMinute])
                     Picker("Employee / job done by", selection: $employeeID) {
@@ -534,19 +559,17 @@ struct VisitEditorView: View {
                     TextField("Work completed", text: $workDone, axis: .vertical).lineLimit(2...5)
                     TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Log visit", disabled: workDone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { let selectedName = store.employee(id: employeeID)?.name ?? staffName
+                        store.addVisit(MaintenanceVisit(customerID: customer.id, date: date, staffName: selectedName, workDone: workDone, notes: notes, employeeID: employeeID))
+                        dismiss() }
             .navigationTitle("Log Visit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        let selectedName = store.employee(id: employeeID)?.name ?? staffName
-                        store.addVisit(MaintenanceVisit(customerID: customer.id, date: date, staffName: selectedName, workDone: workDone, notes: notes, employeeID: employeeID))
-                        dismiss()
-                    }
-                    .disabled(workDone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
             }
         }
     }
@@ -650,15 +673,15 @@ struct InvoiceRow: View {
             .frame(width: 44, height: 44)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(store.customer(id: invoice.customerID)?.name ?? "Unknown Customer").font(.headline)
+                Text(store.customer(id: invoice.customerID)?.name ?? "Unknown Customer").font(.aspire(.headline))
                 Text(invoice.number).font(.caption.monospaced()).foregroundStyle(.secondary)
-                Text("Due \(DateFormatter.shortDate.string(from: invoice.dueDate))").font(.caption2).foregroundStyle(.secondary)
+                Text("Due \(DateFormatter.shortDate.string(from: invoice.dueDate))").font(.aspire(.caption2)).foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                Text(store.currency(invoice.total)).font(.subheadline.weight(.bold))
+                Text(store.currency(invoice.total)).font(.aspire(.subheadline, .bold))
                 Text(displayStatus)
-                    .font(.caption2.weight(.bold))
+                    .font(.aspire(.caption2, .bold))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(statusColor.opacity(0.12), in: Capsule())
                     .foregroundStyle(statusColor)
@@ -684,6 +707,7 @@ struct QuickInvoiceView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section(customer.name) {
                     DatePicker("Service month", selection: $month, displayedComponents: .date)
                     TextField("Invoice amount", value: $amount, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
@@ -694,19 +718,18 @@ struct QuickInvoiceView: View {
                 }
                 Section {
                     Text("The invoice will use the company payment terms and the monthly garden-maintenance description.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Create", modern: "Create invoice", disabled: amount <= 0) { _ = store.createMonthlyInvoice(for: customer, serviceMonth: month, customAmount: amount, employeeID: employeeID)
+                        dismiss() }
             .navigationTitle("Create Invoice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") {
-                        _ = store.createMonthlyInvoice(for: customer, serviceMonth: month, customAmount: amount, employeeID: employeeID)
-                        dismiss()
-                    }.disabled(amount <= 0)
-                }
             }
         }
     }
@@ -740,6 +763,7 @@ struct ManualInvoiceView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Customer & Job") {
                     Picker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
@@ -779,7 +803,7 @@ struct ManualInvoiceView: View {
                                     Button(role: .destructive) {
                                         lineItems.removeAll { $0.id == item.id }
                                     } label: { Label("Remove Item", systemImage: "trash") }
-                                    .font(.caption)
+                                    .font(.aspire(.caption))
                                 }
                             }
                             .padding(.vertical, 3)
@@ -813,14 +837,15 @@ struct ManualInvoiceView: View {
                     LabeledContent("Invoice total", value: store.currency(total))
                     TextField("Terms / notes", text: $notes, axis: .vertical).lineLimit(2...5)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Create", modern: "Create invoice", disabled: customerID == nil || validItems.isEmpty || total <= 0) { create() }
             .navigationTitle("Manual Invoice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") { create() }.disabled(customerID == nil || validItems.isEmpty || total <= 0)
-                }
             }
             .onChange(of: customerID) { id in
                 guard let id, let customer = store.customer(id: id) else { return }
@@ -883,26 +908,27 @@ struct BulkInvoiceGeneratorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Monthly Billing") {
                     DatePicker("Service month", selection: $month, displayedComponents: .date)
                     LabeledContent("Monthly-maintenance customers", value: "\(store.monthlyMaintenanceCustomers.count)")
                 }
                 Section {
                     Text("One invoice will be created only for active monthly-maintenance customers that do not already have an invoice for the selected service month.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
                 if let generatedCount {
                     Section { Label("Generated \(generatedCount) new invoice(s)", systemImage: "checkmark.circle.fill").foregroundStyle(Color.aspireGreen) }
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Generate", modern: "Generate invoices", disabled: store.monthlyMaintenanceCustomers.isEmpty) { generatedCount = store.generateMonthlyInvoices(for: month).count }
             .navigationTitle("Generate Invoices")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Generate") { generatedCount = store.generateMonthlyInvoices(for: month).count }
-                        .disabled(store.monthlyMaintenanceCustomers.isEmpty)
-                }
             }
         }
     }
@@ -927,20 +953,24 @@ struct InvoiceDetailView: View {
         Group {
             if let invoice = store.invoice(id: invoiceID), let customer = store.customer(id: invoice.customerID) {
                 ScrollView {
-                    VStack(spacing: 16) {
-                        invoiceHeader(invoice: invoice, customer: customer)
-                        invoiceItems(invoice: invoice)
-                        paymentSummary(invoice: invoice)
-                        if let revisions = invoice.revisions, !revisions.isEmpty {
-                            revisionHistory(revisions)
+                    if AspireDesign.isModern {
+                        gardenContent(invoice: invoice, customer: customer)
+                    } else {
+                        VStack(spacing: 16) {
+                            invoiceHeader(invoice: invoice, customer: customer)
+                            invoiceItems(invoice: invoice)
+                            paymentSummary(invoice: invoice)
+                            if let revisions = invoice.revisions, !revisions.isEmpty {
+                                revisionHistory(revisions)
+                            }
+                            actionButtons(invoice: invoice, customer: customer)
                         }
-                        actionButtons(invoice: invoice, customer: customer)
+                        .padding()
                     }
-                    .padding()
                 }
-                .background(Color(.systemGroupedBackground))
+                .background(Color.aspireBackground.ignoresSafeArea())
                 .navigationTitle(invoice.number)
-                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarTitleDisplayMode(AspireDesign.titleMode)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {
@@ -982,18 +1012,83 @@ struct InvoiceDetailView: View {
         }
     }
 
+    // MARK: Garden Modern
+
+    private func gardenContent(invoice: Invoice, customer: Customer) -> some View {
+        let late = invoice.isOverdue()
+        let closed = invoice.status == .paid || invoice.status == .void
+        let status: String = late ? "\(invoice.overdueDays()) days late"
+            : (invoice.status == .sent ? "Due \(GardenDates.day.string(from: invoice.dueDate))" : invoice.status.title)
+        return VStack(alignment: .leading, spacing: 16) {
+            GardenPaper(
+                status: status,
+                tone: late ? .late : (invoice.status == .paid ? .good : .plain),
+                recipientLabel: "Invoice to",
+                recipient: customer.name,
+                issued: invoice.issueDate,
+                secondDateLabel: "Due",
+                secondDate: invoice.dueDate,
+                lines: invoice.lineItems.map { item in
+                    .init(id: item.id, title: item.description, detail: gardenDetail(item), amount: store.money(item.amount))
+                },
+                totals: [("Invoice total", store.money(invoice.total)), ("Paid", store.money(invoice.amountPaid))],
+                dueLabel: invoice.status == .paid ? "Paid in full" : "To pay",
+                due: store.money(invoice.status == .paid ? invoice.total : invoice.outstanding)
+            )
+            if customer.email.isEmpty && !closed {
+                Text("Add an email address for \(customer.name) to send this invoice.")
+                    .font(G.text(14.5)).foregroundStyle(G.mut)
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                if invoice.status == .paid {
+                    GardenSoftButton(title: "Share receipt", strong: true) { shareReceipt(invoice: invoice, customer: customer) }
+                    GardenSoftButton(title: "Preview receipt") {
+                        previewItem = GeneratedPDFPreviewItem(title: "Receipt - \(invoice.number)", data: receiptData(invoice: invoice, customer: customer))
+                    }
+                } else {
+                    GardenSoftButton(title: sending ? "Sending…" : (invoice.revisions?.isEmpty == false ? "Send revised" : (invoice.sentAt == nil ? "Send by email" : "Send again")), strong: true) {
+                        Task { await sendInvoice(invoice: invoice, customer: customer) }
+                    }
+                    .disabled(sending || customer.email.isEmpty)
+                    .opacity(sending || customer.email.isEmpty ? 0.45 : 1)
+                    if invoice.status != .void {
+                        GardenSoftButton(title: "Record payment") { showingPaymentEntry = true }
+                    }
+                }
+                GardenSoftButton(title: "Preview PDF") {
+                    previewItem = GeneratedPDFPreviewItem(title: invoice.number, data: pdf(invoice: invoice, customer: customer))
+                }
+                GardenSoftButton(title: "Share PDF") { sharePDF(invoice: invoice, customer: customer) }
+                if !closed { GardenSoftButton(title: "Edit") { showingInvoiceEditor = true } }
+                if invoice.status != .void {
+                    GardenSoftButton(title: invoice.status == .paid ? "Mark unpaid" : "Mark paid") {
+                        withAnimation(G.spring()) { store.toggleInvoicePayment(invoice.id) }
+                        G.success()
+                    }
+                }
+            }
+            if let revisions = invoice.revisions, !revisions.isEmpty { revisionHistory(revisions) }
+        }
+        .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 40)
+    }
+
+    private func gardenDetail(_ item: InvoiceLineItem) -> String {
+        let sum = "\(item.quantity.formatted(.number.precision(.fractionLength(0...2)))) × \(store.money(item.unitPrice))"
+        return item.hasSecondaryText ? "\(item.secondaryDisplayText)\n\(sum)" : sum
+    }
+
     private func invoiceHeader(invoice: Invoice, customer: Customer) -> some View {
         VStack(spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(customer.name).font(.title3.bold())
+                    Text(customer.name).font(.aspire(.title3, .bold))
                     Text(DateFormatter.monthAndYear.string(from: invoice.serviceMonth)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text(store.currency(invoice.total)).font(.title2.bold()).foregroundStyle(Color.aspireGreen)
+                    Text(store.currency(invoice.total)).font(.aspire(.title2, .bold)).foregroundStyle(Color.aspireGreen)
                     Text(invoice.isOverdue() ? "OVERDUE" : invoice.status.title.uppercased())
-                        .font(.caption.weight(.heavy)).foregroundStyle(invoice.isOverdue() ? .red : Color.aspireGreen)
+                        .font(.aspire(.caption, .heavy)).foregroundStyle(invoice.isOverdue() ? .red : Color.aspireGreen)
                 }
             }
             Divider()
@@ -1002,7 +1097,7 @@ struct InvoiceDetailView: View {
                 Spacer()
                 LabeledContent("Due", value: DateFormatter.shortDate.string(from: invoice.dueDate))
             }
-            .font(.caption)
+            .font(.aspire(.caption))
         }
         .aspirePanel()
     }
@@ -1013,14 +1108,14 @@ struct InvoiceDetailView: View {
             ForEach(invoice.lineItems) { item in
                 HStack(alignment: .top) {
                     VStack(alignment: .leading) {
-                        Text(item.description).font(.subheadline.weight(.semibold))
+                        Text(item.description).font(.aspire(.subheadline, .semibold))
                         if item.hasSecondaryText {
-                            Text(item.secondaryDisplayText).font(.caption).foregroundStyle(.secondary)
+                            Text(item.secondaryDisplayText).font(.aspire(.caption)).foregroundStyle(.secondary)
                         }
-                        Text("\(item.quantity, specifier: "%.2f") × \(store.currency(item.unitPrice))").font(.caption).foregroundStyle(.secondary)
+                        Text("\(item.quantity, specifier: "%.2f") × \(store.currency(item.unitPrice))").font(.aspire(.caption)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(store.currency(item.amount)).font(.subheadline.weight(.bold))
+                    Text(store.currency(item.amount)).font(.aspire(.subheadline, .bold))
                 }
             }
         }
@@ -1032,7 +1127,7 @@ struct InvoiceDetailView: View {
             SectionHeader(title: "Payment", subtitle: invoice.notes)
             LabeledContent("Invoice total", value: store.currency(invoice.total))
             LabeledContent("Paid", value: store.currency(invoice.amountPaid))
-            LabeledContent("Outstanding", value: store.currency(invoice.outstanding)).font(.headline)
+            LabeledContent("Outstanding", value: store.currency(invoice.outstanding)).font(.aspire(.headline))
         }
         .aspirePanel()
     }
@@ -1043,18 +1138,18 @@ struct InvoiceDetailView: View {
                 ForEach(Array(revisions.enumerated().reversed()), id: \.offset) { entry in
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Revision \(entry.offset + 1)")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.aspire(.subheadline, .semibold))
                         Text(DateFormatter.backupDateTime.string(from: entry.element.revisedAt))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.aspire(.caption)).foregroundStyle(.secondary)
                         LabeledContent("Previous total", value: store.currency(entry.element.previousTotal))
                         LabeledContent("New total", value: store.currency(entry.element.updatedTotal))
                     }
-                    .font(.caption)
+                    .font(.aspire(.caption))
                     .padding(.vertical, 4)
                 }
             } label: {
                 Label("Edit History • \(revisions.count) revisions", systemImage: "clock.arrow.circlepath")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.aspire(.subheadline, .semibold))
             }
         }
         .aspirePanel()
@@ -1215,20 +1310,21 @@ struct PaymentEntryView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section(invoice.number) {
                     LabeledContent("Outstanding", value: CurrencyFormatter.string(invoice.outstanding, code: "AED"))
                     TextField("Payment amount", value: $amount, format: .number.precision(.fractionLength(2))).keyboardType(.decimalPad)
                     DatePicker("Payment date", selection: $date, displayedComponents: .date)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save payment", disabled: amount <= 0) { store.recordPayment(invoiceID: invoice.id, amount: amount, paymentDate: date); dismiss() }
             .navigationTitle("Record Payment")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { store.recordPayment(invoiceID: invoice.id, amount: amount, paymentDate: date); dismiss() }
-                        .disabled(amount <= 0)
-                }
             }
         }
     }
@@ -1285,14 +1381,14 @@ struct FinanceView: View {
 
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Monthly Customers").font(.caption).foregroundStyle(.secondary)
-                                Text("\(store.monthlyMaintenanceCustomers.count)").font(.title3.bold())
+                                Text("Monthly Customers").font(.aspire(.caption)).foregroundStyle(.secondary)
+                                Text("\(store.monthlyMaintenanceCustomers.count)").font(.aspire(.title3, .bold))
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 3) {
-                                Text("Still to Invoice").font(.caption).foregroundStyle(.secondary)
+                                Text("Still to Invoice").font(.aspire(.caption)).foregroundStyle(.secondary)
                                 Text("\(missingMonthlyInvoiceCount)")
-                                    .font(.title3.bold())
+                                    .font(.aspire(.title3, .bold))
                                     .foregroundStyle(missingMonthlyInvoiceCount > 0 ? Color.orange : Color.aspireGreen)
                             }
                         }
@@ -1325,7 +1421,7 @@ struct FinanceView: View {
 
                         if let batchResultMessage {
                             Label(batchResultMessage, systemImage: "checkmark.circle.fill")
-                                .font(.footnote)
+                                .font(.aspire(.footnote))
                                 .foregroundStyle(Color.aspireGreen)
                         }
                     }
@@ -1355,7 +1451,7 @@ struct FinanceView: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color.aspireBackground)
             .navigationTitle("Finance")
             .sheet(isPresented: $showingExpense) { ExpenseEditorView() }
             .sheet(isPresented: $showingInvoices) { InvoicesView() }
@@ -1393,15 +1489,15 @@ struct ExpenseRow: View {
                 Image(systemName: expense.category == .fuel ? "fuelpump.fill" : "receipt.fill").foregroundStyle(Color.aspireGold)
             }.frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 2) {
-                Text(expense.vendor.isEmpty ? expense.category.rawValue : expense.vendor).font(.subheadline.weight(.semibold))
-                Text("\(expense.category.rawValue) • \(DateFormatter.shortDate.string(from: expense.date))").font(.caption).foregroundStyle(.secondary)
+                Text(expense.vendor.isEmpty ? expense.category.rawValue : expense.vendor).font(.aspire(.subheadline, .semibold))
+                Text("\(expense.category.rawValue) • \(DateFormatter.shortDate.string(from: expense.date))").font(.aspire(.caption)).foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(store.currency(store.netAmount(for: expense))).font(.subheadline.weight(.bold))
+                Text(store.currency(store.netAmount(for: expense))).font(.aspire(.subheadline, .bold))
                 let refunded = store.refunds(for: expense.id).reduce(0) { $0 + $1.amount }
                 if refunded > 0 {
-                    Text("Refunded \(store.currency(refunded))").font(.caption2).foregroundStyle(.orange)
+                    Text("Refunded \(store.currency(refunded))").font(.aspire(.caption2)).foregroundStyle(.orange)
                 }
             }
         }
@@ -1430,6 +1526,7 @@ struct ExpenseEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Expense") {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     Picker("Category", selection: $category) { ForEach(ExpenseCategory.allCases) { Text($0.rawValue).tag($0) } }
@@ -1438,12 +1535,15 @@ struct ExpenseEditorView: View {
                     TextField("Paid from", text: $paymentAccount)
                 }
                 Section("Notes") { TextField("Description or receipt reference", text: $notes, axis: .vertical).lineLimit(2...5) }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save expense", disabled: parsedAmount == nil) { saveExpense() }
             .navigationTitle("Add Expense")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { saveExpense() }.disabled(parsedAmount == nil) }
             }
             .alert("Expense Not Saved", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -1518,7 +1618,7 @@ struct LegacySettingsView: View {
                     }
 
                     Text("Gmail Direct uses the same scheduler/connector approach as Next Job. Apple Mail Assisted opens the standard iOS mail composer for confirmation.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
 
                 Section("Alerts & Data") {
@@ -1533,7 +1633,7 @@ struct LegacySettingsView: View {
                     LabeledContent("Company", value: "Aspire Green Garden Designing and Works LLC")
                     LabeledContent("Version", value: "1.0.0 Test")
                     Text("This build is branded only for Aspire. It does not use Next Solution or Bin Noman branding in the app or generated invoices.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Settings")
@@ -1637,7 +1737,7 @@ struct AspireHeaderCard: View {
             Image("AspireLogo").resizable().scaledToFit().frame(maxWidth: 300, maxHeight: 150)
                 .accessibilityLabel("Aspire Green Garden Designing and Works LLC logo")
             Text("Garden Maintenance • Customers • Invoices • Profit & Loss")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.aspire(.caption)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .aspirePanel()
@@ -1651,7 +1751,7 @@ struct MonthPicker: View {
         HStack {
             Button { month = Calendar.current.addingMonths(-1, to: month) } label: { Image(systemName: "chevron.left") }
             Spacer()
-            Text(DateFormatter.monthAndYear.string(from: month)).font(.headline)
+            Text(DateFormatter.monthAndYear.string(from: month)).font(.aspire(.headline))
             Spacer()
             Button { month = Calendar.current.addingMonths(1, to: month) } label: { Image(systemName: "chevron.right") }
         }
@@ -1674,13 +1774,13 @@ struct SummaryCard: View {
                 Image(systemName: icon).foregroundStyle(emphasized ? Color.aspireGold : Color.aspireGreen)
                 Spacer()
             }
-            Text(value).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-            Text(title).font(.subheadline.weight(.semibold))
-            Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(value).font(.aspire(.headline)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.aspire(.subheadline, .semibold))
+            Text(subtitle).font(.aspire(.caption2)).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(emphasized ? Color.aspireGreen.opacity(0.09) : Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(emphasized ? Color.aspireGreen.opacity(0.09) : Color.aspireSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(emphasized ? Color.aspireGreen.opacity(0.25) : Color.clear, lineWidth: 1))
     }
 }
@@ -1691,8 +1791,8 @@ struct SectionHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline)
-            if let subtitle, !subtitle.isEmpty { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
+            Text(title).font(.aspire(.headline))
+            if let subtitle, !subtitle.isEmpty { Text(subtitle).font(.aspire(.caption)).foregroundStyle(.secondary) }
         }
     }
 }
@@ -1703,12 +1803,12 @@ struct MetricPill: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            Text(value).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.65)
-            Text(title).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(value).font(.aspire(.subheadline, .bold)).lineLimit(1).minimumScaleFactor(0.65)
+            Text(title).font(.aspire(.caption2)).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -1720,8 +1820,8 @@ struct FullEmptyView: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: icon).font(.system(size: 42)).foregroundStyle(Color.aspireGreen)
-            Text(title).font(.title3.bold())
-            Text(message).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(title).font(.aspire(.title3, .bold))
+            Text(message).font(.aspire(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(30)
@@ -1732,7 +1832,7 @@ struct EmptyInlineView: View {
     var icon: String
     var text: String
     var body: some View {
-        HStack { Image(systemName: icon).foregroundStyle(Color.aspireGreen); Text(text).font(.subheadline).foregroundStyle(.secondary); Spacer() }
+        HStack { Image(systemName: icon).foregroundStyle(Color.aspireGreen); Text(text).font(.aspire(.subheadline)).foregroundStyle(.secondary); Spacer() }
         .padding(.vertical, 8)
     }
 }
@@ -1741,7 +1841,7 @@ struct LabeledValue: View {
     var icon: String
     var value: String
     var body: some View {
-        HStack(alignment: .top, spacing: 10) { Image(systemName: icon).foregroundStyle(Color.aspireGreen).frame(width: 20); Text(value).font(.subheadline); Spacer() }
+        HStack(alignment: .top, spacing: 10) { Image(systemName: icon).foregroundStyle(Color.aspireGreen).frame(width: 20); Text(value).font(.aspire(.subheadline)); Spacer() }
     }
 }
 
@@ -1752,9 +1852,9 @@ struct FinanceLine: View {
     var emphasized = false
     var body: some View {
         HStack {
-            Text(title).font(emphasized ? .headline : .body)
+            Text(title).font(.aspire(emphasized ? .headline : .body))
             Spacer()
-            Text(store.currency(amount)).font(emphasized ? .headline : .body).foregroundStyle(amount < 0 ? .red : (emphasized ? Color.aspireGreen : .primary))
+            Text(store.currency(amount)).font(.aspire(emphasized ? .headline : .body)).foregroundStyle(amount < 0 ? .red : (emphasized ? Color.aspireGreen : .primary))
         }
     }
 }
@@ -1767,9 +1867,9 @@ struct AgingRow: View {
     var emphasized = false
     var body: some View {
         HStack {
-            Text(label).font(emphasized ? .headline : .subheadline)
+            Text(label).font(.aspire(emphasized ? .headline : .subheadline))
             Spacer()
-            Text(store.currency(amount)).font(emphasized ? .headline : .subheadline.weight(.semibold)).foregroundStyle(warning ? .red : .primary)
+            Text(store.currency(amount)).font(.aspire(emphasized ? .headline : .subheadline)).foregroundStyle(warning ? .red : .primary)
         }
     }
 }
@@ -1783,16 +1883,24 @@ struct ActionButton: View {
     var action: () -> Void
 
     private var foreground: Color {
-        switch style { case .green: return .white; case .gold: return .black; case .neutral: return .primary }
+        switch style {
+        case .green: return AspireDesign.isModern ? G.onLeaf : .white
+        case .gold: return AspireDesign.isModern ? G.onBlade : .black
+        case .neutral: return .primary
+        }
     }
     private var background: Color {
-        switch style { case .green: return .aspireGreen; case .gold: return .aspireGold; case .neutral: return Color(.secondarySystemGroupedBackground) }
+        switch style {
+        case .green: return AspireDesign.isModern ? G.leaf : .aspireGreen
+        case .gold: return AspireDesign.isModern ? G.blade : .aspireGold
+        case .neutral: return Color.aspireSurface
+        }
     }
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: icon).font(.subheadline.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                .background(background, in: RoundedRectangle(cornerRadius: 12)).foregroundStyle(foreground)
+            Label(title, systemImage: icon).font(.aspire(.subheadline, .bold)).frame(maxWidth: .infinity).padding(.vertical, AspireDesign.isModern ? 16 : 12)
+                .background(background, in: RoundedRectangle(cornerRadius: AspireDesign.isModern ? 26 : 12, style: .continuous)).foregroundStyle(foreground)
         }
         .buttonStyle(.plain)
     }
@@ -1805,11 +1913,11 @@ struct ShareItems: Identifiable {
 
 extension View {
     func aspirePanel() -> some View {
-        self.padding().background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        self.padding().background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: AspireDesign.isModern ? 22 : 16, style: .continuous))
     }
 }
 
 extension Color {
-    static var aspireGreen: Color { AspireAppTheme.selected.primary }
-    static var aspireGold: Color { AspireAppTheme.selected.accent }
+    static var aspireGreen: Color { AspireDesign.isModern ? G.leafT : AspireAppTheme.selected.primary }
+    static var aspireGold: Color { AspireDesign.isModern ? G.accent2 : AspireAppTheme.selected.accent }
 }

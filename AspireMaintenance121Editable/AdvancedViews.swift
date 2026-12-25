@@ -17,7 +17,7 @@ struct EditableAspireHeaderCard: View {
                     StoredLogoView(data: store.appLogoData)
                         .frame(maxWidth: 300, minHeight: 110, maxHeight: 150)
                     Image(systemName: "photo.badge.plus")
-                        .font(.caption.weight(.bold))
+                        .font(.aspire(.caption, .bold))
                         .padding(8)
                         .background(.ultraThinMaterial, in: Circle())
                         .padding(4)
@@ -27,10 +27,10 @@ struct EditableAspireHeaderCard: View {
             .accessibilityLabel("Change Aspire dashboard logo")
 
             Text(loading ? "Updating logo…" : "Tap the logo to change it from Photos")
-                .font(.caption2)
+                .font(.aspire(.caption2))
                 .foregroundStyle(.secondary)
             Text("Garden Maintenance • Customers • Invoices • Profit & Loss")
-                .font(.caption)
+                .font(.aspire(.caption))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -82,7 +82,7 @@ struct EnhancedCustomerRow: View {
             ZStack {
                 Circle().fill(Color.aspireGreen.opacity(0.12))
                 Text(customer.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1).uppercased())
-                    .font(.headline.weight(.heavy))
+                    .font(.aspire(.headline, .heavy))
                     .foregroundStyle(Color.aspireGreen)
             }
             .frame(width: 46, height: 46)
@@ -103,15 +103,15 @@ struct EnhancedCustomerRow: View {
                         .background((customer.isActive ? Color.aspireGreen : .gray).opacity(0.12), in: Capsule())
                         .foregroundStyle(customer.isActive ? Color.aspireGreen : .secondary)
                 }
-                .font(.caption2.weight(.semibold))
+                .font(.aspire(.caption2, .semibold))
                 .foregroundStyle(.secondary)
 
                 if !customer.address.isEmpty {
                     Label(customer.address, systemImage: "mappin.and.ellipse")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.aspire(.caption)).foregroundStyle(.secondary).lineLimit(1)
                 } else if !customer.phone.isEmpty {
                     Label(customer.phone, systemImage: "phone")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.aspire(.caption)).foregroundStyle(.secondary).lineLimit(1)
                 }
 
                 HStack(spacing: 10) {
@@ -123,13 +123,13 @@ struct EnhancedCustomerRow: View {
                     }
                     if outstanding > 0 { Text("Due \(store.currency(outstanding))") }
                 }
-                .font(.caption2.weight(.semibold))
+                .font(.aspire(.caption2, .semibold))
                 .foregroundStyle(outstanding > 0 ? Color.orange : .secondary)
             }
 
             Spacer(minLength: 2)
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
+                .font(.aspire(.caption, .bold))
                 .foregroundStyle(.tertiary)
                 .padding(.top, 16)
         }
@@ -154,6 +154,7 @@ struct ReceivableListView: View {
 
     var body: some View {
         List {
+            Group {
             if kind == .advances {
                 Section("Total • \(store.currency(store.advanceTotal()))") {
                     if store.advancePayments.isEmpty {
@@ -175,7 +176,10 @@ struct ReceivableListView: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .listStyle(.insetGrouped)
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -193,12 +197,12 @@ struct AdvancePaymentRow: View {
                 .frame(width: 34, height: 34)
                 .background(Color.aspireGreen.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 2) {
-                Text(store.customer(id: payment.customerID)?.name ?? "Unknown Customer").font(.subheadline.weight(.semibold))
+                Text(store.customer(id: payment.customerID)?.name ?? "Unknown Customer").font(.aspire(.subheadline, .semibold))
                 Text(DateFormatter.shortDate.string(from: payment.date) + (payment.reference.isEmpty ? "" : " • \(payment.reference)"))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.aspire(.caption)).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(store.currency(payment.amount)).font(.subheadline.weight(.bold)).foregroundStyle(Color.aspireGreen)
+            Text(store.currency(payment.amount)).font(.aspire(.subheadline, .bold)).foregroundStyle(Color.aspireGreen)
         }
     }
 }
@@ -229,6 +233,7 @@ struct AdvancePaymentEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Customer") {
                     Picker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
@@ -246,12 +251,15 @@ struct AdvancePaymentEditorView: View {
                     }
                     TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save advance", disabled: customerID == nil || (parsedAmount ?? 0) <= 0) { save() }
             .navigationTitle("Collect Advance")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(customerID == nil || (parsedAmount ?? 0) <= 0) }
             }
             .alert("Advance Not Saved", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -292,17 +300,17 @@ struct ExpenseDetailView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(expense.vendor.isEmpty ? expense.category.rawValue : expense.vendor).font(.title3.bold())
+                                    Text(expense.vendor.isEmpty ? expense.category.rawValue : expense.vendor).font(.aspire(.title3, .bold))
                                     Text(expense.category.rawValue).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Text(store.currency(store.netAmount(for: expense))).font(.title2.bold()).foregroundStyle(Color.aspireGreen)
+                                Text(store.currency(store.netAmount(for: expense))).font(.aspire(.title2, .bold)).foregroundStyle(Color.aspireGreen)
                             }
                             Divider()
                             LabeledContent("Original amount", value: store.currency(expense.amount))
                             LabeledContent("Date", value: DateFormatter.shortDate.string(from: expense.date))
                             LabeledContent("Paid from", value: expense.paymentAccount)
-                            if !expense.notes.isEmpty { Text(expense.notes).font(.subheadline).foregroundStyle(.secondary) }
+                            if !expense.notes.isEmpty { Text(expense.notes).font(.aspire(.subheadline)).foregroundStyle(.secondary) }
                         }.aspirePanel()
 
                         VStack(alignment: .leading, spacing: 10) {
@@ -313,11 +321,11 @@ struct ExpenseDetailView: View {
                                 ForEach(refunds) { refund in
                                     HStack {
                                         VStack(alignment: .leading) {
-                                            Text(DateFormatter.shortDate.string(from: refund.date)).font(.subheadline.weight(.semibold))
-                                            if !refund.notes.isEmpty { Text(refund.notes).font(.caption).foregroundStyle(.secondary) }
+                                            Text(DateFormatter.shortDate.string(from: refund.date)).font(.aspire(.subheadline, .semibold))
+                                            if !refund.notes.isEmpty { Text(refund.notes).font(.aspire(.caption)).foregroundStyle(.secondary) }
                                         }
                                         Spacer()
-                                        Text("-\(store.currency(refund.amount))").font(.subheadline.weight(.bold)).foregroundStyle(.orange)
+                                        Text("-\(store.currency(refund.amount))").font(.aspire(.subheadline, .bold)).foregroundStyle(.orange)
                                     }
                                 }
                             }
@@ -329,9 +337,9 @@ struct ExpenseDetailView: View {
                         }
                     }.padding()
                 }
-                .background(Color(.systemGroupedBackground))
-                .navigationTitle("Expense Review")
-                .navigationBarTitleDisplayMode(.inline)
+                .background(Color.aspireBackground)
+                .navigationTitle(AspireDesign.isModern ? "Expense" : "Expense Review")
+                .navigationBarTitleDisplayMode(AspireDesign.titleMode)
                 .sheet(isPresented: $showingRefund) { ExpenseRefundEditorView(expense: expense) }
                 .confirmationDialog("Review before deleting", isPresented: $showingDeleteReview, titleVisibility: .visible) {
                     Button("Delete Expense Permanently", role: .destructive) { store.deleteExpense(expense.id); dismiss() }
@@ -362,6 +370,7 @@ struct ExpenseRefundEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Expense") {
                     LabeledContent("Original", value: store.currency(expense.amount))
                     LabeledContent("Already refunded", value: store.currency(refunded))
@@ -372,12 +381,15 @@ struct ExpenseRefundEditorView: View {
                     TextField("Refund amount", text: $amountText).keyboardType(.decimalPad)
                     TextField("Reason / reference", text: $notes, axis: .vertical).lineLimit(2...5)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save refund", disabled: (parsed ?? 0) <= 0 || (parsed ?? 0) > remaining + 0.005) { save() }
             .navigationTitle("Record Refund")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled((parsed ?? 0) <= 0 || (parsed ?? 0) > remaining + 0.005) }
             }
             .alert("Refund Not Saved", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -424,7 +436,7 @@ struct ReportsView: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color.aspireBackground)
             .navigationTitle("Reports")
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { NavigationLink { SettingsView() } label: { Image(systemName: "gearshape.fill") } } }
         }
@@ -438,15 +450,15 @@ struct ReportCard: View {
     let icon: String
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: icon).font(.title2).foregroundStyle(Color.aspireGreen)
+            Image(systemName: icon).font(.aspire(.title2)).foregroundStyle(Color.aspireGreen)
                 .frame(width: 48, height: 48).background(Color.aspireGreen.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline).foregroundStyle(.primary)
-                Text(value).font(.title3.bold()).foregroundStyle(Color.aspireGreen)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.aspire(.headline)).foregroundStyle(.primary)
+                Text(value).font(.aspire(.title3, .bold)).foregroundStyle(Color.aspireGreen)
+                Text(subtitle).font(.aspire(.caption)).foregroundStyle(.secondary)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.aspire(.caption, .bold)).foregroundStyle(.tertiary)
         }.aspirePanel()
     }
 }
@@ -458,6 +470,7 @@ struct VisitsReportView: View {
 
     var body: some View {
         List {
+            Group {
             Section("Summary") {
                 LabeledContent("Visits completed", value: "\(monthVisits.count)")
                 LabeledContent("Monthly customers", value: "\(store.monthlyMaintenanceCustomers.count)")
@@ -470,18 +483,21 @@ struct VisitsReportView: View {
                     ForEach(monthVisits) { visit in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text(store.customer(id: visit.customerID)?.name ?? "Unknown Customer").font(.headline)
+                                Text(store.customer(id: visit.customerID)?.name ?? "Unknown Customer").font(.aspire(.headline))
                                 Spacer()
-                                Text(DateFormatter.shortDate.string(from: visit.date)).font(.caption).foregroundStyle(.secondary)
+                                Text(DateFormatter.shortDate.string(from: visit.date)).font(.aspire(.caption)).foregroundStyle(.secondary)
                             }
-                            Text(visit.workDone).font(.subheadline)
+                            Text(visit.workDone).font(.aspire(.subheadline))
                             let employee = store.employee(id: visit.employeeID)?.name ?? visit.staffName
-                            if !employee.isEmpty { Label(employee, systemImage: "person.fill").font(.caption).foregroundStyle(.secondary) }
+                            if !employee.isEmpty { Label(employee, systemImage: "person.fill").font(.aspire(.caption)).foregroundStyle(.secondary) }
                         }.padding(.vertical, 3)
                     }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Visits • \(DateFormatter.monthAndYear.string(from: month))")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -492,6 +508,7 @@ struct ExpensesReportView: View {
     let month: Date
     var body: some View {
         List {
+            Group {
             Section("Summary") {
                 LabeledContent("Gross expenses", value: store.currency(store.grossExpensesTotal(in: month)))
                 LabeledContent("Refunds received", value: store.currency(store.refundsTotal(in: month)))
@@ -510,8 +527,8 @@ struct ExpensesReportView: View {
                     ForEach(store.refundsForMonth(month)) { refund in
                         HStack {
                             VStack(alignment: .leading) {
-                                Text(store.expense(id: refund.expenseID)?.vendor ?? "Expense Refund").font(.subheadline.weight(.semibold))
-                                Text(DateFormatter.shortDate.string(from: refund.date)).font(.caption).foregroundStyle(.secondary)
+                                Text(store.expense(id: refund.expenseID)?.vendor ?? "Expense Refund").font(.aspire(.subheadline, .semibold))
+                                Text(DateFormatter.shortDate.string(from: refund.date)).font(.aspire(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Text("-\(store.currency(refund.amount))").foregroundStyle(.orange).fontWeight(.semibold)
@@ -519,7 +536,10 @@ struct ExpensesReportView: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Expenses • \(DateFormatter.monthAndYear.string(from: month))")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -529,6 +549,7 @@ struct ReceivablesReportView: View {
     @EnvironmentObject private var store: AspireStore
     var body: some View {
         List {
+            Group {
             Section("Aging") {
                 AgingRow(label: "Current / Not Due", amount: store.agingSummary().current)
                 AgingRow(label: "1–30 Days", amount: store.agingSummary().days1To30)
@@ -541,7 +562,10 @@ struct ReceivablesReportView: View {
                 if invoices.isEmpty { EmptyInlineView(icon: "checkmark.seal", text: "No outstanding receivables") }
                 else { ForEach(invoices) { invoice in NavigationLink { InvoiceDetailView(invoiceID: invoice.id) } label: { InvoiceRow(invoice: invoice) } } }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Receivables Report")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -552,6 +576,7 @@ struct ReceivablesReportView: View {
 struct SettingsView: View {
     var body: some View {
         List {
+            Group {
             Section("Company") {
                 NavigationLink { CompanyInformationSettingsView() } label: { SettingsRow(icon: "building.2.fill", title: "Company Information", subtitle: "Legal name, contact details and tax number") }
                 NavigationLink { BankAccountsSettingsView() } label: { SettingsRow(icon: "building.columns.fill", title: "Bank Accounts", subtitle: "Add and manage payment accounts") }
@@ -570,9 +595,12 @@ struct SettingsView: View {
             }
             Section("Application") {
                 LabeledContent("App", value: "Aspire Maintenance")
-                LabeledContent("Version", value: "1.2.0")
+                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -586,8 +614,8 @@ struct SettingsRow: View {
         HStack(spacing: 12) {
             Image(systemName: icon).foregroundStyle(Color.aspireGreen).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.aspire(.subheadline, .semibold))
+                Text(subtitle).font(.aspire(.caption)).foregroundStyle(.secondary)
             }
         }.padding(.vertical, 3)
     }
@@ -599,6 +627,7 @@ struct CompanyInformationSettingsView: View {
     @State private var saved = false
     var body: some View {
         Form {
+            Group {
             Section("Company Identity") {
                 TextField("Full legal company name", text: $company.fullName, axis: .vertical)
                 TextField("Trading name", text: $company.tradingName)
@@ -609,9 +638,12 @@ struct CompanyInformationSettingsView: View {
                 TextField("TRN / Tax number", text: $company.taxRegistrationNumber)
             }
             Section { Button("Save Company Information") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) }
+            }
+            .listRowBackground(Color.aspireRow)
         }
-        .navigationTitle("Company Information")
-        .navigationBarTitleDisplayMode(.inline)
+        .aspireListStyle()
+        .navigationTitle(AspireDesign.isModern ? "Company information" : "Company Information")
+        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .onAppear { company = store.company }
         .alert("Saved", isPresented: $saved) { Button("OK", role: .cancel) {} } message: { Text("Company information updated.") }
     }
@@ -623,6 +655,7 @@ struct InvoiceSettingsView: View {
     @State private var saved = false
     var body: some View {
         Form {
+            Group {
             Section("Invoice Rules") {
                 TextField("Invoice prefix", text: $company.invoicePrefix)
                 TextField("Currency", text: $company.currencyCode)
@@ -631,9 +664,12 @@ struct InvoiceSettingsView: View {
                 TextField("Default invoice terms", text: $company.invoiceTerms, axis: .vertical).lineLimit(3...7)
             }
             Section { Button("Save Invoice Settings") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) }
+            }
+            .listRowBackground(Color.aspireRow)
         }
-        .navigationTitle("Invoice Settings")
-        .navigationBarTitleDisplayMode(.inline)
+        .aspireListStyle()
+        .navigationTitle(AspireDesign.isModern ? "Invoice settings" : "Invoice Settings")
+        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .onAppear { company = store.company }
         .alert("Saved", isPresented: $saved) { Button("OK", role: .cancel) {} }
     }
@@ -649,6 +685,7 @@ struct BankAccountsSettingsView: View {
 
     var body: some View {
         List {
+            Group {
             Section {
                 if store.bankAccounts.isEmpty { EmptyInlineView(icon: "building.columns", text: "No bank account added") }
                 else {
@@ -656,8 +693,8 @@ struct BankAccountsSettingsView: View {
                         Button { editing = account } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    HStack { Text(account.label.isEmpty ? account.bankName : account.label).font(.headline); if account.isDefault { Text("DEFAULT").font(.caption2.bold()).foregroundStyle(Color.aspireGreen) } }
-                                    Text([account.bankName, account.iban].filter { !$0.isEmpty }.joined(separator: " • ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    HStack { Text(account.label.isEmpty ? account.bankName : account.label).font(.aspire(.headline)); if account.isDefault { Text("DEFAULT").font(.aspire(.caption2, .bold)).foregroundStyle(Color.aspireGreen) } }
+                                    Text([account.bankName, account.iban].filter { !$0.isEmpty }.joined(separator: " • ")).font(.aspire(.caption)).foregroundStyle(.secondary).lineLimit(1)
                                 }
                                 Spacer(); Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                             }
@@ -666,8 +703,11 @@ struct BankAccountsSettingsView: View {
                     }
                 }
             } footer: { Text("The default account appears on generated invoice PDFs.") }
+            }
+            .listRowBackground(Color.aspireRow)
         }
-        .navigationTitle("Bank Accounts")
+        .aspireListStyle()
+        .navigationTitle(AspireDesign.isModern ? "Bank accounts" : "Bank Accounts")
         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") } } }
         .sheet(isPresented: $adding) { BankAccountEditorView(existing: nil) }
         .sheet(item: $editing) { account in BankAccountEditorView(existing: account) }
@@ -694,6 +734,7 @@ struct BankAccountEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Account") {
                     TextField("Account label", text: $label)
                     TextField("Bank name", text: $bankName)
@@ -704,12 +745,15 @@ struct BankAccountEditorView: View {
                     TextField("Currency", text: $currency).textInputAutocapitalization(.characters)
                     Toggle("Default invoice account", isOn: $isDefault)
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save account", disabled: bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
             .navigationTitle(existing == nil ? "Add Bank Account" : "Edit Bank Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
             }
             .onAppear {
                 guard let existing else { return }
@@ -735,23 +779,27 @@ struct EmployeesSettingsView: View {
 
     var body: some View {
         List {
+            Group {
             if store.employees.isEmpty { EmptyInlineView(icon: "person.3", text: "Add employees to assign visits and invoices") }
             else {
                 ForEach(store.employees) { employee in
                     Button { editing = employee } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "person.crop.circle.fill").font(.title2).foregroundStyle(employee.isActive ? Color.aspireGreen : .secondary)
+                            Image(systemName: "person.crop.circle.fill").font(.aspire(.title2)).foregroundStyle(employee.isActive ? Color.aspireGreen : .secondary)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(employee.name).font(.headline)
-                                Text([employee.role, store.currency(employee.monthlySalary) + "/month"].filter { !$0.isEmpty }.joined(separator: " • ")).font(.caption).foregroundStyle(.secondary)
+                                Text(employee.name).font(.aspire(.headline))
+                                Text([employee.role, store.currency(employee.monthlySalary) + "/month"].filter { !$0.isEmpty }.joined(separator: " • ")).font(.aspire(.caption)).foregroundStyle(.secondary)
                             }
-                            Spacer(); Text(employee.isActive ? "Active" : "Inactive").font(.caption2.bold()).foregroundStyle(employee.isActive ? Color.aspireGreen : .secondary)
+                            Spacer(); Text(employee.isActive ? "Active" : "Inactive").font(.aspire(.caption2, .bold)).foregroundStyle(employee.isActive ? Color.aspireGreen : .secondary)
                         }
                     }.buttonStyle(.plain)
                     .swipeActions { Button(role: .destructive) { deleteID = employee.id } label: { Label("Delete", systemImage: "trash") } }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
+        .aspireListStyle()
         .navigationTitle("Employees")
         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") } } }
         .sheet(isPresented: $adding) { EmployeeEditorView(existing: nil) }
@@ -779,6 +827,7 @@ struct EmployeeEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Employee") {
                     TextField("Full name", text: $name)
                     TextField("Role / position", text: $role)
@@ -789,12 +838,15 @@ struct EmployeeEditorView: View {
                 }
                 Section("Salary") { TextField("Monthly salary", text: $salaryText).keyboardType(.decimalPad) }
                 Section("Notes") { TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5) }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
+            .aspireSave("Save", modern: "Save employee", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
             .navigationTitle(existing == nil ? "Add Employee" : "Edit Employee")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
             }
             .onAppear {
                 guard let existing else { return }
@@ -826,6 +878,7 @@ struct EmailAndDataSettingsView: View {
 
     var body: some View {
         Form {
+            Group {
             Section("Invoice Email Delivery") {
                 Picker("Preferred method", selection: $config.preferredMode) { ForEach(EmailDeliveryMode.allCases) { Text($0.title).tag($0) } }
                 TextField("Scheduler HTTPS URL", text: $config.schedulerEndpoint).textInputAutocapitalization(.never).keyboardType(.URL)
@@ -852,7 +905,7 @@ struct EmailAndDataSettingsView: View {
                     LabeledContent("Last Backup", value: DateFormatter.backupDateTime.string(from: last))
                 }
                 Text(store.cloudBackupStatus)
-                    .font(.caption)
+                    .font(.aspire(.caption))
                     .foregroundStyle(.secondary)
                 Button { store.backupNowToICloud() } label: {
                     Label("Back Up Now", systemImage: "icloud.and.arrow.up.fill")
@@ -876,21 +929,21 @@ struct EmailAndDataSettingsView: View {
                     }
                 }
                 Text("Use the same Apple Account with iCloud Drive enabled on both devices.")
-                    .font(.caption)
+                    .font(.aspire(.caption))
                     .foregroundStyle(.secondary)
             }
             Section {
                 DisclosureGroup("Advanced iCloud Details", isExpanded: $showingCloudDetails) {
                     LabeledContent("App ID", value: Bundle.main.bundleIdentifier ?? "Unknown")
                     Text("Container: iCloud.com.aspiregroup.maintenance")
-                        .font(.caption)
+                        .font(.aspire(.caption))
                         .foregroundStyle(.secondary)
                     Button { store.checkICloudAccess() } label: {
                         Label("Check iCloud Access", systemImage: "checkmark.icloud")
                     }
                     if store.iCloudAccessDiagnostic != "Not checked" {
                         Text(store.iCloudAccessDiagnostic)
-                            .font(.caption)
+                            .font(.aspire(.caption))
                             .foregroundStyle(.secondary)
                     }
                     if store.lastCloudBackupAt != nil {
@@ -902,9 +955,12 @@ struct EmailAndDataSettingsView: View {
                 Button { exportBackup() } label: { Label("Export Complete Backup", systemImage: "square.and.arrow.up") }
                 Button { importing = true } label: { Label("Import Backup", systemImage: "square.and.arrow.down") }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
-        .navigationTitle("Email, Alerts & Backup")
-        .navigationBarTitleDisplayMode(.inline)
+        .aspireListStyle()
+        .navigationTitle(AspireDesign.isModern ? "Email and backup" : "Email, Alerts & Backup")
+        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .onAppear { config = store.emailConfiguration; apiKey = SecureStore.load(account: "scheduler-api-key") }
         .sheet(item: $shareItems) { ShareSheet(items: $0.items) }
         .sheet(isPresented: $importing) {
@@ -967,9 +1023,10 @@ struct EmailAndDataSettingsView: View {
 struct PrintCenterView: View {
     var body: some View {
         List {
+            Group {
             Section {
                 Text("Open any document editor to change text, visibility, logo, photos, section position and size. Drag the marked areas directly on the live PDF preview.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.aspire(.footnote)).foregroundStyle(.secondary)
             }
             Section("PDF Formats") {
                 ForEach(PrintDocumentKind.allCases) { kind in
@@ -978,9 +1035,12 @@ struct PrintCenterView: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.aspireRow)
         }
-        .navigationTitle("Print Center")
-        .navigationBarTitleDisplayMode(.inline)
+        .aspireListStyle()
+        .navigationTitle(AspireDesign.isModern ? "Print center" : "Print Center")
+        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
     }
 }
 
@@ -1044,10 +1104,10 @@ struct DocumentReportCenterView: View {
                         Spacer()
                         Button("Reset") { draft = defaultSettings; schedulePreview() }.buttonStyle(.bordered)
                     }
-                    .font(.caption.weight(.semibold))
+                    .font(.aspire(.caption, .semibold))
 
                     Text("Tap a marked area to edit it. Drag any marked section or photo directly on the page to reposition it. Position and size can also be fine-tuned inside each editor.")
-                        .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                        .font(.aspire(.caption)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
 
                     PDFEditablePreview(image: previewImage, settings: $draft, onZone: { selectedZone = $0 }, onOverlay: { overlaySelection = OverlaySelection(id: $0) })
                         .frame(maxWidth: 520)
@@ -1067,7 +1127,7 @@ struct DocumentReportCenterView: View {
                     }.aspirePanel()
                 }.padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color.aspireBackground)
             .navigationTitle("\(kind.rawValue) PDF Editor")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1193,7 +1253,7 @@ struct PDFEditablePreview: View {
                     if let current = settings.overlayImages.first(where: { $0.id == overlay.id }) {
                         RoundedRectangle(cornerRadius: 4)
                             .stroke(Color.aspireGreen, lineWidth: 2)
-                            .overlay(alignment: .topTrailing) { Image(systemName: "photo.fill").font(.caption2).padding(3).background(.thinMaterial, in: Circle()) }
+                            .overlay(alignment: .topTrailing) { Image(systemName: "photo.fill").font(.aspire(.caption2)).padding(3).background(.thinMaterial, in: Circle()) }
                             .contentShape(Rectangle())
                             .frame(width: width * CGFloat(current.width), height: height * CGFloat(current.height))
                             .position(x: width * CGFloat(current.x + current.width / 2), y: height * CGFloat(current.y + current.height / 2))
@@ -1246,6 +1306,7 @@ struct PDFZoneEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section(zone.title) { controls }
                 Section("Position & Size") {
                     Slider(value: frameBinding(\.x), in: 0...0.95) { Text("Horizontal") }
@@ -1254,8 +1315,11 @@ struct PDFZoneEditorView: View {
                     Slider(value: frameBinding(\.height), in: 0.03...0.70) { Text("Height") }
                     Button("Reset Section Position") { var copy = settings; copy.resetFrame(for: zone); settings = copy }
                 }
-                Section { Text("Changes appear in the live preview immediately. You can also drag this section directly on the PDF page.").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text("Changes appear in the live preview immediately. You can also drag this section directly on the PDF page.").font(.aspire(.footnote)).foregroundStyle(.secondary) }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
             .navigationTitle(zone.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -1317,6 +1381,7 @@ struct PDFLogoEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("\(documentKind.rawValue) Logo") {
                     HStack { Spacer(); StoredLogoView(data: settings.logoData).frame(width: 220, height: 120); Spacer() }
                     Toggle("Show logo on PDF", isOn: $settings.showLogo)
@@ -1324,7 +1389,10 @@ struct PDFLogoEditorView: View {
                     Button { importing = true } label: { Label("Choose from Files", systemImage: "folder") }
                     if settings.logoData != nil { Button("Use Dashboard / Default Aspire Logo", role: .destructive) { settings.logoData = nil } }
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
             .navigationTitle("Logo Editor")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -1357,6 +1425,7 @@ struct PDFOverlayImageEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 if let index {
                     Section("Photo") {
                         if let image = UIImage(data: settings.overlayImages[index].imageData) { HStack { Spacer(); Image(uiImage: image).resizable().scaledToFit().frame(height: 150); Spacer() } }
@@ -1371,7 +1440,10 @@ struct PDFOverlayImageEditorView: View {
                     }
                     Section { Button("Remove Photo", role: .destructive) { settings.overlayImages.remove(at: index); dismiss() } }
                 }
+                }
+                .listRowBackground(Color.aspireRow)
             }
+            .aspireListStyle()
             .navigationTitle("Photo Editor")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

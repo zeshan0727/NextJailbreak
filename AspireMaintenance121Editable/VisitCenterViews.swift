@@ -81,7 +81,7 @@ struct VisitCenterView: View {
                     }
                     .padding()
                 }
-                .background(Color(.systemGroupedBackground))
+                .background(Color.aspireBackground)
             }
             .navigationTitle("Visit Center")
             .toolbar {
@@ -110,14 +110,14 @@ struct VisitSummaryCard: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.headline)
+                .font(.aspire(.headline))
                 .foregroundStyle(good == true ? Color.aspireGreen : good == false ? Color.orange : Color.aspireGold)
-            Text(value).font(.title3.bold())
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(value).font(.aspire(.title3, .bold))
+            Text(title).font(.aspire(.caption2, .semibold)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.aspireSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -134,7 +134,7 @@ struct VisitCenterCustomerCard: View {
                 ZStack {
                     Circle().fill((isComplete ? Color.aspireGreen : Color.orange).opacity(0.12))
                     Text(progress.customer.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1).uppercased())
-                        .font(.headline.weight(.heavy))
+                        .font(.aspire(.headline, .heavy))
                         .foregroundStyle(isComplete ? Color.aspireGreen : Color.orange)
                 }
                 .frame(width: 48, height: 48)
@@ -147,16 +147,16 @@ struct VisitCenterCustomerCard: View {
                         .minimumScaleFactor(0.78)
                         .fixedSize(horizontal: false, vertical: true)
                     if !progress.customer.address.isEmpty {
-                        Text(progress.customer.address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(progress.customer.address).font(.aspire(.caption)).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(isComplete ? "COMPLETED" : "\(progress.remaining) LEFT")
-                        .font(.caption2.weight(.heavy))
+                        .font(.aspire(.caption2, .heavy))
                         .foregroundStyle(isComplete ? Color.aspireGreen : Color.orange)
                     Text("\(progress.completed)/\(progress.customer.plannedVisitsPerMonth)")
-                        .font(.headline.weight(.bold))
+                        .font(.aspire(.headline, .bold))
                 }
             }
 
@@ -171,7 +171,7 @@ struct VisitCenterCustomerCard: View {
                         Image(systemName: done ? "checkmark.circle.fill" : "circle")
                         Text(VisitOrdinal.text(slot))
                     }
-                    .font(.caption2.weight(.bold))
+                    .font(.aspire(.caption2, .bold))
                     .foregroundStyle(done ? Color.aspireGreen : Color.orange)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
@@ -201,23 +201,23 @@ struct CompletedVisitsList: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.title3)
+                                .font(.aspire(.title3))
                                 .foregroundStyle(Color.aspireGreen)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(store.customer(id: visit.customerID)?.name ?? "Unknown Customer")
-                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                    .font(.aspire(.subheadline, .semibold)).foregroundStyle(.primary)
                                 HStack(spacing: 5) {
                                     Text(visit.visitNumber.map { VisitOrdinal.text($0) + " visit" } ?? "Maintenance visit")
                                     Text("•")
                                     Text(DateFormatter.shortDate.string(from: visit.date))
                                 }
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.aspire(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if let employee = store.employee(id: visit.employeeID) {
-                                Text(employee.name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                Text(employee.name).font(.aspire(.caption2)).foregroundStyle(.secondary).lineLimit(1)
                             }
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                            Image(systemName: "chevron.right").font(.aspire(.caption)).foregroundStyle(.tertiary)
                         }
                         .padding(.vertical, 5)
                     }
@@ -256,13 +256,13 @@ struct VisitCustomerDetailView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(customer.name).font(.title3.bold())
-                                    Text(DateFormatter.monthAndYear.string(from: month)).font(.caption).foregroundStyle(.secondary)
+                                    Text(customer.name).font(.aspire(.title3, .bold))
+                                    Text(DateFormatter.monthAndYear.string(from: month)).font(.aspire(.caption)).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 let done = assignments.count
                                 Text("\(done)/\(customer.plannedVisitsPerMonth)")
-                                    .font(.title2.bold())
+                                    .font(.aspire(.title2, .bold))
                                     .foregroundStyle(done >= customer.plannedVisitsPerMonth ? Color.aspireGreen : Color.orange)
                             }
                             ProgressView(value: Double(min(assignments.count, customer.plannedVisitsPerMonth)), total: Double(max(1, customer.plannedVisitsPerMonth)))
@@ -328,12 +328,12 @@ struct VisitCustomerDetailView: View {
                                         HStack(spacing: 10) {
                                             Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.aspireGreen)
                                             VStack(alignment: .leading, spacing: 2) {
-                                                Text("\(VisitOrdinal.text(slot)) Visit").font(.subheadline.weight(.semibold))
-                                                Text(DateFormatter.shortDateTime.string(from: visit.date)).font(.caption).foregroundStyle(.secondary)
+                                                Text("\(VisitOrdinal.text(slot)) Visit").font(.aspire(.subheadline, .semibold))
+                                                Text(DateFormatter.shortDateTime.string(from: visit.date)).font(.aspire(.caption)).foregroundStyle(.secondary)
                                             }
                                             Spacer()
                                             Text(store.employee(id: visit.employeeID)?.name ?? visit.staffName)
-                                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                                .font(.aspire(.caption)).foregroundStyle(.secondary).lineLimit(1)
                                         }
                                     }
                                 }
@@ -343,7 +343,7 @@ struct VisitCustomerDetailView: View {
                     }
                     .padding()
                 }
-                .background(Color(.systemGroupedBackground))
+                .background(Color.aspireBackground)
                 .navigationTitle("Monthly Visit Schedule")
                 .navigationBarTitleDisplayMode(.inline)
             } else {
@@ -413,10 +413,10 @@ struct VisitSlotButton: View {
         Button(action: action) {
             VStack(spacing: 7) {
                 Image(systemName: visit == nil ? (scheduledAt == nil ? "clock.badge.checkmark" : "calendar.badge.clock") : "checkmark.circle.fill")
-                    .font(.title2)
-                Text("\(VisitOrdinal.text(slot)) Visit").font(.subheadline.weight(.bold))
+                    .font(.aspire(.title2))
+                Text("\(VisitOrdinal.text(slot)) Visit").font(.aspire(.subheadline, .bold))
                 Text(statusText)
-                    .font(.caption2)
+                    .font(.aspire(.caption2))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .opacity(0.85)

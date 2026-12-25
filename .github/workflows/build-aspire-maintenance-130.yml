@@ -1,0 +1,106 @@
+name: Build Aspire Maintenance 1.3.0 Garden Modern
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [agent/aspire-maintenance-1.3.0-garden-modern]
+    paths:
+      - 'AspireMaintenance121Editable/**'
+      - '.github/workflows/build-aspire-maintenance-130.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aspire-130-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            AspireMaintenance121Editable
+            .github
+      - name: Check the source is complete
+        run: |
+          set -euo pipefail
+          cp -R AspireMaintenance121Editable AspireMaintenance
+          for f in AspireDeviceSync AspireDeviceSyncController AspireInvoiceEditor CloudBackup Garden/GardenRoot; do test -f "AspireMaintenance/$f.swift"; done
+          grep -q 'MARKETING_VERSION: "1.3.0"' AspireMaintenance/project.yml
+          grep -q 'iCloud.com.aspiregroup.maintenance' AspireMaintenance/AspireMaintenance.entitlements
+      - name: Prepare the Xcode project
+        run: |
+          set -euo pipefail
+          brew install xcodegen >/dev/null
+          xcrun --sdk macosx swift AspireMaintenance/Scripts/GenerateIcon.swift AspireMaintenance/Assets.xcassets/AspireLogo.imageset/AspireLogo.png AspireMaintenance/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+          cd AspireMaintenance && xcodegen generate
+          xcodebuild -version
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -project AspireMaintenance/AspireMaintenance.xcodeproj -scheme AspireMaintenance -configuration Release -sdk iphoneos -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 || { grep -E 'error:|warning: unre' build.log | sort -u | head -60; exit 1; }
+          grep -E 'warning:' build.log | grep -i garden | sort -u | head -20 || true
+      - name: Package
+        run: |
+          set -euo pipefail
+          N=$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' AspireMaintenance/project.yml)
+          APP="$(find build-device/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"; ls "$APP" | head -40
+          test -f "$APP/AspireDisplay-SemiBold.ttf"
+          mkdir -p Payload out && cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload "out/AspireMaintenance-1.3.0-Build$N-unsigned.ipa"
+          (cd out && shasum -a 256 *.ipa > sha256.txt && cat sha256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aspire-130-unsigned
+          path: out
+
+  screens:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            AspireMaintenance121Editable
+            .github
+      - name: Build for the simulator and photograph every screen
+        run: |
+          set -o pipefail
+          cp -R AspireMaintenance121Editable AspireMaintenance
+          brew install xcodegen >/dev/null
+          (cd AspireMaintenance && xcodegen generate >/dev/null)
+          xcrun simctl list devices available | grep -E 'iPhone 1[4-7]' | head
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[4-7] Pro Max|iPhone 16 Plus' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID" &
+          xcodebuild -project AspireMaintenance/AspireMaintenance.xcodeproj -scheme AspireMaintenance -configuration Release -sdk iphonesimulator -destination "id=$ID" -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -60; exit 1; }
+          wait || true
+          xcrun simctl bootstatus "$ID" -b >/dev/null
+          APP="$(find build-sim/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)"
+          B=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          mkdir -p shots
+          shot() { xcrun simctl terminate "$ID" "$B" 2>/dev/null; xcrun simctl launch "$ID" "$B" -gardenDemo -gardenScreen "$1" $3 >/dev/null; sleep 3; xcrun simctl io "$ID" screenshot --type=jpeg "shots/$2.jpg" >/dev/null 2>&1; }
+          xcrun simctl ui "$ID" appearance light
+          shot home warmup; sleep 4
+          for s in home visits finance reports settings new customers customer schedule invoices invoice paid receivables expenses expense visitsReport advances contracts quote prices look homeScreen company bank employees invoiceSettings print email fCustomer fInvoice fQuote fExpense fAdvance; do shot "$s" "$s"; done
+          rm -f shots/warmup.jpg
+          xcrun simctl ui "$ID" appearance dark
+          for s in home visits finance customers schedule fCustomer; do shot "$s" "dark-$s"; done
+          xcrun simctl ui "$ID" appearance light
+          shot home original "-aspire.design.app original"
+          xcrun simctl terminate "$ID" "$B" 2>/dev/null
+          xcrun simctl io "$ID" recordVideo --codec h264 --force shots/tour.mov & R=$!
+          sleep 1; xcrun simctl launch "$ID" "$B" -gardenDemo -gardenScreen tour >/dev/null; sleep 13; kill -INT $R; wait $R || true
+          ls -la shots; ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i aspire || echo "no crash reports"
+          for f in shots/*.jpg; do sips -Z 1300 "$f" >/dev/null; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aspire-130-screens
+          path: shots

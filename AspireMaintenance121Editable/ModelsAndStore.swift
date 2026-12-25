@@ -676,6 +676,16 @@ final class AspireStore: ObservableObject {
         return persist()
     }
 
+    /// Takes back a visit that was logged by mistake.
+    func removeVisit(_ id: UUID) {
+        data.visits.removeAll { $0.id == id }
+        persist()
+    }
+
+    #if targetEnvironment(simulator)
+    func loadPreview(_ sample: AspireData) { data = sample }
+    #endif
+
     func updateCompany(_ company: CompanyProfile) {
         data.company = company
         persist()
@@ -1406,12 +1416,26 @@ final class AspireStore: ObservableObject {
 // MARK: - Formatting
 
 enum CurrencyFormatter {
-    static func string(_ amount: Double, code: String) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = code.isEmpty ? "AED" : code
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 2
+    private static var cache: [String: NumberFormatter] = [:]
+    private static let lock = NSLock()
+
+    /// Formatters are slow to create, so each one is made once. That keeps long lists smooth.
+    static func string(_ amount: Double, code: String, trimsWhole: Bool = false) -> String {
+        let digits = trimsWhole && abs(amount - amount.rounded()) < 0.005 ? 0 : 2
+        let key = "\(code)-\(digits)"
+        lock.lock()
+        defer { lock.unlock() }
+        let formatter: NumberFormatter
+        if let ready = cache[key] {
+            formatter = ready
+        } else {
+            formatter = NumberFormatter()
+            formatter.numberStyle = .currency
+            formatter.currencyCode = code.isEmpty ? "AED" : code
+            formatter.maximumFractionDigits = digits
+            formatter.minimumFractionDigits = digits
+            cache[key] = formatter
+        }
         return formatter.string(from: NSNumber(value: amount)) ?? String(format: "%@ %.2f", code, amount)
     }
 }
