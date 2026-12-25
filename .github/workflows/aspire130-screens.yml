@@ -1,0 +1,29 @@
+name: Aspire 1.3.0 - screenshots to a temporary branch
+
+on:
+  push:
+    branches: [agent/aspire-maintenance-1.3.0-garden-modern]
+    paths: ['.github/triggers/aspire130-screens.txt']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/triggers
+      - run: |
+          set -euo pipefail
+          read -r RUN NAME < .github/triggers/aspire130-screens.txt
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$NAME" -D "$RUNNER_TEMP/s"
+          cd "$RUNNER_TEMP/s"
+          git init -q -b s && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Aspire screenshots (sample data, temporary)"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" s:agent/aspire-130-screens-temp
