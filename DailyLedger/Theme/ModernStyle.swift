@@ -113,7 +113,16 @@ enum NLFormat {
 }
 
 enum NLHaptics {
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    private static var light: UIImpactFeedbackGenerator?
+
+    /// One prepared generator, so quick typing on the keypad has no delay.
+    static func tap() {
+        let generator = light ?? UIImpactFeedbackGenerator(style: .light)
+        light = generator
+        generator.impactOccurred()
+        generator.prepare()
+    }
+
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func failure() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
 }
@@ -285,6 +294,7 @@ struct NLList<Content: View>: View {
             .textCase(nil)
             .scrollContentBackground(.hidden)
             .background { if showsSky { NLPageBackground() } }
+            .transactionActionHost()
     }
 }
 

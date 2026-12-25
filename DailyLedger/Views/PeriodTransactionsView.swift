@@ -22,6 +22,7 @@ struct PeriodTransactionsView: View {
     @EnvironmentObject private var store: LedgerStore
     @State private var selectedTransaction: LedgerTransaction?
     @State private var searchText = ""
+    @State private var found = NLMemo<[LedgerTransaction]>()
     let kind: PeriodTransactionKind
     let interval: DateInterval
     /// Optional currency scope supplied by a currency-specific Financial Summary card.
@@ -82,8 +83,12 @@ struct PeriodTransactionsView: View {
     }
 
     private var transactions: [LedgerTransaction] {
-        store.transactions.filter { transaction in
-            guard interval.contains(transaction.date) else { return false }
+        let key = "\(store.revision)|\(interval.start.timeIntervalSince1970)|\(interval.end.timeIntervalSince1970)|\(searchText)"
+        return found.value(for: key, { findTransactions() })
+    }
+
+    private func findTransactions() -> [LedgerTransaction] {
+        store.transactions(within: interval).filter { transaction in
             if let currencyCode,
                (kind == .loanIncreased || kind == .loans),
                store.account(withID: transaction.accountID)?.currencyCode != currencyCode {

@@ -1,78 +1,102 @@
 import SwiftUI
 
-/// Swipe and long-press actions for a transaction row, with one shared delete
-/// confirmation. Swiping needs a List; the long-press menu works everywhere.
-private struct TransactionSwipeActionsModifier: ViewModifier {
-    @EnvironmentObject private var store: LedgerStore
-    let transaction: LedgerTransaction
+/// What a row's swipe or long-press asked for. One per list, so the rows
+/// themselves stay light while scrolling.
+final class TransactionRowActions: ObservableObject {
+    enum RowSheet: Identifiable {
+        case edit(LedgerTransaction), refund(LedgerTransaction)
 
-    private enum RowSheet: String, Identifiable {
-        case edit, refund
-        var id: String { rawValue }
+        var id: String {
+            switch self {
+            case .edit(let transaction): return "edit-\(transaction.id)"
+            case .refund(let transaction): return "refund-\(transaction.id)"
+            }
+        }
     }
 
-    @State private var sheet: RowSheet?
-    @State private var deletingTransaction: LedgerTransaction?
+    @Published var sheet: RowSheet?
+    @Published var deleting: LedgerTransaction?
+}
+
+private struct TransactionRowActionsKey: EnvironmentKey {
+    static let defaultValue: TransactionRowActions? = nil
+}
+
+extension EnvironmentValues {
+    var transactionRowActions: TransactionRowActions? {
+        get { self[TransactionRowActionsKey.self] }
+        set { self[TransactionRowActionsKey.self] = newValue }
+    }
+}
+
+/// Shows the edit, refund and delete screens for every row inside a list.
+private struct TransactionActionHostModifier: ViewModifier {
+    @EnvironmentObject private var store: LedgerStore
+    @StateObject private var actions = TransactionRowActions()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.transactionRowActions, actions)
+            .confirmsDeletion(of: $actions.deleting)
+            .sheet(item: $actions.sheet) { sheet in
+                Group {
+                    switch sheet {
+                    case .refund(let transaction):
+                        RefundTransactionView(transaction: transaction)
+                    case .edit(let transaction):
+                        if transaction.type == .transfer {
+                            TransferView(transaction: transaction)
+                        } else {
+                            AddTransactionView(transaction: transaction)
+                        }
+                    }
+                }
+                .environmentObject(store)
+            }
+    }
+}
+
+/// Swipe and long-press actions for a transaction row. Swiping needs a List;
+/// the long-press menu works everywhere.
+private struct TransactionSwipeActionsModifier: ViewModifier {
+    @EnvironmentObject private var store: LedgerStore
+    @Environment(\.transactionRowActions) private var actions
+    let transaction: LedgerTransaction
 
     func body(content: Content) -> some View {
         content
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 // No destructive role: List would remove the row before the
                 // confirmation is answered.
-                Button {
-                    deletingTransaction = transaction
-                } label: {
+                Button { actions?.deleting = transaction } label: {
                     Label("Delete", systemImage: "trash")
                 }
                 .tint(AppTheme.Solid.red)
 
                 if canRefund {
-                    Button {
-                        sheet = .refund
-                    } label: {
+                    Button { actions?.sheet = .refund(transaction) } label: {
                         Label("Refund", systemImage: "arrow.uturn.backward.circle")
                     }
                     .tint(AppTheme.Solid.green)
                 }
 
-                Button {
-                    sheet = .edit
-                } label: {
+                Button { actions?.sheet = .edit(transaction) } label: {
                     Label("Edit", systemImage: "pencil")
                 }
                 .tint(AppTheme.Solid.blue)
             }
             .contextMenu {
-                Button {
-                    sheet = .edit
-                } label: {
+                Button { actions?.sheet = .edit(transaction) } label: {
                     Label("Edit", systemImage: "pencil")
                 }
                 if canRefund {
-                    Button {
-                        sheet = .refund
-                    } label: {
+                    Button { actions?.sheet = .refund(transaction) } label: {
                         Label("Refund", systemImage: "arrow.uturn.backward.circle")
                     }
                 }
-                Button(role: .destructive) {
-                    deletingTransaction = transaction
-                } label: {
+                Button(role: .destructive) { actions?.deleting = transaction } label: {
                     Label("Delete", systemImage: "trash")
                 }
-            }
-            .confirmsDeletion(of: $deletingTransaction)
-            .sheet(item: $sheet) { sheet in
-                Group {
-                    if sheet == .refund {
-                        RefundTransactionView(transaction: transaction)
-                    } else if transaction.type == .transfer {
-                        TransferView(transaction: transaction)
-                    } else {
-                        AddTransactionView(transaction: transaction)
-                    }
-                }
-                .environmentObject(store)
             }
     }
 
@@ -119,6 +143,12 @@ private struct DeletionConfirmationModifier: ViewModifier {
 }
 
 extension View {
+    /// Needed once around any container that uses `transactionSwipeActions`.
+    /// NLList already includes it.
+    func transactionActionHost() -> some View {
+        modifier(TransactionActionHostModifier())
+    }
+
     func transactionSwipeActions(_ transaction: LedgerTransaction) -> some View {
         modifier(TransactionSwipeActionsModifier(transaction: transaction))
     }

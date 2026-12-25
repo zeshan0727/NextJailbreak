@@ -145,6 +145,7 @@ struct ModernReportView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .transactionActionHost()
         .environment(\.defaultMinListRowHeight, 1)
         .background(NLSky(mood: kind.mood))
         .navigationTitle(kind.title)

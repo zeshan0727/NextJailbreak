@@ -23,19 +23,35 @@ struct FixedLiabilityLedgerSnapshot {
 }
 
 @MainActor
+final class RecordingCards: ObservableObject {
+    @Published private(set) var cards: [LedgerTransaction] = []
+
+    func show(_ transactions: [LedgerTransaction]) {
+        guard !transactions.isEmpty else { return }
+        cards.append(contentsOf: transactions)
+    }
+
+    func dismiss(_ id: UUID) { cards.removeAll { $0.id == id } }
+}
+
+@MainActor
 final class LedgerStore: ObservableObject {
-    @Published private(set) var transactions: [LedgerTransaction] = []
-    @Published private(set) var accounts: [LedgerAccount] = []
-    @Published private(set) var settings = LedgerSettings()
-    @Published private(set) var fixedBudget = MonthlyFixedBudget()
+    // Only `revision` announces a change, so one save redraws screens once.
+    private(set) var transactions: [LedgerTransaction] = []
+    private(set) var accounts: [LedgerAccount] = []
+    private(set) var settings = LedgerSettings()
+    private(set) var fixedBudget = MonthlyFixedBudget()
     @Published var errorMessage: String?
-    @Published private(set) var recordingCards: [LedgerTransaction] = []
+    /// Separate from the store: showing or closing the "recorded" card must not
+    /// redraw every screen.
+    let recordings = RecordingCards()
     /// Changes only after every balance and cache below is up to date, so
     /// screens that observe it never read values from before the last save.
     @Published private(set) var revision = 0
     private(set) var runningBalances: [UUID: Decimal] = [:]
     private var runningBalancesByAccount: [UUID: [UUID: Decimal]] = [:]
     private var accountsByID: [UUID: LedgerAccount] = [:]
+    private var subAccountsByParent: [UUID: [LedgerAccount]] = [:]
     private var currentBalances: [UUID: Decimal] = [:]
     private var refundedByOriginal: [UUID: Decimal] = [:]
     private var budgetSnapshotsCache: [BudgetConsumptionSnapshot] = []
@@ -161,6 +177,7 @@ final class LedgerStore: ObservableObject {
         }
         accounts = ledger.accounts
         accountsByID = Dictionary(uniqueKeysWithValues: ledger.accounts.map { ($0.id, $0) })
+        subAccountsByParent = Self.groupSubAccounts(ledger.accounts)
         currentBalances = accountBalances
         historicalBalanceCache.removeAll(keepingCapacity: true)
         settings = ledger.settings
@@ -176,7 +193,7 @@ final class LedgerStore: ObservableObject {
         if hasLoaded {
             let additions = transactions.filter { !previousIDs.contains($0.id) }
             if !additions.isEmpty {
-                recordingCards.append(contentsOf: additions.prefix(8))
+                recordings.show(Array(additions.prefix(8)))
                 checkBudgetThresholds(
                     additions: additions,
                     previousTransactions: previousTransactions,
@@ -333,10 +350,6 @@ final class LedgerStore: ObservableObject {
             errorMessage = "The refund could not be recorded."
             return false
         }
-    }
-
-    func dismissRecordingCard(_ id: UUID) {
-        recordingCards.removeAll { $0.id == id }
     }
 
     func split(
@@ -1021,15 +1034,42 @@ final class LedgerStore: ObservableObject {
     }
 
     func subAccounts(of accountID: UUID, includeArchived: Bool = false) -> [LedgerAccount] {
-        accounts.filter {
-            $0.parentAccountID == accountID && (includeArchived || !$0.isArchived)
-        }.sorted {
-            let left = $0.chartCode ?? "9999"
-            let right = $1.chartCode ?? "9999"
-            return left == right
-                ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-                : left.localizedStandardCompare(right) == .orderedAscending
+        let children = subAccountsByParent[accountID] ?? []
+        return includeArchived ? children : children.filter { !$0.isArchived }
+    }
+
+    private static func groupSubAccounts(_ accounts: [LedgerAccount]) -> [UUID: [LedgerAccount]] {
+        var groups: [UUID: [LedgerAccount]] = [:]
+        for account in accounts {
+            guard let parent = account.parentAccountID else { continue }
+            groups[parent, default: []].append(account)
         }
+        return groups.mapValues { children in
+            children.sorted {
+                let left = $0.chartCode ?? "9999"
+                let right = $1.chartCode ?? "9999"
+                return left == right
+                    ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+                    : left.localizedStandardCompare(right) == .orderedAscending
+            }
+        }
+    }
+
+    /// The transactions of a period, found without reading the whole ledger.
+    /// `transactions` is always newest first.
+    func transactions(within interval: DateInterval) -> ArraySlice<LedgerTransaction> {
+        func firstIndex(from start: Int, where isPast: (Date) -> Bool) -> Int {
+            var low = start
+            var high = transactions.count
+            while low < high {
+                let middle = (low + high) / 2
+                if isPast(transactions[middle].date) { high = middle } else { low = middle + 1 }
+            }
+            return low
+        }
+        let first = firstIndex(from: 0) { $0 <= interval.end }
+        let last = firstIndex(from: first) { $0 < interval.start }
+        return transactions[first..<last]
     }
 
     func relatedAccountIDs(for accountID: UUID?) -> Set<UUID> {
@@ -1804,7 +1844,7 @@ final class LedgerStore: ObservableObject {
                 categorizedIDs.append(transaction.id)
             }
         }
-        recordingCards.append(contentsOf: transactions.filter { categorizedIDs.contains($0.id) })
+        recordings.show(transactions.filter { categorizedIDs.contains($0.id) })
         return CategorizationSummary(
             categorizedCount: categorized,
             reviewCount: uncategorizedTransactions.count
@@ -1982,44 +2022,33 @@ final class LedgerStore: ObservableObject {
             return cached
         }
 
-        let selectedBySourceAccount = transactions.filter {
-            interval.contains($0.date) &&
-            (accountIDs == nil || accountIDs?.contains($0.accountID ?? LedgerAccount.legacyMainID) == true)
-        }
-        let expenseTransactions = selectedBySourceAccount.filter {
-            $0.type == .expense && convertedReportExpenseAmount($0) != nil
-        }
-        let incomeTransactions = transactions.filter {
-            guard interval.contains($0.date), isReportIncome($0) else { return false }
-            let incomeAccountID = reportIncomeAccountID($0) ?? LedgerAccount.legacyMainID
-            return (accountIDs == nil || accountIDs?.contains(incomeAccountID) == true) &&
-                convertedReportIncomeAmount($0) != nil
-        }
-        let sameCurrencySelected = selectedBySourceAccount.filter {
-            accountsByID[$0.accountID ?? LedgerAccount.legacyMainID]?.currencyCode == currencyCode
-        }
-
-        let income = incomeTransactions.reduce(Decimal.zero) {
-            $0 + (convertedReportIncomeAmount($1) ?? 0)
-        }
-        let expense = expenseTransactions.reduce(Decimal.zero) {
-            $0 + (convertedReportExpenseAmount($1) ?? 0)
-        }
-        let loan = sameCurrencySelected
-            .filter {
-                $0.type == .transfer &&
-                accountsByID[$0.destinationAccountID ?? LedgerAccount.legacyMainID]?.group == .payments
+        var income = Decimal.zero
+        var expense = Decimal.zero
+        var loan = Decimal.zero
+        var transfer = Decimal.zero
+        var countedIDs = Set<UUID>()
+        for item in transactions(within: interval) {
+            let sourceID = item.accountID ?? LedgerAccount.legacyMainID
+            let isSelected = accountIDs == nil || accountIDs?.contains(sourceID) == true
+            if isSelected, item.type == .expense, let amount = convertedReportExpenseAmount(item) {
+                expense += amount
+                countedIDs.insert(item.id)
             }
-            .reduce(Decimal.zero) { $0 + $1.amount }
-        let transfer = sameCurrencySelected
-            .filter { $0.type == .transfer }
-            .reduce(Decimal.zero) { $0 + $1.amount }
-
-        let countedIDs = Set(
-            expenseTransactions.map(\.id) +
-            incomeTransactions.map(\.id) +
-            sameCurrencySelected.filter { $0.type == .transfer }.map(\.id)
-        )
+            if isReportIncome(item) {
+                let incomeAccountID = reportIncomeAccountID(item) ?? LedgerAccount.legacyMainID
+                if accountIDs == nil || accountIDs?.contains(incomeAccountID) == true,
+                   let amount = convertedReportIncomeAmount(item) {
+                    income += amount
+                    countedIDs.insert(item.id)
+                }
+            }
+            if isSelected, item.type == .transfer, accountsByID[sourceID]?.currencyCode == currencyCode {
+                transfer += item.amount
+                countedIDs.insert(item.id)
+                let destinationID = item.destinationAccountID ?? LedgerAccount.legacyMainID
+                if accountsByID[destinationID]?.group == .payments { loan += item.amount }
+            }
+        }
         let result = LedgerTotals(
             income: income,
             expense: expense,
@@ -2046,7 +2075,7 @@ final class LedgerStore: ObservableObject {
         var increases: [String: Decimal] = [:]
         var decreases: [String: Decimal] = [:]
 
-        for transaction in transactions where interval.contains(transaction.date) {
+        for transaction in transactions(within: interval) {
             if let sourceID = transaction.accountID,
                loanAccountIDs.contains(sourceID),
                accountIDs == nil || accountIDs?.contains(sourceID) == true,

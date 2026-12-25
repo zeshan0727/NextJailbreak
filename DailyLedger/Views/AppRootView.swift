@@ -72,20 +72,7 @@ struct AppRootView: View {
         } message: {
             Text(store.errorMessage ?? "Unknown error")
         }
-        .overlay(alignment: .top) {
-            if let transaction = store.recordingCards.first {
-                RecordingSuccessCard(transaction: transaction) {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                        store.dismissRecordingCard(transaction.id)
-                    }
-                }
-                .id(transaction.id)
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
-                .zIndex(20)
-            }
-        }
+        .overlay(alignment: .top) { RecordingCardOverlay(recordings: store.recordings) }
     }
 
     private var errorBinding: Binding<Bool> {
@@ -141,10 +128,27 @@ struct FloatingTabBar: View {
         .padding(6)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().strokeBorder(NLStyle.glassEdge, lineWidth: 0.8).allowsHitTesting(false))
-        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
         .animation(.spring(response: 0.3, dampingFraction: 0.84), value: selection)
+    }
+}
+
+private struct RecordingCardOverlay: View {
+    @ObservedObject var recordings: RecordingCards
+
+    var body: some View {
+        if let transaction = recordings.cards.first {
+            RecordingSuccessCard(transaction: transaction) {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    recordings.dismiss(transaction.id)
+                }
+            }
+            .id(transaction.id)
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
     }
 }
 

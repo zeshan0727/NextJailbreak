@@ -28,9 +28,11 @@ final class OpenAIService: ObservableObject {
     @Published private(set) var inputTokens = UserDefaults.standard.integer(forKey: "OpenAIInputTokens")
     @Published private(set) var outputTokens = UserDefaults.standard.integer(forKey: "OpenAIOutputTokens")
     var totalTokens: Int { inputTokens + outputTokens }
-    var hasAPIKey: Bool { !(loadAPIKey() ?? "").isEmpty }
+    private let keyPresence = KeyPresence()
+    var hasAPIKey: Bool { keyPresence.value { !(loadAPIKey() ?? "").isEmpty } }
 
     func saveAPIKey(_ value: String) throws {
+        defer { keyPresence.reset() }
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { deleteAPIKey(); return }
 
@@ -72,6 +74,7 @@ final class OpenAIService: ObservableObject {
     }
 
     func deleteAPIKey() {
+        defer { keyPresence.reset() }
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.service, kSecAttrAccount as String: Self.account]
         SecItemDelete(query as CFDictionary)

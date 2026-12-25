@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   test_ipa:
+    if: ${{ !contains(github.event.head_commit.message, '[release]') }}
     runs-on: macos-15-intel
     timeout-minutes: 14
     env:

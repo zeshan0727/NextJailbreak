@@ -1102,6 +1102,7 @@ private struct ReportDetailView: View {
                 .padding(.bottom, 24)
             }
             .background(NLSky(mood: .reports))
+            .transactionActionHost()
             .navigationTitle(kind.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

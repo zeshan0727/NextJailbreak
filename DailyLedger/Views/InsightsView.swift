@@ -183,7 +183,7 @@ struct InsightsView: View {
 
                 Section("General AI Chat") {
                     NavigationLink {
-                        OpenAIChatView()
+                        NLLazyPage { OpenAIChatView() }
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 3) {
@@ -196,7 +196,7 @@ struct InsightsView: View {
                         }
                     }
                     NavigationLink {
-                        DeepSeekChatView()
+                        NLLazyPage { DeepSeekChatView() }
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 3) {

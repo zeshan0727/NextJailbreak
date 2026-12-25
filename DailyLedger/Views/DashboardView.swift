@@ -651,6 +651,7 @@ private struct HomeRecentList: View {
         .listStyle(.plain)
         .scrollDisabled(true)
         .scrollContentBackground(.hidden)
+        .transactionActionHost()
         .environment(\.defaultMinListRowHeight, 1)
         .frame(height: totalHeight)
     }

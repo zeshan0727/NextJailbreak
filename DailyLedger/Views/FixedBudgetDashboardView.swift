@@ -8,9 +8,6 @@ struct FixedBudgetDashboardView: View {
     @State private var browsedCycle = BudgetCycle.start(containing: Date())
     @State private var showPeriodEditor = false
     private var displayedCycle: Date { plan.reportPlanMonth(for: browsedCycle) }
-    @State private var grocery = 45.0
-    @State private var fuel = 25.0
-    @State private var eatOut = 15.0
     @State private var filter = 0 // 0 all, 1 limited, 2 ongoing
     @State private var addingKind: FixedPlanKind = .expense
     @State private var adding = false
@@ -18,25 +15,53 @@ struct FixedBudgetDashboardView: View {
     @State private var appliedNotice = false
     @State private var showPerformance = false
 
-    private var performanceSummary: BudgetPerformanceResult {
-        store.performanceSnapshot(for: displayedCycle)
+    @State private var built = NLMemo<BudgetPage>()
+
+    /// Everything the page shows for one month, worked out once per change.
+    private struct BudgetPage {
+        let incomes: [FixedPlanItem]
+        let shortExpenses: [FixedPlanItem]
+        let longExpenses: [FixedPlanItem]
+        let income: Decimal
+        let expenses: Decimal
+        let due: [UUID: [FixedPlanOccurrence]]
+        let performance: BudgetPerformanceResult
+        let forecast: Decimal
+        let isEstimated: Bool
+    }
+
+    private var page: BudgetPage {
+        let cycle = displayedCycle
+        let today = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
+        let key = "\(store.revision)|\(cycle.timeIntervalSince1970)|\(today)|\(store.currencyCode)"
+        return built.value(for: key) {
+            let incomeDue = plan.occurrences(.income, for: cycle)
+            let expenseDue = plan.occurrences(.expense, for: cycle)
+            let expenseItems = plan.reportItems(.expense, for: cycle)
+            let performance = store.performanceSnapshot(for: cycle)
+            let projection = BudgetPerformanceEngine.projection(for: performance)
+            return BudgetPage(
+                incomes: plan.reportItems(.income, for: cycle),
+                shortExpenses: expenseItems.filter { $0.durationCycles != nil },
+                longExpenses: expenseItems.filter { $0.durationCycles == nil },
+                income: incomeDue.reduce(Decimal.zero) { $0 + $1.item.amount },
+                expenses: expenseDue.reduce(Decimal.zero) { $0 + $1.item.amount },
+                due: Dictionary(grouping: incomeDue + expenseDue) { $0.item.id },
+                performance: performance,
+                forecast: projection.forecast,
+                isEstimated: projection.isEstimated
+            )
+        }
     }
 
     private var plan: MonthlyFixedBudget { store.fixedBudget }
-    private var income: Decimal { plan.reportTotal(.income, for: displayedCycle) }
-    private var expenses: Decimal { plan.reportTotal(.expense, for: displayedCycle) }
+    private var income: Decimal { page.income }
+    private var expenses: Decimal { page.expenses }
     private var available: Decimal { income - expenses }
     private var currency: String { store.currencyCode }
-    private var safeAvailable: Decimal { max(Decimal.zero, available) }
-    private var allocated: Int { Int(grocery + fuel + eatOut) }
-    private var validAllocations: Bool { allocated <= 100 }
-    private var incomes: [FixedPlanItem] { plan.reportItems(.income, for: displayedCycle) }
-    private var shortExpenses: [FixedPlanItem] {
-        plan.reportItems(.expense, for: displayedCycle).filter { $0.durationCycles != nil }
-    }
-    private var longExpenses: [FixedPlanItem] {
-        plan.reportItems(.expense, for: displayedCycle).filter { $0.durationCycles == nil }
-    }
+    private var incomes: [FixedPlanItem] { page.incomes }
+    private var shortExpenses: [FixedPlanItem] { page.shortExpenses }
+    private var longExpenses: [FixedPlanItem] { page.longExpenses }
     private var visibleExpenses: [FixedPlanItem] {
         switch filter {
         case 1: return shortExpenses
@@ -62,7 +87,11 @@ struct FixedBudgetDashboardView: View {
                 )
                 expenseCard
                 incomeCard
-                shareCard
+                BudgetShareCard(plan: plan, cycle: displayedCycle, available: available) { updated in
+                    store.saveFixedBudget(updated)
+                    NLHaptics.success()
+                    appliedNotice = true
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -109,12 +138,8 @@ struct FixedBudgetDashboardView: View {
                 var updated = store.fixedBudget
                 updated.customPeriod = selected
                 store.saveFixedBudget(updated)
-                loadAllocations()
             }
         }
-        .onAppear(perform: loadAllocations)
-        .onChange(of: plan.customPeriod) { _ in loadAllocations() }
-        .onChange(of: displayedCycle) { _ in loadAllocations() }
     }
 
     private var heading: some View {
@@ -215,9 +240,9 @@ struct FixedBudgetDashboardView: View {
     }
 
     private var performancePreview: some View {
-        let snapshot = performanceSummary
-        let projection = BudgetPerformanceEngine.projection(for: snapshot)
-        let forecast = double(projection.forecast)
+        let page = self.page
+        let snapshot = page.performance
+        let forecast = double(page.forecast)
         let share: Double = forecast > 0 ? min(1, double(snapshot.actualSpent) / forecast) : 0
         return Button { showPerformance = true } label: {
             VStack(alignment: .leading, spacing: 10) {
@@ -229,7 +254,7 @@ struct FixedBudgetDashboardView: View {
                 }
                 .font(NLStyle.font(16))
                 bar(share: CGFloat(share), color: NLStyle.hex(0xB9A6FF), height: 8)
-                Text("\(NLFormat.plain(snapshot.actualSpent)) spent, \(NLFormat.plain(projection.forecast)) \(projection.isEstimated ? "expected" : "in total")")
+                Text("\(NLFormat.plain(snapshot.actualSpent)) spent, \(NLFormat.plain(page.forecast)) \(page.isEstimated ? "expected" : "in total")")
                     .font(NLStyle.font(14, .medium))
                     .foregroundStyle(NLStyle.soft)
                     .lineLimit(1)
@@ -275,7 +300,7 @@ struct FixedBudgetDashboardView: View {
     }
 
     private func expenseRow(_ item: FixedPlanItem, color: Color) -> some View {
-        let occurrences = plan.occurrences(item.kind, for: displayedCycle).filter { $0.item.id == item.id }
+        let occurrences = page.due[item.id] ?? []
         let amount = occurrences.reduce(Decimal.zero) { $0 + $1.item.amount }
         let elapsed = item.elapsedCycles(through: displayedCycle)
         let caption: String
@@ -344,12 +369,46 @@ struct FixedBudgetDashboardView: View {
     }
 
     private func incomeAmount(_ item: FixedPlanItem) -> Decimal {
-        plan.occurrences(item.kind, for: displayedCycle)
-            .filter { $0.item.id == item.id }
-            .reduce(Decimal.zero) { $0 + $1.item.amount }
+        (page.due[item.id] ?? []).reduce(Decimal.zero) { $0 + $1.item.amount }
     }
 
-    private var shareCard: some View {
+    private func double(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
+
+    private func expenseSymbol(_ title: String) -> String {
+        let icon = AppTheme.categoryIcon(title)
+        return icon == "square.grid.2x2.fill" ? "calendar" : icon
+    }
+
+    private func money(_ amount: Decimal) -> String {
+        DisplayFormat.currency(amount, code: currency)
+    }
+
+    private func save(_ item: FixedPlanItem) {
+        var updated = plan
+        if let index = updated.items.firstIndex(where: { $0.id == item.id }) {
+            updated.items[index] = item
+        } else {
+            updated.items.append(item)
+        }
+        store.saveFixedBudget(updated)
+    }
+}
+
+/// The sliders keep their own state, so dragging one redraws only this card.
+private struct BudgetShareCard: View {
+    let plan: MonthlyFixedBudget
+    let cycle: Date
+    let available: Decimal
+    let onApply: (MonthlyFixedBudget) -> Void
+    @State private var grocery = 45.0
+    @State private var fuel = 25.0
+    @State private var eatOut = 15.0
+
+    private var safeAvailable: Decimal { max(Decimal.zero, available) }
+    private var allocated: Int { Int(grocery + fuel + eatOut) }
+    private var validAllocations: Bool { allocated <= 100 }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
                 Text("Share the free amount").font(NLStyle.font(16))
@@ -381,10 +440,8 @@ struct FixedBudgetDashboardView: View {
                 guard validAllocations, available > 0 else { return }
                 var updated = plan
                 updated.setAllocation(grocery: Int(grocery), fuel: Int(fuel),
-                                      eatOut: Int(eatOut), cycle: displayedCycle)
-                store.saveFixedBudget(updated)
-                NLHaptics.success()
-                appliedNotice = true
+                                      eatOut: Int(eatOut), cycle: cycle)
+                onApply(updated)
             } label: {
                 Text("Apply Budget Plan")
                     .font(NLStyle.font(17, .bold))
@@ -398,6 +455,9 @@ struct FixedBudgetDashboardView: View {
         }
         .padding(18)
         .nlCard()
+        .onAppear(perform: loadAllocations)
+        .onChange(of: plan.customPeriod) { _ in loadAllocations() }
+        .onChange(of: cycle) { _ in loadAllocations() }
     }
 
     private func shareRow(_ title: String, color: Color, value: Binding<Double>) -> some View {
@@ -420,35 +480,13 @@ struct FixedBudgetDashboardView: View {
         NLFormat.plain(safeAvailable * Decimal(percent) / 100)
     }
 
-    private func double(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
-
-    private func expenseSymbol(_ title: String) -> String {
-        let icon = AppTheme.categoryIcon(title)
-        return icon == "square.grid.2x2.fill" ? "calendar" : icon
-    }
-
-    private func money(_ amount: Decimal) -> String {
-        DisplayFormat.currency(amount, code: currency)
-    }
-
     private func loadAllocations() {
-        let saved = plan.savedAllocation(in: displayedCycle)
+        let saved = plan.savedAllocation(in: cycle)
         grocery = Double(saved?.groceryPercent ?? plan.groceryPercent)
         fuel = Double(saved?.fuelPercent ?? plan.fuelPercent)
         eatOut = Double(saved?.eatOutPercent ?? plan.eatOutPercent)
     }
-
-    private func save(_ item: FixedPlanItem) {
-        var updated = plan
-        if let index = updated.items.firstIndex(where: { $0.id == item.id }) {
-            updated.items[index] = item
-        } else {
-            updated.items.append(item)
-        }
-        store.saveFixedBudget(updated)
-    }
 }
-
 
 private struct FixedPlanItemEditor: View {
     @Environment(\.dismiss) private var dismiss

@@ -4,6 +4,7 @@ struct CategoryTransactionsView: View {
     @EnvironmentObject private var store: LedgerStore
     @State private var selectedTransaction: LedgerTransaction?
     @State private var searchText = ""
+    @State private var found = NLMemo<[LedgerTransaction]>()
     let category: String
     let interval: DateInterval
 
@@ -46,8 +47,12 @@ struct CategoryTransactionsView: View {
     }
 
     private var transactions: [LedgerTransaction] {
-        store.transactions.filter {
-            interval.contains($0.date) &&
+        let key = "\(store.revision)|\(category)|\(interval.start.timeIntervalSince1970)|\(interval.end.timeIntervalSince1970)|\(searchText)"
+        return found.value(for: key, { findTransactions() })
+    }
+
+    private func findTransactions() -> [LedgerTransaction] {
+        store.transactions(within: interval).filter {
             $0.type == .expense &&
             $0.category.caseInsensitiveCompare(category) == .orderedSame &&
             store.convertedReportExpenseAmount($0) != nil &&

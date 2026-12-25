@@ -381,6 +381,20 @@ enum ERPStorage {
         return value
     }
 
+    /// A value worked out from many settings, kept until any setting changes.
+    static func remembered(_ name: String, _ make: () -> String) -> String {
+        _ = observer
+        lock.lock()
+        let stored = decoded[name] as? String
+        lock.unlock()
+        if let stored { return stored }
+        let made = make()
+        lock.lock()
+        decoded[name] = made
+        lock.unlock()
+        return made
+    }
+
     static func has(_ key: String) -> Bool { object(key) != nil }
     static func bool(_ key: String, _ fallback: Bool) -> Bool {
         guard let value = object(key) else { return fallback }
@@ -645,6 +659,10 @@ enum ERPAccountingEngine {
     }
 
     static func configurationFingerprint() -> String {
+        ERPStorage.remembered("configurationFingerprint", makeConfigurationFingerprint)
+    }
+
+    private static func makeConfigurationFingerprint() -> String {
         guard isEnabled else { return "erp-off" }
         var parts = ERPKey.allSimpleKeys.map { key in
             let raw = ERPStorage.defaults.object(forKey: key)

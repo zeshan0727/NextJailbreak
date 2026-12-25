@@ -38,11 +38,15 @@ struct TransactionsView: View {
     @State private var accountFilter: UUID?
     @State private var minimumAmount = ""
     @State private var maximumAmount = ""
+    @State private var days = NLMemo<[TransactionDayGroup]>()
     let onAdd: (TransactionType) -> Void
     let onTransfer: () -> Void
 
     var body: some View {
-        let groups = groupedDays
+        // Opening a menu or a transaction redraws this screen; the list behind
+        // it is only worked out again when something it shows has changed.
+        let key = listKey
+        let groups = days.value(for: key) { groupedDays }
         return NavigationStack {
             VStack(spacing: 0) {
                 VStack(spacing: 10) {
@@ -62,28 +66,13 @@ struct TransactionsView: View {
                     )
                     Spacer()
                 } else {
-                    NLList(showsSky: false) {
-                        ForEach(groups) { group in
-                            Section(group.title) {
-                                ForEach(group.transactions) { transaction in
-                                    Button {
-                                        editingTransaction = transaction
-                                    } label: {
-                                        TransactionRow(
-                                            transaction: transaction,
-                                            accountID: filter == .income
-                                                ? store.reportIncomeAccountID(transaction)
-                                                : nil
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
-                                    .transactionSwipeActions(transaction)
-                                }
-                            }
-                        }
-                    }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
+                    TransactionDayList(
+                        groups: groups,
+                        key: key,
+                        showsIncomeAccount: filter == .income,
+                        onSelect: { editingTransaction = $0 }
+                    )
+                    .equatable()
                 }
             }
             .nlPage()
@@ -168,6 +157,15 @@ struct TransactionsView: View {
                 }
             }
         }
+    }
+
+    private var listKey: String {
+        let today = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
+        return [
+            String(store.revision), String(today), filter.rawValue, searchText, dateFilter.rawValue,
+            String(startDate.timeIntervalSince1970), String(endDate.timeIntervalSince1970),
+            categoryFilter, accountFilter?.uuidString ?? "", minimumAmount, maximumAmount
+        ].joined(separator: "\u{1F}")
     }
 
     private var filteredTransactions: [LedgerTransaction] {
@@ -270,5 +268,36 @@ struct TransactionsView: View {
                 transactions: groups[date, default: []].sorted { $0.date > $1.date }
             )
         }
+    }
+}
+
+private struct TransactionDayList: View, Equatable {
+    @EnvironmentObject private var store: LedgerStore
+    let groups: [TransactionDayGroup]
+    let key: String
+    let showsIncomeAccount: Bool
+    let onSelect: (LedgerTransaction) -> Void
+
+    nonisolated static func == (left: Self, right: Self) -> Bool { left.key == right.key }
+
+    var body: some View {
+        NLList(showsSky: false) {
+            ForEach(groups) { group in
+                Section(group.title) {
+                    ForEach(group.transactions) { transaction in
+                        Button { onSelect(transaction) } label: {
+                            TransactionRow(
+                                transaction: transaction,
+                                accountID: showsIncomeAccount ? store.reportIncomeAccountID(transaction) : nil
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .transactionSwipeActions(transaction)
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
     }
 }

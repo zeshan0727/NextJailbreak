@@ -316,6 +316,7 @@ private struct AccountDetailView: View {
     @State private var addingIncome = false
     @State private var transferring = false
     @State private var searchText = ""
+    @State private var found = NLMemo<[LedgerTransaction]>()
 
     var body: some View {
         NLList {
@@ -430,9 +431,15 @@ private struct AccountDetailView: View {
     }
 
     private var transactions: [LedgerTransaction] {
-        store.transactions.filter {
-            let belongs = $0.accountID.map(relatedAccountIDs.contains) == true ||
-                $0.destinationAccountID.map(relatedAccountIDs.contains) == true
+        found.value(for: "\(store.revision)|\(searchText)", { findTransactions() })
+    }
+
+    private func findTransactions() -> [LedgerTransaction] {
+        // Looked up once. It used to be worked out again for every transaction.
+        let related = relatedAccountIDs
+        return store.transactions.filter {
+            let belongs = $0.accountID.map(related.contains) == true ||
+                $0.destinationAccountID.map(related.contains) == true
             guard belongs, !searchText.isEmpty else { return belongs }
             return $0.category.localizedCaseInsensitiveContains(searchText) ||
                 ($0.vendor?.localizedCaseInsensitiveContains(searchText) ?? false) ||

@@ -282,7 +282,7 @@ struct SettingsView: View {
                         .disabled(store.uncategorizedTransactions.isEmpty)
 
                         NavigationLink {
-                            UncategorizedReviewView()
+                            NLLazyPage { UncategorizedReviewView() }
                         } label: {
                             SettingsRow(
                                 title: "Review Uncategorized",
@@ -298,7 +298,7 @@ struct SettingsView: View {
                     }
                 
                     NavigationLink {
-                        VendorRulesView()
+                        NLLazyPage { VendorRulesView() }
                     } label: {
                         SettingsHomeLinkLabel(title: "Vendor Rules", subtitle: "Merchant categorization rules", icon: "tag.fill", tint: NLStyle.segments[0])
                     }
@@ -306,7 +306,7 @@ struct SettingsView: View {
                 }
                 Section("Automation") {
                     NavigationLink {
-                        SMSImportConsoleView()
+                        NLLazyPage { SMSImportConsoleView() }
                     } label: {
                         SettingsHomeLinkLabel(title: "Automatic Bank SMS", subtitle: "Scheduled SMS import and review", icon: "message.badge.filled.fill", tint: NLStyle.segments[3])
                     }
@@ -343,7 +343,7 @@ struct SettingsView: View {
                     }
                 
                     NavigationLink {
-                        ModernAISettingsView()
+                        NLLazyPage { ModernAISettingsView() }
                     } label: {
                         SettingsHomeLinkLabel(title: "AI", subtitle: "API keys, models and AI access", icon: "brain.head.profile", tint: NLStyle.segments[4])
                     }

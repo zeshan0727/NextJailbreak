@@ -35,9 +35,11 @@ final class DeepSeekService: ObservableObject {
         totalTokens = UserDefaults.standard.integer(forKey: "DeepSeekTotalTokens")
     }
 
-    var hasAPIKey: Bool { !(loadAPIKey() ?? "").isEmpty }
+    private let keyPresence = KeyPresence()
+    var hasAPIKey: Bool { keyPresence.value { !(loadAPIKey() ?? "").isEmpty } }
 
     func saveAPIKey(_ value: String) throws {
+        defer { keyPresence.reset() }
         let cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else {
             deleteAPIKey()
@@ -81,6 +83,7 @@ final class DeepSeekService: ObservableObject {
     }
 
     func deleteAPIKey() {
+        defer { keyPresence.reset() }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
