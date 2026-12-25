@@ -71,10 +71,10 @@ enum AppTheme {
     }
 
     private static let iconKeywords: [(words: [String], icon: String)] = [
-        (["restaurant", "cafe", "coffee", "dining", "food", "tea"], "fork.knife"),
-        (["grocer", "baqala", "supermarket", "mart", "vegetable"], "basket.fill"),
+        (["restaurant", "cafe", "coffee", "dining", "food"], "fork.knife"),
+        (["grocer", "baqala", "market", "vegetable"], "basket.fill"),
         (["fuel", "petrol"], "fuelpump.fill"),
-        (["taxi", "uber", "transport", "karwa", "parking", "car"], "car.fill"),
+        (["taxi", "uber", "transport", "karwa", "parking", "vehicle"], "car.fill"),
         (["travel", "flight", "ticket", "hotel"], "airplane"),
         (["school", "education", "tuition", "course"], "graduationcap.fill"),
         (["pharmacy", "medic", "hospital", "clinic", "health", "doctor"], "cross.case.fill"),

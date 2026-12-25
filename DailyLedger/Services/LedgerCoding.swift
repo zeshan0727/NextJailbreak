@@ -9,7 +9,7 @@ enum LedgerCoding {
         decoder.dateDecodingStrategy = .custom { source in
             let container = try source.singleValueContainer()
             let text = try container.decode(String.self)
-            if let date = date(from: text) { return date }
+            if let value = LedgerCoding.date(from: text) { return value }
             throw DecodingError.dataCorruptedError(
                 in: container,
                 debugDescription: "Expected date string to be ISO8601-formatted."
@@ -23,7 +23,7 @@ enum LedgerCoding {
         encoder.outputFormatting = formatting
         encoder.dateEncodingStrategy = .custom { date, target in
             var container = target.singleValueContainer()
-            try container.encode(string(from: date))
+            try container.encode(LedgerCoding.string(from: date))
         }
         return encoder
     }
