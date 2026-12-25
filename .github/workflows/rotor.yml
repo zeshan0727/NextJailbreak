@@ -11,7 +11,7 @@ concurrency:
 jobs:
   package:
     # The same build waits on three kinds of Mac; whichever is free first does the work and the rest skip.
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-latest, macos-26-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-latest, macos-26, macos-26-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
