@@ -1,5 +1,6 @@
 {
   "active" : [
+    "0c32bdfbcb1fcea9263c152287d19a24749d15dfd28b5e19db83d3f36a581dfd",
     "aec50edb8ec917563f64a3f91e200efb132875d00cd9fa5a2f148d28351be523",
     "ec632b64b8f4f9d9a23e4a2688d77b2a6f4427b9321ca323729f4c2fb1fd6242"
   ],
@@ -16,11 +17,16 @@
       "activatedAt" : "2026-12-22T18:34:37Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "ec632b64b8f4f9d9a23e4a2688d77b2a6f4427b9321ca323729f4c2fb1fd6242"
+    },
+    {
+      "activatedAt" : "2026-12-25T06:39:55Z",
+      "maskedDeviceID" : "NJ-DA56-••••-••••-••••-••••-7279",
+      "token" : "0c32bdfbcb1fcea9263c152287d19a24749d15dfd28b5e19db83d3f36a581dfd"
     }
   ],
   "package" : "com.nextsolution.rotor",
   "price" : "1.99",
   "product" : "Rotor",
   "schema" : 1,
-  "updatedAt" : "2026-12-24T14:33:17Z"
+  "updatedAt" : "2026-12-25T06:39:55Z"
 }
