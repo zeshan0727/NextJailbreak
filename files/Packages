@@ -82,18 +82,18 @@ SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
 
 Package: com.nextsolution.nextcharge
 Name: Next Charge
-Description: Keeps the battery cool while it charges. Eases the phone's own load as it warms up, pauses at the temperature you pick and carries on once it has cooled.
+Description: Keeps the battery cool while it charges. Asks for Fast, Balanced or Cool when you plug in, pauses at that temperature and carries on once it has cooled.
 Maintainer: Next Solution
 Author: Next Solution
 Section: Utilities
-Depends: firmware (>= 16.0)
+Depends: firmware (>= 16.0), mobilesubstrate
 Architecture: iphoneos-arm64e
-Version: 0.1.3
-Installed-Size: 300
-Filename: ./debfiles/NextCharge_0.1.3_RootHide.deb
-Size: 73432
-MD5sum: 646056110c0c80bf81e551857d214cea
-SHA256: a192051a9d935ed46e3b05cfd3bc78208af0515384c8bae7a6c34506757c8d9a
+Version: 0.2.0
+Installed-Size: 516
+Filename: ./debfiles/NextCharge_0.2.0_RootHide.deb
+Size: 102880
+MD5sum: 330e13c457b4c8601c451945d9a00ec1
+SHA256: 205e7ff8b66d7a6bf544fa51eb9cf07562ae8c0423bd9a824dc7dc3e7e40a22c
 
 Package: com.nextsolution.nsadminhelper
 Name: NS Admin Helper
