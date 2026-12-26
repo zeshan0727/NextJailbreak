@@ -232,34 +232,30 @@ struct AdvancePaymentEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Customer") {
-                    Picker("Customer", selection: $customerID) {
+            AspireForm {
+                AspireSection(AspireDesign.title("Customer")) {
+                    AspirePicker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
                         ForEach(store.customers) { Text($0.name).tag(Optional($0.id)) }
                     }
                     DatePicker("Collection date", selection: $date, displayedComponents: .date)
                 }
-                Section("Advance Collection") {
-                    AspireLabeled("Amount", shown: !amountText.isEmpty) { TextField("Amount", text: $amountText) }.keyboardType(.decimalPad)
-                    AspireLabeled("Received into", shown: !paymentAccount.isEmpty) { TextField("Received into", text: $paymentAccount) }
-                    AspireLabeled("Reference / receipt no.", shown: !reference.isEmpty) { TextField("Reference / receipt no.", text: $reference) }
-                    Picker("Collected by", selection: $employeeID) {
+                AspireSection(AspireDesign.title("Advance Collection")) {
+                    AspireLabeled("Amount") { TextField("Amount", text: $amountText, prompt: AspireDesign.hint("Add amount")) }.keyboardType(.decimalPad)
+                    AspireLabeled("Received into") { TextField("Received into", text: $paymentAccount, prompt: AspireDesign.hint("Add received into")) }
+                    AspireLabeled("Reference / receipt no.") { TextField("Reference / receipt no.", text: $reference, prompt: AspireDesign.hint("Add reference / receipt no.")) }
+                    AspirePicker("Collected by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { Text($0.name).tag(Optional($0.id)) }
                     }
-                    AspireLabeled("Notes", shown: !notes.isEmpty) { TextField("Notes", text: $notes, axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Notes") { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical) }.lineLimit(2...5)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save advance", disabled: customerID == nil || (parsedAmount ?? 0) <= 0) { save() }
-            .navigationTitle("Collect Advance")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Collect Advance"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .alert("Advance Not Saved", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -369,27 +365,23 @@ struct ExpenseRefundEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Expense") {
+            AspireForm {
+                AspireSection(AspireDesign.title("Expense")) {
                     LabeledContent("Original", value: store.currency(expense.amount))
                     LabeledContent("Already refunded", value: store.currency(refunded))
                     LabeledContent("Refundable balance", value: store.currency(remaining))
                 }
-                Section("Refund") {
+                AspireSection(AspireDesign.title("Refund")) {
                     DatePicker("Refund date", selection: $date, displayedComponents: .date)
-                    AspireLabeled("Refund amount", shown: !amountText.isEmpty) { TextField("Refund amount", text: $amountText) }.keyboardType(.decimalPad)
-                    AspireLabeled("Reason / reference", shown: !notes.isEmpty) { TextField("Reason / reference", text: $notes, axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Refund amount") { TextField("Refund amount", text: $amountText, prompt: AspireDesign.hint("Add refund amount")) }.keyboardType(.decimalPad)
+                    AspireLabeled("Reason / reference") { TextField("Reason / reference", text: $notes, prompt: AspireDesign.hint("Add reason / reference"), axis: .vertical) }.lineLimit(2...5)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save refund", disabled: (parsed ?? 0) <= 0 || (parsed ?? 0) > remaining + 0.005) { save() }
-            .navigationTitle("Record Refund")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Record Refund"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .alert("Refund Not Saved", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -626,22 +618,18 @@ struct CompanyInformationSettingsView: View {
     @State private var company = CompanyProfile.aspireDefault
     @State private var saved = false
     var body: some View {
-        Form {
-            Group {
-            Section("Company Identity") {
-                AspireLabeled("Full legal company name", shown: !company.fullName.isEmpty) { TextField("Full legal company name", text: $company.fullName, axis: .vertical) }
-                AspireLabeled("Trading name", shown: !company.tradingName.isEmpty) { TextField("Trading name", text: $company.tradingName) }
-                AspireLabeled("Address", shown: !company.address.isEmpty) { TextField("Address", text: $company.address, axis: .vertical) }
-                AspireLabeled("Phone", shown: !company.phone.isEmpty) { TextField("Phone", text: $company.phone) }
-                AspireLabeled("Company email", shown: !company.email.isEmpty) { TextField("Company email", text: $company.email) }.textInputAutocapitalization(.never)
-                AspireLabeled("Website", shown: !company.website.isEmpty) { TextField("Website", text: $company.website) }.textInputAutocapitalization(.never)
-                AspireLabeled("TRN / Tax number", shown: !company.taxRegistrationNumber.isEmpty) { TextField("TRN / Tax number", text: $company.taxRegistrationNumber) }
+        AspireForm {
+            AspireSection(AspireDesign.title("Company Identity")) {
+                AspireLabeled("Full legal company name") { TextField("Full legal company name", text: $company.fullName, prompt: AspireDesign.hint("Add full legal company name"), axis: .vertical) }
+                AspireLabeled("Trading name") { TextField("Trading name", text: $company.tradingName, prompt: AspireDesign.hint("Add trading name")) }
+                AspireLabeled("Address") { TextField("Address", text: $company.address, prompt: AspireDesign.hint("Add address"), axis: .vertical) }
+                AspireLabeled("Phone") { TextField("Phone", text: $company.phone, prompt: AspireDesign.hint("Add phone")) }
+                AspireLabeled("Company email") { TextField("Company email", text: $company.email, prompt: AspireDesign.hint("Add company email")) }.textInputAutocapitalization(.never)
+                AspireLabeled("Website") { TextField("Website", text: $company.website, prompt: AspireDesign.hint("Add website")) }.textInputAutocapitalization(.never)
+                AspireLabeled("TRN / Tax number") { TextField("TRN / Tax number", text: $company.taxRegistrationNumber, prompt: AspireDesign.hint("Add TRN / Tax number")) }
             }
-            if !AspireDesign.isModern { Section { Button("Save Company Information") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) } }
-            }
-            .aspireRows()
+            if !AspireDesign.isModern { AspireSection { Button(AspireDesign.title("Save Company Information")) { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) } }
         }
-        .aspireListStyle()
         .aspireModernSave("Save") { store.updateCompany(company); saved = true }
         .navigationTitle(AspireDesign.isModern ? "Company information" : "Company Information")
         .navigationBarTitleDisplayMode(AspireDesign.titleMode)
@@ -655,20 +643,16 @@ struct InvoiceSettingsView: View {
     @State private var company = CompanyProfile.aspireDefault
     @State private var saved = false
     var body: some View {
-        Form {
-            Group {
-            Section("Invoice Rules") {
-                AspireLabeled("Invoice prefix", shown: !company.invoicePrefix.isEmpty) { TextField("Invoice prefix", text: $company.invoicePrefix) }
-                AspireLabeled("Currency", shown: !company.currencyCode.isEmpty) { TextField("Currency", text: $company.currencyCode) }
+        AspireForm {
+            AspireSection(AspireDesign.title("Invoice Rules")) {
+                AspireLabeled("Invoice prefix") { TextField("Invoice prefix", text: $company.invoicePrefix, prompt: AspireDesign.hint("Add invoice prefix")) }
+                AspireLabeled("Currency") { TextField("Currency", text: $company.currencyCode, prompt: AspireDesign.hint("Add currency")) }
                 Stepper("Payment terms: \(company.paymentTermsDays) days", value: $company.paymentTermsDays, in: 0...90)
                 Stepper("Long overdue: \(company.longOverdueDays) days", value: $company.longOverdueDays, in: 7...180)
-                AspireLabeled("Default invoice terms", shown: !company.invoiceTerms.isEmpty) { TextField("Default invoice terms", text: $company.invoiceTerms, axis: .vertical) }.lineLimit(3...7)
+                AspireLabeled("Default invoice terms") { TextField("Default invoice terms", text: $company.invoiceTerms, prompt: AspireDesign.hint("Add default invoice terms"), axis: .vertical) }.lineLimit(3...7)
             }
-            if !AspireDesign.isModern { Section { Button("Save Invoice Settings") { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) } }
-            }
-            .aspireRows()
+            if !AspireDesign.isModern { AspireSection { Button(AspireDesign.title("Save Invoice Settings")) { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) } }
         }
-        .aspireListStyle()
         .aspireModernSave("Save") { store.updateCompany(company); saved = true }
         .navigationTitle(AspireDesign.isModern ? "Invoice settings" : "Invoice Settings")
         .navigationBarTitleDisplayMode(AspireDesign.titleMode)
@@ -686,6 +670,21 @@ struct BankAccountsSettingsView: View {
     @State private var deleteID: UUID?
 
     var body: some View {
+        Group {
+            if AspireDesign.isModern { GardenBankList { editing = $0 } } else { originalList }
+        }
+        .navigationTitle(AspireDesign.isModern ? "Bank accounts" : "Bank Accounts")
+        .navigationBarTitleDisplayMode(AspireDesign.isModern ? .large : .automatic)
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
+        .sheet(isPresented: $adding) { BankAccountEditorView(existing: nil) }
+        .sheet(item: $editing) { account in BankAccountEditorView(existing: account) }
+        .confirmationDialog("Delete bank account?", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { if let deleteID { store.deleteBankAccount(deleteID) }; deleteID = nil }
+            Button("Cancel", role: .cancel) { deleteID = nil }
+        }
+    }
+
+    private var originalList: some View {
         List {
             Group {
             Section {
@@ -709,15 +708,6 @@ struct BankAccountsSettingsView: View {
             .aspireRows()
         }
         .aspireListStyle()
-        .navigationTitle(AspireDesign.isModern ? "Bank accounts" : "Bank Accounts")
-        .navigationBarTitleDisplayMode(AspireDesign.isModern ? .large : .automatic)
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
-        .sheet(isPresented: $adding) { BankAccountEditorView(existing: nil) }
-        .sheet(item: $editing) { account in BankAccountEditorView(existing: account) }
-        .confirmationDialog("Delete bank account?", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } }), titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { if let deleteID { store.deleteBankAccount(deleteID) }; deleteID = nil }
-            Button("Cancel", role: .cancel) { deleteID = nil }
-        }
     }
 }
 
@@ -736,27 +726,29 @@ struct BankAccountEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Account") {
-                    AspireLabeled("Account label", shown: !label.isEmpty) { TextField("Account label", text: $label) }
-                    AspireLabeled("Bank name", shown: !bankName.isEmpty) { TextField("Bank name", text: $bankName) }
-                    AspireLabeled("Account holder", shown: !holder.isEmpty) { TextField("Account holder", text: $holder) }
-                    AspireLabeled("Account number", shown: !number.isEmpty) { TextField("Account number", text: $number) }
-                    AspireLabeled("IBAN", shown: !iban.isEmpty) { TextField("IBAN", text: $iban) }.textInputAutocapitalization(.characters)
-                    AspireLabeled("SWIFT", shown: !swift.isEmpty) { TextField("SWIFT", text: $swift) }.textInputAutocapitalization(.characters)
-                    AspireLabeled("Currency", shown: !currency.isEmpty) { TextField("Currency", text: $currency) }.textInputAutocapitalization(.characters)
+            AspireForm {
+                AspireSection(AspireDesign.title("Account")) {
+                    AspireLabeled("Account label") { TextField("Account label", text: $label, prompt: AspireDesign.hint("Add account label")) }
+                    AspireLabeled("Bank name") { TextField("Bank name", text: $bankName, prompt: AspireDesign.hint("Add bank name")) }
+                    AspireLabeled("Account holder") { TextField("Account holder", text: $holder, prompt: AspireDesign.hint("Add account holder")) }
+                    AspireLabeled("Account number") { TextField("Account number", text: $number, prompt: AspireDesign.hint("Add account number")) }
+                    AspireLabeled("IBAN") { TextField("IBAN", text: $iban, prompt: AspireDesign.hint("Add IBAN")) }.textInputAutocapitalization(.characters)
+                    AspireLabeled("SWIFT") { TextField("SWIFT", text: $swift, prompt: AspireDesign.hint("Add SWIFT")) }.textInputAutocapitalization(.characters)
+                    AspireLabeled("Currency") { TextField("Currency", text: $currency, prompt: AspireDesign.hint("Add currency")) }.textInputAutocapitalization(.characters)
                     Toggle("Default invoice account", isOn: $isDefault)
                 }
+                if AspireDesign.isModern, let existing {
+                    GardenDeleteRow(title: "Delete account", question: "Delete this bank account?", note: "It will no longer print on new invoices.") {
+                        store.deleteBankAccount(existing.id)
+                        dismiss()
+                    }
                 }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save account", disabled: bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
-            .navigationTitle(existing == nil ? "Add Bank Account" : "Edit Bank Account")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title(existing == nil ? "Add Bank Account" : "Edit Bank Account"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .onAppear {
                 guard let existing else { return }
@@ -781,6 +773,21 @@ struct EmployeesSettingsView: View {
     @State private var deleteID: UUID?
 
     var body: some View {
+        Group {
+            if AspireDesign.isModern { GardenEmployeeList { editing = $0 } } else { originalList }
+        }
+        .navigationTitle("Employees")
+        .navigationBarTitleDisplayMode(AspireDesign.isModern ? .large : .automatic)
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
+        .sheet(isPresented: $adding) { EmployeeEditorView(existing: nil) }
+        .sheet(item: $editing) { EmployeeEditorView(existing: $0) }
+        .confirmationDialog("Delete employee record?", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { if let deleteID { store.deleteEmployee(deleteID) }; deleteID = nil }
+            Button("Cancel", role: .cancel) { deleteID = nil }
+        }
+    }
+
+    private var originalList: some View {
         List {
             Group {
             if store.employees.isEmpty { EmptyInlineView(icon: "person.3", text: "Add employees to assign visits and invoices") }
@@ -804,15 +811,6 @@ struct EmployeesSettingsView: View {
             .aspireRows()
         }
         .aspireListStyle()
-        .navigationTitle("Employees")
-        .navigationBarTitleDisplayMode(AspireDesign.isModern ? .large : .automatic)
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
-        .sheet(isPresented: $adding) { EmployeeEditorView(existing: nil) }
-        .sheet(item: $editing) { EmployeeEditorView(existing: $0) }
-        .confirmationDialog("Delete employee record?", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } }), titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { if let deleteID { store.deleteEmployee(deleteID) }; deleteID = nil }
-            Button("Cancel", role: .cancel) { deleteID = nil }
-        }
     }
 }
 
@@ -831,27 +829,29 @@ struct EmployeeEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Employee") {
-                    AspireLabeled("Full name", shown: !name.isEmpty) { TextField("Full name", text: $name) }
-                    AspireLabeled("Role / position", shown: !role.isEmpty) { TextField("Role / position", text: $role) }
-                    AspireLabeled("Phone", shown: !phone.isEmpty) { TextField("Phone", text: $phone) }.keyboardType(.phonePad)
-                    AspireLabeled("Email", shown: !email.isEmpty) { TextField("Email", text: $email) }.keyboardType(.emailAddress).textInputAutocapitalization(.never)
+            AspireForm {
+                AspireSection(AspireDesign.title("Employee")) {
+                    AspireLabeled("Full name") { TextField("Full name", text: $name, prompt: AspireDesign.hint("Add full name")) }
+                    AspireLabeled("Role / position") { TextField("Role / position", text: $role, prompt: AspireDesign.hint("Add role / position")) }
+                    AspireLabeled("Phone") { TextField("Phone", text: $phone, prompt: AspireDesign.hint("Add phone")) }.keyboardType(.phonePad)
+                    AspireLabeled("Email") { TextField("Email", text: $email, prompt: AspireDesign.hint("Add email")) }.keyboardType(.emailAddress).textInputAutocapitalization(.never)
                     DatePicker("Joining date", selection: $joiningDate, displayedComponents: .date)
                     Toggle("Active employee", isOn: $isActive)
                 }
-                Section("Salary") { AspireLabeled("Monthly salary", shown: !salaryText.isEmpty) { TextField("Monthly salary", text: $salaryText) }.keyboardType(.decimalPad) }
-                Section("Notes") { AspireLabeled("Notes", shown: !notes.isEmpty) { TextField("Notes", text: $notes, axis: .vertical) }.lineLimit(2...5) }
+                AspireSection(AspireDesign.title("Salary")) { AspireLabeled("Monthly salary") { TextField("Monthly salary", text: $salaryText, prompt: AspireDesign.hint("Add monthly salary")) }.keyboardType(.decimalPad) }
+                AspireSection(AspireDesign.title("Notes")) { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical).lineLimit(2...5) }
+                if AspireDesign.isModern, let existing {
+                    GardenDeleteRow(title: "Delete employee", question: "Delete \(existing.name)?", note: "Past visits keep the name that was recorded with them.") {
+                        store.deleteEmployee(existing.id)
+                        dismiss()
+                    }
                 }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save employee", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
-            .navigationTitle(existing == nil ? "Add Employee" : "Edit Employee")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title(existing == nil ? "Add Employee" : "Edit Employee"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .onAppear {
                 guard let existing else { return }
@@ -882,69 +882,68 @@ struct EmailAndDataSettingsView: View {
     @State private var shareItems: ShareItems?
 
     var body: some View {
-        Form {
-            Group {
-            Section("Invoice Email Delivery") {
-                Picker("Preferred method", selection: $config.preferredMode) { ForEach(EmailDeliveryMode.allCases) { Text($0.title).tag($0) } }
-                AspireLabeled("Scheduler HTTPS URL", shown: !config.schedulerEndpoint.isEmpty) { TextField("Scheduler HTTPS URL", text: $config.schedulerEndpoint) }.textInputAutocapitalization(.never).keyboardType(.URL)
-                AspireLabeled("Scheduler API key", shown: !apiKey.isEmpty) { SecureField("Scheduler API key", text: $apiKey) }
-                AspireLabeled("Email signature", shown: !config.signature.isEmpty) { TextField("Email signature", text: $config.signature, axis: .vertical) }.lineLimit(3...6)
+        AspireForm {
+            AspireSection(AspireDesign.title("Invoice Email Delivery")) {
+                AspirePicker("Preferred method", selection: $config.preferredMode) { ForEach(EmailDeliveryMode.allCases) { Text($0.title).tag($0) } }
+                AspireLabeled("Scheduler HTTPS URL") { TextField("Scheduler HTTPS URL", text: $config.schedulerEndpoint, prompt: AspireDesign.hint("Add scheduler HTTPS URL")) }.textInputAutocapitalization(.never).keyboardType(.URL)
+                AspireLabeled("Scheduler API key") { SecureField("Scheduler API key", text: $apiKey, prompt: AspireDesign.hint("Add scheduler API key")) }
+                AspireLabeled("Email signature") { TextField("Email signature", text: $config.signature, prompt: AspireDesign.hint("Add email signature"), axis: .vertical) }.lineLimit(3...6)
                 if config.connectorID.isEmpty {
                     Button { connect() } label: { Label(isConnecting ? "Connecting…" : "Connect Gmail", systemImage: "envelope.badge") }
                         .disabled(isConnecting || config.schedulerEndpoint.isEmpty || apiKey.isEmpty)
                 } else {
                     LabeledContent("Connected", value: config.connectedEmail)
-                    Button("Disconnect Gmail", role: .destructive) { disconnect() }
+                    Button(AspireDesign.title("Disconnect Gmail"), role: .destructive) { disconnect() }
                 }
-                Button("Save Email Settings") { save() }
+                Button(AspireDesign.title("Save Email Settings")) { save() }
             }
-            Section("Alerts") {
-                Button { Task { await store.requestNotificationsAndRefresh() } } label: { Label("Enable Overdue Alerts", systemImage: "bell.badge.fill") }
+            AspireSection(AspireDesign.title("Alerts")) {
+                Button { Task { await store.requestNotificationsAndRefresh() } } label: { Label(AspireDesign.title("Enable Overdue Alerts"), systemImage: "bell.badge.fill") }
             }
-            Section("iCloud Backup") {
-                Toggle("Automatic Backup", isOn: Binding(
+            AspireSection(AspireDesign.title("iCloud Backup")) {
+                Toggle(AspireDesign.title("Automatic Backup"), isOn: Binding(
                     get: { store.automaticCloudBackupEnabled },
                     set: { store.setAutomaticCloudBackupEnabled($0) }
                 ))
                 if let last = store.lastCloudBackupAt {
-                    LabeledContent("Last Backup", value: DateFormatter.backupDateTime.string(from: last))
+                    LabeledContent(AspireDesign.title("Last Backup"), value: DateFormatter.backupDateTime.string(from: last))
                 }
                 Text(store.cloudBackupStatus)
                     .font(.aspire(.caption))
                     .foregroundStyle(.secondary)
                 Button { store.backupNowToICloud() } label: {
-                    Label("Back Up Now", systemImage: "icloud.and.arrow.up.fill")
+                    Label(AspireDesign.title("Back Up Now"), systemImage: "icloud.and.arrow.up.fill")
                 }
                 Button { store.restoreLatestAutomaticBackup() } label: {
-                    Label("Restore Latest Backup", systemImage: "icloud.and.arrow.down.fill")
+                    Label(AspireDesign.title("Restore Latest Backup"), systemImage: "icloud.and.arrow.down.fill")
                 }
             }
-            Section("Device Sync") {
-                Toggle("Sync Across Devices", isOn: Binding(
+            AspireSection(AspireDesign.title("Device Sync")) {
+                Toggle(AspireDesign.title("Sync Across Devices"), isOn: Binding(
                     get: { deviceSync.enabled },
                     set: { deviceSync.setEnabled($0) }
                 ))
                 LabeledContent("Status", value: deviceSync.status)
                 if deviceSync.enabled {
                     if let last = deviceSync.lastSyncAt {
-                        LabeledContent("Last Checked", value: DateFormatter.backupDateTime.string(from: last))
+                        LabeledContent(AspireDesign.title("Last Checked"), value: DateFormatter.backupDateTime.string(from: last))
                     }
                     Button { deviceSync.syncNow() } label: {
-                        Label("Sync Now", systemImage: "arrow.triangle.2.circlepath.icloud")
+                        Label(AspireDesign.title("Sync Now"), systemImage: "arrow.triangle.2.circlepath.icloud")
                     }
                 }
                 Text("Use the same Apple Account with iCloud Drive enabled on both devices.")
                     .font(.aspire(.caption))
                     .foregroundStyle(.secondary)
             }
-            Section {
+            AspireSection {
                 DisclosureGroup("Advanced iCloud Details", isExpanded: $showingCloudDetails) {
                     LabeledContent("App ID", value: Bundle.main.bundleIdentifier ?? "Unknown")
                     Text("Container: iCloud.com.aspiregroup.maintenance")
                         .font(.aspire(.caption))
                         .foregroundStyle(.secondary)
                     Button { store.checkICloudAccess() } label: {
-                        Label("Check iCloud Access", systemImage: "checkmark.icloud")
+                        Label(AspireDesign.title("Check iCloud Access"), systemImage: "checkmark.icloud")
                     }
                     if store.iCloudAccessDiagnostic != "Not checked" {
                         Text(store.iCloudAccessDiagnostic)
@@ -952,18 +951,15 @@ struct EmailAndDataSettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                     if store.lastCloudBackupAt != nil {
-                        LabeledContent("Backup Storage", value: store.lastCloudBackupLocation)
+                        LabeledContent(AspireDesign.title("Backup Storage"), value: store.lastCloudBackupLocation)
                     }
                 }
             }
-            Section("Manual Backup") {
-                Button { exportBackup() } label: { Label("Export Complete Backup", systemImage: "square.and.arrow.up") }
-                Button { importing = true } label: { Label("Import Backup", systemImage: "square.and.arrow.down") }
+            AspireSection(AspireDesign.title("Manual Backup")) {
+                Button { exportBackup() } label: { Label(AspireDesign.title("Export Complete Backup"), systemImage: "square.and.arrow.up") }
+                Button { importing = true } label: { Label(AspireDesign.title("Import Backup"), systemImage: "square.and.arrow.down") }
             }
-            }
-            .aspireRows()
         }
-        .aspireListStyle()
         .navigationTitle(AspireDesign.isModern ? "Email and backup" : "Email, Alerts & Backup")
         .navigationBarTitleDisplayMode(AspireDesign.titleMode)
         .onAppear { config = store.emailConfiguration; apiKey = SecureStore.load(account: "scheduler-api-key") }
@@ -1027,6 +1023,14 @@ struct EmailAndDataSettingsView: View {
 
 struct PrintCenterView: View {
     var body: some View {
+        Group {
+            if AspireDesign.isModern { GardenPrintList() } else { originalList }
+        }
+        .navigationTitle(AspireDesign.isModern ? "Print center" : "Print Center")
+        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
+    }
+
+    private var originalList: some View {
         List {
             Group {
             Section {
@@ -1044,8 +1048,6 @@ struct PrintCenterView: View {
             .aspireRows()
         }
         .aspireListStyle()
-        .navigationTitle(AspireDesign.isModern ? "Print center" : "Print Center")
-        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
     }
 }
 
@@ -1062,6 +1064,8 @@ struct DocumentReportCenterView: View {
     let kind: PrintDocumentKind
     var sampleInvoiceID: UUID? = nil
     var sampleQuotationID: UUID? = nil
+    /// True when it is pushed inside the app's own navigation, so it must not add a second title bar.
+    var embedded = false
 
     @State private var draft = InvoicePDFSettings.aspireDefault
     @State private var previewImage: UIImage?
@@ -1099,45 +1103,18 @@ struct DocumentReportCenterView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    HStack(spacing: 10) {
-                        PhotosPicker(selection: $addPhotoItem, matching: .images) { Label("Add Photo", systemImage: "photo.badge.plus") }
-                            .buttonStyle(.borderedProminent).tint(.aspireGreen)
-                        Button { importingImage = true } label: { Label("Add from Files", systemImage: "folder.badge.plus") }.buttonStyle(.bordered)
-                        Spacer()
-                        Button("Reset") { draft = defaultSettings; schedulePreview() }.buttonStyle(.bordered)
-                    }
-                    .font(.aspire(.caption, .semibold))
+        if embedded { editor } else { NavigationStack { editor } }
+    }
 
-                    Text("Tap a marked area to edit it. Drag any marked section or photo directly on the page to reposition it. Position and size can also be fine-tuned inside each editor.")
-                        .font(.aspire(.caption)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-
-                    PDFEditablePreview(image: previewImage, settings: $draft, onZone: { selectedZone = $0 }, onOverlay: { overlaySelection = OverlaySelection(id: $0) })
-                        .frame(maxWidth: 520)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "Visible PDF Sections", subtitle: "Fast switches for \(kind.rawValue)")
-                        Toggle("Logo", isOn: $draft.showLogo)
-                        Toggle("Company Name", isOn: $draft.showCompanyName)
-                        Toggle("Company Contact", isOn: $draft.showCompanyContact)
-                        Toggle(kind == .receipt ? "Received From" : (kind == .quotation ? "Quotation To" : "Bill To"), isOn: $draft.showBillTo)
-                        Toggle("Dates / Details", isOn: $draft.showInvoiceMeta)
-                        Toggle(kind == .receipt ? "Payment Amount" : "Items / Amount", isOn: $draft.showItems)
-                        Toggle("Document Status", isOn: $draft.showPaymentStatus)
-                        Toggle("Payment Details", isOn: $draft.showPayment)
-                        Toggle("Terms / Notes", isOn: $draft.showTerms)
-                        Toggle("Footer", isOn: $draft.showFooter)
-                    }.aspirePanel()
-                }.padding()
+    private var editor: some View {
+            Group {
+                if AspireDesign.isModern { modernEditor } else { originalEditor }
             }
-            .background(Color.aspireBackground)
-            .navigationTitle("\(kind.rawValue) PDF Editor")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.isModern ? "\(kind.rawValue) layout" : "\(kind.rawValue) PDF Editor")
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(); message = "\(kind.rawValue) PDF format saved." } }
+                ToolbarItem(placement: .cancellationAction) { if !embedded { AspireCloseButton("Close") { dismiss() } } }
+                ToolbarItem(placement: .confirmationAction) { AspireBarButton("Save") { save(); message = "\(kind.rawValue) PDF format saved." } }
             }
             .onAppear { draft = storedSettings; schedulePreview() }
             .onChange(of: draft) { _ in schedulePreview() }
@@ -1161,7 +1138,67 @@ struct DocumentReportCenterView: View {
             }
             .sheet(item: $overlaySelection) { selection in PDFOverlayImageEditorView(overlayID: selection.id, settings: $draft) }
             .alert("Print Center", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK", role: .cancel) {} } message: { Text(message ?? "") }
+    }
+
+    private var preview: some View {
+        PDFEditablePreview(image: previewImage, settings: $draft, onZone: { selectedZone = $0 }, onOverlay: { overlaySelection = OverlaySelection(id: $0) })
+            .frame(maxWidth: 520)
+    }
+
+    @ViewBuilder private var sectionSwitches: some View {
+        Toggle("Logo", isOn: $draft.showLogo)
+        Toggle(AspireDesign.title("Company Name"), isOn: $draft.showCompanyName)
+        Toggle(AspireDesign.title("Company Contact"), isOn: $draft.showCompanyContact)
+        Toggle(AspireDesign.title(kind == .receipt ? "Received From" : (kind == .quotation ? "Quotation To" : "Bill To")), isOn: $draft.showBillTo)
+        Toggle(AspireDesign.title("Dates / Details"), isOn: $draft.showInvoiceMeta)
+        Toggle(AspireDesign.title(kind == .receipt ? "Payment Amount" : "Items / Amount"), isOn: $draft.showItems)
+        Toggle(AspireDesign.title("Document Status"), isOn: $draft.showPaymentStatus)
+        Toggle(AspireDesign.title("Payment Details"), isOn: $draft.showPayment)
+        Toggle(AspireDesign.title("Terms / Notes"), isOn: $draft.showTerms)
+        Toggle("Footer", isOn: $draft.showFooter)
+    }
+
+    private var modernEditor: some View {
+        AspireForm {
+            Text("Tap a marked area to edit it, or drag it to a new place on the page.")
+                .font(G.text(15)).foregroundStyle(G.mut)
+            preview.frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                PhotosPicker(selection: $addPhotoItem, matching: .images) { GardenTileLabel(title: "Photo", icon: "photo.badge.plus") }
+                    .buttonStyle(GardenPress())
+                Button { importingImage = true } label: { GardenTileLabel(title: "From Files", icon: "folder.badge.plus") }
+                    .buttonStyle(GardenPress())
+                Button { draft = defaultSettings; schedulePreview() } label: { GardenTileLabel(title: "Reset", icon: "arrow.counterclockwise") }
+                    .buttonStyle(GardenPress())
+            }
+            AspireSection("Show on the PDF") { sectionSwitches }
         }
+    }
+
+    private var originalEditor: some View {
+            ScrollView {
+                VStack(spacing: 14) {
+                    HStack(spacing: 10) {
+                        PhotosPicker(selection: $addPhotoItem, matching: .images) { Label("Add Photo", systemImage: "photo.badge.plus") }
+                            .buttonStyle(.borderedProminent).tint(.aspireGreen)
+                        Button { importingImage = true } label: { Label("Add from Files", systemImage: "folder.badge.plus") }.buttonStyle(.bordered)
+                        Spacer()
+                        Button("Reset") { draft = defaultSettings; schedulePreview() }.buttonStyle(.bordered)
+                    }
+                    .font(.aspire(.caption, .semibold))
+
+                    Text("Tap a marked area to edit it. Drag any marked section or photo directly on the page to reposition it. Position and size can also be fine-tuned inside each editor.")
+                        .font(.aspire(.caption)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+
+                    preview
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "Visible PDF Sections", subtitle: "Fast switches for \(kind.rawValue)")
+                        sectionSwitches
+                    }.aspirePanel()
+                }.padding()
+            }
+            .background(Color.aspireBackground)
     }
 
     private var storedSettings: InvoicePDFSettings {
@@ -1310,24 +1347,20 @@ struct PDFZoneEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section(zone.title) { controls }
-                Section("Position & Size") {
-                    Slider(value: frameBinding(\.x), in: 0...0.95) { Text("Horizontal") }
-                    Slider(value: frameBinding(\.y), in: 0...0.97) { Text("Vertical") }
-                    Slider(value: frameBinding(\.width), in: 0.08...0.95) { Text("Width") }
-                    Slider(value: frameBinding(\.height), in: 0.03...0.70) { Text("Height") }
-                    Button("Reset Section Position") { var copy = settings; copy.resetFrame(for: zone); settings = copy }
+            AspireForm {
+                AspireSection(AspireDesign.isModern ? "Content" : zone.title) { controls }
+                AspireSection(AspireDesign.title("Position & Size")) {
+                    AspireSlider("Horizontal", value: frameBinding(\.x), in: 0...0.95)
+                    AspireSlider("Vertical", value: frameBinding(\.y), in: 0...0.97)
+                    AspireSlider("Width", value: frameBinding(\.width), in: 0.08...0.95)
+                    AspireSlider("Height", value: frameBinding(\.height), in: 0.03...0.70)
+                    Button(AspireDesign.title("Reset Section Position")) { var copy = settings; copy.resetFrame(for: zone); settings = copy }
                 }
-                Section { Text("Changes appear in the live preview immediately. You can also drag this section directly on the PDF page.").font(.aspire(.footnote)).foregroundStyle(.secondary) }
-                }
-                .aspireRows()
+                AspireNote("Changes appear in the live preview immediately. You can also drag this section directly on the PDF page.")
             }
-            .aspireListStyle()
-            .navigationTitle(zone.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationTitle(AspireDesign.title(zone.title))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { AspireBarButton("Done") { dismiss() } } }
         }
     }
 
@@ -1335,33 +1368,33 @@ struct PDFZoneEditorView: View {
         switch zone {
         case .companyName:
             Toggle("Show company name", isOn: $settings.showCompanyName)
-            AspireLabeled("Custom company name", shown: !settings.companyNameOverride.isEmpty) { TextField("Custom company name (optional)", text: $settings.companyNameOverride, axis: .vertical) }
+            AspireLabeled("Custom company name") { TextField("Custom company name (optional)", text: $settings.companyNameOverride, prompt: AspireDesign.hint("Optional"), axis: .vertical) }
         case .companyContact:
             Toggle("Show company contact", isOn: $settings.showCompanyContact)
-            AspireLabeled("Custom contact line", shown: !settings.companyContactOverride.isEmpty) { TextField("Custom contact line (optional)", text: $settings.companyContactOverride, axis: .vertical) }
+            AspireLabeled("Custom contact line") { TextField("Custom contact line (optional)", text: $settings.companyContactOverride, prompt: AspireDesign.hint("Optional"), axis: .vertical) }
         case .invoiceTitle:
-            AspireLabeled("Document title", shown: !settings.invoiceTitle.isEmpty) { TextField("Document title", text: $settings.invoiceTitle) }
+            AspireLabeled("Document title") { TextField("Document title", text: $settings.invoiceTitle, prompt: AspireDesign.hint("Add document title")) }
         case .paymentStatus:
             Toggle("Show document status", isOn: $settings.showPaymentStatus)
-            TextField(documentKind == .quotation ? "Accepted text" : "Paid text", text: $settings.paidText)
-            TextField(documentKind == .quotation ? "Draft text" : "Unpaid / received text", text: $settings.unpaidText)
-            TextField(documentKind == .quotation ? "Sent text" : "Part-paid text", text: $settings.partialPaidText)
+            AspireLabeled(documentKind == .quotation ? "Accepted text" : "Paid text") { TextField(documentKind == .quotation ? "Accepted text" : "Paid text", text: $settings.paidText) }
+            AspireLabeled(documentKind == .quotation ? "Draft text" : "Unpaid / received text") { TextField(documentKind == .quotation ? "Draft text" : "Unpaid / received text", text: $settings.unpaidText) }
+            AspireLabeled(documentKind == .quotation ? "Sent text" : "Part-paid text") { TextField(documentKind == .quotation ? "Sent text" : "Part-paid text", text: $settings.partialPaidText) }
         case .billTo:
             Toggle("Show customer section", isOn: $settings.showBillTo)
-            AspireLabeled("Section title", shown: !settings.billToTitle.isEmpty) { TextField("Section title", text: $settings.billToTitle) }
+            AspireLabeled("Section title") { TextField("Section title", text: $settings.billToTitle, prompt: AspireDesign.hint("Add section title")) }
         case .invoiceMeta:
             Toggle("Show dates / details", isOn: $settings.showInvoiceMeta)
         case .items:
             Toggle("Show items / amount", isOn: $settings.showItems)
         case .payment:
             Toggle("Show payment details", isOn: $settings.showPayment)
-            AspireLabeled("Section title", shown: !settings.paymentTitle.isEmpty) { TextField("Section title", text: $settings.paymentTitle) }
+            AspireLabeled("Section title") { TextField("Section title", text: $settings.paymentTitle, prompt: AspireDesign.hint("Add section title")) }
         case .terms:
             Toggle("Show terms / notes", isOn: $settings.showTerms)
-            AspireLabeled("Section title", shown: !settings.termsTitle.isEmpty) { TextField("Section title", text: $settings.termsTitle) }
+            AspireLabeled("Section title") { TextField("Section title", text: $settings.termsTitle, prompt: AspireDesign.hint("Add section title")) }
         case .footer:
             Toggle("Show footer", isOn: $settings.showFooter)
-            AspireLabeled("Footer text", shown: !settings.footerText.isEmpty) { TextField("Footer text", text: $settings.footerText, axis: .vertical) }
+            AspireLabeled("Footer text") { TextField("Footer text", text: $settings.footerText, prompt: AspireDesign.hint("Add footer text"), axis: .vertical) }
         case .logo:
             EmptyView()
         }
@@ -1385,22 +1418,18 @@ struct PDFLogoEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("\(documentKind.rawValue) Logo") {
+            AspireForm {
+                AspireSection(AspireDesign.title("\(documentKind.rawValue) Logo")) {
                     HStack { Spacer(); StoredLogoView(data: settings.logoData).frame(width: 220, height: 120); Spacer() }
                     Toggle("Show logo on PDF", isOn: $settings.showLogo)
-                    PhotosPicker(selection: $photoItem, matching: .images) { Label("Choose from Photos", systemImage: "photo") }
-                    Button { importing = true } label: { Label("Choose from Files", systemImage: "folder") }
-                    if settings.logoData != nil { Button("Use Dashboard / Default Aspire Logo", role: .destructive) { settings.logoData = nil } }
+                    PhotosPicker(selection: $photoItem, matching: .images) { Label(AspireDesign.title("Choose from Photos"), systemImage: "photo") }
+                    Button { importing = true } label: { Label(AspireDesign.title("Choose from Files"), systemImage: "folder") }
+                    if settings.logoData != nil { Button(AspireDesign.title("Use Dashboard / Default Aspire Logo"), role: .destructive) { settings.logoData = nil } }
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
-            .navigationTitle("Logo Editor")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationTitle(AspireDesign.title("Logo Editor"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { AspireBarButton("Done") { dismiss() } } }
             .onChange(of: photoItem) { item in
                 guard let item else { return }
                 Task { if let data = try? await item.loadTransferable(type: Data.self), let optimized = ImageUtilities.normalizedImageData(data) { settings.logoData = optimized } }
@@ -1429,29 +1458,25 @@ struct PDFOverlayImageEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
+            AspireForm {
                 if let index {
-                    Section("Photo") {
+                    AspireSection(AspireDesign.title("Photo")) {
                         if let image = UIImage(data: settings.overlayImages[index].imageData) { HStack { Spacer(); Image(uiImage: image).resizable().scaledToFit().frame(height: 150); Spacer() } }
-                        PhotosPicker(selection: $photoItem, matching: .images) { Label("Replace from Photos", systemImage: "photo") }
-                        Button { importing = true } label: { Label("Replace from Files", systemImage: "folder") }
+                        PhotosPicker(selection: $photoItem, matching: .images) { Label(AspireDesign.title("Replace from Photos"), systemImage: "photo") }
+                        Button { importing = true } label: { Label(AspireDesign.title("Replace from Files"), systemImage: "folder") }
                     }
-                    Section("Position & Size") {
-                        Slider(value: $settings.overlayImages[index].x, in: 0...0.90) { Text("Horizontal") }
-                        Slider(value: $settings.overlayImages[index].y, in: 0...0.90) { Text("Vertical") }
-                        Slider(value: $settings.overlayImages[index].width, in: 0.08...0.80) { Text("Width") }
-                        Slider(value: $settings.overlayImages[index].height, in: 0.05...0.60) { Text("Height") }
+                    AspireSection(AspireDesign.title("Position & Size")) {
+                        AspireSlider("Horizontal", value: $settings.overlayImages[index].x, in: 0...0.90)
+                        AspireSlider("Vertical", value: $settings.overlayImages[index].y, in: 0...0.90)
+                        AspireSlider("Width", value: $settings.overlayImages[index].width, in: 0.08...0.80)
+                        AspireSlider("Height", value: $settings.overlayImages[index].height, in: 0.05...0.60)
                     }
-                    Section { Button("Remove Photo", role: .destructive) { settings.overlayImages.remove(at: index); dismiss() } }
+                    AspireSection { Button(AspireDesign.title("Remove Photo"), role: .destructive) { settings.overlayImages.remove(at: index); dismiss() } }
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
-            .navigationTitle("Photo Editor")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationTitle(AspireDesign.title("Photo Editor"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { AspireBarButton("Done") { dismiss() } } }
             .onChange(of: photoItem) { item in
                 guard let item, let index else { return }
                 Task { if let data = try? await item.loadTransferable(type: Data.self), let optimized = ImageUtilities.normalizedImageData(data) { settings.overlayImages[index].imageData = optimized } }

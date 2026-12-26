@@ -1,9 +1,9 @@
 #if targetEnvironment(simulator)
-import Foundation
+import SwiftUI
 
 /// Sample records and screen shortcuts for automatic screenshots. Never part of a build for a phone.
 enum GardenPreviewSupport {
-    private static func argument(_ name: String) -> String? {
+    static func argument(_ name: String) -> String? {
         let all = ProcessInfo.processInfo.arguments
         guard let i = all.firstIndex(of: name), i + 1 < all.count else { return nil }
         return all[i + 1]
@@ -58,6 +58,7 @@ enum GardenPreviewSupport {
         case "fQuote": nav.sheet = .quote
         case "fExpense": nav.sheet = .expense
         case "fAdvance": nav.sheet = .advance
+        case "printEditor": nav.push(.printEditor(.invoice))
         case "tour": Task { await tour(nav, villa: villa) }
         default: break
         }
@@ -142,8 +143,56 @@ enum GardenPreviewSupport {
         }
         data.quotations = [quote(13, "ASP-QT-005", "Roof garden", 28500, .accepted), quote(5, "ASP-QT-004", "Irrigation renewal", 6800, .sent), quote(14, "ASP-QT-003", "Palm trimming", 1200, .accepted, invoices.first?.id), quote(15, "ASP-QT-002", "Garden lighting", 2700, .sent)]
         let prices: [(String, String, Double)] = [("Garden maintenance visit", "Per visit", 240), ("Palm trimming", "Per tree", 120), ("Irrigation repair", "Per hour", 150), ("Seasonal flowers", "Per tray", 45)]
+        data.bankAccounts = [BankAccount(label: "Main account", bankName: "Sample Bank", accountHolderName: "Aspire Garden", accountNumber: "000000", iban: "AE00 SAMPLE", swiftCode: "SAMPLE", currencyCode: "AED", isDefault: true)]
         data.catalogItems = prices.map { CatalogItem(name: $0.0, details: "", unit: $0.1, unitPrice: $0.2, category: "Garden", isActive: true) }
         return data
+    }
+}
+
+/// Opens one of the smaller windows directly, for screenshots.
+struct GardenPreviewWindow: ViewModifier {
+    @EnvironmentObject private var store: AspireStore
+    @State private var shown = false
+    @State private var pdf = InvoicePDFSettings.aspireDefault
+    private var name: String? { GardenPreviewSupport.argument("-gardenWindow") }
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                guard name != nil else { return }
+                Task {
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                    shown = true
+                }
+            }
+            .sheet(isPresented: $shown) { window }
+    }
+
+    @ViewBuilder private var window: some View {
+        switch name {
+        case "bank": BankAccountEditorView(existing: store.bankAccounts.first)
+        case "employee": EmployeeEditorView(existing: store.employees.first)
+        case "price": CatalogItemEditorView(existing: store.catalogItems.first)
+        case "zone": PDFZoneEditorView(documentKind: .invoice, zone: .paymentStatus, settings: $pdf)
+        case "logo": PDFLogoEditorView(documentKind: .invoice, settings: $pdf)
+        case "payment": if let i = store.overdueInvoices().first { PaymentEntryView(invoice: i) }
+        case "edit": if let i = store.overdueInvoices().first { AspireInvoiceEditorView(original: i) }
+        case "refund": if let e = store.expenses.first { ExpenseRefundEditorView(expense: e) }
+        case "visit": if let c = store.customers.first { VisitEditorView(customer: c) }
+        case "bulk": BulkInvoiceGeneratorView()
+        case "convert": if let q = store.quotations.first { QuotationInvoiceConversionView(quotation: q) }
+        default: Text("No window called that")
+        }
+    }
+}
+
+struct GardenPreviewScroll: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), GardenPreviewSupport.argument("-gardenEnd") != nil {
+            content.defaultScrollAnchor(.bottom)
+        } else {
+            content
+        }
     }
 }
 #endif

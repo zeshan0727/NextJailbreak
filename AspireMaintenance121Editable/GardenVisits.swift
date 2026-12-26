@@ -532,13 +532,7 @@ struct GardenCustomerView: View {
 
     private func tile(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 7) {
-                Image(systemName: icon).font(.system(size: 19, weight: .medium)).frame(height: 24)
-                Text(title).font(G.text(14.5, .semibold))
-            }
-            .foregroundStyle(G.ink)
-            .frame(maxWidth: .infinity, minHeight: 76)
-            .background(G.soft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            GardenTileLabel(title: title, icon: icon)
         }
         .buttonStyle(GardenPress())
     }

@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           rm -rf AspireMaintenance; cp -R AspireMaintenance121Editable AspireMaintenance
           for f in AspireDeviceSync AspireDeviceSyncController AspireInvoiceEditor CloudBackup GardenRoot; do test -f "AspireMaintenance/$f.swift"; done
-          grep -q 'MARKETING_VERSION: "1.3.0"' AspireMaintenance/project.yml
+          grep -q 'MARKETING_VERSION: "1.3' AspireMaintenance/project.yml
           grep -q 'iCloud.com.aspiregroup.maintenance' AspireMaintenance/AspireMaintenance.entitlements
       - name: Prepare the Xcode project
         run: |
@@ -54,12 +54,13 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
+          V=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' AspireMaintenance/project.yml)
           N=$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' AspireMaintenance/project.yml)
           APP="$(find build-device/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$APP"; ls "$APP" | head -40
           test -f "$APP/AspireDisplay-SemiBold.ttf"
           mkdir -p Payload out && cp -R "$APP" Payload/
-          ditto -c -k --sequesterRsrc --keepParent Payload "out/AspireMaintenance-1.3.0-Build$N-unsigned.ipa"
+          ditto -c -k --sequesterRsrc --keepParent Payload "out/AspireMaintenance-$V-Build$N-unsigned.ipa"
           (cd out && shasum -a 256 *.ipa > sha256.txt && cat sha256.txt)
       - uses: actions/upload-artifact@v4
         with:
@@ -83,10 +84,12 @@ jobs:
           shot() { xcrun simctl terminate "$ID" "$B" >/dev/null 2>&1; xcrun simctl launch "$ID" "$B" -gardenDemo -gardenScreen "$1" $3 >/dev/null || echo "launch failed: $1"; sleep 5; xcrun simctl io "$ID" screenshot --type=jpeg "shots/$2.jpg" >/dev/null 2>&1; }
           xcrun simctl ui "$ID" appearance light
           shot home warmup; sleep 4
-          for s in home fQuote fCustomer look; do shot "$s" "$s"; done
-          rm -f shots/warmup.jpg
+          for s in company bank employees invoiceSettings print printEditor email homeScreen look prices settings fCustomer fInvoice fQuote fExpense fAdvance; do shot "$s" "$s"; done
+          for s in company invoiceSettings email printEditor fCustomer fInvoice fQuote; do shot "$s" "end-$s" "-gardenEnd 1"; done
+          for s in bank employee price zone logo payment edit refund visit bulk convert; do shot home "w-$s" "-gardenWindow $s"; done
+          for s in employee price edit; do shot home "wend-$s" "-gardenWindow $s -gardenEnd 1"; done
           xcrun simctl ui "$ID" appearance dark
-          for s in fQuote; do shot "$s" "dark-$s"; done
+          for s in company email printEditor fQuote; do shot "$s" "dark-$s"; done
           xcrun simctl ui "$ID" appearance light
           shot home original "-aspire.design.app original"
           ls -la shots; ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i aspire || echo "no crash reports"

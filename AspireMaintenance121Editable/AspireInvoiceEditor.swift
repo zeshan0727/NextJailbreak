@@ -51,9 +51,8 @@ struct AspireInvoiceEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Invoice") {
+            AspireForm {
+                AspireSection(AspireDesign.title("Invoice")) {
                     LabeledContent("Number", value: original.number)
                     LabeledContent(
                         "Customer",
@@ -62,7 +61,7 @@ struct AspireInvoiceEditorView: View {
                     LabeledContent("Status", value: original.status.title)
                     LabeledContent("Issued", value: DateFormatter.shortDate.string(from: original.issueDate))
                     DatePicker("Due date", selection: $dueDate, in: original.issueDate..., displayedComponents: .date)
-                    Picker("Job done by", selection: $employeeID) {
+                    AspirePicker("Job done by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { employee in
                             Text(employee.name).tag(Optional(employee.id))
@@ -70,36 +69,34 @@ struct AspireInvoiceEditorView: View {
                     }
                 }
 
-                Section("Invoice Items") {
+                AspireSection(AspireDesign.title("Invoice Items")) {
                     ForEach(lineItems.map(\.id), id: \.self) { itemID in
                         if let item = lineItems.first(where: { $0.id == itemID }) {
                             let binding = lineBinding(for: itemID)
                             VStack(alignment: .leading, spacing: 9) {
-                                AspireLabeled("Item / service", shown: !binding.description.wrappedValue.isEmpty) { TextField("Item / service", text: binding.description, axis: .vertical) }
+                                AspireLabeled("Item / service") { TextField("Item / service", text: binding.description, prompt: AspireDesign.hint("Add item / service"), axis: .vertical) }
                                     .lineLimit(1...3)
-                                AspireLabeled("Details", shown: !detailsBinding(for: itemID).wrappedValue.isEmpty) { TextField("Details (optional)", text: detailsBinding(for: itemID), axis: .vertical) }
+                                AspireLabeled("Details") { TextField("Details (optional)", text: detailsBinding(for: itemID), prompt: AspireDesign.hint("Optional"), axis: .vertical) }
                                     .lineLimit(1...4)
                                 if let catalogID = item.catalogItemID,
                                    let catalog = store.catalogItem(id: catalogID),
                                    !catalog.availableVariants.isEmpty {
-                                    Picker("Option", selection: variantBinding(for: itemID)) {
+                                    AspirePicker("Option", selection: variantBinding(for: itemID)) {
                                         Text("Not selected").tag("")
                                         ForEach(catalog.availableVariants, id: \.self) { option in
                                             Text(option).tag(option)
                                         }
                                     }
                                 }
-                                AspireLabeled("Variant / color", shown: !variantBinding(for: itemID).wrappedValue.isEmpty) { TextField("Variant / color (optional)", text: variantBinding(for: itemID)) }
+                                AspireLabeled("Variant / color") { TextField("Variant / color (optional)", text: variantBinding(for: itemID), prompt: AspireDesign.hint("Optional")) }
                                 HStack(spacing: 12) {
-                                    TextField(
-                                        "Quantity", value: binding.quantity,
-                                        format: .number.precision(.fractionLength(0...2))
-                                    )
+                                    AspireLabeled("Qty") {
+                                        TextField("Quantity", value: binding.quantity, format: .number.precision(.fractionLength(0...2)))
+                                    }
                                     .keyboardType(.decimalPad)
-                                    TextField(
-                                        "Unit price", value: binding.unitPrice,
-                                        format: .number.precision(.fractionLength(2))
-                                    )
+                                    AspireLabeled("Unit price") {
+                                        TextField("Unit price", value: binding.unitPrice, format: .number.precision(.fractionLength(2)))
+                                    }
                                     .keyboardType(.decimalPad)
                                 }
                                 HStack {
@@ -113,7 +110,7 @@ struct AspireInvoiceEditorView: View {
                                     Button(role: .destructive) {
                                         pendingRemovalID = itemID
                                     } label: {
-                                        Label("Remove Item", systemImage: "trash")
+                                        Label(AspireDesign.title("Remove Item"), systemImage: "trash")
                                     }
                                     .font(.aspire(.caption))
                                     .buttonStyle(.borderless)
@@ -140,49 +137,46 @@ struct AspireInvoiceEditorView: View {
                             }
                         }
                     } label: {
-                        Label("Add from Price List", systemImage: "list.bullet.rectangle")
+                        Label(AspireDesign.title("Add from Price List"), systemImage: "list.bullet.rectangle")
                     }
                     .disabled(store.activeCatalogItems.isEmpty)
 
                     Button {
                         lineItems.append(InvoiceLineItem(description: "", quantity: 1, unitPrice: 0))
                     } label: {
-                        Label("Add Custom Item", systemImage: "plus.circle.fill")
+                        Label(AspireDesign.title("Add Custom Item"), systemImage: "plus.circle.fill")
                     }
                 }
 
-                Section("Total & Payment") {
+                AspireSection(AspireDesign.title("Total & Payment")) {
                     LabeledContent("Revised total", value: store.currency(total))
                     if original.amountPaid > 0 {
                         LabeledContent("Already received", value: store.currency(original.amountPaid))
                     }
                     LabeledContent("Remaining", value: store.currency(max(0, total - original.amountPaid)))
-                    AspireLabeled("Terms / notes", shown: !notes.isEmpty) { TextField("Terms / notes", text: $notes, axis: .vertical) }
+                    AspireLabeled("Terms / notes") { TextField("Terms / notes", text: $notes, prompt: AspireDesign.hint("Add terms / notes"), axis: .vertical) }
                         .lineLimit(2...5)
                 }
 
                 if original.status == .sent || original.status == .partial {
-                    Section {
+                    AspireSection {
                         Label("The invoice number and payment history stay unchanged.", systemImage: "checkmark.shield")
                         Text("After saving, send the revised invoice PDF to your customer.")
                     }
                     .font(.aspire(.footnote))
                     .foregroundStyle(.secondary)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save Changes", modern: "Save changes", disabled: !validForSave || !hasChanges) { if original.status == .sent || original.status == .partial {
                             showingSaveConfirmation = true
                         } else {
                             save()
                         } }
-            .navigationTitle("Edit Invoice")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Edit Invoice"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    AspireCloseButton("Cancel") { dismiss() }
                 }
             }
             .confirmationDialog(

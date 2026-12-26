@@ -39,6 +39,7 @@ enum GardenRoute: Hashable {
     case contracts
     case quote(UUID)
     case prices
+    case printEditor(PrintDocumentKind)
     case look, homeScreen, company, bank, employees, invoiceSettings, print, email
 }
 
@@ -135,6 +136,7 @@ struct GardenRootView: View {
         }
         #if targetEnvironment(simulator)
         .onAppear { GardenPreviewSupport.route(nav, store: store) }
+        .modifier(GardenPreviewWindow())
         #endif
     }
 
@@ -261,6 +263,7 @@ struct GardenDestination: View {
         case .employees: EmployeesSettingsView()
         case .invoiceSettings: InvoiceSettingsView()
         case .print: PrintCenterView()
+        case .printEditor(let kind): DocumentReportCenterView(kind: kind, embedded: true)
         case .email: EmailAndDataSettingsView()
         }
     }

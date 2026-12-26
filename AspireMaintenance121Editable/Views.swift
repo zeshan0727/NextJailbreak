@@ -447,52 +447,43 @@ struct CustomerEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Customer Type") {
-                    Picker("Type", selection: $customerType) {
-                        ForEach(CustomerType.allCases) { type in
-                            Label(type.rawValue, systemImage: type.icon).tag(type)
-                        }
-                    }
-                    .pickerStyle(.inline)
+            AspireForm {
+                AspireSection(AspireDesign.title("Customer Type")) {
+                    AspireCustomerTypePicker(selection: $customerType)
                     Text(customerType == .monthlyMaintenance
                          ? "Monthly customers appear in Visit Center and planned-visit totals."
                          : "One-time and project customers are not counted in monthly Visit Center totals; invoices are created manually with selected items/services.")
                         .font(.aspire(.footnote))
                         .foregroundStyle(.secondary)
                 }
-                Section("Customer") {
-                    AspireLabeled("Customer name", shown: !name.isEmpty) { TextField("Customer name", text: $name) }
-                    AspireLabeled("Site address", shown: !address.isEmpty) { TextField("Site address", text: $address, axis: .vertical) }.lineLimit(2...4)
-                    AspireLabeled("Email", shown: !email.isEmpty) { TextField("Email", text: $email) }.textInputAutocapitalization(.never).keyboardType(.emailAddress)
-                    AspireLabeled("Phone", shown: !phone.isEmpty) { TextField("Phone", text: $phone) }.keyboardType(.phonePad)
+                AspireSection(AspireDesign.title("Customer")) {
+                    AspireLabeled("Customer name") { TextField("Customer name", text: $name, prompt: AspireDesign.hint("Add customer name")) }
+                    AspireLabeled("Site address") { TextField("Site address", text: $address, prompt: AspireDesign.hint("Add site address"), axis: .vertical) }.lineLimit(2...4)
+                    AspireLabeled("Email") { TextField("Email", text: $email, prompt: AspireDesign.hint("Add email")) }.textInputAutocapitalization(.never).keyboardType(.emailAddress)
+                    AspireLabeled("Phone") { TextField("Phone", text: $phone, prompt: AspireDesign.hint("Add phone")) }.keyboardType(.phonePad)
                     Toggle("Active customer", isOn: $isActive)
                 }
                 if customerType == .monthlyMaintenance {
-                    Section("Monthly Maintenance") {
-                        AspireLabeled("Monthly rate", shown: true) { TextField("Monthly rate", value: $monthlyRate, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
+                    AspireSection(AspireDesign.title("Monthly Maintenance")) {
+                        AspireLabeled("Monthly rate") { TextField("Monthly rate", value: $monthlyRate, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                         Stepper("Planned visits: \(visitsPerMonth)", value: $visitsPerMonth, in: 1...12)
                     }
                 } else {
-                    Section("Billing") {
+                    AspireSection(AspireDesign.title("Billing")) {
                         Label("Use manual invoices/quotations to select exact items and services for this customer.", systemImage: "doc.text")
                             .font(.aspire(.footnote))
                             .foregroundStyle(.secondary)
                     }
                 }
-                Section("Notes") {
-                    AspireLabeled("Access details, garden requirements or instructions", shown: !notes.isEmpty) { TextField("Access details, garden requirements or instructions", text: $notes, axis: .vertical) }.lineLimit(3...6)
+                AspireSection(AspireDesign.title("Notes")) {
+                    TextField("Access details, garden requirements or instructions", text: $notes, prompt: AspireDesign.hint("Gate code, pets, watering"), axis: .vertical).lineLimit(3...6)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save customer", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
-            .navigationTitle(existing == nil ? "New Customer" : "Edit Customer")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title(existing == nil ? "New Customer" : "Edit Customer"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .onAppear {
                 guard let existing else { return }
@@ -543,33 +534,29 @@ struct VisitEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section(customer.name) {
+            AspireForm {
+                AspireSection(customer.name) {
                     DatePicker("Visit date", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                    Picker("Employee / job done by", selection: $employeeID) {
+                    AspirePicker("Employee / job done by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { employee in
                             Text(employee.name).tag(Optional(employee.id))
                         }
                     }
-                    AspireLabeled("Team / staff note", shown: !staffName.isEmpty) { TextField("Team / staff note", text: $staffName) }
+                    AspireLabeled("Team / staff note") { TextField("Team / staff note", text: $staffName, prompt: AspireDesign.hint("Add team / staff note")) }
                 }
-                Section("Work") {
-                    AspireLabeled("Work completed", shown: !workDone.isEmpty) { TextField("Work completed", text: $workDone, axis: .vertical) }.lineLimit(2...5)
-                    AspireLabeled("Notes", shown: !notes.isEmpty) { TextField("Notes", text: $notes, axis: .vertical) }.lineLimit(2...5)
+                AspireSection(AspireDesign.title("Work")) {
+                    AspireLabeled("Work completed") { TextField("Work completed", text: $workDone, prompt: AspireDesign.hint("What was done"), axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Notes") { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical) }.lineLimit(2...5)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Log visit", disabled: workDone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { let selectedName = store.employee(id: employeeID)?.name ?? staffName
                         store.addVisit(MaintenanceVisit(customerID: customer.id, date: date, staffName: selectedName, workDone: workDone, notes: notes, employeeID: employeeID))
                         dismiss() }
-            .navigationTitle("Log Visit")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Log Visit"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
         }
     }
@@ -706,30 +693,23 @@ struct QuickInvoiceView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section(customer.name) {
+            AspireForm {
+                AspireSection(customer.name) {
                     DatePicker("Service month", selection: $month, displayedComponents: .date)
-                    AspireLabeled("Invoice amount", shown: true) { TextField("Invoice amount", value: $amount, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
-                    Picker("Job done by", selection: $employeeID) {
+                    AspireLabeled("Invoice amount") { TextField("Invoice amount", value: $amount, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
+                    AspirePicker("Job done by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { employee in Text(employee.name).tag(Optional(employee.id)) }
                     }
                 }
-                Section {
-                    Text("The invoice will use the company payment terms and the monthly garden-maintenance description.")
-                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
-                }
-                }
-                .aspireRows()
+                AspireNote("The invoice will use the company payment terms and the monthly garden-maintenance description.")
             }
-            .aspireListStyle()
             .aspireSave("Create", modern: "Create invoice", disabled: amount <= 0) { _ = store.createMonthlyInvoice(for: customer, serviceMonth: month, customAmount: amount, employeeID: employeeID)
                         dismiss() }
-            .navigationTitle("Create Invoice")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Create Invoice"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
         }
     }
@@ -762,47 +742,46 @@ struct ManualInvoiceView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Customer & Job") {
-                    Picker("Customer", selection: $customerID) {
+            AspireForm {
+                AspireSection(AspireDesign.title("Customer & Job")) {
+                    AspirePicker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
                         ForEach(store.activeCustomers) { customer in Text(customer.name).tag(Optional(customer.id)) }
                     }
                     Button { showingNewCustomer = true } label: {
-                        Label("Customer not listed? Create Customer", systemImage: "person.badge.plus")
+                        Label(AspireDesign.title("Customer not listed? Create Customer"), systemImage: "person.badge.plus")
                     }
-                    Picker("Job type", selection: $jobType) {
+                    AspirePicker("Job type", selection: $jobType) {
                         ForEach(JobType.allCases) { Text($0.rawValue).tag($0) }
                     }
                     DatePicker("Service / job date", selection: $serviceDate, displayedComponents: .date)
-                    Picker("Job done by", selection: $employeeID) {
+                    AspirePicker("Job done by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { employee in Text(employee.name).tag(Optional(employee.id)) }
                     }
                 }
 
-                Section("Items / Services") {
+                AspireSection(AspireDesign.title("Items / Services")) {
                     ForEach(lineItems) { item in
                         if let index = lineItems.firstIndex(where: { $0.id == item.id }) {
                             VStack(alignment: .leading, spacing: 8) {
-                                AspireLabeled("Item / service name", shown: !lineItems[index].description.isEmpty) { TextField("Item / service name", text: $lineItems[index].description, axis: .vertical) }.lineLimit(1...3)
-                                AspireLabeled("Item details", shown: !lineDetailsBinding(item.id).wrappedValue.isEmpty) { TextField("Item details — shown in grey below the item name", text: lineDetailsBinding(item.id), axis: .vertical) }.lineLimit(1...4)
+                                AspireLabeled("Item / service name") { TextField("Item / service name", text: $lineItems[index].description, prompt: AspireDesign.hint("Add item / service name"), axis: .vertical) }.lineLimit(1...3)
+                                AspireLabeled("Item details") { TextField("Item details — shown in grey below the item name", text: lineDetailsBinding(item.id), prompt: AspireDesign.hint("Add item details"), axis: .vertical) }.lineLimit(1...4)
                                 if let catalog = lineCatalog(item), !catalog.availableVariants.isEmpty {
-                                    Picker("Variant / Color / Option", selection: lineVariantBinding(item.id)) {
+                                    AspirePicker("Variant / Color / Option", selection: lineVariantBinding(item.id)) {
                                         Text("Not selected").tag("")
                                         ForEach(catalog.availableVariants, id: \.self) { variant in Text(variant).tag(variant) }
                                     }
                                 }
-                                AspireLabeled("Variant / color / option", shown: !lineVariantBinding(item.id).wrappedValue.isEmpty) { TextField("Variant / color / option (optional)", text: lineVariantBinding(item.id)) }
+                                AspireLabeled("Variant / color / option") { TextField("Variant / color / option (optional)", text: lineVariantBinding(item.id), prompt: AspireDesign.hint("Optional")) }
                                 HStack {
-                                    AspireLabeled("Qty", shown: true) { TextField("Qty", value: $lineItems[index].quantity, format: .number.precision(.fractionLength(0...2))) }.keyboardType(.decimalPad)
-                                    AspireLabeled("Unit price", shown: true) { TextField("Unit price", value: $lineItems[index].unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
+                                    AspireLabeled("Qty") { TextField("Qty", value: $lineItems[index].quantity, format: .number.precision(.fractionLength(0...2))) }.keyboardType(.decimalPad)
+                                    AspireLabeled("Unit price") { TextField("Unit price", value: $lineItems[index].unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                                 }
                                 if lineItems.count > 1 {
                                     Button(role: .destructive) {
                                         lineItems.removeAll { $0.id == item.id }
-                                    } label: { Label("Remove Item", systemImage: "trash") }
+                                    } label: { Label(AspireDesign.title("Remove Item"), systemImage: "trash") }
                                     .font(.aspire(.caption))
                                 }
                             }
@@ -825,27 +804,24 @@ struct ManualInvoiceView: View {
                                 Text("\(catalog.name) • \(store.currency(catalog.unitPrice))")
                             }
                         }
-                    } label: { Label("Add from Price List", systemImage: "list.bullet.rectangle") }
+                    } label: { Label(AspireDesign.title("Add from Price List"), systemImage: "list.bullet.rectangle") }
                     .disabled(store.activeCatalogItems.isEmpty)
 
                     Button {
                         lineItems.append(InvoiceLineItem(description: "", quantity: 1, unitPrice: 0))
-                    } label: { Label("Add Custom Item", systemImage: "plus.circle") }
+                    } label: { Label(AspireDesign.title("Add Custom Item"), systemImage: "plus.circle") }
                 }
 
-                Section("Summary") {
+                AspireSection(AspireDesign.title("Summary")) {
                     LabeledContent("Invoice total", value: store.currency(total))
-                    AspireLabeled("Terms / notes", shown: !notes.isEmpty) { TextField("Terms / notes", text: $notes, axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Terms / notes") { TextField("Terms / notes", text: $notes, prompt: AspireDesign.hint("Add terms / notes"), axis: .vertical) }.lineLimit(2...5)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Create", modern: "Create invoice", disabled: customerID == nil || validItems.isEmpty || total <= 0) { create() }
-            .navigationTitle("Manual Invoice")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Manual Invoice"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .onChange(of: customerID) { id in
                 guard let id, let customer = store.customer(id: id) else { return }
@@ -907,28 +883,21 @@ struct BulkInvoiceGeneratorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Monthly Billing") {
+            AspireForm {
+                AspireSection(AspireDesign.title("Monthly Billing")) {
                     DatePicker("Service month", selection: $month, displayedComponents: .date)
                     LabeledContent("Monthly-maintenance customers", value: "\(store.monthlyMaintenanceCustomers.count)")
                 }
-                Section {
-                    Text("One invoice will be created only for active monthly-maintenance customers that do not already have an invoice for the selected service month.")
-                        .font(.aspire(.footnote)).foregroundStyle(.secondary)
-                }
+                AspireNote("One invoice will be created only for active monthly-maintenance customers that do not already have an invoice for the selected service month.")
                 if let generatedCount {
-                    Section { Label("Generated \(generatedCount) new invoice(s)", systemImage: "checkmark.circle.fill").foregroundStyle(Color.aspireGreen) }
+                    AspireSection { Label("Generated \(generatedCount) new invoice(s)", systemImage: "checkmark.circle.fill").foregroundStyle(Color.aspireGreen) }
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Generate", modern: "Generate invoices", disabled: store.monthlyMaintenanceCustomers.isEmpty) { generatedCount = store.generateMonthlyInvoices(for: month).count }
-            .navigationTitle("Generate Invoices")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Generate Invoices"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Close") { dismiss() } }
             }
         }
     }
@@ -1317,22 +1286,18 @@ struct PaymentEntryView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section(invoice.number) {
+            AspireForm {
+                AspireSection(invoice.number) {
                     LabeledContent("Outstanding", value: CurrencyFormatter.string(invoice.outstanding, code: "AED"))
-                    AspireLabeled("Payment amount", shown: true) { TextField("Payment amount", value: $amount, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
+                    AspireLabeled("Payment amount") { TextField("Payment amount", value: $amount, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                     DatePicker("Payment date", selection: $date, displayedComponents: .date)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save payment", disabled: amount <= 0) { store.recordPayment(invoiceID: invoice.id, amount: amount, paymentDate: date); dismiss() }
-            .navigationTitle("Record Payment")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Record Payment"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
         }
     }
@@ -1533,25 +1498,21 @@ struct ExpenseEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Expense") {
+            AspireForm {
+                AspireSection(AspireDesign.title("Expense")) {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
-                    Picker("Category", selection: $category) { ForEach(ExpenseCategory.allCases) { Text($0.rawValue).tag($0) } }
-                    AspireLabeled("Vendor / payee", shown: !vendor.isEmpty) { TextField("Vendor / payee", text: $vendor) }
-                    AspireLabeled("Amount", shown: !amountText.isEmpty) { TextField("Amount", text: $amountText) }.keyboardType(.decimalPad)
-                    AspireLabeled("Paid from", shown: !paymentAccount.isEmpty) { TextField("Paid from", text: $paymentAccount) }
+                    AspirePicker("Category", selection: $category) { ForEach(ExpenseCategory.allCases) { Text($0.rawValue).tag($0) } }
+                    AspireLabeled("Vendor / payee") { TextField("Vendor / payee", text: $vendor, prompt: AspireDesign.hint("Add vendor / payee")) }
+                    AspireLabeled("Amount") { TextField("Amount", text: $amountText, prompt: AspireDesign.hint("Add amount")) }.keyboardType(.decimalPad)
+                    AspireLabeled("Paid from") { TextField("Paid from", text: $paymentAccount, prompt: AspireDesign.hint("Add paid from")) }
                 }
-                Section("Notes") { AspireLabeled("Description or receipt reference", shown: !notes.isEmpty) { TextField("Description or receipt reference", text: $notes, axis: .vertical) }.lineLimit(2...5) }
-                }
-                .aspireRows()
+                AspireSection(AspireDesign.title("Notes")) { TextField("Description or receipt reference", text: $notes, prompt: AspireDesign.hint("Description or receipt number"), axis: .vertical).lineLimit(2...5) }
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save expense", disabled: parsedAmount == nil) { saveExpense() }
-            .navigationTitle("Add Expense")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Add Expense"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .alert("Expense Not Saved", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
                 Button("OK", role: .cancel) {}

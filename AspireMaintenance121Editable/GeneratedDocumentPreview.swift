@@ -14,12 +14,12 @@ struct GeneratedPDFPreviewSheet: View {
     var body: some View {
         NavigationStack {
             PDFKitPreview(data: item.data)
-                .background(Color(.secondarySystemBackground))
+                .background(AspireDesign.isModern ? G.bg : Color(.secondarySystemBackground))
                 .navigationTitle(item.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
+                        AspireBarButton("Done") { dismiss() }
                     }
                 }
         }

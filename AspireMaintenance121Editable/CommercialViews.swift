@@ -208,28 +208,27 @@ struct QuotationEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Customer & Work") {
-                    Picker("Customer", selection: $customerID) {
+            AspireForm {
+                AspireSection(AspireDesign.title("Customer & Work")) {
+                    AspirePicker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
                         ForEach(store.activeCustomers) { customer in Text(customer.name).tag(Optional(customer.id)) }
                     }
                     Button { showingNewCustomer = true } label: {
-                        Label("Customer not listed? Create Customer", systemImage: "person.badge.plus")
+                        Label(AspireDesign.title("Customer not listed? Create Customer"), systemImage: "person.badge.plus")
                     }
-                    Picker("Work type", selection: $jobType) {
+                    AspirePicker("Work type", selection: $jobType) {
                         ForEach(JobType.allCases) { Text($0.rawValue).tag($0) }
                     }
                     DatePicker("Quotation date", selection: $issueDate, displayedComponents: .date)
                     DatePicker("Valid until", selection: $validUntil, in: issueDate..., displayedComponents: .date)
-                    Picker("Prepared / job by", selection: $employeeID) {
+                    AspirePicker("Prepared / job by", selection: $employeeID) {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { employee in Text(employee.name).tag(Optional(employee.id)) }
                     }
                 }
 
-                Section("Items / Services") {
+                AspireSection(AspireDesign.title("Items / Services")) {
                     // Iterate over stable IDs and resolve the binding at edit time.
                     // This avoids stale array-index bindings when SwiftUI re-renders a Form
                     // while quantity, price, details or variants are being edited.
@@ -237,30 +236,30 @@ struct QuotationEditorView: View {
                         if let item = lineItems.first(where: { $0.id == itemID }) {
                             let itemBinding = lineItemBinding(itemID)
                             VStack(alignment: .leading, spacing: 8) {
-                                AspireLabeled("Item / service name", shown: !itemBinding.description.wrappedValue.isEmpty) { TextField("Item / service name", text: itemBinding.description, axis: .vertical) }
+                                AspireLabeled("Item / service name") { TextField("Item / service name", text: itemBinding.description, prompt: AspireDesign.hint("Add item / service name"), axis: .vertical) }
                                     .lineLimit(1...3)
-                                AspireLabeled("Item details", shown: !detailsBinding(itemID).wrappedValue.isEmpty) { TextField("Item details — shown in grey below the item name", text: detailsBinding(itemID), axis: .vertical) }
+                                AspireLabeled("Item details") { TextField("Item details — shown in grey below the item name", text: detailsBinding(itemID), prompt: AspireDesign.hint("Add item details"), axis: .vertical) }
                                     .lineLimit(1...4)
 
                                 if let catalog = catalogForLineItem(item), !catalog.availableVariants.isEmpty {
-                                    Picker("Variant / Color / Option", selection: variantBinding(itemID)) {
+                                    AspirePicker("Variant / Color / Option", selection: variantBinding(itemID)) {
                                         Text("Not selected").tag("")
                                         ForEach(catalog.availableVariants, id: \.self) { variant in
                                             Text(variant).tag(variant)
                                         }
                                     }
                                 }
-                                AspireLabeled("Variant / color / option", shown: !variantBinding(itemID).wrappedValue.isEmpty) { TextField("Variant / color / option (optional)", text: variantBinding(itemID)) }
+                                AspireLabeled("Variant / color / option") { TextField("Variant / color / option (optional)", text: variantBinding(itemID), prompt: AspireDesign.hint("Optional")) }
 
                                 HStack {
-                                    AspireLabeled("Qty", shown: true) { TextField("Qty", value: itemBinding.quantity, format: .number.precision(.fractionLength(0...2))) }
+                                    AspireLabeled("Qty") { TextField("Qty", value: itemBinding.quantity, format: .number.precision(.fractionLength(0...2))) }
                                         .keyboardType(.decimalPad)
-                                    AspireLabeled("Unit price", shown: true) { TextField("Unit price", value: itemBinding.unitPrice, format: .number.precision(.fractionLength(2))) }
+                                    AspireLabeled("Unit price") { TextField("Unit price", value: itemBinding.unitPrice, format: .number.precision(.fractionLength(2))) }
                                         .keyboardType(.decimalPad)
                                 }
                                 if lineItems.count > 1 {
                                     Button(role: .destructive) { pendingRemovalID = itemID } label: {
-                                        Label("Remove Item", systemImage: "trash")
+                                        Label(AspireDesign.title("Remove Item"), systemImage: "trash")
                                     }
                                     .font(.aspire(.caption))
                                     .buttonStyle(.borderless)
@@ -277,52 +276,51 @@ struct QuotationEditorView: View {
                                 appendCatalogItem(catalog)
                             } label: { Text("\(catalog.name) • \(store.currency(catalog.unitPrice))") }
                         }
-                    } label: { Label("Add from Price List", systemImage: "list.bullet.rectangle") }
+                    } label: { Label(AspireDesign.title("Add from Price List"), systemImage: "list.bullet.rectangle") }
                     .disabled(store.activeCatalogItems.isEmpty)
 
                     Button { showingNewCatalogItem = true } label: {
-                        Label("Item not listed? Create Price-List Item", systemImage: "plus.rectangle.on.rectangle")
+                        Label(AspireDesign.title("Item not listed? Create Price-List Item"), systemImage: "plus.rectangle.on.rectangle")
                     }
 
                     Button { addBlankItem() } label: {
-                        Label("Add Custom Item", systemImage: "plus.circle")
+                        Label(AspireDesign.title("Add Custom Item"), systemImage: "plus.circle")
                     }
                 }
 
-                Section("Discount") {
-                    Picker("Discount type", selection: $discountMode) {
+                AspireSection(AspireDesign.title("Discount")) {
+                    AspirePicker("Discount type", selection: $discountMode) {
                         ForEach(QuoteDiscountMode.allCases) { Text($0.rawValue).tag($0) }
                     }
                     if discountMode != .none {
-                        TextField(discountMode == .percentage ? "Discount %" : "Discount amount", value: $discountValue, format: .number.precision(.fractionLength(2)))
+                        AspireLabeled(discountMode == .percentage ? "Discount %" : "Discount amount") {
+                            TextField(discountMode == .percentage ? "Discount %" : "Discount amount", value: $discountValue, format: .number.precision(.fractionLength(2)))
+                        }
                             .keyboardType(.decimalPad)
                     }
                     LabeledContent("Subtotal", value: store.currency(subtotal))
                     if discount > 0 { LabeledContent("Discount", value: "-\(store.currency(discount))") }
-                    LabeledContent("Quotation Total", value: store.currency(total))
+                    LabeledContent(AspireDesign.title("Quotation Total"), value: store.currency(total))
                 }
 
-                Section("Terms / Notes") {
-                    AspireLabeled("Quotation notes, scope, exclusions or validity terms", shown: !notes.isEmpty) { TextField("Quotation notes, scope, exclusions or validity terms", text: $notes, axis: .vertical) }.lineLimit(3...8)
+                AspireSection(AspireDesign.title("Terms / Notes")) {
+                    TextField("Quotation notes, scope, exclusions or validity terms", text: $notes, prompt: AspireDesign.hint("Scope, exclusions or validity"), axis: .vertical).lineLimit(3...8)
                 }
 
-                Section("Document") {
+                AspireSection(AspireDesign.title("Document")) {
                     Button { previewQuotation() } label: {
-                        Label("Preview Quotation PDF", systemImage: "eye.fill")
+                        Label(AspireDesign.title("Preview Quotation PDF"), systemImage: "eye.fill")
                     }
                     .disabled(customerID == nil || validItems.isEmpty || total <= 0)
                     Text("Preview uses the current unsaved edits, item details and selected variants.")
                         .font(.aspire(.caption)).foregroundStyle(.secondary)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave(existing == nil ? "Save" : "Update", modern: "Save quotation", disabled: customerID == nil || validItems.isEmpty || total <= 0) { save() }
-            .navigationTitle(existing == nil ? "New Quotation" : "Edit Quotation")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title(existing == nil ? "New Quotation" : "Edit Quotation"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .onChange(of: customerID) { id in
                 guard existing == nil, let id, let customer = store.customer(id: id) else { return }
@@ -494,33 +492,29 @@ struct QuotationInvoiceConversionView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Assign Invoice To") {
-                    Picker("Customer", selection: $customerID) {
+            AspireForm {
+                AspireSection(AspireDesign.title("Assign Invoice To")) {
+                    AspirePicker("Customer", selection: $customerID) {
                         Text("Select customer").tag(UUID?.none)
                         ForEach(store.activeCustomers) { customer in Text(customer.name).tag(Optional(customer.id)) }
                     }
                     Button { showingNewCustomer = true } label: {
-                        Label("Customer not listed? Create Customer", systemImage: "person.badge.plus")
+                        Label(AspireDesign.title("Customer not listed? Create Customer"), systemImage: "person.badge.plus")
                     }
                     DatePicker("Invoice date", selection: $issueDate, displayedComponents: .date)
                 }
-                Section("From Quotation") {
+                AspireSection(AspireDesign.title("From Quotation")) {
                     LabeledContent("Quotation", value: quotation.number)
                     LabeledContent("Total", value: store.currency(quotation.total))
                     Text("The quotation items, discount, notes and assigned employee will be carried into the invoice.")
                         .font(.aspire(.footnote)).foregroundStyle(.secondary)
                 }
-                }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Create Invoice", modern: "Create invoice", disabled: customerID == nil) { create() }
-            .navigationTitle("Create Invoice")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title("Create Invoice"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .sheet(isPresented: $showingNewCustomer) {
                 CustomerEditorView { customer in customerID = customer.id }
@@ -868,6 +862,18 @@ struct PriceBookView: View {
     }
 
     var body: some View {
+        Group {
+            if AspireDesign.isModern { GardenPriceList(items: items, searching: !searchText.isEmpty) { editing = $0 } } else { originalList }
+        }
+        .navigationTitle(AspireDesign.isModern ? "Price list" : "Items & Price List")
+        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
+        .searchable(text: $searchText, prompt: "Item, service or category")
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
+        .sheet(isPresented: $adding) { CatalogItemEditorView() }
+        .sheet(item: $editing) { CatalogItemEditorView(existing: $0) }
+    }
+
+    private var originalList: some View {
         List {
             Group {
             if items.isEmpty {
@@ -903,12 +909,6 @@ struct PriceBookView: View {
         }
         .aspireListStyle()
         .listStyle(.insetGrouped)
-        .navigationTitle(AspireDesign.isModern ? "Price list" : "Items & Price List")
-        .navigationBarTitleDisplayMode(AspireDesign.titleMode)
-        .searchable(text: $searchText, prompt: "Item, service or category")
-        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { adding = true } label: { AspireAddLabel() } } }
-        .sheet(isPresented: $adding) { CatalogItemEditorView() }
-        .sheet(item: $editing) { CatalogItemEditorView(existing: $0) }
     }
 }
 
@@ -928,29 +928,31 @@ struct CatalogItemEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                Section("Item / Service") {
-                    AspireLabeled("Name", shown: !name.isEmpty) { TextField("Name", text: $name) }
-                    AspireLabeled("Description", shown: !details.isEmpty) { TextField("Description", text: $details, axis: .vertical) }.lineLimit(2...5)
-                    AspireLabeled("Category", shown: !category.isEmpty) { TextField("Category", text: $category) }
-                    AspireLabeled("Unit", shown: !unit.isEmpty) { TextField("Unit (Each, m², visit, etc.)", text: $unit) }
-                    AspireLabeled("Variants / colors / options", shown: !variantsText.isEmpty) { TextField("Variants / colors / options — one per line or comma-separated", text: $variantsText, axis: .vertical) }
+            AspireForm {
+                AspireSection(AspireDesign.title("Item / Service")) {
+                    AspireLabeled("Name") { TextField("Name", text: $name, prompt: AspireDesign.hint("Add name")) }
+                    AspireLabeled("Description") { TextField("Description", text: $details, prompt: AspireDesign.hint("Add description"), axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Category") { TextField("Category", text: $category, prompt: AspireDesign.hint("Add category")) }
+                    AspireLabeled("Unit") { TextField("Unit (Each, m², visit, etc.)", text: $unit, prompt: AspireDesign.hint("Add unit")) }
+                    AspireLabeled("Variants / colors / options") { TextField("Variants / colors / options — one per line or comma-separated", text: $variantsText, prompt: AspireDesign.hint("Add variants / colors / options"), axis: .vertical) }
                         .lineLimit(2...6)
                     Text("Example: White, Beige, Black — or stone size / finish options. These become selectable when adding the item to a quotation.")
                         .font(.aspire(.caption)).foregroundStyle(.secondary)
-                    AspireLabeled("Unit price", shown: true) { TextField("Unit price", value: $unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
+                    AspireLabeled("Unit price") { TextField("Unit price", value: $unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
                     Toggle("Active in quotation picker", isOn: $isActive)
                 }
+                if AspireDesign.isModern, let existing {
+                    GardenDeleteRow(title: "Delete item", question: "Delete \(existing.name)?", note: "Quotations and invoices that already use it stay as they are.") {
+                        store.deleteCatalogItem(existing.id)
+                        dismiss()
+                    }
                 }
-                .aspireRows()
             }
-            .aspireListStyle()
             .aspireSave("Save", modern: "Save item", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || unitPrice < 0) { save() }
-            .navigationTitle(existing == nil ? "New Price Item" : "Edit Price Item")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(AspireDesign.title(existing == nil ? "New Price Item" : "Edit Price Item"))
+            .navigationBarTitleDisplayMode(AspireDesign.titleMode)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { AspireCloseButton("Cancel") { dismiss() } }
             }
             .onAppear {
                 guard let existing else { return }
