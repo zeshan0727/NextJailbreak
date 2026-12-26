@@ -84,6 +84,7 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     }
     After(0.5, ^{ notify_post(NALReloadName.UTF8String); NALSimLock(YES); });
     if ([args containsObject:@"-dock"]) { [NALConfig write:args[[args indexOfObject:@"-dock"] + 1].integerValue ? @1 : @0 key:@"charge"]; After(1, ^{ [NCCard cardIn:home.view]; }); }
+    if ([args containsObject:@"-expand"]) After(2, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); [st performSelector:@selector(expand:) withObject:st.groups[2].key]; });
     if (tests) [self run:home];
     return YES;
 }
@@ -95,15 +96,18 @@ static void Go(void) { if (!gSteps.count) return; NSArray *s = gSteps[0]; [gStep
     NSArray *secrets = @[@"481", @"Sara", @"184", @"dinner", @"Omar", @"Budget"];
     BOOL (^seen)(void) = ^BOOL { for (NSString *w in secrets) if (HasText(Find(v, stage), w)) return YES; return NO; };
     Then(2, ^{ Check(Find(v, stage) != nil, @"the design is up"); Check([Find(v, cell).layer.mask.name isEqualToString:@"NextAlerts"], @"Apple's cells are masked"); });
-    for (int s = 0; s < 5; s++) {
+    for (int s = 0; s < 6; s++) {
         Then(0.1, ^{ Set(@{@"style": @(s), @"content": @0}); });
         Then(0.8, ^{ Check(!seen(), [NSString stringWithFormat:@"style %d gives nothing away while locked", s]); Set(@{@"content": @1}); });
         Then(0.8, ^{ Check(seen(), [NSString stringWithFormat:@"style %d shows text once unlocked", s]);
             if (s == 3) { UIView *st = Find(v, stage), *head = Find(st, NALHead.class); CGFloat top = CGFLOAT_MAX; NSUInteger n = 0; for (UIView *p in st.subviews) if ([p isKindOfClass:NSClassFromString(@"NALStone")]) { top = MIN(top, CGRectGetMinY(p.frame)); n++; } Check(n > 3 && top >= CGRectGetMaxY(head.frame), [NSString stringWithFormat:@"pebbles stay under the buttons (%.0f, buttons end %.0f)", top, CGRectGetMaxY(head.frame)]); }
             NALStage *st = (NALStage *)Find(v, stage); NSUInteger before = home.cleared; NALGroup *g = st.groups.firstObject; [st does:NALDoClear group:g]; Check(home.cleared == before + g.items.count, @"clear reaches iOS"); [st does:NALDoOpen group:st.groups.firstObject]; });
     }
+    Then(0.8, ^{ NALStage *st = (NALStage *)Find(v, stage); [st performSelector:@selector(expand:) withObject:st.groups.lastObject.key]; });
+    Then(0.9, ^{ CGFloat tall = 0; NSUInteger n = 0; for (UIView *b in Find(v, stage).subviews) if ([b isKindOfClass:NSClassFromString(@"NALBead")]) { tall = MAX(tall, b.bounds.size.height); n++; } Check(tall > 140 && n > 1, @"a touched bullet opens into a card"); [Find(v, stage) performSelector:@selector(expand:) withObject:nil]; });
+    Then(0.9, ^{ CGFloat tall = 0; for (UIView *b in Find(v, stage).subviews) if ([b isKindOfClass:NSClassFromString(@"NALBead")]) tall = MAX(tall, b.bounds.size.height); Check(tall < 60, @"and closes back to one line"); });
     __block CSAdjunctItemView *player; __block NCCard *card;
-    Then(0.8, ^{ Check(home.opened == 5, @"open reaches iOS"); player = [[CSAdjunctItemView alloc] initWithFrame:CGRectMake(10, 660, 410, 150)]; [v addSubview:player]; });
+    Then(0.8, ^{ Check(home.opened == 6, @"open reaches iOS"); player = [[CSAdjunctItemView alloc] initWithFrame:CGRectMake(10, 660, 410, 150)]; [v addSubview:player]; });
     Then(0.8, ^{ Check(CGRectGetMaxY(Find(v, stage).frame) <= 651, @"makes room for the music player"); Set(@{@"charge": @1}); card = [NCCard cardIn:v]; });
     Then(1, ^{ Check(fabs(CGRectGetMaxY(card.frame) - 650) < 1, @"Next Charge docks below, above the player"); Check(CGRectGetMaxY(Find(v, stage).frame) <= CGRectGetMinY(card.frame), @"notifications end above Next Charge"); [player removeFromSuperview]; card.tall.constant = 250; });
     Then(1, ^{ Check(CGRectGetHeight(card.frame) == 250 && CGRectGetMaxY(Find(v, stage).frame) <= CGRectGetMinY(card.frame), @"notifications make room when it opens"); card.tall.constant = 84; Set(@{@"charge": @0}); });

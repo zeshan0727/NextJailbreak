@@ -113,7 +113,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return ceil([[b titleForState:UICon
 
 @implementation NALStage
 + (instancetype)stageForStyle:(NALStyle)style {
-    NSString *name = @[@"NALTiles", @"NALDayline", @"NALSentence", @"NALPebbles", @"NALFan"][MAX(0, MIN(4, style))];
+    NSString *name = @[@"NALTiles", @"NALDayline", @"NALSentence", @"NALPebbles", @"NALFan", @"NALBullet"][MAX(0, MIN(5, style))];
     return [NSClassFromString(name) new];
 }
 - (instancetype)initWithFrame:(CGRect)frame {

@@ -146,7 +146,7 @@ static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
     [a addObject:[self toggle:@"Next Alerts" key:@"enabled"]];
     [a addObject:[self toggle:@"Show sample notifications" key:@"sample"]];
     [a addObject:[self group:@"Style" foot:nil]];
-    [a addObject:[self segment:@"style" titles:@[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan"]]];
+    [a addObject:[self segment:@"style" titles:@[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan", @"Bullet"]]];
     [a addObject:[self group:@"Message text" foot:@"Follow lock hides senders, text and codes while the iPhone is locked, and shows them once Face ID has unlocked it."]];
     [a addObject:[self segment:@"content" titles:@[@"Follow lock", @"Always show", @"Always hide"]]];
 

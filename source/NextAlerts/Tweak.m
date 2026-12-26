@@ -317,7 +317,7 @@ static void NALRefresh(BOOL animated) {
         gUp = NO; NALTakeDown();
         return;
     }
-    if (!gUp) NALLog(@"up: %@ style, %@, %lu in the list", @[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan"][gConfig.style], NALShown() ? @"text shown" : @"text hidden", (unsigned long)requests.count);
+    if (!gUp) NALLog(@"up: %@ style, %@, %lu in the list", @[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan", @"Bullet"][gConfig.style], NALShown() ? @"text shown" : @"text hidden", (unsigned long)requests.count);
     gUp = YES;
     NALApplyMasks(YES);
     BOOL shown = NALShown();

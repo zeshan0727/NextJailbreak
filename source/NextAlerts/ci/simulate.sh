@@ -39,5 +39,5 @@ shot() { local name="$1"; shift; xcrun simctl launch --console-pty "$DEV" "$ID" 
   if ! kill -0 $p 2>/dev/null; then echo "FAIL: $name exited"; tail -20 "$OUT/$name.log"; crash; OK=0; return 0; fi
   xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$name.jpg" >/dev/null 2>&1; xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; wait $p 2>/dev/null || true; }
 xcrun simctl spawn "$DEV" defaults delete "$PREF" >/dev/null 2>&1 || true
-shot fan-below -scene 4 -dock 1; shot fan-above -scene 4 -dock 0; shot pebbles -scene 3 -dock 1; shot settings -scene settings
+shot bullet -scene 5; shot bullet-open -scene 5 -expand; shot bullet-locked -scene 5 -locked; shot pebbles -scene 3 -dock 1; shot settings -scene settings
 [ $OK = 1 ]

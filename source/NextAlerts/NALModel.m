@@ -35,7 +35,7 @@ NSString *const NALReloadName = @"com.nextsolution.nextalerts/reload";
         if ([key isEqualToString:@"accent"]) c.accent = NALHex(v) ?: NALHex(self.defaults[key]);
         else [c setValue:v forKey:key];
     }
-    c.style = MAX(0, MIN(4, c.style)); c.fill = MAX(0, MIN(3, c.fill)); c.charge = MAX(0, MIN(2, c.charge));
+    c.style = MAX(0, MIN(5, c.style)); c.fill = MAX(0, MIN(3, c.fill)); c.charge = MAX(0, MIN(2, c.charge));
     c.scale = MAX(0.75, MIN(1.4, c.scale));
     c.top = MAX(0.05, MIN(0.75, c.top));
     c.bottom = MAX(c.top + 0.2, MIN(1, c.bottom));
