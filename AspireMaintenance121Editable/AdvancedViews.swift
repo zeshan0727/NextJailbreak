@@ -248,7 +248,7 @@ struct AdvancePaymentEditorView: View {
                         Text("Not selected").tag(UUID?.none)
                         ForEach(store.activeEmployees) { Text($0.name).tag(Optional($0.id)) }
                     }
-                    AspireLabeled("Notes") { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Notes") { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical) }.aspireLines(2...5)
                 }
             }
             .aspireSave("Save", modern: "Save advance", disabled: customerID == nil || (parsedAmount ?? 0) <= 0) { save() }
@@ -374,7 +374,7 @@ struct ExpenseRefundEditorView: View {
                 AspireSection(AspireDesign.title("Refund")) {
                     DatePicker("Refund date", selection: $date, displayedComponents: .date)
                     AspireLabeled("Refund amount") { TextField("Refund amount", text: $amountText, prompt: AspireDesign.hint("Add refund amount")) }.keyboardType(.decimalPad)
-                    AspireLabeled("Reason / reference") { TextField("Reason / reference", text: $notes, prompt: AspireDesign.hint("Add reason / reference"), axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Reason / reference") { TextField("Reason / reference", text: $notes, prompt: AspireDesign.hint("Add reason / reference"), axis: .vertical) }.aspireLines(2...5)
                 }
             }
             .aspireSave("Save", modern: "Save refund", disabled: (parsed ?? 0) <= 0 || (parsed ?? 0) > remaining + 0.005) { save() }
@@ -652,7 +652,7 @@ struct InvoiceSettingsView: View {
                 AspireLabeled("Currency") { TextField("Currency", text: $company.currencyCode, prompt: AspireDesign.hint("Add currency")) }
                 Stepper("Payment terms: \(company.paymentTermsDays) days", value: $company.paymentTermsDays, in: 0...90)
                 Stepper("Long overdue: \(company.longOverdueDays) days", value: $company.longOverdueDays, in: 7...180)
-                AspireLabeled("Default invoice terms") { TextField("Default invoice terms", text: $company.invoiceTerms, prompt: AspireDesign.hint("Add default invoice terms"), axis: .vertical) }.lineLimit(3...7)
+                AspireLabeled("Default invoice terms") { TextField("Default invoice terms", text: $company.invoiceTerms, prompt: AspireDesign.hint("Add default invoice terms"), axis: .vertical) }.aspireLines(3...7)
             }
             if !AspireDesign.isModern { AspireSection { Button(AspireDesign.title("Save Invoice Settings")) { store.updateCompany(company); saved = true }.frame(maxWidth: .infinity) } }
         }
@@ -842,7 +842,7 @@ struct EmployeeEditorView: View {
                     Toggle("Active employee", isOn: $isActive)
                 }
                 AspireSection(AspireDesign.title("Salary")) { AspireLabeled("Monthly salary") { TextField("Monthly salary", text: $salaryText, prompt: AspireDesign.hint("Add monthly salary")) }.keyboardType(.decimalPad) }
-                AspireSection(AspireDesign.title("Notes")) { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical).lineLimit(2...5) }
+                AspireSection(AspireDesign.title("Notes")) { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical).aspireLines(2...5) }
                 if AspireDesign.isModern, let existing {
                     GardenDeleteRow(title: "Delete employee", question: "Delete \(existing.name)?", note: "Past visits keep the name that was recorded with them.") {
                         store.deleteEmployee(existing.id)
@@ -890,7 +890,7 @@ struct EmailAndDataSettingsView: View {
                 AspirePicker("Preferred method", selection: $config.preferredMode) { ForEach(EmailDeliveryMode.allCases) { Text($0.title).tag($0) } }
                 AspireLabeled("Scheduler HTTPS URL") { TextField("Scheduler HTTPS URL", text: $config.schedulerEndpoint, prompt: AspireDesign.hint("Add scheduler HTTPS URL")) }.textInputAutocapitalization(.never).keyboardType(.URL)
                 AspireLabeled("Scheduler API key") { SecureField("Scheduler API key", text: $apiKey, prompt: AspireDesign.hint("Add scheduler API key")) }
-                AspireLabeled("Email signature") { TextField("Email signature", text: $config.signature, prompt: AspireDesign.hint("Add email signature"), axis: .vertical) }.lineLimit(3...6)
+                AspireLabeled("Email signature") { TextField("Email signature", text: $config.signature, prompt: AspireDesign.hint("Add email signature"), axis: .vertical) }.aspireLines(3...6)
                 if config.connectorID.isEmpty {
                     Button { connect() } label: { Label(isConnecting ? "Connecting…" : "Connect Gmail", systemImage: "envelope.badge") }
                         .disabled(isConnecting || config.schedulerEndpoint.isEmpty || apiKey.isEmpty)
@@ -940,7 +940,7 @@ struct EmailAndDataSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             AspireSection {
-                DisclosureGroup("Advanced iCloud Details", isExpanded: $showingCloudDetails) {
+                DisclosureGroup(AspireDesign.title("Advanced iCloud Details"), isExpanded: $showingCloudDetails) {
                     LabeledContent("App ID", value: Bundle.main.bundleIdentifier ?? "Unknown")
                     Text("Container: iCloud.com.aspiregroup.maintenance")
                         .font(.aspire(.caption))

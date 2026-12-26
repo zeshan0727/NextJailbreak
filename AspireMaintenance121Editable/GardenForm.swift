@@ -12,6 +12,8 @@ extension AspireDesign {
         let words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
         return words.enumerated().map { index, word in
             if word == "&" { return "and" }
+            // A new sentence keeps its capital.
+            if index > 0, let end = words[index - 1].last, "?.!".contains(end) { return word }
             guard index > 0, let first = word.first, first.isUppercase, !names.contains(word) else { return word }
             let letters = word.filter(\.isLetter)
             // Leave PDF, IBAN and API as they are.
@@ -153,7 +155,8 @@ struct GardenRowLabel: LabelStyle {
 
 struct GardenLabeledValue: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+        // Switches, dates and steppers use this layout too, so everything is centred on the row.
+        HStack(spacing: 16) {
             configuration.label.foregroundStyle(G.ink)
             Spacer(minLength: 0)
             configuration.content.font(G.text(16, .semibold)).foregroundStyle(G.mut).monospacedDigit().multilineTextAlignment(.trailing)
@@ -187,6 +190,13 @@ struct GardenDisclosure: DisclosureGroupStyle {
 }
 
 // MARK: - Fields
+
+extension View {
+    /// Long text grows as you type in Garden Modern. Original keeps its fixed empty lines.
+    @ViewBuilder func aspireLines(_ range: ClosedRange<Int>) -> some View {
+        if AspireDesign.isModern { lineLimit(1...range.upperBound) } else { lineLimit(range) }
+    }
+}
 
 /// A small label above its field.
 struct AspireLabeled<Content: View>: View {

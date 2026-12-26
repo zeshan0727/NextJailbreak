@@ -84,14 +84,11 @@ jobs:
           shot() { xcrun simctl terminate "$ID" "$B" >/dev/null 2>&1; xcrun simctl launch "$ID" "$B" -gardenDemo -gardenScreen "$1" $3 >/dev/null || echo "launch failed: $1"; sleep 5; xcrun simctl io "$ID" screenshot --type=jpeg "shots/$2.jpg" >/dev/null 2>&1; }
           xcrun simctl ui "$ID" appearance light
           shot home warmup; sleep 4
-          for s in company bank employees invoiceSettings print printEditor reminders email homeScreen look prices settings fCustomer fInvoice fQuote fExpense fAdvance; do shot "$s" "$s"; done
-          for s in company invoiceSettings email printEditor fCustomer fInvoice fQuote; do shot "$s" "end-$s" "-gardenEnd 1"; done
-          for s in bank employee price zone logo payment edit refund visit bulk convert; do shot home "w-$s" "-gardenWindow $s"; done
-          for s in employee price edit; do shot home "wend-$s" "-gardenWindow $s -gardenEnd 1"; done
-          xcrun simctl ui "$ID" appearance dark
-          for s in company reminders printEditor fQuote; do shot "$s" "dark-$s"; done
-          xcrun simctl ui "$ID" appearance light
-          shot home original "-aspire.design.app original"
+          for s in company invoiceSettings printEditor reminders email settings fCustomer fInvoice fQuote; do shot "$s" "$s"; done
+          for s in printEditor email; do shot "$s" "end-$s" "-gardenEnd 1"; done
+          for s in employee price zone refund visit; do shot home "w-$s" "-gardenWindow $s"; done
+          xcrun simctl ui "$ID" appearance dark; shot reminders dark-reminders; xcrun simctl ui "$ID" appearance light
+          for s in pSettings pCompany pInvoice pBank pEmployees pPrices pPrint pReminders pEmail pLayout pCustomer pQuote employee price zone payment edit visit; do shot home "o-$s" "-aspire.design.app original -gardenWindow $s"; done
           shot home reminderCheck "-gardenReminders 1"; sleep 4
           cat "$(xcrun simctl get_app_container "$ID" "$B" data)/Documents/reminders.txt" | sed 's/^/REMINDER /' || echo "REMINDER no file"
           ls -la shots; ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i aspire || echo "no crash reports"

@@ -210,6 +210,18 @@ struct GardenPreviewWindow: ViewModifier {
 
     @ViewBuilder private var window: some View {
         switch name {
+        case "pSettings": NavigationStack { SettingsView() }
+        case "pCompany": NavigationStack { CompanyInformationSettingsView() }
+        case "pInvoice": NavigationStack { InvoiceSettingsView() }
+        case "pBank": NavigationStack { BankAccountsSettingsView() }
+        case "pEmployees": NavigationStack { EmployeesSettingsView() }
+        case "pPrices": NavigationStack { PriceBookView() }
+        case "pPrint": NavigationStack { PrintCenterView() }
+        case "pReminders": NavigationStack { VisitReminderSettingsView() }
+        case "pEmail": NavigationStack { EmailAndDataSettingsView() }
+        case "pLayout": DocumentReportCenterView(kind: .invoice)
+        case "pCustomer": CustomerEditorView()
+        case "pQuote": QuotationEditorView()
         case "bank": BankAccountEditorView(existing: store.bankAccounts.first)
         case "employee": EmployeeEditorView(existing: store.employees.first)
         case "price": CatalogItemEditorView(existing: store.catalogItems.first)

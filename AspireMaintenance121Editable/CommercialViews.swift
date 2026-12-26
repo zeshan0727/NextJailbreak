@@ -304,7 +304,7 @@ struct QuotationEditorView: View {
                 }
 
                 AspireSection(AspireDesign.title("Terms / Notes")) {
-                    TextField("Quotation notes, scope, exclusions or validity terms", text: $notes, prompt: AspireDesign.hint("Scope, exclusions or validity"), axis: .vertical).lineLimit(3...8)
+                    TextField("Quotation notes, scope, exclusions or validity terms", text: $notes, prompt: AspireDesign.hint("Scope, exclusions or validity"), axis: .vertical).aspireLines(3...8)
                 }
 
                 AspireSection(AspireDesign.title("Document")) {
@@ -931,11 +931,11 @@ struct CatalogItemEditorView: View {
             AspireForm {
                 AspireSection(AspireDesign.title("Item / Service")) {
                     AspireLabeled("Name") { TextField("Name", text: $name, prompt: AspireDesign.hint("Add name")) }
-                    AspireLabeled("Description") { TextField("Description", text: $details, prompt: AspireDesign.hint("Add description"), axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Description") { TextField("Description", text: $details, prompt: AspireDesign.hint("Add description"), axis: .vertical) }.aspireLines(2...5)
                     AspireLabeled("Category") { TextField("Category", text: $category, prompt: AspireDesign.hint("Add category")) }
                     AspireLabeled("Unit") { TextField("Unit (Each, m², visit, etc.)", text: $unit, prompt: AspireDesign.hint("Add unit")) }
                     AspireLabeled("Variants / colors / options") { TextField("Variants / colors / options — one per line or comma-separated", text: $variantsText, prompt: AspireDesign.hint("Add variants / colors / options"), axis: .vertical) }
-                        .lineLimit(2...6)
+                        .aspireLines(2...6)
                     Text("Example: White, Beige, Black — or stone size / finish options. These become selectable when adding the item to a quotation.")
                         .font(.aspire(.caption)).foregroundStyle(.secondary)
                     AspireLabeled("Unit price") { TextField("Unit price", value: $unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)

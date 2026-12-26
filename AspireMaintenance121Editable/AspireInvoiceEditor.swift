@@ -155,7 +155,7 @@ struct AspireInvoiceEditorView: View {
                     }
                     LabeledContent("Remaining", value: store.currency(max(0, total - original.amountPaid)))
                     AspireLabeled("Terms / notes") { TextField("Terms / notes", text: $notes, prompt: AspireDesign.hint("Add terms / notes"), axis: .vertical) }
-                        .lineLimit(2...5)
+                        .aspireLines(2...5)
                 }
 
                 if original.status == .sent || original.status == .partial {

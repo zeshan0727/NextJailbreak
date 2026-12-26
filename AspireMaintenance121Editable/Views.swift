@@ -25,6 +25,9 @@ struct AppRootView: View {
             }
         }
         .preferredColorScheme(modern ? (GardenAppearance(rawValue: appearanceRaw) ?? .system).scheme : appTheme.preferredColorScheme)
+        #if targetEnvironment(simulator)
+        .modifier(GardenPreviewWindow())
+        #endif
         .onChange(of: store.lastErrorMessage) { value in
             showingError = value != nil
         }
@@ -469,7 +472,7 @@ struct CustomerEditorView: View {
                 }
                 AspireSection(AspireDesign.title("Customer")) {
                     AspireLabeled("Customer name") { TextField("Customer name", text: $name, prompt: AspireDesign.hint("Add customer name")) }
-                    AspireLabeled("Site address") { TextField("Site address", text: $address, prompt: AspireDesign.hint("Add site address"), axis: .vertical) }.lineLimit(2...4)
+                    AspireLabeled("Site address") { TextField("Site address", text: $address, prompt: AspireDesign.hint("Add site address"), axis: .vertical) }.aspireLines(2...4)
                     AspireLabeled("Email") { TextField("Email", text: $email, prompt: AspireDesign.hint("Add email")) }.textInputAutocapitalization(.never).keyboardType(.emailAddress)
                     AspireLabeled("Phone") { TextField("Phone", text: $phone, prompt: AspireDesign.hint("Add phone")) }.keyboardType(.phonePad)
                     Toggle("Active customer", isOn: $isActive)
@@ -487,7 +490,7 @@ struct CustomerEditorView: View {
                     }
                 }
                 AspireSection(AspireDesign.title("Notes")) {
-                    TextField("Access details, garden requirements or instructions", text: $notes, prompt: AspireDesign.hint("Gate code, pets, watering"), axis: .vertical).lineLimit(3...6)
+                    TextField("Access details, garden requirements or instructions", text: $notes, prompt: AspireDesign.hint("Gate code, pets, watering"), axis: .vertical).aspireLines(3...6)
                 }
             }
             .aspireSave("Save", modern: "Save customer", disabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { save() }
@@ -557,8 +560,8 @@ struct VisitEditorView: View {
                     AspireLabeled("Team / staff note") { TextField("Team / staff note", text: $staffName, prompt: AspireDesign.hint("Add team / staff note")) }
                 }
                 AspireSection(AspireDesign.title("Work")) {
-                    AspireLabeled("Work completed") { TextField("Work completed", text: $workDone, prompt: AspireDesign.hint("What was done"), axis: .vertical) }.lineLimit(2...5)
-                    AspireLabeled("Notes") { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical) }.lineLimit(2...5)
+                    AspireLabeled("Work completed") { TextField("Work completed", text: $workDone, prompt: AspireDesign.hint("What was done"), axis: .vertical) }.aspireLines(2...5)
+                    AspireLabeled("Notes") { TextField("Notes", text: $notes, prompt: AspireDesign.hint("Add notes"), axis: .vertical) }.aspireLines(2...5)
                 }
             }
             .aspireSave("Save", modern: "Log visit", disabled: workDone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { let selectedName = store.employee(id: employeeID)?.name ?? staffName
@@ -861,7 +864,7 @@ struct ManualInvoiceView: View {
     private var summarySection: some View {
         AspireSection(AspireDesign.title("Summary")) {
             LabeledContent("Invoice total", value: store.currency(total))
-            AspireLabeled("Terms / notes") { TextField("Terms / notes", text: $notes, prompt: AspireDesign.hint("Add terms / notes"), axis: .vertical) }.lineLimit(2...5)
+            AspireLabeled("Terms / notes") { TextField("Terms / notes", text: $notes, prompt: AspireDesign.hint("Add terms / notes"), axis: .vertical) }.aspireLines(2...5)
         }
     }
 
@@ -1535,7 +1538,7 @@ struct ExpenseEditorView: View {
                     AspireLabeled("Amount") { TextField("Amount", text: $amountText, prompt: AspireDesign.hint("Add amount")) }.keyboardType(.decimalPad)
                     AspireLabeled("Paid from") { TextField("Paid from", text: $paymentAccount, prompt: AspireDesign.hint("Add paid from")) }
                 }
-                AspireSection(AspireDesign.title("Notes")) { TextField("Description or receipt reference", text: $notes, prompt: AspireDesign.hint("Description or receipt number"), axis: .vertical).lineLimit(2...5) }
+                AspireSection(AspireDesign.title("Notes")) { TextField("Description or receipt reference", text: $notes, prompt: AspireDesign.hint("Description or receipt number"), axis: .vertical).aspireLines(2...5) }
             }
             .aspireSave("Save", modern: "Save expense", disabled: parsedAmount == nil) { saveExpense() }
             .navigationTitle(AspireDesign.title("Add Expense"))
@@ -1592,7 +1595,7 @@ struct LegacySettingsView: View {
                     TextField("Account number", text: $company.accountNumber)
                     TextField("IBAN", text: $company.iban).textInputAutocapitalization(.characters)
                     TextField("SWIFT", text: $company.swiftCode).textInputAutocapitalization(.characters)
-                    TextField("Invoice terms", text: $company.invoiceTerms, axis: .vertical).lineLimit(2...5)
+                    TextField("Invoice terms", text: $company.invoiceTerms, axis: .vertical).aspireLines(2...5)
                 }
 
                 Section("Invoice Email Delivery") {
@@ -1601,7 +1604,7 @@ struct LegacySettingsView: View {
                     }
                     TextField("Scheduler HTTPS URL", text: $emailConfig.schedulerEndpoint).textInputAutocapitalization(.never).keyboardType(.URL)
                     SecureField("Scheduler API key", text: $apiKey)
-                    TextField("Email signature", text: $emailConfig.signature, axis: .vertical).lineLimit(3...6)
+                    TextField("Email signature", text: $emailConfig.signature, axis: .vertical).aspireLines(3...6)
 
                     if emailConfig.connectorID.isEmpty {
                         Button {

@@ -144,7 +144,6 @@ struct GardenRootView: View {
         }
         #if targetEnvironment(simulator)
         .onAppear { GardenPreviewSupport.route(nav, store: store) }
-        .modifier(GardenPreviewWindow())
         #endif
     }
 
