@@ -28,6 +28,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 @property(nonatomic, strong) NSArray<UIColor *> *wash;
 @property(nonatomic, strong) UIColor *teeth, *on, *line;
 @property(nonatomic, strong) RTSection *section;  // nil: the shelf with the folders
+@property(nonatomic) BOOL live;                // it fills itself, so nothing is dropped on it or taken off
 @end
 @implementation RTShelf
 - (RTPlace *)place:(NSInteger)i { id x = self.places.count ? self.places[RTWrap(i, self.places.count)] : nil; return [x isKindOfClass:RTPlace.class] ? x : nil; }
@@ -42,8 +43,9 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)setOn:(UIColor *)color;                // the text on its shelf
 - (void)show:(RTPlace *)p editing:(BOOL)editing;
 @property(nonatomic) BOOL framed;              // an app rests on it: together they would be a folder
+@property(nonatomic) CGFloat headY;            // where the word above it goes; 0: nowhere
 @end
-@implementation RTKeyTile { CAShapeLayer *_dash; UIColor *_onColor; BOOL _dark; CGFloat _low; UIView *_cap; RTHole *_hole; NSArray<RTHole *> *_minis; UILabel *_name, *_badge; UIImageView *_lock; UIColor *_front; UIView *_box; }
+@implementation RTKeyTile { UILabel *_head; UIView *_apart, *_dot; CAShapeLayer *_dash; UIColor *_onColor; BOOL _dark; CGFloat _low; UIView *_cap; RTHole *_hole; NSArray<RTHole *> *_minis; UILabel *_name, *_badge; UIImageView *_lock; UIColor *_front; UIView *_box; }
 - (instancetype)initDark:(BOOL)dark {          // dark: inside an open folder
     if ((self = [super initWithFrame:CGRectMake(0, 0, kPitch, kKeyTall + 18)])) {
         BOOL smooth = RTSmooth(); UIColor *back = dark ? RTWheel : RTKeyBack; _dark = dark; _low = smooth ? 0 : 2.5; _front = dark ? RTInk : RTKeyFront; _index = NSNotFound; self.userInteractionEnabled = NO; CGFloat x = (kPitch - kKeyWide) / 2;
@@ -65,7 +67,12 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     if (_framed == on) return; _framed = on; if (on && !_box) { _box = [[UIView alloc] initWithFrame:CGRectMake(_cap.frame.origin.x - 9, -9, kKeyWide + 18, kKeyTall + 10)]; _box.backgroundColor = _cap.backgroundColor; _box.layer.cornerRadius = _cap.layer.cornerRadius + 6; _box.layer.borderWidth = 3; _box.layer.borderColor = RTWheel.CGColor; [self insertSubview:_box atIndex:0]; }
     _box.hidden = NO; _box.alpha = on ? 0 : 1; [UIView animateWithDuration:.18 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_box.alpha = on ? 1 : 0; self->_hole.transform = on ? CGAffineTransformScale(CGAffineTransformMakeTranslation(-14, -9), .55, .55) : CGAffineTransformIdentity; } completion:^(BOOL done) { if (!self->_framed) self->_box.hidden = YES; }];
 }
+- (void)setHeadY:(CGFloat)y {
+    _headY = y; BOOL head = y < 0 && _place.head, apart = y < 0 && _place.apart; if (head && !_head) { _head = [UILabel new]; _head.font = RTFont(_dark ? 14 : 13, UIFontWeightHeavy); _head.textColor = RTWheel; [self addSubview:_head]; } if (apart && !_apart) { _apart = [UIView new]; _apart.backgroundColor = [RTWheel colorWithAlphaComponent:.35]; _apart.layer.cornerRadius = 1; [self addSubview:_apart]; }
+    _head.hidden = !head; _apart.hidden = !apart; if (head) { _head.text = _place.head; _head.frame = CGRectMake((kPitch - kKeyWide) / 2, y, 120, 17); } if (apart) _apart.frame = CGRectMake(-1, y + 3, 2, kKeyTall + 12 - y);
+}
 - (void)show:(RTPlace *)p editing:(BOOL)editing {
+    _dot.hidden = YES; if (_headY) { _place = p; self.headY = _headY; }
     if (_framed) { _framed = NO; [_hole.layer removeAllAnimations]; _hole.transform = CGAffineTransformIdentity; }
     _place = p; [self showGap:p.gap]; if (p.gap) { self.accessibilityLabel = @"Free place"; return; } RTApp *app = p.app; RTSection *folder = p.folder; RTData *d = RTData.shared; for (RTHole *m in _minis) m.hidden = YES; CGPoint middle = CGPointMake(kPitch / 2, kKeyTall / 2 - _low);
     BOOL real = app && d.icons != RTIconsLine && [RTHole icon:app.bid]; _cap.hidden = real; _hole.center = real ? CGPointMake(kPitch / 2, kKeyTall / 2) : middle; _hole.hidden = folder != nil;      // the app's own icon needs no key under it
@@ -77,6 +84,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     BOOL minus = editing && app; NSString *mark = minus ? @"−" : app && !editing ? [d badge:app.bid] : nil; _badge.hidden = !mark;
     if (mark) { _badge.text = mark; _badge.backgroundColor = minus ? RTHot : UIColor.whiteColor; CGFloat w = MAX(21, ceil([_badge sizeThatFits:CGSizeMake(60, 21)].width) + 10); _badge.frame = CGRectMake(kPitch / 2 + kKeyWide / 2 + 6 - w, -6, w, 21); [self bringSubviewToFront:_badge]; }
     _lock.hidden = editing || !app || ![d isLocked:app.bid]; [self bringSubviewToFront:_lock];
+    if (p.fresh) { self.accessibilityLabel = [app.name stringByAppendingString:@", new"]; if (!_dot) { _dot = [[UIView alloc] initWithFrame:CGRectMake(kPitch / 2 + kKeyWide / 2 - 11, -4, 14, 14)]; _dot.backgroundColor = RTHex(0xff3b30); _dot.layer.cornerRadius = 7; _dot.layer.borderWidth = 2; _dot.layer.borderColor = UIColor.whiteColor.CGColor; [self addSubview:_dot]; } _dot.hidden = !_badge.hidden; [self bringSubviewToFront:_dot]; }
 }
 - (void)press:(BOOL)down { [UIView animateWithDuration:.1 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ CGAffineTransform t = down ? CGAffineTransformMakeTranslation(0, 3) : CGAffineTransformIdentity; for (UIView *v in [@[self->_cap, self->_hole] arrayByAddingObjectsFromArray:self->_minis ?: @[]]) v.transform = t; self->_cap.alpha = self->_hole.alpha = down ? .75 : 1; } completion:nil]; }
 - (BOOL)minusAt:(CGPoint)p { return hypot(p.x - CGRectGetMidX(_badge.frame), p.y - CGRectGetMidY(_badge.frame)) < 24; }      // larger than the red button looks
@@ -137,7 +145,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)setLit:(BOOL)v { if (_lit == v) return; _lit = v; [self edge]; }
 - (BOOL)onTitle:(CGPoint)p { return !_dark && p.y < 24 && p.x < CGRectGetMinX(_title.frame) + MAX(56, [_title sizeThatFits:_title.bounds.size].width + 14); }
 - (void)setShelf:(RTShelf *)s {
-    _shelf = s; [self clear]; _title.text = s.name; if (_dark) { _face.colors = @[RTSolid]; return; } _face.colors = s.wash; _title.textColor = s.on; for (RTKeyTile *t in _tiles) t.on = s.on; [self edge]; if (!_smooth) { if (!s.teeth) s.teeth = [RTRack teeth:s.wash[0]]; _teeth.backgroundColor = s.teeth; }
+    _shelf = s; [self clear]; _title.text = s.name; _title.hidden = s.live; if (_dark) { _face.colors = @[RTSolid]; return; } _face.colors = s.wash; _title.textColor = s.on; for (RTKeyTile *t in _tiles) t.on = s.on; [self edge]; if (!_smooth) { if (!s.teeth) s.teeth = [RTRack teeth:s.wash[0]]; _teeth.backgroundColor = s.teeth; }
 }
 - (void)poseEditing:(BOOL)editing {
     CGFloat h = self.bounds.size.height, at = _shelf.glide.at, y = _dark ? 38 : MAX(26, h * .5 - 23); CGRect clip = _smooth ? CGRectMake(8, _dark ? 0 : 3, 414, _dark ? h : h - 6) : self.bounds; _clip.frame = clip; _clip.bounds = clip; _face.frame = _smooth || _dark ? clip : CGRectMake(0, 7, 430, h - 10);      // what is on the shelf keeps the row's own coordinates
@@ -145,7 +153,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     NSInteger first = (NSInteger)floor(at / kPitch), n = _tiles.count;
     for (NSInteger k = 0; k < n; k++) {
         RTKeyTile *t = _tiles[k]; NSInteger i = first + RTWrap(k - first, n); CGFloat x = kLead + i * kPitch - at; RTPlace *p = x < 430 ? [_shelf place:i] : nil; if (!p) { t.hidden = YES; t.index = NSNotFound; t.place = nil; continue; }
-        if (t.index != i || t.place != p) { t.index = i; [t show:p editing:editing]; } t.hidden = NO; t.center = CGPointMake(x + kPitch / 2, y + t.bounds.size.height / 2);
+        if (t.index != i || t.place != p) { t.index = i; [t show:p editing:editing && !_shelf.live]; } if (_shelf.live || t.headY) t.headY = _shelf.live ? CGRectGetMinY(_title.frame) - y : 0; t.hidden = NO; t.center = CGPointMake(x + kPitch / 2, y + t.bounds.size.height / 2);
     }
 }
 @end
@@ -156,7 +164,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     UIView *_view, *_drawer; RTRack *_low, *_inner; NSMutableArray<RTRack *> *_racks; NSArray<RTShelf *> *_loop; RTShelf *_pinned; NSMutableDictionary<NSString *, RTGlide *> *_glides; RTGlide *_stack; CGFloat _row, _start; BOOL _fixed, _editing;
     CADisplayLink *_link; CFTimeInterval _lastTime, _lastHaptic; UISelectionFeedbackGenerator *_tick; UIImpactFeedbackGenerator *_thud;
     RTPlace *_held, *_onto; RTShelf *_spotShelf; NSInteger _spot; CFTimeInterval _spotSince; BOOL _waits; RTShelf *_to, *_from1; RTSection *_origin, *_into; NSInteger _gap, _slot, _firstGap; RTShelf *_moving; UIView *_float; CGPoint _finger, _grip; RTGlide *_pull; CFTimeInterval _edgeSince; int _edge; BOOL _stale;      // dragging: what is in the hand, the shelf with the open place, and that place in the list and on screen
-    RTRack *_touched; RTKeyTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; int _axis; BOOL _caught, _drawerUp, _asking, _quiet; RTApp *_first; CGRect _firstKey; CFTimeInterval _began; NSUInteger _press; NSString *_openKey;
+    RTRack *_touched; RTKeyTile *_pressed; CGPoint _down; CGFloat _grab, _from; CFTimeInterval _lastMove; int _axis; BOOL _caught, _drawerUp, _asking, _quiet; RTApp *_first; CGRect _firstKey; CFTimeInterval _began; NSUInteger _press; NSString *_openKey; NSArray<NSString *> *_liveIDs;
 }
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
@@ -174,6 +182,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)setEditing:(BOOL)v { if (_editing == v) return; if (!v) [self drop:NO]; _editing = v; for (RTRack *r in [_racks arrayByAddingObjectsFromArray:@[_low, _inner]]) [r clear]; [self pose]; }
 - (BOOL)editing { return _editing; }
 - (BOOL)folderOpen { return _openKey != nil; }
+- (CGRect)folderFrame { return _drawer.frame; }
 - (void)settle { _press++; [self press:nil]; _touched.shelf.glide.held = NO; _touched = nil; _axis = 0; for (RTGlide *g in _glides.allValues) [g rest:kPitch]; [_stack rest:_row ?: kRow]; }
 
 #pragma mark Content
@@ -184,14 +193,20 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     while (all.count < 5) [all addObject:NSNull.null]; s.places = all; return s;      // a short shelf gets empty places, so an app is never on screen twice
 }
 - (NSArray<RTPlace *> *)placesIn:(RTSection *)n { RTData *d = RTData.shared; NSMutableArray *out = [NSMutableArray new]; for (NSString *x in [d idsIn:n]) { RTPlace *p = [RTPlace new]; p.section = n; if (RTIsFolder(x)) p.folder = [d folderAt:x]; else p.app = [d app:x]; [out addObject:p]; } return out; }      // nil: the Folders shelf
+- (RTShelf *)liveShelf {      // new apps until they are opened, then the three opened last; nil when there is nothing to show
+    RTData *d = RTData.shared; NSMutableArray<RTPlace *> *all = [NSMutableArray new]; for (RTApp *a in d.fresh) if ([d isUnopened:a]) { RTPlace *p = [RTPlace new]; p.app = a; p.fresh = YES; if (!all.count) p.head = @"New"; [all addObject:p]; }
+    NSUInteger n = all.count; for (NSString *b in d.recents) { if (all.count - n == 3) break; RTApp *a = [d app:b]; if (!a || [d isUnopened:a]) continue; RTPlace *p = [RTPlace new]; p.app = a; if (all.count == n) { p.head = @"Recent"; p.apart = n > 0; } [all addObject:p]; } if (!all.count) return nil;
+    RTShelf *s = [self shelf:RTLiveShelf name:@"New and recent" places:all section:nil]; s.live = YES; NSArray *ids = [all valueForKey:@"ident"]; if (![ids isEqual:_liveIDs] && !s.glide.held) s.glide.at = s.glide.to = s.glide.v = 0; _liveIDs = ids; return s;      // what changed comes first
+}
 - (void)reload {
     if (self.dragging) { _stale = YES; return; } _stale = NO;      // what is in the hand stays there; the news comes after it
     RTData *d = RTData.shared; CGFloat tall = self.bounds.size.height; if (tall < 200 || !d.sections) return; NSMutableArray<RTShelf *> *loop = [NSMutableArray new]; _pinned = nil;
     for (NSString *key in d.shelfKeys) {
-        RTShelf *s = nil; if ([key isEqual:RTFolderShelf]) s = [self shelf:key name:@"Folders" places:[self placesIn:nil] section:nil];
+        RTShelf *s = nil; if ([key isEqual:RTLiveShelf]) { s = [self liveShelf]; if (s) [loop addObject:s]; continue; } if ([key isEqual:RTFolderShelf]) s = [self shelf:key name:@"Folders" places:[self placesIn:nil] section:nil];
         else { RTSection *n = [d section:key]; s = [self shelf:key name:n.name places:[self placesIn:n] section:n]; } if ([key isEqual:d.fixedShelf]) _pinned = s; else [loop addObject:s];
     }
-    NSInteger all = loop.count; for (NSInteger i = 0; i < all; i++) { loop[i].wash = RTShelfWash(i, all); loop[i].on = RTShelfOn(i, all); loop[i].line = RTShelfLine(i); } _pinned.wash = RTShelfWash(-1, all); _pinned.on = RTShelfOn(-1, all); _pinned.line = RTShelfLine(-1);
+    NSInteger all = 0, i = 0; for (RTShelf *s in loop) all += !s.live; for (RTShelf *s in loop) { if (s.live) { s.wash = RTLightPage() ? @[RTBlend(UIColor.whiteColor, RTSolid, .3), RTBlend(UIColor.whiteColor, RTSolid, .7)] : @[RTSolid]; s.on = RTText; s.line = [RTWheel colorWithAlphaComponent:.55]; continue; } s.wash = RTShelfWash(i, all); s.on = RTShelfOn(i, all); s.line = RTShelfLine(i); i++; }      // the others keep the colors they have without it
+    _pinned.wash = RTShelfWash(-1, all); _pinned.on = RTShelfOn(-1, all); _pinned.line = RTShelfLine(-1);
     NSInteger low = _pinned ? 1 : 0, rows = MAX(2, MIN(lround(tall / kRow), (NSInteger)floor(tall / 98))), seen = rows - low, count = loop.count; _fixed = count < seen; _row = _fixed ? MIN(132, tall / MAX(1, count + low)) : tall / rows; _start = _fixed ? tall - (count + low) * _row : 0; if (_fixed) { _stack.at = _stack.to = _stack.v = 0; } else if (!_stack.held && !_stack.v) [_stack rest:_row];
     _loop = loop; _low.hidden = !_pinned; _low.frame = CGRectMake(0, tall - _row, 430, _row); if (_pinned) _low.shelf = _pinned; _view.frame = CGRectMake(0, 0, 430, tall - low * _row); NSInteger want = _fixed ? count : seen + 1;
     while ((NSInteger)_racks.count < want) { RTRack *r = [[RTRack alloc] initDark:NO]; [_view addSubview:r]; [_racks addObject:r]; } while ((NSInteger)_racks.count > want) { [_racks.lastObject removeFromSuperview]; [_racks removeLastObject]; }
@@ -203,7 +218,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 #pragma mark Drawing and motion
 
 - (void)pose {
-    RTShelf *lit = _held && _spotShelf && (_spotShelf.section || _held.folder) ? _spotShelf : _to;
+    RTShelf *lit = _held && _spotShelf && !_spotShelf.live && (_spotShelf.section || _held.folder) ? _spotShelf : _to;
     NSInteger n = _racks.count, first = _fixed || !_row ? 0 : (NSInteger)floor(_stack.at / _row);
     for (NSInteger k = 0; k < n; k++) {
         RTRack *r = _racks[k]; NSInteger i = first + RTWrap(k - first, n); RTShelf *s = _loop.count ? _loop[RTWrap(i, _loop.count)] : nil; r.hidden = !s; if (!s) continue; if (r.index != i || r.shelf != s) { r.index = i; r.shelf = s; }
@@ -233,12 +248,13 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     [self closeFolder:NO]; _openKey = n.key; [self glide:[@"in " stringByAppendingString:n.key]].at = 0; [_glides[[@"in " stringByAppendingString:n.key]] rest:kPitch]; _inner.shelf = [self shelf:[@"in " stringByAppendingString:n.key] name:n.name places:[self placesIn:n] section:n];
     CGRect from = [r convertRect:r.bounds toView:self]; CGFloat below = CGRectGetMaxY(from), above = CGRectGetMinY(from); _drawerUp = below + kDrawer > self.bounds.size.height; CGFloat y = _drawerUp ? above : below; 
     _drawer.hidden = NO; _drawer.frame = CGRectMake(0, y, 430, 0); CGFloat top = _drawerUp ? -kDrawer : 0; _inner.frame = CGRectMake(0, top, 430, kDrawer - 3); [self head:top]; [self pose]; [_thud impactOccurred];
-    [UIView animateWithDuration:.42 / RTData.shared.folderSpeed delay:0 usingSpringWithDamping:.84 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_drawer.frame = CGRectMake(0, self->_drawerUp ? y - kDrawer : y, 430, kDrawer); self->_inner.frame = CGRectMake(0, 0, 430, kDrawer - 3); [self head:0]; } completion:nil];
+    [UIView animateWithDuration:.42 / RTData.shared.folderSpeed delay:0 usingSpringWithDamping:.84 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_drawer.frame = CGRectMake(0, self->_drawerUp ? y - kDrawer : y, 430, kDrawer); self->_inner.frame = CGRectMake(0, 0, 430, kDrawer - 3); [self head:0]; } completion:nil]; [self haze:YES animated:YES];
     UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, _inner);
 }
+- (void)haze:(BOOL)on animated:(BOOL)moving { for (UIView *v in @[_view, _low]) RTHaze(v, on, moving ? .3 / RTData.shared.folderSpeed : 0); if (self.folded) self.folded(on, moving); }      // everything but the folder
 - (void)openFolder { for (RTRack *r in _racks) for (RTKeyTile *t in r.tiles) if (!r.hidden && !t.hidden && t.place.folder && r.frame.origin.y >= -1 && CGRectGetMaxY(r.frame) <= _view.bounds.size.height + 1) { [self openFolder:t.place.folder on:r]; return; } }
 - (void)closeFolder:(BOOL)animated {
-    if (!_openKey) return; if (_to && _to == _inner.shelf) _to = nil; if (_touched == _inner && !self.dragging) { _press++; [self press:nil]; _touched = nil; _axis = 0; } _openKey = nil; CGRect f = _drawer.frame; CGFloat top = _drawerUp ? -kDrawer : 0; f.origin.y = _drawerUp ? CGRectGetMaxY(f) : f.origin.y; f.size.height = 0;
+    if (!_openKey) return; if (_to && _to == _inner.shelf) _to = nil; if (_touched == _inner && !self.dragging) { _press++; [self press:nil]; _touched = nil; _axis = 0; } _openKey = nil; CGRect f = _drawer.frame; CGFloat top = _drawerUp ? -kDrawer : 0; f.origin.y = _drawerUp ? CGRectGetMaxY(f) : f.origin.y; f.size.height = 0; [self haze:NO animated:animated && self.window];
     if (!animated || !self.window) { [_drawer.layer removeAllAnimations]; _drawer.hidden = YES; return; } [_tick selectionChanged];
     [UIView animateWithDuration:.26 / RTData.shared.folderSpeed delay:0 options:UIViewAnimationOptionCurveEaseInOut | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_drawer.frame = f; self->_inner.frame = CGRectMake(0, top, 430, kDrawer - 3); [self head:top]; } completion:^(BOOL done) { if (!self->_openKey) self->_drawer.hidden = YES; }];
 }
@@ -271,7 +287,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 }
 - (BOOL)liftAt:(CGPoint)p {
     if (self.dragging) return NO; RTRack *r = [self rackAt:p]; RTKeyTile *t = r ? [self tileAt:p on:r] : nil; RTPlace *place = t.place; RTShelf *s = r.shelf; UIView *board = self.superview ?: self; if (!s) return NO;
-    BOOL name = [self nameAt:p on:r]; if (!name && place.ident) {
+    BOOL name = [self nameAt:p on:r]; if (!name && place.ident && !s.live) {
         if (place.folder) [self closeFolder:NO];
         NSInteger g = t.index, q = RTWrap(g, s.places.count); CGPoint c = [r convertPoint:t.center toView:self]; [_stack rest:_row]; s.glide.held = NO; [_thud impactOccurred]; if (!_editing && self.hold) self.hold();
         RTKeyTile *f = [[RTKeyTile alloc] initDark:r == _inner]; [f setOn:UIColor.clearColor]; [f show:place editing:NO]; f.center = [self convertPoint:c toView:board]; f.layer.shadowOpacity = .35; f.layer.shadowRadius = 9; f.layer.shadowOffset = CGSizeMake(0, 7); f.layer.zPosition = 50; [board addSubview:f]; _float = f;
@@ -299,7 +315,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
         NSInteger g = (NSInteger)floor((MAX(0, MIN(_view.bounds.size.height - 1, p.y)) + _stack.at) / _row), n = _loop.count - 1; if (g == _slot) return; NSInteger want = _gap + g - _slot; if (want > n) want -= n; else if (want < 0) want += n; [self slide:MAX(0, MIN(n, want)) slot:g]; return;
     }
     if (_openKey && !CGRectContainsPoint(CGRectInset(_drawer.frame, 0, -14), p)) [self closeFolder:YES];
-    RTRack *r = CGRectContainsPoint(self.bounds, p) ? [self rackAt:p] : nil; RTShelf *s = r.shelf; RTKeyTile *t = r ? [self tileAt:p on:r] : nil; RTPlace *over = t.place; BOOL app = _held.app != nil, takes = s && (s.section || !app), quick = now || running || self.eager; CGFloat x = [r convertPoint:p fromView:self].x;
+    RTRack *r = CGRectContainsPoint(self.bounds, p) ? [self rackAt:p] : nil; RTShelf *s = r.shelf; RTKeyTile *t = r ? [self tileAt:p on:r] : nil; RTPlace *over = t.place; BOOL app = _held.app != nil, takes = s && !s.live && (s.section || !app), quick = now || running || self.eager; CGFloat x = [r convertPoint:p fromView:self].x;
     BOOL middle = t && fabs(x - t.center.x) < (over && over == _onto ? 27 : 18); NSInteger g = s ? (NSInteger)floor((x - kLead + s.glide.at) / kPitch) : 0;
     RTSection *into = app && over.folder && (middle || !s.section) ? over.folder : nil; if (into == _origin) into = nil; BOOL can = app && middle && over.app && s.section && r != _inner && !running && ![over.ident isEqual:_held.ident];
     NSInteger spot = g * 4 + (into ? 2 : can ? 1 : 0); CFTimeInterval time = CACurrentMediaTime(); if (s != _spotShelf || spot != _spot) { _spotShelf = s; _spot = spot; _spotSince = time; } CFTimeInterval rests = time - _spotSince;
@@ -315,7 +331,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     BOOL running = _edge && CACurrentMediaTime() - _edgeSince > .35; if (running) { CGFloat v = (_edge < 0 ? -1 : 1) * (abs(_edge) == 2 ? 230 : 260); RTGlide *g = abs(_edge) == 2 ? _stack : _to.glide; [self pull:g]; if (g) { g.held = YES; g.at += v * dt; g.v = 0; g.to = g.at; } }
     [self aim]; return _edge != 0 || _waits;
 }
-- (CGPoint)middleOf:(NSString *)bid { for (RTRack *r in [@[_inner, _low] arrayByAddingObjectsFromArray:_racks]) if (!r.hidden && (r != _inner || _openKey) && (r != _low || _pinned)) for (RTKeyTile *t in r.tiles) if (!t.hidden && [t.place.ident isEqual:bid]) { CGPoint c = [r convertPoint:CGPointMake(t.center.x, t.center.y - 8) toView:self]; if (c.x > 20 && c.x < 410 && c.y > 0 && c.y < self.bounds.size.height) return c; } return CGPointMake(-1, -1); }
+- (CGPoint)middleOf:(NSString *)bid { for (RTRack *r in [@[_inner, _low] arrayByAddingObjectsFromArray:_racks]) if (!r.hidden && !r.shelf.live && (r != _inner || _openKey) && (r != _low || _pinned)) for (RTKeyTile *t in r.tiles) if (!t.hidden && [t.place.ident isEqual:bid]) { CGPoint c = [r convertPoint:CGPointMake(t.center.x, t.center.y - 8) toView:self]; if (c.x > 20 && c.x < 410 && c.y > 0 && c.y < self.bounds.size.height) return c; } return CGPointMake(-1, -1); }
 - (void)drop:(BOOL)keep {
     if (!self.dragging) return; _edge = 0; if (keep) [self aim:YES]; [self pull:nil]; UIView *f = _float; _float = nil; _touched = nil; _axis = 0; RTData *d = RTData.shared; [_thud impactOccurred]; CGPoint end = CGPointMake(-1, -1); BOOL inside = keep && (_into || _onto); RTSection *made = nil;
     if (_moving) {
@@ -345,7 +361,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (RTKeyTile *)tileAt:(CGPoint)p on:(RTRack *)r { CGPoint q = [r convertPoint:p fromView:self]; for (RTKeyTile *t in r.tiles) if (!t.hidden && t.place && fabs(q.x - t.center.x) < kPitch / 2 && q.y > t.frame.origin.y - 12) return t; return nil; }
 - (CGRect)keyOf:(RTKeyTile *)t { return [t.superview convertRect:CGRectMake(t.center.x - kKeyWide / 2, t.center.y - t.bounds.size.height / 2, kKeyWide, kKeyTall) toView:self]; }
 - (BOOL)askFor:(RTKeyTile *)t on:(RTRack *)r {      // a held app: its menu
-    RTPlace *p = t.place; if (!self.menu || _editing || !p.ident || (p.app && !r.shelf.section)) return NO; CGRect key = [self keyOf:t]; RTKeyTile *f = [[RTKeyTile alloc] initDark:r == _inner]; [f setOn:UIColor.clearColor]; [f show:t.place editing:NO]; f.center = CGPointMake(CGRectGetMidX(key), key.origin.y + f.bounds.size.height / 2);
+    RTPlace *p = t.place; if (!self.menu || _editing || !p.ident || (p.app && !r.shelf.section && !r.shelf.live)) return NO; CGRect key = [self keyOf:t]; RTKeyTile *f = [[RTKeyTile alloc] initDark:r == _inner]; [f setOn:UIColor.clearColor]; [f show:t.place editing:NO]; f.center = CGPointMake(CGRectGetMidX(key), key.origin.y + f.bounds.size.height / 2);
     return self.menu(p.app, p.folder ?: p.section ?: r.shelf.section, f, key, self);
 }
 - (void)showMenu { for (RTRack *r in @[_low, _racks.firstObject]) for (RTKeyTile *t in r.tiles) if (!r.hidden && !t.hidden && t.place.app && [self askFor:t on:r]) return; }      // for the test
@@ -377,7 +393,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {
     _press++; if (self.dragging) { [self dragTo:[touches.anyObject locationInView:self]]; [self drop:YES]; return; } if ([self flicked:touches.anyObject]) return; _asking = NO; RTRack *r = _touched; if (!r) { [self closeFolder:YES]; return; } RTKeyTile *t = _pressed; [self press:nil]; BOOL tap = !_axis && !_caught; [self letGo:touches.anyObject.timestamp]; RTPlace *p = t.place; if (!tap || !p) return; [_tick selectionChanged];
     if (p.folder) { if ([_openKey isEqual:p.folder.key]) [self closeFolder:YES]; else [self openFolder:p.folder on:r]; }
-    else if (!p.app) { if (self.add) self.add(); } else if (_editing) { if (self.remove && [t minusAt:[t convertPoint:_down fromView:self]]) self.remove(p.app, p.section); }
+    else if (!p.app) { if (self.add) self.add(); } else if (_editing) { if (self.remove && p.section && [t minusAt:[t convertPoint:_down fromView:self]]) self.remove(p.app, p.section); }
     else { if (self.open) self.open(p.app); if (_openKey) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self closeFolder:YES]; }); }
 }
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { _press++; _asking = NO; [self press:nil]; if (self.dragging) [self drop:NO]; else if (_touched) [self letGo:0]; }

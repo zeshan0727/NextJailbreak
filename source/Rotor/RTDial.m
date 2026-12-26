@@ -213,10 +213,10 @@ static NSInteger RTMod(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n 
 
 - (BOOL)folderOpen { return _openKey != nil; }
 - (void)openFolder:(RTTile *)t ring:(NSInteger)k {
-    RTSection *n = t.item.folder; if (_openKey || !n) return; _openKey = n.key; _openRing = k; _openIndex = t.index; _openTheta = t.theta; _t = 0; _way = 1; _inner.off = _inner.to = _inner.v = 0; [self load:n]; [_thud impactOccurred]; if (self.folder) self.folder(YES); [self pose]; [self start];
+    RTSection *n = t.item.folder; if (_openKey || !n) return; _openKey = n.key; _openRing = k; _openIndex = t.index; _openTheta = t.theta; _t = 0; _way = 1; _inner.off = _inner.to = _inner.v = 0; [self load:n]; [_thud impactOccurred]; if (self.folder) self.folder(YES); if (self.folded) self.folded(YES, YES); [self pose]; [self start];
 }
 - (void)openFolder { for (NSInteger k = 2; k >= 0; k--) for (RTTile *t in _rings[k].tiles) if (!t.hidden && t.item.folder && t.theta > 182 && t.theta < 268) { [self openFolder:t ring:k]; return; } }
-- (void)closeFolder:(BOOL)animated { if (!_openKey) return; if (_touched == _inner) { _inner.held = NO; _touched = nil; _press++; [self press:nil]; } if (!animated || !self.window) { [self shut]; [self pose]; return; } [_inner rest]; _way = -1; [_tick selectionChanged]; [self start]; }
+- (void)closeFolder:(BOOL)animated { if (!_openKey) return; if (self.folded) self.folded(NO, animated && self.window); if (_touched == _inner) { _inner.held = NO; _touched = nil; _press++; [self press:nil]; } if (!animated || !self.window) { [self shut]; [self pose]; return; } [_inner rest]; _way = -1; [_tick selectionChanged]; [self start]; }
 - (void)shut { _t = 0; _way = 0; _openKey = nil; _foldBox.hidden = YES; if (self.folder) self.folder(NO); }
 
 #pragma mark Touch

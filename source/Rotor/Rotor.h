@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.3.0"
+#define RT_VERSION "1.3.1~test1"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -101,6 +101,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @end
 
 #define RTFolderShelf @"folders"                 // the shelf for folders that are on no other shelf
+#define RTLiveShelf @"live"                      // the shelf that fills itself: new apps and the last three opened. Only on the shelves
 #define RTFolderMark @"folder:"                  // with the folder's key: a folder's place among the apps of a shelf
 #define RTIsFolder(x) [(x) hasPrefix:RTFolderMark]
 
@@ -251,6 +252,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 - (void)close;
 @end
 void RTSoften(UIView *view, BOOL on);
+void RTHaze(UIView *view, BOOL on, NSTimeInterval time);                        // blurs what is around an open folder
 void RTEyeCheck(void);                         // test versions: is the camera allowed here, and how fast is it
 NSArray<RTAction *> *RTIconActions(NSString *bid, UIView *host, CGRect at);      // what Apple's menu would show, without the lines about Apple's own home screen
 void (^RTIconSwipeUp(NSString *bid, UIView *host, CGRect at))(void);             // what a tweak does when Apple's icon is swiped up, or nil
@@ -274,6 +276,8 @@ typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);               
 @property(nonatomic) BOOL gap;                 // where a dragged app would land
 @property(nonatomic) BOOL blank;               // an empty pad or flap at the end of its section
 @property(nonatomic, copy) NSString *title;    // the name of its section, on the track
+@property(nonatomic, copy) NSString *head;     // a word above it, on the shelf that fills itself
+@property(nonatomic) BOOL fresh, apart;        // new and not opened yet; a line sets it apart from the one before
 @property(nonatomic, readonly) NSString *ident;   // the app or the folder
 @end
 
@@ -293,6 +297,8 @@ typedef BOOL (^RTFlicking)(RTApp *app, CGRect key, UIView *from);               
 - (void)dragTo:(CGPoint)point;
 - (void)drop:(BOOL)keep;
 - (CGPoint)middleOf:(NSString *)ident;
+@property(nonatomic, copy) void (^folded)(BOOL open, BOOL animated);
+@property(nonatomic, readonly) CGRect folderFrame;             // the open folder, in the view's own points
 @optional
 @property(nonatomic, copy) void (^tone)(UIColor *ground);      // the flaps: the color behind them, also halfway from one to the next
 - (void)beat;                                  // the pads: brightness and volume may have changed
@@ -317,6 +323,8 @@ UIView<RTStack> *RTMakeBoard(NSString *style, CGRect frame);   // track, lines, 
 - (void)dragTo:(CGPoint)point;
 - (void)drop:(BOOL)keep;                       // NO: everything goes back
 - (CGPoint)middleOf:(NSString *)ident;         // where an app or folder is on screen
+@property(nonatomic, copy) void (^folded)(BOOL open, BOOL animated);              // a folder opens, or starts to close
+@property(nonatomic, readonly) CGRect folderFrame;
 @property(nonatomic) BOOL eager;               // for the test: nothing waits for the finger to rest
 @property(nonatomic, copy) void (^hint)(NSString *text), (^rename)(RTSection *folder);
 @property(nonatomic, readonly) BOOL dragging;
@@ -396,7 +404,7 @@ BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers
 @property(nonatomic) BOOL left, letters, editing;
 @property(nonatomic) CGPoint hub;              // centre, in the superview
 @property(nonatomic, readonly) BOOL folderOpen;
-@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat angle), (^scrub)(CGFloat position), (^folder)(BOOL open);
+@property(nonatomic, copy) void (^open)(RTApp *app), (^add)(void), (^remove)(RTApp *app, RTSection *section), (^hold)(void), (^turned)(CGFloat angle), (^scrub)(CGFloat position), (^folder)(BOOL open), (^folded)(BOOL open, BOOL animated);
 - (void)reload;
 - (void)spin:(NSInteger)places ring:(NSInteger)ring;
 - (void)openFolder;                            // the first one on screen, for the Settings preview and the tests

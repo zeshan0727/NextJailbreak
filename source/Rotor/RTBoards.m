@@ -146,10 +146,10 @@ typedef NS_ENUM(NSInteger, RTSeatLook) { RTSeatBelt, RTSeatStop, RTSeatPad, RTSe
 
 @implementation RTBoard {
     BOOL _editing, _moved, _caught, _asking, _inBin, _outside, _stale, _after; CADisplayLink *_link; CFTimeInterval _lastTime, _lastHaptic, _lastMove, _began, _spotSince; UISelectionFeedbackGenerator *_tick; UIImpactFeedbackGenerator *_thud; NSUInteger _press;
-    RTSeat *_pressed, *_target; RTApp *_first; CGRect _firstKey; NSString *_openKey; RTBin *_bin; CGPoint _binFrom;
+    RTSeat *_pressed, *_target; RTApp *_first; CGRect _firstKey; NSString *_openKey; RTBin *_bin;
     RTSection *_origin, *_into; RTPlace *_onto; NSString *_spot; UIView *_float, *_bar, *_halo; CGPoint _finger, _grip;
 }
-@synthesize menu = _menu, flick = _flick, unhold = _unhold, open = _open, add = _add, remove = _remove, hold = _hold, hint = _hint, rename = _rename;
+@synthesize menu = _menu, flick = _flick, unhold = _unhold, open = _open, add = _add, remove = _remove, hold = _hold, hint = _hint, rename = _rename, folded = _folded;
 
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
@@ -176,6 +176,7 @@ typedef NS_ENUM(NSInteger, RTSeatLook) { RTSeatBelt, RTSeatStop, RTSeatPad, RTSe
 - (BOOL)editing { return _editing; }
 - (void)setEditing:(BOOL)v { if (_editing == v) return; if (!v) [self drop:NO]; _editing = v; [self refresh]; if (_openKey) [self loadBin]; }
 - (BOOL)folderOpen { return _openKey != nil; }
+- (CGRect)folderFrame { return _bin.frame; }
 - (BOOL)dragging { return _held != nil; }
 - (void)tapped { [_tick selectionChanged]; }
 - (void)thud { [_thud impactOccurred]; }
@@ -217,12 +218,13 @@ typedef NS_ENUM(NSInteger, RTSeatLook) { RTSeatBelt, RTSeatStop, RTSeatPad, RTSe
 - (void)openFolder:(RTSection *)f from:(CGPoint)p {
     [self closeFolder:NO]; _openKey = f.key; if (!_bin) { _bin = [[RTBin alloc] initWithFrame:CGRectZero]; __weak typeof(self) me = self; _bin.close = ^{ [me closeFolder:YES]; }; _bin.pen = ^{ [me nameTapped]; }; _bin.layer.zPosition = 20; [self addSubview:_bin]; } _bin.at = 0; _bin.hidden = NO; _bin.transform = CGAffineTransformIdentity; [self loadBin]; [_thud impactOccurred];
     CGPoint c = _bin.center; _bin.transform = CGAffineTransformScale(CGAffineTransformMakeTranslation(p.x - c.x, p.y - c.y), .15, .15); _bin.alpha = 0;
-    [UIView animateWithDuration:.42 / RTData.shared.folderSpeed delay:0 usingSpringWithDamping:.82 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ self->_bin.transform = CGAffineTransformIdentity; self->_bin.alpha = 1; self->_deck.alpha = .22; } completion:nil]; UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, _bin);
+    [UIView animateWithDuration:.42 / RTData.shared.folderSpeed delay:0 usingSpringWithDamping:.82 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ self->_bin.transform = CGAffineTransformIdentity; self->_bin.alpha = 1; self->_deck.alpha = .8; } completion:nil]; [self haze:YES animated:YES]; UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, _bin);
 }
+- (void)haze:(BOOL)on animated:(BOOL)moving { RTHaze(_deck, on, moving ? .3 / RTData.shared.folderSpeed : 0); if (self.folded) self.folded(on, moving); }
 - (void)nameTapped { RTSection *f = [RTData.shared section:_openKey]; if (f && self.rename && !_held) self.rename(f); }
 - (void)openFolder { for (RTSeat *s in self.seats) if (!s.hidden && s.place.folder) { [self openFolder:s.place.folder from:[self middle:s]]; return; } }
 - (void)closeFolder:(BOOL)animated {
-    if (!_openKey) return; _openKey = nil; if (!animated || !self.window) { [_bin.layer removeAllAnimations]; _bin.hidden = YES; _deck.alpha = 1; return; } [_tick selectionChanged];
+    if (!_openKey) return; _openKey = nil; [self haze:NO animated:animated && self.window]; if (!animated || !self.window) { [_bin.layer removeAllAnimations]; _bin.hidden = YES; _deck.alpha = 1; return; } [_tick selectionChanged];
     [UIView animateWithDuration:.24 / RTData.shared.folderSpeed delay:0 options:UIViewAnimationOptionCurveEaseIn | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self->_bin.transform = CGAffineTransformMakeScale(.6, .6); self->_bin.alpha = 0; self->_deck.alpha = 1; } completion:^(BOOL done) { if (!self->_openKey) self->_bin.hidden = YES; }];
 }
 

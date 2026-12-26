@@ -29,10 +29,13 @@ static void RTAttach(UIViewController *host);
 static void RTDress(NSTimeInterval look) {      // the wallpaper or the time of day may bring other colors; they come in while nothing is open
     if (!gHost || !gHome || (gShowing && !gHome.resting)) return; if (look > 0 && [RTPref(@"themeAuto") isEqual:@"wallpaper"]) RTReadPaper(look, ^{ RTDress(0); }); if (![gLook isEqualToString:RTLook()]) RTAttach(gHost);
 }
+static void RTFront(void) {      // also apps opened from a notification, the app switcher or another app are recent ones
+    if (!gActive) return; NSString *bid = RTString(RTGet(RTGet(UIApplication.sharedApplication, @"_accessibilityFrontMostApplication"), @"bundleIdentifier")); if (bid && [RTData.shared app:bid] && ![RTData.shared.recents.firstObject isEqual:bid]) [RTData.shared used:bid];
+}
 static void RTPulse(void) {      // every 2 s; does nothing but this check while an app or the lock screen is in front
     static NSUInteger beat; BOOL showing = RTVisible();
     if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); if (strstr(RT_VERSION, "test")) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 5), dispatch_get_main_queue(), ^{ if (gShowing) RTEyeCheck(); }); } }      // speeds need a second reading soon
-    if (!showing) return;
+    if (!showing) { RTFront(); return; }
     if (gDirty) { gDirty = NO; [gHome refresh]; }
     if (beat == 4) RTDress(5);      // iOS renews its picture a little after the wallpaper changed
     if (beat++ % 30 == 0) { if (beat > 1) RTDress(0); [RTData.shared reloadReminders]; if ([RTData.shared on:@"hideStatusBar"]) RTHideStatusBar(gHost.view.window, YES); }

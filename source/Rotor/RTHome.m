@@ -9,6 +9,19 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e { UIView *v = [super hitTest:p withEvent:e]; return v == self ? nil : v; }
 @end
 
+@interface RTOutside : UIView                  // everything around an open folder: a touch there closes it and does nothing else
+@property(nonatomic, copy) BOOL (^inside)(CGPoint p);
+@property(nonatomic, copy) void (^touched)(void);
+@end
+@implementation RTOutside
+- (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { return [super pointInside:p withEvent:e] && !(self.inside && self.inside(p)); }
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e { if (self.touched) self.touched(); }
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {}
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {}
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)e {}
+- (BOOL)accessibilityActivate { if (self.touched) self.touched(); return YES; }
+@end
+
 @interface RTRow : UIControl
 @property(nonatomic, strong) RTApp *app;
 @end
@@ -40,7 +53,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTPass *_stage, *_home, *_all, *_search, *_wheel; CGSize _size; CGFloat _height, _scale; BOOL _left; RTMode _mode, _back;
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
-    BOOL _shelf, _own; UIView<RTStack> *_shelves; UIView<RTTop> *_reels; UIView *_ground; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // every home style but the rings; _own: the four that lay out their own top
+    BOOL _shelf, _own; UIView<RTStack> *_shelves; UIView<RTTop> *_reels; UIView *_ground; RTOutside *_outside; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // every home style but the rings; _own: the four that lay out their own top
     UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet; RTMenu *_menu; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
@@ -70,7 +83,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _dial.hold = ^{ [me edit:YES]; }; _dial.menu = ^BOOL(RTApp *a, RTSection *n, UIView *lift, CGRect key, UIView *from) { return [me menuOf:a in:n lift:lift key:key from:from]; }; _dial.unhold = ^{ [me closeMenu]; }; _dial.flick = ^BOOL(RTApp *a, CGRect key, UIView *from) { return [me flick:a key:key from:from]; };
     _dial.turned = ^(CGFloat a) { [me turned:a]; };
     _dial.folder = ^(BOOL open) { [me labelHub]; };
-    _dial.scrub = ^(CGFloat p) { [me scrub:p]; };
+    _dial.scrub = ^(CGFloat p) { [me scrub:p]; }; _dial.folded = ^(BOOL open, BOOL moving) { [me folder:open animated:moving]; };
 
     _hub = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 152, 152)]; _hub.backgroundColor = RTInk; _hub.layer.cornerRadius = 76; _hub.clipsToBounds = YES; [_wheel addSubview:_hub];
     _hubTop = RTButton(@"All apps", @"list.bullet", 16, RTWheel, ^{ [me hubTapped]; }); _hubBottom = RTButton(@"Search", @"magnifyingglass", 16, RTWheel, ^{ [me show:RTModeSearch]; }); _hubLine = [UIView new]; _hubLine.backgroundColor = RTWheel;
@@ -93,7 +106,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     __weak typeof(self) me = self; [RTSystem lookAtNetwork]; NSString *style = RTData.shared.style; BOOL flaps = [style isEqual:@"flaps"]; _own = ![style isEqual:@"shelves"];
     if (flaps) { _ground = [UIView new]; _ground.userInteractionEnabled = NO; _ground.layer.cornerRadius = 28; _ground.layer.cornerCurve = kCACornerCurveContinuous; _ground.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner; [_home addSubview:_ground]; }
     _shelves = _own ? RTMakeBoard(style, CGRectMake(0, 306, 430, 540)) : [[RTShelves alloc] initWithFrame:CGRectMake(0, 306, 430, 540)]; [_home addSubview:_shelves]; _reels = _own ? RTMakeHead(style) : [[RTReels alloc] initWithFrame:CGRectMake(0, 60, 430, 240)]; [_home addSubview:_reels]; if (flaps) _shelves.tone = ^(UIColor *c) { [me toned:c]; };
-    _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; [RTData.shared tidy:n]; }; _shelves.hint = ^(NSString *t) { [me say:t]; }; _shelves.rename = ^(RTSection *f) { [me nameFolder:f]; }; _shelves.hold = ^{ [me edit:YES]; };
+    _shelves.open = ^(RTApp *a) { [RTData.shared open:a.bid]; }; _shelves.add = ^{ [me run:@"settings"]; }; _shelves.remove = ^(RTApp *a, RTSection *n) { [RTData.shared remove:a.bid from:n]; [RTData.shared tidy:n]; }; _shelves.hint = ^(NSString *t) { [me say:t]; }; _shelves.rename = ^(RTSection *f) { [me nameFolder:f]; }; _shelves.hold = ^{ [me edit:YES]; }; _shelves.folded = ^(BOOL open, BOOL moving) { [me folder:open animated:moving]; };
     _shelves.menu = ^BOOL(RTApp *a, RTSection *n, UIView *lift, CGRect key, UIView *from) { return [me menuOf:a in:n lift:lift key:key from:from]; }; _shelves.unhold = ^{ [me closeMenu]; }; _shelves.flick = ^BOOL(RTApp *a, CGRect key, UIView *from) { return [me flick:a key:key from:from]; };
     _reels.tapped = ^{ [me coreTapped]; }; _reels.held = ^{ [me copyLog]; }; _reels.tool = ^(NSString *key) { [me run:key]; }; _reels.line = ^{ [me lineTapped]; };
     _veil = RTButton(nil, nil, 15, RTText, ^{ [me closeFeed]; }); _veil.backgroundColor = [UIColor colorWithWhite:0 alpha:.5]; _veil.hidden = YES; _veil.accessibilityLabel = @"Close the list"; [_home addSubview:_veil];
@@ -184,6 +197,16 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _gearButton.hidden = ![d on:@"showSettings"]; RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; _event.hidden = !e;
     if (e) { static NSDateFormatter *f; if (!f) { f = [NSDateFormatter new]; f.dateFormat = @"HH:mm"; } NSMutableAttributedString *t = [[NSMutableAttributedString alloc] initWithString:[[f stringFromDate:e.date] stringByAppendingString:@"\n"] attributes:@{ NSFontAttributeName: RTMono(14, UIFontWeightBold), NSForegroundColorAttributeName: RTWheel }]; [t appendAttributedString:[[NSAttributedString alloc] initWithString:e.text ?: @"" attributes:@{ NSFontAttributeName: RTFont(15, UIFontWeightSemibold), NSForegroundColorAttributeName: RTText }]]; [_event setAttributedTitle:t forState:UIControlStateNormal]; }
 }
+- (void)folder:(BOOL)open animated:(BOOL)moving {      // the folder stays sharp and on top, everything around it blurs
+    NSTimeInterval time = moving ? .3 / RTData.shared.folderSpeed : 0; __weak typeof(self) me = self;
+    if (_shelf) { for (UIView *v in @[_reels, _wheel]) RTHaze(v, open, time); RTHaze(_status, open, time); if (open) [_home insertSubview:_shelves aboveSubview:_reels]; else dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(time * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [me lowerShelves]; }); } else RTHaze(_home, open, time);
+    if (!open) { _outside.hidden = YES; return; }
+    if (!_outside) { _outside = [[RTOutside alloc] initWithFrame:_stage.bounds]; _outside.isAccessibilityElement = YES; _outside.accessibilityLabel = @"Close folder"; _outside.accessibilityTraits = UIAccessibilityTraitButton; _outside.inside = ^BOOL(CGPoint p) { return [me inFolder:p]; }; _outside.touched = ^{ [me leaveFolder]; }; }
+    _outside.frame = _stage.bounds; _outside.hidden = NO; [_stage insertSubview:_outside belowSubview:_search];
+}
+- (void)lowerShelves { if (_shelf && !_shelves.folderOpen) [_home insertSubview:_shelves belowSubview:_reels]; }
+- (BOOL)inFolder:(CGPoint)p { if (_shelf) return CGRectContainsPoint(_shelves.folderFrame, [_shelves convertPoint:p fromView:_outside]); CGPoint c = [_wheel convertPoint:p fromView:_outside]; return hypot(c.x - _dial.hub.x, c.y - _dial.hub.y) < 374; }      // the wheel is the folder on the rings
+- (void)leaveFolder { if (_shelf) [_shelves closeFolder:YES]; else [_dial closeFolder:YES]; }
 - (void)turned:(CGFloat)a { _core.gearAngle = a * -2.5; }
 
 #pragma mark - The shelves' top

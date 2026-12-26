@@ -70,7 +70,7 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
     id speed = RTPref(@"folderSpeed"); _folderSpeed = [speed isKindOfClass:NSNumber.class] ? MAX(.5, MIN(3, [speed doubleValue])) : 1;
     _style = @"rings"; for (NSArray *s in RTData.styles) if ([s[0] isEqual:RTPref(@"homeStyle")]) _style = s[0]; NSArray *order = RTPref(@"shelfOrder"); _order = [order isKindOfClass:NSArray.class] ? order : @[]; id old = RTPref(@"pinFavorites"); _fixedShelf = RTString(RTPref(@"fixedShelf")) ?: old && ![old boolValue] ? @"none" : @"fav"; [self loadIndicators];
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
-    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"showSpeed": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"flickUp": @YES, @"lockApps": @NO } mutableCopy];
+    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"showSpeed": @YES, @"showLive": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"flickUp": @YES, @"lockApps": @NO } mutableCopy];
     for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
     _options = options;
     NSArray *recents = RTPref(@"recents"); _recents = [recents isKindOfClass:NSArray.class] ? recents : @[];
@@ -100,10 +100,13 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 - (NSArray<NSString *> *)nextStyle { NSArray<NSArray<NSString *> *> *all = RTData.styles; NSUInteger i = 0; while (i < all.count && ![all[i][0] isEqual:_style]) i++; return all[(i + 1) % all.count]; }
 - (NSArray<NSString *> *)shelfKeys {      // the saved order first, then whatever is new; Favorites starts at the bottom, near the thumb
     NSMutableArray *there = [NSMutableArray new], *out = [NSMutableArray new]; BOOL folders = NO, fav = NO; for (RTSection *n in self.shownSections) { if (n.folder) folders |= ![self shelfOf:n]; else if ([n.key isEqual:@"fav"]) fav = YES; else [there addObject:n.key]; } if (folders) [there addObject:RTFolderShelf]; if (fav) [there addObject:@"fav"];
-    for (id k in _order) if ([there containsObject:k] && ![out containsObject:k]) [out addObject:k]; NSUInteger known = out.count; for (NSString *k in there) if (![out containsObject:k]) { if (known && [out.lastObject isEqual:@"fav"]) [out insertObject:k atIndex:out.count - 1]; else [out addObject:k]; } return out;
+    for (id k in _order) if ([there containsObject:k] && ![out containsObject:k]) [out addObject:k]; NSUInteger known = out.count; for (NSString *k in there) if (![out containsObject:k]) { if (known && [out.lastObject isEqual:@"fav"]) [out insertObject:k atIndex:out.count - 1]; else [out addObject:k]; } if ([_style isEqual:@"shelves"] && [self on:@"showLive"]) [self seatLive:out]; return out;
+}
+- (void)seatLive:(NSMutableArray<NSString *> *)keys {      // after the shelves it came after before; on top until it is moved
+    NSUInteger i = [_order indexOfObject:RTLiveShelf], at = 0; NSArray *before = i == NSNotFound ? @[] : [_order subarrayWithRange:NSMakeRange(0, i)]; for (NSUInteger k = 0; k < keys.count; k++) if ([before containsObject:keys[k]]) at = k + 1; [keys insertObject:RTLiveShelf atIndex:at];
 }
 - (void)setFixedShelf:(NSString *)v { _fixedShelf = [v copy]; RTSetPref(@"fixedShelf", _fixedShelf); }
-- (void)setShelfKeys:(NSArray<NSString *> *)v { _order = [v copy]; RTSetPref(@"shelfOrder", _order); }
+- (void)setShelfKeys:(NSArray<NSString *> *)v { NSMutableArray *all = [v mutableCopy]; if (![all containsObject:RTLiveShelf] && [_order containsObject:RTLiveShelf]) [self seatLive:all]; _order = [all copy]; RTSetPref(@"shelfOrder", _order); }
 - (void)setFolderSpeed:(double)v { _folderSpeed = MAX(.5, MIN(3, v)); RTSetPref(@"folderSpeed", @(_folderSpeed)); }
 - (void)setEnabled:(BOOL)v { _enabled = v; RTSetPref(@"enabled", @(v)); }
 - (void)tell { if (self.changed) self.changed(); }
