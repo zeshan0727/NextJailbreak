@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Buy Paid Jailbreak Tweaks and Restore Purchases in Sileo and Zebra</title>
+      <link>https://nextjailbreak.com/buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/</guid>
+      <pubDate>Sat, 26 Dec 2026 03:50:00 GMT</pubDate>
+      <description>Buy paid tweaks from Havoc or Chariz in Sileo 2.5.1 or Zebra 1.1.37, restore them on a new device or after a rejailbreak, and fix sign-in, 418 and DRM errors.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>Calif AirDrop Exploit Chain on iOS 27.3: What It Means for Jailbreaks</title>
       <link>https://nextjailbreak.com/calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/</guid>
@@ -256,14 +264,6 @@
       <pubDate>Tue, 15 Dec 2026 20:55:02 GMT</pubDate>
       <description>ipsw 3.1.762 can extract dylibs directly from local or remote IPSWs and browse firmware in place. Check host limits, commands and the newer prerelease.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>How to Save SHSH Blobs with blobsaver 3.6.0</title>
-      <link>https://nextjailbreak.com/save-shsh-blobs-blobsaver-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/save-shsh-blobs-blobsaver-guide/</guid>
-      <pubDate>Tue, 15 Dec 2026 03:03:37 GMT</pubDate>
-      <description>Save SHSH blobs with blobsaver 3.6.0, record ECID and APNonce correctly, verify the files, and learn why a saved ticket may still not restore.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
     
   </channel>

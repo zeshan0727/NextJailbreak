@@ -3,6 +3,70 @@
     {
       "action": "publish",
       "additional_media": [],
+      "article_sha256": "89b859a4efbaa6a3e8ec2a2cb3ec9870539d8475292f7d28496b0969b73e7a0d",
+      "candidate_fingerprint": "evergreen-guide.paid-tweaks-sileo-2.5.1-zebra-1.1.37-havoc-chariz-restore-purchases-2026-12-26",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Sileo 2.5.1 (latest GitHub release, 2024-10-08; source read at commit c9f7015) and Zebra 1.1.37 (latest release, tag 2026-08-07) both implement the Payment Providers API: purchases are offered only for repos whose payment_endpoint is HTTPS; sign-in opens the store page in ASWebAuthenticationSession with the device UDID and model in the URL, and every payment request sends UDID and model; the token and payment secret are stored in the Keychain, the secret behind Face ID/Touch ID/passcode (no passcode: Sileo omits the secret, Zebra 1.1.27+ sends null). Sileo: Featured tab profile button > Payment Providers; Zebra: Home > Stores. Zebra has separate iphoneos-arm and iphoneos-arm64 builds since 1.1.29 and hides other-architecture packages since 1.1.31. Dopamine (main 85bbf53) default.sources: Chariz, Havoc, BigBoss, ElleKit; RootHide Bootstrap (0530724) adds yourepo and RootHide repos. Havoc: Sileo and Zebra only, no Cydia for paid packages; refunds within 7 days, none for incompatibility inside the listed iOS range. Chariz: Sileo, Zebra, Cydia, Installer; PayPal. Read from source and store docs; no purchase made, not tested on a device.",
+      "description": "Buy paid tweaks from Havoc or Chariz in Sileo 2.5.1 or Zebra 1.1.37, restore them on a new device or after a rejailbreak, and fix sign-in, 418 and DRM errors.",
+      "developer": "Sileo Team, Zebra Team, Havoc Marketplace, Chariz",
+      "entry_type": "evergreen-guide",
+      "href": "buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/",
+      "image": "assets/articles/source-media/zebra-official-website-packages-screenshot-card.jpg",
+      "media_alt": "Zebra on an iPhone, Packages tab: Available Upgrades (5) listing Cydia Installer, Essential, Link Identity Editor, New Curses and Launch Daemon Controller, an Upgrade All button, ABC, Date and Size sort buttons, and a tab bar with Home, Sources, Changes, Packages and Search",
+      "media_credit": "Zebra Team — official promotional screenshot from the getzbra.com site source (zbrateam/Website, assets/screenshot.png at commit bd50b47), unmodified",
+      "media_git_blob_sha": "6382ed5f138e8513d80de74d37ff313708dee698",
+      "media_retrieval_status": "Downloaded Zebra's official promotional screenshot (assets/screenshot.png, Git blob 6382ed5f138e8513d80de74d37ff313708dee698, SHA-256 543089eb2caae83b7cb057dc9e2312330840470771655447ab5ec94e68c46af6, PNG 546x1404 with transparent margins) from the zbrateam/Website repository (CNAME getzbra.com, the official Zebra site, which embeds it as 'Zebra Packages Screen') at commit bd50b47 via raw.githubusercontent.com. Stored unmodified and visually inspected; it is an older rootful-era Packages tab image and the caption says so and that Stores lives under Home in 1.1.37. The Sileo/Sileo source and Sileo/Repo contain only app icons, no screenshots; Havoc and Chariz web assets were not downloaded (retrieval blocked from this environment). Listing cards use a crop of the same screenshot (x 0-546, y 80-421 of the original PNG, flattened onto white, JPEG, SHA-256 94ea246288be03a17da9d68fe8cd286435be64d5000bc04f655518d71e89740a) so the cards stay landscape. No generated, composite or substitute image was used. Social preview uses the Next Jailbreak brand card because the portrait screenshot is narrower than 600 px and outside the 1.20-2.20 ratio.",
+      "media_sha256": "543089eb2caae83b7cb057dc9e2312330840470771655447ab5ec94e68c46af6",
+      "media_source_url": "https://raw.githubusercontent.com/zbrateam/Website/bd50b47ffc9630bcff204658ea528e6bd96a448c/assets/screenshot.png",
+      "modified_at": "2026-12-26T06:50:00+03:00",
+      "name": "Paid jailbreak tweaks in Sileo and Zebra",
+      "package": "guide.paid-tweaks-sileo-zebra-payment-providers",
+      "published_at": "2026-12-26T06:50:00+03:00",
+      "quality_target": 9,
+      "release": "Sileo 2.5.1 GitHub release 2024-10-08 (latest); Zebra 1.1.37 tag 2026-08-07 (latest); Dopamine bootstrapper main commit 85bbf53 (2026-12-25); RootHide Bootstrap commit 0530724 (2026-10-13); Havoc refund policy updated 2022-05-14; store docs read 2026-12-26.",
+      "route": "buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/",
+      "run_id": "scheduled-2026-12-26T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide",
+      "source_name": "Sileo 2.5.1 and Zebra 1.1.37 source, Dopamine and RootHide default sources, Havoc and Chariz help and policy pages",
+      "source_page_url": "https://github.com/Sileo/Sileo/tree/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/Payment%20Manager",
+      "source_secondary_url": "https://docs.havoc.app/docs/help/how_to_download/",
+      "source_url": "https://github.com/zbrateam/Zebra/tree/v1.1.37",
+      "source_visual_origin": "official-website-repository-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/zbrateam/Website/bd50b47ffc9630bcff204658ea528e6bd96a448c/assets/screenshot.png",
+      "sources": [
+        "https://github.com/Sileo/Sileo/tree/c9f70158a037dc76b91c450e72af2de0514dd3ee/Sileo/Backend/Payment%20Manager",
+        "https://github.com/Sileo/Sileo/releases",
+        "https://github.com/zbrateam/Zebra/tree/v1.1.37",
+        "https://github.com/zbrateam/Zebra/blob/v1/docs/Payment-Providers-Extensions.md",
+        "https://github.com/zbrateam/Zebra/releases",
+        "https://github.com/opa334/Dopamine/blob/85bbf5362027148520763b7e405b79a1bc48183a/Application/Dopamine/Jailbreak/DOBootstrapper.m",
+        "https://github.com/roothide/Bootstrap/blob/053072440b88c9533c43df8cdcceb693d7a78ba4/Bootstrap/sources.h",
+        "https://docs.havoc.app/docs/help/how_to_download/",
+        "https://docs.havoc.app/docs/help/package_managers/",
+        "https://docs.havoc.app/docs/help/common_errors/418_error/",
+        "https://docs.havoc.app/docs/help/common_errors/cant_find_a_source/",
+        "https://docs.havoc.app/docs/help/transfer_emails/",
+        "https://docs.havoc.app/docs/seller/drm/",
+        "https://docs.havoc.app/docs/seller/guidelines/",
+        "https://havoc.app/refunds",
+        "https://havoc.app/package/checkl0ck",
+        "https://docs.chariz.com/help/faq",
+        "https://docs.chariz.com/policies/refund-policy.html",
+        "https://docs.chariz.com/help/payment-pending.html",
+        "https://docs.chariz.com/help/payment-methods.html",
+        "https://github.com/zbrateam/Website/blob/bd50b47ffc9630bcff204658ea528e6bd96a448c/assets/screenshot.png"
+      ],
+      "title": "How to Buy Paid Jailbreak Tweaks and Restore Purchases in Sileo and Zebra",
+      "version": "Sileo 2.5.1 / Zebra 1.1.37"
+    },
+    {
+      "action": "publish",
+      "additional_media": [],
       "article_sha256": "4e0234f9c48691634cd994f6f74ffbef64cb5b3eb86601c9b28f68baea8a6e09",
       "candidate_fingerprint": "development.calif-airdrop-cve-2026-114015-ios-27.3-chain-2026-12-24",
       "category": {
@@ -10546,6 +10610,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.paid-tweaks-sileo-2.5.1-zebra-1.1.37-havoc-chariz-restore-purchases-2026-12-26",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/",
+      "modified_at": "2026-12-26T06:50:00+03:00",
+      "package": "guide.paid-tweaks-sileo-zebra-payment-providers",
+      "published_at": "2026-12-26T06:50:00+03:00",
+      "run_id": "scheduled-2026-12-26T03:01:00Z",
+      "version": "Sileo 2.5.1 / Zebra 1.1.37"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "development.calif-airdrop-cve-2026-114015-ios-27.3-chain-2026-12-24",
       "channel": "scheduled-current-jailbreak-development",
       "href": "calif-airdrop-ios-27-3-exploit-chain-jailbreak-impact/",
@@ -15172,5 +15247,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-26T00:35:00+03:00"
+  "updated_at": "2026-12-26T06:50:00+03:00"
 }
