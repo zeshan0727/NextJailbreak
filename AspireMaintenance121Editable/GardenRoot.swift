@@ -40,7 +40,7 @@ enum GardenRoute: Hashable {
     case quote(UUID)
     case prices
     case printEditor(PrintDocumentKind)
-    case look, homeScreen, company, bank, employees, invoiceSettings, print, email
+    case look, homeScreen, company, bank, employees, invoiceSettings, print, reminders, email
 }
 
 enum GardenSheet: String, Identifiable {
@@ -133,6 +133,14 @@ struct GardenRootView: View {
             next?()
         }) { sheet in
             GardenSheetHost(sheet: sheet).environmentObject(nav).tint(G.leafT)
+        }
+        .onReceive(VisitReminders.shared.$openVisits) { open in
+            guard open else { return }
+            nav.sheet = nil
+            nav.path = []
+            nav.month = Date()
+            nav.go(.visits)
+            DispatchQueue.main.async { VisitReminders.shared.openVisits = false }
         }
         #if targetEnvironment(simulator)
         .onAppear { GardenPreviewSupport.route(nav, store: store) }
@@ -263,6 +271,7 @@ struct GardenDestination: View {
         case .employees: EmployeesSettingsView()
         case .invoiceSettings: InvoiceSettingsView()
         case .print: PrintCenterView()
+        case .reminders: VisitReminderSettingsView()
         case .printEditor(let kind): DocumentReportCenterView(kind: kind, embedded: true)
         case .email: EmailAndDataSettingsView()
         }

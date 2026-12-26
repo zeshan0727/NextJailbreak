@@ -578,6 +578,9 @@ struct SettingsView: View {
                 NavigationLink { InvoiceSettingsView() } label: { SettingsRow(icon: "doc.text.fill", title: "Invoice Settings", subtitle: "Prefix, currency, terms and overdue days") }
                 NavigationLink { PrintCenterView() } label: { SettingsRow(icon: "printer.fill", title: "Print Center", subtitle: "Invoice, quotation and receipt PDF editors with live drag & drop") }
             }
+            Section("Visits") {
+                NavigationLink { VisitReminderSettingsView() } label: { SettingsRow(icon: "bell.fill", title: "Visit Reminders", subtitle: "Notifications for today's and tomorrow's scheduled visits") }
+            }
             Section("Dashboard & Appearance") {
                 NavigationLink { ThemeAppearanceSettingsView() } label: { SettingsRow(icon: "paintpalette.fill", title: "Theme & Appearance", subtitle: "Professional Green, Corporate Blue, Premium Gold, Minimal Light and Dark Mode") }
                 NavigationLink { DashboardSettingsView() } label: { SettingsRow(icon: "square.grid.2x2.fill", title: "Dashboard & Home Screen", subtitle: "Choose style, show or hide sections and reorder the Hybrid dashboard") }

@@ -1,5 +1,6 @@
 #if targetEnvironment(simulator)
 import SwiftUI
+import UserNotifications
 
 /// Sample records and screen shortcuts for automatic screenshots. Never part of a build for a phone.
 enum GardenPreviewSupport {
@@ -53,6 +54,7 @@ enum GardenPreviewSupport {
         case "invoiceSettings": nav.push(.invoiceSettings)
         case "print": nav.push(.print)
         case "email": nav.push(.email)
+        case "reminders": nav.push(.reminders)
         case "fCustomer": nav.sheet = .customer
         case "fInvoice": nav.sheet = .invoice
         case "fQuote": nav.sheet = .quote
@@ -61,6 +63,44 @@ enum GardenPreviewSupport {
         case "printEditor": nav.push(.printEditor(.invoice))
         case "tour": Task { await tour(nav, villa: villa) }
         default: break
+        }
+    }
+
+    /// Writes what iOS is really holding to a file, before and after a visit is finished and one is moved.
+    @MainActor
+    static func checkReminders(_ store: AspireStore) {
+        guard argument("-gardenReminders") != nil else { return }
+        Task {
+            let center = UNUserNotificationCenter.current()
+            _ = try? await center.requestAuthorization(options: [.alert, .sound, .provisional])
+            var out = "now \(Date())\n"
+            func dump(_ label: String) async {
+                await VisitReminders.shared.refresh()
+                out += "== \(label)\n"
+                let waiting = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix("aspire.visit.") }.sorted { $0.identifier < $1.identifier }
+                for r in waiting {
+                    let when = (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+                    out += "\(r.identifier) | \(when.map { "\($0)" } ?? "never") | \(r.content.title) | \(r.content.body.replacingOccurrences(of: "\n", with: " / "))\n"
+                }
+            }
+            let cal = Calendar.current, tomorrow = cal.date(byAdding: .day, value: 1, to: Date())!
+            let left = store.visitSchedules.filter { cal.isDate($0.scheduledAt, inSameDayAs: tomorrow) }
+            await dump("at start")
+            if let v = left.first {
+                _ = store.recordVisitSlot(customerID: v.customerID, slot: v.slot, date: Date(), employeeID: nil)
+                await dump("after finishing \(store.customer(id: v.customerID)?.name ?? "?") slot \(v.slot)")
+            }
+            if let v = left.dropFirst().first, let later = cal.date(byAdding: .day, value: 2, to: v.scheduledAt) {
+                _ = store.setVisitSchedule(customerID: v.customerID, slot: v.slot, scheduledAt: later)
+                await dump("after moving \(store.customer(id: v.customerID)?.name ?? "?") slot \(v.slot) by 2 days")
+            }
+            UserDefaults.standard.set(false, forKey: VisitReminderKeys.tomorrowOn)
+            UserDefaults.standard.set(9 * 60 + 15, forKey: VisitReminderKeys.todayTime)
+            await dump("evening off, morning 9:15")
+            UserDefaults.standard.removeObject(forKey: VisitReminderKeys.tomorrowOn)
+            UserDefaults.standard.removeObject(forKey: VisitReminderKeys.todayTime)
+            let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("reminders.txt")
+            try? out.write(to: file, atomically: true, encoding: .utf8)
         }
     }
 

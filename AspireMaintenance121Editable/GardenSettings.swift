@@ -2,6 +2,8 @@ import SwiftUI
 
 struct GardenSettingsView: View {
     @EnvironmentObject private var store: AspireStore
+    @AppStorage(VisitReminderKeys.todayOn) private var todayReminder = true
+    @AppStorage(VisitReminderKeys.tomorrowOn) private var tomorrowReminder = true
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -28,6 +30,9 @@ struct GardenSettingsView: View {
                 group("Invoices and printing") {
                     row("Invoice settings", "doc.text", .invoiceSettings, value: store.company.currencyCode, first: true)
                     row("Print center", "printer", .print)
+                }
+                group("Visits") {
+                    row("Visit reminders", "bell", .reminders, value: todayReminder || tomorrowReminder ? "On" : "Off", first: true)
                 }
                 group("Look") {
                     row("Theme and appearance", "drop", .look, first: true)

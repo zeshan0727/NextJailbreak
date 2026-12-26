@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 struct AppRootView: View {
     @EnvironmentObject private var store: AspireStore
     @State private var showingError = false
+    @State private var originalTab = 0
     @AppStorage(ThemePreferenceKeys.appTheme) private var appThemeRaw = AspireAppTheme.professionalGreen.rawValue
     @AppStorage(AspireDesign.key) private var designRaw = AspireDesign.gardenModern.rawValue
     @AppStorage(GardenAppearance.key) private var appearanceRaw = GardenAppearance.system.rawValue
@@ -36,23 +37,33 @@ struct AppRootView: View {
 
     /// The original design, unchanged.
     private var originalTabs: some View {
-        TabView {
+        TabView(selection: $originalTab) {
             DashboardView()
                 .tabItem { Label("Dashboard", systemImage: "square.grid.2x2.fill") }
+                .tag(0)
 
             VisitCenterView()
                 .tabItem { Label("Visits", systemImage: "calendar.badge.clock") }
+                .tag(1)
 
             FinanceView()
                 .tabItem { Label("Finance", systemImage: "wallet.bifold.fill") }
+                .tag(2)
 
             ReportsView()
                 .tabItem { Label("Reports", systemImage: "chart.bar.doc.horizontal.fill") }
+                .tag(3)
 
             NavigationStack { SettingsView() }
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                .tag(4)
         }
         .tint(appTheme.primary)
+        .onReceive(VisitReminders.shared.$openVisits) { open in
+            guard open else { return }
+            originalTab = 1
+            DispatchQueue.main.async { VisitReminders.shared.openVisits = false }
+        }
     }
 }
 
