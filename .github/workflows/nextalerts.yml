@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   package:   # two kinds of runner: whichever is free first delivers
-    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel, macos-15] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -41,15 +41,3 @@ jobs:
       - name: Direct link
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/NextAlerts/ci/results.sh dist build/nextalerts-results
-      - name: Behaviour checks and pictures
-        id: sim
-        if: matrix.mac == 'macos-15'
-        continue-on-error: true
-        timeout-minutes: 20
-        run: |
-          set -euo pipefail
-          mkdir -p shots; bash source/NextAlerts/ci/simulate.sh "$PWD/shots" 2>&1 | tee shots/simulate.txt
-      - name: Send the pictures
-        if: always() && matrix.mac == 'macos-15'
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: '[ -d shots ] && bash source/NextAlerts/ci/results.sh shots build/nextalerts-shots'

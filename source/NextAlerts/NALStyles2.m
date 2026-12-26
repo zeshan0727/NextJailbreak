@@ -194,7 +194,7 @@ static const CGFloat kReach = 290, kBig = 34;
 @end
 
 @interface NALFan : NALStage <UIGestureRecognizerDelegate> @end
-@implementation NALFan { NSMutableDictionary<NSString *, NALRow *> *_rows; CGFloat _pos, _start; CAShapeLayer *_circle, *_marks; UIView *_ringView, *_needle, *_grip; }
+@implementation NALFan { NSMutableDictionary<NSString *, NALRow *> *_rows; CGFloat _pos, _start; CAShapeLayer *_circle, *_marks; UIView *_ringView, *_needle, *_grip; CAGradientLayer *_fade; }
 - (CGFloat)centerY { return round(self.bounds.size.height * 0.46); }
 - (void)build {
     _rows = [NSMutableDictionary dictionary];
@@ -207,6 +207,7 @@ static const CGFloat kReach = 290, kBig = 34;
     CGFloat gap = 2 * M_PI * 268 / 120; _marks.lineDashPattern = @[@1.6, @(gap - 1.6)];
     [self addSubview:_ringView];
     _needle = [UIView new]; _needle.layer.cornerRadius = 2; _needle.userInteractionEnabled = NO; [self addSubview:_needle];
+    _fade = [CAGradientLayer layer]; _fade.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor]; self.layer.mask = _fade;
     UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(spin:)]; pan.delegate = self;
     [self addGestureRecognizer:pan];
 }
@@ -255,6 +256,11 @@ static const CGFloat kReach = 290, kBig = 34;
     NALConfig *c = self.config; UIColor *ink = c.paper;
     CGFloat W = self.bounds.size.width, cy = self.centerY, pivot = -218;
     if (W < 100) return;
+    // Lower rows roll out of sight before they reach Next Charge, the player or the buttons below.
+    CGFloat H = self.bounds.size.height, up = 140;
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    _fade.frame = CGRectMake(0, -up, W, H + up); _fade.locations = @[@0, @((H + up - 56) / (H + up)), @1];
+    [CATransaction commit];
     BOOL some = self.groups.count > 0;
     _ringView.hidden = _needle.hidden = !some;
     _grip.frame = CGRectMake(0, MAX(0, cy - 200), 74, 400); _grip.hidden = !some;

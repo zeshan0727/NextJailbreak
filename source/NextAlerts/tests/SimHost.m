@@ -64,7 +64,8 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     BOOL locked = [args containsObject:@"-locked"];
     if ([scene isEqualToString:@"settings"]) {
         UIViewController *root = [NSClassFromString(@"NALRootController") new];
-        self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:root]; [self.window makeKeyAndVisible];
+        self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:root]; [self.window makeKeyAndVisible]; NSLog(@"SETTINGS");
+        After(2.5, ^{ UISegmentedControl *s = (UISegmentedControl *)Find(root.view, UISegmentedControl.class); s.selectedSegmentIndex = 2; [s sendActionsForControlEvents:UIControlEventValueChanged]; });
         NSUInteger at = [args indexOfObject:@"-scroll"];
         if (at != NSNotFound) After(1.5, ^{ UITableView *t = (UITableView *)Find(root.view, UITableView.class); [t setContentOffset:CGPointMake(0, [args[at + 1] doubleValue]) animated:NO]; });
         return YES;
@@ -82,7 +83,7 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
         [home.list insertNotificationRequest:r];
     }
     After(0.5, ^{ notify_post(NALReloadName.UTF8String); NALSimLock(YES); });
-    if ([args containsObject:@"-charge"]) { [NALConfig write:args[[args indexOfObject:@"-charge"] + 1].integerValue ? @1 : @0 key:@"charge"]; After(1, ^{ [NCCard cardIn:home.view]; }); }
+    if ([args containsObject:@"-dock"]) { [NALConfig write:args[[args indexOfObject:@"-dock"] + 1].integerValue ? @1 : @0 key:@"charge"]; After(1, ^{ [NCCard cardIn:home.view]; }); }
     if (tests) [self run:home];
     return YES;
 }
