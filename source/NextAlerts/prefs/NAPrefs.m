@@ -23,7 +23,7 @@ enum { CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment = 9, CellButton
 - (void)reload;
 @end
 @implementation NALPreview {
-    UIView *_glass, *_page; CAGradientLayer *_sky; CAShapeLayer *_hill; UILabel *_time, *_date; NALStage *_stage; NSInteger _style; NSMutableSet *_gone; UISegmentedControl *_lock;
+    UIView *_glass, *_page; CAGradientLayer *_sky; CAShapeLayer *_hill; UILabel *_time, *_date; NALStage *_stage; NSInteger _style; NSMutableSet *_gone; UISegmentedControl *_lock; UIView *_charge;
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
@@ -37,11 +37,20 @@ enum { CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment = 9, CellButton
     NSDateFormatter *f = [NSDateFormatter new]; [f setLocalizedDateFormatFromTemplate:@"EEEE d MMMM"];
     _date.text = [f stringFromDate:NSDate.date]; _time.text = @"9:41";
     _date.font = [UIFont systemFontOfSize:22 weight:UIFontWeightSemibold]; _time.font = [UIFont systemFontOfSize:100 weight:UIFontWeightSemibold];
-    _lock = [[UISegmentedControl alloc] initWithItems:@[@"Unlocked", @"Locked"]]; _lock.selectedSegmentIndex = 0;
+    _lock = [[UISegmentedControl alloc] initWithItems:@[@"Unlocked", @"Locked", @"Charging"]]; _lock.selectedSegmentIndex = 0;
     [_lock addTarget:self action:@selector(lockTap) forControlEvents:UIControlEventValueChanged]; [self addSubview:_lock];
     return self;
 }
-- (void)lockTap { self.shown = _lock.selectedSegmentIndex == 0; [_gone removeAllObjects]; [self reload]; }
+// A picture of Next Charge's small card, at its real size.
+- (void)buildCharge:(CGFloat)w {
+    _charge = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 84)]; _charge.backgroundColor = NALHex(@"#0B0F14"); _charge.layer.cornerCurve = kCACornerCurveContinuous; _charge.layer.borderWidth = 1; _charge.layer.borderColor = NALHex(@"#27313C").CGColor;
+    for (int i = 0; i < 2; i++) { CAShapeLayer *r = [CAShapeLayer layer]; r.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(44, 42) radius:24 startAngle:-M_PI_2 endAngle:(i ? 0.78 : 1.5) * M_PI clockwise:YES].CGPath; r.fillColor = nil; r.lineWidth = 5; r.lineCap = kCALineCapRound; r.strokeColor = NALHex(i ? @"#8CCBFF" : @"#2C3642").CGColor; [_charge.layer addSublayer:r]; }
+    UIImageView *bolt = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"bolt.fill"]]; bolt.tintColor = UIColor.whiteColor; bolt.center = CGPointMake(44, 42); [_charge addSubview:bolt];
+    NSArray *t = @[@"Charging at 64%", @"34.2° now, 80% at 10:15", @"Balanced"];
+    for (int i = 0; i < 3; i++) { UILabel *l = [UILabel new]; l.text = t[i]; l.font = [UIFont systemFontOfSize:i == 0 ? 18 : i == 1 ? 15 : 17 weight:i == 1 ? UIFontWeightRegular : UIFontWeightSemibold]; l.textColor = NALHex(i == 0 ? @"#F3F6F9" : i == 1 ? @"#9FABB8" : @"#8CCBFF"); [l sizeToFit]; CGFloat lw = l.bounds.size.width; l.frame = i == 2 ? CGRectMake(w - 16 - lw, 31, lw, 22) : CGRectMake(86, i ? 43 : 19, lw, 22); [_charge addSubview:l]; }
+    [_page addSubview:_charge];
+}
+- (void)lockTap { self.shown = _lock.selectedSegmentIndex != 1; [_gone removeAllObjects]; [self reload]; }
 - (void)stage:(__unused NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
     if (what != NALDoClear) return;
     for (NALItem *n in group.items) [_gone addObject:n.key];
@@ -67,7 +76,12 @@ enum { CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment = 9, CellButton
     _date.textColor = _time.textColor = c.paper;
     if (_style != c.style) { [_stage stop]; [_stage removeFromSuperview]; _stage = nil; }
     if (!_stage) { _stage = [NALStage stageForStyle:c.style]; _stage.delegate = self; _style = c.style; [_page addSubview:_stage]; }
-    _stage.frame = CGRectMake(0, screen.height * c.top, screen.width, screen.height * (c.bottom - c.top));
+    CGFloat top = screen.height * c.top, bottom = screen.height * c.bottom, gap = MAX(10, c.gap);
+    BOOL charging = _lock.selectedSegmentIndex == 2;
+    if (charging && !_charge) [self buildCharge:screen.width - 24];
+    _charge.hidden = !charging; [_page bringSubviewToFront:_charge]; _charge.layer.cornerRadius = c.charge == 2 ? 30 : MAX(14, MIN(34, c.corner));
+    if (charging) { CGFloat h = _charge.bounds.size.height; if (c.charge == 0) { _charge.center = CGPointMake(screen.width / 2, top + h / 2); top += h + gap; } else { _charge.center = CGPointMake(screen.width / 2, bottom - h / 2); bottom -= h + gap; } }
+    _stage.frame = CGRectMake(0, top, screen.width, bottom - top);
     NSMutableArray *items = [NSMutableArray array]; for (NALItem *n in NALItem.samples) if (![_gone containsObject:n.key]) [items addObject:n];
     if (!items.count) { [_gone removeAllObjects]; [items addObjectsFromArray:NALItem.samples]; }
     NSArray *groups = [NALGroup groupsFrom:items config:c shown:shown]; if (groups.count > c.maxShown) groups = [groups subarrayWithRange:NSMakeRange(0, c.maxShown)];
@@ -76,7 +90,7 @@ enum { CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment = 9, CellButton
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
-    _lock.frame = CGRectMake((self.bounds.size.width - 220) / 2, self.bounds.size.height - 42, 220, 32);
+    _lock.frame = CGRectMake((self.bounds.size.width - 280) / 2, self.bounds.size.height - 42, 280, 32);
     [self draw:NO];
 }
 @end
@@ -119,7 +133,7 @@ static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
 }
 - (NSArray *)slider:(NSString *)name key:(NSString *)key min:(double)min max:(double)max step:(double)step {
     PSSpecifier *s = [self cell:CellSlider name:name key:key detail:Nil];
-    [s setProperty:@(min) forKey:@"min"]; [s setProperty:@(max) forKey:@"max"]; [s setProperty:@(step) forKey:@"step"]; [s setProperty:@YES forKey:@"showValue"];
+    [s setProperty:@(min) forKey:@"min"]; [s setProperty:@(max) forKey:@"max"]; [s setProperty:@(step) forKey:@"step"];
     return @[[self group:name foot:nil], s];
 }
 - (PSSpecifier *)button:(NSString *)name action:(SEL)action { PSSpecifier *s = [PSSpecifier preferenceSpecifierNamed:name target:self set:NULL get:NULL detail:Nil cell:CellButton edit:Nil]; [s setButtonAction:action]; return s; }
@@ -152,6 +166,9 @@ static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
     [a addObject:[self pick:@"Stay at" key:@"anchor" titles:@[@"Top", @"Middle", @"Bottom"] values:nil]];
     [a addObjectsFromArray:[self slider:@"Starts at" key:@"top" min:0.1 max:0.65 step:0.005]];
     [a addObjectsFromArray:[self slider:@"Ends at" key:@"bottom" min:0.6 max:0.98 step:0.005]];
+
+    [a addObject:[self group:@"Next Charge section" foot:@"While the charger is connected, Next Charge's card gets its own place and the notifications make room for it. Choose Charging above to see it."]];
+    [a addObject:[self segment:@"charge" titles:@[@"Above", @"Below", @"Where I put it"]]];
 
     [a addObject:[self group:@"Rules" foot:nil]];
     [a addObject:[self pick:@"Order" key:@"order" titles:@[@"Newest first", @"Important first", @"By app"] values:nil]];

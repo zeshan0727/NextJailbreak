@@ -5,6 +5,7 @@
 //    Apple and NextLock: none of their classes is hooked, masked or measured here.
 //  * iOS keeps its own list. Its cells only get an empty layer mask while our design is up, so switching
 //    off, or any problem, brings Apple's notifications straight back.
+//  * Next Charge's card is only given a place: its own position rule is swapped for ours and handed back after.
 //  * Nothing runs by itself. Work happens when a notification, the lock state or a setting changes.
 #import "NAL.h"
 #import <dlfcn.h>
@@ -240,10 +241,45 @@ static void NALClear(NSArray<NALItem *> *items) {
 @end
 static NALOwner *gOwner;
 
+#pragma mark - Next Charge
+
+// While the charger is connected, Next Charge keeps a card on the Lock Screen. It gets a section of its own.
+static __weak UIView *gCharge;
+static char kOurs, kTheirs, kCorner;
+static BOOL NALCharging(void) { UIView *c = gCharge; return c.window && !c.hidden && c.bounds.size.height > 20; }
+static void NALChargeFree(void) {
+    UIView *card = gCharge; NSLayoutConstraint *ours = card ? objc_getAssociatedObject(card, &kOurs) : nil;
+    if (!ours) return;
+    ours.active = NO;
+    if (card.superview) ((NSLayoutConstraint *)objc_getAssociatedObject(card, &kTheirs)).active = YES;
+    card.layer.cornerRadius = [objc_getAssociatedObject(card, &kCorner) doubleValue];
+    for (int i = 0; i < 3; i++) objc_setAssociatedObject(card, (const void *[]){&kOurs, &kTheirs, &kCorner}[i], nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+static void NALChargeDock(UIView *home, BOOL above, CGFloat y, BOOL animated) {
+    UIView *card = gCharge, *v = card.superview;
+    if (!v) return;
+    CGFloat at = [v convertPoint:CGPointMake(0, y) fromView:home].y;
+    NSLayoutConstraint *ours = objc_getAssociatedObject(card, &kOurs);
+    if (ours && ours.firstAttribute != (above ? NSLayoutAttributeTop : NSLayoutAttributeBottom)) { NALChargeFree(); ours = nil; }
+    if (!ours) {
+        NSLayoutConstraint *theirs = nil;
+        for (NSLayoutConstraint *c in v.constraints) if (c.firstItem == card && c.secondItem == v && c.firstAttribute == NSLayoutAttributeBottom) theirs = c;
+        if (!theirs) { static BOOL told; if (!told) NALLog(@"Next Charge's card has no place of its own to swap"); told = YES; return; }
+        ours = above ? [card.topAnchor constraintEqualToAnchor:v.topAnchor constant:at] : [card.bottomAnchor constraintEqualToAnchor:v.topAnchor constant:at];
+        objc_setAssociatedObject(card, &kTheirs, theirs, OBJC_ASSOCIATION_RETAIN_NONATOMIC); objc_setAssociatedObject(card, &kOurs, ours, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(card, &kCorner, @(card.layer.cornerRadius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        theirs.active = NO; ours.active = YES;
+        NALLog(@"Next Charge docked %@ the notifications", above ? @"above" : @"below");
+    } else if (fabs(ours.constant - at) < 0.5) return;
+    ours.constant = at; card.layer.cornerRadius = MAX(14, MIN(34, gConfig.corner));
+    if (animated) [UIView animateWithDuration:0.3 delay:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ [v layoutIfNeeded]; } completion:nil];
+    else [UIView performWithoutAnimation:^{ [v layoutIfNeeded]; }];
+}
+
 #pragma mark - On screen
 
 // Apple's player keeps its place: our design ends above it, or starts below it on iOS 15.
-static CGRect NALArea(UIView *home) {
+static CGRect NALArea(UIView *home, CGFloat *chargeAt) {
     CGSize s = home.bounds.size;
     CGFloat top = s.height * gConfig.top, bottom = s.height * gConfig.bottom, w = MIN(s.width, 460);
     for (UIView *p in gPlayers.allObjects) {
@@ -252,11 +288,20 @@ static CGRect NALArea(UIView *home) {
         if (CGRectGetMaxY(r) < top || CGRectGetMinY(r) > bottom) continue;
         if (CGRectGetMidY(r) < (top + bottom) / 2) top = MAX(top, CGRectGetMaxY(r) + 10); else bottom = MIN(bottom, CGRectGetMinY(r) - 10);
     }
+    if (NALCharging()) {
+        CGFloat h = gCharge.bounds.size.height, gap = MAX(10, gConfig.gap);
+        if (gConfig.charge == 0) { if (chargeAt) *chargeAt = top; top += h + gap; }
+        else if (gConfig.charge == 1) { if (chargeAt) *chargeAt = bottom; bottom -= h + gap; }
+        else {   // left where you dragged it: use the larger side
+            CGRect r = [gCharge convertRect:gCharge.bounds toView:home];
+            if (CGRectGetMaxY(r) > top && CGRectGetMinY(r) < bottom) { if (CGRectGetMinY(r) - top > bottom - CGRectGetMaxY(r)) bottom = CGRectGetMinY(r) - gap; else top = CGRectGetMaxY(r) + gap; }
+        }
+    }
     return CGRectMake((s.width - w) / 2, top, w, MAX(0, bottom - top));
 }
 static void NALApplyMasks(BOOL hide) { for (UIView *cell in gCells.allObjects) NALMask(cell, hide); }
 static void NALTakeDown(void) {
-    NALApplyMasks(NO);
+    NALApplyMasks(NO); NALChargeFree();
     if (!gStage) return;
     [gStage stop]; [gStage removeFromSuperview]; gStage = nil; [gKnown removeAllObjects];
 }
@@ -285,7 +330,9 @@ static void NALRefresh(BOOL animated) {
     if (!gStage) { gStage = [NALStage stageForStyle:gConfig.style]; gStage.delegate = gOwner; style = gConfig.style; animated = NO; }
     if (gStage.superview != home) [home addSubview:gStage];
     else if (home.subviews.lastObject != gStage) [home bringSubviewToFront:gStage];
-    CGRect area = NALArea(home);
+    CGFloat chargeAt = 0;
+    CGRect area = NALArea(home, &chargeAt);
+    if (NALCharging()) { if (gConfig.charge == 2) NALChargeFree(); else NALChargeDock(home, gConfig.charge == 0, chargeAt, animated && gScreenOn); }
     if (!CGRectEqualToRect(gStage.frame, area)) gStage.frame = area;
     NSMutableSet *fresh = [NSMutableSet set], *now = [NSMutableSet set];
     for (NALGroup *g in groups) { [now addObject:g.key]; if (![gKnown containsObject:g.key]) [fresh addObject:g.key]; }
@@ -293,7 +340,7 @@ static void NALRefresh(BOOL animated) {
     gKnown = now;
     gStage.config = gConfig; gStage.shown = shown; gStage.groups = groups; gStage.fresh = fresh;
     if (fresh.count) gStage.picked = groups.firstObject.key;
-    gStage.hidden = groups.count == 0;
+    gStage.hidden = groups.count == 0 || area.size.height < 110;
     gStage.alpha = gScreenOn ? 1 : gConfig.aod == 1 ? 0 : 0.42;
     [gStage update:animated && gScreenOn];
 }
@@ -325,13 +372,32 @@ static void NALTrack(NSString *name, NSString *method, BOOL player) {
         else { [gCells addObject:view]; if (gUp || (gConfig.enabled && gOurs && !gStandby && !gResting && gStage)) NALMask(view, YES); }
     }), original)) NALLog(@"no %@ on this iOS", name);
 }
+static void NALWatchCharge(void) {
+    Class card = NSClassFromString(@"NCCard");
+    if (!card) return;
+    for (NSString *name in @[@"didMoveToWindow", @"layoutSubviews"]) {
+        SEL sel = NSSelectorFromString(name); IMP *original = calloc(1, sizeof(IMP));
+        NALHook(card, sel, imp_implementationWithBlock(^(UIView *view) {
+            if (*original) ((void (*)(id, SEL))*original)(view, sel);
+            if (!NALInt(view, @"onLock", 1)) return;   // the popup in apps is not our business
+            if (view.window) gCharge = view;
+            if (gUp) NALSoon();
+        }), original);
+    }
+    SEL sel = @selector(setCenter:); IMP *original = calloc(1, sizeof(IMP));
+    NALHook(card, sel, imp_implementationWithBlock(^(UIView *view, CGPoint p) {   // dragged by hand
+        if (*original) ((void (*)(id, SEL, CGPoint))*original)(view, sel, p);
+        if (gUp && view == gCharge && gConfig.charge == 2) NALSoon();
+    }), original);
+    NALLog(@"Next Charge found");
+}
 static void (*oHomeLayout)(UIViewController *, SEL);
 static void hHomeLayout(UIViewController *self, SEL _cmd) {
     if (oHomeLayout) oHomeLayout(self, _cmd);
     gHome = self;
     UIView *home = self.viewIfLoaded;
     if (!gUp) { if (gOurs && home.window) NALSoon(); return; }
-    if (gStage.superview == home && !CGRectEqualToRect(gStage.frame, NALArea(home))) NALSoon();
+    if (gStage.superview == home && !CGRectEqualToRect(gStage.frame, NALArea(home, NULL))) NALSoon();
 }
 static void (*oHomeAppear)(UIViewController *, SEL, BOOL);
 static void hHomeAppear(UIViewController *self, SEL _cmd, BOOL animated) {
@@ -410,7 +476,7 @@ __attribute__((constructor)) static void NALStart(void) {
         if (NSClassFromString(@"CSAdjunctItemView")) NALTrack(@"CSAdjunctItemView", @"didMoveToWindow", YES);
 
         dispatch_async(dispatch_get_main_queue(), ^{
-            NALGuard(); NALCheckScenes();
+            NALGuard(); NALCheckScenes(); NALWatchCharge();
             NALListen(NALReloadName.UTF8String, ^(__unused uint64_t s) { NALCheckScenes(); NALReload(); });
             NALListen("com.nextsolution.nextscenes/reload", ^(__unused uint64_t s) { NALCheckScenes(); NALReload(); });
             NALListen("com.apple.springboard.lockstate", ^(uint64_t s) { NALLockChanged(s != 0); });

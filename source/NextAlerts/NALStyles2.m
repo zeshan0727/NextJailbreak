@@ -128,7 +128,8 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
         [s paint:[g tone:c] config:c corner:r];
         s.big.font = NALFont(MAX(17, r * 0.5) / c.scale, UIFontWeightBold, c, YES); s.small.font = NALFont(MAX(12, MIN(14, r * 0.24)) / c.scale, UIFontWeightSemibold, c, NO);
         s.big.textColor = s.ink; s.small.textColor = s.ink;
-        s.big.text = [g big:c shown:self.shown]; s.small.text = self.shown && ![s.big.text isEqualToString:g.lead.app] ? g.items.count > 1 ? g.countLine : g.lead.app : g.countLine;
+        BOOL little = r < 47 && ![g code:c shown:self.shown];   // a long title would be unreadable here
+        s.big.text = little ? (self.shown && g.lead.messaging ? [g who:YES] : g.lead.app) : [g big:c shown:self.shown]; s.small.text = !little && self.shown && ![s.big.text isEqualToString:g.lead.app] ? g.items.count > 1 ? g.countLine : g.lead.app : g.countLine;
         s.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", s.big.text, s.small.text]; s.isAccessibilityElement = YES;
         [s setNeedsLayout]; [keep addObject:s];
     }

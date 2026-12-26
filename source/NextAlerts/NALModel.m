@@ -12,7 +12,7 @@ NSString *const NALReloadName = @"com.nextsolution.nextalerts/reload";
     dispatch_once(&once, ^{
         d = @{@"enabled": @YES, @"sample": @NO, @"codes": @YES, @"amounts": @YES, @"haptics": @YES, @"still": @YES,
               @"style": @0, @"color": @0, @"fill": @0, @"letters": @0, @"ink": @0, @"anchor": @0, @"arrive": @1,
-              @"content": @0, @"group": @0, @"order": @0, @"age": @0, @"after": @0, @"hold": @0, @"maxShown": @8, @"aod": @0,
+              @"content": @0, @"group": @0, @"order": @0, @"age": @0, @"after": @0, @"hold": @0, @"maxShown": @8, @"aod": @0, @"charge": @1,
               @"top": @0.345, @"bottom": @0.865, @"corner": @26, @"scale": @1, @"gap": @10, @"accent": @"#F0B45A"};
     });
     return d;
@@ -35,7 +35,7 @@ NSString *const NALReloadName = @"com.nextsolution.nextalerts/reload";
         if ([key isEqualToString:@"accent"]) c.accent = NALHex(v) ?: NALHex(self.defaults[key]);
         else [c setValue:v forKey:key];
     }
-    c.style = MAX(0, MIN(4, c.style));
+    c.style = MAX(0, MIN(4, c.style)); c.fill = MAX(0, MIN(3, c.fill)); c.charge = MAX(0, MIN(2, c.charge));
     c.scale = MAX(0.75, MIN(1.4, c.scale));
     c.top = MAX(0.05, MIN(0.75, c.top));
     c.bottom = MAX(c.top + 0.2, MIN(1, c.bottom));

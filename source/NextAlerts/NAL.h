@@ -8,7 +8,7 @@ typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCo
 
 @interface NALConfig : NSObject
 @property(nonatomic) BOOL enabled, sample, codes, amounts, haptics, still;
-@property(nonatomic) NSInteger style, color, fill, letters, ink, anchor, arrive, content, group, order, age, after, hold, maxShown, aod;
+@property(nonatomic) NSInteger style, color, fill, letters, ink, anchor, arrive, content, group, order, age, after, hold, maxShown, aod, charge;
 @property(nonatomic) CGFloat top, bottom, corner, scale, gap;
 @property(nonatomic, strong) UIColor *accent;
 + (NSDictionary *)defaults;

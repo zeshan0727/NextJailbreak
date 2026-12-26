@@ -288,7 +288,7 @@ static NSString *const kMore = @"\1more";
         if (x > 0 && x + tw > w) { x = 0; y += line; }
         if (build) {
             UILabel *l = [UILabel new]; l.font = font; l.text = text; l.lineBreakMode = NSLineBreakByTruncatingTail;
-            BOOL on = pill && [t[1] isEqualToString:picked]; CGFloat pad = pill ? 7 : 0;
+            BOOL on = pill && [t[1] isEqualToString:picked]; CGFloat pad = pill ? 5 : 0;
             l.textAlignment = NSTextAlignmentCenter;
             l.textColor = on ? NALInkOn(tone) : pill ? c.paper : [c.paper colorWithAlphaComponent:0.68];
             l.frame = CGRectMake(x - pad, y, tw + 2 * pad, line);
