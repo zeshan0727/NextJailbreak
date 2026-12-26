@@ -1,0 +1,24 @@
+name: Next Alerts check
+on:
+  push:
+    branches: ['build/nextalerts-0.1.0']
+    paths: ['.github/workflows/nextalerts-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:   # whichever runner is free first sends its results
+    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel, macos-14] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: source/NextAlerts }
+      - name: Behaviour checks and pictures
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p shots; bash source/NextAlerts/ci/simulate.sh "$PWD/shots" 2>&1 | tee shots/simulate.txt
+      - name: Send the results
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash source/NextAlerts/ci/results.sh shots "build/nextalerts-shots-${{ matrix.mac }}"
