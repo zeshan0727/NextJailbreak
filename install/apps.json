@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-filza5",
+      "name": "Filza",
+      "version": "5.0.1",
+      "build": "8",
+      "platform": "iPhone",
+      "minimumOS": "iOS 15.0+",
+      "bundleId": "com.nextsolution.filza5",
+      "icon": "/install/icons/com-nextsolution-filza5-a87bef65a7c0.png",
+      "manifest": "/install/com-nextsolution-filza5.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-filza5/5.0.1/com-nextsolution-filza5-5.0.1-8.ipa",
+      "sha256": "a87bef65a7c0c470f847e4e5758bb25af30778e367bdf44bddab56761f6e6878",
+      "sizeBytes": 21521417,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": false
+    },
+    {
       "id": "com-nextsolution-nextwatchlink",
       "name": "NextWatch Link",
       "version": "0.1.0",
@@ -673,5 +694,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-25"
+  "updated": "2026-12-26"
 }
