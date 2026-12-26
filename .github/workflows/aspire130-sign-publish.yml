@@ -58,9 +58,12 @@ jobs:
       - name: Download and check the unsigned build
         run: |
           set -euo pipefail
-          gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "$ARTIFACT" -D "$RUNNER_TEMP/build"
+          # sha256 is GitHub's own digest of the uploaded build artifact.
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN/artifacts" --jq ".artifacts[] | select(.name==\"$ARTIFACT\") | .id" | head -1)
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID/zip" > "$RUNNER_TEMP/build.zip"
+          test "$(sha256sum "$RUNNER_TEMP/build.zip" | cut -d' ' -f1)" = "$EXPECTED_SHA"
+          unzip -q "$RUNNER_TEMP/build.zip" -d "$RUNNER_TEMP/build"
           cp "$RUNNER_TEMP"/build/*.ipa "$RUNNER_TEMP/input.ipa"
-          test "$(sha256sum "$RUNNER_TEMP/input.ipa" | cut -d' ' -f1)" = "$EXPECTED_SHA"
           python3 - <<'PY'
           import os,zipfile,plistlib
           with zipfile.ZipFile(os.environ["RUNNER_TEMP"]+"/input.ipa") as z:
@@ -236,7 +239,7 @@ jobs:
           data=json.loads(p.read_text())
           apps=[x for x in data.get("apps",[]) if x.get("id")=="com-nextsolution-aspire"]
           assert len(apps)==1 and apps[0]["bundleId"]=="com.nextsolution.aspire", "Existing entry missing or changed"
-          apps[0].update(name="Aspire Maintenance",version=os.environ["VERSION"],build=os.environ["BUILD"],minimumOS="iOS 16.0+",status="Ready to install",
+          apps[0].update(name="Aspire",version=os.environ["VERSION"],build=os.environ["BUILD"],minimumOS="iOS 16.0+",status="Ready to install",
               available=True,downloadURL=os.environ["SIGNED_URL"],sha256=os.environ["SIGNED_SHA256"],
               sizeBytes=int(os.environ["SIGNED_SIZE"]),storage="Cloudflare R2",signedByNextSigner=True)
           data["updated"]=date.today().isoformat()
