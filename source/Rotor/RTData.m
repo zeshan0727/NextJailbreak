@@ -68,6 +68,7 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
     id on = RTPref(@"enabled"); _enabled = on ? [on boolValue] : YES;
     _leftHand = [RTPref(@"leftHand") boolValue]; id icons = RTPref(@"icons"); _icons = icons ? MAX(0, MIN(2, [icons integerValue])) : [RTPref(@"realIcons") boolValue] ? RTIconsRound : RTIconsLine;
     id speed = RTPref(@"folderSpeed"); _folderSpeed = [speed isKindOfClass:NSNumber.class] ? MAX(.5, MIN(3, [speed doubleValue])) : 1;
+    id few = RTPref(@"liveRecents"); _liveRecents = [few isKindOfClass:NSNumber.class] ? MAX(1, MIN(8, [few integerValue])) : 3;
     _style = @"rings"; for (NSArray *s in RTData.styles) if ([s[0] isEqual:RTPref(@"homeStyle")]) _style = s[0]; NSArray *order = RTPref(@"shelfOrder"); _order = [order isKindOfClass:NSArray.class] ? order : @[]; id old = RTPref(@"pinFavorites"); _fixedShelf = RTString(RTPref(@"fixedShelf")) ?: old && ![old boolValue] ? @"none" : @"fav"; [self loadIndicators];
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
     NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"showSpeed": @YES, @"showLive": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"flickUp": @YES, @"lockApps": @NO } mutableCopy];
@@ -107,6 +108,7 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 }
 - (void)setFixedShelf:(NSString *)v { _fixedShelf = [v copy]; RTSetPref(@"fixedShelf", _fixedShelf); }
 - (void)setShelfKeys:(NSArray<NSString *> *)v { NSMutableArray *all = [v mutableCopy]; if (![all containsObject:RTLiveShelf] && [_order containsObject:RTLiveShelf]) [self seatLive:all]; _order = [all copy]; RTSetPref(@"shelfOrder", _order); }
+- (void)setLiveRecents:(NSInteger)v { _liveRecents = MAX(1, MIN(8, v)); RTSetPref(@"liveRecents", @(_liveRecents)); }
 - (void)setFolderSpeed:(double)v { _folderSpeed = MAX(.5, MIN(3, v)); RTSetPref(@"folderSpeed", @(_folderSpeed)); }
 - (void)setEnabled:(BOOL)v { _enabled = v; RTSetPref(@"enabled", @(v)); }
 - (void)tell { if (self.changed) self.changed(); }

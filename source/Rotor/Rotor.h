@@ -122,6 +122,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 @property(nonatomic, strong) NSArray<NSString *> *shelfKeys;      // the sections as shelves, top to bottom; their order is kept apart from the rings
 @property(nonatomic, strong) NSArray<NSString *> *indicators;      // the live indicators on the home screen, four at most
 @property(nonatomic, strong) NSArray<NSString *> *missing;         // the ones this iPhone doesn't report
+@property(nonatomic) NSInteger liveRecents;    // how many recent apps the shelf that fills itself shows, 1 to 8
 @property(nonatomic) double folderSpeed;       // how fast a folder opens and closes: 1 is normal, from .5 to 3
 @property(nonatomic, copy) void (^changed)(void), (^denied)(void);
 - (BOOL)on:(NSString *)option;                 // show and hide switches from Settings

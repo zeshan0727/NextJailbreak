@@ -194,9 +194,9 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
     while (all.count < 5) [all addObject:NSNull.null]; s.places = all; return s;      // a short shelf gets empty places, so an app is never on screen twice
 }
 - (NSArray<RTPlace *> *)placesIn:(RTSection *)n { RTData *d = RTData.shared; NSMutableArray *out = [NSMutableArray new]; for (NSString *x in [d idsIn:n]) { RTPlace *p = [RTPlace new]; p.section = n; if (RTIsFolder(x)) p.folder = [d folderAt:x]; else p.app = [d app:x]; [out addObject:p]; } return out; }      // nil: the Folders shelf
-- (RTShelf *)liveShelf {      // new apps until they are opened, then the three opened last; nil when there is nothing to show
+- (RTShelf *)liveShelf {      // new apps until they are opened, then the ones opened last; nil when there is nothing to show
     RTData *d = RTData.shared; NSMutableArray<RTPlace *> *all = [NSMutableArray new]; for (RTApp *a in d.fresh) if ([d isUnopened:a]) { RTPlace *p = [RTPlace new]; p.app = a; p.fresh = YES; if (!all.count) p.head = @"New"; [all addObject:p]; }
-    NSUInteger n = all.count; for (NSString *b in d.recents) { if (all.count - n == 3) break; RTApp *a = [d app:b]; if (!a || [d isUnopened:a]) continue; RTPlace *p = [RTPlace new]; p.app = a; if (all.count == n) { p.head = @"Recent"; p.apart = n > 0; } [all addObject:p]; } if (!all.count) return nil;
+    NSUInteger n = all.count; for (NSString *b in d.recents) { if ((NSInteger)(all.count - n) >= d.liveRecents) break; RTApp *a = [d app:b]; if (!a || [d isUnopened:a]) continue; RTPlace *p = [RTPlace new]; p.app = a; if (all.count == n) { p.head = @"Recent"; p.apart = n > 0; } [all addObject:p]; } if (!all.count) return nil;
     RTShelf *s = [self shelf:RTLiveShelf name:@"New and recent" places:all section:nil]; s.live = YES; s.still = all.count <= 5; NSArray *ids = [all valueForKey:@"ident"]; if (![ids isEqual:_liveIDs] && !s.glide.held) s.glide.at = s.glide.to = s.glide.v = 0; _liveIDs = ids; return s;      // what changed comes first
 }
 - (void)reload {
