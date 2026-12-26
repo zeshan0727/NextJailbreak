@@ -1,0 +1,10 @@
+2026-12-26 21:33:17.399 SimHost[8238:29341] [NextAlerts] Next Alerts 0.1.0-test1, iOS 18.5
+2026-12-26 21:33:17.423 SimHost[8238:29341] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-26 21:33:17.426 SimHost[8238:29341] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-26 21:33:17.427 SimHost[8238:29341] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-26 21:33:17.428 SimHost[8238:29341] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-26 21:33:17.434 SimHost[8238:29341] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-26 21:33:17.435 SimHost[8238:29341] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-26 21:33:17.974 SimHost[8238:29341] SETTINGS
+2026-12-26 21:33:18.429 SimHost[8238:29341] [NextAlerts] Next Charge found
+com.nextjailbreak.nextalerts.simhost: 8238

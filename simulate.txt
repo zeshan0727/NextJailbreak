@@ -1,0 +1,34 @@
+Runtime: com.apple.CoreSimulator.SimRuntime.iOS-18-5
+ok   the design is up
+ok   Apple's cells are masked
+ok   style 0 gives nothing away while locked
+ok   style 0 shows text once unlocked
+ok   clear reaches iOS
+ok   style 1 gives nothing away while locked
+ok   style 1 shows text once unlocked
+ok   clear reaches iOS
+ok   style 2 gives nothing away while locked
+ok   style 2 shows text once unlocked
+ok   clear reaches iOS
+ok   style 3 gives nothing away while locked
+ok   style 3 shows text once unlocked
+ok   clear reaches iOS
+ok   style 4 gives nothing away while locked
+ok   style 4 shows text once unlocked
+ok   clear reaches iOS
+ok   open reaches iOS
+ok   makes room for the music player
+ok   Next Charge docks below, above the player
+ok   notifications end above Next Charge
+ok   notifications make room when it opens
+ok   Next Charge docks above
+ok   notifications start under Next Charge
+ok   left alone: back at its own place
+ok   left alone: still no overlap
+ok   switched off: design gone
+ok   switched off: Next Charge has its own place again
+ok   switched off: Apple's list is back
+ok   on again, charger out: full height
+ok   Notification Center keeps Apple's list
+ok   nothing left: nothing shown
+TESTS OK

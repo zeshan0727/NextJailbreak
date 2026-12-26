@@ -1,0 +1,60 @@
+2026-12-26 21:31:12.024 SimHost[4808:19795] [NextAlerts] Next Alerts 0.1.0-test1, iOS 18.5
+2026-12-26 21:31:12.049 SimHost[4808:19795] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-26 21:31:12.060 SimHost[4808:19795] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-26 21:31:12.062 SimHost[4808:19795] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-26 21:31:12.067 SimHost[4808:19795] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-26 21:31:12.068 SimHost[4808:19795] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-26 21:31:12.070 SimHost[4808:19795] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-26 21:31:12.188 SimHost[4808:19795] [NextAlerts] Next Charge found
+2026-12-26 21:31:13.102 SimHost[4808:19795] [NextAlerts] up: Tiles style, text shown, 9 in the list
+2026-12-26 21:31:14.681 SimHost[4808:19795] SIMHOST ok   the design is up
+2026-12-26 21:31:14.681 SimHost[4808:19795] SIMHOST ok   Apple's cells are masked
+2026-12-26 21:31:15.619 SimHost[4808:19795] SIMHOST ok   style 0 gives nothing away while locked
+2026-12-26 21:31:16.428 SimHost[4808:19795] SIMHOST ok   style 0 shows text once unlocked
+2026-12-26 21:31:16.429 SimHost[4808:19795] [NextAlerts] cleared 1
+2026-12-26 21:31:16.436 SimHost[4808:19795] SIMHOST ok   clear reaches iOS
+2026-12-26 21:31:16.436 SimHost[4808:19795] [NextAlerts] open Signin: as iOS does
+2026-12-26 21:31:17.374 SimHost[4808:19795] SIMHOST ok   style 1 gives nothing away while locked
+2026-12-26 21:31:18.210 SimHost[4808:19795] SIMHOST ok   style 1 shows text once unlocked
+2026-12-26 21:31:18.211 SimHost[4808:19795] [NextAlerts] cleared 1
+2026-12-26 21:31:18.216 SimHost[4808:19795] SIMHOST ok   clear reaches iOS
+2026-12-26 21:31:18.216 SimHost[4808:19795] [NextAlerts] open MobileSMS: as iOS does
+2026-12-26 21:31:19.145 SimHost[4808:19795] SIMHOST ok   style 2 gives nothing away while locked
+2026-12-26 21:31:19.963 SimHost[4808:19795] SIMHOST ok   style 2 shows text once unlocked
+2026-12-26 21:31:19.964 SimHost[4808:19795] [NextAlerts] cleared 2
+2026-12-26 21:31:19.973 SimHost[4808:19795] SIMHOST ok   clear reaches iOS
+2026-12-26 21:31:19.973 SimHost[4808:19795] [NextAlerts] open Parcel: as iOS does
+2026-12-26 21:31:20.897 SimHost[4808:19795] SIMHOST ok   style 3 gives nothing away while locked
+2026-12-26 21:31:21.710 SimHost[4808:19795] SIMHOST ok   style 3 shows text once unlocked
+2026-12-26 21:31:21.711 SimHost[4808:19795] [NextAlerts] cleared 1
+2026-12-26 21:31:21.714 SimHost[4808:19795] SIMHOST ok   clear reaches iOS
+2026-12-26 21:31:21.714 SimHost[4808:19795] [NextAlerts] open Bank: as iOS does
+2026-12-26 21:31:22.632 SimHost[4808:19795] SIMHOST ok   style 4 gives nothing away while locked
+2026-12-26 21:31:23.474 SimHost[4808:19795] SIMHOST ok   style 4 shows text once unlocked
+2026-12-26 21:31:23.474 SimHost[4808:19795] [NextAlerts] cleared 1
+2026-12-26 21:31:23.476 SimHost[4808:19795] SIMHOST ok   clear reaches iOS
+2026-12-26 21:31:23.477 SimHost[4808:19795] [NextAlerts] open MobileSMS: as iOS does
+2026-12-26 21:31:24.280 SimHost[4808:19795] SIMHOST ok   open reaches iOS
+2026-12-26 21:31:25.099 SimHost[4808:19795] SIMHOST ok   makes room for the music player
+2026-12-26 21:31:25.105 SimHost[4808:19795] [NextAlerts] Next Charge docked below the notifications
+2026-12-26 21:31:26.147 SimHost[4808:19795] SIMHOST ok   Next Charge docks below, above the player
+2026-12-26 21:31:26.148 SimHost[4808:19795] SIMHOST ok   notifications end above Next Charge
+2026-12-26 21:31:27.167 SimHost[4808:19795] SIMHOST ok   notifications make room when it opens
+2026-12-26 21:31:27.170 SimHost[4808:19795] [NextAlerts] Next Charge docked above the notifications
+2026-12-26 21:31:28.216 SimHost[4808:19795] SIMHOST ok   Next Charge docks above
+2026-12-26 21:31:28.217 SimHost[4808:19795] SIMHOST ok   notifications start under Next Charge
+2026-12-26 21:31:29.234 SimHost[4808:19795] SIMHOST ok   left alone: back at its own place
+2026-12-26 21:31:29.235 SimHost[4808:19795] SIMHOST ok   left alone: still no overlap
+2026-12-26 21:31:29.238 SimHost[4808:19795] [NextAlerts] Next Charge docked below the notifications
+2026-12-26 21:31:30.300 SimHost[4808:19795] [NextAlerts] Apple's list is back
+2026-12-26 21:31:31.117 SimHost[4808:19795] SIMHOST ok   switched off: design gone
+2026-12-26 21:31:31.117 SimHost[4808:19795] SIMHOST ok   switched off: Next Charge has its own place again
+2026-12-26 21:31:31.117 SimHost[4808:19795] SIMHOST ok   switched off: Apple's list is back
+2026-12-26 21:31:31.121 SimHost[4808:19795] [NextAlerts] up: Fan style, text shown, 3 in the list
+2026-12-26 21:31:31.951 SimHost[4808:19795] SIMHOST ok   on again, charger out: full height
+2026-12-26 21:31:32.884 SimHost[4808:19795] [NextAlerts] Apple's list is back
+2026-12-26 21:31:33.619 SimHost[4808:19795] SIMHOST ok   Notification Center keeps Apple's list
+2026-12-26 21:31:33.681 SimHost[4808:19795] [NextAlerts] up: Fan style, text shown, 3 in the list
+2026-12-26 21:31:35.265 SimHost[4808:19795] SIMHOST ok   nothing left: nothing shown
+2026-12-26 21:31:35.265 SimHost[4808:19795] SIMHOST TESTS OK
+com.nextjailbreak.nextalerts.simhost: 4808
