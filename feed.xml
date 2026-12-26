@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>DarkSword and Coruna on Hacked News Sites: What Jailbreakers Should Do</title>
+      <link>https://nextjailbreak.com/darksword-coruna-news-site-attacks-jailbroken-iphones/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/darksword-coruna-news-site-attacks-jailbroken-iphones/</guid>
+      <pubDate>Sat, 26 Dec 2026 21:50:00 GMT</pubDate>
+      <description>Hacked news sites served DarkSword to iOS 18.4–18.7.2 and Coruna to 13.0–17.2.1, the builds Dopamine relies on. Exposure by jailbreak and what to do.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>Apollo Reborn vs RedditFilter: Which Reddit Tweak Should You Use?</title>
       <link>https://nextjailbreak.com/apollo-reborn-vs-redditfilter-reddit-tweak-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/apollo-reborn-vs-redditfilter-reddit-tweak-comparison/</guid>
@@ -256,14 +264,6 @@
       <pubDate>Wed, 16 Dec 2026 09:04:41 GMT</pubDate>
       <description>Compare Regram 7.4.1 and Rocket 4.27.6 by Instagram 458 fixes, privacy, media tools, jailbreak environments, TrollStore and sideloading.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Recover Dopamine From a Bad Tweak or SpringBoard Crash Loop</title>
-      <link>https://nextjailbreak.com/dopamine-bad-tweak-crash-loop-recovery-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/dopamine-bad-tweak-crash-loop-recovery-guide/</guid>
-      <pubDate>Wed, 16 Dec 2026 03:04:50 GMT</pubDate>
-      <description>Recover Dopamine 3.0.13 from Safe Mode or a bad-tweak crash loop. Learn ElleKit’s Dismiss/Exit choices, disabled-injection recovery and unsupported setups.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
     
   </channel>

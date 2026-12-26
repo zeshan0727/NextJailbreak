@@ -2,6 +2,65 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "development.darksword-coruna-news-site-campaign-iverify-2026-12-11-kaspersky-2026-12-21",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "iVerify (2026-12-11): the L.A.OJ router served DarkSword to iOS 18.1.1, 18.4.0-18.6.2 and 18.7.0-18.7.2, Coruna to iOS 13.0-17.2.1 (decoy page only captured), nothing to iOS 26+ or other builds; delivered via Khaleej Times CDN JS (2026-11-28 to 2026-12-10), eight unnamed news sites (UAE, Turkey, Argentina, Venezuela, Nigeria, Georgia; 2026-12-02 to 07), sabis.net, and the 2026-11-16 Optimizely wave (188 sites). Kaspersky (2026-12-21): separate campaign, Coruna iOS 13-17, DarkSword iOS 18, exploit runs seen inside Instagram; crypto theft and Instagram/Telegram takeovers. Google (2026-03-18): DarkSword supports iOS 18.4-18.7; kernel CVE-2025-43510/43520 fixed 18.7.2 and 26.1; all bugs fixed by 26.3. Apple: Coruna backports iOS 15.8.7 and 16.7.15 (2026-03-11); iOS/iPadOS 18.7.7 (2026-03-24, wider 2026-04-01) DarkSword protections. Dopamine 3.0.13 source: DarkSword kernel exploit iOS 15.0-18.7.1 and 19.0-26.0.1; kfd landa 15.0-15.8.6 and 16.0-16.6.1 (CVE-2023-41974, listed by Apple as Coruna-associated in 15.8.7). TrollStore 14.0b2-16.6.1, 16.7 RC, 17.0; RootHide Bootstrap 15.0-17.0; palera1n A8-A11 iOS 15.0+ (only route that can take Apple's backports and re-jailbreak; untested on 15.8.7/16.7.15/iPadOS 18.7.7). AntiDarkSword newest tag v5.0.1-b1542 (2026-11-19): rootless/rootful packages listed iOS 15-17 only, native RootHide iOS 15+ called unverified by the developer, source port needs device validation. Not tested on any device; no compromised site visited; no exploit code retrieved.",
+      "description": "Hacked news sites served DarkSword to iOS 18.4–18.7.2 and Coruna to 13.0–17.2.1, the builds Dopamine relies on. Exposure by jailbreak and what to do.",
+      "developer": "iVerify Threat Intelligence (Austin Larsen); Kaspersky GReAT; Google Threat Intelligence",
+      "entry_type": "development",
+      "href": "darksword-coruna-news-site-attacks-jailbroken-iphones/",
+      "image": "assets/articles/source-media/antidarksword-level-3-settings-corellium-honeypot-social.jpg",
+      "media_alt": "Crop of AntiDarkSword’s developer screenshot: Level 3 Settings with Enable Corellium Honeypot switched on and its note that it makes exploits like Coruna self-abort",
+      "media_credit": "EolnMsuk/AntiDarkSword — developer screenshot antidarkswordprefs/Resources/screenshot2.png at tag v5.0.1-b1542, unmodified",
+      "media_git_blob_sha": "39e346c917ad2dc6e7477372f3d557583e495746",
+      "media_retrieval_status": "Downloaded the developer screenshot antidarkswordprefs/Resources/screenshot2.png (Git blob 39e346c917ad2dc6e7477372f3d557583e495746, SHA-256 150b693d6d8557cf4e9c3f0a657e42c2bd2cd585cf57e32c76be5e04961c684d, PNG 1125x2436) from EolnMsuk/AntiDarkSword at tag v5.0.1-b1542 (commit 6fe6a2c390a92e40c88f8694babd12d90ce0d334) via raw.githubusercontent.com; hash matched the cloned repository; stored unmodified and visually inspected (AntiDarkSword Level 3 Settings with the Corellium Honeypot note mentioning Coruna). The same screenshot set shows version 4.8.9 on iOS 16.1.1 RootHide. Social preview and listing cards use antidarksword-level-3-settings-corellium-honeypot-social.jpg (1125x930, ratio 1.21, 84642 bytes, SHA-256 46a5e313fa138a05b4bfba2ddab14e02265942ffd43f74a920c142c5e863f744), an unscaled crop (x 0-1125, y 175-1105) of the same screenshot re-encoded as JPEG with no other changes. iVerify's own figures (attack workflow, world map, lure screenshot, stealer targets) are hosted on framerusercontent.com and Kaspersky's featured image on media.kasperskydaily.com; neither host could be downloaded from this environment (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used.",
+      "media_sha256": "150b693d6d8557cf4e9c3f0a657e42c2bd2cd585cf57e32c76be5e04961c684d",
+      "media_source_url": "https://raw.githubusercontent.com/EolnMsuk/AntiDarkSword/6fe6a2c390a92e40c88f8694babd12d90ce0d334/antidarkswordprefs/Resources/screenshot2.png",
+      "modified_at": "2026-12-27T00:50:00+03:00",
+      "name": "DarkSword and Coruna news-site attacks",
+      "package": "research.iverify-kaspersky.darksword-coruna-news-sites",
+      "published_at": "2026-12-27T00:50:00+03:00",
+      "quality_target": 9,
+      "release": "iVerify report 'iOS Exploit Kits Hide in the Front Pages of Global News Sites' dated 2026-12-11; Kaspersky press release and blog dated 2026-12-21; no new jailbreak release (Dopamine 3.0.13 still latest; AntiDarkSword newest tag v5.0.1-b1542, 2026-11-19).",
+      "route": "darksword-coruna-news-site-attacks-jailbroken-iphones/",
+      "run_id": "scheduled-2026-12-26T21:01:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "darksword-coruna-news-site-attacks-jailbroken-iphones",
+      "source_name": "iVerify, Kaspersky, Google and Apple reports; Dopamine, palera1n and AntiDarkSword sources",
+      "source_page_url": "https://www.iverify.com/blog/ios-exploit-kits-global-news-sites",
+      "source_secondary_url": "https://kaspersky.com/about/press-releases/kaspersky-uncovers-iphone-attacks-using-coruna-and-darksword-to-steal-cryptocurrency-and-hijack-instagram-and-telegram-accounts",
+      "source_url": "https://www.iverify.com/blog/ios-exploit-kits-global-news-sites",
+      "source_visual_origin": "official-developer-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/EolnMsuk/AntiDarkSword/6fe6a2c390a92e40c88f8694babd12d90ce0d334/antidarkswordprefs/Resources/screenshot2.png",
+      "sources": [
+        "https://www.iverify.com/blog/ios-exploit-kits-global-news-sites",
+        "https://kaspersky.com/about/press-releases/kaspersky-uncovers-iphone-attacks-using-coruna-and-darksword-to-steal-cryptocurrency-and-hijack-instagram-and-telegram-accounts",
+        "https://www.kaspersky.com/blog/coruna-darksword-iphone-social-media-hijacking/58927/",
+        "https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain",
+        "https://support.apple.com/en-us/126793",
+        "https://support.apple.com/en-us/126632",
+        "https://support.apple.com/en-us/126646",
+        "https://support.apple.com/en-us/105120",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/DarkSword/Info.plist",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/kfd/Info.plist",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
+        "https://github.com/felix-pb/kfd",
+        "https://github.com/palera1n/palera1n",
+        "https://github.com/opa334/TrollStore",
+        "https://github.com/roothide/Bootstrap",
+        "https://github.com/EolnMsuk/AntiDarkSword/blob/v5.0.1-b1542/compatibility.md",
+        "https://github.com/EolnMsuk/AntiDarkSword/blob/v5.0.1-b1542/changelog.md",
+        "https://www.helpnetsecurity.com/2026/11/11/iverify-iphone-exploit-kit-attacks-report/"
+      ],
+      "title": "DarkSword and Coruna on Hacked News Sites: What Jailbreakers Should Do",
+      "version": "iVerify 2026-12-11 / Kaspersky 2026-12-21 / Dopamine 3.0.13 / AntiDarkSword 5.0.1"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "roundup-comparison.apollo-reborn-4.3.0-redditfilter-1.1.8-2026-12-26",
       "category": {
         "id": "tweak-roundup-comparison",
@@ -10667,6 +10726,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "development.darksword-coruna-news-site-campaign-iverify-2026-12-11-kaspersky-2026-12-21",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "darksword-coruna-news-site-attacks-jailbroken-iphones/",
+      "modified_at": "2026-12-27T00:50:00+03:00",
+      "package": "research.iverify-kaspersky.darksword-coruna-news-sites",
+      "published_at": "2026-12-27T00:50:00+03:00",
+      "run_id": "scheduled-2026-12-26T21:01:00Z",
+      "version": "iVerify 2026-12-11 / Kaspersky 2026-12-21 / Dopamine 3.0.13 / AntiDarkSword 5.0.1"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "roundup-comparison.apollo-reborn-4.3.0-redditfilter-1.1.8-2026-12-26",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "apollo-reborn-vs-redditfilter-reddit-tweak-comparison/",
@@ -15315,5 +15385,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-26T12:30:00+03:00"
+  "updated_at": "2026-12-27T00:50:00+03:00"
 }

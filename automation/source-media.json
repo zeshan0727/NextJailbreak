@@ -2598,7 +2598,26 @@
         }
       ],
       "retrieval_note": "Downloaded the developer screenshot img/custom.jpg (Git blob ea25e7cf108a06df69adc9f3d342784cd652d17e, SHA-256 cf657b06141f58836a763ef0eb9a13797e9535f9579e0bb5f360ad18ad0ccd86, JPEG 1206x2163) from Apollo-Reborn/Apollo-Reborn at commit c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767 via raw.githubusercontent.com; stored unmodified and visually inspected (Custom API settings screen). Social preview and listing cards use apollo-reborn-official-custom-api-screen-social.jpg (1206x804, ratio 1.5, 56382 bytes, SHA-256 e5835bd4d325330fed977b86ac1eccf2530dc4b041f691c9344e7f8f1f627bb1), an unscaled crop (x 0-1206, y 0-804) of the same screenshot re-encoded as JPEG with no other changes. Second figure: img/settings.jpg (Git blob 5dc9a4b4559e7d6fd771bee7d36c879cb84547dd, SHA-256 d07b8edc0ca76d5917d78394bce0284a9dbd7144b823e81f278e2228547563d1, JPEG 1206x2206) from the same commit, unmodified and visually inspected (Apollo Settings with Apollo Reborn rows). RedditFilter's repository contains no screenshots. No generated, composite or substitute art."
+    },
+    "research.iverify-kaspersky.darksword-coruna-news-sites": {
+      "credit_label": "EolnMsuk/AntiDarkSword — developer screenshot (Level 3 Settings with the Corellium Honeypot)",
+      "source_page_url": "https://github.com/EolnMsuk/AntiDarkSword/blob/v5.0.1-b1542/antidarkswordprefs/Resources/screenshot2.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/EolnMsuk/AntiDarkSword/6fe6a2c390a92e40c88f8694babd12d90ce0d334/antidarkswordprefs/Resources/screenshot2.png",
+        "alt": "AntiDarkSword Level 3 Settings screen in dark mode: Enable Corellium Honeypot switched on, with the note that it spoofs a Corellium environment to cause exploits like Coruna to self-abort; Enable Attack Counter off; four greyed-out System Daemons switches for iMessage Agent, Apple Push Service, Identity Services and iMessage Persistence Agent; and Global Rules (Beta) with Spoof User Agent and Block JIT switches off",
+        "local_path": "assets/articles/source-media/antidarksword-level-3-settings-corellium-honeypot.png",
+        "git_blob_sha": "39e346c917ad2dc6e7477372f3d557583e495746",
+        "sha256": "150b693d6d8557cf4e9c3f0a657e42c2bd2cd585cf57e32c76be5e04961c684d",
+        "width": 1125,
+        "height": 2436,
+        "card_local_path": "assets/articles/source-media/antidarksword-level-3-settings-corellium-honeypot-social.jpg",
+        "card_sha256": "46a5e313fa138a05b4bfba2ddab14e02265942ffd43f74a920c142c5e863f744",
+        "card_crop": "x 0-1125, y 175-1105 of the original 1125x2436 PNG (unscaled, re-encoded JPEG)"
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded the developer screenshot antidarkswordprefs/Resources/screenshot2.png (Git blob 39e346c917ad2dc6e7477372f3d557583e495746, SHA-256 150b693d6d8557cf4e9c3f0a657e42c2bd2cd585cf57e32c76be5e04961c684d, PNG 1125x2436) from EolnMsuk/AntiDarkSword at tag v5.0.1-b1542 (commit 6fe6a2c390a92e40c88f8694babd12d90ce0d334) via raw.githubusercontent.com; hash matched the cloned repository; stored unmodified and visually inspected (AntiDarkSword Level 3 Settings with the Corellium Honeypot note mentioning Coruna). The same screenshot set shows version 4.8.9 on iOS 16.1.1 RootHide. Social preview and listing cards use antidarksword-level-3-settings-corellium-honeypot-social.jpg (1125x930, ratio 1.21, 84642 bytes, SHA-256 46a5e313fa138a05b4bfba2ddab14e02265942ffd43f74a920c142c5e863f744), an unscaled crop (x 0-1125, y 175-1105) of the same screenshot re-encoded as JPEG with no other changes. iVerify's own figures (attack workflow, world map, lure screenshot, stealer targets) are hosted on framerusercontent.com and Kaspersky's featured image on media.kasperskydaily.com; neither host could be downloaded from this environment (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used."
     }
   },
-  "updated_at": "2026-12-26T12:30:00+03:00"
+  "updated_at": "2026-12-27T00:50:00+03:00"
 }
