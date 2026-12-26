@@ -1,0 +1,49 @@
+2026-12-26 21:06:44.494 SimHost[9154:35406] [NextAlerts] Next Alerts 0.1.0-test1, iOS 18.5
+2026-12-26 21:06:44.500 SimHost[9154:35406] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-26 21:06:44.501 SimHost[9154:35406] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-26 21:06:44.501 SimHost[9154:35406] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-26 21:06:44.501 SimHost[9154:35406] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-26 21:06:44.501 SimHost[9154:35406] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-26 21:06:44.501 SimHost[9154:35406] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-26 21:06:45.600 SimHost[9154:35406] [NextAlerts] up: Tiles style, text hidden, 9 in the list
+2026-12-26 21:06:46.571 SimHost[9154:35406] SIMHOST ok   the design is up
+2026-12-26 21:06:46.593 SimHost[9154:35406] SIMHOST FAIL text is shown when allowed
+2026-12-26 21:06:46.593 SimHost[9154:35406] SIMHOST ok   Apple's cells are masked
+2026-12-26 21:06:47.972 SimHost[9154:35406] SIMHOST ok   style 0 gives nothing away while locked
+2026-12-26 21:06:48.772 SimHost[9154:35406] SIMHOST ok   style 0 shows text once unlocked
+2026-12-26 21:06:48.773 SimHost[9154:35406] [NextAlerts] cleared 1
+2026-12-26 21:06:48.779 SimHost[9154:35406] SIMHOST ok   clear reaches iOS
+2026-12-26 21:06:48.779 SimHost[9154:35406] [NextAlerts] open Signin: as iOS does
+2026-12-26 21:06:50.457 SimHost[9154:35406] SIMHOST ok   style 1 gives nothing away while locked
+2026-12-26 21:06:51.103 SimHost[9154:35406] SIMHOST ok   style 1 shows text once unlocked
+2026-12-26 21:06:51.104 SimHost[9154:35406] [NextAlerts] cleared 1
+2026-12-26 21:06:51.108 SimHost[9154:35406] SIMHOST ok   clear reaches iOS
+2026-12-26 21:06:51.108 SimHost[9154:35406] [NextAlerts] open MobileSMS: as iOS does
+2026-12-26 21:06:52.838 SimHost[9154:35406] SIMHOST ok   style 2 gives nothing away while locked
+2026-12-26 21:06:53.503 SimHost[9154:35406] SIMHOST ok   style 2 shows text once unlocked
+2026-12-26 21:06:53.504 SimHost[9154:35406] [NextAlerts] cleared 2
+2026-12-26 21:06:53.513 SimHost[9154:35406] SIMHOST ok   clear reaches iOS
+2026-12-26 21:06:53.513 SimHost[9154:35406] [NextAlerts] open Parcel: as iOS does
+2026-12-26 21:06:55.239 SimHost[9154:35406] SIMHOST ok   style 3 gives nothing away while locked
+2026-12-26 21:06:56.038 SimHost[9154:35406] SIMHOST ok   style 3 shows text once unlocked
+2026-12-26 21:06:56.039 SimHost[9154:35406] [NextAlerts] cleared 1
+2026-12-26 21:06:56.041 SimHost[9154:35406] SIMHOST ok   clear reaches iOS
+2026-12-26 21:06:56.041 SimHost[9154:35406] [NextAlerts] open Bank: as iOS does
+2026-12-26 21:06:57.705 SimHost[9154:35406] SIMHOST ok   style 4 gives nothing away while locked
+2026-12-26 21:06:58.455 SimHost[9154:35406] SIMHOST ok   style 4 shows text once unlocked
+2026-12-26 21:06:58.455 SimHost[9154:35406] [NextAlerts] cleared 1
+2026-12-26 21:06:58.456 SimHost[9154:35406] SIMHOST ok   clear reaches iOS
+2026-12-26 21:06:58.456 SimHost[9154:35406] [NextAlerts] open MobileSMS: as iOS does
+2026-12-26 21:06:59.371 SimHost[9154:35406] SIMHOST ok   open reaches iOS
+2026-12-26 21:06:59.429 SimHost[9154:35406] SIMHOST FAIL makes room for the music player
+2026-12-26 21:06:59.433 SimHost[9154:35406] [NextAlerts] Apple's list is back
+2026-12-26 21:07:00.732 SimHost[9154:35406] SIMHOST ok   switched off: design gone
+2026-12-26 21:07:00.732 SimHost[9154:35406] SIMHOST ok   switched off: Apple's list is back
+2026-12-26 21:07:00.733 SimHost[9154:35406] SIMHOST FAIL on again
+2026-12-26 21:07:00.734 SimHost[9154:35406] [NextAlerts] up: Fan style, text shown, 3 in the list
+2026-12-26 21:07:01.664 SimHost[9154:35406] [NextAlerts] Apple's list is back
+2026-12-26 21:07:02.855 SimHost[9154:35406] SIMHOST ok   Notification Center keeps Apple's list
+2026-12-26 21:07:02.918 SimHost[9154:35406] [NextAlerts] up: Fan style, text shown, 0 in the list
+2026-12-26 21:07:03.974 SimHost[9154:35406] SIMHOST ok   nothing left: nothing shown
+2026-12-26 21:07:03.974 SimHost[9154:35406] SIMHOST TESTS FAILED
+com.nextjailbreak.nextalerts.simhost: 9154

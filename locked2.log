@@ -1,0 +1,9 @@
+2026-12-26 21:07:59.175 SimHost[12628:44883] [NextAlerts] Next Alerts 0.1.0-test1, iOS 18.5
+2026-12-26 21:07:59.183 SimHost[12628:44883] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-26 21:07:59.184 SimHost[12628:44883] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-26 21:07:59.184 SimHost[12628:44883] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-26 21:07:59.184 SimHost[12628:44883] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-26 21:07:59.184 SimHost[12628:44883] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-26 21:07:59.184 SimHost[12628:44883] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-26 21:07:59.884 SimHost[12628:44883] [NextAlerts] up: Sentence style, text hidden, 9 in the list
+com.nextjailbreak.nextalerts.simhost: 12628
