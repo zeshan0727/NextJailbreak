@@ -743,79 +743,9 @@ struct ManualInvoiceView: View {
     var body: some View {
         NavigationStack {
             AspireForm {
-                AspireSection(AspireDesign.title("Customer & Job")) {
-                    AspirePicker("Customer", selection: $customerID) {
-                        Text("Select customer").tag(UUID?.none)
-                        ForEach(store.activeCustomers) { customer in Text(customer.name).tag(Optional(customer.id)) }
-                    }
-                    Button { showingNewCustomer = true } label: {
-                        Label(AspireDesign.title("Customer not listed? Create Customer"), systemImage: "person.badge.plus")
-                    }
-                    AspirePicker("Job type", selection: $jobType) {
-                        ForEach(JobType.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    DatePicker("Service / job date", selection: $serviceDate, displayedComponents: .date)
-                    AspirePicker("Job done by", selection: $employeeID) {
-                        Text("Not selected").tag(UUID?.none)
-                        ForEach(store.activeEmployees) { employee in Text(employee.name).tag(Optional(employee.id)) }
-                    }
-                }
-
-                AspireSection(AspireDesign.title("Items / Services")) {
-                    ForEach(lineItems) { item in
-                        if let index = lineItems.firstIndex(where: { $0.id == item.id }) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                AspireLabeled("Item / service name") { TextField("Item / service name", text: $lineItems[index].description, prompt: AspireDesign.hint("Add item / service name"), axis: .vertical) }.lineLimit(1...3)
-                                AspireLabeled("Item details") { TextField("Item details — shown in grey below the item name", text: lineDetailsBinding(item.id), prompt: AspireDesign.hint("Add item details"), axis: .vertical) }.lineLimit(1...4)
-                                if let catalog = lineCatalog(item), !catalog.availableVariants.isEmpty {
-                                    AspirePicker("Variant / Color / Option", selection: lineVariantBinding(item.id)) {
-                                        Text("Not selected").tag("")
-                                        ForEach(catalog.availableVariants, id: \.self) { variant in Text(variant).tag(variant) }
-                                    }
-                                }
-                                AspireLabeled("Variant / color / option") { TextField("Variant / color / option (optional)", text: lineVariantBinding(item.id), prompt: AspireDesign.hint("Optional")) }
-                                HStack {
-                                    AspireLabeled("Qty") { TextField("Qty", value: $lineItems[index].quantity, format: .number.precision(.fractionLength(0...2))) }.keyboardType(.decimalPad)
-                                    AspireLabeled("Unit price") { TextField("Unit price", value: $lineItems[index].unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
-                                }
-                                if lineItems.count > 1 {
-                                    Button(role: .destructive) {
-                                        lineItems.removeAll { $0.id == item.id }
-                                    } label: { Label(AspireDesign.title("Remove Item"), systemImage: "trash") }
-                                    .font(.aspire(.caption))
-                                }
-                            }
-                            .padding(.vertical, 3)
-                        }
-                    }
-
-                    Menu {
-                        ForEach(store.activeCatalogItems) { catalog in
-                            Button {
-                                lineItems.append(InvoiceLineItem(
-                                    description: catalog.name,
-                                    quantity: 1,
-                                    unitPrice: catalog.unitPrice,
-                                    details: catalog.details.isEmpty ? nil : catalog.details,
-                                    variant: catalog.availableVariants.count == 1 ? catalog.availableVariants[0] : nil,
-                                    catalogItemID: catalog.id
-                                ))
-                            } label: {
-                                Text("\(catalog.name) • \(store.currency(catalog.unitPrice))")
-                            }
-                        }
-                    } label: { Label(AspireDesign.title("Add from Price List"), systemImage: "list.bullet.rectangle") }
-                    .disabled(store.activeCatalogItems.isEmpty)
-
-                    Button {
-                        lineItems.append(InvoiceLineItem(description: "", quantity: 1, unitPrice: 0))
-                    } label: { Label(AspireDesign.title("Add Custom Item"), systemImage: "plus.circle") }
-                }
-
-                AspireSection(AspireDesign.title("Summary")) {
-                    LabeledContent("Invoice total", value: store.currency(total))
-                    AspireLabeled("Terms / notes") { TextField("Terms / notes", text: $notes, prompt: AspireDesign.hint("Add terms / notes"), axis: .vertical) }.lineLimit(2...5)
-                }
+                customerSection
+                itemsSection
+                summarySection
             }
             .aspireSave("Create", modern: "Create invoice", disabled: customerID == nil || validItems.isEmpty || total <= 0) { create() }
             .navigationTitle(AspireDesign.title("Manual Invoice"))
@@ -833,6 +763,94 @@ struct ManualInvoiceView: View {
                     jobType = JobType(customerType: customer.resolvedType)
                 }
             }
+        }
+    }
+
+    private var customerSection: some View {
+        AspireSection(AspireDesign.title("Customer & Job")) {
+            AspirePicker("Customer", selection: $customerID) {
+                Text("Select customer").tag(UUID?.none)
+                ForEach(store.activeCustomers) { customer in Text(customer.name).tag(Optional(customer.id)) }
+            }
+            Button { showingNewCustomer = true } label: {
+                Label(AspireDesign.title("Customer not listed? Create Customer"), systemImage: "person.badge.plus")
+            }
+            AspirePicker("Job type", selection: $jobType) {
+                ForEach(JobType.allCases) { Text($0.rawValue).tag($0) }
+            }
+            DatePicker("Service / job date", selection: $serviceDate, displayedComponents: .date)
+            AspirePicker("Job done by", selection: $employeeID) {
+                Text("Not selected").tag(UUID?.none)
+                ForEach(store.activeEmployees) { employee in Text(employee.name).tag(Optional(employee.id)) }
+            }
+        }
+    }
+
+    private var itemsSection: some View {
+        AspireSection(AspireDesign.title("Items / Services")) {
+            ForEach(lineItems) { item in
+                if let index = lineItems.firstIndex(where: { $0.id == item.id }) {
+                    itemFields(item, at: index)
+                }
+            }
+
+            priceListMenu
+
+            Button {
+                lineItems.append(InvoiceLineItem(description: "", quantity: 1, unitPrice: 0))
+            } label: { Label(AspireDesign.title("Add Custom Item"), systemImage: "plus.circle") }
+        }
+    }
+
+    private func itemFields(_ item: InvoiceLineItem, at index: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            AspireLabeled("Item / service name") { TextField("Item / service name", text: $lineItems[index].description, prompt: AspireDesign.hint("Add item / service name"), axis: .vertical) }.lineLimit(1...3)
+            AspireLabeled("Item details") { TextField("Item details — shown in grey below the item name", text: lineDetailsBinding(item.id), prompt: AspireDesign.hint("Add item details"), axis: .vertical) }.lineLimit(1...4)
+            if let catalog = lineCatalog(item), !catalog.availableVariants.isEmpty {
+                AspirePicker("Variant / Color / Option", selection: lineVariantBinding(item.id)) {
+                    Text("Not selected").tag("")
+                    ForEach(catalog.availableVariants, id: \.self) { variant in Text(variant).tag(variant) }
+                }
+            }
+            AspireLabeled("Variant / color / option") { TextField("Variant / color / option (optional)", text: lineVariantBinding(item.id), prompt: AspireDesign.hint("Optional")) }
+            HStack {
+                AspireLabeled("Qty") { TextField("Qty", value: $lineItems[index].quantity, format: .number.precision(.fractionLength(0...2))) }.keyboardType(.decimalPad)
+                AspireLabeled("Unit price") { TextField("Unit price", value: $lineItems[index].unitPrice, format: .number.precision(.fractionLength(2))) }.keyboardType(.decimalPad)
+            }
+            if lineItems.count > 1 {
+                Button(role: .destructive) {
+                    lineItems.removeAll { $0.id == item.id }
+                } label: { Label(AspireDesign.title("Remove Item"), systemImage: "trash") }
+                .font(.aspire(.caption))
+            }
+        }
+        .padding(.vertical, 3)
+    }
+
+    private var priceListMenu: some View {
+        Menu {
+            ForEach(store.activeCatalogItems) { catalog in
+                Button {
+                    lineItems.append(InvoiceLineItem(
+                        description: catalog.name,
+                        quantity: 1,
+                        unitPrice: catalog.unitPrice,
+                        details: catalog.details.isEmpty ? nil : catalog.details,
+                        variant: catalog.availableVariants.count == 1 ? catalog.availableVariants[0] : nil,
+                        catalogItemID: catalog.id
+                    ))
+                } label: {
+                    Text("\(catalog.name) • \(store.currency(catalog.unitPrice))")
+                }
+            }
+        } label: { Label(AspireDesign.title("Add from Price List"), systemImage: "list.bullet.rectangle") }
+        .disabled(store.activeCatalogItems.isEmpty)
+    }
+
+    private var summarySection: some View {
+        AspireSection(AspireDesign.title("Summary")) {
+            LabeledContent("Invoice total", value: store.currency(total))
+            AspireLabeled("Terms / notes") { TextField("Terms / notes", text: $notes, prompt: AspireDesign.hint("Add terms / notes"), axis: .vertical) }.lineLimit(2...5)
         }
     }
 

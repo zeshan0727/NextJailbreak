@@ -260,30 +260,6 @@ private struct AspireSave: ViewModifier {
     }
 }
 
-/// A small label above a field once it holds something, so filled forms stay readable.
-struct AspireLabeled<Content: View>: View {
-    private let label: String
-    private let shown: Bool
-    private let content: Content
-
-    init(_ label: String, shown: Bool, @ViewBuilder content: () -> Content) {
-        self.label = label
-        self.shown = shown
-        self.content = content()
-    }
-
-    var body: some View {
-        if AspireDesign.isModern {
-            VStack(alignment: .leading, spacing: 1) {
-                if shown { Text(label).font(G.text(13)).foregroundStyle(G.mut) }
-                content
-            }
-            .padding(.vertical, shown ? 1 : 5)
-        } else {
-            content
-        }
-    }
-}
 
 /// "Add" at the top right: a plus in Original, a green capsule in Garden Modern.
 struct AspireAddLabel: View {
