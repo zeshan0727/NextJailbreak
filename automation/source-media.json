@@ -2568,7 +2568,37 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded Zebra's official promotional screenshot (assets/screenshot.png, Git blob 6382ed5f138e8513d80de74d37ff313708dee698, SHA-256 543089eb2caae83b7cb057dc9e2312330840470771655447ab5ec94e68c46af6, PNG 546x1404 with transparent margins) from the zbrateam/Website repository (CNAME getzbra.com, the official Zebra site, which embeds it as 'Zebra Packages Screen') at commit bd50b47 via raw.githubusercontent.com. Stored unmodified and visually inspected; it is an older rootful-era Packages tab image and the caption says so and that Stores lives under Home in 1.1.37. The Sileo/Sileo source and Sileo/Repo contain only app icons, no screenshots; Havoc and Chariz web assets were not downloaded (retrieval blocked from this environment). Listing cards use a crop of the same screenshot (x 0-546, y 80-421 of the original PNG, flattened onto white, JPEG, SHA-256 94ea246288be03a17da9d68fe8cd286435be64d5000bc04f655518d71e89740a) so the cards stay landscape. No generated, composite or substitute image was used. Social preview uses the Next Jailbreak brand card because the portrait screenshot is narrower than 600 px and outside the 1.20-2.20 ratio."
+    },
+    "comparison.apollo-reborn-redditfilter": {
+      "credit_label": "Apollo-Reborn/Apollo-Reborn — developer screenshots (Custom API settings; Apollo Settings with Apollo Reborn rows)",
+      "source_page_url": "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/img/custom.jpg",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/Apollo-Reborn/Apollo-Reborn/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/img/custom.jpg",
+        "alt": "Apollo Reborn Custom API settings screen in dark mode with fields for Reddit API Key, Imgur API Key, Redirect URI set to apollo://reddit-oauth and User Agent, an Instructions (old) row, and a note that Reddit and Imgur no longer allow new API key creation, above General toggles for Block Announcements, FLEX Debugging and Recently Read Thumbnails",
+        "local_path": "assets/articles/source-media/apollo-reborn-official-custom-api-screen.jpg",
+        "git_blob_sha": "ea25e7cf108a06df69adc9f3d342784cd652d17e",
+        "sha256": "cf657b06141f58836a763ef0eb9a13797e9535f9579e0bb5f360ad18ad0ccd86",
+        "width": 1206,
+        "height": 2163,
+        "card_local_path": "assets/articles/source-media/apollo-reborn-official-custom-api-screen-social.jpg",
+        "card_sha256": "e5835bd4d325330fed977b86ac1eccf2530dc4b041f691c9344e7f8f1f627bb1",
+        "card_crop": "x 0-1206, y 0-804 of the original 1206x2163 JPEG (unscaled, re-encoded JPEG)"
+      },
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/Apollo-Reborn/Apollo-Reborn/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/img/settings.jpg",
+          "alt": "Apollo Reborn Settings screen in dark mode with an Export button, rows for Custom API, Saved Categories and Translation, then General, Pixel Pals, Appearance, Notifications, App Icon set to Default, Face ID and Passcode set to Off, Filters and Blocks, Gestures, About and Apollo Ultra",
+          "local_path": "assets/articles/source-media/apollo-reborn-official-settings-screen.jpg",
+          "git_blob_sha": "5dc9a4b4559e7d6fd771bee7d36c879cb84547dd",
+          "sha256": "d07b8edc0ca76d5917d78394bce0284a9dbd7144b823e81f278e2228547563d1",
+          "width": 1206,
+          "height": 2206,
+          "source_page_url": "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/img/settings.jpg"
+        }
+      ],
+      "retrieval_note": "Downloaded the developer screenshot img/custom.jpg (Git blob ea25e7cf108a06df69adc9f3d342784cd652d17e, SHA-256 cf657b06141f58836a763ef0eb9a13797e9535f9579e0bb5f360ad18ad0ccd86, JPEG 1206x2163) from Apollo-Reborn/Apollo-Reborn at commit c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767 via raw.githubusercontent.com; stored unmodified and visually inspected (Custom API settings screen). Social preview and listing cards use apollo-reborn-official-custom-api-screen-social.jpg (1206x804, ratio 1.5, 56382 bytes, SHA-256 e5835bd4d325330fed977b86ac1eccf2530dc4b041f691c9344e7f8f1f627bb1), an unscaled crop (x 0-1206, y 0-804) of the same screenshot re-encoded as JPEG with no other changes. Second figure: img/settings.jpg (Git blob 5dc9a4b4559e7d6fd771bee7d36c879cb84547dd, SHA-256 d07b8edc0ca76d5917d78394bce0284a9dbd7144b823e81f278e2228547563d1, JPEG 1206x2206) from the same commit, unmodified and visually inspected (Apollo Settings with Apollo Reborn rows). RedditFilter's repository contains no screenshots. No generated, composite or substitute art."
     }
   },
-  "updated_at": "2026-12-26T06:50:00+03:00"
+  "updated_at": "2026-12-26T12:30:00+03:00"
 }

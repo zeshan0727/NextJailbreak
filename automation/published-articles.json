@@ -2,6 +2,63 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.apollo-reborn-4.3.0-redditfilter-1.1.8-2026-12-26",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "Apollo Reborn 4.3.0 (2026-12-24, release tag v1.15.11_4.3.0, Apollo 1.15.11 base, app build 307; repo HEAD c8d615c 2026-12-25): control com.apollo.reborn, Depends mobilesubstrate, Conflicts ca.jeffrey.apollo-improvedcustomapi, ca.jeffrey.apollo-customapicredentialsplus, com.ethanarbuckle.apollo-customapicredentials (all three also Replaces), com.ichitaso.apollopatcher, com.ryannair05.apolloapi; filter bundle com.christianselig.Apollo; Makefile device deployment floor iOS 14.0; release workflow attaches rootful (iphoneos-arm) and rootless (THEOS_PACKAGE_SCHEME=rootless, -arm64_rootless.deb) debs plus two IPAs (Apollo Reborn ~7 App IDs, No Extensions 1 App ID) for AltStore Classic, SideStore and Feather, not AltStore PAL; IPAs keep Apollo's own minimum iOS; Liquid Glass iOS 26+. Sign-in: own Reddit API key (README revocation-avoidance steps), Dystopia/RedReader client ID workaround, or experimental API-Key-Free Mode (since 3.3.0, 2026-06-26) with remote route updates (keyless-routes.json) and optional GraphQL (Beta) since 4.2.0. RedditFilter 1.1.8 (tag v2025.37.0-1.1.8, 2025-09-26, built against Reddit 2025.37.0; last commit 5658cbd 2025-10-10): control com.level3tjg.redditfilter, Depends mobilesubstrate, filter bundle com.reddit.Reddit, Makefile target iOS 11.0; CI builds rootless and rootful debs and a sideloaded Reddit IPA with RedditSideloadFix; six switches (Promoted, Recommended, NSFW, Awards, Scores, AutoMod collapse); livestream filter removed in 1.1.8. No RootHide package for either. Package architecture does not prove jailbreak availability for a device. Not installed or tested on a device; GitHub releases pages and level3tjg repo not opened.",
+      "description": "Apollo Reborn 4.3.0 vs RedditFilter 1.1.8: API keys or key-free sign-in, feed filters, rootless and rootful debs, sideload IPAs, limits and fixes.",
+      "developer": "Apollo Reborn team (JeffreyCA, icpryde, jordanearle, nickclyde, DeltAndy123); level3tjg",
+      "entry_type": "roundup-comparison",
+      "href": "apollo-reborn-vs-redditfilter-reddit-tweak-comparison/",
+      "image": "assets/articles/source-media/apollo-reborn-official-custom-api-screen-social.jpg",
+      "media_alt": "Apollo Reborn Custom API settings screen in dark mode with fields for Reddit API Key, Imgur API Key, Redirect URI set to apollo://reddit-oauth and User Agent, an Instructions (old) row, and a note that Reddit and Imgur no longer allow new API key creation, above General toggles for Block Announcements, FLEX Debugging and Recently Read Thumbnails",
+      "media_credit": "Apollo-Reborn/Apollo-Reborn — developer screenshots img/custom.jpg and img/settings.jpg at commit c8d615c, unmodified",
+      "media_git_blob_sha": "ea25e7cf108a06df69adc9f3d342784cd652d17e",
+      "media_retrieval_status": "Downloaded the developer screenshot img/custom.jpg (Git blob ea25e7cf108a06df69adc9f3d342784cd652d17e, SHA-256 cf657b06141f58836a763ef0eb9a13797e9535f9579e0bb5f360ad18ad0ccd86, JPEG 1206x2163) from Apollo-Reborn/Apollo-Reborn at commit c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767 via raw.githubusercontent.com; stored unmodified and visually inspected (Custom API settings screen). Social preview and listing cards use apollo-reborn-official-custom-api-screen-social.jpg (1206x804, ratio 1.5, 56382 bytes, SHA-256 e5835bd4d325330fed977b86ac1eccf2530dc4b041f691c9344e7f8f1f627bb1), an unscaled crop (x 0-1206, y 0-804) of the same screenshot re-encoded as JPEG with no other changes. Second figure: img/settings.jpg (Git blob 5dc9a4b4559e7d6fd771bee7d36c879cb84547dd, SHA-256 d07b8edc0ca76d5917d78394bce0284a9dbd7144b823e81f278e2228547563d1, JPEG 1206x2206) from the same commit, unmodified and visually inspected (Apollo Settings with Apollo Reborn rows). RedditFilter's repository contains no screenshots. No generated, composite or substitute art.",
+      "media_sha256": "cf657b06141f58836a763ef0eb9a13797e9535f9579e0bb5f360ad18ad0ccd86",
+      "media_source_url": "https://raw.githubusercontent.com/Apollo-Reborn/Apollo-Reborn/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/img/custom.jpg",
+      "modified_at": "2026-12-26T12:30:00+03:00",
+      "name": "Apollo Reborn vs RedditFilter",
+      "package": "comparison.apollo-reborn-redditfilter",
+      "published_at": "2026-12-26T12:30:00+03:00",
+      "quality_target": 9,
+      "release": "Apollo Reborn 4.3.0 (2026-12-24, Apollo 1.15.11); RedditFilter 1.1.8 (2025-09-26, Reddit 2025.37.0; last commit 2025-10-10)",
+      "route": "apollo-reborn-vs-redditfilter-reddit-tweak-comparison/",
+      "run_id": "scheduled-2026-12-26T09:01:00Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "apollo-reborn-vs-redditfilter-reddit-tweak-comparison",
+      "source_name": "Apollo Reborn and RedditFilter GitHub repositories: READMEs, changelog, distribution guide, release manifest, control files, Makefiles, release and CI workflows, tweak source",
+      "source_page_url": "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/README.md",
+      "source_secondary_url": "https://github.com/level3tjg/RedditFilter/blob/5658cbda94af83fe4c5842bcfe0478dc4c3d895f/Tweak.xm",
+      "source_url": "https://github.com/Apollo-Reborn/Apollo-Reborn",
+      "source_visual_origin": "official-developer-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/Apollo-Reborn/Apollo-Reborn/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/img/custom.jpg",
+      "sources": [
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/README.md",
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/CHANGELOG.md",
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/DISTRIBUTION.md",
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/release-manifest.json",
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/control",
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/Makefile",
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/.github/workflows/release-ipa-variants.yml",
+        "https://github.com/Apollo-Reborn/Apollo-Reborn/blob/c8d615cd336ebcac2ca4afcb4c2a5e4e5ed50767/docs/keyless-routes.md",
+        "https://github.com/level3tjg/RedditFilter/blob/5658cbda94af83fe4c5842bcfe0478dc4c3d895f/Makefile",
+        "https://github.com/level3tjg/RedditFilter/blob/5658cbda94af83fe4c5842bcfe0478dc4c3d895f/control",
+        "https://github.com/level3tjg/RedditFilter/blob/5658cbda94af83fe4c5842bcfe0478dc4c3d895f/.github/workflows/build.yml",
+        "https://github.com/level3tjg/RedditFilter/blob/5658cbda94af83fe4c5842bcfe0478dc4c3d895f/FeedFilterSettingsViewController.x",
+        "https://github.com/level3tjg/RedditFilter/blob/5658cbda94af83fe4c5842bcfe0478dc4c3d895f/Settings.x",
+        "https://github.com/level3tjg/RedditFilter/blob/5658cbda94af83fe4c5842bcfe0478dc4c3d895f/Tweak.xm",
+        "https://github.com/level3tjg/RedditFilter/commits/master",
+        "https://github.com/level3tjg/RedditSideloadFix/blob/161b2cb215397e91ab12491421e05e6d98bdc15a/Tweak.x"
+      ],
+      "title": "Apollo Reborn vs RedditFilter: Which Reddit Tweak Should You Use?",
+      "version": "Apollo Reborn 4.3.0 / RedditFilter 1.1.8"
+    },
+    {
+      "action": "publish",
       "additional_media": [],
       "article_sha256": "89b859a4efbaa6a3e8ec2a2cb3ec9870539d8475292f7d28496b0969b73e7a0d",
       "candidate_fingerprint": "evergreen-guide.paid-tweaks-sileo-2.5.1-zebra-1.1.37-havoc-chariz-restore-purchases-2026-12-26",
@@ -10610,6 +10667,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.apollo-reborn-4.3.0-redditfilter-1.1.8-2026-12-26",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "apollo-reborn-vs-redditfilter-reddit-tweak-comparison/",
+      "modified_at": "2026-12-26T12:30:00+03:00",
+      "package": "comparison.apollo-reborn-redditfilter",
+      "published_at": "2026-12-26T12:30:00+03:00",
+      "run_id": "scheduled-2026-12-26T09:01:00Z",
+      "version": "Apollo Reborn 4.3.0 / RedditFilter 1.1.8"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.paid-tweaks-sileo-2.5.1-zebra-1.1.37-havoc-chariz-restore-purchases-2026-12-26",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/",
@@ -15247,5 +15315,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-26T06:50:00+03:00"
+  "updated_at": "2026-12-26T12:30:00+03:00"
 }
