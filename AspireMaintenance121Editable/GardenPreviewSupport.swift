@@ -180,7 +180,7 @@ struct GardenPreviewWindow: ViewModifier {
         case "refund": if let e = store.expenses.first { ExpenseRefundEditorView(expense: e) }
         case "visit": if let c = store.customers.first { VisitEditorView(customer: c) }
         case "bulk": BulkInvoiceGeneratorView()
-        case "convert": if let q = store.quotations.first { QuotationInvoiceConversionView(quotation: q) }
+        case "convert": if let q = store.quotations.first { QuotationInvoiceConversionView(quotation: q) { _ in } }
         default: Text("No window called that")
         }
     }
