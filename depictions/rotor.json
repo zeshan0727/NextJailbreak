@@ -77,6 +77,15 @@
         },
         {
           "class": "DepictionSubheaderView",
+          "title": "New and recent apps",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "On Shelves, one shelf fills itself: apps you just installed, until you open them, then the ones you opened last. You choose how many."
+        },
+        {
+          "class": "DepictionSubheaderView",
           "title": "Rings",
           "useBoldText": true
         },
@@ -100,7 +109,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "Any section can be a folder. It opens right where it is, on every style; on the rings it grows into a wheel of its own. A slider sets the speed."
+          "markdown": "Any section can be a folder. It opens right where it is, on every style; on the rings it grows into a wheel of its own. Everything around it blurs, and a touch outside closes it. A slider sets the speed."
         },
         {
           "class": "DepictionSubheaderView",
@@ -153,7 +162,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.3.0"
+          "text": "1.3.1"
         },
         {
           "class": "DepictionTableTextView",
@@ -186,6 +195,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.3.1",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- A new shelf that fills itself, on Shelves: apps you just installed come first with a red dot, then the ones you opened last. Choose 1 to 8 recent apps, move the shelf, or turn it off in Settings\n- Opening a folder now blurs everything around it, on all six home styles. Touch anywhere outside to close it\n- The blur behind the hold menu is clean, without dark patches on light themes\n- Track: the numbers stay clear of the belt and no longer show through an open folder\n- Pads: the rolling text no longer slides over the speed line"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.3.0",
