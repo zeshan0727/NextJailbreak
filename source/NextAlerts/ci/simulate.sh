@@ -15,7 +15,7 @@ exports:
     objc-ivars:      [ PSListController._specifiers ]
 ...
 T
-xcrun clang -target "$ARCH-apple-ios16.0-simulator" -isysroot "$SDK" -fobjc-arc -fblocks -g -O1 -DNAL_SIM -Wno-deprecated-declarations -Wno-nullability-completeness -I . Tweak.m NAL*.m prefs/NAPrefs.m tests/SimHost.m -o "$APP/SimHost" -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -F "$WORK" -framework Preferences
+xcrun clang -target "$ARCH-apple-ios16.0-simulator" -isysroot "$SDK" -fobjc-arc -fblocks -g -O1 -DNAL_SIM -Wno-deprecated-declarations -Wno-nullability-completeness -I . Tweak.m NAL*.m NALPile.c prefs/NAPrefs.m tests/SimHost.m -o "$APP/SimHost" -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -F "$WORK" -framework Preferences
 cp prefs/Resources/*.png "$APP/"
 cat > "$APP/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>

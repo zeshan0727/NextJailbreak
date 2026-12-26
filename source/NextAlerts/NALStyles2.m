@@ -1,5 +1,6 @@
 // Pebbles and Fan: the two you play with.
 #import "NAL.h"
+#import "NALPile.h"
 
 static NALGroup *NALFind(NSArray<NALGroup *> *groups, NSString *key) { for (NALGroup *g in groups) if ([g.key isEqualToString:key]) return g; return nil; }
 static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, v)); }
@@ -31,35 +32,22 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
 
 @interface NALPebbles : NALStage <UIGestureRecognizerDelegate> @end
 @implementation NALPebbles {
-    NALHead *_head; NSMutableArray<NALStone *> *_stones; CADisplayLink *_link; NSInteger _left; CGFloat _ceiling, _floor, _width; UIView *_ring;
+    NALHead *_head; NSMutableArray<NALStone *> *_stones; CADisplayLink *_link; NSInteger _left; CGFloat _ceiling, _wasCeiling, _floor, _width; UIView *_ring;
 }
-- (void)step {
-    for (NALStone *o in _stones) {
-        if (o->held) { o->px = o->x; o->py = o->y; continue; }
-        CGFloat vx = (o->x - o->px) * 0.97, vy = (o->y - o->py) * 0.985;
-        o->px = o->x; o->py = o->y; o->x += vx; o->y += vy + 0.55;
-    }
-    NSUInteger n = _stones.count;
-    for (int k = 0; k < 12; k++) {
-        for (NSUInteger i = 0; i < n; i++) for (NSUInteger j = i + 1; j < n; j++) {
-            NALStone *p = _stones[i], *q = _stones[j];
-            CGFloat dx = q->x - p->x, dy = q->y - p->y, m = p->r + q->r + 5, d = hypot(dx, dy);
-            if (d < 0.01) { d = 0.01; dx = 0.01; }
-            if (d >= m) continue;
-            CGFloat wp = p->held ? 0 : 1 / (p->r * p->r), wq = q->held ? 0 : 1 / (q->r * q->r), w = wp + wq, f = (m - d) / d;
-            if (w <= 0) continue;
-            p->x -= dx * f * wp / w; p->y -= dy * f * wp / w; q->x += dx * f * wq / w; q->y += dy * f * wq / w;
-        }
-        for (NALStone *o in _stones) { o->x = NALClamp(o->x, o->r + 10, _width - o->r - 10); if (o->y > _floor - o->r) o->y = _floor - o->r; }
-    }
+// The pile lives between the buttons and the bottom edge; NALPile.c keeps every pebble inside.
+- (CGFloat)step {
+    int n = (int)MIN((NSUInteger)16, _stones.count); NALBall b[16];
+    for (int i = 0; i < n; i++) { NALStone *o = _stones[i]; b[i] = (NALBall){o->x, o->y, o->px, o->py, o->r, o->held}; }
+    NALPileStep(b, n, _width, _floor, _ceiling);
+    for (int i = 0; i < n; i++) { NALStone *o = _stones[i]; o->x = b[i].x; o->y = b[i].y; o->px = b[i].px; o->py = b[i].py; }
+    return NALPileFastest(b, n);
 }
-- (CGFloat)fastest { CGFloat v = 0; for (NALStone *o in _stones) v = MAX(v, hypot(o->x - o->px, o->y - o->py)); return v; }
 - (void)show {
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     for (NALStone *o in _stones) { o.center = CGPointMake(o->x, o->y); if ([NALKeyOf(o) isEqualToString:self.picked]) _ring.center = o.center; }
     [CATransaction commit];
 }
-- (void)settle { for (int i = 0; i < 600; i++) { [self step]; if (i > 60 && self.fastest < 0.06) break; } for (NALStone *o in _stones) { o->px = o->x; o->py = o->y; } [self show]; }
+- (void)settle { for (int i = 0; i < 700; i++) { CGFloat v = [self step]; if (i > 80 && v < 0.05) break; } for (NALStone *o in _stones) { o->px = o->x; o->py = o->y; } [self show]; }
 // Runs only while pebbles are really moving, then switches itself off.
 - (void)run {
     if ([self quietMotion] || !self.window) { [self settle]; return; }
@@ -70,8 +58,8 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 - (void)frame:(__unused CADisplayLink *)link {
-    [self step]; [self step];
-    _left -= self.fastest < 0.08 ? 20 : 1;
+    [self step];
+    _left -= [self step] < 0.08 ? 20 : 1;
     BOOL held = NO; for (NALStone *o in _stones) held |= o->held;
     [self show];
     if (_left <= 0 && !held) [self stop];
@@ -105,21 +93,21 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
         _head.lines = 2; [_head fill:now stage:self ink:ink on:c.paperOpposite];
         CGFloat h = [_head heightForWidth:W - 2 * side];
         _head.frame = CGRectMake(side, 0, W - 2 * side, h); [_head layoutIfNeeded];
-        _ceiling = h + 12;
+        _ceiling = h + 14;
     }
-    BOOL resized = _width != W || _floor != H; _width = W; _floor = H;
-    // Sizes: the first is the biggest; together they fill a bit more than half of the pile's room.
+    BOOL resized = _width != W || _floor != H || fabs(_wasCeiling - _ceiling) > 0.5; _width = W; _floor = H; _wasCeiling = _ceiling;
     NSUInteger n = MIN((NSUInteger)10, self.groups.count);
-    static const CGFloat shape[] = {86, 74, 66, 62, 60, 54, 48, 44, 42, 40};
-    CGFloat area = 0; for (NSUInteger i = 0; i < n; i++) area += M_PI * shape[i] * shape[i];
-    CGFloat k = MIN(1.0, sqrt((W * MAX(80, H - _ceiling) * 0.60) / MAX(1, area)));
+    static const double shape[] = {86, 74, 66, 62, 60, 54, 48, 44, 42, 40};
+    static double k = 1, forWidth, forRoom; static NSUInteger forCount;
+    double room = _floor - _ceiling;
+    if (n && (forCount != n || forWidth != W || fabs(forRoom - room) > 0.5)) { k = NALPileScale(shape, (int)n, W, room); forCount = n; forWidth = W; forRoom = room; }
     BOOL changed = resized, any = _stones.count > 0;
     NSMutableArray<NALStone *> *keep = [NSMutableArray array];
     for (NSUInteger i = 0; i < n; i++) {
         NALGroup *g = self.groups[i]; NALStone *s = [self stoneFor:g.key]; CGFloat r = floor(shape[i] * k);
         if (!s) {
             s = [NALStone new]; changed = YES;
-            s->x = 60 + fmod(i * 157.0 + 40, MAX(1, W - 120)); s->y = any && animated ? _ceiling - r - 40 - 60 * i : H * 0.6 - 130.0 * i; s->px = s->x; s->py = s->y;
+            s->x = 60 + fmod(i * 157.0 + 40, MAX(1, W - 120)); s->y = any && animated ? _ceiling + r : _floor - 40 - 30.0 * i; s->px = s->x; s->py = s->y;
             [self insertSubview:s belowSubview:_ring]; [self holdOn:s key:g.key]; [self tapOn:s target:self action:@selector(tapped:)];
             UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(dragged:)]; pan.delegate = self; [s addGestureRecognizer:pan];
         }

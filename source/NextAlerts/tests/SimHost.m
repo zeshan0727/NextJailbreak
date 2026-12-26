@@ -99,6 +99,7 @@ static void Go(void) { if (!gSteps.count) return; NSArray *s = gSteps[0]; [gStep
         Then(0.1, ^{ Set(@{@"style": @(s), @"content": @0}); });
         Then(0.8, ^{ Check(!seen(), [NSString stringWithFormat:@"style %d gives nothing away while locked", s]); Set(@{@"content": @1}); });
         Then(0.8, ^{ Check(seen(), [NSString stringWithFormat:@"style %d shows text once unlocked", s]);
+            if (s == 3) { UIView *st = Find(v, stage), *head = Find(st, NALHead.class); CGFloat top = CGFLOAT_MAX; NSUInteger n = 0; for (UIView *p in st.subviews) if ([p isKindOfClass:NSClassFromString(@"NALStone")]) { top = MIN(top, CGRectGetMinY(p.frame)); n++; } Check(n > 3 && top >= CGRectGetMaxY(head.frame), [NSString stringWithFormat:@"pebbles stay under the buttons (%.0f, buttons end %.0f)", top, CGRectGetMaxY(head.frame)]); }
             NALStage *st = (NALStage *)Find(v, stage); NSUInteger before = home.cleared; NALGroup *g = st.groups.firstObject; [st does:NALDoClear group:g]; Check(home.cleared == before + g.items.count, @"clear reaches iOS"); [st does:NALDoOpen group:st.groups.firstObject]; });
     }
     __block CSAdjunctItemView *player; __block NCCard *card;
