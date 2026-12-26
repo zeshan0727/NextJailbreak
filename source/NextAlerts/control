@@ -1,0 +1,9 @@
+Package: com.nextsolution.nextalerts
+Name: Next Alerts
+Version: 0.1.0~test1
+Architecture: iphoneos-arm
+Description: Five new designs for Lock Screen notifications: Tiles, Dayline, Sentence, Pebbles and Fan. Message text stays hidden while the iPhone is locked and shows once it is unlocked. Works next to NextLock. Test build.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader

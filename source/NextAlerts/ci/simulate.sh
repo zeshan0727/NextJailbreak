@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# The real engine and Settings page in the iOS Simulator: behaviour checks, then pictures.
+set -euo pipefail
+SRC="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$1"; WORK="$(mktemp -d)"; ID=com.nextjailbreak.nextalerts.simhost; PREF=com.nextsolution.nextalerts
+mkdir -p "$OUT"; cd "$SRC"; APP="$WORK/SimHost.app"; mkdir -p "$APP" "$WORK/Preferences.framework"
+SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"; ARCH="$(uname -m)"
+cat > "$WORK/Preferences.framework/Preferences.tbd" <<T
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ $ARCH-ios-simulator ]
+install-name:    '/System/Library/PrivateFrameworks/Preferences.framework/Preferences'
+exports:
+  - targets:         [ $ARCH-ios-simulator ]
+    objc-classes:    [ PSListController, PSSpecifier, PSTableCell, PSViewController, PSListItemsController ]
+    objc-ivars:      [ PSListController._specifiers ]
+...
+T
+xcrun clang -target "$ARCH-apple-ios16.0-simulator" -isysroot "$SDK" -fobjc-arc -fblocks -g -O1 -DNAL_SIM -Wno-deprecated-declarations -Wno-nullability-completeness -I . Tweak.m NAL*.m prefs/NAPrefs.m tests/SimHost.m -o "$APP/SimHost" -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -F "$WORK" -framework Preferences
+cp prefs/Resources/*.png "$APP/"
+cat > "$APP/Info.plist" <<P
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>$ID</string><key>CFBundleExecutable</key><string>SimHost</string><key>CFBundleName</key><string>SimHost</string>
+<key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string>
+<key>MinimumOSVersion</key><string>16.0</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
+P
+codesign -s - -f "$APP"
+RUNTIME="$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[0]["identifier"])')"; echo "Runtime: $RUNTIME"
+DEV="$(xcrun simctl create NextAlerts com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro-Max "$RUNTIME")"
+trap 'xcrun simctl shutdown "$DEV" >/dev/null 2>&1 || true; xcrun simctl delete "$DEV" >/dev/null 2>&1 || true' EXIT
+xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun simctl ui "$DEV" appearance dark; xcrun simctl install "$DEV" "$APP"
+crash() { cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 7000 || true; }
+xcrun simctl launch --console-pty "$DEV" "$ID" -scene tests > "$OUT/tests.log" 2>&1 & P=$!
+for i in $(seq 1 90); do grep -qE 'TESTS (OK|FAILED)' "$OUT/tests.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+grep -h SIMHOST "$OUT/tests.log" | sed -E 's/.*SIMHOST //' || true
+OK=1; grep -q 'TESTS OK' "$OUT/tests.log" || { OK=0; tail -30 "$OUT/tests.log"; crash; }
+xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
+shot() { local name="$1"; shift; xcrun simctl launch --console-pty "$DEV" "$ID" "$@" > "$OUT/$name.log" 2>&1 & local p=$!; sleep 6
+  if ! kill -0 $p 2>/dev/null; then echo "FAIL: $name exited"; tail -20 "$OUT/$name.log"; crash; OK=0; return 0; fi
+  xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$name.jpg" >/dev/null 2>&1; xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; wait $p 2>/dev/null || true; }
+xcrun simctl spawn "$DEV" defaults delete "$PREF" >/dev/null 2>&1 || true
+for s in 0 1 2 3 4; do shot "style$s" -scene $s; done
+shot locked0 -scene 0 -locked; shot locked2 -scene 2 -locked; shot settings -scene settings; shot settings2 -scene settings -scroll 700
+[ $OK = 1 ]

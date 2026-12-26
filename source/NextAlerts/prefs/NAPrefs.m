@@ -1,0 +1,195 @@
+// Settings for Next Alerts: a live preview made by the same code as the Lock Screen, then the options.
+#import "../NAL.h"
+#import <notify.h>
+
+@interface PSSpecifier : NSObject
++ (instancetype)preferenceSpecifierNamed:(NSString *)name target:(id)target set:(SEL)set get:(SEL)get detail:(Class)detail cell:(NSInteger)cell edit:(Class)edit;
++ (instancetype)groupSpecifierWithName:(NSString *)name;
+- (void)setProperty:(id)value forKey:(NSString *)key;
+- (id)propertyForKey:(NSString *)key;
+- (void)setValues:(NSArray *)values titles:(NSArray *)titles;
+- (void)setButtonAction:(SEL)action;
+@end
+@interface PSViewController : UIViewController @end
+@interface PSListController : PSViewController <UITableViewDelegate> { NSMutableArray *_specifiers; }
+- (NSArray *)specifiers;
+- (void)reloadSpecifiers;
+- (UITableView *)table;
+@end
+enum { CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment = 9, CellButton = 13 };
+
+@interface NALPreview : UIView <NALStageDelegate>
+@property(nonatomic) BOOL shown;
+- (void)reload;
+@end
+@implementation NALPreview {
+    UIView *_glass, *_page; CAGradientLayer *_sky; CAShapeLayer *_hill; UILabel *_time, *_date; NALStage *_stage; NSInteger _style; NSMutableSet *_gone; UISegmentedControl *_lock;
+}
+- (instancetype)initWithFrame:(CGRect)frame {
+    if (!(self = [super initWithFrame:frame])) return nil;
+    _gone = [NSMutableSet set]; _shown = YES; _style = -1;
+    _glass = [UIView new]; _glass.clipsToBounds = YES; _glass.layer.cornerRadius = 26; _glass.layer.cornerCurve = kCACornerCurveContinuous; [self addSubview:_glass];
+    _page = [UIView new]; [_glass addSubview:_page];
+    _sky = [CAGradientLayer layer]; _sky.colors = @[(id)NALHex(@"#16343A").CGColor, (id)NALHex(@"#1D4A4E").CGColor, (id)NALHex(@"#0D2226").CGColor]; [_page.layer addSublayer:_sky];
+    _hill = [CAShapeLayer layer]; _hill.fillColor = NALHex(@"#0F2A2E").CGColor; [_page.layer addSublayer:_hill];
+    _date = [UILabel new]; _time = [UILabel new];
+    for (UILabel *l in @[_date, _time]) { l.textAlignment = NSTextAlignmentCenter; l.textColor = UIColor.whiteColor; [_page addSubview:l]; }
+    NSDateFormatter *f = [NSDateFormatter new]; [f setLocalizedDateFormatFromTemplate:@"EEEE d MMMM"];
+    _date.text = [f stringFromDate:NSDate.date]; _time.text = @"9:41";
+    _date.font = [UIFont systemFontOfSize:22 weight:UIFontWeightSemibold]; _time.font = [UIFont systemFontOfSize:100 weight:UIFontWeightSemibold];
+    _lock = [[UISegmentedControl alloc] initWithItems:@[@"Unlocked", @"Locked"]]; _lock.selectedSegmentIndex = 0;
+    [_lock addTarget:self action:@selector(lockTap) forControlEvents:UIControlEventValueChanged]; [self addSubview:_lock];
+    return self;
+}
+- (void)lockTap { self.shown = _lock.selectedSegmentIndex == 0; [_gone removeAllObjects]; [self reload]; }
+- (void)stage:(__unused NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
+    if (what != NALDoClear) return;
+    for (NALItem *n in group.items) [_gone addObject:n.key];
+    [self draw:YES];
+}
+- (void)reload { [self draw:NO]; }
+- (void)draw:(BOOL)animated {
+    if (self.bounds.size.width < 50) return;
+    NALConfig *c = [NALConfig current];
+    BOOL shown = c.content == 1 ? YES : c.content == 2 ? NO : _shown;
+    CGSize screen = UIScreen.mainScreen.bounds.size; if (screen.width > screen.height) screen = CGSizeMake(screen.height, screen.width);
+    CGFloat room = self.bounds.size.height - 60, from = screen.height * 0.07, tall = screen.height * 0.86, k = room / tall;
+    _glass.bounds = CGRectMake(0, 0, screen.width * k, room); _glass.center = CGPointMake(self.bounds.size.width / 2, 8 + room / 2);
+    _page.transform = CGAffineTransformIdentity; _page.bounds = CGRectMake(0, 0, screen.width, screen.height); _page.transform = CGAffineTransformMakeScale(k, k);
+    _page.center = CGPointMake(screen.width * k / 2, (screen.height / 2 - from) * k);
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    _sky.frame = _page.bounds;
+    UIBezierPath *p = [UIBezierPath bezierPath]; [p moveToPoint:CGPointMake(0, screen.height * 0.6)];
+    [p addCurveToPoint:CGPointMake(screen.width, screen.height * 0.5) controlPoint1:CGPointMake(screen.width * 0.35, screen.height * 0.5) controlPoint2:CGPointMake(screen.width * 0.6, screen.height * 0.66)];
+    [p addLineToPoint:CGPointMake(screen.width, screen.height)]; [p addLineToPoint:CGPointMake(0, screen.height)]; [p closePath]; _hill.path = p.CGPath;
+    [CATransaction commit];
+    _date.frame = CGRectMake(0, screen.height * 0.098, screen.width, 28); _time.frame = CGRectMake(0, screen.height * 0.125, screen.width, 112);
+    _date.textColor = _time.textColor = c.paper;
+    if (_style != c.style) { [_stage stop]; [_stage removeFromSuperview]; _stage = nil; }
+    if (!_stage) { _stage = [NALStage stageForStyle:c.style]; _stage.delegate = self; _style = c.style; [_page addSubview:_stage]; }
+    _stage.frame = CGRectMake(0, screen.height * c.top, screen.width, screen.height * (c.bottom - c.top));
+    NSMutableArray *items = [NSMutableArray array]; for (NALItem *n in NALItem.samples) if (![_gone containsObject:n.key]) [items addObject:n];
+    if (!items.count) { [_gone removeAllObjects]; [items addObjectsFromArray:NALItem.samples]; }
+    NSArray *groups = [NALGroup groupsFrom:items config:c shown:shown]; if (groups.count > c.maxShown) groups = [groups subarrayWithRange:NSMakeRange(0, c.maxShown)];
+    _stage.config = c; _stage.shown = shown; _stage.groups = groups; _stage.alpha = c.enabled ? 1 : 0.25;
+    [_stage update:animated];
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    _lock.frame = CGRectMake((self.bounds.size.width - 220) / 2, self.bounds.size.height - 42, 220, 32);
+    [self draw:NO];
+}
+@end
+
+@interface NALRootController : PSListController @end
+@implementation NALRootController { NALPreview *_preview; }
+
+static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
+- (id)get:(PSSpecifier *)s { return [NALConfig read:[s propertyForKey:@"key"]]; }
+- (void)set:(id)value for:(PSSpecifier *)s {
+    NSString *key = [s propertyForKey:@"key"]; double step = [[s propertyForKey:@"step"] doubleValue];
+    if (step > 0) value = @(round([value doubleValue] / step) * step);
+    [NALConfig write:value key:key];
+    [self soon];
+}
+- (void)soon {   // a moving slider sends many changes
+    static BOOL waiting;
+    if (waiting) return;
+    waiting = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ waiting = NO; [self->_preview reload]; NALPost(); });
+}
+- (PSSpecifier *)group:(NSString *)name foot:(NSString *)foot { PSSpecifier *s = [PSSpecifier groupSpecifierWithName:name]; if (foot) [s setProperty:foot forKey:@"footerText"]; return s; }
+- (PSSpecifier *)cell:(NSInteger)cell name:(NSString *)name key:(NSString *)key detail:(Class)detail {
+    PSSpecifier *s = [PSSpecifier preferenceSpecifierNamed:name target:self set:@selector(set:for:) get:@selector(get:) detail:detail cell:cell edit:Nil];
+    [s setProperty:key forKey:@"key"]; [s setProperty:key forKey:@"id"]; [s setProperty:NALConfig.defaults[key] forKey:@"default"]; [s setProperty:@YES forKey:@"enabled"];
+    return s;
+}
+- (PSSpecifier *)toggle:(NSString *)name key:(NSString *)key { return [self cell:CellSwitch name:name key:key detail:Nil]; }
+- (PSSpecifier *)pick:(NSString *)name key:(NSString *)key titles:(NSArray *)titles values:(NSArray *)values {
+    PSSpecifier *s = [self cell:CellList name:name key:key detail:NSClassFromString(@"PSListItemsController")];
+    if (!values) { NSMutableArray *v = [NSMutableArray array]; for (NSUInteger i = 0; i < titles.count; i++) [v addObject:@(i)]; values = v; }
+    [s setValues:values titles:titles];
+    return s;
+}
+- (PSSpecifier *)segment:(NSString *)key titles:(NSArray *)titles {
+    PSSpecifier *s = [self cell:CellSegment name:nil key:key detail:Nil];
+    NSMutableArray *v = [NSMutableArray array]; for (NSUInteger i = 0; i < titles.count; i++) [v addObject:@(i)];
+    [s setValues:v titles:titles];
+    return s;
+}
+- (NSArray *)slider:(NSString *)name key:(NSString *)key min:(double)min max:(double)max step:(double)step {
+    PSSpecifier *s = [self cell:CellSlider name:name key:key detail:Nil];
+    [s setProperty:@(min) forKey:@"min"]; [s setProperty:@(max) forKey:@"max"]; [s setProperty:@(step) forKey:@"step"]; [s setProperty:@YES forKey:@"showValue"];
+    return @[[self group:name foot:nil], s];
+}
+- (PSSpecifier *)button:(NSString *)name action:(SEL)action { PSSpecifier *s = [PSSpecifier preferenceSpecifierNamed:name target:self set:NULL get:NULL detail:Nil cell:CellButton edit:Nil]; [s setButtonAction:action]; return s; }
+
+- (NSArray *)specifiers {
+    if (_specifiers) return _specifiers;
+    NSMutableArray *a = [NSMutableArray array];
+    BOOL standby = [[NALConfig read:@"standby"] boolValue];
+    [a addObject:[self group:nil foot:standby ? @"Next Scenes is on and shows its own notifications, so Next Alerts is waiting. Turn Next Scenes off to use it." : @"Replaces the notification list on the Lock Screen. NextLock keeps the clock, photos and buttons."]];
+    [a addObject:[self toggle:@"Next Alerts" key:@"enabled"]];
+    [a addObject:[self toggle:@"Show sample notifications" key:@"sample"]];
+    [a addObject:[self group:@"Style" foot:nil]];
+    [a addObject:[self segment:@"style" titles:@[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan"]]];
+    [a addObject:[self group:@"Message text" foot:@"Follow lock hides senders, text and codes while the iPhone is locked, and shows them once Face ID has unlocked it."]];
+    [a addObject:[self segment:@"content" titles:@[@"Follow lock", @"Always show", @"Always hide"]]];
+
+    [a addObject:[self group:@"Look" foot:nil]];
+    [a addObject:[self pick:@"Colour" key:@"color" titles:@[@"From each app", @"One colour", @"Black and white"] values:nil]];
+    [a addObject:[self pick:@"One colour" key:@"accent" titles:@[@"Amber", @"Coral", @"Mint", @"Sky", @"Violet", @"Lime", @"Sand", @"Red", @"Navy", @"Graphite"]
+                      values:@[@"#F0B45A", @"#FF8A6B", @"#9FD0C4", @"#A9C4FF", @"#C9B8FF", @"#D5E36B", @"#E3D3B4", @"#C2331A", @"#1D2F6F", @"#23282B"]]];
+    [a addObject:[self pick:@"Background" key:@"fill" titles:@[@"Solid", @"Glass", @"Outline", @"None"] values:nil]];
+    [a addObject:[self pick:@"Big letters" key:@"letters" titles:@[@"Narrow", @"Regular", @"Wide"] values:nil]];
+    [a addObject:[self pick:@"Text on wallpaper" key:@"ink" titles:@[@"White", @"Black"] values:nil]];
+    [a addObject:[self pick:@"Arrival" key:@"arrive" titles:@[@"Pop", @"Drop", @"Fade", @"None"] values:nil]];
+    [a addObjectsFromArray:[self slider:@"Text size" key:@"scale" min:0.8 max:1.35 step:0.05]];
+    [a addObjectsFromArray:[self slider:@"Corners" key:@"corner" min:0 max:40 step:1]];
+    [a addObjectsFromArray:[self slider:@"Spacing" key:@"gap" min:2 max:20 step:1]];
+
+    [a addObject:[self group:@"Place" foot:@"If NextLock moved your clock, set where notifications start and end here."]];
+    [a addObject:[self pick:@"Stay at" key:@"anchor" titles:@[@"Top", @"Middle", @"Bottom"] values:nil]];
+    [a addObjectsFromArray:[self slider:@"Starts at" key:@"top" min:0.1 max:0.65 step:0.005]];
+    [a addObjectsFromArray:[self slider:@"Ends at" key:@"bottom" min:0.6 max:0.98 step:0.005]];
+
+    [a addObject:[self group:@"Rules" foot:nil]];
+    [a addObject:[self pick:@"Order" key:@"order" titles:@[@"Newest first", @"Important first", @"By app"] values:nil]];
+    [a addObject:[self pick:@"Group by" key:@"group" titles:@[@"Person", @"App", @"Off"] values:nil]];
+    [a addObject:[self pick:@"Show at most" key:@"maxShown" titles:@[@"3", @"5", @"6", @"8", @"10", @"14"] values:@[@3, @5, @6, @8, @10, @14]]];
+    [a addObject:[self pick:@"Hide older than" key:@"age" titles:@[@"Never", @"1 hour", @"3 hours", @"12 hours", @"1 day"] values:nil]];
+    [a addObject:[self pick:@"After I unlock" key:@"after" titles:@[@"Keep until cleared", @"Move away like iOS"] values:nil]];
+    [a addObject:[self pick:@"Tap and hold" key:@"hold" titles:@[@"Clear", @"Open", @"Nothing"] values:nil]];
+    [a addObject:[self pick:@"Always-On display" key:@"aod" titles:@[@"Dimmed", @"Hidden"] values:nil]];
+    [a addObject:[self toggle:@"Pull out codes, tap to copy" key:@"codes"]];
+    [a addObject:[self toggle:@"Show amounts large" key:@"amounts"]];
+    [a addObject:[self toggle:@"Haptics" key:@"haptics"]];
+    [a addObject:[self toggle:@"No motion in Low Power Mode" key:@"still"]];
+
+    [a addObject:[self group:nil foot:@"Next Alerts " NAL_VERSION]];
+    [a addObject:[self button:@"Copy log" action:@selector(copyLog)]];
+    [a addObject:[self button:@"Reset all options" action:@selector(resetAll)]];
+    _specifiers = a;
+    return _specifiers;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = @"Next Alerts";
+    _preview = [[NALPreview alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 470)];
+    self.table.tableHeaderView = _preview;
+}
+- (void)say:(NSString *)title text:(NSString *)text {
+    UIAlertController *c = [UIAlertController alertControllerWithTitle:title message:text preferredStyle:UIAlertControllerStyleAlert];
+    [c addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:c animated:YES completion:nil];
+}
+- (void)copyLog {
+    NSString *log = [NSString stringWithContentsOfFile:@"/var/mobile/Library/NextAlerts/log.txt" encoding:NSUTF8StringEncoding error:nil];
+    if (log.length) UIPasteboard.generalPasteboard.string = log;
+    [self say:log.length ? @"Log copied" : @"No log yet" text:log.length ? @"Paste it in the chat." : @"Respring once, then try again."];
+}
+- (void)resetAll {
+    for (NSString *key in NALConfig.defaults) [NALConfig write:nil key:key];
+    [self reloadSpecifiers]; [_preview reload]; NALPost();
+}
+@end
