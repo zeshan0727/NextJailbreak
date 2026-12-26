@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.3.1~test1"
+#define RT_VERSION "1.3.1~test2"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -253,7 +253,6 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
 @end
 void RTSoften(UIView *view, BOOL on);
 void RTHaze(UIView *view, BOOL on, NSTimeInterval time);                        // blurs what is around an open folder
-void RTEyeCheck(void);                         // test versions: is the camera allowed here, and how fast is it
 NSArray<RTAction *> *RTIconActions(NSString *bid, UIView *host, CGRect at);      // what Apple's menu would show, without the lines about Apple's own home screen
 void (^RTIconSwipeUp(NSString *bid, UIView *host, CGRect at))(void);             // what a tweak does when Apple's icon is swiped up, or nil
 

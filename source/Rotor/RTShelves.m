@@ -29,6 +29,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 @property(nonatomic, strong) UIColor *teeth, *on, *line;
 @property(nonatomic, strong) RTSection *section;  // nil: the shelf with the folders
 @property(nonatomic) BOOL live;                // it fills itself, so nothing is dropped on it or taken off
+@property(nonatomic) BOOL still;               // all of it is on screen: it gives way a little and comes back
 @end
 @implementation RTShelf
 - (RTPlace *)place:(NSInteger)i { id x = self.places.count ? self.places[RTWrap(i, self.places.count)] : nil; return [x isKindOfClass:RTPlace.class] ? x : nil; }
@@ -196,7 +197,7 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
 - (RTShelf *)liveShelf {      // new apps until they are opened, then the three opened last; nil when there is nothing to show
     RTData *d = RTData.shared; NSMutableArray<RTPlace *> *all = [NSMutableArray new]; for (RTApp *a in d.fresh) if ([d isUnopened:a]) { RTPlace *p = [RTPlace new]; p.app = a; p.fresh = YES; if (!all.count) p.head = @"New"; [all addObject:p]; }
     NSUInteger n = all.count; for (NSString *b in d.recents) { if (all.count - n == 3) break; RTApp *a = [d app:b]; if (!a || [d isUnopened:a]) continue; RTPlace *p = [RTPlace new]; p.app = a; if (all.count == n) { p.head = @"Recent"; p.apart = n > 0; } [all addObject:p]; } if (!all.count) return nil;
-    RTShelf *s = [self shelf:RTLiveShelf name:@"New and recent" places:all section:nil]; s.live = YES; NSArray *ids = [all valueForKey:@"ident"]; if (![ids isEqual:_liveIDs] && !s.glide.held) s.glide.at = s.glide.to = s.glide.v = 0; _liveIDs = ids; return s;      // what changed comes first
+    RTShelf *s = [self shelf:RTLiveShelf name:@"New and recent" places:all section:nil]; s.live = YES; s.still = all.count <= 5; NSArray *ids = [all valueForKey:@"ident"]; if (![ids isEqual:_liveIDs] && !s.glide.held) s.glide.at = s.glide.to = s.glide.v = 0; _liveIDs = ids; return s;      // what changed comes first
 }
 - (void)reload {
     if (self.dragging) { _stale = YES; return; } _stale = NO;      // what is in the hand stays there; the news comes after it
@@ -380,11 +381,11 @@ static NSInteger RTWrap(NSInteger a, NSInteger n) { return n ? ((a % n) + n) % n
         if (hypot(dx, dy) < 8) return; BOOL side = fabs(dx) > fabs(dy) || r == _low || r == _inner || _fixed; _axis = side ? 1 : 2; _press++; [self press:nil];
         if (!side) { [self closeFolder:YES]; [r.shelf.glide let:kPitch]; } else if (_stack.held) [_stack let:_row]; _grab = side ? p.x : p.y; _from = side ? r.shelf.glide.at : _stack.at; [self start]; return;
     }
-    RTGlide *g = _axis == 1 ? r.shelf.glide : _stack; CGFloat next = _from - ((_axis == 1 ? p.x : p.y) - _grab); CFTimeInterval dt = touch.timestamp - _lastMove; if (dt > .001) { g.v = g.v * .35 + .65 * (next - g.at) / dt; _lastMove = touch.timestamp; }
+    RTGlide *g = _axis == 1 ? r.shelf.glide : _stack; CGFloat next = _from - ((_axis == 1 ? p.x : p.y) - _grab); if (_axis == 1 && r.shelf.still) next *= .3; CFTimeInterval dt = touch.timestamp - _lastMove; if (dt > .001) { g.v = g.v * .35 + .65 * (next - g.at) / dt; _lastMove = touch.timestamp; }
     g.held = YES; g.at = next; [self feel:g step:_axis == 1 ? kPitch : _row]; if (!_link) [self pose];
 }
 - (void)letGo:(CFTimeInterval)time {
-    RTRack *r = _touched; _touched = nil; RTGlide *g = r.shelf.glide; if (!_axis || time - _lastMove > .09) { g.v = 0; if (_stack.held) _stack.v = 0; } if (g.held) [g let:kPitch]; if (_stack.held) [_stack let:_row]; _axis = 0; [self start];
+    RTRack *r = _touched; _touched = nil; RTGlide *g = r.shelf.glide; if (!_axis || time - _lastMove > .09) { g.v = 0; if (_stack.held) _stack.v = 0; } if (g.held) [g let:kPitch]; if (r.shelf.still) g.to = 0; if (_stack.held) [_stack let:_row]; _axis = 0; [self start];
 }
 - (BOOL)flicked:(UITouch *)touch {      // a short, quick swipe up that starts on an app and ends about where its shelf ends. A longer one moves the shelves
     CGPoint p = [touch locationInView:self]; CGFloat up = _down.y - p.y; RTRack *r = _touched; if (!r || !_first || !_axis || _asking || _editing || !self.flick || touch.timestamp - _began > .32 || up < 16 || up > .8 * _row || fabs(p.x - _down.x) > .7 * up) return NO;

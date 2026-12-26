@@ -152,16 +152,17 @@ void (^RTIconSwipeUp(NSString *bid, UIView *host, CGRect at))(void) {
 - (void)tap:(RTMenuRow *)r { if (r.tag >= (NSInteger)_actions.count) return; void (^run)(void) = _actions[r.tag].run; [[UISelectionFeedbackGenerator new] selectionChanged]; [self shut]; if (run) run(); }
 @end
 
+// inputNormalizeEdges is only for layers that are filled to the edge: where a layer is see-through it draws black.
 void RTSoften(UIView *v, BOOL on) {      // a light blur, so the menu stands out
     @try {
-        id f = on ? RTAsk(NSClassFromString(@"CAFilter"), @"filterWithType:", @"gaussianBlur") : nil; if (f) { [f setValue:@4 forKey:@"inputRadius"]; [f setValue:@YES forKey:@"inputNormalizeEdges"]; } v.layer.filters = f ? @[f] : nil;
+        id f = on ? RTAsk(NSClassFromString(@"CAFilter"), @"filterWithType:", @"gaussianBlur") : nil; if (f) { [f setValue:@4 forKey:@"inputRadius"]; } v.layer.filters = f ? @[f] : nil;
     } @catch (NSException *e) { v.layer.filters = nil; }
 }
 void RTHaze(UIView *v, BOOL on, NSTimeInterval time) {      // comes and goes with the folder
     static const CGFloat r = 9; static NSString *const key = @"filters.haze.inputRadius"; CALayer *l = v.layer; if (!l || (!on && !l.filters)) return;
     @try {
         [l setValue:@(on) forKey:@"rotorHaze"]; [l removeAnimationForKey:@"haze"];
-        if (on) { id f = RTAsk(NSClassFromString(@"CAFilter"), @"filterWithType:", @"gaussianBlur"); if (!f) return; [f setValue:@"haze" forKey:@"name"]; [f setValue:@(r) forKey:@"inputRadius"]; [f setValue:@YES forKey:@"inputNormalizeEdges"]; l.filters = @[f]; } else if (time <= 0) { l.filters = nil; return; } if (time <= 0) return;
+        if (on) { id f = RTAsk(NSClassFromString(@"CAFilter"), @"filterWithType:", @"gaussianBlur"); if (!f) return; [f setValue:@"haze" forKey:@"name"]; [f setValue:@(r) forKey:@"inputRadius"]; l.filters = @[f]; } else if (time <= 0) { l.filters = nil; return; } if (time <= 0) return;
         [CATransaction begin]; if (!on) { [CATransaction setCompletionBlock:^{ if (![[l valueForKey:@"rotorHaze"] boolValue]) l.filters = nil; }]; [l setValue:@0 forKeyPath:key]; }
         CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:key]; a.fromValue = on ? @0 : @(r); a.toValue = on ? @(r) : @0; a.duration = time; a.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]; [l addAnimation:a forKey:@"haze"]; [CATransaction commit];
     } @catch (NSException *e) { l.filters = nil; }
