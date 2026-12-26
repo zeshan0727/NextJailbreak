@@ -1,0 +1,61 @@
+[0;36m==> [1;39mCleaning…[m
+[1;31m> [1;3;39mMaking clean in prefs…[m
+[0;36m==> [1;39mCleaning…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for tweak NextAlerts…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64)…[m
+[0;32m==> [1;39mCompiling NALModel.m (arm64)…[m
+[0;32m==> [1;39mCompiling NALStage.m (arm64)…[m
+[0;32m==> [1;39mCompiling NALStyles.m (arm64)…[m
+[0;32m==> [1;39mCompiling NALStyles2.m (arm64)…[m
+[0;32m==> [1;39mCompiling NALStyles3.m (arm64)…[m
+[0;32m==> [1;39mCompiling NALPile.c (arm64)…[m
+[0;33m==> [1;39mLinking tweak NextAlerts (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextAlerts…[m
+[0;34m==> [1;39mStripping NextAlerts (arm64)…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NALModel.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NALStage.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NALStyles.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NALStyles2.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NALStyles3.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NALPile.c (arm64e)…[m
+[0;33m==> [1;39mLinking tweak NextAlerts (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextAlerts…[m
+[0;34m==> [1;39mStripping NextAlerts (arm64e)…[m
+[0;34m==> [1;39mMerging tweak NextAlerts…[m
+[0;34m==> [1;39mSigning NextAlerts…[m
+[1;31m> [1;3;39mMaking all in prefs…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for bundle NextAlertsPrefs…[m
+[0;35m==> [1;39mCopying resource directories into the bundle wrapper…[m
+[0;32m==> [1;39mCompiling NAPrefs.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NALModel.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NALStage.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NALStyles.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NALStyles2.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NALStyles3.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NALPile.c (arm64)…[m
+[0;33m==> [1;39mLinking bundle NextAlertsPrefs (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextAlertsPrefs…[m
+[0;34m==> [1;39mStripping NextAlertsPrefs (arm64)…[m
+[0;32m==> [1;39mCompiling NAPrefs.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NALModel.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NALStage.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NALStyles.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NALStyles2.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NALStyles3.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NALPile.c (arm64e)…[m
+[0;33m==> [1;39mLinking bundle NextAlertsPrefs (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextAlertsPrefs…[m
+[0;34m==> [1;39mStripping NextAlertsPrefs (arm64e)…[m
+[0;34m==> [1;39mMerging bundle NextAlertsPrefs…[m
+[0;34m==> [1;39mSigning NextAlertsPrefs…[m
+[1;31m> [1;3;39mMaking stage for tweak NextAlerts…[m
+[1;31m> [1;3;39mMaking stage in prefs…[m
+[1;31m> [1;3;39mMaking stage for bundle NextAlertsPrefs…[m
+dm.pl: building package `com.nextsolution.nextalerts:iphoneos-arm64e' in `./packages/com.nextsolution.nextalerts_0.1.0~test3_iphoneos-arm64e.deb'

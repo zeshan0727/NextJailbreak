@@ -1,0 +1,17 @@
+ok   Package = com.nextsolution.nextalerts
+ok   Name = Next Alerts
+ok   Version = 0.1.0~test3
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   RootHide architecture
+ok   exactly the 8 expected files: []
+ok   loads into SpringBoard only
+ok   NextAlerts.dylib has arm64 and arm64e
+ok   NextAlerts.dylib runs on iOS 15 and later
+ok   NextAlertsPrefs has arm64 and arm64e
+ok   NextAlertsPrefs runs on iOS 15 and later
+ok   leaves NextLock's SBFLockScreenDateView alone
+ok   leaves NextLock's CSProminentDisplayView alone
+ok   leaves NextLock's CSQuickActionsView alone
+ok   leaves NextLock's _UIStatusBar alone
+ok   leaves NextLock's CSTeachableMomentsContainerView alone
+SHA256 333b04a874f18d05b5598ddafd041f4ca6fb992ed0ad4914dc372a728a5bbd51 NextAlerts_0.1.0-test3_RootHide.deb 143448 bytes
