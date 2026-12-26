@@ -176,7 +176,7 @@ struct GardenPreviewWindow: ViewModifier {
         case "zone": PDFZoneEditorView(documentKind: .invoice, zone: .paymentStatus, settings: $pdf)
         case "logo": PDFLogoEditorView(documentKind: .invoice, settings: $pdf)
         case "payment": if let i = store.overdueInvoices().first { PaymentEntryView(invoice: i) }
-        case "edit": if let i = store.overdueInvoices().first { AspireInvoiceEditorView(original: i) }
+        case "edit": if let i = store.overdueInvoices().first { AspireInvoiceEditorView(invoice: i, onSaved: { _ in }) }
         case "refund": if let e = store.expenses.first { ExpenseRefundEditorView(expense: e) }
         case "visit": if let c = store.customers.first { VisitEditorView(customer: c) }
         case "bulk": BulkInvoiceGeneratorView()
