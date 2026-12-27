@@ -12,7 +12,7 @@ NSString *const NALReloadName = @"com.nextsolution.nextalerts/reload";
     dispatch_once(&once, ^{
         d = @{@"enabled": @YES, @"sample": @NO, @"codes": @YES, @"amounts": @YES, @"haptics": @YES, @"still": @YES,
               @"style": @0, @"color": @0, @"fill": @0, @"letters": @0, @"ink": @0, @"anchor": @0, @"arrive": @1,
-              @"content": @0, @"group": @0, @"order": @0, @"age": @0, @"after": @0, @"hold": @0, @"maxShown": @8, @"aod": @0, @"charge": @1,
+              @"content": @0, @"group": @0, @"order": @0, @"age": @0, @"after": @0, @"hold": @4, @"maxShown": @8, @"aod": @0, @"charge": @1,
               @"top": @0.345, @"bottom": @0.865, @"corner": @26, @"scale": @1, @"gap": @10, @"accent": @"#F0B45A"};
     });
     return d;
@@ -118,6 +118,13 @@ NSString *NALAgo(NSDate *date) {
 
 #pragma mark - Items
 
+@implementation NALAct
++ (instancetype)title:(NSString *)title does:(NALDo)what { NALAct *a = [self new]; a.title = title; a.what = what; return a; }
+- (BOOL)has:(NSString *)words { return [[NSString stringWithFormat:@"%@ %@", self.name ?: @"", self.title ?: @""] rangeOfString:words options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound; }
+- (BOOL)snoozes { return [self has:@"snooz"]; }
+- (BOOL)stops { return !self.snoozes && [self has:@"dismiss|stop"]; }
+@end
+
 static NSString *NALClean(NSString *s, NSUInteger max) {
     if (![s isKindOfClass:NSString.class]) return @"";
     s = [[s componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet] componentsJoinedByString:@" "];
@@ -185,6 +192,7 @@ static NSRegularExpression *NALPattern(NSString *p) { return [NSRegularExpressio
             [glyph drawAtPoint:CGPointMake(30 - glyph.size.width / 2, 30 - glyph.size.height / 2)];
         }];
         n.color = NALColorOfIcon(n.icon);
+        if (n.messaging) { NALAct *reply = [NALAct title:@"Reply" does:NALDoRun]; reply.typed = YES; n.acts = @[reply, [NALAct title:@"Mark as Read" does:NALDoRun]]; }
         [n readText];
         [out addObject:n];
     }];
@@ -200,7 +208,7 @@ static NSRegularExpression *NALPattern(NSString *p) { return [NSRegularExpressio
     NSMutableArray<NSString *> *order = [NSMutableArray array];
     for (NALItem *n in items) {
         // While the text is hidden, senders are not split up: that would give away who wrote.
-        NSString *key = !shown || c.group == 1 ? n.section : c.group == 2 || n.code ? n.key : [NSString stringWithFormat:@"%@|%@", n.section, n.messaging || n.title.length ? n.title : @""];
+        NSString *key = n.clock || n.keep ? n.key : !shown || c.group == 1 ? n.section : c.group == 2 || n.code ? n.key : [NSString stringWithFormat:@"%@|%@", n.section, n.messaging || n.title.length ? n.title : @""];
         if (!sorted[key]) { sorted[key] = [NSMutableArray array]; [order addObject:key]; }
         [sorted[key] addObject:n];
     }
@@ -215,6 +223,29 @@ static NSRegularExpression *NALPattern(NSString *p) { return [NSRegularExpressio
     } else if (c.order == 2) {
         [out sortUsingComparator:^NSComparisonResult(NALGroup *a, NALGroup *b) { NSComparisonResult r = [a.lead.app localizedCaseInsensitiveCompare:b.lead.app]; return r != NSOrderedSame ? r : [b.lead.date compare:a.lead.date]; }];
     }
+    // Alarms and timers always come first.
+    NSPredicate *clock = [NSPredicate predicateWithBlock:^BOOL(NALGroup *g, __unused id b) { return g.lead.clock; }];
+    return [[out filteredArrayUsingPredicate:clock] arrayByAddingObjectsFromArray:[out filteredArrayUsingPredicate:[NSCompoundPredicate notPredicateWithSubpredicate:clock]]];
+}
+- (NSArray<NALAct *> *)buttons:(NALConfig *)c shown:(BOOL)shown copied:(BOOL)copied {
+    NALItem *n = self.lead; NSMutableArray<NALAct *> *out = [NSMutableArray array];
+    if (n.clock) {   // never "Clear": that leaves a snoozed alarm running
+        [out addObject:[NALAct title:@"Stop" does:NALDoStop]];
+        for (NALAct *a in n.acts) if (a.snoozes) { [out addObject:a]; break; }
+        for (NALAct *a in n.acts) if (!a.snoozes && !a.stops && out.count < 3) [out addObject:a];   // a timer's Repeat
+        return out;
+    }
+    NALAct *clear = n.keep ? nil : [NALAct title:self.items.count > 1 ? [NSString stringWithFormat:@"Clear %lu", (unsigned long)self.items.count] : @"Clear" does:NALDoClear];
+    NALAct *more = [NALAct title:@"More" does:NALDoView], *typed = nil; NSUInteger others = 0;
+    for (NALAct *a in n.acts) { if (a.typed && !typed) typed = a; else others++; }
+    if (!shown) [out addObject:[NALAct title:@"View" does:NALDoView]];
+    else if ([self code:c shown:YES]) { [out addObject:[NALAct title:copied ? @"Copied" : @"Copy code" does:NALDoCopy]]; if (n.acts.count) [out addObject:more]; }
+    else if (typed) { [out addObject:[NALAct title:typed.title.length < 12 ? typed.title : @"Reply" does:NALDoView]]; if (others) [out addObject:more]; }
+    else if (n.acts.count == 1 || (n.acts.count == 2 && n.acts[0].title.length + n.acts[1].title.length < 20)) [out addObjectsFromArray:n.acts];
+    else if (n.acts.count) { [out addObject:n.acts[0]]; [out addObject:more]; }
+    else if (n.messaging || self.items.count > 1 || n.body.length > 90) [out addObject:[NALAct title:@"View" does:NALDoView]];
+    else [out addObject:[NALAct title:@"Open" does:NALDoOpen]];
+    if (clear) [out addObject:clear];
     return out;
 }
 - (UIColor *)tone:(NALConfig *)c {

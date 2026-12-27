@@ -7,7 +7,8 @@ typedef NS_ENUM(NSInteger, NALBeadMode) { NALBeadLine, NALBeadShort, NALBeadOpen
 
 @interface NALBead : NALPlate
 @property(nonatomic) NALBeadMode mode;
-@property(nonatomic, strong) UIButton *go, *away, *shut;
+@property(nonatomic, strong) UIButton *shut;
+@property(nonatomic, strong) NALBar *bar;
 @end
 @implementation NALBead {
     UIImageView *_icon; UILabel *_title, *_sub, *_app, *_time, *_big, *_body; NSString *_line, *_short; CGFloat _corner; UIColor *_tone; NALConfig *_config;
@@ -17,9 +18,9 @@ typedef NS_ENUM(NSInteger, NALBeadMode) { NALBeadLine, NALBeadShort, NALBeadOpen
     _icon = [UIImageView new]; _icon.clipsToBounds = YES; _icon.layer.cornerRadius = 16; _icon.contentMode = UIViewContentModeScaleAspectFill;
     _title = [UILabel new]; _sub = [UILabel new]; _app = [UILabel new]; _time = [UILabel new]; _big = [UILabel new]; _body = [UILabel new];
     _big.adjustsFontSizeToFitWidth = YES; _big.minimumScaleFactor = 0.6; _body.numberOfLines = 3;
-    _go = NALButton(); _away = NALButton(); _shut = NALButton(); _shut.accessibilityLabel = @"Close";
+    _bar = [NALBar new]; _bar.wide = YES; _shut = NALButton(); _shut.accessibilityLabel = @"Close";
     [_shut setImage:[UIImage systemImageNamed:@"chevron.left" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightBold]] forState:UIControlStateNormal];
-    for (UIView *v in @[_icon, _title, _sub, _app, _time, _big, _body, _go, _away, _shut]) [self addSubview:v];
+    for (UIView *v in @[_icon, _title, _sub, _app, _time, _big, _body, _bar, _shut]) [self addSubview:v];
     return self;
 }
 - (void)fill:(NALGroup *)g stage:(NALStage *)stage {
@@ -34,9 +35,7 @@ typedef NS_ENUM(NSInteger, NALBeadMode) { NALBeadLine, NALBeadShort, NALBeadOpen
     _sub.text = shown ? [g sub:c shown:YES] : g.countLine;
     _app.text = g.items.count > 1 ? [NSString stringWithFormat:@"%@  %lu", g.lead.app, (unsigned long)g.items.count] : g.lead.app; _time.text = NALClock(g.lead.date);
     _big.text = _line; _body.text = [g sub:c shown:shown];
-    BOOL code = [g code:c shown:shown] != nil;
-    NALDress(_go, code ? ([stage.copied isEqualToString:g.key] ? @"Copied" : @"Copy code") : @"Open", ink, ground, c);
-    NALDress(_away, g.items.count > 1 ? [NSString stringWithFormat:@"Clear %lu", (unsigned long)g.items.count] : @"Clear", nil, ink, c);
+    [_bar fill:g stage:stage first:ink on:ground line:ink];
     NALDress(_shut, nil, nil, ink, c); _shut.tintColor = ink;
     self.isAccessibilityElement = self.mode != NALBeadOpen; self.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", _line, _sub.text]; self.accessibilityTraits = UIAccessibilityTraitButton;
     [self setNeedsLayout];
@@ -76,12 +75,12 @@ static CGFloat NALWide(NSString *s, UIFont *f) { return s.length && f ? ceil([s 
         CGFloat time = NALWide(_time.text, _time.font), big = ceil(_big.font.lineHeight), y = 56;
         _time.frame = CGRectMake(w - 18 - time, 14, time, 32); _app.frame = CGRectMake(58, 14, MAX(0, w - 58 - 18 - time - 8), 32);
         _big.frame = CGRectMake(18, y, w - 36, big); _body.frame = CGRectMake(18, y + big + 2, w - 36, MAX(0, h - y - big - 2 - 16 - 44 - 16));
-        CGFloat by = h - 16 - 44, away = MIN(110, w * 0.26);
-        _shut.frame = CGRectMake(w - 16 - 44, by, 44, 44); _away.frame = CGRectMake(w - 16 - 44 - 8 - away, by, away, 44); _go.frame = CGRectMake(16, by, w - 32 - 44 - 16 - away, 44);
-        _go.layer.cornerRadius = _away.layer.cornerRadius = _shut.layer.cornerRadius = 22;
+        CGFloat by = h - 16 - 44;
+        _shut.frame = CGRectMake(w - 16 - 44, by, 44, 44); _shut.layer.cornerRadius = 22;
+        _bar.frame = CGRectMake(16, by, w - 32 - 44 - 8, 44); [_bar setNeedsLayout]; [_bar layoutIfNeeded];
     }
     _title.alpha = open || drop ? 0 : 1; _sub.alpha = self.mode == NALBeadLine ? 1 : 0;
-    for (UIView *v in @[_app, _time, _big, _body, _go, _away, _shut]) v.alpha = open ? 1 : 0;
+    for (UIView *v in @[_app, _time, _big, _body, _bar, _shut]) v.alpha = open ? 1 : 0;
 }
 @end
 
@@ -96,15 +95,11 @@ static CGFloat NALWide(NSString *s, UIFont *f) { return s.length && f ? ceil([s 
     b = [NALBead new]; _beads[key] = b; [self addSubview:b];
     if ([key isEqualToString:kMoreKey]) NALSetKey(b, key); else [self holdOn:b key:key];
     [self tapOn:b target:self action:@selector(tapped:)];
-    [b.go addTarget:self action:@selector(goTap:) forControlEvents:UIControlEventTouchUpInside];
-    [b.away addTarget:self action:@selector(awayTap:) forControlEvents:UIControlEventTouchUpInside];
     [b.shut addTarget:self action:@selector(shutTap) forControlEvents:UIControlEventTouchUpInside];
     return b;
 }
 - (void)expand:(NSString *)key { _open = key; [self tick]; [self update:YES]; }
 - (void)shutTap { [self expand:nil]; }
-- (void)goTap:(UIButton *)b { NALGroup *g = NALFind(self.groups, NALKeyOf(b.superview)); [self does:[g code:self.config shown:self.shown] ? NALDoCopy : NALDoOpen group:g]; }
-- (void)awayTap:(UIButton *)b { [self does:NALDoClear group:NALFind(self.groups, NALKeyOf(b.superview))]; }
 - (void)tapped:(UITapGestureRecognizer *)r {
     NSString *key = NALKeyOf(r.view);
     if ([key isEqualToString:kMoreKey]) { _skip += MAX((NSUInteger)1, _step); [self tick]; [self update:YES]; return; }

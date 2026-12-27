@@ -142,7 +142,7 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
 @interface NALRow : UIView
 @property(nonatomic, strong) UIImageView *icon;
 @property(nonatomic, strong) UILabel *title, *time, *sub;
-@property(nonatomic, strong) UIButton *go, *away;
+@property(nonatomic, strong) NALBar *bar;
 @property(nonatomic) CGFloat width;
 - (void)near:(CGFloat)t;
 @end
@@ -151,9 +151,9 @@ static const CGFloat kReach = 290, kBig = 34;
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
     _icon = [UIImageView new]; _icon.clipsToBounds = YES; _icon.layer.cornerRadius = 26; _icon.contentMode = UIViewContentModeScaleAspectFill;
-    _title = [UILabel new]; _time = [UILabel new]; _sub = [UILabel new]; _go = NALButton(); _away = NALButton();
+    _title = [UILabel new]; _time = [UILabel new]; _sub = [UILabel new]; _bar = [NALBar new];
     _title.layer.anchorPoint = CGPointMake(0, 0);
-    for (UIView *v in @[_icon, _title, _time, _sub, _go, _away]) [self addSubview:v];
+    for (UIView *v in @[_icon, _title, _time, _sub, _bar]) [self addSubview:v];
     self.layer.anchorPoint = CGPointMake(0, 0.5);
     return self;
 }
@@ -168,15 +168,13 @@ static const CGFloat kReach = 290, kBig = 34;
     _time.frame = CGRectMake(x + tw * s + 8, y + th * s - 20 - 3 * s, time, 18);
     CGFloat sh = MIN(ceil([_sub sizeThatFits:CGSizeMake(_width, CGFLOAT_MAX)].height), ceil(_sub.font.lineHeight * (t > 0.5 ? 2 : 1)));
     _sub.frame = CGRectMake(x, y + th * s, _width, sh);
-    CGFloat by = CGRectGetMaxY(_sub.frame) + 9, gw = MIN(_width * 0.56, ceil([[_go titleForState:UIControlStateNormal] sizeWithAttributes:@{NSFontAttributeName: _go.titleLabel.font}].width) + 38);
-    _go.frame = CGRectMake(x, by, gw, 42); _away.frame = CGRectMake(x + gw + 8, by, MIN(100, _width - gw - 8), 42);
-    _go.layer.cornerRadius = _away.layer.cornerRadius = 21;
-    _go.alpha = _away.alpha = t > 0.5 ? 1 : 0;
+    _bar.frame = CGRectMake(x, CGRectGetMaxY(_sub.frame) + 9, _width, 42); [_bar setNeedsLayout]; [_bar layoutIfNeeded];
+    _bar.alpha = t > 0.5 ? 1 : 0;
 }
 - (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e {
     if (self.hidden || self.alpha < 0.05 || !self.userInteractionEnabled) return nil;
-    for (UIButton *b in @[_go, _away]) if (b.alpha > 0.5 && CGRectContainsPoint(CGRectInset(b.frame, -3, -4), p)) return b;
-    CGRect live = CGRectMake(kReach - 6, self.bounds.size.height / 2 - 32, _width + 78, _go.alpha > 0.5 ? CGRectGetMinY(_go.frame) - self.bounds.size.height / 2 + 32 : 64);
+    if (_bar.alpha > 0.5) { UIView *b = [_bar hitTest:[self convertPoint:p toView:_bar] withEvent:e]; if (b) return b; }
+    CGRect live = CGRectMake(kReach - 6, self.bounds.size.height / 2 - 32, _width + 78, _bar.alpha > 0.5 ? CGRectGetMinY(_bar.frame) - self.bounds.size.height / 2 + 32 : 64);
     return CGRectContainsPoint(live, p) ? self : nil;
 }
 @end
@@ -237,8 +235,6 @@ static const CGFloat kReach = 290, kBig = 34;
     if ([key isEqualToString:self.picked]) { [self does:NALDoOpen group:g]; return; }
     [self tick]; [self land:[self.groups indexOfObject:g]];
 }
-- (void)goTap:(UIButton *)b { NALGroup *g = NALFind(self.groups, NALKeyOf(b.superview)); [self does:[g code:self.config shown:self.shown] ? NALDoCopy : NALDoOpen group:g]; }
-- (void)awayTap:(UIButton *)b { [self does:NALDoClear group:NALFind(self.groups, NALKeyOf(b.superview))]; }
 - (void)update:(BOOL)animated {
     if (!_rows) [self build];
     NALConfig *c = self.config; UIColor *ink = c.paper;
@@ -263,17 +259,14 @@ static const CGFloat kReach = 290, kBig = 34;
         if (!row) {
             row = [NALRow new]; _rows[g.key] = row; row.bounds = CGRectMake(0, 0, kReach + 66 + 300, 260); [self addSubview:row];
             [self holdOn:row key:g.key]; [self tapOn:row target:self action:@selector(tapped:)];
-            [row.go addTarget:self action:@selector(goTap:) forControlEvents:UIControlEventTouchUpInside];
-            [row.away addTarget:self action:@selector(awayTap:) forControlEvents:UIControlEventTouchUpInside];
         }
         row.center = CGPointMake(pivot, cy); row.width = W - (pivot + kReach + 66) - 20;
-        UIColor *tone = [g tone:c]; BOOL code = [g code:c shown:self.shown] != nil;
+        UIColor *tone = [g tone:c];
         row.icon.image = g.lead.icon; row.icon.backgroundColor = tone;
         row.title.font = NALFont(kBig, UIFontWeightBold, c, YES); row.time.font = NALFont(15, UIFontWeightSemibold, c, NO); row.sub.font = NALFont(17, UIFontWeightMedium, c, NO);
         row.title.textColor = row.sub.textColor = ink; row.time.textColor = [ink colorWithAlphaComponent:0.78]; row.sub.numberOfLines = 2;
         row.title.text = [g big:c shown:self.shown]; row.time.text = NALClock(g.lead.date); row.sub.text = [g sub:c shown:self.shown];
-        NALDress(row.go, code ? ([self.copied isEqualToString:g.key] ? @"Copied" : @"Copy code") : @"Open", tone, NALInkOn(tone), c);
-        NALDress(row.away, g.items.count > 1 ? [NSString stringWithFormat:@"Clear %lu", (unsigned long)g.items.count] : @"Clear", nil, ink, c);
+        [row.bar fill:g stage:self first:tone on:NALInkOn(tone) line:ink];
         row.isAccessibilityElement = NO; row.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", row.title.text, row.sub.text];
     }
     for (NSString *key in _rows.allKeys) if (![keys containsObject:key]) { [_rows[key] removeFromSuperview]; [_rows removeObjectForKey:key]; }

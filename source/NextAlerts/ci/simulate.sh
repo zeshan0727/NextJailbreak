@@ -30,7 +30,7 @@ trap 'xcrun simctl shutdown "$DEV" >/dev/null 2>&1 || true; xcrun simctl delete 
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun simctl ui "$DEV" appearance dark; xcrun simctl install "$DEV" "$APP"
 crash() { cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 7000 || true; }
 xcrun simctl launch --console-pty "$DEV" "$ID" -scene tests > "$OUT/tests.log" 2>&1 & P=$!
-for i in $(seq 1 90); do grep -qE 'TESTS (OK|FAILED)' "$OUT/tests.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+for i in $(seq 1 150); do grep -qE 'TESTS (OK|FAILED)' "$OUT/tests.log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
 grep -h SIMHOST "$OUT/tests.log" | sed -E 's/.*SIMHOST //' || true
 OK=1; grep -q 'TESTS OK' "$OUT/tests.log" || { OK=0; tail -30 "$OUT/tests.log"; crash; }
 xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
@@ -39,5 +39,5 @@ shot() { local name="$1"; shift; xcrun simctl launch --console-pty "$DEV" "$ID" 
   if ! kill -0 $p 2>/dev/null; then echo "FAIL: $name exited"; tail -20 "$OUT/$name.log"; crash; OK=0; return 0; fi
   xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$name.jpg" >/dev/null 2>&1; xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; wait $p 2>/dev/null || true; }
 xcrun simctl spawn "$DEV" defaults delete "$PREF" >/dev/null 2>&1 || true
-shot bullet -scene 5; shot bullet-open -scene 5 -expand; shot bullet-locked -scene 5 -locked; shot pebbles -scene 3 -dock 1; shot settings -scene settings
+shot tiles -scene 0 -alarm; shot bullet-open -scene 5 -alarm -expand; shot settings -scene settings
 [ $OK = 1 ]

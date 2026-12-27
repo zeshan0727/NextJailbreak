@@ -10,27 +10,22 @@ static CGFloat NALRoom(NALConfig *c, CGFloat height, CGFloat used) { return c.an
 
 @interface NALTile : NALPlate
 @property(nonatomic) BOOL open;
-@property(nonatomic, copy) void (^act)(void), (^clear)(void);
 - (void)fill:(NALGroup *)g stage:(NALStage *)stage;
 - (CGFloat)openHeight:(CGFloat)width;
 - (CGFloat)closedHeight;
 @end
 @implementation NALTile {
-    UIImageView *_icon; UILabel *_top, *_time, *_big, *_sub; UIButton *_go, *_away;
+    UIImageView *_icon; UILabel *_top, *_time, *_big, *_sub; NALBar *_bar;
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
     _icon = [UIImageView new]; _icon.clipsToBounds = YES; _icon.layer.cornerRadius = 5.5; _icon.layer.cornerCurve = kCACornerCurveContinuous;
     _top = [UILabel new]; _time = [UILabel new]; _big = [UILabel new]; _sub = [UILabel new];
     _big.adjustsFontSizeToFitWidth = YES; _big.minimumScaleFactor = 0.62;
-    _go = NALButton(); _away = NALButton();
-    [_go addTarget:self action:@selector(goTap) forControlEvents:UIControlEventTouchUpInside];
-    [_away addTarget:self action:@selector(awayTap) forControlEvents:UIControlEventTouchUpInside];
-    for (UIView *v in @[_icon, _top, _time, _big, _sub, _go, _away]) [self addSubview:v];
+    _bar = [NALBar new]; _bar.wide = YES;
+    for (UIView *v in @[_icon, _top, _time, _big, _sub, _bar]) [self addSubview:v];
     return self;
 }
-- (void)goTap { if (self.act) self.act(); }
-- (void)awayTap { if (self.clear) self.clear(); }
 - (void)fill:(NALGroup *)g stage:(NALStage *)stage {
     NALConfig *c = stage.config; BOOL shown = stage.shown;
     [self paint:[g tone:c] config:c corner:c.corner];
@@ -45,9 +40,7 @@ static CGFloat NALRoom(NALConfig *c, CGFloat height, CGFloat used) { return c.an
     _time.text = NALClock(g.lead.date);
     _big.text = [g big:c shown:shown]; _sub.text = [g sub:c shown:shown];
     _top.textColor = _big.textColor = _sub.textColor = self.ink; _time.textColor = self.soft;
-    BOOL code = [g code:c shown:shown] != nil;
-    NALDress(_go, code ? ([stage.copied isEqualToString:g.key] ? @"Copied" : @"Copy code") : @"Open", self.ink, ground, c);
-    NALDress(_away, g.items.count > 1 ? [NSString stringWithFormat:@"Clear %lu", (unsigned long)g.items.count] : @"Clear", nil, self.ink, c);
+    [_bar fill:g stage:stage first:self.ink on:ground line:self.ink];
     self.isAccessibilityElement = !self.open;
     self.accessibilityLabel = [NSString stringWithFormat:@"%@, %@, %@", _top.text, _big.text, _sub.text];
     [self setNeedsLayout];
@@ -68,10 +61,8 @@ static CGFloat NALRoom(NALConfig *c, CGFloat height, CGFloat used) { return c.an
     CGFloat foot = self.open ? 14 + 44 + 14 : 13;
     _sub.frame = CGRectMake(x, h - foot - sub, in, sub);
     _big.frame = CGRectMake(x, CGRectGetMinY(_sub.frame) - (self.open ? 2 : 0) - big, in, big);
-    CGFloat away = MIN(120, in * 0.34);
-    _go.frame = CGRectMake(x, h - 14 - 44, in - away - 8, 44); _away.frame = CGRectMake(w - x - away, h - 14 - 44, away, 44);
-    _go.layer.cornerRadius = _away.layer.cornerRadius = 22;
-    _go.alpha = _away.alpha = self.open ? 1 : 0;
+    _bar.frame = CGRectMake(x, h - 14 - 44, in, 44); [_bar setNeedsLayout]; [_bar layoutIfNeeded];
+    _bar.alpha = self.open ? 1 : 0;
 }
 @end
 
@@ -85,9 +76,6 @@ static CGFloat NALRoom(NALConfig *c, CGFloat height, CGFloat used) { return c.an
     if (t) return t;
     t = [NALTile new]; _tiles[g.key] = t;
     [self addSubview:t]; [self holdOn:t key:g.key]; [self tapOn:t target:self action:@selector(tapped:)];
-    __weak typeof(self) me = self; NSString *key = g.key;
-    t.act = ^{ typeof(self) s = me; NALGroup *now = NALFind(s.groups, key); [s does:[now code:s.config shown:s.shown] ? NALDoCopy : NALDoOpen group:now]; };
-    t.clear = ^{ typeof(self) s = me; [s does:NALDoClear group:NALFind(s.groups, key)]; };
     return t;
 }
 - (void)tapped:(UITapGestureRecognizer *)r {

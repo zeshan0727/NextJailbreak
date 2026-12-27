@@ -10,7 +10,25 @@ NSDictionary *NALSimState(void);
 @property(nonatomic, copy) NSString *title, *message, *defaultHeader; @property(nonatomic, strong) UIImage *icon; @property(nonatomic) BOOL isMessagingType;
 @end
 @implementation FakeContent @end
+@interface NCNotificationAction : NSObject @property(nonatomic, copy) NSString *title, *identifier; @property(nonatomic) NSUInteger behavior; @property(nonatomic) BOOL requiresAuthentication; @end
+@implementation NCNotificationAction @end
+static NCNotificationAction *Act(NSString *title, NSString *name, NSUInteger behavior) { NCNotificationAction *a = [NCNotificationAction new]; a.title = title; a.identifier = name; a.behavior = behavior; return a; }
+@interface FakeOptions : NSObject @property(nonatomic) BOOL hideClearActionInList; @end
+@implementation FakeOptions @end
+// Stand-in for iOS's alarm service.
+@interface MTAlarm : NSObject @property(nonatomic, copy) NSString *alarmIDString; @property(nonatomic) BOOL isFiring, isSnoozed; @end
+@implementation MTAlarm @end
+static NSMutableArray<MTAlarm *> *gAlarms; static NSUInteger gServiceStops;
+static void Alarm(NSString *name) { if (!gAlarms) gAlarms = [NSMutableArray array]; MTAlarm *a = [MTAlarm new]; a.alarmIDString = name; a.isSnoozed = YES; [gAlarms addObject:a]; }
+static MTAlarm *AlarmNamed(NSString *name) { for (MTAlarm *a in gAlarms) if ([a.alarmIDString isEqualToString:name]) return a; return nil; }
+@interface MTAlarmManager : NSObject @end
+@implementation MTAlarmManager
+- (NSArray *)alarmsSyncIncludingSleepAlarm:(__unused BOOL)sleep { return [gAlarms copy] ?: @[]; }
+- (id)dismissAlarmWithIdentifier:(NSString *)name { gServiceStops++; AlarmNamed(name).isSnoozed = NO; return nil; }
+@end
+
 @interface FakeRequest : NSObject
+@property(nonatomic, copy) NSString *categoryIdentifier; @property(nonatomic, strong) FakeOptions *options; @property(nonatomic, copy) NSDictionary *supplementaryActions;
 @property(nonatomic, copy) NSString *notificationIdentifier, *sectionIdentifier; @property(nonatomic, strong) NSDate *timestamp; @property(nonatomic, strong) FakeContent *content; @property(nonatomic, strong) NSObject *defaultAction; @property(nonatomic) NSUInteger interruptionLevel; @property(nonatomic, copy) NSSet *requestDestinations;
 @end
 @implementation FakeRequest @end
@@ -18,7 +36,12 @@ NSDictionary *NALSimState(void);
 @implementation FakeSection @end
 @interface FakeMaster : NSObject @property(nonatomic, strong) NSMutableArray *notificationSections; @end
 @implementation FakeMaster @end
-@interface NCNotificationListCell : UIView @end
+@interface FakeLook : UIViewController @property(nonatomic, strong) FakeRequest *notificationRequest; @end
+static BOOL gLong; static long long gTrigger; static NSString *gShown;
+@implementation FakeLook
+- (void)presentLongLookAnimated:(__unused BOOL)a trigger:(long long)t completion:(__unused id)c { gLong = YES; gTrigger = t; gShown = self.notificationRequest.notificationIdentifier; }
+@end
+@interface NCNotificationListCell : UIView @property(nonatomic, strong) FakeLook *contentViewController; @end
 @implementation NCNotificationListCell @end
 @interface CSAdjunctItemView : UIView @end
 @implementation CSAdjunctItemView @end
@@ -28,14 +51,20 @@ NSDictionary *NALSimState(void);
 @implementation NCNotificationStructuredListViewController
 - (void)viewDidLoad { [super viewDidLoad]; self.masterList = [FakeMaster new]; FakeSection *s = [FakeSection new]; s.allNotificationRequests = [NSMutableArray array]; self.masterList.notificationSections = [@[s] mutableCopy]; }
 - (NSMutableArray *)all { return [self.masterList.notificationSections[0] allNotificationRequests]; }
-- (void)insertNotificationRequest:(id)r { [[self all] addObject:r]; NCNotificationListCell *c = [[NCNotificationListCell alloc] initWithFrame:CGRectMake(10, 400 + 80 * [self all].count, 380, 70)]; c.backgroundColor = UIColor.magentaColor; [self.view addSubview:c]; }
+- (void)insertNotificationRequest:(id)r { [[self all] addObject:r]; NCNotificationListCell *c = [[NCNotificationListCell alloc] initWithFrame:CGRectMake(10, 400 + 80 * [self all].count, 380, 70)]; c.backgroundColor = UIColor.magentaColor; c.contentViewController = [FakeLook new]; c.contentViewController.notificationRequest = r; [self.view addSubview:c]; }
 - (void)modifyNotificationRequest:(__unused id)r {}
 - (void)removeNotificationRequest:(id)r { [[self all] removeObject:r]; }
 @end
-@interface CSCombinedListViewController : UIViewController @property(nonatomic, strong) NCNotificationStructuredListViewController *list; @property(nonatomic) NSInteger opened, cleared; @end
+@interface CSCombinedListViewController : UIViewController @property(nonatomic, strong) NCNotificationStructuredListViewController *list; @property(nonatomic) NSInteger opened, cleared, asked; @property(nonatomic, strong) NSMutableArray<NSString *> *ran; @property(nonatomic) BOOL stubborn; @end
 @implementation CSCombinedListViewController
 - (void)viewDidLoad { [super viewDidLoad]; self.list = [NCNotificationStructuredListViewController new]; self.list.delegate = self; [self addChildViewController:self.list]; self.list.view.frame = self.view.bounds; [self.view addSubview:self.list.view]; }
-- (void)notificationStructuredListViewController:(id)l requestsExecuteAction:(__unused id)a forNotificationRequest:(__unused id)r requestAuthentication:(__unused BOOL)auth withParameters:(__unused id)p completion:(void (^)(BOOL))done { self.opened++; done(YES); }
+- (void)notificationStructuredListViewController:(id)l requestsExecuteAction:(id)a forNotificationRequest:(FakeRequest *)r requestAuthentication:(__unused BOOL)auth withParameters:(__unused id)p completion:(void (^)(BOOL))done {
+    if (a == r.defaultAction) self.opened++;
+    else { if (!self.ran) self.ran = [NSMutableArray array]; NSString *name = [a identifier]; [self.ran addObject:name]; if ([name isEqualToString:@"MTAlarmDismissAction"] && !self.stubborn) for (MTAlarm *m in gAlarms) if ([r.notificationIdentifier containsString:m.alarmIDString]) m.isSnoozed = NO; }
+    done(YES);
+}
+- (void)notificationStructuredListViewController:(__unused id)l requestsAuthenticationAndPerformBlock:(void (^)(void))b { self.asked++; b(); }
+- (BOOL)isPresentingNotificationInLongLook { return gLong; }
 - (void)notificationStructuredListViewController:(NCNotificationStructuredListViewController *)l requestsClearingNotificationRequests:(NSSet *)set { self.cleared += set.count; for (id r in set) [l removeNotificationRequest:r]; }
 @end
 
@@ -80,17 +109,26 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     for (NALItem *s in NALItem.samples) {
         FakeRequest *r = [FakeRequest new]; r.notificationIdentifier = [NSString stringWithFormat:@"n%lu", (unsigned long)n++]; r.sectionIdentifier = s.section; r.timestamp = s.date; r.interruptionLevel = 1; r.defaultAction = [NSObject new];
         r.content = [FakeContent new]; r.content.title = s.title; r.content.message = s.body; r.content.defaultHeader = s.app; r.content.icon = s.icon; r.content.isMessagingType = s.messaging;
+        if (s.messaging) r.supplementaryActions = @{@"UIUserNotificationActionContextDefault": @[Act(@"Reply", @"reply", 1), Act(@"Mark as Read", @"read", 0)]};
         [home.list insertNotificationRequest:r];
     }
     After(0.5, ^{ notify_post(NALReloadName.UTF8String); NALSimLock(YES); });
     if ([args containsObject:@"-dock"]) { [NALConfig write:args[[args indexOfObject:@"-dock"] + 1].integerValue ? @1 : @0 key:@"charge"]; After(1, ^{ [NCCard cardIn:home.view]; }); }
     if ([args containsObject:@"-expand"]) After(2, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); [st performSelector:@selector(expand:) withObject:st.groups[2].key]; });
+    if ([args containsObject:@"-alarm"]) [home.list insertNotificationRequest:AlarmRequest(@"alarm.X")];
     if (tests) [self run:home];
     return YES;
 }
 static NSMutableArray *gSteps;
 static void Then(double wait, void (^b)(void)) { if (!gSteps) gSteps = [NSMutableArray array]; [gSteps addObject:@[@(wait), [b copy]]]; }
 static void Go(void) { if (!gSteps.count) return; NSArray *s = gSteps[0]; [gSteps removeObjectAtIndex:0]; After([s[0] doubleValue], ^{ ((void (^)(void))s[1])(); Go(); }); }
+static FakeRequest *AlarmRequest(NSString *name) {
+    FakeRequest *r = [FakeRequest new]; r.notificationIdentifier = name; r.sectionIdentifier = @"com.apple.mobiletimer"; r.categoryIdentifier = @"MTAlarmCategory"; r.timestamp = NSDate.date; r.defaultAction = [NSObject new];
+    r.options = [FakeOptions new]; r.options.hideClearActionInList = YES; r.supplementaryActions = @{@"d": @[Act(@"Stop", @"MTAlarmDismissAction", 0), Act(@"Snooze", @"MTAlarmSnoozeAction", 0)]};
+    r.content = [FakeContent new]; r.content.title = @"Alarm"; r.content.message = @"Snoozed until 7:09"; r.content.defaultHeader = @"Clock"; return r;
+}
+static UIButton *Button(UIView *v, NSString *title) { if (v.hidden || v.alpha < 0.05) return nil; if ([v isKindOfClass:UIButton.class] && [[(UIButton *)v titleForState:0] isEqualToString:title]) return (UIButton *)v; for (UIView *s in v.subviews) { UIButton *b = Button(s, title); if (b) return b; } return nil; }
+static void Press(UIView *v, NSString *title) { UIButton *b = Button(v, title); Check(b != nil, [NSString stringWithFormat:@"there is a %@ button", title]); [b sendActionsForControlEvents:UIControlEventTouchUpInside]; }
 - (void)run:(CSCombinedListViewController *)home {
     UIView *v = home.view; Class stage = NALStage.class, cell = NCNotificationListCell.class;
     NSArray *secrets = @[@"481", @"Sara", @"184", @"dinner", @"Omar", @"Budget"];
@@ -106,6 +144,29 @@ static void Go(void) { if (!gSteps.count) return; NSArray *s = gSteps[0]; [gStep
     Then(0.8, ^{ NALStage *st = (NALStage *)Find(v, stage); [st performSelector:@selector(expand:) withObject:st.groups.lastObject.key]; });
     Then(0.9, ^{ CGFloat tall = 0; NSUInteger n = 0; for (UIView *b in Find(v, stage).subviews) if ([b isKindOfClass:NSClassFromString(@"NALBead")]) { tall = MAX(tall, b.bounds.size.height); n++; } Check(tall > 140 && n > 1, @"a touched bullet opens into a card"); [Find(v, stage) performSelector:@selector(expand:) withObject:nil]; });
     Then(0.9, ^{ CGFloat tall = 0; for (UIView *b in Find(v, stage).subviews) if ([b isKindOfClass:NSClassFromString(@"NALBead")]) tall = MAX(tall, b.bounds.size.height); Check(tall < 60, @"and closes back to one line"); });
+    __block NSUInteger clearedBefore = 0;
+    Then(0.5, ^{ Set(@{@"style": @0}); Alarm(@"AAAA-1"); [home.list insertNotificationRequest:AlarmRequest(@"alarm.AAAA-1")]; });
+    for (int s = 0; s < 6; s++) {   // every style must offer the alarm's own buttons
+        Then(0.3, ^{ Set(@{@"style": @(s)}); });
+        Then(0.8, ^{ UIView *st = Find(v, stage); NALGroup *g = ((NALStage *)st).groups.firstObject; Check(g.lead.clock, @"the alarm comes first"); if (s == 5) [(id)st performSelector:@selector(expand:) withObject:g.key]; });
+        Then(0.7, ^{ UIView *st = Find(v, stage); if (s == 0 || s == 3 || s == 4) { [(NALStage *)st setPicked:((NALStage *)st).groups.firstObject.key]; [(NALStage *)st update:NO]; } Check(Button(st, @"Stop") && Button(st, @"Snooze"), [NSString stringWithFormat:@"style %d: the alarm has Stop and Snooze", s]); });
+    }
+    Then(0.3, ^{ Set(@{@"style": @0}); });
+    Then(0.8, ^{ NALStage *st = (NALStage *)Find(v, stage); st.picked = st.groups.firstObject.key; [st update:NO]; clearedBefore = home.cleared; gLong = NO; [st does:NALDoClear group:st.groups.firstObject]; });
+    Then(1, ^{ Check(home.cleared == clearedBefore && AlarmNamed(@"AAAA-1").isSnoozed, @"Clear can't touch a running alarm"); gLong = NO; });
+    Then(1.2, ^{ Press(Find(v, stage), @"Stop"); });
+    Then(2, ^{ Check([home.ran containsObject:@"MTAlarmDismissAction"], @"Stop runs the alarm's own Stop"); Check(!AlarmNamed(@"AAAA-1").isSnoozed && gServiceStops == 0, @"the alarm is off"); Check(!((NALStage *)Find(v, stage)).groups.firstObject.lead.clock, @"and its notification is gone");
+        home.stubborn = YES; Alarm(@"BBBB-2"); Alarm(@"CCCC-3"); [home.list insertNotificationRequest:AlarmRequest(@"alarm.BBBB-2")]; });
+    Then(1, ^{ NALStage *st = (NALStage *)Find(v, stage); st.picked = st.groups.firstObject.key; [st update:NO]; Press(st, @"Stop"); });
+    Then(3, ^{ Check(!AlarmNamed(@"BBBB-2").isSnoozed && gServiceStops == 1, @"a stubborn alarm is stopped through the alarm service"); Check(AlarmNamed(@"CCCC-3").isSnoozed, @"another alarm is left alone"); [gAlarms removeAllObjects]; });
+    Then(0.5, ^{ FakeRequest *r = [FakeRequest new]; r.notificationIdentifier = @"chat"; r.sectionIdentifier = @"net.example.chat"; r.timestamp = NSDate.date; r.defaultAction = [NSObject new]; r.supplementaryActions = @{@"d": @[Act(@"Reply", @"reply", 1), Act(@"Like", @"like", 0), Act(@"Mute", @"mute", 0)]};
+        r.content = [FakeContent new]; r.content.title = @"Lina"; r.content.message = @"Call me when you are up"; r.content.defaultHeader = @"Chat"; r.content.isMessagingType = YES; [home.list insertNotificationRequest:r]; });
+    Then(1, ^{ NALStage *st = (NALStage *)Find(v, stage); Check(Button(st, @"More") && Button(st, @"Clear"), @"a message has Reply, More and Clear"); Press(st, @"Reply"); });
+    Then(1, ^{ Check(gLong && gTrigger == 1 && [gShown isEqualToString:@"chat"], @"Reply opens Apple's full view of that message"); Check(Find(v, stage).hidden && !Find(v, cell).layer.mask, @"our design steps aside"); gLong = NO; });
+    Then(1, ^{ Check(!Find(v, stage).hidden && Find(v, cell).layer.mask, @"and comes back afterwards"); Set(@{@"content": @0}); });
+    Then(0.8, ^{ Check(!Button(Find(v, stage), @"Reply"), @"no reply before Face ID"); Press(Find(v, stage), @"View"); });
+    Then(1, ^{ Check(home.asked == 1 && gLong, @"View asks for Face ID, then opens"); gLong = NO; });
+    Then(1, ^{ Set(@{@"content": @1}); });
     __block CSAdjunctItemView *player; __block NCCard *card;
     Then(0.8, ^{ Check(home.opened == 6, @"open reaches iOS"); player = [[CSAdjunctItemView alloc] initWithFrame:CGRectMake(10, 660, 410, 150)]; [v addSubview:player]; });
     Then(0.8, ^{ Check(CGRectGetMaxY(Find(v, stage).frame) <= 651, @"makes room for the music player"); Set(@{@"charge": @1}); card = [NCCard cardIn:v]; });

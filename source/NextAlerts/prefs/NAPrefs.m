@@ -176,7 +176,7 @@ static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
     [a addObject:[self pick:@"Show at most" key:@"maxShown" titles:@[@"3", @"5", @"6", @"8", @"10", @"14"] values:@[@3, @5, @6, @8, @10, @14]]];
     [a addObject:[self pick:@"Hide older than" key:@"age" titles:@[@"Never", @"1 hour", @"3 hours", @"12 hours", @"1 day"] values:nil]];
     [a addObject:[self pick:@"After I unlock" key:@"after" titles:@[@"Keep until cleared", @"Move away like iOS"] values:nil]];
-    [a addObject:[self pick:@"Tap and hold" key:@"hold" titles:@[@"Clear", @"Open", @"Nothing"] values:nil]];
+    [a addObject:[self pick:@"Tap and hold" key:@"hold" titles:@[@"View and reply", @"Clear", @"Open", @"Nothing"] values:@[@4, @0, @1, @2]]];
     [a addObject:[self pick:@"Always-On display" key:@"aod" titles:@[@"Dimmed", @"Hidden"] values:nil]];
     [a addObject:[self toggle:@"Pull out codes, tap to copy" key:@"codes"]];
     [a addObject:[self toggle:@"Show amounts large" key:@"amounts"]];

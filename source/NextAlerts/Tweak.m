@@ -17,11 +17,13 @@
 extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
 
 static NALConfig *gConfig;
+static BOOL gUp;                                          // our design is replacing Apple's list right now
 static __weak UIViewController *gList, *gHome;           // Apple's list, and the controller that holds it
 static NALStage *gStage;
 static NSHashTable<UIView *> *gCells, *gPlayers;
 static NSMutableDictionary<NSString *, NSArray *> *gApps; // app name, icon, colour
 static NSMutableSet<NSString *> *gCleared, *gSeen, *gKnown;
+static BOOL gApple;                                       // Apple's own list is in front for a moment (full view, reply)
 static BOOL gLocked, gOurs, gScreenOn = YES, gStandby, gResting;
 
 #pragma mark - Log
@@ -171,17 +173,45 @@ static BOOL NALForLockScreen(id request) {
     }
     return !center;
 }
+// The buttons the app itself put on the notification (Reply, Mark as Read, Snooze, Stop and so on).
+static NSArray<NALAct *> *NALActs(id request) {
+    Class cls = NSClassFromString(@"NCNotificationAction");
+    if (!cls) return @[];
+    NSMutableArray *found = [NSMutableArray array];
+    for (NSString *key in @[@"defaultEnvironmentActions", @"minimalEnvironmentActions", @"supplementaryActions"]) {
+        id root = NALGet(request, key);
+        NSArray *lists = [root isKindOfClass:NSDictionary.class] ? [root allValues] : root ? @[root] : @[];
+        for (id list in lists) if ([list isKindOfClass:NSArray.class]) for (id a in list) if ([a isKindOfClass:cls]) [found addObject:a];
+    }
+    NSMutableArray<NALAct *> *out = [NSMutableArray array]; NSMutableSet *names = [NSMutableSet set];
+    for (id a in found) {
+        NSString *title = NALText(a, @"title"), *name = NALText(a, @"identifier") ?: title;
+        NSInteger kind = NALInt(a, @"behavior", 0);
+        if (!title || [names containsObject:name] || kind < 0 || kind > 1) continue;
+        [names addObject:name];
+        NALAct *act = [NALAct title:title does:NALDoRun]; act.name = name; act.typed = kind == 1; act.action = a;
+        [out addObject:act];
+        if (out.count == 8) break;
+    }
+    return out;
+}
+static BOOL NALIsClock(id request) {
+    for (NSString *key in @[@"topLevelSectionIdentifier", @"sectionIdentifier", @"parentSectionIdentifier"]) if ([NALText(request, key).lowercaseString hasPrefix:@"com.apple.mobiletimer"]) return YES;
+    NSString *category = NALText(request, @"categoryIdentifier");
+    return [category hasPrefix:@"MTAlarm"] || [category hasPrefix:@"MTWakeUpAlarm"] || [category hasPrefix:@"MTTimer"];
+}
 static NSArray<NALItem *> *NALItems(NSDictionary *requests) {
     NSMutableArray *out = [NSMutableArray array];
     [gCleared intersectSet:[NSSet setWithArray:requests.allKeys]];
     static const double hours[] = {0, 1, 3, 12, 24};
     double limit = gConfig.age > 0 && gConfig.age < 5 ? hours[gConfig.age] * 3600 : 0;
     [requests enumerateKeysAndObjectsUsingBlock:^(NSString *key, id r, __unused BOOL *stop) {
-        if ([gCleared containsObject:key] || (gConfig.after == 1 && [gSeen containsObject:key])) return;
-        if (!NALForLockScreen(r)) return;
+        BOOL clock = NALIsClock(r);   // an alarm is never filtered out
+        if (!clock && ([gCleared containsObject:key] || (gConfig.after == 1 && [gSeen containsObject:key]))) return;
+        if (!clock && !NALForLockScreen(r)) return;
         id content = NALGet(r, @"content"), date = NALGet(r, @"timestamp") ?: NALGet(content, @"date");
         if (![date isKindOfClass:NSDate.class]) date = NSDate.date;
-        if (limit > 0 && -[date timeIntervalSinceNow] > limit) return;
+        if (!clock && limit > 0 && -[date timeIntervalSinceNow] > limit) return;
         NALItem *n = [NALItem new];
         n.key = key; n.request = r; n.date = date; n.section = NALText(r, @"topLevelSectionIdentifier") ?: NALText(r, @"sectionIdentifier") ?: @"";
         NSArray *app = NALApp(n.section, content);
@@ -189,6 +219,11 @@ static NSArray<NALItem *> *NALItems(NSDictionary *requests) {
         n.title = NALText(content, @"title") ?: NALText(content, @"customHeader"); n.body = NALText(content, @"message") ?: NALText(content, @"subtitle"); n.hiddenLine = NALText(content, @"hiddenPreviewsBodyPlaceholder");
         n.messaging = NALInt(content, @"isMessagingType", 0) || NALInt(content, @"isCommunicationType", 0) || [n.section isEqualToString:@"com.apple.MobileSMS"];
         n.level = NALInt(r, @"interruptionLevel", 1);
+        n.clock = clock; n.keep = NALInt(NALGet(r, @"options"), @"hideClearActionInList", 0) != 0; n.acts = NALActs(r);
+        if (clock) {
+            static NSString *last; NSString *all = [[n.acts valueForKey:@"name"] componentsJoinedByString:@", "], *now = [NSString stringWithFormat:@"clock: %@, buttons [%@], clearing %@", NALText(r, @"categoryIdentifier"), all, n.keep ? @"not allowed" : @"allowed"];
+            if (![now isEqualToString:last]) { last = now; NALLog(@"%@", now); }
+        }
         [n readText];
         [out addObject:n];
     }];
@@ -218,7 +253,7 @@ static void NALOpen(NALItem *n) {
 }
 static void NALClear(NSArray<NALItem *> *items) {
     NSMutableSet *requests = [NSMutableSet set];
-    for (NALItem *n in items) { [gCleared addObject:n.key]; if (n.request) [requests addObject:n.request]; }
+    for (NALItem *n in items) { if (n.clock || n.keep) continue; [gCleared addObject:n.key]; if (n.request) [requests addObject:n.request]; }
     if (!requests.count) return;
     id target = NALGet(gList, @"delegate") ?: gHome;
     SEL sel = NSSelectorFromString(@"notificationStructuredListViewController:requestsClearingNotificationRequests:");
@@ -231,9 +266,140 @@ static void NALClear(NSArray<NALItem *> *items) {
     } @catch (NSException *e) { NALLog(@"clear failed: %@", e.reason); }
 }
 
+static void NALRun(NALItem *n, NALAct *act) {
+    id target = NALGet(gList, @"delegate") ?: gHome;
+    SEL sel = NSSelectorFromString(@"notificationStructuredListViewController:requestsExecuteAction:forNotificationRequest:requestAuthentication:withParameters:completion:");
+    if (!act.action || ![target respondsToSelector:sel]) { NALLog(@"%@: not possible here", act.name); return; }
+    BOOL face = NALInt(act.action, @"requiresAuthentication", 0) != 0;
+    NALLog(@"%@ %@%@", n.section, act.name, face ? @", asks for Face ID" : @"");
+    @try { ((void (*)(id, SEL, id, id, id, BOOL, id, id))objc_msgSend)(target, sel, gList, act.action, n.request, face, @{}, ^(__unused BOOL done) {}); }
+    @catch (NSException *e) { NALLog(@"%@ failed: %@", act.name, e.reason); }
+}
+
+#pragma mark - Apple's own full view
+
+// Conversation, keyboard and every button, exactly as iOS shows them. Our design steps aside until it is closed.
+static NSUInteger gAppleTurn;
+static BOOL NALAppleOpen(void) { return NALInt(gHome, @"isPresentingNotificationInLongLook", 0) || NALInt(gList, @"isPresentingNotificationInLongLook", 0); }
+static void NALAppleEnd(void) { if (!gApple) return; gApple = NO; gAppleTurn++; NALRefresh(NO); }
+static void NALAppleWatch(NSUInteger turn, BOOL seen, double left) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 350 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        if (!gApple || turn != gAppleTurn) return;
+        BOOL open = NALAppleOpen();
+        if ((seen && !open) || (!open && left <= 0)) { NALAppleEnd(); return; }
+        if (open && !seen) NALLog(@"full view is open");
+        NALAppleWatch(turn, seen || open, left - 0.35);
+    });
+}
+static UIViewController *NALCellFor(NSString *identifier) {
+    for (UIView *cell in gCells.allObjects) {
+        if (!cell.window || cell.hidden) continue;
+        id c = NALGet(cell, @"contentViewController");
+        if ([NALText(NALGet(c, @"notificationRequest"), @"notificationIdentifier") isEqualToString:identifier]) return c;
+    }
+    return nil;
+}
+static void NALPresent(NALItem *n, NSUInteger turn, int tries) {
+    if (!gApple || turn != gAppleTurn) return;
+    NSString *identifier = NALText(n.request, @"notificationIdentifier");
+    UIViewController *cell = NALCellFor(identifier);
+    SEL show = NSSelectorFromString(@"presentLongLookAnimated:trigger:completion:");
+    @try {
+        if ([cell respondsToSelector:show]) {   // what Apple's own View button does
+            ((void (*)(id, SEL, BOOL, long long, id))objc_msgSend)(cell, show, YES, 1, nil);
+            return;
+        }
+        if (tries > 0) {   // folded away in a stack or in the older ones: bring it out first
+            SEL reveal = NSSelectorFromString(@"revealNotificationHistory:animated:"), expand = NSSelectorFromString(@"expandGroupForNotificationRequest:withCompletion:");
+            if (tries == 2 && [gList respondsToSelector:expand]) ((void (*)(id, SEL, id, id))objc_msgSend)(gList, expand, n.request, ^{});
+            if (tries == 1 && [gList respondsToSelector:reveal]) ((void (*)(id, SEL, BOOL, BOOL))objc_msgSend)(gList, reveal, YES, NO);
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 450 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ NALPresent(n, turn, tries - 1); });
+            return;
+        }
+    } @catch (NSException *e) { NALLog(@"full view failed: %@", e.reason); }
+    NALLog(@"full view: that notification isn't on screen in Apple's list, so the list stays up for a moment");
+}
+static void NALView(NALItem *n) {
+    if (!n.request) return;
+    void (^go)(void) = ^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+            gApple = YES; NSUInteger turn = ++gAppleTurn;
+            NALLog(@"view %@", n.section);
+            NALRefresh(NO);
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ NALPresent(n, turn, 2); });
+            NALAppleWatch(turn, NO, 12);
+        });
+    };
+    id target = NALGet(gList, @"delegate") ?: gHome;
+    SEL ask = NSSelectorFromString(@"notificationStructuredListViewController:requestsAuthenticationAndPerformBlock:");
+    if (NALUnlocked() || ![target respondsToSelector:ask]) { go(); return; }
+    ((void (*)(id, SEL, id, id))objc_msgSend)(target, ask, gList, go);   // Face ID or passcode first
+}
+
+#pragma mark - Alarms
+
+static void NALForget(NALItem *n) {   // an alarm that is off may leave the list
+    if (!NALRequests()[n.key]) return;
+    [gCleared addObject:n.key];
+    id target = NALGet(gList, @"delegate") ?: gHome; SEL sel = NSSelectorFromString(@"notificationStructuredListViewController:requestsClearingNotificationRequests:");
+    if ([target respondsToSelector:sel]) ((void (*)(id, SEL, id, id))objc_msgSend)(target, sel, gList, [NSSet setWithObject:n.request]);
+}
+// Asks iOS's alarm service which alarms are still ringing or snoozed. nil: it can't be asked.
+static void NALActiveAlarms(void (^done)(id manager, NSArray *active)) {
+    static dispatch_queue_t queue; static id manager; static dispatch_once_t once;
+    dispatch_once(&once, ^{ queue = dispatch_queue_create("com.nextsolution.nextalerts.alarm", DISPATCH_QUEUE_SERIAL); });
+    dispatch_async(queue, ^{
+        if (!manager) { dlopen("/System/Library/PrivateFrameworks/MobileTimer.framework/MobileTimer", RTLD_LAZY); manager = [NSClassFromString(@"MTAlarmManager") new]; }
+        NSMutableArray *active = nil;
+        @try {
+            SEL all = NSSelectorFromString(@"alarmsSyncIncludingSleepAlarm:"); id list = nil;
+            if ([manager respondsToSelector:all]) list = ((id (*)(id, SEL, BOOL))objc_msgSend)(manager, all, YES); else list = NALGet(manager, @"alarmsSync");
+            if ([list isKindOfClass:NSArray.class]) { active = [NSMutableArray array]; for (id a in list) if (NALInt(a, @"isFiring", 0) || NALInt(a, @"isSnoozed", 0)) [active addObject:a]; }
+        } @catch (NSException *e) { NALLog(@"alarm service: %@", e.reason); }
+        dispatch_async(dispatch_get_main_queue(), ^{ done(manager, active); });
+    });
+}
+static NSArray *NALMine(NALItem *n, NSArray *active) {
+    NSString *where = [NSString stringWithFormat:@"%@ %@ %@", n.key, NALText(n.request, @"threadIdentifier") ?: @"", [NALGet(n.request, @"bulletin") description] ?: @""].uppercaseString;
+    NSMutableArray *mine = [NSMutableArray array];
+    for (id a in active) { NSString *i = NALText(a, @"alarmIDString"); if (i && [where containsString:i.uppercaseString]) [mine addObject:a]; }
+    return mine;
+}
+static void NALLater(double s, void (^b)(void)) { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(s * NSEC_PER_SEC)), dispatch_get_main_queue(), b); }
+// Runs the notification's own Stop, then checks with the alarm service that the alarm really is off.
+// If that can't be confirmed, Apple's own notification is shown: never pretend an alarm is off.
+static void NALStop(NALItem *n) {
+    NALAct *stop = nil; for (NALAct *a in n.acts) if (a.stops && a.action) { stop = a; break; }
+    if (stop) NALRun(n, stop);
+    NALLater(stop ? 0.8 : 0, ^{ NALActiveAlarms(^(id manager, NSArray *active) {
+        if (!active) { NALLog(@"stop: the alarm service can't be asked"); if (!stop) NALView(n); return; }
+        if (!active.count) { NALLog(@"stop: nothing is ringing or snoozed any more"); NALForget(n); NALRefresh(YES); return; }
+        NSArray *mine = NALMine(n, active);
+        if (!mine.count && !stop && active.count == 1) mine = active;   // only one alarm it can be
+        SEL dismiss = NSSelectorFromString(@"dismissAlarmWithIdentifier:");
+        if (!mine.count || ![manager respondsToSelector:dismiss]) {
+            BOOL gone = NALRequests()[n.key] == nil;
+            NALLog(@"stop: another alarm is on, this notification is %@", gone ? @"gone" : @"still here");
+            if (!gone) NALView(n);
+            return;
+        }
+        for (id a in mine) ((id (*)(id, SEL, id))objc_msgSend)(manager, dismiss, NALText(a, @"alarmIDString"));
+        NALLog(@"stop: still on, so the alarm service stops it");
+        NALLater(1.2, ^{ NALActiveAlarms(^(__unused id m, NSArray *left) {
+            NSSet *ids = [NSSet setWithArray:[mine valueForKey:@"alarmIDString"]]; BOOL on = left == nil;
+            for (id a in left) if ([ids containsObject:NALText(a, @"alarmIDString") ?: @""]) on = YES;
+            if (on) { NALLog(@"stop: not confirmed, showing Apple's own notification"); NALView(n); return; }
+            NALLog(@"stop: confirmed off"); NALForget(n); NALRefresh(YES);
+        }); });
+    }); });
+}
+
 @interface NALOwner : NSObject <NALStageDelegate> @end
 @implementation NALOwner
-- (void)stage:(__unused NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
+- (void)stage:(NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
+    if (what == NALDoView) { NALView(group.lead); return; }
+    if (what == NALDoStop) { NALStop(group.lead); return; }
+    if (what == NALDoRun) { NALAct *act = stage.pressed; if (act.typed) NALView(group.lead); else if (act) NALRun(group.lead, act); return; }
     if (what == NALDoCopy) { UIPasteboard.generalPasteboard.string = group.lead.code ?: @""; return; }
     if (what == NALDoOpen) { if (group.lead.request) NALOpen(group.lead); return; }
     if (what == NALDoClear) { NALClear(group.items); NALRefresh(YES); }
@@ -305,7 +471,6 @@ static void NALTakeDown(void) {
     if (!gStage) return;
     [gStage stop]; [gStage removeFromSuperview]; gStage = nil; [gKnown removeAllObjects];
 }
-static BOOL gUp;   // our design is replacing Apple's list right now
 
 static void NALRefresh(BOOL animated) {
     UIView *home = gHome.viewIfLoaded;
@@ -317,6 +482,7 @@ static void NALRefresh(BOOL animated) {
         gUp = NO; NALTakeDown();
         return;
     }
+    if (gApple) { NALApplyMasks(NO); gStage.hidden = YES; return; }
     if (!gUp) NALLog(@"up: %@ style, %@, %lu in the list", @[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan", @"Bullet"][gConfig.style], NALShown() ? @"text shown" : @"text hidden", (unsigned long)requests.count);
     gUp = YES;
     NALApplyMasks(YES);
@@ -369,7 +535,7 @@ static void NALTrack(NSString *name, NSString *method, BOOL player) {
     if (!NALHook(NSClassFromString(name), sel, imp_implementationWithBlock(^(UIView *view) {
         if (*original) ((void (*)(id, SEL))*original)(view, sel);
         if (player) { [gPlayers addObject:view]; if (gUp) NALSoon(); }
-        else { [gCells addObject:view]; if (gUp || (gConfig.enabled && gOurs && !gStandby && !gResting && gStage)) NALMask(view, YES); }
+        else { [gCells addObject:view]; if (gApple) NALMask(view, NO); else if (gUp || (gConfig.enabled && gOurs && !gStandby && !gResting && gStage)) NALMask(view, YES); }
     }), original)) NALLog(@"no %@ on this iOS", name);
 }
 static void NALWatchCharge(void) {
@@ -425,6 +591,7 @@ static void NALListen(const char *name, void (^block)(uint64_t state)) {
 }
 static void NALLockChanged(BOOL locked) {
     gLocked = locked;
+    gApple = NO; gAppleTurn++;
     if (locked) { gOurs = YES; NALSoon(); return; }
     if (gConfig.after == 1) { NSDictionary *r = NALRequests(); if (r) [gSeen addObjectsFromArray:r.allKeys]; }
     // The Lock Screen is still sliding away: Apple's list comes back once it is gone.
@@ -481,7 +648,7 @@ __attribute__((constructor)) static void NALStart(void) {
             NALListen("com.nextsolution.nextscenes/reload", ^(__unused uint64_t s) { NALCheckScenes(); NALReload(); });
             NALListen("com.apple.springboard.lockstate", ^(uint64_t s) { NALLockChanged(s != 0); });
             NALListen("com.apple.mobile.keybagd.lock_status", ^(__unused uint64_t s) { NALSoon(); });
-            NALListen("com.apple.iokit.hid.displayStatus", ^(uint64_t s) { gScreenOn = s != 0; NALRefresh(NO); });
+            NALListen("com.apple.iokit.hid.displayStatus", ^(uint64_t s) { gScreenOn = s != 0; if (!gScreenOn) NALAppleEnd(); NALRefresh(NO); });
             NALReload();
         });
     }

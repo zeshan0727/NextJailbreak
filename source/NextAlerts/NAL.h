@@ -1,10 +1,21 @@
 // Next Alerts: shared by the Lock Screen engine and the Settings preview.
 #import <UIKit/UIKit.h>
-#define NAL_VERSION "0.1.0-test3"
+#define NAL_VERSION "0.1.0-test4"
 
 extern NSString *const NALDomain, *const NALReloadName;
 typedef NS_ENUM(NSInteger, NALStyle) { NALStyleTiles, NALStyleDayline, NALStyleSentence, NALStylePebbles, NALStyleFan, NALStyleBullet };
-typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy };
+typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy, NALDoView, NALDoStop, NALDoRun };
+
+// One button: ours, or one that came with the notification.
+@interface NALAct : NSObject
+@property(nonatomic, copy) NSString *title, *name;      // name: the app's own identifier
+@property(nonatomic) NALDo what;
+@property(nonatomic) BOOL typed;                        // a reply that needs text
+@property(nonatomic, strong) id action;
++ (instancetype)title:(NSString *)title does:(NALDo)what;
+@property(nonatomic, readonly) BOOL stops, snoozes;
+@end
+
 
 @interface NALConfig : NSObject
 @property(nonatomic) BOOL enabled, sample, codes, amounts, haptics, still;
@@ -24,7 +35,8 @@ typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCo
 @property(nonatomic, strong) NSDate *date;
 @property(nonatomic, strong) UIImage *icon;
 @property(nonatomic, strong) UIColor *color;
-@property(nonatomic) BOOL messaging;
+@property(nonatomic) BOOL messaging, clock, keep;        // clock: alarm or timer. keep: iOS does not allow clearing it
+@property(nonatomic, copy) NSArray<NALAct *> *acts;     // the app's own buttons
 @property(nonatomic) NSInteger level;                   // 0 passive, 1 normal, 2 time sensitive, 3 critical
 @property(nonatomic, strong) id request;
 - (void)readText;                                       // finds a code or an amount
@@ -43,6 +55,7 @@ typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCo
 - (NSString *)who:(BOOL)shown;                          // sender, or the app
 - (NSString *)message:(NALConfig *)c shown:(BOOL)shown; // a full sentence
 - (NSString *)countLine;
+- (NSArray<NALAct *> *)buttons:(NALConfig *)c shown:(BOOL)shown copied:(BOOL)copied;   // at most three
 @end
 
 UIColor *NALHex(NSString *hex);
@@ -66,6 +79,7 @@ NSString *NALAgo(NSDate *date);
 @property(nonatomic, copy) NSSet<NSString *> *fresh;    // groups that just arrived
 @property(nonatomic, weak) id<NALStageDelegate> delegate;
 @property(nonatomic, copy) NSString *picked, *copied;
+@property(nonatomic, strong) NALAct *pressed;           // the button behind the current "does"
 + (instancetype)stageForStyle:(NALStyle)style;
 - (void)update:(BOOL)animated;
 - (void)stop;
@@ -75,6 +89,10 @@ NSString *NALAgo(NSDate *date);
 @interface NALPlate : UIView
 @property(nonatomic, readonly) UIColor *ink, *soft;
 - (void)paint:(UIColor *)tone config:(NALConfig *)c corner:(CGFloat)corner;
+@end
+@interface NALBar : UIView                               // the row of buttons
+@property(nonatomic) BOOL wide;                         // the first button fills the row
+- (void)fill:(NALGroup *)g stage:(NALStage *)stage first:(UIColor *)fill on:(UIColor *)on line:(UIColor *)line;
 @end
 @interface NALHead : UIView                              // icon, sender, text, two buttons
 @property(nonatomic) NSInteger lines;

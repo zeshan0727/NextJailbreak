@@ -49,30 +49,49 @@ void NALDress(UIButton *b, NSString *title, UIColor *fill, UIColor *ink, NALConf
     b.backgroundColor = fill ?: UIColor.clearColor;
     b.layer.borderWidth = fill ? 0 : 1.5; b.layer.borderColor = [ink colorWithAlphaComponent:0.75].CGColor;
 }
-static CGFloat NALButtonWidth(UIButton *b) { return ceil([[b titleForState:UIControlStateNormal] sizeWithAttributes:@{NSFontAttributeName: b.titleLabel.font}].width) + 40; }
+static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForState:UIControlStateNormal] sizeWithAttributes:@{NSFontAttributeName: b.titleLabel.font}].width) + 34); }
+
+@implementation NALBar { NSMutableArray<UIButton *> *_buttons; NSArray<NALAct *> *_acts; __weak NALStage *_stage; NALGroup *_group; }
+- (void)fill:(NALGroup *)g stage:(NALStage *)stage first:(UIColor *)fill on:(UIColor *)on line:(UIColor *)line {
+    _stage = stage; _group = g; _acts = [g buttons:stage.config shown:stage.shown copied:[stage.copied isEqualToString:g.key]];
+    if (!_buttons) _buttons = [NSMutableArray array];
+    while (_buttons.count < _acts.count) { UIButton *b = NALButton(); b.tag = _buttons.count; b.titleEdgeInsets = UIEdgeInsetsMake(0, 8, 0, 8); [b addTarget:self action:@selector(tap:) forControlEvents:UIControlEventTouchUpInside]; [self addSubview:b]; [_buttons addObject:b]; }
+    for (NSUInteger i = 0; i < _buttons.count; i++) {
+        _buttons[i].hidden = i >= _acts.count;
+        if (i < _acts.count) NALDress(_buttons[i], _acts[i].title, i ? nil : fill, i ? line : on, stage.config);
+    }
+    [self setNeedsLayout];
+}
+- (void)tap:(UIButton *)b { if ((NSUInteger)b.tag >= _acts.count) return; NALAct *a = _acts[b.tag]; _stage.pressed = a; [_stage does:a.what group:_group]; _stage.pressed = nil; }
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat W = self.bounds.size.width, h = self.bounds.size.height, gap = 8, sum = 0, x = 0; NSUInteger n = _acts.count;
+    if (!n) return;
+    CGFloat room = W - gap * (n - 1), w[8] = {0};
+    for (NSUInteger i = 0; i < n && i < 8; i++) { w[i] = NALButtonWidth(_buttons[i]); sum += w[i]; }
+    if (sum > room) for (NSUInteger i = 0; i < n; i++) w[i] *= room / sum;   // titles shrink to fit
+    else if (_wide) w[0] += room - sum;
+    for (NSUInteger i = 0; i < n; i++) { _buttons[i].frame = CGRectMake(x, 0, floor(w[i]), h); _buttons[i].layer.cornerRadius = h / 2; x += floor(w[i]) + gap; }
+}
+- (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e { UIView *v = [super hitTest:p withEvent:e]; return v == self ? nil : v; }
+@end
 
 #pragma mark - Head
 
 @implementation NALHead {
     UIImageView *_icon; UILabel *_who, *_time, *_text;
-    UIButton *_act, *_clear;
-    __weak NALStage *_stage; NALGroup *_group; BOOL _copy;
+    NALBar *_bar;
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
     _lines = 3; _textSize = 34;
     _icon = [UIImageView new]; _icon.clipsToBounds = YES; _icon.layer.cornerRadius = 8; _icon.layer.cornerCurve = kCACornerCurveContinuous; _icon.contentMode = UIViewContentModeScaleAspectFill;
     _who = [UILabel new]; _time = [UILabel new]; _text = [UILabel new];
-    _act = NALButton(); _clear = NALButton();
-    [_act addTarget:self action:@selector(tapAct) forControlEvents:UIControlEventTouchUpInside];
-    [_clear addTarget:self action:@selector(tapClear) forControlEvents:UIControlEventTouchUpInside];
-    for (UIView *v in @[_icon, _who, _time, _text, _act, _clear]) [self addSubview:v];
+    _bar = [NALBar new];
+    for (UIView *v in @[_icon, _who, _time, _text, _bar]) [self addSubview:v];
     return self;
 }
-- (void)tapAct { [_stage does:_copy ? NALDoCopy : NALDoOpen group:_group]; }
-- (void)tapClear { [_stage does:NALDoClear group:_group]; }
 - (void)fill:(NALGroup *)g stage:(NALStage *)stage ink:(UIColor *)ink on:(UIColor *)ground {
-    _stage = stage; _group = g;
     NALConfig *c = stage.config; BOOL shown = stage.shown;
     _icon.image = g.lead.icon; _icon.hidden = !g.lead.icon;
     _who.font = _time.font = NALFont(17, UIFontWeightSemibold, c, NO);
@@ -82,10 +101,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return ceil([[b titleForState:UICon
     _text.font = NALFont(_textSize, UIFontWeightBold, c, YES);
     _text.numberOfLines = _lines; _text.lineBreakMode = NSLineBreakByTruncatingTail;
     _text.textColor = ink; _text.text = [g message:c shown:shown];
-    NSString *code = [g code:c shown:shown];
-    _copy = code != nil;
-    NALDress(_act, _copy ? ([stage.copied isEqualToString:g.key] ? @"Copied" : @"Copy code") : @"Open", ink, ground, c);
-    NALDress(_clear, g.items.count > 1 ? [NSString stringWithFormat:@"Clear %lu", (unsigned long)g.items.count] : @"Clear", nil, ink, c);
+    [_bar fill:g stage:stage first:ink on:ground line:ink];
     [self setNeedsLayout];
 }
 - (CGFloat)place:(CGFloat)w set:(BOOL)set {
@@ -98,9 +114,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return ceil([[b titleForState:UICon
         _time.frame = CGRectMake(w - ceil(time.width), 0, ceil(time.width), row);
         _who.frame = CGRectMake(x, 0, MAX(0, w - x - ceil(time.width) - 12), row);
         _text.frame = CGRectMake(0, ty, w, by - 14 - ty);
-        CGFloat a = MIN(NALButtonWidth(_act), w * 0.6), c = MIN(NALButtonWidth(_clear), w - a - 8);
-        _act.frame = CGRectMake(0, by, a, h); _clear.frame = CGRectMake(a + 8, by, c, h);
-        _act.layer.cornerRadius = _clear.layer.cornerRadius = h / 2;
+        _bar.frame = CGRectMake(0, by, w, h); [_bar setNeedsLayout]; [_bar layoutIfNeeded];
     }
     return by + h;
 }
@@ -156,6 +170,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return ceil([[b titleForState:UICon
     if (!g || what == NALDoNothing) return;
     [self tick];
     if (what == NALDoCopy) { self.copied = g.key; [self update:NO]; }
+    if (what == NALDoClear && (g.lead.clock || g.lead.keep)) what = NALDoView;   // iOS does not allow clearing this one
     if (what == NALDoClear) {   // the next one takes its place
         NSUInteger i = [self.groups indexOfObject:g];
         if (i != NSNotFound && self.groups.count > 1 && [self.pickedGroup.key isEqualToString:g.key]) self.picked = self.groups[i + 1 < self.groups.count ? i + 1 : i - 1].key;
