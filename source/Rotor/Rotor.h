@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.3.1"
+#define RT_VERSION "1.4.0~test1"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -41,6 +41,9 @@ UIColor *RTPale(CGFloat white);                // the accent, mixed with white
 #define RTLip      RTTint(20)
 BOOL RTSmooth(void);                           // rounded shelves and keys, without teeth and lower edges
 BOOL RTLightPage(void);
+enum { RTGlassNone, RTGlassFrosted, RTGlassCrystal, RTGlassStained, RTGlassPlanks }; int RTGlass(void);      // which glass the theme is made of (RTGlass.m)
+UIColor *RTPaneText(void);                     // on a pane: Frosted is light glass over a dark page
+UIColor *RTPaneMark(void);
 // A wash is one color, or two that run from left to right. Shelves count from 0, -1 is the one that stays at the bottom.
 NSArray<UIColor *> *RTPageWash(void);          // from top to bottom; nil: RTBack alone
 NSArray<UIColor *> *RTButtonWash(void);
@@ -384,6 +387,19 @@ UIColor *RTFlapBack(void);
 typedef struct { NSInteger one, two, data; BOOL airplane; } RTAir;      // bars of the two SIMs, -1 for none, and which one carries data
 NSString *RTNetworkName(void);                 // the connected Wi-Fi, or who carries mobile data
 RTAir RTReadAir(void);                         // from Apple's status bar, which goes on measuring while it is hidden
+#define RTStageTag 7474                       // the view that is as large as the wallpaper
+@interface RTPane : UIView                     // a piece of glass; it shows its part of the wallpaper, blurred
+@property(nonatomic, copy) NSArray<UIColor *> *tint;      // stained glass; nil: smoke
+@property(nonatomic) BOOL solid;               // an open folder: hardly anything shines through
+- (instancetype)initWithRadius:(CGFloat)r small:(BOOL)small tint:(NSArray<UIColor *> *)tint;
+- (void)place;                                 // after it moved
+@end
+void RTGlassTake(UIImage *wallpaper);
+void RTGlassMoved(void);
+UIImage *RTPlank(void);
+void RTLift(UILabel *label);
+NSArray<UIColor *> *RTSampleWall(void);
+void RTReadWall(NSTimeInterval rest);          // for glass, like the one below
 void RTReadPaper(NSTimeInterval rest, void (^changed)(void));      // looks at the wallpaper (RTPaper.m), unless it did in the last few seconds
 void RTIslandSeen(UIView *container);
 BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers right now, in the window; NO if it is at rest

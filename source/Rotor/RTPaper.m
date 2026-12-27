@@ -43,3 +43,7 @@ void RTReadPaper(NSTimeInterval rest, void (^changed)(void)) {      // on the ma
         dispatch_async(dispatch_get_main_queue(), ^{ busy = NO; if (empty) { RTLog(@"wallpaper: the picture was empty"); return; } if ([now isEqual:RTPref(@"paper")]) return; RTLog(@"wallpaper colors: %@", [now componentsJoinedByString:@" "]); RTSetPref(@"paper", now); if (changed) changed(); });
     });
 }
+void RTReadWall(NSTimeInterval rest) {      // the picture itself, for glass
+    static __weak UIImage *last; static CFTimeInterval before; if (!RTGlass() || (before && CACurrentMediaTime() - before < rest)) return; before = CACurrentMediaTime(); NSString *from = nil; UIColor *average = nil; UIImage *i = nil; @try { i = RTWallpaper(&from, &average); } @catch (NSException *e) { RTLog(@"glass: %@", e.reason); }
+    if (i && i == last) return; static NSString *said; if (![from ?: @"not found" isEqual:said]) { said = from ?: @"not found"; RTLog(@"glass: %@", said); } last = i; RTGlassTake(i);
+}

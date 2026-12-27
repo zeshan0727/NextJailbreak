@@ -7,4 +7,6 @@ Private API goes through `RTGet` and `RTYes`, so a missing method is a nil, not 
 Apps are arranged and added in Settings (`RTAppsPage`, `RTAddPage`); on the dial they can only be removed. `RTData place:from:to:at:` changes the order.
 `ci/spacing.py` proves that icons and names on the rings never touch; run it after changing `kShapes`. `ci/verify.py` checks both DEBs; `ci/simulate.sh` runs the screens in the iOS Simulator.
 
+Frosted, Crystal, Stained and Glass shelf are made of `RTPane` (`RTGlass.m`): small blurred pictures of the wallpaper are made once, and each pane shows its own part, so nothing blurs live. Without a picture of the wallpaper the panes use the blur of iOS. The one Glass of 1.0 to 1.3 is Crystal now.
+
 On the shelves one shelf fills itself: new apps until they are opened (a week at most), then the last apps opened (three, or 1 to 8 in Settings), also from a notification or the app switcher. It is `RTLiveShelf` in the saved order and can be moved or turned off, but nothing can be dropped on it. An open folder blurs everything around it, and a touch there closes it, on every home style.

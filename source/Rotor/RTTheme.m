@@ -2,10 +2,10 @@
 #import "Rotor.h"
 
 enum { tWheel, tInk, tBack, tPanel, tLine, tText, tDim, tHot, tKey, tFront, tOn, tDigit, tFade, tLabel, tSecond, tEdge, tSolid, tBase, tMini, tKeyLip, tLip, tCount };
-static UIColor *gColors[tCount], *gKeyLine, *gTop, *gLow; static BOOL gClassic, gSmooth, gLight; static NSArray<NSArray<UIColor *> *> *gShelves; static NSArray<UIColor *> *gLines, *gReels, *gButton, *gPage;
+static UIColor *gColors[tCount], *gKeyLine, *gTop, *gLow; static BOOL gClassic, gSmooth, gLight; static int gGlass; static NSArray<NSArray<UIColor *> *> *gShelves; static NSArray<UIColor *> *gLines, *gReels, *gButton, *gPage;
 
 NSArray<NSArray<NSString *> *> *RTThemes(void) { return @[@[@"amber", @"Amber", @"ffb02e"], @[@"sky", @"Sky", @"79c6ff"], @[@"mint", @"Mint", @"6fe3b4"], @[@"coral", @"Coral", @"ff8a70"], @[@"violet", @"Violet", @"b69cff"], @[@"lime", @"Lime", @"c8ea4a"], @[@"rose", @"Rose", @"ff8fc0"], @[@"sand", @"Sand", @"e9d3ab"], @[@"mono", @"Mono", @"f1f1f1"]]; }
-NSArray<NSArray<NSString *> *> *RTStyles(void) { return @[@[@"sunset", @"Sunset"], @[@"glass", @"Glass"], @[@"neon", @"Neon"], @[@"pastel", @"Pastel"], @[@"carbon", @"Carbon"], @[@"daylight", @"Daylight"]]; }
+NSArray<NSArray<NSString *> *> *RTStyles(void) { return @[@[@"sunset", @"Sunset"], @[@"frosted", @"Frosted"], @[@"crystal", @"Crystal"], @[@"stained", @"Stained"], @[@"planks", @"Glass shelf"], @[@"neon", @"Neon"], @[@"pastel", @"Pastel"], @[@"carbon", @"Carbon"], @[@"daylight", @"Daylight"]]; }
 
 #pragma mark - Color math
 
@@ -32,7 +32,7 @@ static NSArray<NSString *> *RTPaper(void) { NSArray *p = RTPref(@"paper"); retur
 NSString *RTThemeNow(void) {
     NSString *mode = RTString(RTPref(@"themeAuto")); if ([mode isEqual:@"wallpaper"] && RTPaper()) return @"paper";
     if ([mode isEqual:@"time"]) { NSInteger h = [NSCalendar.currentCalendar component:NSCalendarUnitHour fromDate:NSDate.date]; return h < 5 || h >= 20 ? @"carbon" : h < 10 ? @"pastel" : h < 16 ? @"daylight" : @"sunset"; }
-    return RTString(RTPref(@"theme")) ?: @"amber";
+    NSString *t = RTString(RTPref(@"theme")) ?: @"amber"; return [t isEqual:@"glass"] ? @"crystal" : t;      // up to 1.3 there was one Glass, without real glass
 }
 NSString *RTLook(void) {
     NSString *now = RTThemeNow(); NSDictionary *own = [now isEqual:@"mine"] ? RTMyColors() : nil; NSString *more = own ? [NSString stringWithFormat:@"%@ %@ %@ %@ %@", own[@"top"], own[@"low"], own[@"back"], own[@"keys"], own[@"round"]] : [now isEqual:@"paper"] ? [RTPaper() componentsJoinedByString:@" "] : @"";
@@ -44,7 +44,10 @@ NSString *RTLook(void) {
 static NSDictionary *RTStyle(NSString *name) {
     static NSDictionary *all; static dispatch_once_t once; dispatch_once(&once, ^{ all = @{
         @"sunset": @{ @"shelves": @[@[@"fa753f", @"f5515f"], @[@"f5515f", @"dc4399"], @[@"dc4399", @"a14ad6"], @[@"a14ad6", @"6a5cf0"], @[@"6a5cf0", @"3f86f5"], @[@"3f86f5", @"1fa6d8"]], @"wheel": @"ff8f6b", @"second": @"c78bff", @"ink": @"1b0b22", @"page": @[@"2a0f2e", @"120a1f"], @"base": @"1c0d25", @"text": @"ffffff", @"dim": @"d9b3cf", @"panel": @"3a1a3f", @"line": @"5b2f5e", @"key": @"ffffff33", @"front": @"ffffff", @"on": @"ffffff", @"digit": @"ffffff", @"fade": @"200d28", @"button": @[@"ff7a59", @"e0479e"], @"label": @"ffffff", @"reels": @[@"ff7a59", @"e0479e"] },
-        @"glass": @{ @"shelves": @[@[@"ffffff38", @"ffffff24"]], @"lines": @[@"ffffff59"], @"wheel": @"9fe3ff", @"second": @"ffc3e6", @"ink": @"0c1533", @"clear": @"0a103057", @"base": @"141c44", @"text": @"ffffff", @"dim": @"ffffffcc", @"panel": @"ffffff30", @"solid": @"26346f", @"line": @"ffffff47", @"key": @"ffffff42", @"front": @"ffffff", @"on": @"ffffff", @"digit": @"ffffff", @"fade": @"0a103080", @"button": @[@"ffffff42"], @"label": @"ffffff", @"reels": @[@"ffffff4d", @"ffffff33"], @"keyLine": @"ffffff59" },
+        @"frosted": @{ @"shelves": @[@[@"ffffffc2", @"ffffff8f"]], @"lines": @[@"ffffffe6"], @"wheel": @"b9ceff", @"second": @"ffc3e6", @"clear": @"0a10304d", @"ink": @"0c1533", @"base": @"1b2350", @"text": @"ffffff", @"dim": @"ffffffd9", @"panel": @"ffffff30", @"solid": @"2a3566", @"line": @"ffffff47", @"fade": @"0a103080", @"key": @"ffffffd0", @"front": @"101a44", @"on": @"101a44", @"digit": @"101a44", @"button": @[@"ffffffc8"], @"label": @"101a44", @"reels": @[@"ffffffb8", @"ffffffa6"] },
+        @"crystal": @{ @"shelves": @[@[@"ffffff38", @"ffffff24"]], @"lines": @[@"ffffff80"], @"wheel": @"bff1ff", @"second": @"ffc3e6", @"clear": @"0a103047", @"ink": @"0c1533", @"base": @"141c44", @"text": @"ffffff", @"dim": @"ffffffd9", @"panel": @"ffffff30", @"solid": @"26346f", @"line": @"ffffff47", @"fade": @"0a103080", @"key": @"ffffff42", @"front": @"ffffff", @"on": @"ffffff", @"digit": @"ffffff", @"button": @[@"ffffff42"], @"label": @"ffffff", @"reels": @[@"ffffff4d", @"ffffff33"], @"keyLine": @"ffffff59" },
+        @"stained": @{ @"shelves": @[@[@"1fa2ffbd", @"2b6bffa8"], @[@"12d6b8bd", @"0a9f9aa8"], @[@"5fc93abd", @"1f8f45a8"], @[@"ffa62ebd", @"dd6417a8"], @[@"f0518cbd", @"b52a86a8"], @[@"b06bffbd", @"6f3df0a8"]], @"wheel": @"9fdcff", @"second": @"ffb3d9", @"clear": @"0a103042", @"ink": @"0c1533", @"base": @"171c48", @"text": @"ffffff", @"dim": @"ffffffd9", @"panel": @"ffffff30", @"solid": @"2a2f6e", @"line": @"ffffff47", @"fade": @"0a103080", @"key": @"ffffff47", @"front": @"ffffff", @"on": @"ffffff", @"digit": @"ffffff", @"button": @[@"f0518cc8", @"b52a86b8"], @"label": @"ffffff", @"reels": @[@"2b8effc4", @"9058f8c4", @"10b8a6c4", @"d8458fc4"], @"keyLine": @"ffffff59" },
+        @"planks": @{ @"shelves": @[@[@"dffff840", @"dffff826"]], @"lines": @[@"c9fff299"], @"wheel": @"c9fff2", @"second": @"ffd6a8", @"clear": @"0a103047", @"ink": @"0c1533", @"base": @"10183c", @"text": @"ffffff", @"dim": @"ffffffd9", @"panel": @"ffffff30", @"solid": @"1f2b5c", @"line": @"ffffff47", @"fade": @"0a103080", @"key": @"ffffff47", @"front": @"ffffff", @"on": @"ffffff", @"digit": @"ffffff", @"button": @[@"0e124666"], @"label": @"ffffff", @"reels": @[@"0e12465c"], @"keyLine": @"d6fff780" },
         @"neon": @{ @"shelves": @[@[@"0d0e17"]], @"lines": @[@"ff3d9a", @"ffd23d", @"5b8cff", @"b45cff", @"ff7a3d", @"21f0d0"], @"wheel": @"21f0d0", @"second": @"ffd23d", @"ink": @"07070d", @"page": @[@"07070d"], @"base": @"07070d", @"text": @"f4f7ff", @"dim": @"9aa3bd", @"panel": @"141522", @"line": @"2a2c40", @"key": @"11121d", @"front": @"f4f7ff", @"on": @"f4f7ff", @"digit": @"eafffb", @"fade": @"07070d", @"button": @[@"11121d"], @"label": @"21f0d0", @"reels": @[@"0fae98", @"b8246c"], @"keyLine": @"21f0d0" },
         @"pastel": @{ @"light": @YES, @"shelves": @[@[@"ffd1e3"], @[@"cfe6ff"], @[@"d6f5dd"], @[@"ffe9bf"], @[@"e3d8ff"], @[@"ffdccf"]], @"wheel": @"ee4a85", @"second": @"8a68f5", @"ink": @"23202b", @"page": @[@"fbf7f2"], @"base": @"fbf7f2", @"text": @"23202b", @"dim": @"6f6978", @"panel": @"efe8e0", @"line": @"ddd3c9", @"key": @"ffffff", @"front": @"23202b", @"on": @"23202b", @"digit": @"23202b", @"fade": @"fbf7f2", @"button": @[@"23202b"], @"label": @"ffffff", @"reels": @[@"ffd1e3", @"cfe6ff"] },
         @"carbon": @{ @"shelves": @[@[@"1b1d21"]], @"wheel": @"c8f250", @"second": @"8d95a3", @"ink": @"0c0d0f", @"page": @[@"0c0d0f"], @"base": @"0c0d0f", @"text": @"f2f4f7", @"dim": @"98a0ae", @"panel": @"1b1d21", @"line": @"30343c", @"key": @"2a2d33", @"front": @"f2f4f7", @"on": @"f2f4f7", @"digit": @"f2f4f7", @"fade": @"0c0d0f", @"button": @[@"c8f250"], @"label": @"0c0d0f", @"reels": @[@"23262b"] },
@@ -62,6 +65,7 @@ static void RTMix(UIColor *top, UIColor *low, UIColor *back, UIColor *keys, BOOL
 
 #pragma mark - Loading
 
+static int RTGlassOf(NSString *name) { NSUInteger i = [@[@"", @"frosted", @"crystal", @"stained", @"planks"] indexOfObject:name]; return i == NSNotFound ? 0 : (int)i; }
 static void RTClassic(NSString *name, NSString *ground) {
     NSString *hex = @"ffb02e"; for (NSArray *t in RTThemes()) if ([t[0] isEqual:name]) hex = t[2]; if ([name isEqual:@"custom"]) hex = RTString(RTPref(@"customColor")) ?: hex;
     UIColor *accent = RTFromHex(hex); CGFloat r, g, b, a, h = 0, s = 0, v = 0;
@@ -74,7 +78,7 @@ static void RTClassic(NSString *name, NSString *ground) {
 }
 void RTLoadTheme(void) {
     NSString *name = RTThemeNow(), *ground = RTString(RTPref(@"background")) ?: @"tinted"; NSDictionary *s = RTStyle(name); BOOL mine = [name isEqual:@"mine"], paper = [name isEqual:@"paper"]; for (int i = 1; i < tCount; i++) gColors[i] = nil;
-    gKeyLine = gTop = gLow = nil; gShelves = nil; gLines = gPage = gReels = gButton = nil; gSmooth = gLight = NO; gClassic = !s && !mine && !paper; if (gClassic) { RTClassic(name, ground); return; }
+    gKeyLine = gTop = gLow = nil; gShelves = nil; gLines = gPage = gReels = gButton = nil; gSmooth = gLight = NO; gClassic = !s && !mine && !paper; gGlass = RTGlassOf(name); if (gClassic) { RTClassic(name, ground); return; }
     if (s) {
         gSmooth = YES; gLight = [s[@"light"] boolValue]; NSMutableArray *all = [NSMutableArray new]; for (NSArray *w in s[@"shelves"]) [all addObject:RTList(w)]; gShelves = all; gLines = RTList(s[@"lines"]); gPage = RTList(s[@"page"]); gReels = RTList(s[@"reels"]); gButton = RTList(s[@"button"]); if (s[@"keyLine"]) gKeyLine = RTFromHex(s[@"keyLine"]);
         NSArray *names = @[@"wheel", @"ink", @"", @"panel", @"line", @"text", @"dim", @"", @"key", @"front", @"on", @"digit", @"fade", @"label", @"second", @"", @"solid", @"base"]; for (NSUInteger i = 0; i < names.count; i++) if (s[names[i]]) gColors[i] = RTFromHex(s[names[i]]); gColors[tBack] = RTFromHex(s[@"clear"] ?: s[@"base"]); if (!gColors[tSolid]) gColors[tSolid] = gColors[tPanel]; gColors[tMini] = RTSeeThrough(gColors[tKey]) ? gColors[tFront] : gColors[tWheel];      // the accent can vanish on a shelf that shines through
@@ -92,6 +96,9 @@ void RTLoadTheme(void) {
 
 BOOL RTSmooth(void) { RTReady(); return gSmooth; }
 BOOL RTLightPage(void) { RTReady(); return gLight; }
+int RTGlass(void) { RTReady(); return gGlass; }
+UIColor *RTPaneText(void) { return RTGlass() == RTGlassFrosted ? RTTint(tOn) : RTText; }
+UIColor *RTPaneMark(void) { int g = RTGlass(); return g == RTGlassFrosted ? RTHex(0x1b4fd8) : g == RTGlassStained ? RTText : RTWheel; }
 NSArray<UIColor *> *RTPageWash(void) { RTReady(); return gPage.count > 1 ? gPage : nil; }
 NSArray<UIColor *> *RTButtonWash(void) { RTReady(); return gButton; }
 UIColor *RTKeyLine(void) { RTReady(); return gKeyLine; }
@@ -121,6 +128,6 @@ UIColor *RTRingOn(NSInteger k) { return RTOnWash(RTRingWash(k)); }
 UIColor *RTRingLine(NSInteger k) { RTReady(); return gClassic ? RTInk : gLines ? RTShelfLine(2 - k) : RTBase; }
 UIColor *RTRingTeeth(void) { return gClassic ? RTWheel : gLines ? RTRingLine(2) : RTRingWash(2)[0]; }
 NSArray<UIColor *> *RTSwatch(NSString *key) {  // page, three shelves and the numbers, for a small picture of a style
-    NSDictionary *s = RTStyle(key); if (s) { NSMutableArray *out = [@[RTFromHex(s[@"base"])] mutableCopy]; NSArray *w = s[@"shelves"], *l = s[@"lines"]; for (NSUInteger i = 0; i < 3; i++) [out addObject:RTFromHex(l.count > 1 ? l[i] : [w[i % w.count] firstObject])]; [out addObject:RTFromHex([key isEqual:@"carbon"] || [key isEqual:@"glass"] ? s[@"wheel"] : [s[@"reels"] firstObject])]; return out; }
+    NSDictionary *s = RTStyle(key); if (s) { NSMutableArray *out = [@[RTFromHex(s[@"base"])] mutableCopy]; NSArray *w = s[@"shelves"], *l = s[@"lines"]; for (NSUInteger i = 0; i < 3; i++) [out addObject:RTFromHex(l.count > 1 ? l[i] : [w[i % w.count] firstObject])]; [out addObject:RTFromHex([key isEqual:@"carbon"] ? s[@"wheel"] : [s[@"reels"] firstObject])]; return out; }
     NSDictionary *c = RTMyColors(); UIColor *top = RTFromHex(c[@"top"]), *low = RTFromHex(c[@"low"]); return @[RTFromHex(c[@"back"]), top, RTBlend(top, low, .5), low, top];
 }

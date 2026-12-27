@@ -27,7 +27,7 @@ static BOOL RTVisible(void) {
 @end
 static void RTAttach(UIViewController *host);
 static void RTDress(NSTimeInterval look) {      // the wallpaper or the time of day may bring other colors; they come in while nothing is open
-    if (!gHost || !gHome || (gShowing && !gHome.resting)) return; if (look > 0 && [RTPref(@"themeAuto") isEqual:@"wallpaper"]) RTReadPaper(look, ^{ RTDress(0); }); if (![gLook isEqualToString:RTLook()]) RTAttach(gHost);
+    if (!gHost || !gHome || (gShowing && !gHome.resting)) return; if (look > 0 && [RTPref(@"themeAuto") isEqual:@"wallpaper"]) RTReadPaper(look, ^{ RTDress(0); }); if (look > 0) RTReadWall(look); if (![gLook isEqualToString:RTLook()]) RTAttach(gHost);
 }
 static void RTFront(void) {      // also apps opened from a notification, the app switcher or another app are recent ones
     if (!gActive) return; NSString *bid = RTString(RTGet(RTGet(UIApplication.sharedApplication, @"_accessibilityFrontMostApplication"), @"bundleIdentifier")); if (bid && [RTData.shared app:bid] && ![RTData.shared.recents.firstObject isEqual:bid]) [RTData.shared used:bid];
@@ -47,7 +47,7 @@ static void RTAttach(UIViewController *host) {
     if (!host.isViewLoaded) return;
     gHost = host; UIView *view = host.view; if (!gActive) return;
     UIView *old = nil; if (gHome && ![gLook isEqualToString:RTLook()]) { [gHome.view endEditing:YES]; if (gShowing) old = [gHome.view snapshotViewAfterScreenUpdates:NO]; [gHome.view removeFromSuperview]; gHome = nil; RTLoadTheme(); }      // new colors: draw it again
-    if (!gHome) { gHome = [RTHome new]; gLook = RTLook(); RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; [gHome.view addGestureRecognizer:[RTBottom new]]; }
+    if (!gHome) { gHome = [RTHome new]; gLook = RTLook(); RTLog(@"attached to %@ (%@), window %@", host.class, view.class, view.window.class); [RTData.shared reloadApps]; [gHome.view addGestureRecognizer:[RTBottom new]]; RTReadWall(1); }
     UIView *rotor = gHome.view; if (rotor.superview != view) [view addSubview:rotor]; else if (view.subviews.lastObject != rotor) [view bringSubviewToFront:rotor];
     if (!CGRectEqualToRect(rotor.frame, view.bounds)) rotor.frame = view.bounds; rotor.hidden = NO; RTHideStock(view, rotor, YES);
     if (old) { old.frame = rotor.bounds; old.userInteractionEnabled = NO; [rotor addSubview:old]; [UIView animateWithDuration:.45 delay:.08 options:UIViewAnimationOptionAllowUserInteraction animations:^{ old.alpha = 0; } completion:^(BOOL done) { [old removeFromSuperview]; }]; }

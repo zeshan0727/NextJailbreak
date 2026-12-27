@@ -66,7 +66,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 - (void)viewDidLoad {
     [super viewDidLoad]; __weak typeof(self) me = self; _tick = [UISelectionFeedbackGenerator new];
     RTPass *(^layer)(UIView *) = ^(UIView *in) { RTPass *p = [RTPass new]; p.frame = in.bounds; p.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; [in addSubview:p]; return p; };
-    _stage = [RTPass new]; [self.view addSubview:_stage]; if (RTLightPage()) { _sky = [RTWash new]; _sky.down = YES; _sky.colors = @[RTWheel, [RTWheel colorWithAlphaComponent:0]]; _sky.userInteractionEnabled = NO; _sky.hidden = YES; [_stage addSubview:_sky]; }      // Apple's status bar is white
+    _stage = [RTPass new]; _stage.tag = RTStageTag; [self.view addSubview:_stage]; if (RTLightPage()) { _sky = [RTWash new]; _sky.down = YES; _sky.colors = @[RTWheel, [RTWheel colorWithAlphaComponent:0]]; _sky.userInteractionEnabled = NO; _sky.hidden = YES; [_stage addSubview:_sky]; }      // Apple's status bar is white
     _home = layer(_stage); _all = layer(_stage); _wheel = layer(_stage); _search = layer(_stage);
 
     _shelf = RTData.shared.shelves; if (_shelf) { [self buildShelf]; } else {
@@ -147,7 +147,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     _left = RTData.shared.leftHand; BOOL L = _left; _scale = MIN(_size.width / 430, _size.height / 760); _height = _size.height / _scale; _stage.transform = CGAffineTransformIdentity; _stage.bounds = CGRectMake(0, 0, 430, _height); _stage.center = CGPointMake(_size.width / 2, _size.height / 2); _stage.transform = CGAffineTransformMakeScale(_scale, _scale); [_stage layoutIfNeeded];
     CGPoint hub = CGPointMake(L ? 52 : 378, _height - 74); CGFloat dy = sqrt(519.4 * 519.4 - 214 * 214), top = MAX(24, self.view.safeAreaInsets.top / _scale) + 1; if (self.view.safeAreaInsets.top < 1) top = _height > 800 ? 60 : 24; _top = top; _sky.frame = CGRectMake(0, 0, 430, top + 12);
 
-    if (_shelf) { [self placeShelf]; return; }
+    if (_shelf) { [self placeShelf]; RTGlassMoved(); return; }
     CGPoint gear = CGPointMake(L ? 266 : 164, hub.y - dy); CGFloat al = atan2(gear.y - hub.y, gear.x - hub.x) * 180 / M_PI, pitch = 7.5;      // set so the teeth mesh
     _core.phase = al + 180 - pitch / 4 - pitch * (.5 - (al - .75) / 3); _core.center = gear;
     _dial.left = L; _dial.hub = hub; [_dial reload]; _hub.center = hub;

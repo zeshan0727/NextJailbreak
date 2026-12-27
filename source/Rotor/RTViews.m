@@ -34,7 +34,8 @@ void RTPaint(UIButton *button, NSArray<UIColor *> *c) {
     b.backgroundColor = nil; [b setNeedsLayout];
 }
 UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void)) {
-    UIButton *b = RTButton(title, symbol, size, bright ? RTLabelInk : RTText, action); RTPaint(b, bright ? RTButtonWash() : @[RTSolid]); b.layer.cornerRadius = RTSmooth() ? 18 : 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, RTSmooth() ? 0 : 5, 4);
+    UIButton *b = RTButton(title, symbol, size, bright ? RTLabelInk : RTText, action); BOOL glass = bright && RTGlass(); RTPaint(b, glass ? @[UIColor.clearColor] : bright ? RTButtonWash() : @[RTSolid]); b.layer.cornerRadius = RTSmooth() ? 18 : 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, RTSmooth() ? 0 : 5, 4);
+    if (glass) { RTPane *pane = [[RTPane alloc] initWithRadius:18 small:NO tint:RTGlass() == RTGlassStained ? RTButtonWash() : nil]; pane.frame = b.bounds; pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; pane.layer.zPosition = -1; [b insertSubview:pane atIndex:0]; return b; }
     if (RTSmooth()) { b.layer.cornerCurve = kCACornerCurveContinuous; if (bright && RTKeyLine()) { b.layer.borderWidth = 1.5; b.layer.borderColor = RTKeyLine().CGColor; } return b; }
     UIView *lip = [[UIView alloc] initWithFrame:CGRectMake(0, -6, 0, 6)]; lip.backgroundColor = bright ? RTLip : RTLine; lip.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin; lip.userInteractionEnabled = NO; [b insertSubview:lip atIndex:0]; return b;
 }
