@@ -1,0 +1,113 @@
+2026-12-27 06:13:31.505 SimHost[7026:24774] [NextAlerts] Next Alerts 0.1.0-test5, iOS 18.5
+2026-12-27 06:13:31.529 SimHost[7026:24774] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-27 06:13:31.529 SimHost[7026:24774] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-27 06:13:31.530 SimHost[7026:24774] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-27 06:13:31.531 SimHost[7026:24774] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-27 06:13:31.532 SimHost[7026:24774] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-27 06:13:31.533 SimHost[7026:24774] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-27 06:13:31.619 SimHost[7026:24774] [NextAlerts] Next Charge found
+2026-12-27 06:13:32.533 SimHost[7026:24774] [NextAlerts] up: Tiles style, text shown, 9 in the list
+2026-12-27 06:13:34.104 SimHost[7026:24774] SIMHOST ok   the design is up
+2026-12-27 06:13:34.104 SimHost[7026:24774] SIMHOST ok   Apple's cells are masked
+2026-12-27 06:13:35.050 SimHost[7026:24774] SIMHOST ok   style 0 gives nothing away while locked
+2026-12-27 06:13:35.860 SimHost[7026:24774] SIMHOST ok   style 0 shows text once unlocked
+2026-12-27 06:13:35.861 SimHost[7026:24774] [NextAlerts] cleared 1
+2026-12-27 06:13:35.879 SimHost[7026:24774] SIMHOST ok   clear reaches iOS
+2026-12-27 06:13:35.879 SimHost[7026:24774] [NextAlerts] open Signin: as iOS does
+2026-12-27 06:13:36.789 SimHost[7026:24774] SIMHOST ok   style 1 gives nothing away while locked
+2026-12-27 06:13:37.611 SimHost[7026:24774] SIMHOST ok   style 1 shows text once unlocked
+2026-12-27 06:13:37.611 SimHost[7026:24774] [NextAlerts] cleared 1
+2026-12-27 06:13:37.625 SimHost[7026:24774] SIMHOST ok   clear reaches iOS
+2026-12-27 06:13:37.626 SimHost[7026:24774] [NextAlerts] open MobileSMS: as iOS does
+2026-12-27 06:13:38.567 SimHost[7026:24774] SIMHOST ok   style 2 gives nothing away while locked
+2026-12-27 06:13:39.375 SimHost[7026:24774] SIMHOST ok   style 2 shows text once unlocked
+2026-12-27 06:13:39.376 SimHost[7026:24774] [NextAlerts] cleared 2
+2026-12-27 06:13:39.387 SimHost[7026:24774] SIMHOST ok   clear reaches iOS
+2026-12-27 06:13:39.388 SimHost[7026:24774] [NextAlerts] open Parcel: as iOS does
+2026-12-27 06:13:40.308 SimHost[7026:24774] SIMHOST ok   style 3 gives nothing away while locked
+2026-12-27 06:13:41.136 SimHost[7026:24774] SIMHOST ok   style 3 shows text once unlocked
+2026-12-27 06:13:41.136 SimHost[7026:24774] SIMHOST ok   pebbles stay under the buttons (204, buttons end 173)
+2026-12-27 06:13:41.137 SimHost[7026:24774] [NextAlerts] cleared 1
+2026-12-27 06:13:41.141 SimHost[7026:24774] SIMHOST ok   clear reaches iOS
+2026-12-27 06:13:41.142 SimHost[7026:24774] [NextAlerts] open Bank: as iOS does
+2026-12-27 06:13:42.060 SimHost[7026:24774] SIMHOST ok   style 4 gives nothing away while locked
+2026-12-27 06:13:42.863 SimHost[7026:24774] SIMHOST ok   style 4 shows text once unlocked
+2026-12-27 06:13:42.864 SimHost[7026:24774] [NextAlerts] cleared 1
+2026-12-27 06:13:42.867 SimHost[7026:24774] SIMHOST ok   clear reaches iOS
+2026-12-27 06:13:42.868 SimHost[7026:24774] [NextAlerts] open MobileSMS: as iOS does
+2026-12-27 06:13:43.799 SimHost[7026:24774] SIMHOST ok   style 5 gives nothing away while locked
+2026-12-27 06:13:44.621 SimHost[7026:24774] SIMHOST ok   style 5 shows text once unlocked
+2026-12-27 06:13:44.622 SimHost[7026:24774] [NextAlerts] cleared 1
+2026-12-27 06:13:44.626 SimHost[7026:24774] SIMHOST ok   clear reaches iOS
+2026-12-27 06:13:44.627 SimHost[7026:24774] [NextAlerts] open Store: as iOS does
+2026-12-27 06:13:46.402 SimHost[7026:24774] SIMHOST ok   a touched bullet opens into a card
+2026-12-27 06:13:47.312 SimHost[7026:24774] SIMHOST ok   and closes back to one line
+2026-12-27 06:13:48.031 SimHost[7026:24774] [NextAlerts] clock: MTAlarmCategory, buttons [MTAlarmDismissAction, MTAlarmSnoozeAction], clearing not allowed
+2026-12-27 06:13:48.982 SimHost[7026:24774] SIMHOST ok   the alarm comes first
+2026-12-27 06:13:49.710 SimHost[7026:24774] SIMHOST ok   style 0: the alarm has Stop and Snooze
+2026-12-27 06:13:50.860 SimHost[7026:24774] SIMHOST ok   the alarm comes first
+2026-12-27 06:13:51.593 SimHost[7026:24774] SIMHOST ok   style 1: the alarm has Stop and Snooze
+2026-12-27 06:13:52.708 SimHost[7026:24774] SIMHOST ok   the alarm comes first
+2026-12-27 06:13:53.442 SimHost[7026:24774] SIMHOST ok   style 2: the alarm has Stop and Snooze
+2026-12-27 06:13:54.575 SimHost[7026:24774] SIMHOST ok   the alarm comes first
+2026-12-27 06:13:55.310 SimHost[7026:24774] SIMHOST ok   style 3: the alarm has Stop and Snooze
+2026-12-27 06:13:56.460 SimHost[7026:24774] SIMHOST ok   the alarm comes first
+2026-12-27 06:13:57.195 SimHost[7026:24774] SIMHOST ok   style 4: the alarm has Stop and Snooze
+2026-12-27 06:13:58.335 SimHost[7026:24774] SIMHOST ok   the alarm comes first
+2026-12-27 06:13:59.060 SimHost[7026:24774] SIMHOST ok   style 5: the alarm has Stop and Snooze
+2026-12-27 06:14:00.206 SimHost[7026:24774] [NextAlerts] view com.apple.mobiletimer
+2026-12-27 06:14:00.571 SimHost[7026:24774] [NextAlerts] full view is open
+2026-12-27 06:14:01.246 SimHost[7026:24774] SIMHOST ok   Clear can't touch a running alarm
+2026-12-27 06:14:02.496 SimHost[7026:24774] SIMHOST ok   there is a Stop button
+2026-12-27 06:14:02.499 SimHost[7026:24774] [NextAlerts] com.apple.mobiletimer MTAlarmDismissAction
+2026-12-27 06:14:03.354 SimHost[7026:24774] [NextAlerts] stop: nothing is ringing or snoozed any more
+2026-12-27 06:14:04.596 SimHost[7026:24774] SIMHOST ok   Stop runs the alarm's own Stop
+2026-12-27 06:14:04.596 SimHost[7026:24774] SIMHOST ok   the alarm is off
+2026-12-27 06:14:04.597 SimHost[7026:24774] SIMHOST ok   and its notification is gone
+2026-12-27 06:14:05.646 SimHost[7026:24774] SIMHOST ok   there is a Stop button
+2026-12-27 06:14:05.647 SimHost[7026:24774] [NextAlerts] com.apple.mobiletimer MTAlarmDismissAction
+2026-12-27 06:14:06.482 SimHost[7026:24774] [NextAlerts] stop: still on, so the alarm service stops it
+2026-12-27 06:14:07.733 SimHost[7026:24774] [NextAlerts] stop: confirmed off
+2026-12-27 06:14:08.793 SimHost[7026:24774] SIMHOST ok   a stubborn alarm is stopped through the alarm service
+2026-12-27 06:14:08.794 SimHost[7026:24774] SIMHOST ok   another alarm is left alone
+2026-12-27 06:14:10.361 SimHost[7026:24774] SIMHOST ok   a message has Reply, Open and Clear
+2026-12-27 06:14:13.510 SimHost[7026:24774] SIMHOST ok   Next Summary's text appears in our design
+2026-12-27 06:14:13.510 SimHost[7026:24774] SIMHOST ok   there is a Open button
+2026-12-27 06:14:13.511 SimHost[7026:24774] [NextAlerts] open net.example.chat: as iOS does
+2026-12-27 06:14:13.511 SimHost[7026:24774] SIMHOST ok   Open opens the app
+2026-12-27 06:14:13.512 SimHost[7026:24774] SIMHOST ok   there is a Reply button
+2026-12-27 06:14:13.514 SimHost[7026:24774] [NextAlerts] view net.example.chat
+2026-12-27 06:14:13.871 SimHost[7026:24774] [NextAlerts] full view is open
+2026-12-27 06:14:14.527 SimHost[7026:24774] SIMHOST ok   Reply opens Apple's full view of that message
+2026-12-27 06:14:14.527 SimHost[7026:24774] SIMHOST ok   our design steps aside
+2026-12-27 06:14:15.575 SimHost[7026:24774] SIMHOST ok   and comes back afterwards
+2026-12-27 06:14:16.395 SimHost[7026:24774] SIMHOST ok   no summary while the text is hidden
+2026-12-27 06:14:16.395 SimHost[7026:24774] SIMHOST ok   no reply before Face ID
+2026-12-27 06:14:16.395 SimHost[7026:24774] SIMHOST ok   there is a View button
+2026-12-27 06:14:16.396 SimHost[7026:24774] [NextAlerts] view net.example.chat
+2026-12-27 06:14:16.759 SimHost[7026:24774] [NextAlerts] full view is open
+2026-12-27 06:14:17.443 SimHost[7026:24774] SIMHOST ok   View asks for Face ID, then opens
+2026-12-27 06:14:19.304 SimHost[7026:24774] SIMHOST ok   open reaches iOS
+2026-12-27 06:14:20.134 SimHost[7026:24774] SIMHOST ok   makes room for the music player
+2026-12-27 06:14:20.141 SimHost[7026:24774] [NextAlerts] Next Charge docked below the notifications
+2026-12-27 06:14:21.178 SimHost[7026:24774] SIMHOST ok   Next Charge docks below, above the player
+2026-12-27 06:14:21.178 SimHost[7026:24774] SIMHOST ok   notifications end above Next Charge
+2026-12-27 06:14:22.203 SimHost[7026:24774] SIMHOST ok   notifications make room when it opens
+2026-12-27 06:14:22.209 SimHost[7026:24774] [NextAlerts] Next Charge docked above the notifications
+2026-12-27 06:14:23.241 SimHost[7026:24774] SIMHOST ok   Next Charge docks above
+2026-12-27 06:14:23.242 SimHost[7026:24774] SIMHOST ok   notifications start under Next Charge
+2026-12-27 06:14:24.282 SimHost[7026:24774] SIMHOST ok   left alone: back at its own place
+2026-12-27 06:14:24.282 SimHost[7026:24774] SIMHOST ok   left alone: still no overlap
+2026-12-27 06:14:24.287 SimHost[7026:24774] [NextAlerts] Next Charge docked below the notifications
+2026-12-27 06:14:25.311 SimHost[7026:24774] [NextAlerts] Apple's list is back
+2026-12-27 06:14:26.127 SimHost[7026:24774] SIMHOST ok   switched off: design gone
+2026-12-27 06:14:26.127 SimHost[7026:24774] SIMHOST ok   switched off: Next Charge has its own place again
+2026-12-27 06:14:26.127 SimHost[7026:24774] SIMHOST ok   switched off: Apple's list is back
+2026-12-27 06:14:26.132 SimHost[7026:24774] [NextAlerts] up: Tiles style, text shown, 3 in the list
+2026-12-27 06:14:26.933 SimHost[7026:24774] SIMHOST ok   on again, charger out: full height
+2026-12-27 06:14:27.843 SimHost[7026:24774] [NextAlerts] Apple's list is back
+2026-12-27 06:14:28.593 SimHost[7026:24774] SIMHOST ok   Notification Center keeps Apple's list
+2026-12-27 06:14:28.654 SimHost[7026:24774] [NextAlerts] up: Tiles style, text shown, 3 in the list
+2026-12-27 06:14:30.242 SimHost[7026:24774] SIMHOST ok   nothing left: nothing shown
+2026-12-27 06:14:30.243 SimHost[7026:24774] SIMHOST TESTS OK
+com.nextjailbreak.nextalerts.simhost: 7026

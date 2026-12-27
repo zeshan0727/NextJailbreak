@@ -1,0 +1,11 @@
+2026-12-27 06:14:54.491 SimHost[9008:29840] [NextAlerts] Next Alerts 0.1.0-test5, iOS 18.5
+2026-12-27 06:14:54.499 SimHost[9008:29840] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-27 06:14:54.505 SimHost[9008:29840] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-27 06:14:54.509 SimHost[9008:29840] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-27 06:14:54.510 SimHost[9008:29840] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-27 06:14:54.511 SimHost[9008:29840] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-27 06:14:54.513 SimHost[9008:29840] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-27 06:14:54.883 SimHost[9008:29840] [NextAlerts] Next Charge found
+2026-12-27 06:14:55.278 SimHost[9008:29840] [NextAlerts] up: Tiles style, text shown, 10 in the list
+2026-12-27 06:14:55.340 SimHost[9008:29840] [NextAlerts] clock: MTAlarmCategory, buttons [MTAlarmDismissAction, MTAlarmSnoozeAction], clearing not allowed
+com.nextjailbreak.nextalerts.simhost: 9008
