@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   check:   # whichever runner is free first sends its results
-    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-26] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 25
     steps:
@@ -22,4 +22,4 @@ jobs:
       - name: Send the results
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/NextAlerts/ci/results.sh shots "build/nextalerts-shots-${{ matrix.mac }}"
-# test 7
+# test 7, macos-26
