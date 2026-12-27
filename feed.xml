@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to SSH into a Jailbroken iPhone over USB with iproxy</title>
+      <link>https://nextjailbreak.com/ssh-over-usb-iproxy-jailbroken-iphone-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/ssh-over-usb-iproxy-jailbroken-iphone-guide/</guid>
+      <pubDate>Sun, 27 Dec 2026 03:25:00 GMT</pubDate>
+      <description>SSH into Dopamine, palera1n or RootHide over a USB cable with iproxy from libusbmuxd 2.1.1: set it up on Windows, macOS or Linux, copy files and fix errors.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>DarkSword and Coruna on Hacked News Sites: What Jailbreakers Should Do</title>
       <link>https://nextjailbreak.com/darksword-coruna-news-site-attacks-jailbroken-iphones/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/darksword-coruna-news-site-attacks-jailbroken-iphones/</guid>
@@ -256,14 +264,6 @@
       <pubDate>Thu, 17 Dec 2026 11:25:38 GMT</pubDate>
       <description>Terminus is a demonstrated iOS 27.0–27.2.1 kernel read/write exploit, not a jailbreak. Check device claims, missing pieces, update advice and fake-download warnings.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>Regram 7.4.1 vs Rocket 4.27.6: Which Instagram Tweak Fits?</title>
-      <link>https://nextjailbreak.com/regram-vs-rocket-instagram-tweak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/regram-vs-rocket-instagram-tweak-comparison/</guid>
-      <pubDate>Wed, 16 Dec 2026 09:04:41 GMT</pubDate>
-      <description>Compare Regram 7.4.1 and Rocket 4.27.6 by Instagram 458 fixes, privacy, media tools, jailbreak environments, TrollStore and sideloading.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
     
   </channel>

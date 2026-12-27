@@ -2,6 +2,71 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.ssh-over-usb-iproxy-libusbmuxd-2.1.1-procursus-openssh-9.7p1-1-2026-12-27",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "libusbmuxd 2.1.1 (tag 2025-06-04) is the latest release; master (9e277ff, 2026-11-25) has no change to iproxy options. iproxy [-u UDID] [-n] [-l] [-s ADDR] LOCAL:DEVICE pairs (up to 16) since 2.0.2, which still accepts the pre-2.0.2 form 'LOCAL DEVICE'; listens on 127.0.0.1 by default; -s 0.0.0.0 exposes the tunnel (manual warns); -n needs Wi-Fi sync and pairing. Computer side: macOS built-in usbmuxd (Homebrew libusbmuxd 2.1.1); Windows Apple Mobile Device Service from iTunes or Apple Devices, iproxy.exe via MSYS2 mingw-w64-ucrt-x86_64-libusbmuxd 2.1.1-1, ssh from the OpenSSH Client optional feature (Windows 10 1809+/11); Linux usbmuxd daemon (udev/systemd) plus libusbmuxd-tools (Ubuntu 24.04: 2.0.2-4build3, 26.04: 2.1.1-1) or Arch libusbmuxd 2.1.1. Device side: Procursus openssh-server recipe 9.7p1-1; launchd job com.openssh.sshd listens on ports 22 and 2222 (inetd-style, sshd per connection); sshd-keygen-wrapper creates host keys on first connection; iOS patch sets PermitRootLogin yes. Dopamine 3.0.13: mobile password from Change \"mobile\" Password; palera1n loader (9faf509): password prompt at bootstrap, Change Sudo Password sets user 501; RootHide Bootstrap (0530724): OpenSSH switch requires the openssh package. No jailbreak coverage is added; device and iOS support is whatever the jailbreak supports. Read from source, manuals and package pages; not run against a device.",
+      "description": "SSH into Dopamine, palera1n or RootHide over a USB cable with iproxy from libusbmuxd 2.1.1: set it up on Windows, macOS or Linux, copy files and fix errors.",
+      "developer": "libimobiledevice project (Nikias Bassen, Martin Szulecki and contributors); Procursus Team",
+      "entry_type": "evergreen-guide",
+      "href": "ssh-over-usb-iproxy-jailbroken-iphone-guide/",
+      "image": "assets/articles/source-media/libimobiledevice-official-logo-social.jpg",
+      "media_alt": "The official libimobiledevice logo, a multicoloured isometric i and L above the word libimobiledevice",
+      "media_credit": "libimobiledevice project — official logo brand-ontop-gradient-alpha.png from the libimobiledevice.github.io website repository at commit 2dc7c82 (AGPL-3.0 website assets), unmodified",
+      "media_git_blob_sha": "4e7e867c62ad68239c7d23cf04d2fcd56a974faf",
+      "media_retrieval_status": "Downloaded the official libimobiledevice logo assets/img/brand/brand-ontop-gradient-alpha.png (Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, PNG 2480x1875 RGBA with a transparent background, 157260 bytes) from the libimobiledevice/libimobiledevice.github.io website repository at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a via raw.githubusercontent.com; the hash matched the cloned repository. The project's site config uses this file as its own preview image and its 2020-06-26 'New Logo and Website' post embeds it. Website and assets are AGPL-3.0 per the repository README. Stored unmodified and visually inspected; the article figure shows it on a white background. Social preview and cards use libimobiledevice-official-logo-social.jpg (1200x907, ratio 1.32, 33862 bytes, SHA-256 5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc): the same logo flattened onto white and downscaled, with no other changes, because a transparent PNG can render on a dark background in link previews. iproxy is a command-line tool; libimobiledevice, libusbmuxd and Procursus publish no screenshot of it or of an SSH session, so no interface image exists to use. No generated, composite or substitute image was used.",
+      "media_sha256": "6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa",
+      "media_source_url": "https://raw.githubusercontent.com/libimobiledevice/libimobiledevice.github.io/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+      "modified_at": "2026-12-27T06:25:00+03:00",
+      "name": "SSH over USB with iproxy guide",
+      "package": "guide.ssh-over-usb-iproxy-libusbmuxd",
+      "published_at": "2026-12-27T06:25:00+03:00",
+      "quality_target": 9,
+      "release": "Guide 2026-12-27 / libusbmuxd 2.1.1 (iproxy, inetcat) / Procursus OpenSSH 9.7p1-1 / Dopamine 3.0.13",
+      "route": "ssh-over-usb-iproxy-jailbroken-iphone-guide/",
+      "run_id": "scheduled-2026-12-27T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-guide",
+      "slug": "ssh-over-usb-iproxy-jailbroken-iphone-guide",
+      "source_name": "libusbmuxd and usbmuxd sources; Procursus OpenSSH; palera1n and RootHide app sources",
+      "source_page_url": "https://github.com/libimobiledevice/libusbmuxd/blob/2.1.1/docs/iproxy.1",
+      "source_secondary_url": "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/build_misc/openssh/com.openssh.sshd.plist",
+      "source_url": "https://github.com/libimobiledevice/libusbmuxd/blob/9e277ffea2f43d95e1c39af5a181958547b88592/README.md",
+      "source_visual_origin": "official-project-logo",
+      "source_visual_url": "https://raw.githubusercontent.com/libimobiledevice/libimobiledevice.github.io/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+      "sources": [
+        "https://github.com/libimobiledevice/libusbmuxd/blob/9e277ffea2f43d95e1c39af5a181958547b88592/README.md",
+        "https://github.com/libimobiledevice/libusbmuxd/blob/2.1.1/docs/iproxy.1",
+        "https://github.com/libimobiledevice/libusbmuxd/blob/2.1.1/tools/iproxy.c",
+        "https://github.com/libimobiledevice/libusbmuxd/blob/2.1.1/docs/inetcat.1",
+        "https://github.com/libimobiledevice/libusbmuxd/blob/2.1.1/NEWS",
+        "https://github.com/libimobiledevice/libusbmuxd/releases/tag/2.1.1",
+        "https://github.com/libimobiledevice/usbmuxd/blob/78a75a31a6c016782a7aeb82cc14b331a7adbc83/README.md",
+        "https://github.com/Homebrew/homebrew-core/blob/main/Formula/lib/libusbmuxd.rb",
+        "https://packages.msys2.org/package/mingw-w64-ucrt-x86_64-libusbmuxd",
+        "https://packages.ubuntu.com/noble/libusbmuxd-tools",
+        "https://packages.ubuntu.com/resolute/libusbmuxd-tools",
+        "https://archlinux.org/packages/extra/x86_64/libusbmuxd/",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/build_misc/openssh/com.openssh.sshd.plist",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/build_misc/openssh/sshd-keygen-wrapper",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/build_patch/openssh/ios.diff",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/makefiles/openssh.mk",
+        "https://github.com/palera1n/loader/blob/9faf50968854aa47de65231e2985d60f6944d627/Loader/Views/Bootstrap/LRStagedViewController.swift",
+        "https://github.com/palera1n/loader/blob/9faf50968854aa47de65231e2985d60f6944d627/Loader/Utilities/Environment/LREnvironment%2Breset.swift",
+        "https://github.com/roothide/Bootstrap/blob/053072440b88c9533c43df8cdcceb693d7a78ba4/Bootstrap/ViewController.m",
+        "https://support.apple.com/111806",
+        "https://support.apple.com/102347",
+        "https://learn.microsoft.com/windows-server/administration/openssh/openssh_install_firstuse",
+        "https://man.openbsd.org/ssh_config",
+        "https://man.openbsd.org/sshd"
+      ],
+      "title": "How to SSH into a Jailbroken iPhone over USB with iproxy",
+      "version": "libusbmuxd 2.1.1 / Procursus OpenSSH 9.7p1-1"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "development.darksword-coruna-news-site-campaign-iverify-2026-12-11-kaspersky-2026-12-21",
       "category": {
         "id": "current-jailbreak-development",
@@ -10726,6 +10791,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.ssh-over-usb-iproxy-libusbmuxd-2.1.1-procursus-openssh-9.7p1-1-2026-12-27",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "ssh-over-usb-iproxy-jailbroken-iphone-guide/",
+      "modified_at": "2026-12-27T06:25:00+03:00",
+      "package": "guide.ssh-over-usb-iproxy-libusbmuxd",
+      "published_at": "2026-12-27T06:25:00+03:00",
+      "run_id": "scheduled-2026-12-27T03:01:00Z",
+      "version": "libusbmuxd 2.1.1 / Procursus OpenSSH 9.7p1-1"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "development.darksword-coruna-news-site-campaign-iverify-2026-12-11-kaspersky-2026-12-21",
       "channel": "scheduled-current-jailbreak-development",
       "href": "darksword-coruna-news-site-attacks-jailbroken-iphones/",
@@ -15385,5 +15461,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-27T00:50:00+03:00"
+  "updated_at": "2026-12-27T06:25:00+03:00"
 }

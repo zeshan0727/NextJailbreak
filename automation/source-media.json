@@ -2617,7 +2617,26 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded the developer screenshot antidarkswordprefs/Resources/screenshot2.png (Git blob 39e346c917ad2dc6e7477372f3d557583e495746, SHA-256 150b693d6d8557cf4e9c3f0a657e42c2bd2cd585cf57e32c76be5e04961c684d, PNG 1125x2436) from EolnMsuk/AntiDarkSword at tag v5.0.1-b1542 (commit 6fe6a2c390a92e40c88f8694babd12d90ce0d334) via raw.githubusercontent.com; hash matched the cloned repository; stored unmodified and visually inspected (AntiDarkSword Level 3 Settings with the Corellium Honeypot note mentioning Coruna). The same screenshot set shows version 4.8.9 on iOS 16.1.1 RootHide. Social preview and listing cards use antidarksword-level-3-settings-corellium-honeypot-social.jpg (1125x930, ratio 1.21, 84642 bytes, SHA-256 46a5e313fa138a05b4bfba2ddab14e02265942ffd43f74a920c142c5e863f744), an unscaled crop (x 0-1125, y 175-1105) of the same screenshot re-encoded as JPEG with no other changes. iVerify's own figures (attack workflow, world map, lure screenshot, stealer targets) are hosted on framerusercontent.com and Kaspersky's featured image on media.kasperskydaily.com; neither host could be downloaded from this environment (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used."
+    },
+    "guide.ssh-over-usb-iproxy-libusbmuxd": {
+      "credit_label": "libimobiledevice project — official logo (website repository)",
+      "source_page_url": "https://github.com/libimobiledevice/libimobiledevice.github.io/blob/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/libimobiledevice/libimobiledevice.github.io/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+        "alt": "The libimobiledevice logo: an isometric lowercase i and L built from triangles shading from orange and red through purple and blue to teal, with the word libimobiledevice in black underneath",
+        "local_path": "assets/articles/source-media/libimobiledevice-official-logo.png",
+        "git_blob_sha": "4e7e867c62ad68239c7d23cf04d2fcd56a974faf",
+        "sha256": "6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa",
+        "width": 2480,
+        "height": 1875,
+        "card_local_path": "assets/articles/source-media/libimobiledevice-official-logo-social.jpg",
+        "card_sha256": "5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc",
+        "card_crop": "full frame, flattened onto white and downscaled to 1200x907 (no crop, no other changes)"
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded the official libimobiledevice logo assets/img/brand/brand-ontop-gradient-alpha.png (Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, PNG 2480x1875 RGBA with a transparent background, 157260 bytes) from the libimobiledevice/libimobiledevice.github.io website repository at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a via raw.githubusercontent.com; the hash matched the cloned repository. The project's site config uses this file as its own preview image and its 2020-06-26 'New Logo and Website' post embeds it. Website and assets are AGPL-3.0 per the repository README. Stored unmodified and visually inspected; the article figure shows it on a white background. Social preview and cards use libimobiledevice-official-logo-social.jpg (1200x907, ratio 1.32, 33862 bytes, SHA-256 5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc): the same logo flattened onto white and downscaled, with no other changes, because a transparent PNG can render on a dark background in link previews. iproxy is a command-line tool; libimobiledevice, libusbmuxd and Procursus publish no screenshot of it or of an SSH session, so no interface image exists to use. No generated, composite or substitute image was used."
     }
   },
-  "updated_at": "2026-12-27T00:50:00+03:00"
+  "updated_at": "2026-12-27T06:25:00+03:00"
 }
