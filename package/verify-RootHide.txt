@@ -1,0 +1,24 @@
+ok   Package = com.nextsolution.rotor
+ok   Name = Rotor
+ok   Version = 1.4.0~test3
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   code and package versions match
+ok   RootHide package
+ok   exactly the 8 expected files: []
+ok   loads into SpringBoard only
+ok   every switch in Settings is read by the tweak
+ok   Rotor.dylib has arm64 and arm64e
+ok   Rotor.dylib runs on iOS 15 and later
+ok   Rotor.dylib is signed for both
+ok   RotorPrefs has arm64 and arm64e
+ok   RotorPrefs runs on iOS 15 and later
+ok   RotorPrefs is signed for both
+ok   tweak has licenses/rotor.json
+ok   tweak has nextsolution-license-v1
+ok   tweak has com.nextsolution.rotor/license.changed
+ok   settings have license/rotor/
+ok   settings have $1.99
+ok   settings have Check activation
+ok   no list shortcut that crashes on text
+ok   every icon exists on iOS 15: []
+SHA256 3d671f6e2d53dae220bef1cddce5d000d0f0ea3cdb9e545163959b2600994ae5 Rotor_1.4.0-test3_RootHide.deb 722590 bytes
