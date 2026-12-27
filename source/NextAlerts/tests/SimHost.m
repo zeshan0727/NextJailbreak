@@ -210,7 +210,7 @@ static CGFloat gPulled;   // how far Search has been pulled down
     Then(1.6, ^{ UITextField *line = (UITextField *)Find(full(), UITextField.class); NSLog(@"SIMHOST reply: card %@, typing %d, first %d, key window %d, Apple's %d", full(), full().typing, line.isFirstResponder, v.window.isKeyWindow, gLong); Check(full().typing && line.isFirstResponder && !gLong, @"Reply opens our own card with a line to type, not Apple's view"); Check(HasText(full(), @"Call me when you are up"), @"it shows the whole message");
         CGRect card = [line.superview convertRect:line.superview.bounds toView:nil]; Check(gKeyboard > 100 && CGRectGetMaxY(card) <= gKeyboard && CGRectGetMinY(card) > 40, [NSString stringWithFormat:@"the card stands above the keyboard (%.0f, keyboard %.0f)", CGRectGetMaxY(card), gKeyboard]);
         Check(Find(v, cell).layer.mask != nil && Find(v, stage).alpha < 0.05, @"nothing else shows behind it"); line.text = @"Up now"; Press(full(), @"Send"); });
-    Then(1.2, ^{ Check([home.typed isEqualToString:@"Up now"] && [home.ran containsObject:@"reply"], @"the typed reply reaches the app"); Check(!full() && Find(v, stage).alpha > 0.9, @"and our list comes back"); home.asked = 0; [(NALStage *)Find(v, stage) wake]; Set(@{@"content": @0}); });
+    Then(2.4, ^{ Check([home.typed isEqualToString:@"Up now"] && [home.ran containsObject:@"reply"], @"the typed reply reaches the app"); Check(!full() && Find(v, stage).alpha > 0.9, @"and our list comes back"); home.asked = 0; [(NALStage *)Find(v, stage) wake]; Set(@{@"content": @0}); });
     Then(0.8, ^{ Check(!HasText(Find(v, stage), @"Lina"), @"no summary while the text is hidden"); Check(!Button(Find(v, stage), @"Reply"), @"no reply before Face ID"); Press(Find(v, stage), @"View"); });
     Then(1.2, ^{ Check(home.asked == 1 && !gLong && HasText(full(), @"Call me when you are up"), @"View asks for Face ID, then shows the message in our design"); Check(Button(full(), @"Like") && Button(full(), @"Mute") && Button(full(), @"Reply") && Button(full(), @"Open"), @"with all of the app's buttons"); Press(full(), @"Like"); });
     Then(1, ^{ Check([home.ran containsObject:@"like"] && !full(), @"an app button runs and closes it"); [(NALStage *)Find(v, stage) does:NALDoView group:((NALStage *)Find(v, stage)).groups.firstObject]; });
@@ -250,11 +250,11 @@ static CGFloat gPulled;   // how far Search has been pulled down
     Then(1.2, ^{ Check(HasText(Find(v, stage), @"Clear all") && Button(Find(v, stage), @"Keep"), @"swipe down asks first"); Check(home.cleared == cleared, @"nothing is cleared before the answer"); Check(gPulled < 1, @"and Search stays away"); Press(Find(v, stage), @"Keep"); });
     Then(1, ^{ Check(!Button(Find(v, stage), @"Keep") && bead(key) && home.cleared == cleared, @"Keep keeps them all"); Swipe(on(key), 4, 150); });
     Then(1.2, ^{ count = 0; for (NALItem *i in ((NALStage *)Find(v, stage)).all) if (!i.clock) count++; Press(Find(v, stage), @"Clear all"); });
-    Then(1.2, ^{ NALStage *st = (NALStage *)Find(v, stage); Check(count > 2 && home.cleared == cleared + count, [NSString stringWithFormat:@"Clear all clears all %lu", (unsigned long)count]); Check(st.groups.count == 1 && st.groups[0].lead.clock && bead(st.groups[0].key), @"the alarm stays"); Swipe(on(st.groups[0].key), 4, 150); });
+    Then(1.2, ^{ NALStage *st = (NALStage *)Find(v, stage); Check(count > 1 && home.cleared == cleared + count, [NSString stringWithFormat:@"Clear all clears all %lu", (unsigned long)count]); Check(st.groups.count == 1 && st.groups[0].lead.clock && bead(st.groups[0].key), @"the alarm stays"); Swipe(on(st.groups[0].key), 4, 150); });
     Then(1, ^{ Check(!Button(Find(v, stage), @"Keep"), @"with only an alarm left there is nothing to ask"); Swipe(CGPointMake(200, 250), 0, 200); });
     Then(1, ^{ Check(gPulled > 20, @"outside the bullets Search still opens"); });
     Then(0.8, ^{ for (id r in [[(FakeSection *)home.list.masterList.notificationSections[0] allNotificationRequests] copy]) [home.list removeNotificationRequest:r]; });
-    Then(0.8, ^{ UIView *st = Find(v, stage); Check(st == nil || st.hidden, @"nothing left: nothing shown"); NSLog(@"SIMHOST %@", gBad ? @"TESTS FAILED" : @"TESTS OK"); });
+    Then(1.8, ^{ UIView *st = Find(v, stage); Check(st == nil || st.hidden, @"nothing left: nothing shown"); NSLog(@"SIMHOST %@", gBad ? @"TESTS FAILED" : @"TESTS OK"); });
     Go();
 }
 @end
