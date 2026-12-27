@@ -1,0 +1,135 @@
+// Next Control: four complete designs for Control Center.
+#import <UIKit/UIKit.h>
+#import <objc/message.h>
+#import <objc/runtime.h>
+
+#define NC_DOMAIN "com.nextsolution.nextcontrol"
+#define NC_RELOAD "com.nextsolution.nextcontrol/reload"
+#define NC_VERSION @"0.1.0"
+
+static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
+static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
+static inline BOOL NCYes(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] && ((BOOL (*)(id, SEL))objc_msgSend)(o, s); }
+static inline NSInteger NCNum(id o, NSString *name, NSInteger other) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((NSInteger (*)(id, SEL))objc_msgSend)(o, s) : other; }
+static inline BOOL NCTell(id o, NSString *name, BOOL v) { SEL s = NSSelectorFromString(name); if (![o respondsToSelector:s]) return NO; ((void (*)(id, SEL, BOOL))objc_msgSend)(o, s, v); return YES; }
+static inline BOOL NCCall(id o, NSString *name) { SEL s = NSSelectorFromString(name); if (![o respondsToSelector:s]) return NO; ((void (*)(id, SEL))objc_msgSend)(o, s); return YES; }
+static inline NSString *NCText(id v) { return [v isKindOfClass:NSString.class] && [v length] ? v : nil; }
+
+void NCLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
+id NCPref(NSString *key);
+void NCSetPref(NSString *key, id value);
+UIColor *NCHex(uint32_t rgb, CGFloat alpha);
+UIBezierPath *NCIcon(NSString *key, CGFloat size);
+void NCBump(UIImpactFeedbackStyle style);
+
+#pragma mark - Drawing
+
+typedef struct { int n; uint32_t c[6]; CGFloat a[6], at[6]; } NCRamp;
+typedef struct {
+    CGSize size; CGFloat radius; NCRamp fill;
+    CGFloat gloss, glossW, glossH, glossY;      // an oval shine near the top, as parts of the size
+    BOOL band;                                  // a flat shine over the upper half instead
+    CGFloat topLine, rim, lift, sink;           // white line on top, white edge, light from below, shade from above
+    uint32_t glow; CGFloat glowA, glowY, glowB; // the shadow or glow outside
+} NCPlate;
+UIImage *NCPaint(NCPlate p);
+void NCPut(UIImageView *v, NCPlate p, CGRect r);
+void NCBlob(CGContextRef c, CGFloat x, CGFloat y, CGFloat rx, CGFloat ry, uint32_t rgb, CGFloat alpha, CGFloat end);
+void NCSweep(CGContextRef c, CGRect r, NCRamp ramp);
+typedef struct { uint32_t light, main, deep, glow; } NCHue;
+NCHue NCHueNamed(NSString *name);
+
+#pragma mark - Switches and the system
+
+@interface NCSwitch : NSObject
+@property(nonatomic, copy) NSString *key, *name, *hue, *module;     // module: one of the phone's own Control Center modules
+@property(nonatomic, strong) UIImage *image;
++ (NSArray<NCSwitch *> *)named:(NSString *)keys;
+@end
+
+@interface NCSim : NSObject
+@property(nonatomic, copy) NSString *name, *detail;
+@property(nonatomic) NSInteger bars;
+@property(nonatomic) BOOL data;
+@end
+
+typedef struct { double cpu, ramUsed, ramTotal, battery, temp, down, up; BOOL charging; } NCStats;
+
+@interface NCSystem : NSObject
+@property(class, nonatomic, readonly) NCSystem *shared;
+@property(nonatomic) BOOL sample;                                   // the Settings preview and the pictures: made-up numbers, no actions
+@property(nonatomic, weak) UIViewController *overlay;               // Apple's Control Center controller
+@property(nonatomic, copy) void (^changed)(void), (^ticked)(void), (^song)(void), (^say)(NSString *), (^close)(void (^)(void)), (^expand)(NSString *);
+@property(nonatomic, readonly) NCStats stats;
+@property(nonatomic, readonly) NSArray<NCSim *> *sims;
+@property(nonatomic, readonly) NSArray<NCSwitch *> *extras;         // the phone's other modules, found by themselves
+@property(nonatomic, readonly) NSString *title, *artist;
+@property(nonatomic, readonly) UIImage *art;
+@property(nonatomic, readonly) BOOL playing;
+@property(nonatomic, readonly) double progress;
+@property(nonatomic) float brightness, volume;
+@property(nonatomic, readonly) NSArray<NSString *> *focusNames;
+@property(nonatomic, readonly) NSInteger focus;                     // which one is on, or -1
+- (void)start;
+- (void)stop;
+- (NSNumber *)state:(NCSwitch *)w;                                  // nil: a button without a state
+- (NSString *)detail:(NSString *)key;
+- (void)tap:(NCSwitch *)w;
+- (void)hold:(NCSwitch *)w;
+- (void)pickSim:(NSInteger)i;
+- (void)pickFocus:(NSInteger)i;
+- (void)media:(int)command;                                         // 2 play or pause, 4 next, 5 previous
+@end
+NSString *NCSpeed(double bytes);
+
+#pragma mark - The designs
+
+@interface NCButton : UIControl
+@property(nonatomic, strong) NCSwitch *item;
+@property(nonatomic, readonly) UIImageView *plate;
+@property(nonatomic, strong) UILabel *name, *sub;
+@property(nonatomic) BOOL on;
+@property(nonatomic, copy) void (^dress)(NCButton *b, BOOL on);
+@property(nonatomic, copy) void (^tap)(void);
+- (void)icon:(NSString *)key size:(CGFloat)size at:(CGPoint)center;
+- (void)tint:(UIColor *)color;
+@end
+
+@interface NCSlide : UIView                                         // drag up or down anywhere on it
+@property(nonatomic) float value;
+@property(nonatomic, copy) void (^moved)(float value), (^show)(float value);
+@property(nonatomic) CGFloat travel;
+@property(nonatomic) BOOL sideways;                                 // also follows left and right, for knobs
+@end
+
+@interface NCFace : UIView
+@property(nonatomic, readonly) NSMutableArray<NCButton *> *buttons;
+@property(nonatomic, readonly) NCSystem *sys;
++ (NSArray<NSString *> *)names;
++ (NCFace *)style:(NSInteger)style;
+- (void)build;
+- (void)paint:(CGContextRef)c size:(CGSize)s;                       // the background, whole screen
+- (void)refresh;
+- (void)tick;
+- (void)song;
+- (UIFont *)font:(CGFloat)size bold:(BOOL)bold;
+- (UIColor *)ink;
+- (UILabel *)text:(NSString *)t size:(CGFloat)size bold:(BOOL)bold at:(CGRect)r align:(NSTextAlignment)a in:(UIView *)v;
+- (NCButton *)add:(NCSwitch *)w at:(CGRect)r in:(UIView *)v dress:(void (^)(NCButton *b, BOOL on))dress;
+- (NCButton *)plain:(NSString *)icon size:(CGFloat)size color:(UIColor *)color at:(CGRect)r in:(UIView *)v tap:(void (^)(void))tap;
+- (UIImageView *)plate:(NCPlate)p at:(CGRect)r in:(UIView *)v;
+@end
+@interface NCGel : NCFace @end
+@interface NCCockpit : NCFace @end
+@interface NCRacks : NCFace @end
+@interface NCHalo : NCFace @end
+
+@interface NCStage : UIView                                         // a design at any screen size, with its background and messages
+@property(nonatomic) NSInteger style;
+@property(nonatomic, strong, readonly) NCFace *face;
+@property(nonatomic, copy) void (^leave)(void);
+- (instancetype)initWithStyle:(NSInteger)style;
+- (void)say:(NSString *)text;
+- (void)appear;
+- (void)vanish;
+@end
