@@ -200,6 +200,28 @@ static BOOL NALIsClock(id request) {
     NSString *category = NALText(request, @"categoryIdentifier");
     return [category hasPrefix:@"MTAlarm"] || [category hasPrefix:@"MTWakeUpAlarm"] || [category hasPrefix:@"MTTimer"];
 }
+#pragma mark - Show Previews
+
+// 1 always, 2 when unlocked, 3 never, 0 whatever is set for all apps. "Never" counts for us too, also while unlocked.
+static NSInteger gPreviews; static BOOL gPreviewsNew;
+static void NALSoon(void);
+static id NALGateway(void) {
+    static id gateway;
+    if (!gateway) { Class c = NSClassFromString(@"BBSettingsGateway"); SEL s = NSSelectorFromString(@"initWithQueue:"); if ([c instancesRespondToSelector:s]) gateway = ((id (*)(id, SEL, id))objc_msgSend)([c alloc], s, dispatch_get_main_queue()); }
+    return gateway;
+}
+static BOOL NALNeverShows(id request) {
+    NSInteger own = NALInt(NALGet(request, @"bulletin"), @"contentPreviewSetting", 0);
+    return own == 3 || (own == 0 && gPreviews == 3);
+}
+static void NALAskPreviews(void) {
+    static CFTimeInterval last; if (last && CACurrentMediaTime() - last < 60) return;
+    last = CACurrentMediaTime(); id g = NALGateway(); SEL s = NSSelectorFromString(@"getEffectiveGlobalContentPreviewsSettingWithCompletion:");
+    if (![g respondsToSelector:s]) return;
+    @try { ((void (*)(id, SEL, id))objc_msgSend)(g, s, ^(NSInteger now) { dispatch_async(dispatch_get_main_queue(), ^{ if (now == gPreviews || now < 0 || now > 3) return; gPreviews = now; gPreviewsNew = YES; NALLog(@"Show Previews for all apps: %ld", (long)now); NALSoon(); }); }); }
+    @catch (NSException *e) { NALLog(@"previews: %@", e.reason); }
+}
+
 #pragma mark - Next Summary
 
 // Next Summary writes its text onto Apple's own cells, which are hidden behind our design. It is read from there:
@@ -207,7 +229,6 @@ static BOOL NALIsClock(id request) {
 static NSMutableDictionary<NSString *, NSArray *> *gSummaries;   // key -> message, summary
 static NSUInteger gSummaryLooks;
 static UIViewController *NALCellFor(NSString *identifier);
-static void NALSoon(void);
 static BOOL NALLoaded(const char *file) { for (uint32_t i = 0; i < _dyld_image_count(); i++) { const char *n = _dyld_get_image_name(i); if (n && strstr(n, file)) return YES; } return NO; }
 static BOOL NALHasSummary(void) {
 #ifdef NAL_SIM
@@ -238,7 +259,7 @@ static void NALLookForSummaries(void) {
 static NSArray<NALItem *> *NALItems(NSDictionary *requests) {
     static NSMutableDictionary<NSString *, NALItem *> *kept; static NSString *names;   // what has been read once stays read
     NSString *day = NALClock([NSDate dateWithTimeIntervalSinceNow:-86400]);
-    if (!kept || ![names isEqualToString:day]) { kept = [NSMutableDictionary dictionary]; names = day; }
+    if (!kept || gPreviewsNew || ![names isEqualToString:day]) { gPreviewsNew = NO; kept = [NSMutableDictionary dictionary]; names = day; }
     for (NSString *k in kept.allKeys) if (!requests[k]) [kept removeObjectForKey:k];
     NSMutableArray *out = [NSMutableArray array];
     [gCleared intersectSet:[NSSet setWithArray:requests.allKeys]];
@@ -270,6 +291,7 @@ static NSArray<NALItem *> *NALItems(NSDictionary *requests) {
             if (![now isEqualToString:last]) { last = now; NALLog(@"%@", now); }
         }
         NSString *whole = NALText(content, @"message");
+        if (!clock && NALNeverShows(r)) { n.title = n.app; n.body = n.hiddenLine.length ? n.hiddenLine : @"Notification"; whole = nil; }   // Show Previews: Never
         if (!clock && whole.length >= 20 && gConfig.summary && NALHasSummary()) {
             n.summary = NALSummary(r, key, whole);
             if (!n.summary && -[date timeIntervalSinceNow] < 120) { gSummaryLooks = 8; NALLookForSummaries(); }
@@ -444,6 +466,25 @@ static void NALStop(NALItem *n) {
     }); });
 }
 
+#pragma mark - Turn off an app
+
+// The same switch as Settings, Notifications, Allow Notifications. It is read back, so "off" means iOS says so.
+static void NALTurnOff(NALItem *n, void (^done)(BOOL off)) {
+    id g = NALGateway(); NSString *section = n.section; __block BOOL told = NO;
+    void (^once)(BOOL) = ^(BOOL off) { dispatch_async(dispatch_get_main_queue(), ^{ if (told) return; told = YES; NALLog(@"turn off %@: %@", section, off ? @"off" : @"iOS did not do it"); done(off); }); };
+    SEL get = NSSelectorFromString(@"getSectionInfoForSectionID:withCompletion:"), set = NSSelectorFromString(@"setSectionInfo:forSectionID:");
+    if (!n.request || !section.length || ![g respondsToSelector:get] || ![g respondsToSelector:set]) { once(!n.request); return; }
+    @try {
+        ((void (*)(id, SEL, id, id))objc_msgSend)(g, get, section, ^(id info) {
+            SEL allow = NSSelectorFromString(@"setAllowsNotifications:"); id mine = [info respondsToSelector:@selector(copyWithZone:)] ? [info copy] : info;
+            if (![mine respondsToSelector:allow]) { once(NO); return; }
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(mine, allow, NO); ((void (*)(id, SEL, id, id))objc_msgSend)(g, set, mine, section);
+            NALLater(0.5, ^{ ((void (*)(id, SEL, id, id))objc_msgSend)(g, get, section, ^(id now) { once(now && !NALInt(now, @"allowsNotifications", 1)); }); });
+        });
+    } @catch (NSException *e) { NALLog(@"turn off failed: %@", e.reason); once(NO); }
+    NALLater(4, ^{ once(NO); });
+}
+
 #pragma mark - Our own full view
 
 static NALFull *gFull;
@@ -486,17 +527,26 @@ static void NALFullDoes(NALDo what, NALGroup *g, NALAct *act, NSString *text) {
         NALSend(n, act, text, ^(BOOL answered) { if (answered) [f sent]; if (gFull == f) NALFullEnd(YES); });
         return;
     }
+    if (what == NALDoOffNow) {
+        NALTurnOff(n, ^(BOOL off) {
+            if (!off) { if (gFull == f) [f offFailed]; return; }
+            NSMutableArray *its = [NSMutableArray array]; for (NALItem *i in gStage.all) if ([i.section isEqualToString:n.section]) [its addObject:i];
+            NALClear(its); if (gFull == f) NALFullEnd(YES); else NALRefresh(YES);
+        });
+        return;
+    }
     if (what == NALDoRun && act) NALRun(n, act);
     if (what == NALDoStop) NALStop(n);
     if (what == NALDoClear) NALClear(g.items);
     NALFullEnd(what != NALDoOpen);
     if (what == NALDoOpen && n.request) NALOpen(n);
 }
-static void NALShowFull(NSString *item, BOOL reply, int tries) {
+static void NALShowFull(NSString *item, NALDo mode, int tries) {
+    BOOL reply = mode != NALDoView;                       // replying and turning off always need an unlocked iPhone
     UIView *home = gHome.viewIfLoaded; if (!home || !gUp || !gStage) return;
 #ifndef NAL_SIM
     if (!NALUnlocked() && (reply || !NALShown())) {   // Face ID was turned down, or needs a moment
-        if (tries > 0) NALLater(0.2, ^{ NALShowFull(item, reply, tries - 1); }); else NALLog(@"view: still locked");
+        if (tries > 0) NALLater(0.2, ^{ NALShowFull(item, mode, tries - 1); }); else NALLog(@"view: still locked");
         return;
     }
 #endif
@@ -507,22 +557,23 @@ static void NALShowFull(NSString *item, BOOL reply, int tries) {
     if (!gFull) return;
     if (isNew) [gFull openFrom:NALSourceOf(gFull)];
     NALLog(@"full view: %@", gFull.group.lead.section);
-    if (reply) [gFull type];
+    if (mode == NALDoReply) [gFull type]; else if (mode == NALDoOff) [gFull askOff:YES];
 }
-static void NALView(NALItem *n, BOOL reply) {
+static void NALView(NALItem *n, NALDo mode) {
+    BOOL reply = mode != NALDoView;
     NSString *item = n.key; if (!item) return;
     id target = NALGet(gList, @"delegate") ?: gHome;
     SEL ask = NSSelectorFromString(@"notificationStructuredListViewController:requestsAuthenticationAndPerformBlock:");
-    if (gConfig.sample || NALUnlocked() || (!reply && NALShown()) || ![target respondsToSelector:ask]) { NALShowFull(item, reply, 0); return; }
-    ((void (*)(id, SEL, id, id))objc_msgSend)(target, ask, gList, ^{ dispatch_async(dispatch_get_main_queue(), ^{ NALShowFull(item, reply, 8); }); });   // Face ID or passcode first
+    if (gConfig.sample || NALUnlocked() || (!reply && NALShown()) || ![target respondsToSelector:ask]) { NALShowFull(item, mode, 0); return; }
+    ((void (*)(id, SEL, id, id))objc_msgSend)(target, ask, gList, ^{ dispatch_async(dispatch_get_main_queue(), ^{ NALShowFull(item, mode, 8); }); });   // Face ID or passcode first
 }
 
 @interface NALOwner : NSObject <NALStageDelegate> @end
 @implementation NALOwner
 - (void)stage:(NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
-    if (what == NALDoView || what == NALDoReply) { NALView(group.lead, what == NALDoReply); return; }
+    if (what == NALDoView || what == NALDoReply || what == NALDoOff) { NALView(group.lead, what); return; }
     if (what == NALDoStop) { NALStop(group.lead); return; }
-    if (what == NALDoRun) { NALAct *act = stage.pressed; if (act.typed) NALView(group.lead, YES); else if (act) NALRun(group.lead, act); return; }
+    if (what == NALDoRun) { NALAct *act = stage.pressed; if (act.typed) NALView(group.lead, NALDoReply); else if (act) NALRun(group.lead, act); return; }
     if (what == NALDoCopy) { UIPasteboard.generalPasteboard.string = group.lead.code ?: @""; return; }
     if (what == NALDoOpen) { if (group.lead.request) NALOpen(group.lead); return; }
     if (what == NALDoClear) { NALClear(group.items); NALRefresh(YES); }
@@ -811,6 +862,7 @@ __attribute__((constructor)) static void NALStart(void) {
                 static CFTimeInterval off; BOOL on = s != 0, woke = on && !gScreenOn && CACurrentMediaTime() - off > 1.5;
                 if (!on) off = CACurrentMediaTime();
                 gScreenOn = on; if (!on) { NALAppleEnd(); NALFullEnd(NO); [gStage rest]; }
+                if (on) NALAskPreviews();
                 NALRefresh(NO);
                 if (woke && gUp) [gStage wake];
             });

@@ -31,13 +31,15 @@ jobs:
           mkdir -p "$T/sdks"
           curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C "$T/sdks"
           echo "THEOS=$T" >> "$GITHUB_ENV"
-      - name: Build for RootHide
+      - name: Build for RootHide and rootless
         run: |
           set -euo pipefail
           mkdir -p dist; VERSION="$(sed -n 's/^Version: //p' source/NextAlerts/control)"
-          make -C source/NextAlerts clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide 2>&1 | tee dist/build.log
-          cp "$(find source/NextAlerts/packages -name '*.deb' | head -1)" "dist/NextAlerts_${VERSION/\~/-}_RootHide.deb"
-          python3 source/NextAlerts/ci/verify.py dist/*.deb | tee dist/verify.txt
+          for pair in roothide:RootHide rootless:Rootless; do
+            rm -rf source/NextAlerts/packages; make -C source/NextAlerts clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME="${pair%%:*}" 2>&1 | tee -a dist/build.log
+            DEB="dist/NextAlerts_${VERSION/\~/-}_${pair##*:}.deb"; cp "$(find source/NextAlerts/packages -name '*.deb' | head -1)" "$DEB"
+            python3 source/NextAlerts/ci/verify.py "$DEB" | tee -a dist/verify.txt
+          done
       - name: Direct link
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/NextAlerts/ci/results.sh dist build/nextalerts-results

@@ -1,10 +1,10 @@
 // Next Alerts: shared by the Lock Screen engine and the Settings preview.
 #import <UIKit/UIKit.h>
-#define NAL_VERSION "0.1.0-test7"
+#define NAL_VERSION "1.0.0"
 
 extern NSString *const NALDomain, *const NALReloadName;
 typedef NS_ENUM(NSInteger, NALStyle) { NALStyleTiles, NALStyleDayline, NALStyleSentence, NALStylePebbles, NALStyleFan, NALStyleBullet };
-typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy, NALDoView, NALDoStop, NALDoRun, NALDoClearAll, NALDoReply };
+typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy, NALDoView, NALDoStop, NALDoRun, NALDoClearAll, NALDoReply, NALDoOff, NALDoOffNow };
 
 // One button: ours, or one that came with the notification.
 @interface NALAct : NSObject
@@ -126,6 +126,8 @@ NSString *NALAgo(NSDate *date);
 - (void)closeTo:(CGRect)to animated:(BOOL)animated;
 - (void)type;
 - (void)sent;
+- (void)askOff:(BOOL)direct;                             // "Turn off this app's notifications?"
+- (void)offFailed;
 @end
 void NALMove(BOOL animated, void (^block)(void));       // the spring everything uses
 CGFloat NALGive(CGFloat d, CGFloat max);                // resists more the further it is pulled

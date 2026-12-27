@@ -239,6 +239,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
     [self tick];
     if (what == NALDoCopy) { self.copied = g.key; [self update:NO]; }
     if (what == NALDoClear && (g.lead.clock || g.lead.keep)) what = NALDoView;   // iOS does not allow clearing this one
+    if (what == NALDoOff && g.lead.clock) what = NALDoView;                       // an alarm is not an app to silence
     if (what == NALDoClear) {   // the next one takes its place
         NSUInteger i = [self.groups indexOfObject:g];
         if (i != NSNotFound && self.groups.count > 1 && [self.pickedGroup.key isEqualToString:g.key]) self.picked = self.groups[i + 1 < self.groups.count ? i + 1 : i - 1].key;

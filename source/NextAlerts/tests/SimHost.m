@@ -30,7 +30,7 @@ static MTAlarm *AlarmNamed(NSString *name) { for (MTAlarm *a in gAlarms) if ([a.
 @end
 
 @interface FakeRequest : NSObject
-@property(nonatomic, copy) NSString *categoryIdentifier; @property(nonatomic, strong) FakeOptions *options; @property(nonatomic, copy) NSDictionary *supplementaryActions;
+@property(nonatomic, strong) id bulletin; @property(nonatomic, copy) NSString *categoryIdentifier; @property(nonatomic, strong) FakeOptions *options; @property(nonatomic, copy) NSDictionary *supplementaryActions;
 @property(nonatomic, copy) NSString *notificationIdentifier, *sectionIdentifier; @property(nonatomic, strong) NSDate *timestamp; @property(nonatomic, strong) FakeContent *content; @property(nonatomic, strong) NSObject *defaultAction; @property(nonatomic) NSUInteger interruptionLevel; @property(nonatomic, copy) NSSet *requestDestinations;
 @end
 @implementation FakeRequest @end
@@ -38,6 +38,20 @@ static MTAlarm *AlarmNamed(NSString *name) { for (MTAlarm *a in gAlarms) if ([a.
 @implementation FakeSection @end
 @interface FakeMaster : NSObject @property(nonatomic, strong) NSMutableArray *notificationSections; @end
 @implementation FakeMaster @end
+// Stands in for iOS's notification settings.
+static NSMutableSet *gOff; static BOOL gStubborn;
+@interface FakeInfo : NSObject <NSCopying> @property(nonatomic) BOOL allowsNotifications; @end
+@implementation FakeInfo
+- (id)copyWithZone:(NSZone *)z { FakeInfo *i = [FakeInfo new]; i.allowsNotifications = self.allowsNotifications; return i; }
+@end
+@interface BBSettingsGateway : NSObject @end
+@implementation BBSettingsGateway
+- (id)initWithQueue:(id)q { return [super init]; }
+- (void)getSectionInfoForSectionID:(NSString *)s withCompletion:(void (^)(id))c { FakeInfo *i = [FakeInfo new]; i.allowsNotifications = ![gOff containsObject:s]; dispatch_async(dispatch_get_main_queue(), ^{ c(i); }); }
+- (void)setSectionInfo:(FakeInfo *)i forSectionID:(NSString *)s { if (!gOff) gOff = [NSMutableSet set]; if (!i.allowsNotifications && !gStubborn) [gOff addObject:s]; }
+@end
+@interface FakeBulletin : NSObject @property(nonatomic) NSInteger contentPreviewSetting; @end
+@implementation FakeBulletin @end
 @interface FakeContentView : NSObject @property(nonatomic, strong) UILabel *secondaryTextElement; @end
 @implementation FakeContentView @end
 @interface FakePreview : NSObject @property(nonatomic, strong) FakeContentView *notificationContentView; @end
@@ -123,7 +137,8 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     if ([scene isEqualToString:@"settings"]) {
         UIViewController *root = [NSClassFromString(@"NALRootController") new];
         self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:root]; [self.window makeKeyAndVisible]; NSLog(@"SETTINGS");
-        After(2.5, ^{ UISegmentedControl *s = (UISegmentedControl *)Find(root.view, UISegmentedControl.class); s.selectedSegmentIndex = 2; [s sendActionsForControlEvents:UIControlEventValueChanged]; });
+        if ([args containsObject:@"-charging"]) After(2.5, ^{ UISegmentedControl *s = (UISegmentedControl *)Find(root.view, UISegmentedControl.class); s.selectedSegmentIndex = 2; [s sendActionsForControlEvents:UIControlEventValueChanged]; });
+        if ([args containsObject:@"-catalog"]) After(1.5, ^{ [(UINavigationController *)self.window.rootViewController pushViewController:[NSClassFromString(@"NALCatalog") new] animated:NO]; });
         NSUInteger at = [args indexOfObject:@"-scroll"];
         if (at != NSNotFound) After(1.5, ^{ UITableView *t = (UITableView *)Find(root.view, UITableView.class); [t setContentOffset:CGPointMake(0, [args[at + 1] doubleValue]) animated:NO]; });
         return YES;
@@ -150,7 +165,7 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     After(0.5, ^{ notify_post(NALReloadName.UTF8String); NALSimLock(YES); });
     if ([args containsObject:@"-dock"]) { [NALConfig write:args[[args indexOfObject:@"-dock"] + 1].integerValue ? @1 : @0 key:@"charge"]; After(1, ^{ [NCCard cardIn:home.view]; }); }
     if ([args containsObject:@"-expand"]) After(2, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); [st performSelector:@selector(expand:) withObject:st.groups[2].key]; });
-    for (NSString *a in @[@"-full", @"-reply"]) if ([args containsObject:a]) After(2.5, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); for (NALGroup *g in st.groups) if (g.lead.messaging) { [st does:[a isEqualToString:@"-full"] ? NALDoView : NALDoReply group:g]; return; } });
+    for (NSString *a in @[@"-full", @"-reply", @"-off"]) if ([args containsObject:a]) After(2.5, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); for (NALGroup *g in st.groups) if (g.lead.messaging) { [st does:[a isEqualToString:@"-full"] ? NALDoView : [a isEqualToString:@"-off"] ? NALDoOff : NALDoReply group:g]; return; } });
     if ([args containsObject:@"-ask"]) After(3, ^{ [(id)Find(home.view, NALStage.class) performSelector:@selector(askAll)]; });
     if ([args containsObject:@"-alarm"]) [home.list insertNotificationRequest:AlarmRequest(@"alarm.X")];
     if (tests) [self run:home];
@@ -215,7 +230,21 @@ static CGFloat gPulled;   // how far Search has been pulled down
     Then(1.2, ^{ Check(home.asked == 1 && !gLong && HasText(full(), @"Call me when you are up"), @"View asks for Face ID, then shows the message in our design"); Check(Button(full(), @"Like") && Button(full(), @"Mute") && Button(full(), @"Reply") && Button(full(), @"Open"), @"with all of the app's buttons"); Press(full(), @"Like"); });
     Then(1, ^{ Check([home.ran containsObject:@"like"] && !full(), @"an app button runs and closes it"); [(NALStage *)Find(v, stage) does:NALDoView group:((NALStage *)Find(v, stage)).groups.firstObject]; });
     Then(1.2, ^{ Check(full() != nil, @"View opens again"); CGRect f = Find(full(), NALPlate.class).frame; Swipe([full() convertPoint:CGPointMake(CGRectGetMidX(f) + 80, CGRectGetMinY(f) + 30) toView:nil], -170, 4); });
-    Then(1.2, ^{ Check(!full(), @"swipe left closes the full view"); Check(fabs(self.pages.contentOffset.x - v.bounds.size.width) < 1, @"and the camera stays away from it"); });
+    FakeRequest *(^shop)(NSString *, NSInteger) = ^FakeRequest *(NSString *k, NSInteger previews) { FakeRequest *r = [FakeRequest new]; r.notificationIdentifier = k; r.sectionIdentifier = @"net.example.shop"; r.timestamp = NSDate.date; r.interruptionLevel = 1; r.defaultAction = [NSObject new]; r.content = [FakeContent new]; r.content.title = @"Big sale"; r.content.message = @"Everything must go this weekend"; r.content.defaultHeader = @"Shop"; FakeBulletin *b = [FakeBulletin new]; b.contentPreviewSetting = previews; r.bulletin = b; return r; };
+    NALGroup *(^shopGroup)(void) = ^NALGroup *{ for (NALGroup *g in ((NALStage *)Find(v, stage)).groups) if ([g.lead.section isEqualToString:@"net.example.shop"]) return g; return nil; };
+    Then(1.2, ^{ Check(!full(), @"swipe left closes the full view"); [home.list insertNotificationRequest:shop(@"shop1", 3)]; });
+    Then(1, ^{ Check(shopGroup() && ![shopGroup().lead.body containsString:@"must go"] && ![shopGroup().lead.title containsString:@"sale"], @"an app set to never show previews stays hidden, also when unlocked"); [home.list removeNotificationRequest:shop(@"shop1", 3)]; [home.list insertNotificationRequest:shop(@"shop2", 1)]; });
+    Then(1, ^{ gStubborn = YES; [(NALStage *)Find(v, stage) does:NALDoView group:shopGroup()]; });
+    Then(1.2, ^{ Check(Button(full(), @"Turn off") != nil, @"the full view has Turn off"); Press(full(), @"Turn off"); });
+    Then(1, ^{ Check(HasText(full(), @"Turn off Shop?") && Button(full(), @"Keep") && gOff.count == 0, @"it asks first"); Press(full(), @"Keep"); });
+    Then(1, ^{ Check(full() && HasText(full(), @"must go") && gOff.count == 0, @"Keep goes back and changes nothing"); Press(full(), @"Turn off"); });
+    Then(1, ^{ Press(full(), @"Turn off"); });
+    Then(1.6, ^{ Check(HasText(full(), @"did not turn it off") && shopGroup(), @"if iOS refuses, it says so and keeps the notification"); gStubborn = NO; Press(full(), @"Try again"); });
+    Then(1.8, ^{ Check([gOff containsObject:@"net.example.shop"] && !full(), @"Turn off turns the app's notifications off"); Check(!shopGroup(), @"and clears what it had sent"); [home.list insertNotificationRequest:shop(@"shop3", 1)]; });
+    Then(1, ^{ [(NALStage *)Find(v, stage) does:NALDoOff group:shopGroup()]; });
+    Then(1.2, ^{ Check(HasText(full(), @"Turn off Shop?"), @"tap and hold can ask straight away"); Press(full(), @"Keep"); });
+    Then(1.2, ^{ Check(!full() && shopGroup(), @"Keep closes it again"); [home.list removeNotificationRequest:shopGroup().lead.request]; });
+    Then(1.2, ^{ Check(!full(), @"the full view is closed"); Check(fabs(self.pages.contentOffset.x - v.bounds.size.width) < 1, @"and the camera stays away from it"); });
     Then(1, ^{ Set(@{@"content": @1}); });
     __block CSAdjunctItemView *player; __block NCCard *card;
     Then(0.8, ^{ Check(home.opened == 6, @"open reaches iOS"); player = [[CSAdjunctItemView alloc] initWithFrame:CGRectMake(10, 660, 410, 150)]; [v addSubview:player]; });

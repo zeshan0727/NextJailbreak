@@ -16,7 +16,7 @@ exports:
 ...
 T
 xcrun clang -target "$ARCH-apple-ios16.0-simulator" -isysroot "$SDK" -fobjc-arc -fblocks -g -O1 -DNAL_SIM -Wno-deprecated-declarations -Wno-nullability-completeness -I . Tweak.m NAL*.m NALPile.c prefs/NAPrefs.m tests/SimHost.m -o "$APP/SimHost" -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -F "$WORK" -framework Preferences
-cp prefs/Resources/*.png "$APP/"
+cp prefs/Resources/*.png prefs/Resources/catalog.json "$APP/"
 cat > "$APP/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>$ID</string><key>CFBundleExecutable</key><string>SimHost</string><key>CFBundleName</key><string>SimHost</string>
@@ -39,5 +39,10 @@ shot() { local name="$1"; shift; xcrun simctl launch --console-pty "$DEV" "$ID" 
   if ! kill -0 $p 2>/dev/null; then echo "FAIL: $name exited"; tail -20 "$OUT/$name.log"; crash; OK=0; return 0; fi
   xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$name.jpg" >/dev/null 2>&1; xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; wait $p 2>/dev/null || true; }
 xcrun simctl spawn "$DEV" defaults delete "$PREF" >/dev/null 2>&1 || true
-shot full -scene 5 -full; WAIT=15 shot reply -scene 5 -reply; ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep SimHost && { OK=0; echo "FAIL: crash report"; crash; }
+xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3 --dataNetwork wifi || true
+sudo -n systemsetup -setusingnetworktime off >/dev/null 2>&1 || true; early() { sudo -n date "$(date +%m%d)0941" >/dev/null 2>&1 || true; }   # so the times on the notifications fit the clock
+n=0; for s in tiles dayline sentence pebbles fan bullet; do early; shot $s -scene $n; n=$((n+1)); done
+early; shot full -scene 5 -full; early; WAIT=12 shot reply -scene 5 -reply; early; shot off -scene 5 -off; early; shot locked -scene 0 -locked; shot settings -scene settings; WAIT=9 shot catalog -scene settings -catalog
+sudo -n systemsetup -setusingnetworktime on >/dev/null 2>&1 || true
+ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep SimHost && { OK=0; echo "FAIL: crash report"; crash; }
 [ $OK = 1 ]

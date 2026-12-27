@@ -13,7 +13,8 @@
     NALPlate *_card; UIImageView *_icon; UILabel *_app, *_time, *_big; UIScrollView *_scroll; UIButton *_back, *_send; NALField *_field; UIPanGestureRecognizer *_pan;
     NSMutableArray<UILabel *> *_texts, *_times; NSMutableArray<UIButton *> *_mains, *_mores; NSMutableArray<NALPlate *> *_drops;
     NSArray<NALAct *> *_mainActs, *_moreActs; NSArray<NALGroup *> *_others; NALConfig *_config; NALGroup *_group; NALAct *_typing; NSString *_look;
-    CGFloat _keys, _content, _downTo; BOOL _copied, _inField, _keyed; __weak UIWindow *_before;
+    CGFloat _keys, _content, _downTo; BOOL _copied, _inField, _keyed, _failed; NSInteger _off;   // _off: 1 asked for directly, 2 from the full view
+    __weak UIWindow *_before;
 }
 static NSMutableDictionary<NSString *, NSString *> *gDrafts;   // what was typed and not sent yet
 static UILabel *NALLine(UIView *in) { UILabel *l = [UILabel new]; [in addSubview:l]; return l; }
@@ -41,13 +42,16 @@ static UILabel *NALLine(UIView *in) { UILabel *l = [UILabel new]; [in addSubview
 
 - (void)readActs {
     NALItem *n = _group.lead; NSMutableArray<NALAct *> *main = [NSMutableArray array], *more = [NSMutableArray array];
+    if (_off) { _mainActs = @[[NALAct title:_failed ? @"Try again" : @"Turn off" does:NALDoOffNow], [NALAct title:@"Keep" does:NALDoNothing]]; _moreActs = @[]; return; }
     if (n.clock) { _mainActs = [_group buttons:_config shown:YES copied:NO]; _moreActs = @[]; return; }
     for (NALAct *a in n.acts) if (a.typed && !main.count) [main addObject:a]; else [more addObject:a];
     if ([_group code:_config shown:YES]) { NALAct *copy = [NALAct title:_copied ? @"Copied" : @"Copy code" does:NALDoCopy]; if (main.count) [more insertObject:copy atIndex:0]; else [main addObject:copy]; }
     if (!main.count && more.count) { [main addObject:more[0]]; [more removeObjectAtIndex:0]; }
     [main addObject:[NALAct title:@"Open" does:NALDoOpen]];
     if (!n.keep) [main addObject:[NALAct title:_group.items.count > 1 ? [NSString stringWithFormat:@"Clear %lu", (unsigned long)_group.items.count] : @"Clear" does:NALDoClear]];
-    _mainActs = main; _moreActs = more.count > 4 ? [more subarrayWithRange:NSMakeRange(0, 4)] : more;
+    if (more.count > 3) [more removeObjectsInRange:NSMakeRange(3, more.count - 3)];
+    if (n.section.length) [more addObject:[NALAct title:@"Turn off" does:NALDoOff]];
+    _mainActs = main; _moreActs = more;
 }
 - (void)dressButtons {
     UIColor *ink = _card.ink, *ground = _config.fill == 0 ? [_group tone:_config] : NALInkOn(ink);
@@ -59,26 +63,29 @@ static UILabel *NALLine(UIView *in) { UILabel *l = [UILabel new]; [in addSubview
     NALDress(_back, nil, nil, ink, _config); _back.tintColor = ink; NALDress(_send, @"Send", ink, ground, _config);
 }
 - (void)fill:(NALGroup *)g others:(NSArray<NALGroup *> *)others config:(NALConfig *)c animated:(BOOL)animated {
-    NSMutableString *look = [NSMutableString stringWithFormat:@"%p %@ %d", c, NSStringFromCGRect(self.bounds), _copied];
+    NSMutableString *look = [NSMutableString stringWithFormat:@"%p %@ %d %ld %d", c, NSStringFromCGRect(self.bounds), _copied, (long)_off, _failed];
     for (NALItem *n in g.items) [look appendFormat:@"|%p", n];
     for (NALGroup *o in others) [look appendFormat:@"/%@", o.key];
     if ([look isEqualToString:_look]) return;
     BOOL first = _look == nil, other = _group && ![g.key isEqualToString:_group.key];
+    if (other) { _off = 0; _failed = NO; }
     _look = look; _group = g; _others = others; _config = c; self.item = g.lead.key; self.key = g.key;
     [_card paint:[g tone:c] config:c corner:c.corner];
     UIColor *ink = _card.ink;
     _icon.image = g.lead.icon; _app.text = g.items.count > 1 ? [NSString stringWithFormat:@"%@  %lu", g.lead.app, (unsigned long)g.items.count] : g.lead.app; _time.text = NALClock(g.lead.date);
     _app.font = _time.font = NALFont(16, UIFontWeightSemibold, c, NO); _big.font = NALFont(32, UIFontWeightBold, c, YES); _app.textColor = _time.textColor = _big.textColor = ink;
     BOOL same = YES; for (NALItem *n in g.items) if (![n.title ?: @"" isEqualToString:g.lead.title ?: @""]) same = NO;
-    _big.text = same && g.lead.title.length ? g.lead.title : g.lead.app;
+    _big.text = _off ? [NSString stringWithFormat:@"Turn off %@?", g.lead.app] : same && g.lead.title.length ? g.lead.title : g.lead.app;
     NSArray<NALItem *> *items = g.items.count > 40 ? [g.items subarrayWithRange:NSMakeRange(0, 40)] : g.items;
+    if (_off) items = @[g.lead];
     while (_texts.count < items.count) { UILabel *t = NALLine(_scroll); t.numberOfLines = 0; [_texts addObject:t]; UILabel *at = NALLine(_scroll); at.textAlignment = NSTextAlignmentRight; [_times addObject:at]; }
     UIFont *plain = NALFont(18, UIFontWeightMedium, c, NO), *strong = NALFont(18, UIFontWeightBold, c, NO); NSMutableParagraphStyle *air = [NSMutableParagraphStyle new]; air.lineSpacing = 2;
     for (NSUInteger i = 0; i < _texts.count; i++) {
         BOOL on = i < items.count; _texts[i].hidden = !on; _times[i].hidden = !on || items.count < 2; if (!on) continue;
         NALItem *n = items[i]; NSMutableAttributedString *s = [NSMutableAttributedString new];
-        if (!same && n.title.length) [s appendAttributedString:[[NSAttributedString alloc] initWithString:n.body.length ? [n.title stringByAppendingString:@"\n"] : n.title attributes:@{NSFontAttributeName: strong}]];
-        if (n.body.length) [s appendAttributedString:[[NSAttributedString alloc] initWithString:n.body attributes:@{NSFontAttributeName: plain}]];
+        if (_off) [s appendAttributedString:[[NSAttributedString alloc] initWithString:_failed ? [NSString stringWithFormat:@"iOS did not turn it off. You can do it in Settings, Notifications, %@.", g.lead.app] : [NSString stringWithFormat:@"Its notifications stop everywhere, not only on the Lock Screen. To turn them on again, go to Settings, Notifications, %@.", g.lead.app] attributes:@{NSFontAttributeName: plain}]];
+        if (!_off && !same && n.title.length) [s appendAttributedString:[[NSAttributedString alloc] initWithString:n.body.length ? [n.title stringByAppendingString:@"\n"] : n.title attributes:@{NSFontAttributeName: strong}]];
+        if (!_off && n.body.length) [s appendAttributedString:[[NSAttributedString alloc] initWithString:n.body attributes:@{NSFontAttributeName: plain}]];
         [s addAttributes:@{NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: air} range:NSMakeRange(0, s.length)];
         _texts[i].attributedText = s; _times[i].text = NALClock(n.date); _times[i].font = NALFont(15, UIFontWeightSemibold, c, NO); _times[i].textColor = _card.soft;
     }
@@ -100,7 +107,7 @@ static UILabel *NALLine(UIView *in) { UILabel *l = [UILabel new]; [in addSubview
 - (CGFloat)top { return 14 + 32 + 10 + ceil(_big.font.lineHeight) + 8; }
 - (CGFloat)foot { NSUInteger rows = 1 + (_typing ? 0 : (_moreActs.count + 1) / 2); return 12 + rows * 46 + (rows - 1) * 8 + 16; }
 - (CGFloat)measure:(CGFloat)w {
-    BOOL times = _group.items.count > 1; CGFloat clock = 0, y = 0;
+    BOOL times = _group.items.count > 1 && !_off; CGFloat clock = 0, y = 0;
     if (times) for (NSUInteger i = 0; i < _texts.count; i++) if (!_times[i].hidden) clock = MAX(clock, ceil([_times[i] sizeThatFits:CGSizeMake(200, 40)].width));
     CGFloat tw = w - 36 - (times ? clock + 14 : 0);
     for (NSUInteger i = 0; i < _texts.count; i++) {
@@ -168,11 +175,17 @@ static BOOL NALWideEnough(CGRect r) { return !CGRectIsNull(r) && r.size.width > 
     NSArray<NALAct *> *acts = b.tag >= 100 ? _moreActs : _mainActs; NSUInteger i = b.tag % 100; if (i >= acts.count) return;
     NALAct *a = acts[i];
     if (a.typed) { [self type:a]; return; }
+    if (a.what == NALDoOff) { [self askOff:NO]; return; }
+    if (a.what == NALDoNothing) { [self back]; return; }
+    if (a.what == NALDoOffNow) [b setTitle:@"One moment" forState:UIControlStateNormal];
     if (a.what == NALDoCopy) { _copied = YES; [self readActs]; [self dressButtons]; [self layCard]; }
     [self run:a.what act:a text:nil];
 }
 - (void)dropTap:(UITapGestureRecognizer *)r { NSString *key = NALKeyOf(r.view); for (NALGroup *g in _others) if ([g.key isEqualToString:key]) { _copied = NO; self.item = g.lead.key; self.key = nil; if (self.does) self.does(NALDoView, g, nil, nil); return; } }
-- (void)back { if (_typing) { [self quitTyping]; [self lay:YES]; } else [self run:NALDoNothing act:nil text:nil]; }
+- (void)redo { if (_group) [self fill:_group others:_others config:_config animated:YES]; }
+- (void)askOff:(BOOL)direct { [self quitTyping]; _off = direct ? 1 : 2; _failed = NO; [self redo]; }
+- (void)offFailed { _failed = YES; [self redo]; }
+- (void)back { if (_typing) { [self quitTyping]; [self lay:YES]; } else if (_off == 2) { _off = 0; [self redo]; } else [self run:NALDoNothing act:nil text:nil]; }
 - (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e { UIView *v = [super hitTest:p withEvent:e]; return v == self ? nil : v; }
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { if (_typing && CGRectContainsPoint(_card.frame, p)) return YES; return [super pointInside:p withEvent:e]; }   // the card may stand higher than its area while typing
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)r {
