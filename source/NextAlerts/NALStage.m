@@ -1,9 +1,49 @@
 #import "NAL.h"
+#import <objc/message.h>
 #import <objc/runtime.h>
 
 static char kKey;
 NSString *NALKeyOf(UIView *view) { return objc_getAssociatedObject(view, &kKey); }
 void NALSetKey(UIView *view, NSString *key) { objc_setAssociatedObject(view, &kKey, key, OBJC_ASSOCIATION_COPY_NONATOMIC); }
+
+#pragma mark - Motion
+
+static const CAFrameRateRange kFast = {80, 120, 120};   // ProMotion while something moves
+// Lets UIKit's own animations use the fast screen as well, where this iOS offers it.
+static void NALFast(void (^block)(void)) {
+    static int can = -1; SEL sel = NSSelectorFromString(@"_modifyAnimationsWithPreferredFrameRateRange:updateReason:animations:");
+    if (can < 0) {
+        NSMethodSignature *s = [UIView respondsToSelector:sel] ? [UIView methodSignatureForSelector:sel] : nil;
+        can = s.numberOfArguments == 5 && strstr([s getArgumentTypeAtIndex:2], "CAFrameRateRange") && [s getArgumentTypeAtIndex:3][0] == 'I';
+    }
+    if (can) ((void (*)(id, SEL, CAFrameRateRange, unsigned int, id))objc_msgSend)(UIView.class, sel, kFast, 0x110001, block); else block();
+}
+static CASpringAnimation *NALSpring(NSString *path, id from, id to, CGFloat stiffness, CGFloat damping) {
+    CASpringAnimation *a = [CASpringAnimation animationWithKeyPath:path];
+    a.fromValue = from; a.toValue = to; a.stiffness = stiffness; a.damping = damping; a.duration = a.settlingDuration; a.preferredFrameRateRange = kFast;
+    return a;
+}
+// Works beside the layer's real transform, so a layout change in between can't be thrown off.
+void NALPress(CALayer *layer, BOOL down) {
+    if (UIAccessibilityIsReduceMotionEnabled()) return;
+    if (down) {
+        CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+        a.fromValue = @1; a.toValue = @0.965; a.duration = 0.11; a.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+        a.fillMode = kCAFillModeForwards; a.removedOnCompletion = NO; a.preferredFrameRateRange = kFast;
+        [layer addAnimation:a forKey:@"nal.press"];
+    } else if ([layer animationForKey:@"nal.press"]) {
+        NSNumber *now = [layer.presentationLayer valueForKeyPath:@"transform.scale"] ?: @0.965;
+        [layer addAnimation:NALSpring(@"transform.scale", now, @1, 420, 24) forKey:@"nal.press"];
+    }
+}
+void NALSay(UILabel *label, NSString *text) {
+    if (label.text == text || [label.text isEqualToString:text]) return;
+    if (label.window && label.text.length && UIView.areAnimationsEnabled) {
+        CATransition *t = [CATransition animation]; t.type = kCATransitionFade; t.duration = 0.2;
+        [label.layer addAnimation:t forKey:@"nal.text"];
+    }
+    label.text = text;
+}
 
 #pragma mark - Plate
 
@@ -30,6 +70,9 @@ void NALSetKey(UIView *view, NSString *key) { objc_setAssociatedObject(view, &kK
     _soft = [_ink colorWithAlphaComponent:0.82];
 }
 - (void)layoutSubviews { [super layoutSubviews]; _glass.frame = self.bounds; }
+- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { [super touchesBegan:t withEvent:e]; if (self.gestureRecognizers.count) NALPress(self.layer, YES); }
+- (void)touchesEnded:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { [super touchesEnded:t withEvent:e]; NALPress(self.layer, NO); }
+- (void)touchesCancelled:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { [super touchesCancelled:t withEvent:e]; NALPress(self.layer, NO); }
 @end
 
 #pragma mark - Buttons
@@ -96,11 +139,11 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
     _icon.image = g.lead.icon; _icon.hidden = !g.lead.icon;
     _who.font = _time.font = NALFont(17, UIFontWeightSemibold, c, NO);
     _who.textColor = ink; _time.textColor = [ink colorWithAlphaComponent:0.82];
-    _who.text = g.items.count > 1 ? [NSString stringWithFormat:@"%@  %lu", [g who:shown], (unsigned long)g.items.count] : [g who:shown];
-    _time.text = NALClock(g.lead.date);
+    NALSay(_who, g.items.count > 1 ? [NSString stringWithFormat:@"%@  %lu", [g who:shown], (unsigned long)g.items.count] : [g who:shown]);
+    NALSay(_time, NALClock(g.lead.date));
     _text.font = NALFont(_textSize, UIFontWeightBold, c, YES);
     _text.numberOfLines = _lines; _text.lineBreakMode = NSLineBreakByTruncatingTail;
-    _text.textColor = ink; _text.text = [g message:c shown:shown];
+    _text.textColor = ink; NALSay(_text, [g message:c shown:shown]);
     [_bar fill:g stage:stage first:ink on:ground line:ink];
     [self setNeedsLayout];
 }
@@ -145,7 +188,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
 - (BOOL)quietMotion { return UIAccessibilityIsReduceMotionEnabled() || (self.config.still && NSProcessInfo.processInfo.lowPowerModeEnabled); }
 - (void)move:(BOOL)animated block:(void (^)(void))block {
     if (!animated || [self quietMotion]) { [UIView performWithoutAnimation:block]; return; }
-    [UIView animateWithDuration:0.46 delay:0 usingSpringWithDamping:0.86 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:block completion:nil];
+    [UIView animateWithDuration:0.52 delay:0 usingSpringWithDamping:0.88 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ NALFast(block); } completion:nil];
 }
 - (void)arrive:(UIView *)view key:(NSString *)key animated:(BOOL)animated {
     if (!animated || !key || ![self.fresh containsObject:key] || self.config.arrive == 3 || [self quietMotion]) return;
@@ -154,7 +197,20 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
     view.alpha = 0;
     if (self.config.arrive == 0) view.transform = CGAffineTransformScale(at, 0.6, 0.6);
     if (self.config.arrive == 1) view.transform = CGAffineTransformConcat(at, CGAffineTransformMakeTranslation(0, -90));
-    [UIView animateWithDuration:0.55 delay:0 usingSpringWithDamping:0.74 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ view.alpha = alpha; view.transform = at; } completion:nil];
+    [UIView animateWithDuration:0.55 delay:0 usingSpringWithDamping:0.74 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ NALFast(^{ view.alpha = alpha; view.transform = at; }); } completion:nil];
+}
+// Parts rise into place one after the other. Added on top, so nothing in the layout itself changes.
+- (void)wake {
+    if ([self quietMotion] || self.config.arrive == 3 || self.hidden) return;
+    NSArray<UIView *> *parts = [self.subviews sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) { CGFloat x = CGRectGetMinY(a.frame), y = CGRectGetMinY(b.frame); return x < y ? NSOrderedAscending : x > y ? NSOrderedDescending : NSOrderedSame; }];
+    CFTimeInterval now = CACurrentMediaTime(); NSUInteger i = 0;
+    for (UIView *v in parts) {
+        if (v.hidden || v.alpha < 0.02) continue;
+        CFTimeInterval at = [v.layer convertTime:now fromLayer:nil] + MIN(0.24, 0.028 * i++);
+        CASpringAnimation *rise = NALSpring(@"transform.translation.y", @22, @0, 190, 23); rise.additive = YES; rise.beginTime = at; rise.fillMode = kCAFillModeBackwards;
+        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"]; fade.fromValue = @0; fade.toValue = @(v.alpha); fade.duration = 0.26; fade.beginTime = at; fade.fillMode = kCAFillModeBackwards; fade.preferredFrameRateRange = kFast;
+        [v.layer addAnimation:rise forKey:@"nal.rise"]; [v.layer addAnimation:fade forKey:@"nal.fade"];
+    }
 }
 - (void)tick {
     if (!self.config.haptics) return;

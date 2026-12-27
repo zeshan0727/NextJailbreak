@@ -32,7 +32,7 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
 
 @interface NALPebbles : NALStage <UIGestureRecognizerDelegate> @end
 @implementation NALPebbles {
-    NALHead *_head; NSMutableArray<NALStone *> *_stones; CADisplayLink *_link; NSInteger _left; CGFloat _ceiling, _wasCeiling, _floor, _width; UIView *_ring;
+    NALHead *_head; NSMutableArray<NALStone *> *_stones; CADisplayLink *_link; NSInteger _left; CFTimeInterval _last; CGFloat _ceiling, _wasCeiling, _floor, _width; UIView *_ring;
 }
 // The pile lives between the buttons and the bottom edge; NALPile.c keeps every pebble inside.
 - (CGFloat)step {
@@ -51,15 +51,16 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
 // Runs only while pebbles are really moving, then switches itself off.
 - (void)run {
     if ([self quietMotion] || !self.window) { [self settle]; return; }
-    _left = 300;
+    _left = 600;
     if (_link) return;
     _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(frame:)];
-    _link.preferredFramesPerSecond = 60;
+    _link.preferredFrameRateRange = CAFrameRateRangeMake(80, 120, 120); _last = 0;
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
-- (void)frame:(__unused CADisplayLink *)link {
-    [self step];
-    _left -= [self step] < 0.08 ? 20 : 1;
+- (void)frame:(CADisplayLink *)link {
+    // 120 small steps a second whatever the screen does, so the speed is always the same.
+    int steps = _last > 0 ? (int)NALClamp(round((link.timestamp - _last) * 120), 1, 4) : 1; _last = link.timestamp;
+    for (int i = 0; i < steps; i++) _left -= [self step] < 0.08 ? 20 : 1;
     BOOL held = NO; for (NALStone *o in _stones) held |= o->held;
     [self show];
     if (_left <= 0 && !held) [self stop];
@@ -117,7 +118,7 @@ static CGFloat NALClamp(CGFloat v, CGFloat a, CGFloat b) { return MAX(a, MIN(b, 
         s.big.font = NALFont(MAX(17, r * 0.5) / c.scale, UIFontWeightBold, c, YES); s.small.font = NALFont(MAX(12, MIN(14, r * 0.24)) / c.scale, UIFontWeightSemibold, c, NO);
         s.big.textColor = s.ink; s.small.textColor = s.ink;
         BOOL little = r < 47 && ![g code:c shown:self.shown];   // a long title would be unreadable here
-        s.big.text = little ? (self.shown && g.lead.messaging ? [g who:YES] : g.lead.app) : [g big:c shown:self.shown]; s.small.text = !little && self.shown && ![s.big.text isEqualToString:g.lead.app] ? g.items.count > 1 ? g.countLine : g.lead.app : g.countLine;
+        NALSay(s.big, little ? (self.shown && g.lead.messaging ? [g who:YES] : g.lead.app) : [g big:c shown:self.shown]); s.small.text = !little && self.shown && ![s.big.text isEqualToString:g.lead.app] ? g.items.count > 1 ? g.countLine : g.lead.app : g.countLine;
         s.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", s.big.text, s.small.text]; s.isAccessibilityElement = YES;
         [s setNeedsLayout]; [keep addObject:s];
     }
@@ -171,6 +172,9 @@ static const CGFloat kReach = 290, kBig = 34;
     _bar.frame = CGRectMake(x, CGRectGetMaxY(_sub.frame) + 9, _width, 42); [_bar setNeedsLayout]; [_bar layoutIfNeeded];
     _bar.alpha = t > 0.5 ? 1 : 0;
 }
+- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { [super touchesBegan:t withEvent:e]; NALPress(_icon.layer, YES); }
+- (void)touchesEnded:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { [super touchesEnded:t withEvent:e]; NALPress(_icon.layer, NO); }
+- (void)touchesCancelled:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { [super touchesCancelled:t withEvent:e]; NALPress(_icon.layer, NO); }
 - (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e {
     if (self.hidden || self.alpha < 0.05 || !self.userInteractionEnabled) return nil;
     if (_bar.alpha > 0.5) { UIView *b = [_bar hitTest:[self convertPoint:p toView:_bar] withEvent:e]; if (b) return b; }
@@ -265,7 +269,7 @@ static const CGFloat kReach = 290, kBig = 34;
         row.icon.image = g.lead.icon; row.icon.backgroundColor = tone;
         row.title.font = NALFont(kBig, UIFontWeightBold, c, YES); row.time.font = NALFont(15, UIFontWeightSemibold, c, NO); row.sub.font = NALFont(17, UIFontWeightMedium, c, NO);
         row.title.textColor = row.sub.textColor = ink; row.time.textColor = [ink colorWithAlphaComponent:0.78]; row.sub.numberOfLines = 2;
-        row.title.text = [g big:c shown:self.shown]; row.time.text = NALClock(g.lead.date); row.sub.text = [g sub:c shown:self.shown];
+        NALSay(row.title, [g big:c shown:self.shown]); NALSay(row.time, NALClock(g.lead.date)); NALSay(row.sub, [g sub:c shown:self.shown]);
         [row.bar fill:g stage:self first:tone on:NALInkOn(tone) line:ink];
         row.isAccessibilityElement = NO; row.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", row.title.text, row.sub.text];
     }

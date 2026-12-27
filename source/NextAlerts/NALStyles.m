@@ -32,13 +32,13 @@ static CGFloat NALRoom(NALConfig *c, CGFloat height, CGFloat used) { return c.an
     UIColor *ground = c.fill == 0 ? [g tone:c] : NALInkOn(self.ink);
     _icon.image = g.lead.icon;
     _top.font = NALFont(14, UIFontWeightSemibold, c, NO); _time.font = NALFont(14, UIFontWeightMedium, c, NO);
-    _big.font = NALFont(self.open ? 30 : 28, UIFontWeightBold, c, YES); _sub.font = NALFont(self.open ? 17 : 15, UIFontWeightMedium, c, NO);
+    _big.font = NALFont(29, UIFontWeightBold, c, YES); _sub.font = NALFont(16, UIFontWeightMedium, c, NO);   // the same open and closed, so nothing jumps
     _sub.numberOfLines = self.open ? 2 : 1;
     BOOL special = shown && ([g code:c shown:YES] || (c.amounts && g.lead.amount));
     NSString *line = !shown ? g.countLine : special ? g.lead.title.length ? g.lead.title : g.lead.app : g.lead.app;
-    _top.text = shown && g.items.count > 1 ? [NSString stringWithFormat:@"%@  %lu", line, (unsigned long)g.items.count] : line;
-    _time.text = NALClock(g.lead.date);
-    _big.text = [g big:c shown:shown]; _sub.text = [g sub:c shown:shown];
+    NALSay(_top, shown && g.items.count > 1 ? [NSString stringWithFormat:@"%@  %lu", line, (unsigned long)g.items.count] : line);
+    NALSay(_time, NALClock(g.lead.date));
+    NALSay(_big, [g big:c shown:shown]); NALSay(_sub, [g sub:c shown:shown]);
     _top.textColor = _big.textColor = _sub.textColor = self.ink; _time.textColor = self.soft;
     [_bar fill:g stage:stage first:self.ink on:ground line:self.ink];
     self.isAccessibilityElement = !self.open;

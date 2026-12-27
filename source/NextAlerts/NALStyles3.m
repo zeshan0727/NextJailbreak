@@ -32,7 +32,7 @@ typedef NS_ENUM(NSInteger, NALBeadMode) { NALBeadLine, NALBeadShort, NALBeadOpen
     _app.font = _time.font = NALFont(16, UIFontWeightSemibold, c, NO); _big.font = NALFont(32, UIFontWeightBold, c, YES); _body.font = NALFont(17, UIFontWeightMedium, c, NO);
     for (UILabel *l in @[_title, _sub, _app, _time, _big, _body]) l.textColor = ink;
     _line = [g big:c shown:shown]; _short = shown && g.lead.messaging ? [g who:YES] : g.lead.app;
-    _sub.text = shown ? [g sub:c shown:YES] : g.countLine;
+    NALSay(_sub, shown ? [g sub:c shown:YES] : g.countLine);
     _app.text = g.items.count > 1 ? [NSString stringWithFormat:@"%@  %lu", g.lead.app, (unsigned long)g.items.count] : g.lead.app; _time.text = NALClock(g.lead.date);
     _big.text = _line; _body.text = [g sub:c shown:shown];
     [_bar fill:g stage:stage first:ink on:ground line:ink];
@@ -66,7 +66,7 @@ static CGFloat NALWide(NSString *s, UIFont *f) { return s.length && f ? ceil([s 
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat w = self.bounds.size.width, h = self.bounds.size.height; BOOL open = self.mode == NALBeadOpen, drop = self.mode == NALBeadDrop;
-    _title.text = self.mode == NALBeadShort ? _short : _line;
+    NALSay(_title, self.mode == NALBeadShort ? _short : _line);
     _icon.frame = open ? CGRectMake(16, 14, 32, 32) : drop ? CGRectMake((w - 32) / 2, (h - 32) / 2, 32, 32) : CGRectMake(12, (h - 32) / 2, 32, 32);
     if (!open) {
         CGFloat tw = MIN(NALWide(_title.text, _title.font), MAX(0, w - 54 - 16));

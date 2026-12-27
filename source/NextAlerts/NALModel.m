@@ -10,7 +10,7 @@ NSString *const NALReloadName = @"com.nextsolution.nextalerts/reload";
     static NSDictionary *d;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        d = @{@"enabled": @YES, @"sample": @NO, @"codes": @YES, @"amounts": @YES, @"haptics": @YES, @"still": @YES,
+        d = @{@"enabled": @YES, @"sample": @NO, @"codes": @YES, @"amounts": @YES, @"haptics": @YES, @"still": @YES, @"summary": @YES,
               @"style": @0, @"color": @0, @"fill": @0, @"letters": @0, @"ink": @0, @"anchor": @0, @"arrive": @1,
               @"content": @0, @"group": @0, @"order": @0, @"age": @0, @"after": @0, @"hold": @4, @"maxShown": @8, @"aod": @0, @"charge": @1,
               @"top": @0.345, @"bottom": @0.865, @"corner": @26, @"scale": @1, @"gap": @10, @"accent": @"#F0B45A"};
@@ -192,6 +192,7 @@ static NSRegularExpression *NALPattern(NSString *p) { return [NSRegularExpressio
             [glyph drawAtPoint:CGPointMake(30 - glyph.size.width / 2, 30 - glyph.size.height / 2)];
         }];
         n.color = NALColorOfIcon(n.icon);
+        if (i == 7) n.summary = @"Four newsletters came in overnight, nothing urgent";
         if (n.messaging) { NALAct *reply = [NALAct title:@"Reply" does:NALDoRun]; reply.typed = YES; n.acts = @[reply, [NALAct title:@"Mark as Read" does:NALDoRun]]; }
         [n readText];
         [out addObject:n];
@@ -236,15 +237,15 @@ static NSRegularExpression *NALPattern(NSString *p) { return [NSRegularExpressio
         return out;
     }
     NALAct *clear = n.keep ? nil : [NALAct title:self.items.count > 1 ? [NSString stringWithFormat:@"Clear %lu", (unsigned long)self.items.count] : @"Clear" does:NALDoClear];
-    NALAct *more = [NALAct title:@"More" does:NALDoView], *typed = nil; NSUInteger others = 0;
-    for (NALAct *a in n.acts) { if (a.typed && !typed) typed = a; else others++; }
-    if (!shown) [out addObject:[NALAct title:@"View" does:NALDoView]];
-    else if ([self code:c shown:YES]) { [out addObject:[NALAct title:copied ? @"Copied" : @"Copy code" does:NALDoCopy]]; if (n.acts.count) [out addObject:more]; }
-    else if (typed) { [out addObject:[NALAct title:typed.title.length < 12 ? typed.title : @"Reply" does:NALDoView]]; if (others) [out addObject:more]; }
-    else if (n.acts.count == 1 || (n.acts.count == 2 && n.acts[0].title.length + n.acts[1].title.length < 20)) [out addObjectsFromArray:n.acts];
-    else if (n.acts.count) { [out addObject:n.acts[0]]; [out addObject:more]; }
-    else if (n.messaging || self.items.count > 1 || n.body.length > 90) [out addObject:[NALAct title:@"View" does:NALDoView]];
-    else [out addObject:[NALAct title:@"Open" does:NALDoOpen]];
+    NALAct *view = [NALAct title:@"View" does:NALDoView], *typed = nil;
+    for (NALAct *a in n.acts) if (a.typed && !typed) typed = a;
+    if (!shown) [out addObject:view];
+    else if ([self code:c shown:YES]) [out addObject:[NALAct title:copied ? @"Copied" : @"Copy code" does:NALDoCopy]];
+    else if (typed) [out addObject:[NALAct title:typed.title.length < 12 ? typed.title : @"Reply" does:NALDoView]];   // its full view holds the other buttons too
+    else if (n.acts.count == 1 || (n.acts.count == 2 && n.acts[0].title.length + n.acts[1].title.length < 15)) [out addObjectsFromArray:n.acts];
+    else if (n.acts.count) { [out addObject:n.acts[0]]; view.title = @"More"; [out addObject:view]; }
+    else if (n.messaging || self.items.count > 1 || n.body.length > 90) [out addObject:view];
+    [out addObject:[NALAct title:@"Open" does:NALDoOpen]];
     if (clear) [out addObject:clear];
     return out;
 }
@@ -262,6 +263,7 @@ static NSString *NALSpaced(NSString *code) {
 }
 - (NSString *)who:(BOOL)shown { return shown && self.lead.title.length ? self.lead.title : self.lead.app; }
 - (NSString *)hiddenText { return self.items.count > 1 ? [NSString stringWithFormat:@"%lu notifications", (unsigned long)self.items.count] : self.lead.hiddenLine.length ? self.lead.hiddenLine : @"Notification"; }
+- (NSString *)body:(NALConfig *)c { return c.summary && self.lead.summary.length ? [@"AI · " stringByAppendingString:self.lead.summary] : self.lead.body; }
 - (NSString *)big:(NALConfig *)c shown:(BOOL)shown {
     if (!shown) return self.lead.app;
     NSString *code = [self code:c shown:YES];
@@ -271,12 +273,12 @@ static NSString *NALSpaced(NSString *code) {
 }
 - (NSString *)sub:(NALConfig *)c shown:(BOOL)shown {
     if (!shown) return [self hiddenText];
-    return self.lead.body.length ? self.lead.body : self.lead.app;
+    return self.lead.body.length ? [self body:c] : self.lead.app;
 }
 - (NSString *)message:(NALConfig *)c shown:(BOOL)shown {
     if (!shown) return [self hiddenText];
     NSString *code = [self code:c shown:YES];
     if (code) return NALSpaced(code);
-    return self.lead.body.length ? self.lead.body : self.lead.title;
+    return self.lead.body.length ? [self body:c] : self.lead.title;
 }
 @end

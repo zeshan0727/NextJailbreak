@@ -200,7 +200,46 @@ static BOOL NALIsClock(id request) {
     NSString *category = NALText(request, @"categoryIdentifier");
     return [category hasPrefix:@"MTAlarm"] || [category hasPrefix:@"MTWakeUpAlarm"] || [category hasPrefix:@"MTTimer"];
 }
+#pragma mark - Next Summary
+
+// Next Summary writes its text onto Apple's own cells, which are hidden behind our design. It is read from there:
+// no second request to the AI, and its own settings (apps, key, model) stay in charge.
+static NSMutableDictionary<NSString *, NSArray *> *gSummaries;   // key -> message, summary
+static NSUInteger gSummaryLooks;
+static UIViewController *NALCellFor(NSString *identifier);
+static void NALSoon(void);
+static BOOL NALLoaded(const char *file) { for (uint32_t i = 0; i < _dyld_image_count(); i++) { const char *n = _dyld_get_image_name(i); if (n && strstr(n, file)) return YES; } return NO; }
+static BOOL NALHasSummary(void) {
+#ifdef NAL_SIM
+    return YES;
+#endif
+    static int has = -1; if (has < 0) { has = NALLoaded("/NextSummary.dylib"); if (has) NALLog(@"Next Summary found"); } return has;
+}
+static NSString *NALSummary(id request, NSString *key, NSString *body) {
+    NSArray *known = gSummaries[key];
+    if ([known[0] isEqualToString:body]) return known[1];
+    id view = NALGet(NALCellFor(NALText(request, @"notificationIdentifier")), @"viewForPreview");
+    NSString *text = NALText(NALGet(NALGet(view, @"notificationContentView"), @"secondaryTextElement"), @"text");
+    NSRange mark = text ? [text rangeOfString:@"↪ AI · "] : NSMakeRange(NSNotFound, 0);
+    if (mark.location == NSNotFound) return nil;
+    NSString *summary = [text substringFromIndex:NSMaxRange(mark)];
+    if (!gSummaries || gSummaries.count > 200) gSummaries = [NSMutableDictionary dictionary];
+    gSummaries[key] = @[body, summary];
+    return summary;
+}
+// The AI answers a few seconds after a message arrives: look a handful of times, then stop.
+static void NALLookForSummaries(void) {
+    static BOOL looking;
+    if (looking || !gSummaryLooks) return;
+    looking = YES; gSummaryLooks--;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ looking = NO; if (gScreenOn && gUp) NALSoon(); NALLookForSummaries(); });
+}
+
 static NSArray<NALItem *> *NALItems(NSDictionary *requests) {
+    static NSMutableDictionary<NSString *, NALItem *> *kept; static NSString *names;   // what has been read once stays read
+    NSString *day = NALClock([NSDate dateWithTimeIntervalSinceNow:-86400]);
+    if (!kept || ![names isEqualToString:day]) { kept = [NSMutableDictionary dictionary]; names = day; }
+    for (NSString *k in kept.allKeys) if (!requests[k]) [kept removeObjectForKey:k];
     NSMutableArray *out = [NSMutableArray array];
     [gCleared intersectSet:[NSSet setWithArray:requests.allKeys]];
     static const double hours[] = {0, 1, 3, 12, 24};
@@ -212,7 +251,13 @@ static NSArray<NALItem *> *NALItems(NSDictionary *requests) {
         id content = NALGet(r, @"content"), date = NALGet(r, @"timestamp") ?: NALGet(content, @"date");
         if (![date isKindOfClass:NSDate.class]) date = NSDate.date;
         if (!clock && limit > 0 && -[date timeIntervalSinceNow] > limit) return;
-        NALItem *n = [NALItem new];
+        NALItem *n = kept[key];
+        if (n && n.request == r) {
+            if (!n.summary && !clock && gConfig.summary && NALHasSummary()) n.summary = NALSummary(r, key, NALText(content, @"message") ?: @"");
+            [out addObject:n];
+            return;
+        }
+        n = [NALItem new]; kept[key] = n;
         n.key = key; n.request = r; n.date = date; n.section = NALText(r, @"topLevelSectionIdentifier") ?: NALText(r, @"sectionIdentifier") ?: @"";
         NSArray *app = NALApp(n.section, content);
         n.app = app[0]; n.icon = app[1] == NSNull.null ? nil : app[1]; n.color = app[2];
@@ -223,6 +268,11 @@ static NSArray<NALItem *> *NALItems(NSDictionary *requests) {
         if (clock) {
             static NSString *last; NSString *all = [[n.acts valueForKey:@"name"] componentsJoinedByString:@", "], *now = [NSString stringWithFormat:@"clock: %@, buttons [%@], clearing %@", NALText(r, @"categoryIdentifier"), all, n.keep ? @"not allowed" : @"allowed"];
             if (![now isEqualToString:last]) { last = now; NALLog(@"%@", now); }
+        }
+        NSString *whole = NALText(content, @"message");
+        if (!clock && whole.length >= 20 && gConfig.summary && NALHasSummary()) {
+            n.summary = NALSummary(r, key, whole);
+            if (!n.summary && -[date timeIntervalSinceNow] < 120) { gSummaryLooks = 8; NALLookForSummaries(); }
         }
         [n readText];
         [out addObject:n];
@@ -466,7 +516,9 @@ static CGRect NALArea(UIView *home, CGFloat *chargeAt) {
     return CGRectMake((s.width - w) / 2, top, w, MAX(0, bottom - top));
 }
 static void NALApplyMasks(BOOL hide) { for (UIView *cell in gCells.allObjects) NALMask(cell, hide); }
+static NSString *gDrawn;                                 // what our design shows right now
 static void NALTakeDown(void) {
+    gDrawn = nil;
     NALApplyMasks(NO); NALChargeFree();
     if (!gStage) return;
     [gStage stop]; [gStage removeFromSuperview]; gStage = nil; [gKnown removeAllObjects];
@@ -482,7 +534,7 @@ static void NALRefresh(BOOL animated) {
         gUp = NO; NALTakeDown();
         return;
     }
-    if (gApple) { NALApplyMasks(NO); gStage.hidden = YES; return; }
+    if (gApple) { gDrawn = nil; NALApplyMasks(NO); [UIView animateWithDuration:0.18 animations:^{ gStage.alpha = 0; } completion:^(__unused BOOL done) { if (gApple) gStage.hidden = YES; }]; return; }
     if (!gUp) NALLog(@"up: %@ style, %@, %lu in the list", @[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan", @"Bullet"][gConfig.style], NALShown() ? @"text shown" : @"text hidden", (unsigned long)requests.count);
     gUp = YES;
     NALApplyMasks(YES);
@@ -493,7 +545,7 @@ static void NALRefresh(BOOL animated) {
     if (groups.count > gConfig.maxShown) groups = [groups subarrayWithRange:NSMakeRange(0, gConfig.maxShown)];
     static NSInteger style = -1;
     if (gStage && style != gConfig.style) { [gStage stop]; [gStage removeFromSuperview]; gStage = nil; }
-    if (!gStage) { gStage = [NALStage stageForStyle:gConfig.style]; gStage.delegate = gOwner; style = gConfig.style; animated = NO; }
+    if (!gStage) { gStage = [NALStage stageForStyle:gConfig.style]; gStage.delegate = gOwner; style = gConfig.style; animated = NO; gDrawn = nil; }
     if (gStage.superview != home) [home addSubview:gStage];
     else if (home.subviews.lastObject != gStage) [home bringSubviewToFront:gStage];
     CGFloat chargeAt = 0;
@@ -503,11 +555,24 @@ static void NALRefresh(BOOL animated) {
     NSMutableSet *fresh = [NSMutableSet set], *now = [NSMutableSet set];
     for (NALGroup *g in groups) { [now addObject:g.key]; if (![gKnown containsObject:g.key]) [fresh addObject:g.key]; }
     if (gStage.shown != shown) { [fresh removeAllObjects]; animated = NO; }   // the text appears or goes in place
+    // Nothing new: leave a running animation alone. Drawing the same thing again is what made Clear stutter.
+    NSMutableString *look = [NSMutableString stringWithFormat:@"%p %d %@ %p", gStage, shown, NSStringFromCGRect(area), gConfig];
+    for (NALGroup *g in groups) [look appendFormat:@"|%@ %lu %p %lu", g.key, (unsigned long)g.items.count, g.lead, (unsigned long)g.lead.summary.length];
+    if (gConfig.style == NALStyleDayline) [look appendFormat:@"|%ld", (long)(NSDate.date.timeIntervalSince1970 / 60)];
+    CGFloat light = gScreenOn ? 1 : gConfig.aod == 1 ? 0 : 0.42;
+    BOOL empty = groups.count == 0 || area.size.height < 110;
+    if ([look isEqualToString:gDrawn] && gStage.hidden == empty) {
+        if (fabs(gStage.alpha - light) > 0.01) [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ gStage.alpha = light; } completion:nil];
+        return;
+    }
+    gDrawn = [look copy];
     gKnown = now;
     gStage.config = gConfig; gStage.shown = shown; gStage.groups = groups; gStage.fresh = fresh;
     if (fresh.count) gStage.picked = groups.firstObject.key;
-    gStage.hidden = groups.count == 0 || area.size.height < 110;
-    gStage.alpha = gScreenOn ? 1 : gConfig.aod == 1 ? 0 : 0.42;
+    BOOL back = gStage.hidden && !empty;
+    gStage.hidden = empty;
+    if (back) { gStage.alpha = 0; }
+    if (fabs(gStage.alpha - light) > 0.01) [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ gStage.alpha = light; } completion:nil];
     [gStage update:animated && gScreenOn];
 }
 static void NALSoon(void) {
@@ -597,11 +662,10 @@ static void NALLockChanged(BOOL locked) {
     // The Lock Screen is still sliding away: Apple's list comes back once it is gone.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 900 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (!gLocked) { gOurs = NO; NALRefresh(NO); } });
 }
+// Is another tweak in SpringBoard right now?
 // Next Scenes draws notifications inside its own scenes, so only one of the two may be on.
 static BOOL NALScenesOn(void) {
-    BOOL loaded = NO;
-    for (uint32_t i = 0; i < _dyld_image_count(); i++) { const char *n = _dyld_get_image_name(i); if (n && strstr(n, "/NextScenes.dylib")) { loaded = YES; break; } }
-    if (!loaded) return NO;
+    if (!NALLoaded("/NextScenes.dylib")) return NO;
     CFStringRef domain = CFSTR("com.nextsolution.nextscenes");
     CFPreferencesAppSynchronize(domain);
     id on = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("enabled"), domain));
@@ -648,7 +712,13 @@ __attribute__((constructor)) static void NALStart(void) {
             NALListen("com.nextsolution.nextscenes/reload", ^(__unused uint64_t s) { NALCheckScenes(); NALReload(); });
             NALListen("com.apple.springboard.lockstate", ^(uint64_t s) { NALLockChanged(s != 0); });
             NALListen("com.apple.mobile.keybagd.lock_status", ^(__unused uint64_t s) { NALSoon(); });
-            NALListen("com.apple.iokit.hid.displayStatus", ^(uint64_t s) { gScreenOn = s != 0; if (!gScreenOn) NALAppleEnd(); NALRefresh(NO); });
+            NALListen("com.apple.iokit.hid.displayStatus", ^(uint64_t s) {
+                static CFTimeInterval off; BOOL on = s != 0, woke = on && !gScreenOn && CACurrentMediaTime() - off > 1.5;
+                if (!on) off = CACurrentMediaTime();
+                gScreenOn = on; if (!on) NALAppleEnd();
+                NALRefresh(NO);
+                if (woke && gUp) [gStage wake];
+            });
             NALReload();
         });
     }

@@ -170,6 +170,9 @@ static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
     [a addObject:[self group:@"Next Charge section" foot:@"While the charger is connected, Next Charge's card gets its own place and the notifications make room for it. Choose Charging above to see it."]];
     [a addObject:[self segment:@"charge" titles:@[@"Above", @"Below", @"Where I put it"]]];
 
+    [a addObject:[self group:@"Next Summary" foot:@"Next Summary decides which apps it summarises. Its text is marked AI. View or Reply always shows the full message."]];
+    [a addObject:[self toggle:@"Show its summaries here" key:@"summary"]];
+
     [a addObject:[self group:@"Rules" foot:nil]];
     [a addObject:[self pick:@"Order" key:@"order" titles:@[@"Newest first", @"Important first", @"By app"] values:nil]];
     [a addObject:[self pick:@"Group by" key:@"group" titles:@[@"Person", @"App", @"Off"] values:nil]];

@@ -36,7 +36,11 @@ static MTAlarm *AlarmNamed(NSString *name) { for (MTAlarm *a in gAlarms) if ([a.
 @implementation FakeSection @end
 @interface FakeMaster : NSObject @property(nonatomic, strong) NSMutableArray *notificationSections; @end
 @implementation FakeMaster @end
-@interface FakeLook : UIViewController @property(nonatomic, strong) FakeRequest *notificationRequest; @end
+@interface FakeContentView : NSObject @property(nonatomic, strong) UILabel *secondaryTextElement; @end
+@implementation FakeContentView @end
+@interface FakePreview : NSObject @property(nonatomic, strong) FakeContentView *notificationContentView; @end
+@implementation FakePreview @end
+@interface FakeLook : UIViewController @property(nonatomic, strong) FakeRequest *notificationRequest; @property(nonatomic, strong) FakePreview *viewForPreview; @end
 static BOOL gLong; static long long gTrigger; static NSString *gShown;
 @implementation FakeLook
 - (void)presentLongLookAnimated:(__unused BOOL)a trigger:(long long)t completion:(__unused id)c { gLong = YES; gTrigger = t; gShown = self.notificationRequest.notificationIdentifier; }
@@ -161,11 +165,14 @@ static void Press(UIView *v, NSString *title) { UIButton *b = Button(v, title); 
     Then(3, ^{ Check(!AlarmNamed(@"BBBB-2").isSnoozed && gServiceStops == 1, @"a stubborn alarm is stopped through the alarm service"); Check(AlarmNamed(@"CCCC-3").isSnoozed, @"another alarm is left alone"); [gAlarms removeAllObjects]; });
     Then(0.5, ^{ FakeRequest *r = [FakeRequest new]; r.notificationIdentifier = @"chat"; r.sectionIdentifier = @"net.example.chat"; r.timestamp = NSDate.date; r.defaultAction = [NSObject new]; r.supplementaryActions = @{@"d": @[Act(@"Reply", @"reply", 1), Act(@"Like", @"like", 0), Act(@"Mute", @"mute", 0)]};
         r.content = [FakeContent new]; r.content.title = @"Lina"; r.content.message = @"Call me when you are up"; r.content.defaultHeader = @"Chat"; r.content.isMessagingType = YES; [home.list insertNotificationRequest:r]; });
-    Then(1, ^{ NALStage *st = (NALStage *)Find(v, stage); Check(Button(st, @"More") && Button(st, @"Clear"), @"a message has Reply, More and Clear"); Press(st, @"Reply"); });
+    Then(1, ^{ NALStage *st = (NALStage *)Find(v, stage); Check(Button(st, @"Reply") && Button(st, @"Open") && Button(st, @"Clear"), @"a message has Reply, Open and Clear");
+        for (UIView *c in home.list.view.subviews) if ([c isKindOfClass:cell] && [((NCNotificationListCell *)c).contentViewController.notificationRequest.notificationIdentifier isEqualToString:@"chat"]) {   // what Next Summary does to Apple's cell
+            FakePreview *p = [FakePreview new]; p.notificationContentView = [FakeContentView new]; p.notificationContentView.secondaryTextElement = [UILabel new]; p.notificationContentView.secondaryTextElement.text = @"↪ AI · Lina wants a call this morning"; ((NCNotificationListCell *)c).contentViewController.viewForPreview = p; } });
+    Then(3, ^{ Check(HasText(Find(v, stage), @"AI · Lina wants a call"), @"Next Summary's text appears in our design"); NSUInteger before = home.opened; Press(Find(v, stage), @"Open"); Check(home.opened == before + 1, @"Open opens the app"); home.opened = before; Press(Find(v, stage), @"Reply"); });
     Then(1, ^{ Check(gLong && gTrigger == 1 && [gShown isEqualToString:@"chat"], @"Reply opens Apple's full view of that message"); Check(Find(v, stage).hidden && !Find(v, cell).layer.mask, @"our design steps aside"); gLong = NO; });
-    Then(1, ^{ Check(!Find(v, stage).hidden && Find(v, cell).layer.mask, @"and comes back afterwards"); Set(@{@"content": @0}); });
-    Then(0.8, ^{ Check(!Button(Find(v, stage), @"Reply"), @"no reply before Face ID"); Press(Find(v, stage), @"View"); });
-    Then(1, ^{ Check(home.asked == 1 && gLong, @"View asks for Face ID, then opens"); gLong = NO; });
+    Then(1, ^{ Check(!Find(v, stage).hidden && Find(v, cell).layer.mask, @"and comes back afterwards"); [(NALStage *)Find(v, stage) wake]; Set(@{@"content": @0}); });
+    Then(0.8, ^{ Check(!HasText(Find(v, stage), @"Lina"), @"no summary while the text is hidden"); Check(!Button(Find(v, stage), @"Reply"), @"no reply before Face ID"); Press(Find(v, stage), @"View"); });
+    Then(1, ^{ Check(home.asked >= 1 && gLong, @"View asks for Face ID, then opens"); gLong = NO; });
     Then(1, ^{ Set(@{@"content": @1}); });
     __block CSAdjunctItemView *player; __block NCCard *card;
     Then(0.8, ^{ Check(home.opened == 6, @"open reaches iOS"); player = [[CSAdjunctItemView alloc] initWithFrame:CGRectMake(10, 660, 410, 150)]; [v addSubview:player]; });

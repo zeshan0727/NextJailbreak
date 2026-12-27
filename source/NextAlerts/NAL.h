@@ -1,6 +1,6 @@
 // Next Alerts: shared by the Lock Screen engine and the Settings preview.
 #import <UIKit/UIKit.h>
-#define NAL_VERSION "0.1.0-test4"
+#define NAL_VERSION "0.1.0-test5"
 
 extern NSString *const NALDomain, *const NALReloadName;
 typedef NS_ENUM(NSInteger, NALStyle) { NALStyleTiles, NALStyleDayline, NALStyleSentence, NALStylePebbles, NALStyleFan, NALStyleBullet };
@@ -18,7 +18,7 @@ typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCo
 
 
 @interface NALConfig : NSObject
-@property(nonatomic) BOOL enabled, sample, codes, amounts, haptics, still;
+@property(nonatomic) BOOL enabled, sample, codes, amounts, haptics, still, summary;
 @property(nonatomic) NSInteger style, color, fill, letters, ink, anchor, arrive, content, group, order, age, after, hold, maxShown, aod, charge;
 @property(nonatomic) CGFloat top, bottom, corner, scale, gap;
 @property(nonatomic, strong) UIColor *accent;
@@ -32,6 +32,7 @@ typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCo
 
 @interface NALItem : NSObject
 @property(nonatomic, copy) NSString *key, *section, *app, *title, *body, *hiddenLine, *code, *amount;
+@property(nonatomic, copy) NSString *summary;           // Next Summary's text, when it has made one
 @property(nonatomic, strong) NSDate *date;
 @property(nonatomic, strong) UIImage *icon;
 @property(nonatomic, strong) UIColor *color;
@@ -55,7 +56,7 @@ typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCo
 - (NSString *)who:(BOOL)shown;                          // sender, or the app
 - (NSString *)message:(NALConfig *)c shown:(BOOL)shown; // a full sentence
 - (NSString *)countLine;
-- (NSArray<NALAct *> *)buttons:(NALConfig *)c shown:(BOOL)shown copied:(BOOL)copied;   // at most three
+- (NSArray<NALAct *> *)buttons:(NALConfig *)c shown:(BOOL)shown copied:(BOOL)copied;   // at most four
 @end
 
 UIColor *NALHex(NSString *hex);
@@ -105,6 +106,7 @@ NSString *NALAgo(NSDate *date);
 - (void)move:(BOOL)animated block:(void (^)(void))block;
 - (void)arrive:(UIView *)view key:(NSString *)key animated:(BOOL)animated;
 - (void)tick;                                            // haptic
+- (void)wake;                                            // the screen came on
 - (NALGroup *)pickedGroup;
 - (void)does:(NALDo)what group:(NALGroup *)g;
 - (void)holdOn:(UIView *)view key:(NSString *)key;       // tap and hold
@@ -112,5 +114,7 @@ NSString *NALAgo(NSDate *date);
 @end
 UIButton *NALButton(void);
 void NALDress(UIButton *b, NSString *title, UIColor *fill, UIColor *ink, NALConfig *c);
+void NALPress(CALayer *layer, BOOL down);                // gives a little under the finger
+void NALSay(UILabel *label, NSString *text);             // changes text with a soft fade
 NSString *NALKeyOf(UIView *view);
 void NALSetKey(UIView *view, NSString *key);
