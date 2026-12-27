@@ -55,6 +55,25 @@ void NALHoldPages(UIView *mine) {
     for (UIView *v = mine.superview; v; v = v.superview) if ([v isKindOfClass:UIScrollView.class]) { UIGestureRecognizer *p = ((UIScrollView *)v).panGestureRecognizer; if (p.enabled) { p.enabled = NO; p.enabled = YES; } }
 }
 
+// Holding a finger anywhere on the Lock Screen opens the wallpaper editor. That handler sits behind us and sees our touches too.
+// This one is quicker, and the ones behind have to wait for it to fail, so a hold on a notification stays ours.
+@interface NALPressGuard : UILongPressGestureRecognizer <UIGestureRecognizerDelegate> @end
+@implementation NALPressGuard
+- (BOOL)behind:(UIGestureRecognizer *)r {
+    return r != self && r.view && r.view != self.view && [self.view isDescendantOfView:r.view] && ([r isKindOfClass:UILongPressGestureRecognizer.class] || [NSStringFromClass(r.class) containsString:@"Press"]);
+}
+- (BOOL)gestureRecognizer:(__unused UIGestureRecognizer *)a shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)b { return [self behind:b]; }
+- (BOOL)gestureRecognizer:(__unused UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return ![self behind:b]; }
+- (void)fired {
+    if (self.state != UIGestureRecognizerStateBegan) return;
+    for (UIView *v = self.view.superview; v; v = v.superview) for (UIGestureRecognizer *r in v.gestureRecognizers) if (r.enabled && [self behind:r]) { r.enabled = NO; r.enabled = YES; }   // lets go of this touch only
+}
+@end
+void NALGuard(UIView *view) {
+    NALPressGuard *g = [NALPressGuard new]; [g addTarget:g action:@selector(fired)]; g.minimumPressDuration = 0.25; g.delegate = g;
+    g.cancelsTouchesInView = NO; g.delaysTouchesEnded = NO; [view addGestureRecognizer:g];
+}
+
 #pragma mark - Plate
 
 @implementation NALPlate {
@@ -186,7 +205,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
-    _groups = @[]; _fresh = NSSet.set;
+    _groups = @[]; _fresh = NSSet.set; NALGuard(self);
     return self;
 }
 - (void)update:(__unused BOOL)animated {}

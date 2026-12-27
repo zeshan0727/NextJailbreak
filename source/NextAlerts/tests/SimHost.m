@@ -122,7 +122,7 @@ static void Swipe(CGPoint a, CGFloat dx, CGFloat dy) {
     Finger(a, 0);
     for (int i = 1; i <= 14; i++) { CGPoint p = CGPointMake(a.x + dx * i / 14, a.y + dy * i / 14); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((0.05 + i * 0.016) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ Finger(p, 1); if (i == 14) Finger(p, 2); }); }
 }
-@interface AppDelegate : UIResponder <UIApplicationDelegate> @property(nonatomic, strong) UIWindow *window; @property(nonatomic, strong) UIScrollView *pages; @end
+@interface AppDelegate : UIResponder <UIApplicationDelegate, UIGestureRecognizerDelegate> @property(nonatomic, strong) UIWindow *window; @property(nonatomic, strong) UIScrollView *pages; @end
 static NSInteger gBad;
 static void Check(BOOL ok, NSString *what) { NSLog(@"SIMHOST %@ %@", ok ? @"ok  " : @"FAIL", what); if (!ok) gBad++; }
 static UIView *Find(UIView *v, Class c) { if ([v isKindOfClass:c]) return v; for (UIView *s in v.subviews) { UIView *f = Find(s, c); if (f) return f; } return nil; }
@@ -150,6 +150,7 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
         self.pages.contentSize = CGSizeMake(b.size.width * 3, b.size.height); self.pages.contentOffset = CGPointMake(b.size.width, 0); [root.view addSubview:self.pages]; [root addChildViewController:home];
         UIScrollView *search = [[UIScrollView alloc] initWithFrame:CGRectMake(b.size.width, 0, b.size.width, b.size.height)]; search.tag = 77; search.alwaysBounceVertical = YES; search.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [self.pages addSubview:search];
         home.view.frame = b; [search addSubview:home.view]; [home didMoveToParentViewController:root]; self.window.rootViewController = root;
+        UILongPressGestureRecognizer *w = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(wallpaper:)]; w.minimumPressDuration = 0.4; w.delegate = self; [root.view addGestureRecognizer:w];
     } else self.window.rootViewController = home;
     [self.window makeKeyAndVisible];
     CAGradientLayer *sky = [CAGradientLayer layer]; sky.frame = self.window.bounds; sky.colors = @[(id)NALHex(@"#26405E").CGColor, (id)NALHex(@"#5B6F86").CGColor, (id)NALHex(@"#1B2A3A").CGColor]; [home.view.layer insertSublayer:sky atIndex:0];
@@ -181,6 +182,9 @@ static FakeRequest *AlarmRequest(NSString *name) {
 }
 static UIButton *Button(UIView *v, NSString *title) { if (v.hidden || v.alpha < 0.05) return nil; if ([v isKindOfClass:UIButton.class] && [[(UIButton *)v titleForState:0] isEqualToString:title]) return (UIButton *)v; for (UIView *s in v.subviews) { UIButton *b = Button(s, title); if (b) return b; } return nil; }
 static void Press(UIView *v, NSString *title) { UIButton *b = Button(v, title); Check(b != nil, [NSString stringWithFormat:@"there is a %@ button", title]); [b sendActionsForControlEvents:UIControlEventTouchUpInside]; }
+static NSInteger gWallpaper;   // how often the wallpaper editor would have opened
+- (void)wallpaper:(UILongPressGestureRecognizer *)r { if (r.state == UIGestureRecognizerStateBegan) gWallpaper++; }
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
 static CGFloat gKeyboard;
 static CGFloat gPulled;   // how far Search has been pulled down
 - (void)observeValueForKeyPath:(NSString *)k ofObject:(id)o change:(NSDictionary *)c context:(void *)x { gPulled = MAX(gPulled, -((UIScrollView *)o).contentOffset.y); }
@@ -275,7 +279,11 @@ static CGFloat gPulled;   // how far Search has been pulled down
     Then(1, ^{ Check(home.cleared == cleared && big(key) && Button(Find(v, stage), @"Stop"), @"swipe left on an alarm shows Stop instead"); Swipe(on(key), -150, 6); });
     Then(1, ^{ Swipe(CGPointMake(W - 30, 250), -260, 0); });
     Then(1.2, ^{ Check(pages.contentOffset.x > W * 1.9, @"outside the bullets the camera still opens"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; Swipe(CGPointMake(60, 250), 260, 0); });
-    Then(1.2, ^{ Check(pages.contentOffset.x < W * 0.1, @"and Today View too"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; gPulled = 0; key = ((NALStage *)Find(v, stage)).groups[1].key; Swipe(on(key), 4, 150); });
+    Then(1.2, ^{ Check(pages.contentOffset.x < W * 0.1, @"and Today View too"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; key = ((NALStage *)Find(v, stage)).groups[1].key; gWallpaper = 0; CGPoint p = on(key); Finger(p, 0); After(1.2, ^{ Finger(p, 2); }); });
+    Then(2.2, ^{ Check(full() != nil, @"holding a bullet opens its full view"); Check(gWallpaper == 0, @"and not the wallpaper editor"); CGRect f = Find(full(), NALPlate.class).frame; CGPoint p = [full() convertPoint:CGPointMake(CGRectGetMidX(f), CGRectGetMinY(f) + 30) toView:nil]; Finger(p, 0); After(1.2, ^{ Finger(p, 2); }); });
+    Then(2.2, ^{ Check(full() && gWallpaper == 0, @"nor when the full view itself is held"); [full() performSelector:@selector(back)]; });
+    Then(1.2, ^{ CGPoint p = CGPointMake(W - 30, 250); Finger(p, 0); After(1.2, ^{ Finger(p, 2); }); });
+    Then(2.2, ^{ Check(gWallpaper == 1, @"beside the notifications a hold still opens the wallpaper editor"); gPulled = 0; Swipe(on(key), 4, 150); });
     Then(1.2, ^{ Check(HasText(Find(v, stage), @"Clear all") && Button(Find(v, stage), @"Keep"), @"swipe down asks first"); Check(home.cleared == cleared, @"nothing is cleared before the answer"); Check(gPulled < 1, @"and Search stays away"); Press(Find(v, stage), @"Keep"); });
     Then(1, ^{ Check(!Button(Find(v, stage), @"Keep") && bead(key) && home.cleared == cleared, @"Keep keeps them all"); Swipe(on(key), 4, 150); });
     Then(1.2, ^{ count = 0; for (NALItem *i in ((NALStage *)Find(v, stage)).all) if (!i.clock) count++; Press(Find(v, stage), @"Clear all"); });

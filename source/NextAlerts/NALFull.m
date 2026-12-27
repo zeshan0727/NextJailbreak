@@ -21,7 +21,7 @@ static UILabel *NALLine(UIView *in) { UILabel *l = [UILabel new]; [in addSubview
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
-    _card = [NALPlate new]; [self addSubview:_card]; _keys = CGFLOAT_MAX;
+    NALGuard(self); _card = [NALPlate new]; [self addSubview:_card]; _keys = CGFLOAT_MAX;
     _icon = [UIImageView new]; _icon.clipsToBounds = YES; _icon.layer.cornerRadius = 16; _icon.contentMode = UIViewContentModeScaleAspectFill; [_card addSubview:_icon];
     _app = NALLine(_card); _time = NALLine(_card); _big = NALLine(_card); _big.adjustsFontSizeToFitWidth = YES; _big.minimumScaleFactor = 0.6;
     _scroll = [UIScrollView new]; _scroll.alwaysBounceVertical = YES; _scroll.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [_card addSubview:_scroll];
