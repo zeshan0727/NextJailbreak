@@ -1,6 +1,58 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "additional_media": [],
+      "candidate_fingerprint": "individual-update.reynard-browser-0.26.1-gecko-162.0.2-2026-12-27",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Reynard 0.26.1 beta (tag 0.26.1 at commit 53bdb20, 2026-12-24 01:35 +0700): Gecko 162.0.2 (per 0.26.0 release notes and commit a4f81a3). README build table: Reynard.ipa via AltStore/SideStore on iOS 17.4+ (Keep App Extensions required; LiveContainer and distribution-certificate signing unsupported); Reynard-TrollStore.tipa via TrollStore on iOS 14-16.6.1 and 17.0, or via TrollStore Lite on jailbroken iOS 16.7-16.7.16 and 17.0.1+; Reynard-Jailbroken.ipa via TrollStore on jailbroken iOS 14 or Filza + AppSync Unified on jailbroken iOS 13. README: using Reynard on jailbroken devices not recommended; disable tweak injection for Reynard and its extensions (com.minh-ton.Reynard.Helper, com.minh-ton.Reynard.OpenIn) with tools such as Choicy. JIT: TrollStore/jailbroken builds spawn bundled ts_ptrace_jit/jb_ptrace_jit as root automatically; sideloaded build needs iOS 17.4+, a pairing file, DDI download and by default a loopback VPN (10.7.0.1); 0.26.1 adds experimental 'Enable JIT Without VPN' (hidden Experimental Features, iOS 17.4+, sideloaded build only, off by default). Post-tag main commits 72dd960 (VPN-free default) and 84b10b2 (iOS 13.3 launch crash fix, #626) are unreleased. TrollStore README: 14.0b2-16.6.1, 16.7 RC, 17.0. Dopamine 3.0.13 README: arm64e 15.0-17.3.1, A12/A13 15.0-18.7.1 and 26.0-26.0.1, arm64 15.0-18.7.1. Not installed or tested on a device; 0.26.1 release-notes page could not be loaded (fetch service limit), changes taken from the commits between tags.",
+      "description": "Reynard 0.26.1 runs Firefox's Gecko 162 engine on iOS 13+. Pick the right TrollStore, jailbroken or SideStore build, set up JIT, try VPN-free JIT, fix errors.",
+      "developer": "Minh Ton (minh-ton)",
+      "entry_type": "individual-update",
+      "href": "reynard-browser-0-26-1-gecko-trollstore-jailbreak-update/",
+      "image": "/assets/articles/source-media/reynard-browser-0-26-1-official-app-icon.png",
+      "media_alt": "Official Reynard Browser app icon: a cream-coloured fox whose head, body and tail form a stylised letter R on a red-orange background",
+      "media_credit": "minh-ton/reynard-browser — official app icon from the 0.26.1 tagged source",
+      "media_retrieval_status": "Embedded the official app icon browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png from the 0.26.1 tag via raw.githubusercontent.com (Git blob 5fc5fc17d73e661346cff67fd3cd0d6c16b1357d, SHA-256 5ec1c56f9d5a5823760a4f9de19309bf67886e2761c5c073459c36d432a0a8ab, 1024x1024 PNG, 1180738 bytes); hash matched the cloned tag; visually inspected; stored unmodified. The README and AltSource screenshots are hosted on github.com/user-attachments, which this environment cannot download (retrieval blocked), so no screenshot is embedded. No generated, composite or substitute image was used. Square icon fails the social-card ratio rule, so the social preview uses the Next Jailbreak brand card.",
+      "media_sha256": "5ec1c56f9d5a5823760a4f9de19309bf67886e2761c5c073459c36d432a0a8ab",
+      "media_source_url": "https://raw.githubusercontent.com/minh-ton/reynard-browser/0.26.1/browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png",
+      "modified_at": "2026-12-27T18:50:00+03:00",
+      "name": "Reynard Browser",
+      "package": "com.minh-ton.Reynard",
+      "published_at": "2026-12-27T18:50:00+03:00",
+      "quality_target": 9,
+      "release": "0.26.1 beta: tag 0.26.1 at commit 53bdb20, 2026-12-23T18:35:48Z (2026-12-24 01:35 +0700). 0.26.0 beta: tag at a61e151 2026-12-22 21:22 +0700, release page dated 23 Dec. 0.25.1 tag 2026-12-15 +0700. 0.24.3 beta release 6 Dec.",
+      "route": "reynard-browser-0-26-1-gecko-trollstore-jailbreak-update/",
+      "run_id": "scheduled-2026-12-27T15:01:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "reynard-browser-0-26-1-gecko-trollstore-jailbreak-update",
+      "source_name": "minh-ton/reynard-browser 0.26.1 tagged source, README and release scripts; 0.26.0 and 0.24.3 release pages; commits between 0.26.0 and 0.26.1 and after; TrollStore and Dopamine 3.0.13 READMEs",
+      "source_page_url": "https://github.com/minh-ton/reynard-browser/releases/tag/0.26.1",
+      "source_secondary_url": "https://github.com/minh-ton/reynard-browser/releases/tag/0.26.0",
+      "source_url": "https://github.com/minh-ton/reynard-browser",
+      "source_visual_origin": "official repository asset (0.26.1 tag)",
+      "source_visual_url": "https://github.com/minh-ton/reynard-browser/blob/0.26.1/browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png",
+      "sources": [
+        "https://github.com/minh-ton/reynard-browser/blob/0.26.1/README.md",
+        "https://github.com/minh-ton/reynard-browser/releases/tag/0.26.1",
+        "https://github.com/minh-ton/reynard-browser/releases/tag/0.26.0",
+        "https://github.com/minh-ton/reynard-browser/compare/0.26.0...0.26.1",
+        "https://github.com/minh-ton/reynard-browser/commit/c9471b00a8b5b3e2be0d92b122582bb6d94d6980",
+        "https://github.com/minh-ton/reynard-browser/blob/0.26.1/browser/Reynard/JIT/JITController.swift",
+        "https://github.com/minh-ton/reynard-browser/blob/0.26.1/tools/release/create-ipa.sh",
+        "https://github.com/minh-ton/reynard-browser/commit/72dd960894dc80db680b71e4d2c2b7db9c20f2ca",
+        "https://github.com/minh-ton/reynard-browser/commit/84b10b24df0148b7fdeb4eacef5cf9c73506fa68",
+        "https://github.com/opa334/TrollStore/blob/main/README.md",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md"
+      ],
+      "title": "Reynard 0.26.1: Gecko Browser for TrollStore and Jailbroken iOS",
+      "version": "0.26.1"
+    },
+    {
       "additional_media": [
         {
           "credit": "Official Santander app icon from NSAntoine's source repository",
@@ -10854,6 +10906,17 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "individual-update.reynard-browser-0.26.1-gecko-162.0.2-2026-12-27",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "reynard-browser-0-26-1-gecko-trollstore-jailbreak-update/",
+      "modified_at": "2026-12-27T18:50:00+03:00",
+      "package": "com.minh-ton.Reynard",
+      "published_at": "2026-12-27T18:50:00+03:00",
+      "run_id": "scheduled-2026-12-27T15:01:00Z",
+      "version": "0.26.1"
+    },
+    {
       "action": "update",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "filza-vs-santander-iphone-file-manager-comparison/",
@@ -15548,5 +15611,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-27T14:30:00+03:00"
+  "updated_at": "2026-12-27T18:50:00+03:00"
 }

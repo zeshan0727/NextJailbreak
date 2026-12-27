@@ -2642,7 +2642,23 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded the official libimobiledevice logo assets/img/brand/brand-ontop-gradient-alpha.png (Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, PNG 2480x1875 RGBA with a transparent background, 157260 bytes) from the libimobiledevice/libimobiledevice.github.io website repository at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a via raw.githubusercontent.com; the hash matched the cloned repository. The project's site config uses this file as its own preview image and its 2020-06-26 'New Logo and Website' post embeds it. Website and assets are AGPL-3.0 per the repository README. Stored unmodified and visually inspected; the article figure shows it on a white background. Social preview and cards use libimobiledevice-official-logo-social.jpg (1200x907, ratio 1.32, 33862 bytes, SHA-256 5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc): the same logo flattened onto white and downscaled, with no other changes, because a transparent PNG can render on a dark background in link previews. iproxy is a command-line tool; libimobiledevice, libusbmuxd and Procursus publish no screenshot of it or of an SSH session, so no interface image exists to use. No generated, composite or substitute image was used."
+    },
+    "com.minh-ton.Reynard": {
+      "credit_label": "minh-ton/reynard-browser — official tagged app icon",
+      "source_page_url": "https://github.com/minh-ton/reynard-browser/blob/0.26.1/browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/minh-ton/reynard-browser/0.26.1/browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png",
+        "alt": "Official Reynard Browser app icon: a cream-coloured fox whose head, body and tail form a stylised letter R on a red-orange background",
+        "local_path": "assets/articles/source-media/reynard-browser-0-26-1-official-app-icon.png",
+        "git_blob_sha": "5fc5fc17d73e661346cff67fd3cd0d6c16b1357d",
+        "sha256": "5ec1c56f9d5a5823760a4f9de19309bf67886e2761c5c073459c36d432a0a8ab",
+        "width": 1024,
+        "height": 1024
+      },
+      "screenshots": [],
+      "retrieval_note": "Embedded the official app icon browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png from the 0.26.1 tag via raw.githubusercontent.com (Git blob 5fc5fc17d73e661346cff67fd3cd0d6c16b1357d, SHA-256 5ec1c56f9d5a5823760a4f9de19309bf67886e2761c5c073459c36d432a0a8ab, 1024x1024 PNG, 1180738 bytes); hash matched the cloned tag; visually inspected; stored unmodified. The README and AltSource screenshots are hosted on github.com/user-attachments, which this environment cannot download (retrieval blocked), so no screenshot is embedded. No generated, composite or substitute image was used. Square icon fails the social-card ratio rule, so the social preview uses the Next Jailbreak brand card."
     }
   },
-  "updated_at": "2026-12-27T14:30:00+03:00"
+  "updated_at": "2026-12-27T18:50:00+03:00"
 }
