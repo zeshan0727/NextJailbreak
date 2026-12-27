@@ -35,9 +35,9 @@ grep -h SIMHOST "$OUT/tests.log" | sed -E 's/.*SIMHOST //' || true
 OK=1; grep -q 'TESTS OK' "$OUT/tests.log" || { OK=0; tail -30 "$OUT/tests.log"; crash; }
 xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true
 shot() { local name="$1"; shift; xcrun simctl launch --console-pty "$DEV" "$ID" "$@" > "$OUT/$name.log" 2>&1 & local p=$!
-  for i in $(seq 1 40); do grep -qE 'up: |SETTINGS' "$OUT/$name.log" && break; sleep 0.5; done; sleep 5
+  for i in $(seq 1 40); do grep -qE 'up: |SETTINGS' "$OUT/$name.log" && break; sleep 0.5; done; sleep "${WAIT:-5}"
   if ! kill -0 $p 2>/dev/null; then echo "FAIL: $name exited"; tail -20 "$OUT/$name.log"; crash; OK=0; return 0; fi
   xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$name.jpg" >/dev/null 2>&1; xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; wait $p 2>/dev/null || true; }
 xcrun simctl spawn "$DEV" defaults delete "$PREF" >/dev/null 2>&1 || true
-shot full -scene 5 -full; shot reply -scene 5 -reply
+shot full -scene 5 -full; WAIT=15 shot reply -scene 5 -reply; ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep SimHost && { OK=0; echo "FAIL: crash report"; crash; }
 [ $OK = 1 ]

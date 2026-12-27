@@ -97,8 +97,8 @@ static void Finger(CGPoint p, int phase) {   // 0 down, 1 move, 2 up
         hand = dlsym(k, "IOHIDEventCreateDigitizerEvent"); tip = dlsym(k, "IOHIDEventCreateDigitizerFingerEvent"); whole = dlsym(k, "IOHIDEventSetIntegerValueWithOptions"); part = dlsym(k, "IOHIDEventSetFloatValueWithOptions"); join = dlsym(k, "IOHIDEventAppendEvent"); sender = dlsym(k, "IOHIDEventSetSenderID"); info = dlsym(b, "BKSHIDEventSetDigitizerInfo");
         if (!hand || !tip || !whole || !part || !join || !sender || !info) { NSLog(@"SIMHOST FAIL no way to touch: %p %p %p %p %p %p %p", hand, tip, whole, part, join, sender, info); hand = NULL; return; }
     }
-    uint64_t now = mach_absolute_time(); BOOL on = phase != 2; uint32_t mask = phase == 1 ? 4 : 3; CGSize z = UIScreen.mainScreen.bounds.size;
-    CFTypeRef e = hand(NULL, now, 3, 0, 0, phase == 1 ? 4 : 2, 0, 0, 0, 0, 0, 0, 0, on, 0), t = tip(NULL, now, 1, 2, mask, p.x / z.width, p.y / z.height, 0, 0, 90, on, on, 0);
+    uint64_t now = mach_absolute_time(); BOOL on = phase != 2; uint32_t mask = phase == 1 ? 4 : 3;
+    CFTypeRef e = hand(NULL, now, 3, 0, 0, phase == 1 ? 4 : 2, 0, 0, 0, 0, 0, 0, 0, on, 0), t = tip(NULL, now, 1, 2, mask, p.x, p.y, 0, 0, 90, on, on, 0);
     whole(e, 720921, 1, 0xF0000000); whole(t, 720921, 1, 0xF0000000); part(t, 720916, 0.04, 0xF0000000); part(t, 720917, 0.04, 0xF0000000);
     join(e, t, 0); sender(e, 0x0000000123456789); info(e, [[gWindow valueForKey:@"_contextId"] unsignedIntValue], 0, 0, NULL, 0, 0);
     SEL send = NSSelectorFromString(@"_enqueueHIDEvent:"); ((void (*)(id, SEL, CFTypeRef))[UIApplication.sharedApplication methodForSelector:send])(UIApplication.sharedApplication, send, e);
@@ -194,7 +194,7 @@ static CGFloat gPulled;   // how far Search has been pulled down
     }
     Then(0.3, ^{ Set(@{@"style": @0}); });
     Then(0.8, ^{ NALStage *st = (NALStage *)Find(v, stage); st.picked = st.groups.firstObject.key; [st update:NO]; clearedBefore = home.cleared; gLong = NO; [st does:NALDoClear group:st.groups.firstObject]; });
-    Then(1, ^{ Check(home.cleared == clearedBefore && AlarmNamed(@"AAAA-1").isSnoozed, @"Clear can't touch a running alarm"); gLong = NO; });
+    Then(1, ^{ Check(home.cleared == clearedBefore && AlarmNamed(@"AAAA-1").isSnoozed, @"Clear can't touch a running alarm"); NALFull *f = (NALFull *)Find(v, NALFull.class); Check(f.group.lead.clock && Button(f, @"Stop") && Button(f, @"Snooze"), @"it opens the alarm with Stop and Snooze instead"); [f performSelector:@selector(back)]; });
     Then(1.2, ^{ Press(Find(v, stage), @"Stop"); });
     Then(2, ^{ Check([home.ran containsObject:@"MTAlarmDismissAction"], @"Stop runs the alarm's own Stop"); Check(!AlarmNamed(@"AAAA-1").isSnoozed && gServiceStops == 0, @"the alarm is off"); Check(!((NALStage *)Find(v, stage)).groups.firstObject.lead.clock, @"and its notification is gone");
         home.stubborn = YES; Alarm(@"BBBB-2"); Alarm(@"CCCC-3"); [home.list insertNotificationRequest:AlarmRequest(@"alarm.BBBB-2")]; });
@@ -207,7 +207,7 @@ static CGFloat gPulled;   // how far Search has been pulled down
             FakePreview *p = [FakePreview new]; p.notificationContentView = [FakeContentView new]; p.notificationContentView.secondaryTextElement = [UILabel new]; p.notificationContentView.secondaryTextElement.text = @"↪ AI · Lina wants a call this morning"; ((NCNotificationListCell *)c).contentViewController.viewForPreview = p; } });
     Then(3, ^{ Check(HasText(Find(v, stage), @"AI · Lina wants a call"), @"Next Summary's text appears in our design"); NSUInteger before = home.opened; Press(Find(v, stage), @"Open"); Check(home.opened == before + 1, @"Open opens the app"); home.opened = before; Press(Find(v, stage), @"Reply"); });
     NALFull *(^full)(void) = ^NALFull *{ return (NALFull *)Find(v, NALFull.class); };
-    Then(1.6, ^{ UITextField *line = (UITextField *)Find(full(), UITextField.class); Check(full().typing && line.isFirstResponder && !gLong, @"Reply opens our own card with a line to type, not Apple's view"); Check(HasText(full(), @"Call me when you are up"), @"it shows the whole message");
+    Then(1.6, ^{ UITextField *line = (UITextField *)Find(full(), UITextField.class); NSLog(@"SIMHOST reply: card %@, typing %d, first %d, key window %d, Apple's %d", full(), full().typing, line.isFirstResponder, v.window.isKeyWindow, gLong); Check(full().typing && line.isFirstResponder && !gLong, @"Reply opens our own card with a line to type, not Apple's view"); Check(HasText(full(), @"Call me when you are up"), @"it shows the whole message");
         CGRect card = [line.superview convertRect:line.superview.bounds toView:nil]; Check(gKeyboard > 100 && CGRectGetMaxY(card) <= gKeyboard && CGRectGetMinY(card) > 40, [NSString stringWithFormat:@"the card stands above the keyboard (%.0f, keyboard %.0f)", CGRectGetMaxY(card), gKeyboard]);
         Check(Find(v, cell).layer.mask != nil && Find(v, stage).alpha < 0.05, @"nothing else shows behind it"); line.text = @"Up now"; Press(full(), @"Send"); });
     Then(1.2, ^{ Check([home.typed isEqualToString:@"Up now"] && [home.ran containsObject:@"reply"], @"the typed reply reaches the app"); Check(!full() && Find(v, stage).alpha > 0.9, @"and our list comes back"); home.asked = 0; [(NALStage *)Find(v, stage) wake]; Set(@{@"content": @0}); });
