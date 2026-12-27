@@ -10,3 +10,5 @@ Apps are arranged and added in Settings (`RTAppsPage`, `RTAddPage`); on the dial
 Frosted, Crystal, Stained and Glass shelf are made of `RTPane` (`RTGlass.m`): small blurred pictures of the wallpaper are made once, and each pane shows its own part, so nothing blurs live. Without a picture of the wallpaper the panes use the blur of iOS. The one Glass of 1.0 to 1.3 is Crystal now.
 
 On the shelves one shelf fills itself: new apps until they are opened (a week at most), then the last apps opened (three, or 1 to 8 in Settings), also from a notification or the app switcher. It is `RTLiveShelf` in the saved order and can be moved or turned off, but nothing can be dropped on it. An open folder blurs everything around it, and a touch there closes it, on every home style.
+
+The safe is what opens behind the clock (`RTHome showSafe`), after Face ID. `safeKeys` holds its shortcuts and apps in order. `RTData take:` leaves its apps out of `apps` and `byID`, so no list of Rotor can show them; `safeApp:` finds them for the safe itself.

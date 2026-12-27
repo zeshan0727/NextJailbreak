@@ -21,6 +21,12 @@
 @end
 @interface RTLockedPage : RTPage
 @end
+@interface RTSafePage : RTPage               // what is behind the clock: shortcuts and apps
+@end
+@interface RTSafeKeysPage : RTPage           // shortcuts to put there
+@end
+@interface RTSafeAppsPage : RTLockedPage     // and apps
+@end
 @interface RTAddPage : RTLockedPage          // every app with a switch: is it in this section?
 @property(nonatomic, copy) NSString *key;
 @end

@@ -164,7 +164,7 @@ static UIImage *RTLayoutPicture(NSString *key, CGFloat width) {     // a home st
     _home = [RTHome new]; [self addChildViewController:_home]; UIView *v = _home.view; v.autoresizingMask = 0; v.bounds = CGRectMake(0, 0, 430, 932); v.center = CGPointMake(215 * k, 466 * k); v.transform = CGAffineTransformMakeScale(k, k); v.userInteractionEnabled = NO; v.accessibilityElementsHidden = YES; [_phone addSubview:v]; [_home didMoveToParentViewController:self]; [v layoutIfNeeded]; [_home refresh]; [_home tick]; if (![_scene isEqual:@"home"]) [_home scene:_scene];
     CGFloat x = CGRectGetMaxX(_phone.frame) + 18, w = W - x - 18; UILabel *name = RTText2(@"Rotor", RTFont(34, UIFontWeightHeavy), RTWheel), *text = RTText2(@"Every change shows here and on your home screen right away.", RTFont(15, UIFontWeightRegular), RTDim), *version = RTText2([@"Version " stringByAppendingString:[@RT_VERSION stringByReplacingOccurrencesOfString:@"~" withString:@" "]], RTFont(13, UIFontWeightMedium), RTDim);
     name.frame = CGRectMake(x, 22, w, 42); CGFloat h = ceil([text sizeThatFits:CGSizeMake(w, 300)].height); text.frame = CGRectMake(x, 68, w, h); for (UIView *l in @[name, text, version]) [_head addSubview:l]; CGFloat y = 68 + h + 20; __weak typeof(self) me = self;
-    for (NSArray *s in @[@[@"home", @"Home"], @[@"social", RTData.shared.shelves ? [RTData.shared.style isEqual:@"shelves"] ? @"Move the shelves" : @"Move it" : @"Spin the rings"], @[@"all", @"All apps"], @[@"tools", @"Quick tools"]]) { NSString *key = s[0]; BOOL on = [_scene isEqual:key]; UIButton *b = RTButton(s[1], nil, 15, on ? RTInk : RTText, ^{ [me showScene:key]; }); b.frame = CGRectMake(x, y, w, 44); b.layer.cornerRadius = 22; b.backgroundColor = on ? RTWheel : RTCard(); [_head addSubview:b]; y += 51; }
+    for (NSArray *s in @[@[@"home", @"Home"], @[@"social", RTData.shared.shelves ? [RTData.shared.style isEqual:@"shelves"] ? @"Move the shelves" : @"Move it" : @"Spin the rings"], @[@"all", @"All apps"], @[@"tools", @"Safe"]]) { NSString *key = s[0]; BOOL on = [_scene isEqual:key]; UIButton *b = RTButton(s[1], nil, 15, on ? RTInk : RTText, ^{ if ([key isEqual:@"tools"]) [me proveSafe:^{ [me showScene:key]; }]; else [me showScene:key]; }); b.frame = CGRectMake(x, y, w, 44); b.layer.cornerRadius = 22; b.backgroundColor = on ? RTWheel : RTCard(); [_head addSubview:b]; y += 51; }
     version.frame = CGRectMake(x, CGRectGetMaxY(_phone.frame) - 20, w, 18); self.tableView.tableHeaderView = _head;
 }
 - (void)showScene:(NSString *)scene { _scene = scene; [self buildHead]; }
@@ -186,6 +186,7 @@ static UIImage *RTLayoutPicture(NSString *key, CGFloat width) {     // a home st
         @{ @"title": @"Dial", @"rows": @[[self toggle:@"Dial on the left" symbol:@"hand.point.left.fill" on:d.leftHand moved:^(BOOL on) { d.leftHand = on; [me look]; }], [self option:@"Swipe up for App Data" symbol:@"arrow.up.circle.fill" key:@"flickUp"], [self option:@"Fade apps in and out" symbol:@"circle.lefthalf.filled" key:@"fade"], [self slider:@"Folder animation" from:.5 to:3 at:d.folderSpeed moved:^(double v) { d.folderSpeed = v; [me changed]; }]], @"note": @"A short, quick swipe up on an app opens App Data, or another tweak that listens to it on Apple's icons. A longer swipe turns the ring." },
         @{ @"title": @"Live indicators", @"rows": @[[self option:@"Show next to the clock" symbol:@"gauge" key:@"showGauges"], [self link:@"Choose indicators" symbol:@"slider.horizontal.3" value:[NSString stringWithFormat:@"%lu of 4", (unsigned long)d.indicators.count] tap:^{ [me push:[RTIndicatorsPage new] title:@"Indicators"]; }]] },
         d.shelves ? @{ @"title": @"Internet speed", @"rows": @[[self option:@"Download and upload" symbol:@"arrow.up.arrow.down" key:@"showSpeed"]], @"note": @"Both speeds and the name of your Wi-Fi or mobile network." } : @{ @"rows": @[] },
+        @{ @"title": d.shelves ? @"Behind the clock" : @"In the middle of the dial", @"rows": @[[self link:@"Safe" symbol:@"lock.square.fill" value:nil tap:^{ [me proveSafe:^{ [me push:[RTSafePage new] title:@"Safe"]; }]; }]], @"note": [NSString stringWithFormat:@"%@ to open it. Choose the shortcuts and apps you want there. Apps in the safe show nowhere else on Rotor.", d.shelves ? @"Tap the clock" : @"Tap the middle of the dial"] },
         @{ @"title": @"App lock", @"rows": @[[self toggle:[@"Ask for " stringByAppendingString:face] symbol:RTTouchID() ? @"touchid" : @"faceid" on:[d on:@"lockApps"] moved:^(BOOL on) { [me lock:on]; }], [self link:@"Locked apps" symbol:@"lock.fill" value:locked ? @(locked).stringValue : @"None" tap:^{ [me proveThen:^{ [me push:[RTLockedPage new] title:@"Locked apps"]; }]; }]], @"note": [NSString stringWithFormat:@"Locked apps opened from Rotor need %@. If it doesn't match, the app stays closed. Spotlight, the app switcher and notification banners can still open them.", face] },
         @{ @"title": @"Show on Rotor", @"rows": @[[self option:@"Notifications and reminders" symbol:@"bell.fill" key:@"showFeed"], [self option:@"Next calendar event" symbol:@"calendar" key:@"showEvent"], [self option:@"App names" symbol:@"textformat.abc" key:@"showNames"], [self option:@"Settings button" symbol:@"gearshape.fill" key:@"showSettings"]] },
         @{ @"title": @"Hide Apple's items", @"rows": @[[self option:@"App icons and widgets" symbol:@"square.grid.3x3.fill" key:@"hideIcons"], [self option:@"Dock" symbol:@"dock.rectangle" key:@"hideDock"], [self option:@"Page dots and Search button" symbol:@"ellipsis" key:@"hideDots"], [self option:@"Status bar" symbol:@"battery.100" key:@"hideStatusBar"]], @"note": d.shelves ? @"Keeps Apple's home screen from flashing or showing through. With the status bar hidden, Rotor shows its own on the home screen: battery around the Dynamic Island, both SIMs beside it, and Wi-Fi along the top. Without Wi-Fi you see 4G or 5G. Apps and the lock screen keep Apple's." : @"Keeps Apple's home screen from flashing or showing through. The status bar is hidden only on the home screen." },
@@ -259,6 +260,10 @@ static UIImage *RTLayoutPicture(NSString *key, CGFloat width) {     // a home st
     if (![RTData.shared on:@"lockApps"] || ![[RTData.shared valueForKey:@"locked"] count]) { go(); return; }
     LAContext *c = [LAContext new]; NSError *e = nil; if (![c canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&e]) { [self ask:@"App lock" text:@"Set a passcode on this iPhone to change locked apps." button:@"OK" run:nil]; return; }
     [c evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:@"Change locked apps" reply:^(BOOL ok, NSError *error) { dispatch_async(dispatch_get_main_queue(), ^{ if (ok) go(); else [self rebuild]; }); }];
+}
+- (void)proveSafe:(void (^)(void))go {
+    if (![RTData.shared on:@"safeFace"]) { go(); return; } LAContext *c = [LAContext new]; NSError *e = nil; if (![c canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&e]) { go(); return; }      // no passcode on this iPhone: nothing to ask for
+    [c evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:@"Open the safe" reply:^(BOOL ok, NSError *error) { if (ok) dispatch_async(dispatch_get_main_queue(), go); }];
 }
 - (void)lock:(BOOL)on { void (^set)(void) = ^{ RTSetPref(@"lockApps", @(on)); [self changed]; [self rebuild]; }; if (on) set(); else [self proveThen:set]; }
 @end
@@ -493,14 +498,76 @@ static NSString *RTCleanName(NSString *t) { t = [t stringByTrimmingCharactersInS
 - (void)searchBarSearchButtonClicked:(UISearchBar *)b { [b resignFirstResponder]; }
 - (NSArray<NSDictionary *> *)groups {
     NSMutableArray *on = [NSMutableArray new], *off = [NSMutableArray new]; __weak typeof(self) me = self;
-    for (RTApp *a in RTData.shared.apps) {
+    for (RTApp *a in [self apps]) {
         if (_find.length && [a.name rangeOfString:_find options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location == NSNotFound) continue;
         BOOL has = [self has:a.bid]; UITableViewCell *c = [self toggle:a.name symbol:nil on:has moved:^(BOOL now) { [me set:now bid:a.bid]; RTSend(@"reload"); }]; RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a];
         c.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; [has ? on : off addObject:c];
     }
     NSMutableArray *out = [NSMutableArray new]; NSArray *titles = [self titles]; if (on.count) [out addObject:@{ @"title": titles[0], @"rows": on }]; if (off.count) [out addObject:@{ @"title": titles[1], @"rows": off }]; return out;
 }
+- (NSArray<RTApp *> *)apps { return RTData.shared.apps; }
 - (BOOL)has:(NSString *)bid { return [[RTData.shared valueForKey:@"locked"] containsObject:bid]; }
 - (void)set:(BOOL)on bid:(NSString *)bid { [RTData.shared setLocked:on bid:bid]; }
 - (NSArray<NSString *> *)titles { return @[@"Locked", @"Not locked"]; }
+@end
+
+#pragma mark - The safe
+
+static UIImage *RTRowPicture(RTApp *a) { RTHole *h = [[RTHole alloc] initWithSize:34 back:RTLine tint:RTWheel]; [h showApp:a]; return [[[UIGraphicsImageRenderer alloc] initWithSize:h.bounds.size] imageWithActions:^(UIGraphicsImageRendererContext *x) { [h.layer renderInContext:x.CGContext]; }]; }
+
+@implementation RTSafePage { NSMutableArray *_cells; NSMutableArray<NSString *> *_keys; }
+- (void)viewDidLoad { [super viewDidLoad]; self.tableView.editing = YES; self.tableView.allowsSelectionDuringEditing = YES; [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(leave) name:UIApplicationDidEnterBackgroundNotification object:nil]; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self rebuild]; }
+- (void)leave { UINavigationController *n = self.navigationController; NSUInteger i = [n.viewControllers indexOfObject:self]; if (i != NSNotFound && i) [n popToViewController:n.viewControllers[i - 1] animated:NO]; }      // Settings doesn't stay open on it
+- (UITableViewCell *)cell:(NSString *)key {
+    RTData *d = RTData.shared; UITableViewCell *c = nil;
+    if ([key hasPrefix:@"app:"]) { RTApp *a = [d safeApp:[key substringFromIndex:4]]; c = [self row:a.name ?: @"App that was deleted" symbol:a ? nil : @"questionmark" value:nil]; if (a) c.imageView.image = RTRowPicture(a); }
+    else if ([key hasPrefix:@"run:"]) c = [self row:[key substringFromIndex:4] symbol:@"square.stack.3d.up.fill" value:@"Shortcut"];
+    else if ([key hasPrefix:@"url:"]) c = [self row:[[key substringFromIndex:4] componentsSeparatedByString:@"|"].firstObject symbol:@"link" value:@"Link"];
+    else for (NSArray<NSString *> *t in RTData.tools) if ([t[0] isEqual:key]) c = [self row:t[1] symbol:t[2] value:[key isEqual:@"hand"] && d.shelves ? @"Rings only" : nil];
+    c.selectionStyle = UITableViewCellSelectionStyleNone; return c;
+}
+- (NSArray<NSDictionary *> *)groups {
+    __weak typeof(self) me = self; RTData *d = RTData.shared; _cells = [NSMutableArray new]; _keys = [NSMutableArray new]; for (NSString *k in d.safeKeys) { UITableViewCell *c = [self cell:k]; if (c) { [_cells addObject:c]; [_keys addObject:k]; } }
+    NSString *face = RTTouchID() ? @"Touch ID" : @"Face ID";
+    return @[@{ @"rows": @[[self link:@"Add apps" symbol:@"plus.app.fill" value:nil tap:^{ [me open:[RTSafeAppsPage new] title:@"Apps in the safe"]; }], [self link:@"Add shortcuts" symbol:@"plus" value:nil tap:^{ [me open:[RTSafeKeysPage new] title:@"Shortcuts"]; }]] },
+        @{ @"title": @"In the safe", @"rows": _cells, @"note": !_cells.count ? @"Empty. Add apps or shortcuts above." : d.shelves ? @"Drag to change the order. Seven fit over the clock; with more, the last key turns the page." : @"Drag to change the order. Six fit in the dial; with more, the last key turns the page." },
+        @{ @"rows": @[[self option:[@"Open with " stringByAppendingString:face] symbol:RTTouchID() ? @"touchid" : @"faceid" key:@"safeFace"]], @"note": @"Apps in the safe leave the sections, folders, All apps, search, New and recent, and Rotor's notifications. Take one out and it goes back to its old place. Apple's app switcher, Spotlight, lock screen notifications and the Settings app still show them." }];
+}
+- (void)open:(UIViewController *)page title:(NSString *)title { page.title = title; [self.navigationController pushViewController:page animated:YES]; }
+- (void)keep { RTData.shared.safeKeys = _keys; RTSend(@"reload"); }
+- (BOOL)mine:(NSIndexPath *)p { return p.section == 1 && p.row < (NSInteger)_keys.count; }
+- (BOOL)tableView:(UITableView *)t canEditRowAtIndexPath:(NSIndexPath *)p { return [self mine:p]; }
+- (BOOL)tableView:(UITableView *)t canMoveRowAtIndexPath:(NSIndexPath *)p { return [self mine:p]; }
+- (NSString *)tableView:(UITableView *)t titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)p { return @"Take out"; }
+- (void)tableView:(UITableView *)t commitEditingStyle:(UITableViewCellEditingStyle)s forRowAtIndexPath:(NSIndexPath *)p { if (![self mine:p]) return; [_keys removeObjectAtIndex:p.row]; [self keep]; [self rebuild]; }
+- (NSIndexPath *)tableView:(UITableView *)t targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from toProposedIndexPath:(NSIndexPath *)to { return to.section == 1 ? to : [NSIndexPath indexPathForRow:to.section < 1 ? 0 : _keys.count - 1 inSection:1]; }
+- (void)tableView:(UITableView *)t moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
+    if (![self mine:from]) return; id cell = _cells[from.row]; NSString *key = _keys[from.row]; [_cells removeObjectAtIndex:from.row]; [_keys removeObjectAtIndex:from.row]; NSUInteger row = MIN(to.row, (NSInteger)_keys.count); [_cells insertObject:cell atIndex:row]; [_keys insertObject:key atIndex:row]; [self keep];
+}
+@end
+
+@implementation RTSafeAppsPage
+- (NSArray<RTApp *> *)apps { return RTData.shared.every; }
+- (BOOL)has:(NSString *)bid { return [RTData.shared inSafe:bid]; }
+- (void)set:(BOOL)on bid:(NSString *)bid { [RTData.shared setSafe:on bid:bid]; }
+- (NSArray<NSString *> *)titles { return @[@"In the safe", @"Other apps"]; }
+@end
+
+@implementation RTSafeKeysPage
+- (NSArray<NSDictionary *> *)groups {
+    __weak typeof(self) me = self; RTData *d = RTData.shared; NSMutableArray *own = [NSMutableArray new], *phone = [NSMutableArray new], *mine = [NSMutableArray new]; NSUInteger i = 0;
+    for (NSArray<NSString *> *t in RTData.tools) { NSString *key = t[0]; UITableViewCell *c = [self toggle:t[1] symbol:t[2] on:[d.safeKeys containsObject:key] moved:^(BOOL on) { [me set:on key:key]; }]; [i++ < 10 ? own : phone addObject:c]; }
+    [mine addObject:[self button:@"Run a shortcut" symbol:@"square.stack.3d.up.fill" tap:^{ [me askShortcut]; }]]; [mine addObject:[self button:@"Open a link" symbol:@"link" tap:^{ [me askLink]; }]];
+    for (NSString *k in d.safeKeys) if ([k hasPrefix:@"run:"] || [k hasPrefix:@"url:"]) { NSString *key = k; [mine addObject:[self toggle:[[k substringFromIndex:4] componentsSeparatedByString:@"|"].firstObject symbol:[k hasPrefix:@"run:"] ? @"square.stack.3d.up.fill" : @"link" on:YES moved:^(BOOL on) { [me set:on key:key]; }]]; }
+    return @[@{ @"title": @"Your own", @"rows": mine, @"note": @"Any shortcut from Apple's Shortcuts app, by its exact name, or a web address." }, @{ @"title": @"iPhone", @"rows": phone }, @{ @"title": @"Rotor and jailbreak", @"rows": own }];
+}
+- (void)set:(BOOL)on key:(NSString *)key { NSMutableArray *all = [RTData.shared.safeKeys mutableCopy]; [all removeObject:key]; if (on) [all addObject:key]; RTData.shared.safeKeys = all; RTSend(@"reload"); }
+- (void)ask:(NSString *)title text:(NSString *)text hints:(NSArray<NSString *> *)hints then:(void (^)(NSArray<NSString *> *))done {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:text preferredStyle:UIAlertControllerStyleAlert]; for (NSString *h in hints) [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.placeholder = h; BOOL web = [h hasPrefix:@"https"]; if (web) { f.keyboardType = UIKeyboardTypeURL; f.autocapitalizationType = UITextAutocapitalizationTypeNone; } f.autocorrectionType = UITextAutocorrectionTypeNo; }];
+    __weak UIAlertController *box = a; __weak typeof(self) me = self; [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Add" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSMutableArray *said = [NSMutableArray new]; for (UITextField *f in box.textFields) { NSString *t = [f.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]; if (!t.length) return; [said addObject:t]; } done(said); [me rebuild]; }]]; [self presentViewController:a animated:YES completion:nil];
+}
+- (void)askShortcut { __weak typeof(self) me = self; [self ask:@"Run a shortcut" text:@"Its name, exactly as in the Shortcuts app" hints:@[@"Name"] then:^(NSArray<NSString *> *t) { [me set:YES key:[@"run:" stringByAppendingString:t[0]]]; }]; }
+- (void)askLink { __weak typeof(self) me = self; [self ask:@"Open a link" text:nil hints:@[@"Name on the key", @"https://"] then:^(NSArray<NSString *> *t) { NSString *to = [t[1] containsString:@":"] ? t[1] : [@"https://" stringByAppendingString:t[1]]; [me set:YES key:[NSString stringWithFormat:@"url:%@|%@", [t[0] stringByReplacingOccurrencesOfString:@"|" withString:@" "], to]]; }]; }
 @end

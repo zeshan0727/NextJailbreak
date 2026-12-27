@@ -49,7 +49,7 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
 @property(nonatomic) BOOL loadingApps, loadingReminders, launching, upgrade;     // upgrade: the sections were saved before there were rings
 @end
 
-@implementation RTData { NSDictionary<NSString *, NSNumber *> *_options; NSArray<NSString *> *_order; }
+@implementation RTData { NSDictionary<NSString *, NSNumber *> *_options; NSArray<NSString *> *_order, *_safe; NSArray<RTApp *> *_every; NSDictionary<NSString *, RTApp *> *_everyID; }
 + (instancetype)shared { static RTData *d; static dispatch_once_t once; dispatch_once(&once, ^{ d = [RTData new]; }); return d; }
 - (instancetype)init {
     if ((self = [super init])) { _work = dispatch_queue_create("rotor.data", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0)); _posted = [NSMutableArray new]; _apps = @[]; _reminders = @[]; [self loadPrefs]; }
@@ -70,8 +70,9 @@ static NSInteger RTRingFor(NSString *key) { return [key isEqual:@"fav"] ? 0 : [@
     id speed = RTPref(@"folderSpeed"); _folderSpeed = [speed isKindOfClass:NSNumber.class] ? MAX(.5, MIN(3, [speed doubleValue])) : 1;
     id few = RTPref(@"liveRecents"); _liveRecents = [few isKindOfClass:NSNumber.class] ? MAX(1, MIN(8, [few integerValue])) : 3;
     _style = @"rings"; for (NSArray *s in RTData.styles) if ([s[0] isEqual:RTPref(@"homeStyle")]) _style = s[0]; NSArray *order = RTPref(@"shelfOrder"); _order = [order isKindOfClass:NSArray.class] ? order : @[]; id old = RTPref(@"pinFavorites"); _fixedShelf = RTString(RTPref(@"fixedShelf")) ?: old && ![old boolValue] ? @"none" : @"fav"; [self loadIndicators];
+    NSArray *safe = RTPref(@"safe"); _safe = [safe isKindOfClass:NSArray.class] ? safe : nil; if (_every) [self take:_every];
     NSArray *locked = RTPref(@"locked"); _locked = [NSMutableSet setWithArray:[locked isKindOfClass:NSArray.class] ? locked : @[]];
-    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"showSpeed": @YES, @"showLive": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"flickUp": @YES, @"lockApps": @NO } mutableCopy];
+    NSMutableDictionary *options = [@{ @"showFeed": @YES, @"showGauges": @YES, @"showEvent": @YES, @"showSettings": @YES, @"showNames": @YES, @"showSpeed": @YES, @"showLive": @YES, @"hideIcons": @YES, @"hideDock": @YES, @"hideDots": @YES, @"hideStatusBar": @NO, @"fade": @YES, @"flickUp": @YES, @"safeFace": @YES, @"lockApps": @NO } mutableCopy];
     for (NSString *k in options.allKeys) { id v = RTPref(k); if ([v respondsToSelector:@selector(boolValue)]) options[k] = @([v boolValue]); }
     _options = options;
     NSArray *recents = RTPref(@"recents"); _recents = [recents isKindOfClass:NSArray.class] ? recents : @[];
@@ -191,9 +192,9 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
         NSArray<RTApp *> *apps = nil; @try { apps = [self readApps]; } @catch (NSException *e) { RTLog(@"apps failed: %@", e); }
         dispatch_async(dispatch_get_main_queue(), ^{
             self.loadingApps = NO; if (!apps.count) return;
-            BOOL same = [[apps valueForKey:@"bid"] isEqualToArray:[self.apps valueForKey:@"bid"]] && [[apps valueForKey:@"name"] isEqualToArray:[self.apps valueForKey:@"name"]] && [[apps valueForKey:@"added"] isEqualToArray:[self.apps valueForKey:@"added"]];
+            BOOL same = [[apps valueForKey:@"bid"] isEqualToArray:[self->_every valueForKey:@"bid"]] && [[apps valueForKey:@"name"] isEqualToArray:[self->_every valueForKey:@"name"]] && [[apps valueForKey:@"added"] isEqualToArray:[self->_every valueForKey:@"added"]];
             if (same) return;
-            self.apps = apps; self.byID = [NSDictionary dictionaryWithObjects:apps forKeys:[apps valueForKey:@"bid"]];
+            [self take:apps];
             RTLog(@"%lu apps", (unsigned long)apps.count);
             for (RTNote *n in self.posted) if (self.byID[n.bid ?: @""]) n.title = self.byID[n.bid].name;     // some arrive before the apps are known
             if (!self.sections && apps.count >= 12) [self fillSections];     // a short list means iOS is still starting up
@@ -217,8 +218,8 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
     self.sections = sections; [self saveSections];
 }
 - (void)saveSections { if (self.sample && !_sections) return; NSMutableArray *plain = [NSMutableArray new]; for (RTSection *n in self.sections) [plain addObject:@{ @"key": n.key, @"name": n.name, @"on": @(n.on), @"ring": @(n.ring), @"folder": @(n.folder), @"apps": [n.bids copy] }]; RTSetPref(@"sections", plain); }
-- (NSArray<RTSection *> *)shownSections { NSMutableArray *out = [NSMutableArray new]; for (RTSection *n in self.sections) if (n.on) [out addObject:n]; return out; }
-- (NSArray<RTSection *> *)shownIn:(NSInteger)ring { NSMutableArray *out = [NSMutableArray new]; for (RTSection *n in self.sections) if (n.on && n.ring == ring) [out addObject:n]; return out; }
+- (NSArray<RTSection *> *)shownSections { NSMutableArray *out = [NSMutableArray new]; for (RTSection *n in self.sections) if (n.on && ![self hollow:n]) [out addObject:n]; return out; }
+- (NSArray<RTSection *> *)shownIn:(NSInteger)ring { NSMutableArray *out = [NSMutableArray new]; for (RTSection *n in self.sections) if (n.on && n.ring == ring && ![self hollow:n]) [out addObject:n]; return out; }
 - (RTSection *)makeSection:(NSString *)name folder:(BOOL)folder { RTSection *n = [RTSection new]; n.key = NSUUID.UUID.UUIDString; n.name = name; n.on = YES; n.ring = 2; n.folder = folder; n.bids = [NSMutableArray new]; [self.sections insertObject:n atIndex:0]; [self saveSections]; return n; }
 - (RTSection *)favorites { for (RTSection *n in self.sections) if ([n.key isEqual:@"fav"]) return n; return nil; }
 - (RTApp *)app:(NSString *)bid { return bid ? self.byID[bid] : nil; }
@@ -240,7 +241,7 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
 #pragma mark Folders on the shelves
 // A folder is a section of its own. Its mark among the apps of another section is its place on that shelf; without one it is on the Folders shelf.
 
-- (RTSection *)folderAt:(NSString *)mark { RTSection *f = RTIsFolder(mark) ? [self section:[mark substringFromIndex:RTFolderMark.length]] : nil; return f.folder && f.on ? f : nil; }
+- (RTSection *)folderAt:(NSString *)mark { RTSection *f = RTIsFolder(mark) ? [self section:[mark substringFromIndex:RTFolderMark.length]] : nil; return f.folder && f.on && ![self hollow:f] ? f : nil; }
 - (RTSection *)shelfOf:(RTSection *)f { if (!f) return nil; for (RTSection *n in self.sections) if (n.on && !n.folder && [n.bids containsObject:f.mark]) return n; return nil; }
 - (BOOL)keeps:(RTSection *)n { return [n.key isEqual:@"fav"] || (n.folder && [[self shelfOf:n].key isEqual:@"fav"]); }
 - (NSArray<NSString *> *)idsIn:(RTSection *)n {
@@ -280,6 +281,25 @@ static NSDate *RTAdded(id proxy, RTKind kind, NSString *path) {      // an updat
 }
 - (void)sort:(RTSection *)n { if (n) [self order:[[[self appsIn:n] sortedArrayUsingComparator:^NSComparisonResult(RTApp *a, RTApp *b) { return [a.name localizedCaseInsensitiveCompare:b.name]; }] valueForKey:@"bid"] in:n]; }
 
+#pragma mark The safe
+// Its apps are left out of `apps` and `byID`, so nothing else in Rotor can show them. They keep their places on the shelves for when they come back.
+
++ (NSArray<NSArray<NSString *> *> *)tools {
+    return @[@[@"respring", @"Respring", @"arrow.clockwise"], @[@"uicache", @"uicache", @"arrow.triangle.2.circlepath"], @[@"torch", @"Torch", @"flashlight.on.fill"], @[@"icons", @"Change icons", @"app.fill"], @[@"theme", @"Next theme", @"paintpalette.fill"], @[@"style", @"Next home style", @"square.grid.2x2.fill"], @[@"stock", @"Stock home", @"house.fill"], @[@"settings", @"Settings", @"gearshape.fill"], @[@"log", @"Copy log", @"doc.on.doc.fill"], @[@"hand", @"Switch hand", @"hand.point.left.fill"],
+        @[@"lock", @"Lock iPhone", @"lock.fill"], @[@"shot", @"Screenshot", @"camera.viewfinder"], @[@"dark", @"Dark mode", @"moon.fill"], @[@"power", @"Low power", @"battery.25"], @[@"wifi", @"Wi-Fi", @"wifi"], @[@"bluetooth", @"Bluetooth", @"wave.3.right"], @[@"airplane", @"Airplane", @"airplane"], @[@"rotation", @"Rotation lock", @"lock.rotation"]];
+}
+- (void)take:(NSArray<RTApp *> *)all {
+    NSMutableArray *shown = [NSMutableArray new]; for (RTApp *a in all) if (![self inSafe:a.bid]) [shown addObject:a]; _every = all; _everyID = [NSDictionary dictionaryWithObjects:all forKeys:[all valueForKey:@"bid"]]; self.apps = shown; self.byID = [NSDictionary dictionaryWithObjects:shown forKeys:[shown valueForKey:@"bid"]];
+}
+- (NSArray<RTApp *> *)every { return _every ?: @[]; }
+- (NSArray<NSString *> *)safeKeys { return _safe ?: self.shelves ? @[@"respring", @"uicache", @"torch", @"icons", @"theme", @"style", @"stock"] : @[@"respring", @"uicache", @"torch", @"hand", @"icons", @"stock"]; }
+- (void)setSafeKeys:(NSArray<NSString *> *)v { _safe = [v copy]; RTSetPref(@"safe", _safe); if (_every) [self take:_every]; [self tell]; }
+- (BOOL)inSafe:(NSString *)bid { return bid && _safe && [_safe containsObject:[@"app:" stringByAppendingString:bid]]; }
+- (void)setSafe:(BOOL)in bid:(NSString *)bid { if (!bid || in == [self inSafe:bid]) return; NSMutableArray *all = [self.safeKeys mutableCopy]; NSString *key = [@"app:" stringByAppendingString:bid]; if (in) [all addObject:key]; else [all removeObject:key]; self.safeKeys = all; }
+- (BOOL)hollow:(RTSection *)f { if (!f.folder || [self appsIn:f].count) return NO; for (NSString *b in f.bids) if ([self inSafe:b]) return YES; return NO; }      // a folder with all its apps in the safe
+- (RTApp *)safeApp:(NSString *)bid { return bid ? _everyID[bid] : nil; }
+- (void)openSafe:(NSString *)bid { if (bid && !self.launching && !self.sample) [self launch:bid]; }
+
 #pragma mark App lock
 // Only covers apps opened from Rotor. Anything other than a clear yes from Face ID keeps the app closed.
 
@@ -317,6 +337,7 @@ static BOOL RTIsFresh(RTApp *a) { return a.added && -a.added.timeIntervalSinceNo
     if (![self isUnopened:a]) return; NSMutableDictionary *now = [NSMutableDictionary new]; [self.met enumerateKeysAndObjectsUsingBlock:^(NSString *bid, id when, BOOL *stop) { RTApp *b = self.byID[bid]; if (RTIsFresh(b)) now[bid] = when; }]; now[a.bid] = @((long long)a.added.timeIntervalSince1970); RTSetPref(@"met", now);
 }
 - (void)used:(NSString *)bid {
+    if (!bid || [self inSafe:bid]) return;
     if (self.byID[bid]) [self sawOpen:self.byID[bid]];
     NSMutableArray *r = [self.recents mutableCopy]; [r removeObject:bid]; [r insertObject:bid atIndex:0]; if (r.count > 12) [r removeLastObject];
     self.recents = r; RTSetPref(@"recents", r);
@@ -328,7 +349,7 @@ static BOOL RTIsFresh(RTApp *a) { return a.added && -a.added.timeIntervalSinceNo
         @try { ok = [space respondsToSelector:s] && ((BOOL (*)(id, SEL, id))objc_msgSend)(space, s, bid); } @catch (NSException *e) { RTLog(@"open: %@", e); }
         dispatch_async(dispatch_get_main_queue(), ^{
             self.launching = NO; if (ok) return;
-            RTLog(@"open fallback %@", bid);
+            RTLog(@"open fallback %@", [self inSafe:bid] ? @"(in the safe)" : bid);
             SEL f = NSSelectorFromString(@"_launchApplicationWithIdentifier:suspended:"); id app = UIApplication.sharedApplication;
             if (![app respondsToSelector:f]) f = NSSelectorFromString(@"launchApplicationWithIdentifier:suspended:");
             if ([app respondsToSelector:f]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(app, f, bid, NO);
@@ -344,7 +365,7 @@ static NSArray *RTInstalled(void) { id space = RTGet(NSClassFromString(@"LSAppli
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!gone && tries > 0) { [self gone:bid tries:tries - 1 then:done]; return; } RTLog(@"delete %@: %@", bid, gone ? @"done" : @"still there"); if (!gone) { done(NO); return; }
             for (RTSection *n in self.sections) [n.bids removeObject:bid]; [self saveSections]; if ([self.locked containsObject:bid]) [self setLocked:NO bid:bid];
-            NSMutableArray *apps = [NSMutableArray new]; for (RTApp *a in self.apps) if (![a.bid isEqual:bid]) [apps addObject:a]; self.apps = apps; self.byID = [NSDictionary dictionaryWithObjects:apps forKeys:[apps valueForKey:@"bid"]]; [self tell]; done(YES);
+            NSMutableArray *apps = [NSMutableArray new]; for (RTApp *a in self->_every) if (![a.bid isEqual:bid]) [apps addObject:a]; [self take:apps]; [self tell]; done(YES);
         });
     });
 }
@@ -370,7 +391,7 @@ static NSArray *RTInstalled(void) { id space = RTGet(NSClassFromString(@"LSAppli
 #pragma mark Notifications
 
 static NSString *RTKey(id request) { NSString *n = RTString(RTGet(request, @"notificationIdentifier")); return n ? [NSString stringWithFormat:@"%@|%@", RTString(RTGet(request, @"sectionIdentifier")) ?: @"", n] : nil; }
-- (NSArray<RTNote *> *)notes { return [self.posted copy]; }      // never the live array: a table that kept it crashed when it shrank
+- (NSArray<RTNote *> *)notes { if (!_safe) return [self.posted copy]; NSMutableArray *all = [NSMutableArray new]; for (RTNote *n in self.posted) if (![self inSafe:n.bid]) [all addObject:n]; return all; }      // never the live array: a table that kept it crashed when it shrank
 - (void)postRequest:(id)request {
     NSString *key = RTKey(request); if (!key) return;
     id content = RTGet(request, @"content"); NSDate *date = RTGet(request, @"timestamp");

@@ -34,7 +34,7 @@ static void RTFront(void) {      // also apps opened from a notification, the ap
 }
 static void RTPulse(void) {      // every 2 s; does nothing but this check while an app or the lock screen is in front
     static NSUInteger beat; BOOL showing = RTVisible();
-    if (showing != gShowing) { gShowing = showing; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); } }      // speeds need a second reading soon
+    if (showing != gShowing) { gShowing = showing; if (!showing) [gHome shutSafe]; RTHideStatusBar(gHost.view.window, showing && [RTData.shared on:@"hideStatusBar"]); if (showing) { beat = 0; gDirty = YES; RTDress(30); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (gShowing) [gHome tick]; }); } }      // speeds need a second reading soon
     if (!showing) { RTFront(); return; }
     if (gDirty) { gDirty = NO; [gHome refresh]; }
     if (beat == 4) RTDress(5);      // iOS renews its picture a little after the wallpaper changed
@@ -120,7 +120,7 @@ static BOOL hFade(void) { return RTFades() || oFade(); }
 
 // Face ID needs a reason text from the app that asks. SpringBoard has none of its own.
 static id (*oInfo)(id, SEL, NSString *);
-static id hInfo(NSBundle *self, SEL _cmd, NSString *key) { id v = oInfo(self, _cmd, key); return !v && [key isEqualToString:@"NSFaceIDUsageDescription"] && self == NSBundle.mainBundle ? @"Opens the apps you locked in Rotor." : v; }
+static id hInfo(NSBundle *self, SEL _cmd, NSString *key) { id v = oInfo(self, _cmd, key); return !v && [key isEqualToString:@"NSFaceIDUsageDescription"] && self == NSBundle.mainBundle ? @"Opens Rotor's safe and the apps you locked." : v; }
 
 #pragma mark - License
 

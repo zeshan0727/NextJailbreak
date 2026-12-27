@@ -137,7 +137,7 @@ static UILabel *RTWords(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
     UIView *old = _tools; _tools = nil; NSArray<UIView *> *under = _map ? @[_clock, _tape] : _pads ? [@[_clock, _tape] arrayByAddingObjectsFromArray:[_cells arrayByAddingObjectsFromArray:_speed ? @[(id)_speed] : @[]]] : @[_clock];
     if (tools) {
         _tools = [[UIView alloc] initWithFrame:_toolArea]; __weak typeof(self) me = self; CGFloat w = (_toolArea.size.width - 18) / 4, h = MIN(60, (_toolArea.size.height - 6) / 2), top = (_toolArea.size.height - 2 * h - 6) / 2;
-        for (NSUInteger i = 0; i < tools.count && i < 8; i++) { NSString *key = tools[i][0]; UIButton *b = RTKeyCap(tools[i][1], nil, 14, [tools[i][2] boolValue], ^{ if (me.tool) me.tool(key); }); b.frame = CGRectMake(i % 4 * (w + 6), top + i / 4 * (h + 6), w, h); [_tools addSubview:b]; }
+        for (NSUInteger i = 0; i < tools.count && i < 8; i++) { NSString *key = tools[i][0]; UIButton *b = RTToolKey(tools[i], ^{ if (me.tool) me.tool(key); }); b.frame = CGRectMake(i % 4 * (w + 6), top + i / 4 * (h + 6), w, h); [_tools addSubview:b]; }
         [self addSubview:_tools]; if (!old) { _tools.alpha = 0; UIView *t = _tools; [UIView animateWithDuration:.18 animations:^{ t.alpha = 1; for (UIView *v in under) v.alpha = 0; }]; }
     }
     if (!old) return; if (tools) [old removeFromSuperview]; else [UIView animateWithDuration:.18 animations:^{ old.alpha = 0; for (UIView *v in under) v.alpha = 1; } completion:^(BOOL f) { [old removeFromSuperview]; }];

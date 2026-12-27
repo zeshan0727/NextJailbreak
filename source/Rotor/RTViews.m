@@ -34,10 +34,18 @@ void RTPaint(UIButton *button, NSArray<UIColor *> *c) {
     b.backgroundColor = nil; [b setNeedsLayout];
 }
 UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void)) {
-    UIButton *b = RTButton(title, symbol, size, bright ? RTLabelInk : RTText, action); BOOL glass = bright && RTGlass(); RTPaint(b, glass ? @[UIColor.clearColor] : bright ? RTButtonWash() : @[RTSolid]); b.layer.cornerRadius = RTSmooth() ? 18 : 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, RTSmooth() ? 0 : 5, 4);
-    if (glass) { RTPane *pane = [[RTPane alloc] initWithRadius:18 small:NO tint:RTGlass() == RTGlassStained ? RTButtonWash() : nil]; pane.frame = b.bounds; pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; pane.layer.zPosition = -1; [b insertSubview:pane atIndex:0]; return b; }
+    BOOL glass = RTGlass() != RTGlassNone; UIButton *b = RTButton(title, symbol, size, bright ? RTLabelInk : RTPaneText(), action); RTPaint(b, glass ? @[UIColor.clearColor] : bright ? RTButtonWash() : @[RTSolid]); b.layer.cornerRadius = RTSmooth() ? 18 : 11; b.clipsToBounds = YES; b.contentEdgeInsets = UIEdgeInsetsMake(0, 4, RTSmooth() ? 0 : 5, 4);
+    if (glass) { RTPane *pane = [[RTPane alloc] initWithRadius:18 small:NO tint:bright && RTGlass() == RTGlassStained ? RTButtonWash() : nil]; pane.frame = b.bounds; pane.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; pane.layer.zPosition = -1; [b insertSubview:pane atIndex:0]; return b; }
     if (RTSmooth()) { b.layer.cornerCurve = kCACornerCurveContinuous; if (bright && RTKeyLine()) { b.layer.borderWidth = 1.5; b.layer.borderColor = RTKeyLine().CGColor; } return b; }
     UIView *lip = [[UIView alloc] initWithFrame:CGRectMake(0, -6, 0, 6)]; lip.backgroundColor = bright ? RTLip : RTLine; lip.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin; lip.userInteractionEnabled = NO; [b insertSubview:lip atIndex:0]; return b;
+}
+
+static void RTPutApp(UIButton *b, RTApp *a, UIColor *text, CGFloat top) {      // an app on a key: its icon, and its name under it
+    RTHole *h = [[RTHole alloc] initWithSize:32 back:UIColor.clearColor tint:RTPaneMark()]; [h showApp:a]; UILabel *l = [UILabel new]; l.text = a.name; l.font = RTFont(11.5, UIFontWeightBold); l.textColor = text; l.textAlignment = NSTextAlignmentCenter; l.adjustsFontSizeToFitWidth = YES; l.minimumScaleFactor = .8; b.accessibilityLabel = a.name;
+    for (UIView *v in @[h, l]) { v.translatesAutoresizingMaskIntoConstraints = NO; [b addSubview:v]; } [NSLayoutConstraint activateConstraints:@[[h.widthAnchor constraintEqualToConstant:32], [h.heightAnchor constraintEqualToConstant:32], [h.centerXAnchor constraintEqualToAnchor:b.centerXAnchor], [h.topAnchor constraintEqualToAnchor:b.topAnchor constant:top], [l.topAnchor constraintEqualToAnchor:h.bottomAnchor constant:1], [l.leadingAnchor constraintEqualToAnchor:b.leadingAnchor constant:5], [l.trailingAnchor constraintEqualToAnchor:b.trailingAnchor constant:-5]]];
+}
+UIButton *RTToolKey(NSArray *t, void (^action)(void)) {
+    RTApp *a = t.count > 3 ? t[3] : nil; BOOL on = [t[2] boolValue]; UIButton *b = RTKeyCap(a ? nil : t[1], nil, 14, on, action); if (on && RTGlass()) { b.layer.borderWidth = 2; b.layer.borderColor = RTPaneMark().CGColor; } if (a) RTPutApp(b, a, RTPaneText(), RTSmooth() ? 6 : 4); return b;
 }
 
 #pragma mark - Hole
@@ -119,7 +127,7 @@ UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright,
     for (NSUInteger i = 0; i < tools.count && i < 6; i++) {
         NSArray *t = tools[i]; BOOL on = [t[2] boolValue]; NSString *key = t[0];
         UIButton *b = RTButton(t[1], nil, 14, on ? RTInk : RTText, ^{ if (me.tool) me.tool(key); });
-        b.frame = CGRectMake(31 + (i % 3) * 85, 67 + (i / 3) * 85, 78, 78); b.layer.cornerRadius = 39; b.backgroundColor = on ? RTWheel : RTPanel; b.titleEdgeInsets = UIEdgeInsetsMake(0, 7, 0, 7); [_tools addSubview:b];
+        b.frame = CGRectMake(31 + (i % 3) * 85, 67 + (i / 3) * 85, 78, 78); b.layer.cornerRadius = 39; b.backgroundColor = on ? RTWheel : RTPanel; b.titleEdgeInsets = UIEdgeInsetsMake(0, 7, 0, 7); if (t.count > 3) { [b setTitle:nil forState:UIControlStateNormal]; RTPutApp(b, t[3], RTText, 13); } [_tools addSubview:b];
     }
     UIButton *close = RTButton(@"Close", nil, 16, RTWheel, ^{ if (me.tool) me.tool(@"close"); }); close.frame = CGRectMake(105, 236, 100, 44); [_tools addSubview:close];
 }

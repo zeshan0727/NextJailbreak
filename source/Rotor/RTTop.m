@@ -171,7 +171,7 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 - (void)setTools:(NSArray<NSArray *> *)tools { // [key, title, on]; eight keys over the clock, nil puts the clock back
     UIView *old = _tools; _tools = nil; if (tools) {
         _tools = [[UIView alloc] initWithFrame:_clock.frame]; __weak typeof(self) me = self;
-        for (NSUInteger i = 0; i < tools.count && i < 8; i++) { NSString *key = tools[i][0]; BOOL on = [tools[i][2] boolValue]; UIButton *b = RTKeyCap(tools[i][1], nil, 14, on, ^{ if (me.tool) me.tool(key); }); b.frame = CGRectMake(i % 4 * 102, i / 4 * 66, 96, 60); [_tools addSubview:b]; }
+        for (NSUInteger i = 0; i < tools.count && i < 8; i++) { NSString *key = tools[i][0]; UIButton *b = RTToolKey(tools[i], ^{ if (me.tool) me.tool(key); }); b.frame = CGRectMake(i % 4 * 102, i / 4 * 66, 96, 60); [_tools addSubview:b]; }
         [self addSubview:_tools]; if (!old) { _tools.alpha = 0; UIView *t = _tools; [UIView animateWithDuration:.18 animations:^{ t.alpha = 1; self->_clock.alpha = 0; }]; }
     }
     if (!old) return; if (tools) [old removeFromSuperview]; else [UIView animateWithDuration:.18 animations:^{ old.alpha = 0; self->_clock.alpha = 1; } completion:^(BOOL f) { [old removeFromSuperview]; }];

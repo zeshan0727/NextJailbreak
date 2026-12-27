@@ -206,6 +206,34 @@ static NSString *gMobile; static NSInteger gDataSIM; static BOOL gWiFi, gCell, g
     } });
 }
 
+static id RTShared(NSString *name) { return RTGet(NSClassFromString(name), @"sharedInstance"); }
+static BOOL RTTell(id o, NSString *name, BOOL v) { SEL s = NSSelectorFromString(name); if (![o respondsToSelector:s]) return NO; ((void (*)(id, SEL, BOOL))objc_msgSend)(o, s, v); return YES; }
+static BOOL RTCall(id o, NSString *name) { SEL s = NSSelectorFromString(name); if (![o respondsToSelector:s]) return NO; ((void (*)(id, SEL))objc_msgSend)(o, s); return YES; }
+static BOOL RTKnows(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
++ (NSNumber *)state:(NSString *)key {
+    if ([key isEqual:@"power"]) return @(NSProcessInfo.processInfo.lowPowerModeEnabled); if ([key isEqual:@"dark"]) return @(UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    NSArray *way = @{ @"wifi": @[@"SBWiFiManager", @"wiFiEnabled"], @"bluetooth": @[@"BluetoothManager", @"enabled"], @"airplane": @[@"SBAirplaneModeController", @"isInAirplaneMode"], @"rotation": @[@"SBOrientationLockManager", @"isUserLocked"] }[key]; id o = way ? RTShared(way[0]) : nil; return RTKnows(o, way[1]) ? @(RTYes(o, way[1])) : nil;
+}
++ (BOOL)flip:(NSString *)key {
+    @try {
+        BOOL on = ![[self state:key] boolValue]; UIApplication *board = UIApplication.sharedApplication;
+        if ([key isEqual:@"wifi"]) return RTTell(RTShared(@"SBWiFiManager"), @"setWiFiEnabled:", on);
+        if ([key isEqual:@"bluetooth"]) { id b = RTShared(@"BluetoothManager"); BOOL power = RTTell(b, @"setPowered:", on), use = RTTell(b, @"setEnabled:", on); return power || use; }
+        if ([key isEqual:@"airplane"]) return RTTell(RTShared(@"SBAirplaneModeController"), @"setInAirplaneMode:", on);
+        if ([key isEqual:@"rotation"]) return RTCall(RTShared(@"SBOrientationLockManager"), on ? @"lock" : @"unlock");
+        if ([key isEqual:@"dark"]) return RTCall(RTShared(@"UIUserInterfaceStyleArbiter"), @"toggleCurrentStyle");
+        if ([key isEqual:@"shot"]) return RTCall(board, @"takeScreenshot");
+        if ([key isEqual:@"lock"]) return RTCall(board, @"_simulateLockButtonPress");
+        if ([key isEqual:@"power"]) {
+            dlopen("/System/Library/PrivateFrameworks/LowPowerMode.framework/LowPowerMode", RTLD_LAZY); id p = RTShared(@"_PMLowPowerMode"); SEL s = NSSelectorFromString(@"setPowerMode:fromSource:"); if ([p respondsToSelector:s]) { ((void (*)(id, SEL, NSInteger, id))objc_msgSend)(p, s, on, @"SpringBoard"); return YES; }
+            id old = RTGet(NSClassFromString(@"_CDBatterySaver"), @"batterySaver"); s = NSSelectorFromString(@"setPowerMode:error:"); if (![old respondsToSelector:s]) return NO; ((BOOL (*)(id, SEL, NSInteger, id *))objc_msgSend)(old, s, on, NULL); return YES;
+        }
+    } @catch (NSException *e) { RTLog(@"%@: %@", key, e.reason); } return NO;
+}
++ (void)openAddress:(NSString *)address failed:(void (^)(void))failed {
+    NSURL *u = [NSURL URLWithString:address]; id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"openSensitiveURL:withOptions:"); if (!u || ![space respondsToSelector:s]) { if (failed) failed(); return; }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ BOOL ok = NO; @try { ok = ((BOOL (*)(id, SEL, id, id))objc_msgSend)(space, s, u, nil); } @catch (NSException *e) { RTLog(@"address: %@", e.reason); } if (!ok && failed) dispatch_async(dispatch_get_main_queue(), failed); });
+}
 + (BOOL)toggleTorch {
     AVCaptureDevice *d = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
     if (!d.hasTorch || !d.torchAvailable || ![d lockForConfiguration:nil]) return NO;

@@ -53,7 +53,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     RTPass *_stage, *_home, *_all, *_search, *_wheel; CGSize _size; CGFloat _height, _scale; BOOL _left; RTMode _mode, _back;
     RTDial *_dial; RTCore *_core; RTFeed *_feed; NSArray<RTGauge *> *_gauges; NSString *_picked; UIButton *_event, *_gearButton; CGFloat _top; RTStats _stats; BOOL _hasStats, _torch; NSString *_clock, *_date;
     UIView *_hub, *_hubLine; UIButton *_hubTop, *_hubBottom;
-    BOOL _shelf, _own; UIView<RTStack> *_shelves; UIView<RTTop> *_reels; UIView *_ground; RTOutside *_outside; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks;      // every home style but the rings; _own: the four that lay out their own top
+    BOOL _shelf, _own; UIView<RTStack> *_shelves; UIView<RTTop> *_reels; UIView *_ground; RTOutside *_outside; RTStatus *_status; UIView *_keys; RTWash *_band, *_sky; UIButton *_veil, *_keyGear; RTSlide *_slide; NSUInteger _ticks, _toolPage, _toolTurn;      // every home style but the rings; _own: the four that lay out their own top
     UITableView *_table; UIView *_tableBox; UILabel *_big; NSMutableArray<UILabel *> *_ring; NSArray<UIButton *> *_filters; NSArray<NSString *> *_letters; NSArray<RTApp *> *_rows; NSString *_letter; NSInteger _filter; CGFloat _headTall; RTFresh *_fresh; NSArray<NSString *> *_groups; UIView *_toast, *_sheet; RTMenu *_menu; __weak UITableViewCell *_asked; UISelectionFeedbackGenerator *_tick;
     UITextField *_field; UIView *_bar, *_hero; RTHole *_heroHole; UILabel *_heroName, *_count; UIButton *_heroOpen, *_heroStar, *_close; NSArray<RTRow *> *_results; NSArray<RTApp *> *_found, *_commands; CGFloat _keyboard;
 }
@@ -291,14 +291,34 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     for (RTGauge *g in _gauges) [g show:[RTReading of:g.key from:s]]; [self face];
 }
 - (void)gaugeTapped:(RTGauge *)g { [_tick selectionChanged]; _core.showsTools = NO; _picked = [_picked isEqual:g.key] ? nil : g.key; for (RTGauge *o in _gauges) o.selected = [o.key isEqual:_picked]; [self face]; }
-- (void)coreTapped { [_tick selectionChanged]; if (_shelf) { [self loadTools]; return; } if (_picked) { _picked = nil; for (RTGauge *o in _gauges) o.selected = NO; [self face]; return; } [self loadTools]; _core.showsTools = YES; }
-- (void)loadTools {
-    RTData *d = RTData.shared; if (_shelf) { [_reels setTools:@[@[@"respring", @"Respring", @NO], @[@"uicache", @"uicache", @NO], @[@"torch", @"Torch", @(_torch)], @[@"icons", @[@"Line icons", @"Round icons", @"Original icons"][d.icons], @(d.icons != RTIconsLine)], @[@"theme", @"Next theme", @NO], @[@"style", d.nextStyle[1], @NO], @[@"stock", @"Stock home", @NO], @[@"close", @"Close", @YES]]]; return; }
-    [_core setTools:@[@[@"respring", @"Respring", @NO], @[@"uicache", @"uicache", @NO], @[@"torch", @"Torch", @(_torch)], @[@"hand", d.leftHand ? @"Right hand" : @"Left hand", @NO], @[@"icons", @[@"Line icons", @"Round icons", @"Original icons"][d.icons], @(d.icons != RTIconsLine)], @[@"stock", @"Stock home", @NO]]];
+- (void)coreTapped {      // what is behind the clock opens for its owner only
+    [_tick selectionChanged]; RTData *d = RTData.shared; if (!_shelf && _picked) { _picked = nil; for (RTGauge *o in _gauges) o.selected = NO; [self face]; return; } if (d.sample || ![d on:@"safeFace"]) { [self showSafe]; return; }
+    __weak typeof(self) me = self; [d check:@"the safe" then:^(BOOL ok) { if (ok) [me showSafe]; else if (RTData.shared.denied) RTData.shared.denied(); }];
 }
+- (void)showSafe { if (_mode != RTModeHome || _menu || _sheet) return; _toolPage = 0; [self loadTools]; if (!_shelf) _core.showsTools = YES; }
+- (NSArray *)toolFor:(NSString *)key {         // nil: an app that is gone, or a shortcut this iPhone doesn't have
+    RTData *d = RTData.shared; if ([key hasPrefix:@"app:"]) { RTApp *a = [d safeApp:[key substringFromIndex:4]]; return a ? @[key, a.name, @NO, a] : nil; }
+    if ([key hasPrefix:@"run:"]) return @[key, [key substringFromIndex:4], @NO]; if ([key hasPrefix:@"url:"]) return @[key, [[key substringFromIndex:4] componentsSeparatedByString:@"|"].firstObject, @NO];
+    if ([key isEqual:@"torch"]) return @[key, @"Torch", @(_torch)]; if ([key isEqual:@"icons"]) return @[key, @[@"Line icons", @"Round icons", @"Original icons"][d.icons], @(d.icons != RTIconsLine)]; if ([key isEqual:@"style"]) return @[key, d.nextStyle[1], @NO]; if ([key isEqual:@"hand"]) return _shelf ? nil : @[key, d.leftHand ? @"Right hand" : @"Left hand", @NO];
+    for (NSArray<NSString *> *t in RTData.tools) if ([t[0] isEqual:key]) return @[key, t[1], [RTSystem state:key] ?: @NO]; return nil;
+}
+- (void)loadTools {
+    NSMutableArray *all = [NSMutableArray new]; for (NSString *k in RTData.shared.safeKeys) { NSArray *t = [self toolFor:k]; if (t) [all addObject:t]; } NSUInteger room = _shelf ? 7 : 6; NSMutableArray *page = all;
+    if (all.count > room) { NSUInteger per = room - 1, pages = (all.count + per - 1) / per, at = _toolPage % pages; page = [[all subarrayWithRange:NSMakeRange(at * per, MIN(per, all.count - at * per))] mutableCopy]; [page addObject:@[@"more", [NSString stringWithFormat:@"More %lu/%lu", (unsigned long)at + 1, (unsigned long)pages], @NO]]; }
+    NSUInteger mine = ++_toolTurn; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (self->_toolTurn == mine && !RTData.shared.sample) [self hideTools]; });      // forgotten open
+    if (_shelf) { [page addObject:@[@"close", @"Close", @YES]]; [_reels setTools:page]; } else [_core setTools:page];
+}
+- (void)shutSafe { _toolTurn++; [self hideTools]; }
 - (void)run:(NSString *)key {
     RTData *d = RTData.shared; __weak typeof(self) me = self; [_tick selectionChanged];
-    if ([key isEqual:@"close"]) { [self hideTools]; return; }
+    if ([key isEqual:@"close"]) { [self hideTools]; return; } if ([key isEqual:@"more"]) { _toolPage++; [self loadTools]; return; }
+    if ([key hasPrefix:@"app:"]) { [self hideTools]; [d openSafe:[key substringFromIndex:4]]; [self homeSoon]; return; }
+    if ([key hasPrefix:@"run:"] || [key hasPrefix:@"url:"]) {
+        [self hideTools]; NSString *rest = [key substringFromIndex:4], *address = rest; if ([key hasPrefix:@"run:"]) address = [@"shortcuts://run-shortcut?name=" stringByAppendingString:[rest stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.alphanumericCharacterSet] ?: @""]; else { NSRange cut = [rest rangeOfString:@"|"]; if (cut.location != NSNotFound) address = [rest substringFromIndex:NSMaxRange(cut)]; }
+        [RTSystem openAddress:address failed:^{ [me say:@"It didn't open"]; }]; return;
+    }
+    if ([@[@"dark", @"power", @"wifi", @"bluetooth", @"airplane", @"rotation"] containsObject:key]) { if (![RTSystem flip:key]) { [self say:@"Not on this iOS"]; return; } dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (self->_reels.showsTools || self->_core.showsTools) [me loadTools]; }); return; }
+    if ([key isEqual:@"lock"] || [key isEqual:@"shot"]) { [self hideTools]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.45 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (![RTSystem flip:key]) [me say:@"Not on this iOS"]; }); return; }
     if (_mode != RTModeHome) [self show:RTModeHome];
     if ([key isEqual:@"respring"]) [RTSystem respring];
     else if ([key isEqual:@"uicache"]) { [self hideTools]; [self say:@"Running uicache"]; [RTSystem uicache:^(NSString *r) { [me say:r]; }]; }
@@ -306,7 +326,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     else if ([key isEqual:@"hand"]) { d.leftHand = !d.leftHand; [self refresh]; [self loadTools]; }
     else if ([key isEqual:@"icons"]) { d.icons = (d.icons + 1) % 3; [self refresh]; [self loadTools]; }
     else if ([key isEqual:@"theme"]) { NSMutableArray *ids = [NSMutableArray new]; for (NSArray *t in [RTStyles() arrayByAddingObjectsFromArray:RTThemes()]) [ids addObject:t[0]]; NSUInteger at = [ids indexOfObject:RTThemeNow()]; RTSetPref(@"themeAuto", nil); RTSetPref(@"theme", ids[at == NSNotFound ? 0 : (at + 1) % ids.count]); [self tellReload]; }
-    else if ([key isEqual:@"settings"]) { NSURL *u = [NSURL URLWithString:@"prefs:root=Rotor"]; id space = RTGet(NSClassFromString(@"LSApplicationWorkspace"), @"defaultWorkspace"); SEL s = NSSelectorFromString(@"openSensitiveURL:withOptions:"); if ([space respondsToSelector:s]) dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ if (!((BOOL (*)(id, SEL, id, id))objc_msgSend)(space, s, u, nil)) { RTLog(@"settings page didn't open"); dispatch_async(dispatch_get_main_queue(), ^{ [RTData.shared open:@"com.apple.Preferences"]; }); } }); }
+    else if ([key isEqual:@"settings"]) { [self hideTools]; [RTSystem openAddress:@"prefs:root=Rotor" failed:^{ RTLog(@"settings page didn't open"); [RTData.shared open:@"com.apple.Preferences"]; }]; }
     else if ([key isEqual:@"style"]) { [self hideTools]; d.style = d.nextStyle[0]; [self tellReload]; }
     else if ([key isEqual:@"stock"]) { [self hideTools]; d.enabled = NO; [self tellReload]; }
     else if ([key isEqual:@"log"]) [self copyLog];
@@ -393,6 +413,7 @@ static NSString *RTInstalled(NSDate *d) {
 - (BOOL)menuOf:(RTApp *)a in:(RTSection *)n lift:(UIView *)lift key:(CGRect)key from:(UIView *)from {      // n: the shelf or ring it is on, nil in All apps and search. a: nil when n is a folder that is held itself
     if (_menu || _sheet || RTData.shared.sample || [a.bid hasPrefix:@"cmd:"] || !self.view.window) return NO; __weak typeof(self) me = self; NSString *bid = a.bid; UIView *host = self.view.superview ?: self.view; NSMutableArray<RTAction *> *all = a ? [RTIconActions(bid, host, [host convertRect:key fromView:from]) mutableCopy] : [NSMutableArray new];
     for (RTAction *x in all) if (x.group < 2) { void (^run)(void) = x.run; BOOL opens = !x.group; x.run = ^{ [RTData.shared prove:bid then:^(BOOL ok) { if (!ok) { if (RTData.shared.denied) RTData.shared.denied(); return; } if (opens) [RTData.shared used:bid]; run(); }]; }; }
+    if (a) [all addObject:[RTAction title:@"Move to the safe" symbol:@"lock.fill" group:2 run:^{ [RTData.shared setSafe:YES bid:bid]; if (n) [RTData.shared tidy:n]; [me toast:RTData.shared.shelves ? @"In the safe, behind the clock" : @"In the safe, in the middle of the dial" symbol:@"lock.fill"]; }]];
     if (!a) {
         if (!n.folder) return NO; NSString *mark = n.mark; [all addObject:[RTAction title:@"Rename" symbol:@"pencil" group:0 run:^{ RTSection *f = [RTData.shared folderAt:mark]; if (f) [me nameFolder:f]; }]]; [all addObject:[RTAction title:@"Move apps" symbol:@"arrow.up.and.down.and.arrow.left.and.right" group:2 run:^{ [me edit:YES]; }]];
         RTAction *open = [RTAction title:@"Ungroup" symbol:@"square.grid.2x2" group:2 run:^{ RTSection *f = [RTData.shared folderAt:mark]; if (f) [RTData.shared ungroup:f]; }]; open.hot = YES; [all addObject:open];
@@ -501,7 +522,7 @@ static NSString *RTInstalled(NSDate *d) {
     if (_shelf && [name isEqual:@"social"]) { [_shelves climb:1]; [_shelves move:2 shelf:1]; [_shelves move:-2 shelf:2]; [_shelves move:1 shelf:-1]; return; } if (_shelf && [name isEqual:@"folder"]) { [_shelves openFolder]; return; } if (_shelf && [name isEqual:@"feed"]) { [self lineTapped]; return; }
     if (_own && [name isEqual:@"drag"]) { for (RTApp *a in RTData.shared.apps) { CGPoint p = [_shelves middleOf:a.bid]; if (p.x < 0) continue; [_shelves liftAt:p]; [_shelves dragTo:CGPointMake(200, _shelves.bounds.size.height / 2)]; break; } return; } if ([name isEqual:@"drag"]) { for (RTApp *a in RTData.shared.apps) { CGPoint p = [_shelves middleOf:a.bid]; if (p.x < 0 || p.y > 200) continue; [_shelves liftAt:p]; [_shelves dragTo:CGPointMake(180, 262)]; break; } return; } if ([name isEqual:@"fresh"]) { [self show:RTModeAll]; return; } if ([name isEqual:@"new"]) { [self show:RTModeAll]; [self filter:1]; return; }
     if ([name isEqual:@"all"]) { [self show:RTModeAll]; [self scrub:.5]; } else if ([name isEqual:@"search"]) { [self show:RTModeSearch]; _field.text = @"ne"; [self typed]; }
-    else if ([name isEqual:@"social"]) { [_dial spin:1 ring:0]; [_dial spin:-3 ring:1]; [_dial spin:4 ring:2]; } else if ([name isEqual:@"last"]) [_dial spin:-2 ring:2]; else if ([name isEqual:@"folder"]) [_dial openFolder]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self coreTapped]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
+    else if ([name isEqual:@"social"]) { [_dial spin:1 ring:0]; [_dial spin:-3 ring:1]; [_dial spin:4 ring:2]; } else if ([name isEqual:@"last"]) [_dial spin:-2 ring:2]; else if ([name isEqual:@"folder"]) [_dial openFolder]; else if ([name isEqual:@"locked"]) [self toast:@"Unauthorized"]; else if ([name isEqual:@"tools"]) [self showSafe]; else if ([name isEqual:@"left"]) { RTData.shared.leftHand = YES; [self refresh]; [self coreTapped]; }
     else if ([name isEqual:@"gauge"]) { [self gaugeTapped:_gauges.lastObject]; _feed.showsReminders = YES; } else if ([name isEqual:@"feed"]) _feed.open = YES; else if ([name isEqual:@"edit"]) [self edit:YES];
 }
 @end

@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.4.0~test1"
+#define RT_VERSION "1.4.0~test2"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -161,6 +161,15 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)place:(NSString *)bid from:(NSString *)from to:(NSString *)to at:(NSUInteger)index;      // section keys; counts installed apps only
 - (void)sort:(RTSection *)section;
 - (void)open:(NSString *)bid;
+// The safe behind the clock: shortcuts and apps, in order. Its apps are in no other list of Rotor.
+@property(nonatomic, copy) NSArray<NSString *> *safeKeys;         // a key from +tools, "app:" with a bundle id, "run:" with the name of a shortcut, or "url:" with a name, "|" and an address
+@property(nonatomic, readonly) NSArray<RTApp *> *every;           // the apps in the safe too; only for choosing them
++ (NSArray<NSArray<NSString *> *> *)tools;       // [key, name, symbol]
+- (BOOL)inSafe:(NSString *)bid;
+- (void)setSafe:(BOOL)in bid:(NSString *)bid;
+- (RTApp *)safeApp:(NSString *)bid;
+- (void)openSafe:(NSString *)bid;                // without a second question, and it is not a recent app
+- (void)check:(NSString *)name then:(void (^)(BOOL ok))done;       // asks for Face ID
 - (void)used:(NSString *)bid;                    // it was opened: the first of the recent ones, and no longer new
 - (void)prove:(NSString *)bid then:(void (^)(BOOL ok))done;        // asks for Face ID if the app is locked
 - (void)erase:(NSString *)bid then:(void (^)(BOOL gone))done;      // deletes the app from the iPhone
@@ -193,6 +202,9 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 + (BOOL)onWiFi;
 + (BOOL)onMobile;                              // mobile data is switched on and works
 + (BOOL)toggleTorch;
++ (NSNumber *)state:(NSString *)key;           // of a switch of iOS: dark, power, wifi, bluetooth, airplane or rotation; nil: not here
++ (BOOL)flip:(NSString *)key;                 // also lock and shot; NO: this iOS doesn't have it
++ (void)openAddress:(NSString *)address failed:(void (^)(void))failed;
 + (void)respring;
 + (void)uicache:(void (^)(NSString *result))done;
 @end
@@ -240,6 +252,7 @@ UIButton *RTButton(NSString *title, NSString *symbol, CGFloat size, UIColor *col
 @end
 void RTPaint(UIButton *button, NSArray<UIColor *> *wash);
 UIButton *RTKeyCap(NSString *title, NSString *symbol, CGFloat size, BOOL bright, void (^action)(void));      // a key with a lower edge, for the shelves
+UIButton *RTToolKey(NSArray *tool, void (^action)(void));      // [key, title, on], and an app as the fourth
 
 @interface RTAction : NSObject                 // one line of the menu
 @property(nonatomic, copy) NSString *title, *detail;
@@ -439,6 +452,7 @@ void RTBarSeen(UIView *bar);
 - (void)toast:(NSString *)text symbol:(NSString *)symbol;
 - (void)tick;                                  // time and gauges, only while visible
 - (void)goHome;
+- (void)shutSafe;                              // the home screen is out of sight
 - (void)homeSwipe;                             // on the home screen already: close what is open, or else go back to the first shelf
 @property(nonatomic, readonly) BOOL resting;  // plain home screen, nothing open: new colors may come in
 - (void)island;                                // the Dynamic Island changed its size
