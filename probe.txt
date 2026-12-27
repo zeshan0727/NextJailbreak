@@ -1,0 +1,29 @@
+OS Version 26.2 (Build 23C54)
+BB 0 Default Setting
+NC 0     contentPreviewSetting = 0;
+    canShowSummary = NO;
+    coalescesW
+BB 1 Always show
+NC 1     contentPreviewSetting = 1;
+    canShowSummary = NO;
+    coalescesW
+BB 2 Show when unlocked
+NC 2     contentPreviewSetting = 2;
+    canShowSummary = NO;
+    coalescesW
+BB 3 Never show
+NC 3     contentPreviewSetting = 3;
+    canShowSummary = NO;
+    coalescesW
+BB 4 <invalid>
+NC 4     contentPreviewSetting = 4;
+    canShowSummary = NO;
+    coalescesW
+NSStringFromBBContentPreviewSetting missing
+NSStringFromNCNotificationContentPreviewSetting missing
+NCNotificationContentPreviewSettingFromBBContentPreviewSetting missing
+BBSettingsGateway initWithQueue: @24@0:8@16
+BBSettingsGateway getSectionInfoForSectionID:withCompletion: v32@0:8@16@?24
+BBSettingsGateway setSectionInfo:forSectionID: v32@0:8@16@24
+BBSettingsGateway setSectionInfo:forSectionID:withCompletion: v40@0:8@16@24@?32
+BBSectionInfo setAllowsNotifications: v20@0:8B16
