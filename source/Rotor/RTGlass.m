@@ -90,7 +90,7 @@ static UIImage *RTEdgeOf(CGSize z, CGFloat r, UIColor *tint, BOOL small, CGFloat
 - (void)layoutSubviews {
     [super layoutSubviews]; CGRect b = self.bounds; if (b.size.width < 2 || b.size.height < 2) return; _live.frame = b;
     if (!CGSizeEqualToSize(_drawn, b.size)) {
-        _drawn = b.size; for (CALayer *l in @[_wall, _color, _edge]) l.frame = CGRectMake(0, 0, b.size.width, b.size.height); _gloss.frame = _wall.frame; _bend = _lens ? (b.size.height > 60 ? 11 : 7) : 0;
+        _drawn = b.size; for (CALayer *l in @[_wall, _color, _edge]) l.frame = CGRectMake(0, 0, b.size.width, b.size.height); _gloss.frame = _wall.frame; _bend = !_lens ? 0 : b.size.height < 44 ? 3.5 : b.size.width > 300 ? 4.5 : b.size.height > 60 ? 11 : 7;      // never through a name
         if (_lens) { _lens.bounds = _wall.bounds; _lens.position = CGPointMake(b.size.width / 2, b.size.height / 2); _cut.frame = _wall.bounds; UIBezierPath *p = [UIBezierPath bezierPathWithRoundedRect:_wall.bounds cornerRadius:_r]; [p appendPath:[UIBezierPath bezierPathWithRoundedRect:CGRectInset(_wall.bounds, _bend, _bend) cornerRadius:MAX(4, _r - _bend)]]; _cut.path = p.CGPath; }
         UIImage *i = RTEdgeOf(b.size, _r, _tint.firstObject, _small, _solid ? 0 : _bend); _edge.contents = (__bridge id)i.CGImage; _edge.contentsScale = i.scale;
     }

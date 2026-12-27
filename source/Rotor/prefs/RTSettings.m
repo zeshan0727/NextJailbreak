@@ -560,7 +560,7 @@ static UIImage *RTRowPicture(RTApp *a) { RTHole *h = [[RTHole alloc] initWithSiz
     for (NSArray<NSString *> *t in RTData.tools) { NSString *key = t[0]; UITableViewCell *c = [self toggle:t[1] symbol:t[2] on:[d.safeKeys containsObject:key] moved:^(BOOL on) { [me set:on key:key]; }]; [i++ < 10 ? own : phone addObject:c]; }
     [mine addObject:[self button:@"Run a shortcut" symbol:@"square.stack.3d.up.fill" tap:^{ [me askShortcut]; }]]; [mine addObject:[self button:@"Open a link" symbol:@"link" tap:^{ [me askLink]; }]];
     for (NSString *k in d.safeKeys) if ([k hasPrefix:@"run:"] || [k hasPrefix:@"url:"]) { NSString *key = k; [mine addObject:[self toggle:[[k substringFromIndex:4] componentsSeparatedByString:@"|"].firstObject symbol:[k hasPrefix:@"run:"] ? @"square.stack.3d.up.fill" : @"link" on:YES moved:^(BOOL on) { [me set:on key:key]; }]]; }
-    return @[@{ @"title": @"Your own", @"rows": mine, @"note": @"Any shortcut from Apple's Shortcuts app, by its exact name, or a web address." }, @{ @"title": @"iPhone", @"rows": phone }, @{ @"title": @"Rotor and jailbreak", @"rows": own }];
+    return @[@{ @"title": @"Your own", @"rows": mine, @"note": @"Any shortcut from Apple's Shortcuts app, by its exact name, or a web address. Each switch on this page puts a key in the safe or takes it out." }, @{ @"title": @"iPhone", @"rows": phone }, @{ @"title": @"Rotor and jailbreak", @"rows": own }];
 }
 - (void)set:(BOOL)on key:(NSString *)key { NSMutableArray *all = [RTData.shared.safeKeys mutableCopy]; [all removeObject:key]; if (on) [all addObject:key]; RTData.shared.safeKeys = all; RTSend(@"reload"); }
 - (void)ask:(NSString *)title text:(NSString *)text hints:(NSArray<NSString *> *)hints then:(void (^)(NSArray<NSString *> *))done {

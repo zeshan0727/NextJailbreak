@@ -1,1 +1,1 @@
-shelffrosted,shelfcrystal,shelfstained,shelfplanks,shelffolder,shelfsettings,ringstained,padsfrosted,shelfsafe,shelfsafemore,ringsafe,linessafe,safepage,safekeys,safeapps
+folder,shelfcrystal,shelffolder,padsfrosted,shelfsafemore,safekeys,linestools
