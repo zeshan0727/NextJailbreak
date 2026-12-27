@@ -69,7 +69,7 @@ void NALHoldPages(UIView *mine) {
     for (UIView *v = self.view.superview; v; v = v.superview) for (UIGestureRecognizer *r in v.gestureRecognizers) if (r.enabled && [self behind:r]) { r.enabled = NO; r.enabled = YES; }   // lets go of this touch only
 }
 @end
-void NALGuard(UIView *view) {
+void NALOwnHold(UIView *view) {
     NALPressGuard *g = [NALPressGuard new]; [g addTarget:g action:@selector(fired)]; g.minimumPressDuration = 0.25; g.delegate = g;
     g.cancelsTouchesInView = NO; g.delaysTouchesEnded = NO; [view addGestureRecognizer:g];
 }
@@ -205,7 +205,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
-    _groups = @[]; _fresh = NSSet.set; NALGuard(self);
+    _groups = @[]; _fresh = NSSet.set; NALOwnHold(self);
     return self;
 }
 - (void)update:(__unused BOOL)animated {}

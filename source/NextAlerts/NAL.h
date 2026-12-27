@@ -132,7 +132,7 @@ NSString *NALAgo(NSDate *date);
 void NALMove(BOOL animated, void (^block)(void));       // the spring everything uses
 CGFloat NALGive(CGFloat d, CGFloat max);                // resists more the further it is pulled
 BOOL NALBehind(UIView *mine, UIGestureRecognizer *r);   // a page behind us that also wants this swipe
-void NALGuard(UIView *view);                            // holding a finger on it never opens the wallpaper editor
+void NALOwnHold(UIView *view);                            // holding a finger on it never opens the wallpaper editor
 void NALHoldPages(UIView *mine);                        // the pages behind let go of this touch
 UIButton *NALButton(void);
 void NALDress(UIButton *b, NSString *title, UIColor *fill, UIColor *ink, NALConfig *c);
