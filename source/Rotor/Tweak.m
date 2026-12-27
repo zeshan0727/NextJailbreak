@@ -160,6 +160,7 @@ __attribute__((constructor)) static void RTStart(void) { @autoreleasepool {
     RTLog(@"%s on iOS %@, %@, license %@", RT_VERSION, NSProcessInfo.processInfo.operatingSystemVersionString, RTLMachine(), gLicensed ? @"active" : @"not active");
     gActive = RTData.shared.enabled && gLicensed && RTGuard(); if (!gActive) [RTData.shared loadPrefs];
     RTData.shared.denied = ^{ [gHome toast:@"Unauthorized"]; };
+    for (NSString *n in @[@"com.apple.system.powersources", @"com.apple.system.powersources.source"]) { int token; notify_register_dispatch(n.UTF8String, &token, dispatch_get_main_queue(), ^(int t) { [RTSystem lookAtPower]; if (gShowing) [gHome tick]; }); }      // the charger came or went
     MSHookFunction((void *)UIAccessibilityIsReduceMotionEnabled, (void *)hCalm, (void **)&oCalm); MSHookFunction((void *)UIAccessibilityPrefersCrossFadeTransitions, (void *)hFade, (void **)&oFade);
     RTHook(NSBundle.class, @"objectForInfoDictionaryKey:", (IMP)hInfo, (IMP *)&oInfo);
     RTData.shared.changed = ^{ if (gDirty) return; gDirty = YES; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (gShowing && gDirty) { gDirty = NO; [gHome refresh]; } }); };

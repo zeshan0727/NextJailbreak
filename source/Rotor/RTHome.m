@@ -222,11 +222,11 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
         NSUInteger left = 6; for (RTNote *n in d.reminders) if (!n.done) { count++; if (left) { left--; [out addObject:@[n.date ? [hour stringFromDate:n.date] : @"Reminder", n.text ?: @""]]; } }
     }
     RTNote *e = [d on:@"showEvent"] ? d.nextEvent : nil; if (e) [out addObject:@[[hour stringFromDate:e.date], e.text ?: @""]];
-    BOOL own = !_status.hidden; NSString *battery = _hasStats && !isnan(_stats.battery) ? [NSString stringWithFormat:@"%@ %.0f%%", _stats.charging ? @"Charging" : @"Battery", _stats.battery * 100] : @""; if (!own) [out addObject:@[_date ?: @"", battery]]; else if (_status.crowded) [out addObject:@[battery, RTSystem.onWiFi ? @"on Wi-Fi" : RTSystem.onMobile ? RTSystem.mobile ?: @"" : @"no internet"]];
+    BOOL own = !_status.hidden; NSString *battery = _hasStats && !isnan(_stats.battery) ? [NSString stringWithFormat:@"%@ %.0f%%", [RTSystem power:_stats], _stats.battery * 100] : @""; if (!own) [out addObject:@[_date ?: @"", battery]]; else if (_status.crowded) [out addObject:@[battery, RTSystem.onWiFi ? @"on Wi-Fi" : RTSystem.onMobile ? RTSystem.mobile ?: @"" : @"no internet"]];
     if (!out.count) [out addObject:@[_date ?: @"", feed ? @"Nothing new" : @""]]; [_reels setLines:out count:count hidden:!feed && !e && own && !_status.crowded];
 }
 - (void)shelfStatus {
-    if (_status.hidden) return; RTData *d = RTData.shared; double signal = _stats.signal, wifi = -1; if (_hasStats) [_status battery:_stats.battery charging:_stats.charging];
+    if (_status.hidden) return; RTData *d = RTData.shared; double signal = _stats.signal, wifi = -1; if (_hasStats) [_status battery:_stats.battery plugged:_stats.plugged charging:_stats.charging watts:_stats.amps > 0 ? _stats.watts : 0];
     if (d.sample) wifi = .8; else if (RTSystem.onWiFi) wifi = isnan(signal) || !signal ? 1 : signal < 0 ? MAX(.1, MIN(1, (signal + 90) / 42)) : signal / 3;
     NSInteger day = [NSCalendar.currentCalendar component:NSCalendarUnitDay fromDate:NSDate.date]; RTAir sample = { 3, 2, 0, NO }; [_status air:d.sample ? sample : RTReadAir() wifi:wifi mobile:d.sample ? @"5G" : RTSystem.onMobile ? RTSystem.mobile ?: @"SIM" : nil day:day];
 }
@@ -278,7 +278,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
 }
 - (void)face {
     RTStats s = _stats; NSString *k = _picked;
-    if (!k) { [_core top:_date main:_clock sub:!_hasStats || isnan(s.battery) ? @"Rotor" : [NSString stringWithFormat:@"%@ %.0f%%", s.charging ? @"Charging" : @"Battery", s.battery * 100] fill:_hasStats ? s.battery : 0 hot:_hasStats && s.battery < .15 && !s.charging]; return; }
+    if (!k) { [_core top:_date main:_clock sub:!_hasStats || isnan(s.battery) ? @"Rotor" : [NSString stringWithFormat:@"%@ %.0f%%", [RTSystem power:s], s.battery * 100] fill:_hasStats ? s.battery : 0 hot:_hasStats && s.battery < .15 && !s.charging]; return; }
     RTReading *r = [RTReading of:k from:s]; [_core top:r.title main:r.value sub:r.detail fill:r.part hot:r.hot];
 }
 - (void)tick {
@@ -308,7 +308,7 @@ typedef NS_ENUM(NSInteger, RTMode) { RTModeHome, RTModeAll, RTModeSearch };
     NSUInteger mine = ++_toolTurn; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (self->_toolTurn == mine && !RTData.shared.sample) [self hideTools]; });      // forgotten open
     if (_shelf) { [page addObject:@[@"close", @"Close", @YES]]; [_reels setTools:page]; } else [_core setTools:page];
 }
-- (void)shutSafe { _toolTurn++; [self hideTools]; }
+- (void)shutSafe { _toolTurn++; [self hideTools]; [_status still]; }
 - (void)run:(NSString *)key {
     RTData *d = RTData.shared; __weak typeof(self) me = self; [_tick selectionChanged];
     if ([key isEqual:@"close"]) { [self hideTools]; return; } if ([key isEqual:@"more"]) { _toolPage++; [self loadTools]; return; }

@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define RT_VERSION "1.4.0~test2"
+#define RT_VERSION "1.4.0~test3"
 #define RT_DOMAIN  "com.nextsolution.rotor"
 #define RT_RELOAD  "com.nextsolution.rotor/reload"
 
@@ -179,7 +179,7 @@ typedef NS_ENUM(NSInteger, RTIcons) { RTIconsLine, RTIconsRound, RTIconsOriginal
 - (void)removeRequest:(id)request;
 @end
 
-typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chipTemp, health, gpu, watts, volts, amps, down, up, diskUsed, diskTotal, signal, apps, uptime; NSInteger cycles, heat; BOOL charging, mobile; } RTStats; // NAN = this phone doesn't say
+typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chipTemp, health, gpu, watts, volts, amps, down, up, diskUsed, diskTotal, signal, apps, uptime; NSInteger cycles, heat; BOOL plugged, charging, mobile; } RTStats; // NAN = this phone doesn't say
 
 @interface RTMeter : NSObject                   // one of the live indicators to choose from
 @property(nonatomic, copy) NSString *key, *name, *about, *symbol;
@@ -202,6 +202,8 @@ typedef struct { double cpu, load, ramUsed, ramTotal, battery, batteryTemp, chip
 + (BOOL)onWiFi;
 + (BOOL)onMobile;                              // mobile data is switched on and works
 + (BOOL)toggleTorch;
++ (void)lookAtPower;                          // the charger came or went: read the battery now and a few times more
++ (NSString *)power:(RTStats)s;               // Battery, Charging or Plugged in
 + (NSNumber *)state:(NSString *)key;           // of a switch of iOS: dark, power, wifi, bluetooth, airplane or rotation; nil: not here
 + (BOOL)flip:(NSString *)key;                 // also lock and shot; NO: this iOS doesn't have it
 + (void)openAddress:(NSString *)address failed:(void (^)(void))failed;
@@ -422,7 +424,8 @@ BOOL RTIslandFrame(CGRect *core, CGRect *all); // what the Dynamic Island covers
 - (instancetype)initWithFrame:(CGRect)frame island:(CGRect)island;     // empty: a phone without one
 - (void)fit:(CGRect)core from:(CGFloat)left to:(CGFloat)right animated:(BOOL)animated;
 - (void)rest;                                  // the island is back to its own size
-- (void)battery:(double)level charging:(BOOL)charging;
+- (void)battery:(double)level plugged:(BOOL)plugged charging:(BOOL)charging watts:(double)watts;      // plugged without charging: full, or paused
+- (void)still;                                 // nothing moves while the home screen is out of sight
 - (void)air:(RTAir)air wifi:(double)wifi mobile:(NSString *)mobile day:(NSInteger)day;      // mobile: 5G, 4G..., or nil when there is no internet
 @end
 

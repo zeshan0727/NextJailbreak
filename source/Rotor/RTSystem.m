@@ -175,9 +175,13 @@ static NSString *gMobile; static NSInteger gDataSIM; static BOOL gWiFi, gCell, g
         dispatch_async(dispatch_get_main_queue(), ^{ gMobile = name; gDataSIM = at == NSNotFound || at > 1 ? 0 : at; busy = NO; if (![line isEqual:said]) { said = line; RTLog(@"%@", line); } });
     } });
 }
+static NSInteger gPower; static BOOL gPlugged;
++ (void)lookAtPower { gPower = 4; }
++ (NSString *)power:(RTStats)s { return s.charging ? @"Charging" : s.plugged ? @"Plugged in" : @"Battery"; }
 + (void)sample:(NSArray<NSString *> *)chosen done:(void (^)(RTStats))done {
     static NSUInteger turns; NSUInteger turn = turns++; BOOL probe = turn < 3 || turn == 20; BOOL (^want)(NSString *) = ^(NSString *k) { return (BOOL)(probe || [chosen containsObject:k]); };      // the first rounds try everything, and one more a while later
     static double signal = NAN, apps = NAN; if (want(@"wifi")) signal = RTSignal(); if (want(@"apps") && (probe || turn % 3 == 0)) apps = RTApps();      // these belong to the main thread
+    BOOL power = gPower > 0 || turn % 10 == 0 || ((gPlugged || want(@"power")) && turn % 2 == 0); if (gPower > 0) gPower--;      // the battery changes slowly
     dispatch_async(RTSampleQueue(), ^{ @autoreleasepool {
         static RTStats s; if (!turn) s.gpu = s.watts = s.volts = s.amps = s.down = s.up = s.diskUsed = s.diskTotal = s.chipTemp = s.uptime = s.cpu = NAN;
         s.signal = signal; s.apps = apps; s.heat = NSProcessInfo.processInfo.thermalState;
@@ -188,11 +192,12 @@ static NSString *gMobile; static NSInteger gDataSIM; static BOOL gWiFi, gCell, g
         if (want(@"down") || want(@"up")) RTNetwork(&s.down, &s.up, &s.mobile);
         if (want(@"uptime")) s.uptime = RTUptime();
         if (want(@"disk") && (probe || turn % 20 == 0 || isnan(s.diskTotal))) RTDisk(&s.diskUsed, &s.diskTotal);
-        if (turn % 10 == 0 || (want(@"power") && turn % 2 == 0)) {      // the battery changes slowly
+        if (power) {
             NSDictionary *b = RTBattery(); double raw = RTValue(b, @"Temperature"), max = RTValue(b, @"MaxCapacity"), full = RTValue(b, @"NominalChargeCapacity"), design = RTValue(b, @"DesignCapacity");
             if (isnan(full)) full = RTValue(b, @"AppleRawMaxCapacity");
             s.battery = RTValue(b, @"CurrentCapacity") / (max > 0 ? max : 100); s.batteryTemp = raw > 200 ? raw / 100 : raw; s.volts = RTValue(b, @"Voltage") / 1000; s.amps = RTAmps(b); s.watts = fabs(s.volts * s.amps);
-            s.health = design > 0 && full > 0 ? MIN(1, full / design) : NAN; double c = RTValue(b, @"CycleCount"); s.cycles = isnan(c) ? -1 : (NSInteger)c; s.charging = [b[@"IsCharging"] boolValue];
+            s.health = design > 0 && full > 0 ? MIN(1, full / design) : NAN; double c = RTValue(b, @"CycleCount"); s.cycles = isnan(c) ? -1 : (NSInteger)c; s.charging = RTValue(b, @"IsCharging") > 0; s.plugged = s.charging || RTValue(b, @"ExternalConnected") > 0 || RTValue(b, @"AppleRawExternalConnected") > 0;
+            static int said = -1, left = 16; int now = s.charging ? 2 : s.plugged; if (now != said) { said = now; if (left-- > 0) RTLog(@"charger: %@, %.3f A", now == 2 ? @"charging" : now ? @"connected, not charging" : @"none", s.amps); }
         }
 #ifdef RT_SIM
         double wave = sin(turn * .9) * .5 + sin(turn * 2.3) * .3; s.cpu = .3 + .14 * wave; s.load = 1.2; s.ramTotal = 6442450944; s.ramUsed = (.61 + .01 * wave) * s.ramTotal; s.gpu = .22 + .1 * wave; s.down = 2.4e6 + 9e5 * wave; s.up = 184000 + 60000 * wave; s.mobile = NO; s.diskTotal = 256e9; s.diskUsed = 182e9; s.signal = -52 + 4 * wave; s.apps = 9; s.uptime = 273600; s.heat = 0; s.watts = 1.8 + .3 * wave;      // the test Mac's own numbers mean nothing
@@ -202,7 +207,7 @@ static NSString *gMobile; static NSInteger gDataSIM; static BOOL gWiFi, gCell, g
             NSMutableArray *missing = [NSMutableArray new]; for (RTMeter *k in RTMeter.all) if (![@[@"cpu", @"down", @"up"] containsObject:k.key] && !(s.signal == 0 && [k.key isEqual:@"wifi"]) && isnan([RTReading of:k.key from:s].raw)) [missing addObject:k.key];
             if ([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) dispatch_async(dispatch_get_main_queue(), ^{ RTData.shared.missing = missing; });      // Settings can't see all of this itself
         }
-        RTStats out = s; dispatch_async(dispatch_get_main_queue(), ^{ done(out); });
+        RTStats out = s; dispatch_async(dispatch_get_main_queue(), ^{ gPlugged = out.plugged; done(out); });
     } });
 }
 

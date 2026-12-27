@@ -77,19 +77,23 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 @interface RTTiles : UIView
 @property(nonatomic) BOOL middle;              // keeps its middle on the edge instead of a side
 - (instancetype)initWithEdge:(CGPoint)edge right:(BOOL)right;      // the side it keeps its place on, and the middle of its height
+@property(nonatomic) UIColor *tint;            // of the reels while the battery charges, and of the sign
+@property(nonatomic) BOOL bright;              // the reels take it too
 - (void)show:(NSString *)text symbol:(NSString *)symbol hot:(BOOL)hot;
 @end
+// Rotor's fade tells all of SpringBoard that motion is reduced, so the real switch is read here.
+static BOOL RTCalm(void) { Boolean there = NO, on = CFPreferencesGetAppBooleanValue(CFSTR("ReduceMotionEnabled"), CFSTR("com.apple.Accessibility"), &there); return there && on; }
 @implementation RTTiles { NSMutableArray<UILabel *> *_all; CGPoint _edge; BOOL _right; NSString *_text; UIImageView *_mark; }
 - (instancetype)initWithEdge:(CGPoint)edge right:(BOOL)right { if ((self = [super initWithFrame:CGRectZero])) { _edge = edge; _right = right; _all = [NSMutableArray new]; _mark = [UIImageView new]; _mark.contentMode = UIViewContentModeCenter; _mark.tintColor = RTWheel; [self addSubview:_mark]; } return self; }
 - (void)show:(NSString *)text symbol:(NSString *)symbol hot:(BOOL)hot {      // symbol: a small sign beside the reels, or alone in place of them
-    NSString *now = [NSString stringWithFormat:@"%@ %@ %d", text, symbol, hot]; if ([now isEqual:_text]) return; BOOL still = !_text || !self.window || UIAccessibilityIsReduceMotionEnabled(); _text = now; NSUInteger n = text.length;
+    NSString *now = [NSString stringWithFormat:@"%@ %@ %d %d %d", text, symbol, hot, _tint != nil, _bright]; if ([now isEqual:_text]) return; BOOL still = !_text || !self.window || RTCalm(); _text = now; NSUInteger n = text.length;
     while (_all.count < n) {
         UILabel *l = RTText1([UIFont monospacedDigitSystemFontOfSize:19 weight:UIFontWeightHeavy], RTInk, NSTextAlignmentCenter); l.textColor = RTDigitOn(RTReelColor(_all.count)); l.frame = CGRectMake(0, 0, 20, 29); l.clipsToBounds = YES; l.layer.cornerRadius = 5; CAGradientLayer *g = [CAGradientLayer layer]; g.frame = l.bounds; UIColor *(^ink)(CGFloat) = ^(CGFloat a) { return RTFadeAt(a); }; g.colors = @[(id)ink(1).CGColor, (id)ink(.25).CGColor, (id)ink(0).CGColor, (id)ink(0).CGColor, (id)ink(.25).CGColor, (id)ink(1).CGColor]; g.locations = @[@0, @.24, @.36, @.64, @.76, @1];
         UIView *box = [[UIView alloc] initWithFrame:l.frame]; box.clipsToBounds = YES; box.layer.cornerRadius = 5; [box addSubview:l]; if (!RTGlass()) [box.layer addSublayer:g]; [self addSubview:box]; [_all addObject:l];
     }
-    CGFloat w = n ? n * 22 - 2 : 0, side = symbol ? (n ? 14 : 24) : 0, all = w + side; self.bounds = CGRectMake(0, 0, all, 29); self.center = CGPointMake(_edge.x + (_middle ? 0 : _right ? -all : all) / 2 * self.transform.a, _edge.y); _mark.hidden = !symbol; if (symbol) { _mark.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:n ? 11 : 20 weight:UIImageSymbolWeightBold]]; _mark.frame = CGRectMake(w, 0, side, 29); }
+    CGFloat w = n ? n * 22 - 2 : 0, side = symbol ? (n ? _tint ? 20 : 14 : 24) : 0, all = w + side; self.bounds = CGRectMake(0, 0, all, 29); self.center = CGPointMake(_edge.x + (_middle ? 0 : _right ? -all : all) / 2 * self.transform.a, _edge.y); _mark.hidden = !symbol; _mark.tintColor = _tint ?: RTWheel; if (symbol) { _mark.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:n ? _tint ? 15 : 11 : 20 weight:UIImageSymbolWeightBold]]; _mark.frame = CGRectMake(w, 0, side, 29); }
     for (NSUInteger i = 0; i < _all.count; i++) {
-        UILabel *l = _all[i]; UIView *box = l.superview; box.hidden = i >= n; if (box.hidden) { l.text = nil; continue; } box.frame = CGRectMake(i * 22, 0, 20, 29); UIColor *back = hot ? RTHot : RTReelColor(i); box.backgroundColor = back; l.textColor = RTDigitOn(back); NSString *c = [text substringWithRange:NSMakeRange(i, 1)]; if ([l.text isEqual:c]) continue;
+        UILabel *l = _all[i]; UIView *box = l.superview; box.hidden = i >= n; if (box.hidden) { l.text = nil; continue; } box.frame = CGRectMake(i * 22, 0, 20, 29); BOOL green = _bright && _tint && !hot; UIColor *back = hot ? RTHot : green ? _tint : RTReelColor(i); box.backgroundColor = back; l.textColor = green ? RTHex(0x06321a) : RTDigitOn(back); NSString *c = [text substringWithRange:NSMakeRange(i, 1)]; if ([l.text isEqual:c]) continue;
         if (!still) { CATransition *roll = [CATransition animation]; roll.type = kCATransitionPush; roll.subtype = kCATransitionFromTop; roll.duration = .35; roll.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]; [l.layer addAnimation:roll forKey:@"roll"]; } l.text = c;
     }
 }
@@ -182,7 +186,7 @@ static UILabel *RTText1(UIFont *f, UIColor *c, NSTextAlignment a) { UILabel *l =
 
 // Battery is a green ring around the Dynamic Island, waves on both sides are the two SIMs, and the line along the top is Wi-Fi.
 // Without Wi-Fi the line leaves and 4G or 5G rolls in. Phones without an island get the battery around its number.
-@implementation RTStatus { CGRect _rest, _core; CGFloat _from, _to; BOOL _island; CALayer *_rails; NSArray<CAShapeLayer *> *_teeth, *_waves[2]; CAShapeLayer *_track, *_fill, *_hole; RTTiles *_left, *_right; double _battery; BOOL _shown, _on; }
+@implementation RTStatus { CGRect _rest, _core; CGFloat _from, _to; BOOL _island; CALayer *_rails; NSArray<CAShapeLayer *> *_teeth, *_waves[2]; CAShapeLayer *_track, *_fill, *_hole, *_shade, *_cable, *_flow; RTTiles *_left, *_right; double _battery; BOOL _shown, _on, _huge, _known, _plugged, _charging; }
 static UIBezierPath *RTPill(CGRect r) {         // clockwise from the middle of the top
     CGFloat k = r.size.height / 2, x0 = CGRectGetMinX(r), x1 = CGRectGetMaxX(r), y0 = CGRectGetMinY(r); UIBezierPath *p = [UIBezierPath bezierPath]; [p moveToPoint:CGPointMake((x0 + x1) / 2, y0)]; [p addLineToPoint:CGPointMake(x1 - k, y0)]; [p addArcWithCenter:CGPointMake(x1 - k, y0 + k) radius:k startAngle:-M_PI_2 endAngle:M_PI_2 clockwise:YES]; [p addLineToPoint:CGPointMake(x0 + k, y0 + 2 * k)]; [p addArcWithCenter:CGPointMake(x0 + k, y0 + k) radius:k startAngle:M_PI_2 endAngle:1.5 * M_PI clockwise:YES]; [p closePath]; return p;
 }
@@ -192,7 +196,8 @@ static UIBezierPath *RTPill(CGRect r) {         // clockwise from the middle of 
         self.userInteractionEnabled = NO; self.clipsToBounds = YES; _island = !CGRectIsEmpty(island); CGFloat h = f.size.height, mid = _island ? CGRectGetMidY(island) : h < 34 ? h - 10 : MAX(16, h / 2), half = h < 34 ? 7.5 : 11; _rest = _island ? island : CGRectMake(340, mid - half, 60, 2 * half);      // less room beside a Home button's status bar
         _battery = -1;
         _rails = [CALayer layer]; _rails.frame = CGRectMake(0, 0, 430, 10); NSMutableArray *teeth = [NSMutableArray new]; for (int i = 0; i < 48; i++) { CAShapeLayer *t = [CAShapeLayer layer]; t.fillColor = RTLine.CGColor; [_rails addSublayer:t]; [teeth addObject:t]; } _teeth = teeth; [self.layer addSublayer:_rails];
-        UIColor *full = RTHex(0x35d56f); _track = [self stroke:nil width:3.6 color:[full colorWithAlphaComponent:.28]]; _fill = [self stroke:nil width:3.6 color:full]; _fill.strokeEnd = 0; if (_island) { _hole = [self stroke:nil width:0 color:UIColor.blackColor]; _hole.fillColor = UIColor.blackColor.CGColor; }
+        UIColor *full = RTHex(0x35d56f); _shade = [self stroke:nil width:6 color:[RTHex(0x0b1430) colorWithAlphaComponent:.35]]; _cable = [self stroke:nil width:3.6 color:[full colorWithAlphaComponent:.6]]; _flow = [self stroke:nil width:3.6 color:RTHex(0xd9ffe6)]; _flow.lineDashPattern = @[@13, @21.4]; _flow.opacity = 0; for (CAShapeLayer *l in @[_shade, _cable]) { l.strokeEnd = 0; l.opacity = 0; }      // the charger's cable, under the ring
+        _track = [self stroke:nil width:3.6 color:[full colorWithAlphaComponent:.28]]; _fill = [self stroke:nil width:3.6 color:full]; _fill.strokeEnd = 0; if (_island) { _hole = [self stroke:nil width:0 color:UIColor.blackColor]; _hole.fillColor = UIColor.blackColor.CGColor; }
         CGFloat k = _rest.size.height / 2; CGPoint centers[2] = { CGPointMake(_island ? CGRectGetMinX(_rest) + k : 88, mid), CGPointMake(_island ? CGRectGetMaxX(_rest) - k : 110, mid) };      // beside a notch both SIMs sit on the left
         for (int side = 0; side < 2; side++) { NSMutableArray *all = [NSMutableArray new]; for (int i = 0; i < 4; i++) { CGFloat r = (_island ? k + 20.5 : 18) + i * (_island ? 8 : 5), a = asin(MIN(.9, ((_island ? 11 : 5) + i * 1.5) / r)), base = side && _island ? 0 : M_PI; [all addObject:[self stroke:[UIBezierPath bezierPathWithArcCenter:centers[side] radius:r startAngle:base - a endAngle:base + a clockwise:YES] width:_island ? 4 : 3 color:RTLine]]; } _waves[side] = all; }
         _left = [[RTTiles alloc] initWithEdge:CGPointMake(_island ? CGRectGetMinX(_rest) - 60 : 14, mid) right:_island]; _right = [[RTTiles alloc] initWithEdge:_island ? CGPointMake(CGRectGetMaxX(_rest) + 60, mid) : CGPointMake(CGRectGetMidX(_rest), mid) right:NO]; if (!_island) { _right.middle = YES; CGFloat a = half < 11 ? .58 : .8, b = half < 11 ? .44 : .62; _left.transform = CGAffineTransformMakeScale(a, a); _right.transform = CGAffineTransformMakeScale(b, b); } [self addSubview:_left]; [self addSubview:_right];
@@ -208,22 +213,30 @@ static UIBezierPath *RTPill(CGRect r) {         // clockwise from the middle of 
     if (!_island) { core = _rest; from = CGRectGetMinX(_rest); to = CGRectGetMaxX(_rest); } if (fabs(core.size.width - _core.size.width) < 1 && fabs(core.size.height - _core.size.height) < 1 && fabs(core.origin.x - _core.origin.x) < 1 && fabs(from - _from) < 1 && fabs(to - _to) < 1) return;
     _core = core; _from = from; _to = to; CGFloat in = _island ? 2.2 : 0, room = MIN(from, 430 - to), shift[2] = { from - CGRectGetMinX(_rest), to - CGRectGetMaxX(_rest) }; BOOL huge = _island && core.size.height > _rest.size.height + 12; _crowded = _island && (huge || room < CGRectGetMinX(_rest) - 14);
     for (CAShapeLayer *l in @[_track, _fill]) [self set:l path:RTPill(CGRectInset(core, -in, -in)) animated:animated]; if (_hole) [self set:_hole path:RTPill(core) animated:animated];
+    CGRect out = CGRectInset(core, -in, -in); CGFloat y = _island ? CGRectGetMaxY(out) : CGRectGetMidY(out), end = CGRectGetMaxX(out) - (_island ? out.size.height / 2 : 0); UIBezierPath *line = [UIBezierPath bezierPath]; [line moveToPoint:CGPointMake(432, y)]; [line addLineToPoint:CGPointMake(end, y)]; for (CAShapeLayer *l in @[_shade, _cable, _flow]) [self set:l path:line animated:animated]; _huge = huge;
     CGFloat w = 430.0 / 48;
-    [CATransaction begin]; [CATransaction setDisableActions:!animated]; [CATransaction setAnimationDuration:.4]; float ring = huge ? 0 : 1; _track.opacity = _fill.opacity = ring; _hole.opacity = ring; for (int side = 0; side < 2; side++) for (CAShapeLayer *l in _waves[side]) { l.position = CGPointMake(shift[side], 0); l.opacity = !_island || (room > 62 && !huge) ? 1 : 0; } [CATransaction commit];
+    [CATransaction begin]; [CATransaction setDisableActions:!animated]; [CATransaction setAnimationDuration:.4]; float ring = huge ? 0 : 1; _track.opacity = _fill.opacity = ring; _hole.opacity = ring; [self cable]; for (int side = 0; side < 2; side++) for (CAShapeLayer *l in _waves[side]) { l.position = CGPointMake(shift[side], 0); l.opacity = !_island || (room > 62 && !huge) ? 1 : 0; } [CATransaction commit];
     [CATransaction begin]; [CATransaction setDisableActions:YES]; for (int i = 0; i < 48; i++) { CGFloat x = i * w; BOOL low = x > CGRectGetMinX(core) - 12 && x < CGRectGetMaxX(core) + 8; _teeth[i].path = [UIBezierPath bezierPathWithRect:CGRectMake(x, 0, w * .56, i % 4 || low ? 6 : 9)].CGPath; } [CATransaction commit];
     CGFloat text = _crowded ? 0 : 1; [UIView animateWithDuration:animated ? .2 : 0 animations:^{ self->_left.alpha = self->_right.alpha = text; }];
 }
 - (void)rest { [self fit:_rest from:CGRectGetMinX(_rest) to:CGRectGetMaxX(_rest) animated:!self.hidden && self.window]; }
-- (void)battery:(double)b charging:(BOOL)charging {
-    if (isnan(b)) return; _fill.strokeEnd = MAX(.004, MIN(1, b)); BOOL hot = b < .2 && !charging; UIColor *c = hot ? RTHot : RTHex(0x35d56f); _fill.strokeColor = c.CGColor; _track.strokeColor = [c colorWithAlphaComponent:.28].CGColor; _battery = b;
-    [_right show:[NSString stringWithFormat:@"%.0f", MAX(0, MIN(1, b)) * 100] symbol:charging ? @"bolt.fill" : nil hot:hot];
+- (void)cable { float see = _plugged && !_huge ? 1 : 0; _shade.opacity = _cable.opacity = see; _flow.opacity = see && _charging ? 1 : 0; }      // a grown island covers its place
+- (void)still { [_flow removeAnimationForKey:@"flow"]; }
+- (void)battery:(double)b plugged:(BOOL)plugged charging:(BOOL)charging watts:(double)watts {
+    if (isnan(b)) return; _fill.strokeEnd = MAX(.004, MIN(1, b)); BOOL hot = b < .2 && !charging; UIColor *full = RTHex(0x35d56f), *c = hot ? RTHot : full; _fill.strokeColor = c.CGColor; _track.strokeColor = [c colorWithAlphaComponent:.28].CGColor; _battery = b;
+    if (!_known || plugged != _plugged || charging != _charging) {      // the cable slides in from the side, and out again
+        BOOL moving = _known && self.window && !RTCalm(); _known = YES; _plugged = plugged; _charging = charging; [CATransaction begin]; [CATransaction setDisableActions:!moving]; [CATransaction setAnimationDuration:.5]; _shade.strokeEnd = _cable.strokeEnd = plugged ? 1 : 0; [self cable]; [CATransaction commit];
+    }
+    if (!charging || RTCalm()) [self still]; else if (self.window && ![_flow animationForKey:@"flow"]) { CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:@"lineDashPhase"]; a.fromValue = @34.4; a.toValue = @0; a.duration = 1.4; a.repeatCount = HUGE_VALF; a.preferredFrameRateRange = CAFrameRateRangeMake(10, 30, 30); [_flow addAnimation:a forKey:@"flow"]; }
+    BOOL power = charging && !isnan(watts) && watts >= 1 && ((NSInteger)(CACurrentMediaTime() / 4) & 1); _right.tint = plugged ? full : nil; _right.bright = charging;      // the number and the watts take turns
+    [_right show:power ? [NSString stringWithFormat:@"%.0fW", MIN(99, watts)] : [NSString stringWithFormat:@"%.0f", MAX(0, MIN(1, b)) * 100] symbol:charging ? @"bolt.fill" : plugged ? @"powerplug.fill" : nil hot:hot];
 }
 - (void)air:(RTAir)a wifi:(double)wifi mobile:(NSString *)mobile day:(NSInteger)day {      // wifi below zero: not connected
     BOOL two = a.two >= 0; NSInteger bars[2] = { a.one, two ? a.two : a.one };
     for (int side = 0; side < 2; side++) { UIColor *on = two && a.data != side ? RTText : RTWheel; for (int i = 0; i < 4; i++) { _waves[side][i].hidden = bars[side] < 0; _waves[side][i].strokeColor = (i < bars[side] ? on : RTLine).CGColor; } }
     BOOL line = wifi >= 0; NSInteger lit = lround(MAX(0, MIN(1, wifi)) * 48); if (line) for (NSInteger i = 0; i < 48; i++) _teeth[i].fillColor = (i < lit ? RTWheel : RTLine).CGColor;
     BOOL plane = a.airplane && !line; [_left show:plane ? @"" : line ? @(day).stringValue : mobile ?: @"OFF" symbol:plane ? @"airplane" : nil hot:NO];      // the date on Wi-Fi, else what carries the internet
-    self.accessibilityLabel = [NSString stringWithFormat:@"Battery %.0f percent, %@", MAX(0, _battery) * 100, line ? @"Wi-Fi" : plane ? @"airplane mode" : mobile ?: @"no internet"]; if (_shown && line == _on) return; BOOL still = !_shown; _shown = YES; _on = line;
+    self.accessibilityLabel = [NSString stringWithFormat:@"Battery %.0f percent%@, %@", MAX(0, _battery) * 100, _charging ? @", charging" : _plugged ? @", charger connected" : @"", line ? @"Wi-Fi" : plane ? @"airplane mode" : mobile ?: @"no internet"]; if (_shown && line == _on) return; BOOL still = !_shown; _shown = YES; _on = line;
     [CATransaction begin]; [CATransaction setDisableActions:still]; [CATransaction setAnimationDuration:.4]; _rails.position = CGPointMake(215, line ? 5 : -8); [CATransaction commit];
 }
 @end

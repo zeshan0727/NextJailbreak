@@ -12,3 +12,5 @@ Frosted, Crystal, Stained and Glass shelf are made of `RTPane` (`RTGlass.m`): sm
 On the shelves one shelf fills itself: new apps until they are opened (a week at most), then the last apps opened (three, or 1 to 8 in Settings), also from a notification or the app switcher. It is `RTLiveShelf` in the saved order and can be moved or turned off, but nothing can be dropped on it. An open folder blurs everything around it, and a touch there closes it, on every home style.
 
 The safe is what opens behind the clock (`RTHome showSafe`), after Face ID. `safeKeys` holds its shortcuts and apps in order. `RTData take:` leaves its apps out of `apps` and `byID`, so no list of Rotor can show them; `safeApp:` finds them for the safe itself.
+
+The charger in Rotor's status bar: `RTStatus battery:plugged:charging:watts:` draws the cable, and `RTSystem lookAtPower` reads the battery at once when iOS says the charger came or went. Connected without charging (full, or paused by another tweak) keeps the cable still and shows a plug.
