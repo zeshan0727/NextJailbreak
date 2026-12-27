@@ -17,7 +17,7 @@ enum { Navy = 0x10263c };
 - (void)build {
     __weak NCRacks *me = self; _sims = [NSMutableArray array]; _racks = [NSMutableArray array]; _simRow = [[UIView alloc] initWithFrame:CGRectMake(18, 60, 160, 40)]; [self addSubview:_simRow]; _line = [self text:@"" size:13 bold:YES at:CGRectMake(184, 60, 228, 40) align:NSTextAlignmentRight in:self];
     for (int i = 0; i < 5; i++) {
-        UIScrollView *s = [[UIScrollView alloc] initWithFrame:CGRectMake(0, 104 + 122 * i, 430, 122)]; s.showsHorizontalScrollIndicator = NO; s.alwaysBounceHorizontal = YES; s.delaysContentTouches = NO; s.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; s.decelerationRate = UIScrollViewDecelerationRateFast; [self addSubview:s]; [_racks addObject:s];
+        UIScrollView *s = [[NCGrid alloc] initWithFrame:CGRectMake(0, 104 + 122 * i, 430, 122)]; s.directionalLockEnabled = YES; s.showsHorizontalScrollIndicator = NO; s.alwaysBounceHorizontal = YES; s.delaysContentTouches = NO; s.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; s.decelerationRate = .994; s.delegate = self; s.tag = 200 + i; [self addSubview:s]; [_racks addObject:s];
         UIImageView *ledge = [self plate:(NCPlate){ .fill = { 4, { 0xffffff, 0xa0c8e8, 0xffffff, 0x78a5cd }, { .95, .35, .35, .55 }, { 0, .22, .6, 1 } }, .glow = 0x3c648c, .glowA = .2, .glowY = 8, .glowB = 13 } at:CGRectMake(-6, 104 + 122 * i + 71, 442, 12) in:self]; ledge.userInteractionEnabled = NO;
     }
     [self fill]; UIView *p = [[UIView alloc] initWithFrame:CGRectMake(14, 720, 402, 186)]; [self addSubview:p]; [self plate:(NCPlate){ .radius = 40, .fill = { 3, { 0xffffff, 0xffffff, 0xffffff }, { .95, .5, .72 }, { 0, .45, 1 } }, .rim = .9, .glow = 0x3c5a82, .glowA = .28, .glowY = 14, .glowB = 28 } at:p.bounds in:p];
@@ -41,6 +41,9 @@ enum { Navy = 0x10263c };
         s.contentSize = CGSizeMake(x + 6, 122);
     }
 }
+// Racks always come to rest on a whole switch, and never past their last one.
+- (void)scrollViewWillEndDragging:(UIScrollView *)s withVelocity:(CGPoint)v targetContentOffset:(inout CGPoint *)to { CGFloat end = MAX(0, s.contentSize.width - s.bounds.size.width), x = round(to->x / 78) * 78; to->x = to->x >= end - 20 || x > end ? end : MAX(0, x); }
+- (void)place:(UIView *)v open:(CGFloat)p { NSInteger i = v.tag - 200; if (i < 0 || i > 4) { [super place:v open:p]; return; } v.transform = p == 1 ? CGAffineTransformIdentity : CGAffineTransformMakeTranslation((i % 2 ? -1 : 1) * (1 - p) * (90 + 26 * i), -(1 - p) * (24 + 150 * v.center.y / 932)); }      // racks slide in from both sides
 - (NCSlide *)tube:(CGRect)r icon:(NSString *)icon fill:(NCRamp)fill in:(UIView *)v {
     NCSlide *s = [[NCSlide alloc] initWithFrame:r]; s.layer.cornerRadius = 28; s.layer.cornerCurve = kCACornerCurveContinuous; s.clipsToBounds = YES; s.layer.borderWidth = 1; s.layer.borderColor = NCHex(0xb4c5d6, 1).CGColor; [v addSubview:s]; CGFloat w = r.size.width, h = r.size.height;
     CAGradientLayer *g = [CAGradientLayer layer]; g.frame = s.bounds; g.startPoint = CGPointMake(0, .5); g.endPoint = CGPointMake(1, .5); g.colors = @[(id)NCHex(0xd3dfea, 1).CGColor, (id)NCHex(0xf7fafd, 1).CGColor, (id)NCHex(0xccd9e5, 1).CGColor]; [s.layer addSublayer:g];
@@ -62,17 +65,25 @@ enum { Navy = 0x10263c };
 static UIColor *NCSpectrum(CGFloat h, CGFloat s, CGFloat l, CGFloat a) { CGFloat v = l + s * MIN(l, 1 - l); return [UIColor colorWithHue:fmod(h, 360) / 360 saturation:v > 0 ? 2 * (1 - l / v) : 0 brightness:v alpha:a]; }
 static uint32_t NCRGB(UIColor *c) { CGFloat r, g, b, a; [c getRed:&r green:&g blue:&b alpha:&a]; return (uint32_t)lround(r * 255) << 16 | (uint32_t)lround(g * 255) << 8 | (uint32_t)lround(b * 255); }
 
-@interface NCDial : UIView @property(nonatomic, copy) void (^place)(void); @property(nonatomic) CGFloat outer, inner; @end
-@implementation NCDial { CADisplayLink *_link; CGFloat _speed, _last; int _ring; }
-- (instancetype)initWithFrame:(CGRect)f { self = [super initWithFrame:f]; self.tag = 99; UIPanGestureRecognizer *g = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(turn:)]; [self addGestureRecognizer:g]; return self; }
+@interface NCDial : UIView @property(nonatomic, copy) void (^place)(void); @property(nonatomic) CGFloat outer, inner; @property(nonatomic) NSInteger outerCount, innerCount; - (void)rest; @end
+@implementation NCDial { CADisplayLink *_link; CGFloat _speed, _last, _goal; BOOL _landing; int _ring; NSInteger _tick; }
+- (instancetype)initWithFrame:(CGRect)f { self = [super initWithFrame:f]; self.tag = 99; UIPanGestureRecognizer *g = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(turn:)]; g.maximumNumberOfTouches = 1; [self addGestureRecognizer:g]; return self; }
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { return hypot(p.x - 207, p.y - 207) < 212; }
-- (void)add:(CGFloat)d { if (_ring == 1) _outer += d; else _inner += d; if (_place) _place(); }
+- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { [super touchesBegan:t withEvent:e]; if (_link) [self rest]; }
+- (CGFloat)now { return _ring == 1 ? _outer : _inner; }
+- (CGFloat)slot { return 2 * M_PI / MAX(1, _ring == 1 ? _outerCount : _innerCount); }
+- (void)to:(CGFloat)a { if (_ring == 1) _outer = a; else _inner = a; if (_place) _place(); NSInteger n = lround(a / self.slot); if (n != _tick) { _tick = n; NCBump(UIImpactFeedbackStyleSoft); } }
+- (void)rest { [_link invalidate]; _link = nil; if (!_ring) return; CGFloat s = self.slot; if (_ring == 1) _outer = round(_outer / s) * s; else _inner = round(_inner / s) * s; if (_place) _place(); }
 - (void)turn:(UIPanGestureRecognizer *)g {
     CGPoint p = [g locationInView:self], t = [g translationInView:self]; CGFloat a = atan2(p.y - 207, p.x - 207), d = remainder(a - _last, 2 * M_PI); _last = a;
-    if (g.state == UIGestureRecognizerStateBegan) { [_link invalidate]; _link = nil; CGFloat r = hypot(p.x - t.x - 207, p.y - t.y - 207); _ring = r > 151 ? 1 : 2; return; } if (g.state == UIGestureRecognizerStateChanged) { [self add:d]; return; } if (g.state != UIGestureRecognizerStateEnded) return;
-    CGPoint v = [g velocityInView:self]; CGFloat x = p.x - 207, y = p.y - 207; _speed = MAX(-14, MIN(14, (x * v.y - y * v.x) / MAX(3000, x * x + y * y))); if (fabs(_speed) < .4) return; _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(coast:)]; [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    if (g.state == UIGestureRecognizerStateBegan) { [_link invalidate]; _link = nil; CGFloat r = hypot(p.x - t.x - 207, p.y - t.y - 207); _ring = r > 151 ? 1 : 2; _tick = lround(self.now / self.slot); return; } if (g.state == UIGestureRecognizerStateChanged) { [self to:self.now + d]; return; } if (g.state != UIGestureRecognizerStateEnded && g.state != UIGestureRecognizerStateCancelled) return;
+    // Where a free spin would stop, moved to the nearest whole switch: the ring glides straight there.
+    CGPoint v = [g velocityInView:self]; CGFloat x = p.x - 207, y = p.y - 207; _speed = MAX(-9, MIN(9, (x * v.y - y * v.x) / MAX(3000, x * x + y * y))); _goal = round((self.now + _speed * .42) / self.slot) * self.slot;
+    _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(coast:)]; if (@available(iOS 15.0, *)) _link.preferredFrameRateRange = CAFrameRateRangeMake(80, 120, 120); [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
-- (void)coast:(CADisplayLink *)l { CGFloat dt = MIN(.05, l.targetTimestamp - l.timestamp); [self add:_speed * dt]; _speed *= pow(.14, dt); if (fabs(_speed) < .08 || !self.window) { [_link invalidate]; _link = nil; } }
+- (void)coast:(CADisplayLink *)l {      // a critically damped spring keeps the finger's speed and never overshoots
+    CGFloat dt = MIN(.034, l.targetTimestamp - l.timestamp), w = 4.6, x = self.now - _goal, c = _speed + w * x, e = exp(-w * dt); CGFloat next = (x + c * dt) * e; _speed = (_speed - w * c * dt) * e; [self to:_goal + next]; if ((fabs(next) < .0008 && fabs(_speed) < .02) || !self.window) { [self to:_goal]; [_link invalidate]; _link = nil; }
+}
 @end
 
 @implementation NCHalo { UILabel *_net, *_down, *_up, *_battery, *_temp, *_load, *_title, *_artist, *_sun, *_vol, *_hubName, *_hubState; UIView *_cell; UIImageView *_art; NCDial *_dial; NSMutableArray<NCButton *> *_out, *_in, *_sims, *_focus; UIView *_simRow, *_focusRow; NSUInteger _simCount, _extraCount; NSArray *_focusShown; NCButton *_play; NCSlide *_bright, *_loud; NCSwitch *_last; }
@@ -108,13 +119,14 @@ static uint32_t NCRGB(UIColor *c) { CGFloat r, g, b, a; [c getRed:&r green:&g bl
         NCButton *b = [self add:w at:CGRectMake(0, 0, 46, 46) in:_dial dress:^(NCButton *y, BOOL on) { NCPut(y.plate, on ? (NCPlate){ .radius = 23, .fill = { 3, { c1, c2, c3 }, { 1, 1, 1 }, { 0, .6, 1 } }, .gloss = .95, .glossW = .62, .glossH = .34, .glossY = .14, .topLine = 1, .glow = c2, .glowA = .7, .glowY = 0, .glowB = 14 } : (NCPlate){ .radius = 23, .fill = { 3, { d1, d2, d3 }, { .75, .8, .75 }, { 0, .6, 1 } }, .gloss = .4, .glossW = .62, .glossH = .32, .glossY = .12, .topLine = .5, .glow = 0, .glowA = .3, .glowY = 3, .glowB = 7 }, y.bounds); [y tint:NCHex(on ? 0x03181d : 0xffffff, 1)]; }];
         [b icon:w.key size:24 at:CGPointMake(23, 23)]; b.tap = ^{ NCHalo *f = me; f->_last = w; [f.sys tap:w]; [f showLast]; }; [ring ? _in : _out addObject:b];
     } }
-    [self place]; if (_play) [_dial bringSubviewToFront:_play];
+    _dial.outerCount = _out.count; _dial.innerCount = _in.count; [self place]; if (_play) [_dial bringSubviewToFront:_play];
 }
+- (void)place:(UIView *)v open:(CGFloat)p { if (v != _dial) { [super place:v open:p]; return; } v.transform = p == 1 ? CGAffineTransformIdentity : CGAffineTransformRotate(CGAffineTransformScale(CGAffineTransformMakeTranslation(0, (1 - p) * 110), .72 + .28 * p, .72 + .28 * p), (p - 1) * .9); }      // the dial rolls up from below
 - (void)place { for (int ring = 0; ring < 2; ring++) { NSArray<NCButton *> *all = ring ? _in : _out; CGFloat r = ring ? 124 : 178.5, turn = ring ? _dial.inner : _dial.outer; for (NSUInteger i = 0; i < all.count; i++) { CGFloat a = -M_PI_2 + turn + i * 2 * M_PI / all.count; all[i].center = CGPointMake(207 + r * cos(a), 207 + r * sin(a)); } } }
 - (NCSlide *)half:(BOOL)left {      // the arcs around the middle: left is brightness, right is volume
     NCSlide *s = [[NCSlide alloc] initWithFrame:CGRectMake(left ? 112 : 207, 112, 95, 190)]; s.travel = 170; [_dial addSubview:s]; CGPoint c = CGPointMake(left ? 95 : 0, 95); CGFloat from = left ? .555 * M_PI : .445 * M_PI, to = left ? 1.445 * M_PI : -.445 * M_PI; CGPathRef p = [UIBezierPath bezierPathWithArcCenter:c radius:81 startAngle:from endAngle:to clockwise:left].CGPath; CAShapeLayer *lit = nil;
     for (int i = 0; i < 2; i++) { CAShapeLayer *l = [CAShapeLayer layer]; l.path = p; l.fillColor = nil; l.lineWidth = 17; l.lineCap = kCALineCapRound; l.strokeColor = (i ? NCHex(left ? 0xffd257 : 0x7fe9ff, 1) : NCHex(0, .45)).CGColor; l.actions = @{ @"strokeEnd": NSNull.null }; [s.layer addSublayer:l]; lit = l; } CAShapeLayer *shine = [CAShapeLayer layer]; shine.path = [UIBezierPath bezierPathWithArcCenter:c radius:85 startAngle:from endAngle:to clockwise:left].CGPath; shine.fillColor = nil; shine.lineWidth = 2.5; shine.lineCap = kCALineCapRound; shine.strokeColor = NCHex(0xffffff, .3).CGColor; [s.layer addSublayer:shine];
-    UILabel *l = left ? _sun : _vol; s.show = ^(float v) { lit.strokeEnd = MAX(.004, v); l.text = NCWhole(v); }; return s;
+    UILabel *l = left ? _sun : _vol; s.show = ^(float v) { lit.strokeEnd = MAX(.004, v); l.text = NCWhole(v); }; __weak CAShapeLayer *thick = lit; s.past = ^(CGFloat over) { thick.lineWidth = 17 + fabs(NCStretch(over, 7)); }; return s;
 }
 - (void)hub:(NSString *)name state:(NSString *)state { _hubName.text = name; _hubState.text = state; }
 - (void)showLast { if (!_last) { _last = _out.firstObject.item; } NSNumber *on = [self.sys state:_last]; [self hub:_last.name state:on ? on.boolValue ? @"On" : @"Off" : @"Tap"]; }

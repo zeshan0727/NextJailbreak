@@ -5,7 +5,7 @@
 
 #define NC_DOMAIN "com.nextsolution.nextcontrol"
 #define NC_RELOAD "com.nextsolution.nextcontrol/reload"
-#define NC_VERSION @"0.1.0"
+#define NC_VERSION @"0.1.1"
 
 static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
 static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
@@ -21,6 +21,8 @@ void NCSetPref(NSString *key, id value);
 UIColor *NCHex(uint32_t rgb, CGFloat alpha);
 UIBezierPath *NCIcon(NSString *key, CGFloat size);
 void NCBump(UIImpactFeedbackStyle style);
+void NCSettings(void);                                               // read the haptics setting again
+CGFloat NCStretch(CGFloat over, CGFloat most);                      // how far something gives past its end
 
 #pragma mark - Drawing
 
@@ -72,6 +74,7 @@ typedef struct { double cpu, ramUsed, ramTotal, battery, temp, down, up; BOOL ch
 @property(nonatomic, readonly) NSInteger focus;                     // which one is on, or -1
 - (void)start;
 - (void)stop;
+- (void)warm;
 - (NSNumber *)state:(NCSwitch *)w;                                  // nil: a button without a state
 - (NSString *)detail:(NSString *)key;
 - (void)tap:(NCSwitch *)w;
@@ -93,16 +96,20 @@ NSString *NCSpeed(double bytes);
 @property(nonatomic, copy) void (^tap)(void);
 - (void)icon:(NSString *)key size:(CGFloat)size at:(CGPoint)center;
 - (void)tint:(UIColor *)color;
+- (void)pop:(CGFloat)from after:(CFTimeInterval)delay;
 @end
 
-@interface NCSlide : UIView                                         // drag up or down anywhere on it
+@interface NCSlide : UIView                                         // drag up or down anywhere on it; it gives a little past 0 and 100
 @property(nonatomic) float value;
-@property(nonatomic, copy) void (^moved)(float value), (^show)(float value);
+@property(nonatomic, readonly) BOOL held;
+@property(nonatomic, copy) void (^moved)(float value), (^show)(float value), (^past)(CGFloat over);
 @property(nonatomic) CGFloat travel;
 @property(nonatomic) BOOL sideways;                                 // also follows left and right, for knobs
 @end
 
-@interface NCFace : UIView
+@interface NCGrid : UIScrollView @end                               // lets a swipe go on to the page once it is at its end
+
+@interface NCFace : UIView <UIScrollViewDelegate>
 @property(nonatomic, readonly) NSMutableArray<NCButton *> *buttons;
 @property(nonatomic, readonly) NCSystem *sys;
 + (NSArray<NSString *> *)names;
@@ -112,6 +119,8 @@ NSString *NCSpeed(double bytes);
 - (void)refresh;
 - (void)tick;
 - (void)song;
+- (void)place:(UIView *)v open:(CGFloat)p;                          // where a part stands while the page is only partly open
+- (void)arrive;                                                     // small moves once the page is let go
 - (UIFont *)font:(CGFloat)size bold:(BOOL)bold;
 - (UIColor *)ink;
 - (UILabel *)text:(NSString *)t size:(CGFloat)size bold:(BOOL)bold at:(CGRect)r align:(NSTextAlignment)a in:(UIView *)v;
@@ -130,6 +139,8 @@ NSString *NCSpeed(double bytes);
 @property(nonatomic, copy) void (^leave)(void);
 - (instancetype)initWithStyle:(NSInteger)style;
 - (void)say:(NSString *)text;
-- (void)appear;
+- (void)follow;                                                     // closed, waiting for the finger
+- (void)pull:(CGFloat)distance;
+- (void)appear:(CGFloat)speed;
 - (void)vanish;
 @end

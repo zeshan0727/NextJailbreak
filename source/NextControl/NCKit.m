@@ -66,21 +66,48 @@ void NCPut(UIImageView *v, NCPlate p, CGRect r) { p.size = r.size; CGFloat pad =
     _line.frame = r; _line.path = NCIcon(key, size).CGPath; _line.lineWidth = size / 12;
 }
 - (void)tint:(UIColor *)color { _line.strokeColor = color.CGColor; _picture.tintColor = color; }
-- (void)setOn:(BOOL)on { _on = on; if (_dress) _dress(self, on); self.accessibilityLabel = _item.name; self.accessibilityValue = on ? @"On" : nil; }
+- (void)setOn:(BOOL)on {
+    BOOL live = self.window && _on != on && _plate.image; if (live) { CATransition *t = [CATransition animation]; t.duration = .24; t.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]; [_plate.layer addAnimation:t forKey:@"change"]; [self pop:on ? .84 : .94 after:0]; }
+    _on = on; if (_dress) _dress(self, on); self.accessibilityLabel = _item.name; self.accessibilityValue = on ? @"On" : nil; }
+- (void)pop:(CGFloat)from after:(CFTimeInterval)delay {      // on top of whatever else moves it
+    CASpringAnimation *a = [CASpringAnimation animationWithKeyPath:@"transform.scale"]; a.additive = NO; a.fromValue = @(from); a.toValue = @1; a.mass = 1; a.stiffness = 420; a.damping = 20; a.duration = a.settlingDuration; a.beginTime = delay ? CACurrentMediaTime() + delay : 0; a.fillMode = kCAFillModeBackwards;
+    if (@available(iOS 15.0, *)) a.preferredFrameRateRange = CAFrameRateRangeMake(80, 120, 120); [_plate.layer addAnimation:a forKey:@"pop"]; [_line addAnimation:a forKey:@"pop"]; [_picture.layer addAnimation:a forKey:@"pop"];
+}
 - (void)tapped { if (_tap) _tap(); else if (_item) [NCSystem.shared tap:_item]; }
 - (void)held:(UILongPressGestureRecognizer *)g { if (g.state == UIGestureRecognizerStateBegan && _item) { self.highlighted = NO; [self cancelTrackingWithEvent:nil]; [NCSystem.shared hold:_item]; } }
 - (void)setHighlighted:(BOOL)h { [super setHighlighted:h]; [UIView animateWithDuration:h ? .1 : .3 delay:0 usingSpringWithDamping:h ? 1 : .55 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ self.transform = h ? CGAffineTransformMakeScale(.92, .92) : CGAffineTransformIdentity; } completion:nil]; }
 @end
 
-@interface NCSlide () <UIGestureRecognizerDelegate> @end
-@implementation NCSlide { float _from; NSInteger _step; }
-- (instancetype)initWithFrame:(CGRect)frame { self = [super initWithFrame:frame]; _travel = frame.size.height; UIPanGestureRecognizer *g = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(drag:)]; g.maximumNumberOfTouches = 1; [self addGestureRecognizer:g]; return self; }
-- (void)setValue:(float)v { _value = MAX(0, MIN(1, v)); if (_show) _show(_value); }
-- (void)setShow:(void (^)(float))show { _show = [show copy]; if (show) show(_value); }
-- (void)drag:(UIPanGestureRecognizer *)g {
-    if (g.state == UIGestureRecognizerStateBegan) { _from = _value; _step = lroundf(_value * 20); } CGPoint t = [g translationInView:self]; CGFloat d = -t.y + (_sideways ? t.x : 0);
-    if (g.state == UIGestureRecognizerStateBegan || g.state == UIGestureRecognizerStateChanged) { self.value = _from + d / _travel; if (_moved) _moved(_value); NSInteger s = lroundf(_value * 20); if (s != _step) { _step = s; NCBump(s == 0 || s == 20 ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleSoft); } }
+CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return copysign(most * (1 - 1 / (o * .55 / most + 1)), over); }
+
+@implementation NCSlide { float _from; NSInteger _step; CGPoint _start; CGFloat _over; __weak UITouch *_finger; }
+- (instancetype)initWithFrame:(CGRect)frame { self = [super initWithFrame:frame]; _travel = frame.size.height; self.exclusiveTouch = YES; self.isAccessibilityElement = YES; self.accessibilityTraits = UIAccessibilityTraitAdjustable; return self; }
+- (void)setValue:(float)v {      // from outside: glides there, and never fights the finger
+    v = MAX(0, MIN(1, v)); if (_held || fabsf(v - _value) < .002) return; _value = v; if (!_show) return;
+    if (!self.window) { _show(v); return; } [UIView animateWithDuration:.45 delay:0 usingSpringWithDamping:.86 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_show(v); } completion:nil];
 }
+- (void)setShow:(void (^)(float))show { _show = [show copy]; if (show) show(_value); }
+- (void)give:(CGFloat)over { if (over == _over) return; _over = over; if (_past) { _past(over); return; } CGFloat h = self.bounds.size.height, s = NCStretch(over, 16) / h; self.transform = CGAffineTransformTranslate(CGAffineTransformMakeScale(1 - fabs(s) * .35, 1 + fabs(s)), 0, -s * h / 2 / (1 + fabs(s))); }
+- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { if (_finger) return; UITouch *f = t.anyObject; _finger = f; _held = YES; _start = [f locationInView:self.superview]; _from = _value; _step = lroundf(_value * 20); NCBump(UIImpactFeedbackStyleSoft); }
+- (void)touchesMoved:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e {
+    UITouch *f = _finger; if (!f || ![t containsObject:f]) return; CGPoint p = [f locationInView:self.superview]; CGFloat d = _start.y - p.y + (_sideways ? p.x - _start.x : 0), raw = _from + d / _travel; float v = MAX(0, MIN(1, raw)); CGFloat over = (raw - v) * _travel;
+    if (over && fabs(over) < fabs(_over) - .5) { _start = p; _from = v; over = 0; }      // turning back answers at once, however far past the end the finger went
+    if (v != _value) { _value = v; if (_show) _show(v); if (_moved) _moved(v); NSInteger s = lroundf(v * 20); if (v == 0 || v == 1) NCBump(UIImpactFeedbackStyleMedium); else if (s != _step) NCBump(UIImpactFeedbackStyleSoft); _step = s; } [self give:over];
+}
+- (void)letGo { _finger = nil; _held = NO; if (_over) [UIView animateWithDuration:.5 delay:0 usingSpringWithDamping:.55 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ [self give:0]; } completion:nil]; }
+- (void)touchesEnded:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { if ([t containsObject:_finger]) [self letGo]; }
+- (void)touchesCancelled:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { if ([t containsObject:_finger]) [self letGo]; }
+- (void)accessibilityIncrement { self.value = _value + .1; if (_moved) _moved(_value); }
+- (void)accessibilityDecrement { self.value = _value - .1; if (_moved) _moved(_value); }
+- (NSString *)accessibilityValue { return [NSString stringWithFormat:@"%.0f%%", _value * 100]; }
+@end
+
+@implementation NCGrid
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)g {
+    if (g != self.panGestureRecognizer || !self.scrollEnabled) return [super gestureRecognizerShouldBegin:g]; CGPoint v = [self.panGestureRecognizer velocityInView:self]; CGFloat end = self.contentSize.height - self.bounds.size.height;
+    if (v.y < 0 && -v.y > fabs(v.x) && self.contentOffset.y >= end - 1) return NO; return [super gestureRecognizerShouldBegin:g];
+}
+- (BOOL)touchesShouldCancelInContentView:(UIView *)v { return YES; }
 @end
 
 #pragma mark - A design
@@ -95,6 +122,8 @@ void NCPut(UIImageView *v, NCPlate p, CGRect r) { p.size = r.size; CGFloat pad =
 - (void)song {}
 - (void)paint:(CGContextRef)c size:(CGSize)s {}
 - (UIColor *)ink { return UIColor.whiteColor; }
+- (void)place:(UIView *)v open:(CGFloat)p { CGFloat y = v.center.y / 932; v.transform = p == 1 ? CGAffineTransformIdentity : CGAffineTransformMakeTranslation(0, -(1 - p) * (24 + 150 * y)); }      // lower parts have further to come
+- (void)arrive { for (NCButton *b in _buttons) if (b.item) { CGPoint c = [b.superview convertPoint:b.center toView:self]; [b pop:.7 after:.02 + c.y / 932 * .16 + c.x / 430 * .05]; } }
 - (void)refresh { for (NCButton *b in _buttons) if (b.item) { BOOL on = [[self.sys state:b.item] boolValue]; if (on != b.on || !b.plate.image) b.on = on; } }
 - (UIFont *)font:(CGFloat)size bold:(BOOL)bold { UIFont *f = [UIFont systemFontOfSize:size weight:bold ? UIFontWeightBold : UIFontWeightSemibold]; UIFontDescriptor *d = [f.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded]; return d ? [UIFont fontWithDescriptor:d size:size] : f; }
 - (UILabel *)text:(NSString *)t size:(CGFloat)size bold:(BOOL)bold at:(CGRect)r align:(NSTextAlignment)a in:(UIView *)v { UILabel *l = [[UILabel alloc] initWithFrame:r]; l.text = t; l.font = [self font:size bold:bold]; l.textColor = self.ink; l.textAlignment = a; l.adjustsFontSizeToFitWidth = YES; l.minimumScaleFactor = .7; [v addSubview:l]; return l; }
@@ -109,37 +138,48 @@ void NCPut(UIImageView *v, NCPlate p, CGRect r) { p.size = r.size; CGFloat pad =
 #pragma mark - The stage
 
 @interface NCStage () <UIGestureRecognizerDelegate> @end
-@implementation NCStage { UIImageView *_back; UIView *_hold; UILabel *_note; NSUInteger _notes; CGSize _painted; }
+static const CGFloat Pull = 250;      // points of finger travel from closed to open
+@implementation NCStage { UIImageView *_back; UIView *_hold; UILabel *_note; NSUInteger _notes, _runs; CGSize _painted; CGFloat _open, _away; BOOL _moving, _passed; }
 - (instancetype)initWithStyle:(NSInteger)style {
-    self = [super initWithFrame:UIScreen.mainScreen.bounds]; _back = [UIImageView new]; [self addSubview:_back]; _hold = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 430, 932)]; [self addSubview:_hold];
+    self = [super initWithFrame:UIScreen.mainScreen.bounds]; _back = [UIImageView new]; [self addSubview:_back]; _hold = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 430, 932)]; _hold.layer.allowsGroupOpacity = NO; _open = 1; [self addSubview:_hold];
     _note = [UILabel new]; _note.numberOfLines = 0; _note.textAlignment = NSTextAlignmentCenter; _note.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]; _note.textColor = UIColor.whiteColor; _note.backgroundColor = [UIColor colorWithWhite:.06 alpha:.94]; _note.layer.cornerRadius = 22; _note.layer.cornerCurve = kCACornerCurveContinuous; _note.clipsToBounds = YES; _note.alpha = 0; [self addSubview:_note];
     UIPanGestureRecognizer *p = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pulled:)]; p.delegate = self; [self addGestureRecognizer:p]; UITapGestureRecognizer *t = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(empty)]; t.delegate = self; [self addGestureRecognizer:t];
     UILongPressGestureRecognizer *l = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(next:)]; l.minimumPressDuration = .7; l.delegate = self; [self addGestureRecognizer:l]; _style = -1; self.style = style; return self;
 }
 - (void)setStyle:(NSInteger)style { style = MAX(0, MIN(3, style)); if (style == _style) return; _style = style; [_face removeFromSuperview]; _face = [NCFace style:style]; [_hold addSubview:_face]; _painted = CGSizeZero; [self setNeedsLayout]; }
-- (void)layoutSubviews {
-    [super layoutSubviews]; CGSize s = self.bounds.size; if (s.width < 10) return; _back.frame = self.bounds; CGFloat k = MIN(s.width / 430, s.height / 932); CGAffineTransform t = _hold.transform; _hold.transform = CGAffineTransformIdentity; _hold.bounds = CGRectMake(0, 0, 430, 932); _hold.center = CGPointMake(s.width / 2, s.height / 2);
-    _hold.transform = CGAffineTransformIsIdentity(t) || fabs(t.a - k) < .001 ? CGAffineTransformMakeScale(k, k) : t; if (CGSizeEqualToSize(_painted, s)) return; _painted = s; NCFace *f = _face;
-    UIGraphicsImageRendererFormat *m = [UIGraphicsImageRendererFormat preferredFormat]; m.opaque = YES; m.scale = 2; _back.image = [[[UIGraphicsImageRenderer alloc] initWithSize:s format:m] imageWithActions:^(UIGraphicsImageRendererContext *x) { [f paint:x.CGContext size:s]; }];
-}
+
 - (CGFloat)fit { return MIN(self.bounds.size.width / 430, self.bounds.size.height / 932); }
-- (void)appear {
-    [self layoutIfNeeded]; CGFloat k = self.fit; self.alpha = 0; _hold.transform = CGAffineTransformTranslate(CGAffineTransformMakeScale(k * .94, k * .94), 0, -46);
-    [UIView animateWithDuration:.18 animations:^{ self.alpha = 1; }]; [UIView animateWithDuration:.5 delay:0 usingSpringWithDamping:.8 initialSpringVelocity:.6 options:UIViewAnimationOptionAllowUserInteraction animations:^{ self->_hold.transform = CGAffineTransformMakeScale(k, k); } completion:nil];
+- (void)layoutSubviews {
+    [super layoutSubviews]; CGSize s = self.bounds.size; if (s.width < 10) return; _back.frame = self.bounds; _hold.bounds = CGRectMake(0, 0, 430, 932); _hold.center = CGPointMake(s.width / 2, s.height / 2); if (!_moving) [self open:_open];
+    if (CGSizeEqualToSize(_painted, s)) return; _painted = s; NCFace *f = _face; UIGraphicsImageRendererFormat *m = [UIGraphicsImageRendererFormat preferredFormat]; m.opaque = YES; m.scale = 2; _back.image = [[[UIGraphicsImageRenderer alloc] initWithSize:s format:m] imageWithActions:^(UIGraphicsImageRendererContext *x) { [f paint:x.CGContext size:s]; }];
 }
-- (void)vanish { CGFloat k = self.fit; _note.alpha = 0; [UIView animateWithDuration:.22 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseIn animations:^{ self.alpha = 0; self->_hold.transform = CGAffineTransformTranslate(CGAffineTransformMakeScale(k * .96, k * .96), 0, -40); } completion:nil]; }
+// 0 is closed and 1 is open. Past 1 the whole page gives a little.
+- (void)open:(CGFloat)p {
+    _open = p; CGFloat k = self.fit, in = MIN(1, p), over = MAX(0, p - 1) * Pull; _back.alpha = MIN(1, in * 1.7); _hold.alpha = MAX(0, MIN(1, in * 1.5 - .15)); CGFloat z = k * (.93 + .07 * in); _hold.transform = CGAffineTransformTranslate(CGAffineTransformMakeScale(z, z * (1 + NCStretch(over, 26) / 932)), 0, NCStretch(over, 26));
+    for (UIView *v in _face.subviews) [_face place:v open:in];
+}
+- (void)follow { [_hold.layer removeAllAnimations]; _moving = NO; [self layoutIfNeeded]; [UIView performWithoutAnimation:^{ self.alpha = 1; [self open:0]; }]; }
+- (void)pull:(CGFloat)d { _moving = NO; [self open:MAX(0, d / Pull)]; }
+- (void)spring:(CGFloat)to speed:(CGFloat)speed time:(NSTimeInterval)time soft:(CGFloat)soft {
+    _moving = YES; NSUInteger n = ++_runs; CGFloat gap = MAX(.08, fabs(to - _open));
+    [UIView animateWithDuration:time delay:0 usingSpringWithDamping:soft initialSpringVelocity:MIN(12, fabs(speed) / Pull / gap) options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ [self open:to]; } completion:^(__unused BOOL f) { if (self->_runs == n) self->_moving = NO; }];
+}
+- (void)appear:(CGFloat)speed { if (_open < .6) [_face arrive]; [self spring:1 speed:speed time:.52 soft:.8]; }
+- (void)vanish { _note.alpha = 0; [self spring:0 speed:_away time:.34 soft:1]; _away = 0; }
 - (void)say:(NSString *)text {
     NSUInteger n = ++_notes; _note.text = text; CGFloat w = MIN(self.bounds.size.width - 40, ceil([_note sizeThatFits:CGSizeMake(self.bounds.size.width - 80, 200)].width) + 40), h = MAX(44, ceil([_note sizeThatFits:CGSizeMake(w - 32, 200)].height) + 20); _note.frame = CGRectMake((self.bounds.size.width - w) / 2, 56, w, h); [self bringSubviewToFront:_note];
     [UIView animateWithDuration:.2 animations:^{ self->_note.alpha = 1; }]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (self->_notes == n) [UIView animateWithDuration:.3 animations:^{ self->_note.alpha = 0; }]; });
 }
 // Buttons, sliders, racks and the dial keep their own touches; the empty space around them is ours.
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldReceiveTouch:(UITouch *)t { if ([g isKindOfClass:UIPanGestureRecognizer.class]) { for (UIView *v = t.view; v && v != self; v = v.superview) if ([v isKindOfClass:NCSlide.class] || v.tag == 99) return NO; return YES; } for (UIView *v = t.view; v && v != self; v = v.superview) if ([v isKindOfClass:UIControl.class] || [v isKindOfClass:NCSlide.class]) return NO; return YES; }
-- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)g { if (![g isKindOfClass:UIPanGestureRecognizer.class] || g.view != self) return YES; CGPoint v = [(UIPanGestureRecognizer *)g velocityInView:self]; return v.y < 0 && fabs(v.y) > fabs(v.x) * 1.4; }
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldRequireFailureOfGestureRecognizer:(UIGestureRecognizer *)o { return [g isKindOfClass:UIPanGestureRecognizer.class] && [o.view isKindOfClass:UIScrollView.class] && ((UIScrollView *)o.view).contentSize.height > o.view.bounds.size.height + 1; }
-- (void)pulled:(UIPanGestureRecognizer *)g {
-    CGFloat y = MIN(0, [g translationInView:self].y), k = self.fit; if (g.state == UIGestureRecognizerStateChanged) { _hold.transform = CGAffineTransformTranslate(CGAffineTransformMakeScale(k, k), 0, y * .5); self.alpha = 1 + MAX(-.5, y / 600); return; }
-    if (g.state != UIGestureRecognizerStateEnded && g.state != UIGestureRecognizerStateCancelled) return; if (g.state == UIGestureRecognizerStateEnded && (y < -110 || [g velocityInView:self].y < -650)) { if (_leave) _leave(); return; }
-    [UIView animateWithDuration:.4 delay:0 usingSpringWithDamping:.8 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ self.alpha = 1; self->_hold.transform = CGAffineTransformMakeScale(k, k); } completion:nil];
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)g { if (![g isKindOfClass:UIPanGestureRecognizer.class] || g.view != self) return YES; CGPoint v = [(UIPanGestureRecognizer *)g velocityInView:self]; if (fabs(v.y) <= fabs(v.x) * 1.3) return NO;
+    for (UIView *w = [self hitTest:[g locationInView:self] withEvent:nil]; w && w != self; w = w.superview) if ([w isKindOfClass:NCGrid.class] && ((NCGrid *)w).contentSize.height > w.bounds.size.height + 1) { NCGrid *n = (NCGrid *)w; return v.y < 0 && n.contentOffset.y >= n.contentSize.height - n.bounds.size.height - 1; }      // a longer list scrolls first, then the page follows
+    return YES;
+}
+- (void)pulled:(UIPanGestureRecognizer *)g {      // the page follows the finger up to close, and gives a little when pulled down
+    CGFloat y = [g translationInView:self].y, v = [g velocityInView:self].y; if (g.state == UIGestureRecognizerStateBegan) { [g setTranslation:CGPointZero inView:self]; _passed = NO; return; }
+    if (g.state == UIGestureRecognizerStateChanged) { [self pull:Pull + (y < 0 ? y * .62 : y)]; BOOL past = y < -120; if (past != _passed) { _passed = past; NCBump(past ? UIImpactFeedbackStyleLight : UIImpactFeedbackStyleSoft); } return; }
+    if (g.state != UIGestureRecognizerStateEnded && g.state != UIGestureRecognizerStateCancelled) return; if (g.state == UIGestureRecognizerStateEnded && v < 250 && (y < -120 || (y < -20 && v < -500))) { _away = v; if (_leave) _leave(); return; } [self spring:1 speed:v time:.5 soft:.74];
 }
 - (void)empty { if (_leave) _leave(); }
 - (void)next:(UILongPressGestureRecognizer *)g {

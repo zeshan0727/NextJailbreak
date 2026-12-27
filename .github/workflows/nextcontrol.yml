@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nextcontrol-${{ github.ref }}
+  group: nextcontrol-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   package:   # two kinds of runner: whichever is free first delivers
@@ -43,7 +43,8 @@ jobs:
       - name: Direct link
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/NextControl/ci/results.sh dist build/nextcontrol-results
-  pictures:   # the drawing code in the simulator; never holds up the DEB
+  pictures:   # the drawing code in the simulator, only when asked for
+    if: contains(github.event.head_commit.message, '[pictures]')
     runs-on: macos-15
     timeout-minutes: 25
     steps:
