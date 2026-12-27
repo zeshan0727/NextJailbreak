@@ -2,6 +2,60 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.alwayslit-1.0.0-photon-neo-1.0.0-2026-12-27",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "AlwaysLit 1.0.0 (Havoc, seller Whoops, $1.99, 'Initial release' 2026-12-18, 282.32 KB): listed iOS 15.0–17.7.11, jailbreak required, rootless; description says it recreates the AOD on iPhones 7–13 running iOS 15–17; developer-tested on iPhone 7 / iOS 15.8.5, iPhone X / iOS 16.7.16 and iPhone 11 / iOS 17.0; sends the device UDID to the developer's license server to verify purchases (developer says nothing is stored). Photon Neo 1.0.0 (Havoc, seller cemck, $4.99, 'Initial Release' 2026-12-14, 2.68 MB): listed iOS 18.0–26.0.1, jailbreak required, rootless; restyles the native Always-On Display (Standard, Stacked, Minimal; dots/icons, Island Glow/Glance/None; Minimal/Compact music player); on non-AOD devices acts as a brief ambient display, single tap to show; settings in Settings > General > Photon Neo; successor to cemck's Photon 1.0.6 (iOS 13.0–14.8.1, no rootless). Neither listing mentions RootHide or rootful. Dopamine 3.0.13 (tag commit 5b1d2c1) README: arm64e iOS 15.0–17.3.1, A12/A13 iOS 15.0–18.7.1 and 26.0–26.0.1, arm64 iOS 15.0–18.7.1 (Titan A14–A17 16.1–17.3.1; momentarius A12/A13 15.0–26.0.1; DarkSword 15.0–18.7.1 and 19.0–26.0.1). palera1n v2.4: A8–A11 on iOS 15.0+, A11 passcode must be off while jailbroken. Practical Photon Neo targets: A12/A13 iPhones on Dopamine (XS/XS Max/XR on 18.0–18.7.1; 11 series and SE 2 on 18.0–18.7.1 or 26.0–26.0.1); no public jailbreak covers native-AOD iPhones on iOS 18+. Package ranges do not prove jailbreak availability for every device or build. Not purchased, installed or tested on a device; no battery measurements.",
+      "description": "AlwaysLit 1.0.0 vs Photon Neo 1.0.0: iOS 15–17.7.11 or 18–26.0.1, which iPhones and jailbreaks fit, AOD styles, notifications, battery, privacy and fixes.",
+      "developer": "Whoops (AlwaysLit); cemck (Photon Neo)",
+      "entry_type": "roundup-comparison",
+      "href": "alwayslit-vs-photon-neo-always-on-display-tweak-comparison/",
+      "image": null,
+      "media_alt": null,
+      "media_credit": null,
+      "media_retrieval_status": "No visual embedded. Both Havoc listings carry official artwork (AlwaysLit banner media.havoc.app/6b254f0b2a1e5ad62d7b94b3, icon and six screenshots; Photon Neo banner media.havoc.app/6b2f558eefe01e52c56d8b27, icon and five screenshots), but media.havoc.app cannot be downloaded from this environment (retrieval blocked), so none could be inspected or stored. Neither developer has a public source repository or other official image host we could reach. No generated, composite or substitute image was used. Social preview uses the Next Jailbreak brand card.",
+      "media_sha256": null,
+      "media_source_url": null,
+      "modified_at": "2026-12-27T12:30:00+03:00",
+      "name": "AlwaysLit vs Photon Neo",
+      "package": "comparison.alwayslit-photonneo",
+      "packages": [
+        "alwayslit",
+        "photonneo"
+      ],
+      "published_at": "2026-12-27T12:30:00+03:00",
+      "quality_target": 9,
+      "release": "AlwaysLit 1.0.0 (Havoc, 2026-12-18); Photon Neo 1.0.0 (Havoc, 2026-12-14)",
+      "route": "alwayslit-vs-photon-neo-always-on-display-tweak-comparison/",
+      "run_id": "scheduled-2026-12-27T09:01:00Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "alwayslit-vs-photon-neo-always-on-display-tweak-comparison",
+      "source_name": "Havoc listings for AlwaysLit, Photon Neo and Photon; Dopamine 3.0.13 README and exploit range files; palera1n v2.4 README",
+      "source_page_url": "https://havoc.app/package/alwayslit",
+      "source_secondary_url": "https://havoc.app/package/photonneo",
+      "source_url": "https://havoc.app/package/alwayslit",
+      "source_visual_origin": null,
+      "source_visual_url": null,
+      "sources": [
+        "https://havoc.app/package/alwayslit",
+        "https://havoc.app/package/photonneo",
+        "https://havoc.app/package/photon",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/Titan/Info.plist",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/momentarius/Info.plist",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/DarkSword/Info.plist",
+        "https://github.com/palera1n/palera1n/blob/v2.4/README.md",
+        "https://support.apple.com/guide/iphone/keep-the-iphone-display-on-longer-iph7117338a8/ios",
+        "https://www.macrumors.com/2025/06/10/ios-26-compatible-iphones-list"
+      ],
+      "title": "AlwaysLit vs Photon Neo: Which Always-On Display Tweak Fits Your iPhone?",
+      "version": "AlwaysLit 1.0.0 / Photon Neo 1.0.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.ssh-over-usb-iproxy-libusbmuxd-2.1.1-procursus-openssh-9.7p1-1-2026-12-27",
       "category": {
         "id": "evergreen-jailbreak-guide",
@@ -10791,6 +10845,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.alwayslit-1.0.0-photon-neo-1.0.0-2026-12-27",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "alwayslit-vs-photon-neo-always-on-display-tweak-comparison/",
+      "modified_at": "2026-12-27T12:30:00+03:00",
+      "package": "comparison.alwayslit-photonneo",
+      "published_at": "2026-12-27T12:30:00+03:00",
+      "run_id": "scheduled-2026-12-27T09:01:00Z",
+      "version": "AlwaysLit 1.0.0 / Photon Neo 1.0.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.ssh-over-usb-iproxy-libusbmuxd-2.1.1-procursus-openssh-9.7p1-1-2026-12-27",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "ssh-over-usb-iproxy-jailbroken-iphone-guide/",
@@ -15461,5 +15526,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-27T06:25:00+03:00"
+  "updated_at": "2026-12-27T12:30:00+03:00"
 }

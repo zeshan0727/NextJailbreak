@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>AlwaysLit vs Photon Neo: Which Always-On Display Tweak Fits Your iPhone?</title>
+      <link>https://nextjailbreak.com/alwayslit-vs-photon-neo-always-on-display-tweak-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/alwayslit-vs-photon-neo-always-on-display-tweak-comparison/</guid>
+      <pubDate>Sun, 27 Dec 2026 09:30:00 GMT</pubDate>
+      <description>AlwaysLit 1.0.0 vs Photon Neo 1.0.0: iOS 15–17.7.11 or 18–26.0.1, which iPhones and jailbreaks fit, AOD styles, notifications, battery, privacy and fixes.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
       <title>How to SSH into a Jailbroken iPhone over USB with iproxy</title>
       <link>https://nextjailbreak.com/ssh-over-usb-iproxy-jailbroken-iphone-guide/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/ssh-over-usb-iproxy-jailbroken-iphone-guide/</guid>
@@ -255,14 +263,6 @@
       <guid isPermaLink="true">https://nextjailbreak.com/watchos-26-ios-16-apple-watch-pairing-research/</guid>
       <pubDate>Thu, 17 Dec 2026 19:20:39 GMT</pubDate>
       <description>Can a watchOS 26 Apple Watch pair with iOS 16, 17 or 18? Original tests on a RootHide iPhone show why it fails, with Bluetooth logs and diagrams.</description>
-      <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>Terminus iOS 27 Kernel Exploit: What Works and What’s Missing</title>
-      <link>https://nextjailbreak.com/terminus-ios-27-kernel-exploit-status/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/terminus-ios-27-kernel-exploit-status/</guid>
-      <pubDate>Thu, 17 Dec 2026 11:25:38 GMT</pubDate>
-      <description>Terminus is a demonstrated iOS 27.0–27.2.1 kernel read/write exploit, not a jailbreak. Check device claims, missing pieces, update advice and fake-download warnings.</description>
       <category>Current Jailbreak Development</category>
     </item>
     
