@@ -2245,14 +2245,24 @@
       "official_source": true,
       "hero": {
         "url": "https://news.nabulines.com/img/2132515160661078350-640.webp",
-        "alt": "Official Terminus demo frame showing the Revealer interface on an iPhone Duo beside a terminal running the exploit",
+        "alt": "Frame from the official Terminus announcement video: a hand holds an iPhone showing its Home Screen in front of a desk clock and keyboard",
         "local_path": "assets/articles/source-media/terminus-official-demo-frame.webp",
         "sha256": "4b605b49a9ac9dbc7b1423d30697fa7a411381ac532ff3dfec79f6e544fcb52c",
         "width": 640,
         "height": 360
       },
-      "screenshots": [],
-      "retrieval_note": "Frame from The Revealer Project’s official Terminus announcement video, exposed by the source post’s image proxy. The 640×360 WebP was retrieved unchanged, decoded and visually inspected; the direct X media endpoint was blocked to the ordinary verifier."
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/Revealer-team/Terminus/e504be3970397f376f0e3fea8db97e107cf4932b/src/assets.xcassets/appicon.appiconset/terminus-1024.png",
+          "alt": "Official Terminus app icon: a cracked grey marble bust wearing a laurel wreath, lit with a red rim light on a black background",
+          "local_path": "assets/articles/source-media/terminus-source-official-app-icon.png",
+          "sha256": "a8af69a7bd271e33ad5d28f86b277f272574c6efae30fc3fc6ec54ca849c956b",
+          "git_blob_sha": "7f88797c85ec17f24cf74b4b1286eef3495c54f7",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "retrieval_note": "Frame from The Revealer Project’s official Terminus announcement video, exposed by the source post’s image proxy. The 640×360 WebP was retrieved unchanged, decoded and visually inspected; the direct X media endpoint was blocked to the ordinary verifier. Update 2026-12-28: hero alt text corrected after re-inspection (hand holding an iPhone Home Screen; no terminal visible). Added the official Terminus app icon from the released source at commit e504be3 (raw.githubusercontent.com; Git blob and SHA-256 matched the cloned repository; 1024×1024 PNG stored unmodified). The repository contains no screenshots."
     },
     "comparison.geranium-worktweaks-trollbox": {
       "credit_label": "c22dev and adnan120hz — exact official project screenshots and icons",
@@ -2660,5 +2670,5 @@
       "retrieval_note": "Embedded the official app icon browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png from the 0.26.1 tag via raw.githubusercontent.com (Git blob 5fc5fc17d73e661346cff67fd3cd0d6c16b1357d, SHA-256 5ec1c56f9d5a5823760a4f9de19309bf67886e2761c5c073459c36d432a0a8ab, 1024x1024 PNG, 1180738 bytes); hash matched the cloned tag; visually inspected; stored unmodified. The README and AltSource screenshots are hosted on github.com/user-attachments, which this environment cannot download (retrieval blocked), so no screenshot is embedded. No generated, composite or substitute image was used. Square icon fails the social-card ratio rule, so the social preview uses the Next Jailbreak brand card."
     }
   },
-  "updated_at": "2026-12-27T18:50:00+03:00"
+  "updated_at": "2026-12-28T00:40:00+03:00"
 }

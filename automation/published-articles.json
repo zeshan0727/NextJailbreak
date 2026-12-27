@@ -1,6 +1,67 @@
 {
   "entries": [
     {
+      "action": "update",
+      "additional_media": [
+        {
+          "credit": "Official Terminus app icon from the Revealer-team/Terminus source at commit e504be3",
+          "image": "assets/articles/source-media/terminus-source-official-app-icon.png",
+          "sha256": "a8af69a7bd271e33ad5d28f86b277f272574c6efae30fc3fc6ec54ca849c956b",
+          "source_url": "https://raw.githubusercontent.com/Revealer-team/Terminus/e504be3970397f376f0e3fea8db97e107cf4932b/src/assets.xcassets/appicon.appiconset/terminus-1024.png",
+          "git_blob_sha": "7f88797c85ec17f24cf74b4b1286eef3495c54f7",
+          "alt": "Official Terminus app icon: a cracked grey marble bust wearing a laurel wreath, lit with a red rim light on a black background"
+        }
+      ],
+      "candidate_fingerprint": "jailbreak-development.terminus-source-release-e504be3-2026-12-28",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Source published 2026-12-25 (UTC) at github.com/Revealer-team/Terminus (initial snapshot 6849c12; latest e504be3, 2026-12-26 UTC); GPL-3.0 with exceptions for Dopamine and MIT-licensed Dopamine forks; no releases or tags. README tested pairs: iPad16,1 27.2.1 24B156; iPhone12,1 27.2.1 24B156; iPhone12,3 27.2.1 24B156; iPhone12,8 27.0.1 24A446 and 27.2.1 24B156; iPhone19,2 27.0.1 24A446; iPhone19,4 27.1 24A94425. target_profile.m also carries iPhone19,4 24C65 (27.3 RC), offsets-verified only. Unknown pairs fail with 'unsupported exact target'. README: iOS 26.x and 18.x not susceptible; ANE plane-ID bug fixed in 27.3 beta 1 (24C5037i); LZFSE KASLR leak fixed in 27.3. No PPL/SPTM bypass, bootstrap, package manager or Dopamine integration (Dopamine 3.x head 85bbf53, 2026-12-24, has no Terminus exploit; 3.0.13 Momentarius manifest A12/A13 15.0-26.0.1 plus three 26.1 betas). ipsw.io iPhone 11 list read 2026-12-28: 24B156, 24B119, 24A446, 24A437 and 24C65 unsigned; 24C69 and 24C101 signed. Not built, signed or run on a device.",
+      "description": "Terminus source is public: an ANE kernel read/write for exact iOS 27.0–27.2.1 builds. Check tested devices, signing, what it cannot do and fake copies.",
+      "developer": "The Revealer Project; 0xjohnny; ecc521; forcequitOS; htrowii; weezerOSINT",
+      "entry_type": "development",
+      "href": "terminus-ios-27-kernel-exploit-status/",
+      "image": "assets/articles/source-media/terminus-official-demo-frame.webp",
+      "media_alt": "Frame from the official Terminus announcement video: a hand holds an iPhone showing its Home Screen in front of a desk clock and keyboard",
+      "media_credit": "The Revealer Project — frame from the official Terminus announcement video",
+      "media_retrieval_status": "Hero kept from the original report: exact 640×360 frame from The Revealer Project’s official Terminus announcement video, retrieved through the source post’s image proxy (SHA-256 4b605b49…b52c). Alt text corrected on 2026-12-28 after re-inspection: the frame shows a hand holding an iPhone Home Screen, not a terminal. Added the official Terminus app icon src/assets.xcassets/appicon.appiconset/terminus-1024.png from commit e504be3 via raw.githubusercontent.com (Git blob 7f88797c85ec17f24cf74b4b1286eef3495c54f7, SHA-256 a8af69a7bd271e33ad5d28f86b277f272574c6efae30fc3fc6ec54ca849c956b, 1024×1024 PNG, 1070276 bytes); hash matched the cloned repository; visually inspected; stored unmodified. The repository has no screenshots. No generated, composite or substitute image was used. The 640×360 frame meets the social-preview rule, so it stays as og:image.",
+      "media_sha256": "4b605b49a9ac9dbc7b1423d30697fa7a411381ac532ff3dfec79f6e544fcb52c",
+      "media_source_url": "https://x.com/Revealer_us/status/2132515160661078350",
+      "modified_at": "2026-12-28T00:40:00+03:00",
+      "name": "Terminus",
+      "package": "project.revealer.terminus",
+      "previous_version": "Announcement status as of 2026-12-17",
+      "published_at": "2026-12-17T14:25:38+03:00",
+      "quality_target": 9,
+      "release": "Source published 2026-12-25 23:56 UTC (commit 6849c12, 0xjohnnydev); license commit 0d8a848 (forcequit) 2026-12-26 00:57 UTC; device table b575637 2026-12-26 03:50 UTC; README reorder e504be3 2026-12-26 19:09 UTC. Announced 2026-12-14; range corrected 2026-12-15.",
+      "route": "terminus-ios-27-kernel-exploit-status/",
+      "run_id": "scheduled-2026-12-27T21:01:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "terminus-ios-27-kernel-exploit-status",
+      "source_name": "Revealer-team/Terminus source, README, device profiles and commit history at e504be3; Dopamine 3.x README and 3.0.13 exploit manifests; Apple iOS 27.3 security notes; ipsw.io iPhone 11 signing list; The Apple Wiki iOS 27 build tables",
+      "source_page_url": "https://github.com/Revealer-team/Terminus/blob/e504be3970397f376f0e3fea8db97e107cf4932b/readme.md",
+      "source_url": "https://github.com/Revealer-team/Terminus",
+      "source_visual_origin": "official-announcement-video-frame",
+      "source_visual_url": "https://news.nabulines.com/img/2132515160661078350-640.webp",
+      "sources": [
+        "https://github.com/Revealer-team/Terminus/blob/e504be3970397f376f0e3fea8db97e107cf4932b/readme.md",
+        "https://github.com/Revealer-team/Terminus/blob/e504be3970397f376f0e3fea8db97e107cf4932b/sources/krw/target_profile.m",
+        "https://github.com/Revealer-team/Terminus/commit/6849c12",
+        "https://x.com/Revealer_us/status/2132515160661078350",
+        "https://github.com/opa334/Dopamine/blob/3.x/README.md",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/momentarius/Info.plist",
+        "https://support.apple.com/en-bn/150141",
+        "https://ipsw.io/iPhone12,1",
+        "https://theapplewiki.com/wiki/Firmware/iPhone/27.x",
+        "https://cybersixt.com/originals/terminus-ios-27-exploit",
+        "https://pbxscience.com/terminus-kernel-exploit-revives-a12-and-a13-jailbreak-hopes-on-ios-27-2-1/"
+      ],
+      "title": "Terminus iOS 27 Kernel Exploit Source Released: Devices and Limits",
+      "version": "Source e504be3 (published 2026-12-25) / 7 tested device-build pairs / no release or jailbreak"
+    },
+    {
       "action": "publish",
       "additional_media": [],
       "candidate_fingerprint": "individual-update.reynard-browser-0.26.1-gecko-162.0.2-2026-12-27",
@@ -1701,40 +1762,6 @@
       "source_visual_origin": "original-diagram",
       "title": "Why watchOS 26 Won’t Pair With iOS 16: NextWatch Bluetooth Research",
       "version": "Research as of 2026-12-17"
-    },
-    {
-      "action": "publish",
-      "candidate_fingerprint": "jailbreak-development.terminus-ios-27-kernel-read-write-2026-12-17",
-      "category": {
-        "id": "current-jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "channel": "scheduled-fallback-current-jailbreak-development",
-      "compat": "The Revealer Project corrected the claimed range to iOS 27.0–27.2.1 and named testing from iPhone 11 through iPhone Duo. iOS 26.x was described only as possible; iOS 27.3 is not claimed. No public IPA, source, bootstrap, package-manager integration or full jailbreak was released.",
-      "description": "Terminus is a demonstrated iOS 27.0–27.2.1 kernel read/write exploit, not a jailbreak. Check device claims, missing pieces, update advice and fake-download warnings.",
-      "developer": "The Revealer Project; 0xjohnny; forcequitOS; htrowii; weezerOSINT",
-      "entry_type": "development",
-      "href": "terminus-ios-27-kernel-exploit-status/",
-      "image": "assets/articles/source-media/terminus-official-demo-frame.webp",
-      "media_alt": "Official Terminus demo frame showing the Revealer interface on an iPhone Duo beside a terminal running the exploit",
-      "media_credit": "The Revealer Project — frame from the official Terminus announcement video",
-      "media_retrieval_status": "Exact 640×360 frame from The Revealer Project’s official Terminus announcement video, retrieved through the source post’s image proxy, decoded and visually inspected before publication.",
-      "media_sha256": "4b605b49a9ac9dbc7b1423d30697fa7a411381ac532ff3dfec79f6e544fcb52c",
-      "media_source_url": "https://x.com/Revealer_us/status/2132515160661078350",
-      "modified_at": "2026-12-17T14:25:38+03:00",
-      "name": "Terminus",
-      "package": "project.revealer.terminus",
-      "published_at": "2026-12-17T14:25:38+03:00",
-      "release": "Announced December 14, 2026; firmware range corrected December 15, 2026; no public release as of December 17",
-      "selection_pool": "fallback-current-jailbreak-development-after-no-material-tweak-comparison-update",
-      "slug": "terminus-ios-27-kernel-exploit-status",
-      "source_name": "The Revealer Project official announcement, correction and credited developer follow-up",
-      "source_page_url": "https://x.com/0xjohnny/status/2132589590817145173",
-      "source_url": "https://x.com/Revealer_us/status/2132515160661078350",
-      "source_visual_origin": "official-announcement-video-frame",
-      "source_visual_url": "https://news.nabulines.com/img/2132515160661078350-640.webp",
-      "title": "Terminus iOS 27 Kernel Exploit: What Works and What’s Missing",
-      "version": "Announcement status as of 2026-12-17"
     },
     {
       "action": "update",
@@ -10906,6 +10933,18 @@
   ],
   "events": [
     {
+      "action": "update",
+      "candidate_fingerprint": "jailbreak-development.terminus-source-release-e504be3-2026-12-28",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "terminus-ios-27-kernel-exploit-status/",
+      "modified_at": "2026-12-28T00:40:00+03:00",
+      "package": "project.revealer.terminus",
+      "previous_version": "Announcement status as of 2026-12-17",
+      "published_at": "2026-12-17T14:25:38+03:00",
+      "run_id": "scheduled-2026-12-27T21:01:00Z",
+      "version": "Source e504be3 (published 2026-12-25) / 7 tested device-build pairs / no release or jailbreak"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "individual-update.reynard-browser-0.26.1-gecko-162.0.2-2026-12-27",
       "channel": "scheduled-individual-tweak-update",
@@ -15611,5 +15650,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-27T18:50:00+03:00"
+  "updated_at": "2026-12-28T00:40:00+03:00"
 }
