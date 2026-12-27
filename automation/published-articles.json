@@ -1,6 +1,53 @@
 {
   "entries": [
     {
+      "additional_media": [
+        {
+          "credit": "Official Santander app icon from NSAntoine's source repository",
+          "image": "assets/articles/source-media/santander-official-app-icon.png",
+          "sha256": "317afc97e8864a360c588176f50b41dfa688a99d1caf6c71719dd661a75e9aff",
+          "source_url": "https://raw.githubusercontent.com/NSAntoine/Santander/8ea2bec1a54b94517c65e3f44f70627481922813/Santander/Assets.xcassets/AppIcon.appiconset/1024.png"
+        }
+      ],
+      "category": {
+        "id": "roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "compat": "5.0.1-8 is TIGI’s current 64-bit development package for conventional rootless and RootHide; the official TrollStore downloads are separately labeled 5.0.1-b8. Both require iOS 15.0 or later and the matching installation environment.",
+      "description": "Compare Filza’s December beta with Santander by firmware, RootHide and TrollStore requirements, file tools and safer ways to replace or share files.",
+      "developer": "TIGI Software / NSAntoine",
+      "entry_type": "comparison",
+      "href": "filza-vs-santander-iphone-file-manager-comparison/",
+      "image": "assets/articles/source-media/filza-official-apps-manager.png",
+      "media_credit": "TIGI Software — official legacy Apps Manager screenshot",
+      "media_sha256": "0ba40e56270c7d0dd89d0d64deda03edc5668075c5d75516658a9d4d9d95b5af",
+      "media_source_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
+      "modified_at": "2026-12-27T14:30:00+03:00",
+      "name": "Filza vs Santander",
+      "package": "comparison.filza-santander",
+      "published_at": "2026-10-11T09:04:02Z",
+      "release": "Filza 5.0.1 build 8 beta — 2026-12-24; Santander upstream — no tagged release listed, latest commit 8ea2bec (2024-09-28 committer date)",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "filza-vs-santander-iphone-file-manager-comparison",
+      "source_name": "TIGI Software and NSAntoine official sources",
+      "source_page_url": "https://www.tigisoftware.com/default/?p=439",
+      "source_url": "https://github.com/NSAntoine/Santander",
+      "source_visual_origin": "official-project-interface-and-app-icon",
+      "source_visual_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
+      "title": "Filza 5.0.1-8 Beta vs Santander: Which iPhone File Manager Fits?",
+      "version": "Filza 5.0.1-8 beta / Filza 5.0.1-b8 TrollStore / Santander upstream beta",
+      "action": "update",
+      "media_alt": "Official legacy Filza screenshot showing Apps Manager grid and list views beside the filesystem",
+      "sources": [
+        "https://www.tigisoftware.com/default/?p=439",
+        "https://tigisoftware.com/repo/Packages",
+        "https://github.com/NSAntoine/Santander",
+        "https://github.com/opa334/TrollStore/blob/2.1.1/README.md"
+      ],
+      "candidate_fingerprint": "comparison.filza-5.0.1-8-santander-2026-12-27",
+      "article_sha256": "ea22bad2b798a5a26d7b961a4ef96934b2dc2e2f267a83914ff069d0e2d4e978"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "roundup-comparison.alwayslit-1.0.0-photon-neo-1.0.0-2026-12-27",
       "category": {
@@ -7738,43 +7785,6 @@
       "version": "0.0.1 (package builds 0.0.1-509+debug rootful / 0.0.1-510+debug rootless)"
     },
     {
-      "additional_media": [
-        {
-          "credit": "Official Santander app icon from NSAntoine's source repository",
-          "image": "assets/articles/source-media/santander-official-app-icon.png",
-          "sha256": "317afc97e8864a360c588176f50b41dfa688a99d1caf6c71719dd661a75e9aff",
-          "source_url": "https://github.com/NSAntoine/Santander/blob/main/Santander/Assets.xcassets/AppIcon.appiconset/1024.png"
-        }
-      ],
-      "category": {
-        "id": "roundup-comparison",
-        "label": "Tweak Roundup & Comparison"
-      },
-      "compat": "Filza metadata lists iOS 7+ for the main package and iOS 11+ for its 64-bit-only package; Santander targets iOS 14.0, but unsandboxed access depends on a compatible privilege environment",
-      "description": "Compare Filza and Santander by maturity, jailbreak and TrollStore requirements, file editing, package tools, network features, source availability and risk.",
-      "developer": "TIGI Software / NSAntoine",
-      "entry_type": "comparison",
-      "href": "filza-vs-santander-iphone-file-manager-comparison/",
-      "image": "assets/articles/source-media/filza-official-apps-manager.png",
-      "media_credit": "Official Filza interface artwork from TIGI Software",
-      "media_sha256": "0ba40e56270c7d0dd89d0d64deda03edc5668075c5d75516658a9d4d9d95b5af",
-      "media_source_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
-      "modified_at": "2026-10-11T09:04:02Z",
-      "name": "Filza vs Santander",
-      "package": "comparison.filza-santander",
-      "published_at": "2026-10-11T09:04:02Z",
-      "release": "Filza packages checked 2026-10-11; Santander latest commit 2024-09-28",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "slug": "filza-vs-santander-iphone-file-manager-comparison",
-      "source_name": "TIGI Software and NSAntoine official sources",
-      "source_page_url": "https://www.tigisoftware.com/default/?p=439",
-      "source_url": "https://github.com/NSAntoine/Santander",
-      "source_visual_origin": "official-project-interface-and-app-icon",
-      "source_visual_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
-      "title": "Filza vs Santander: Which iPhone File Manager Should You Use?",
-      "version": "Filza 4.0.1-2 / 4.0.1-4 packages; 4.0.2 TrollStore variant; Santander beta"
-    },
-    {
       "category": {
         "id": "evergreen-guide",
         "label": "Evergreen Jailbreak Guide"
@@ -10843,6 +10853,18 @@
     }
   ],
   "events": [
+    {
+      "action": "update",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "filza-vs-santander-iphone-file-manager-comparison/",
+      "published_at": "2026-10-11T09:04:02Z",
+      "modified_at": "2026-12-27T14:30:00+03:00",
+      "previous_version": "Filza 4.0.1-2 / 4.0.1-4 packages; 4.0.2 TrollStore variant; Santander beta",
+      "version": "Filza 5.0.1-8 beta / Filza 5.0.1-b8 TrollStore / Santander upstream beta",
+      "package": "comparison.filza-santander",
+      "candidate_fingerprint": "comparison.filza-5.0.1-8-santander-2026-12-27",
+      "run_id": "scheduled-2026-12-27T11:30:00Z"
+    },
     {
       "action": "publish",
       "candidate_fingerprint": "roundup-comparison.alwayslit-1.0.0-photon-neo-1.0.0-2026-12-27",
@@ -15526,5 +15548,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-27T12:30:00+03:00"
+  "updated_at": "2026-12-27T14:30:00+03:00"
 }

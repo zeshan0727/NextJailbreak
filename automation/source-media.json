@@ -1224,21 +1224,27 @@
       "source_page_url": "https://www.tigisoftware.com/default/?p=439",
       "official_source": true,
       "hero": {
-        "url": "assets/articles/source-media/filza-official-apps-manager.png",
-        "alt": "Official Filza screenshot showing Apps Manager and the root file system",
+        "url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
+        "alt": "Official legacy Filza screenshot showing Apps Manager grid and list views beside the filesystem",
         "local_path": "assets/articles/source-media/filza-official-apps-manager.png",
         "git_blob_sha": "159bbcb69c5f060f82d88bb412d415b9d06a867e",
-        "original_source_asset_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png"
+        "original_source_asset_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
+        "sha256": "0ba40e56270c7d0dd89d0d64deda03edc5668075c5d75516658a9d4d9d95b5af",
+        "width": 1024,
+        "height": 606
       },
       "screenshots": [
         {
-          "url": "assets/articles/source-media/santander-official-app-icon.png",
-          "alt": "Official Santander app icon with a white folder and magnifying glass on a blue and pink gradient",
+          "url": "https://raw.githubusercontent.com/NSAntoine/Santander/8ea2bec1a54b94517c65e3f44f70627481922813/Santander/Assets.xcassets/AppIcon.appiconset/1024.png",
+          "alt": "Official Santander icon with a white folder and magnifying glass on a blue and pink gradient",
           "local_path": "assets/articles/source-media/santander-official-app-icon.png",
+          "sha256": "317afc97e8864a360c588176f50b41dfa688a99d1caf6c71719dd661a75e9aff",
           "git_blob_sha": "f79547be21eca220c06debd2802b6fd9d4517c8a",
-          "original_source_asset_url": "https://github.com/NSAntoine/Santander/blob/main/Santander/Assets.xcassets/AppIcon.appiconset/1024.png"
+          "width": 1024,
+          "height": 1024
         }
-      ]
+      ],
+      "retrieval_note": "Both original files downloaded and inspected on December 27, 2026; Git blob hashes match the embedded files already on main. TIGI screenshot is labeled as legacy imagery, not beta build 8."
     },
     "com.eolnmsuk.antidarksword": {
       "credit_label": "EolnMsuk — official AntiDarkSword source repository",
@@ -2638,5 +2644,5 @@
       "retrieval_note": "Downloaded the official libimobiledevice logo assets/img/brand/brand-ontop-gradient-alpha.png (Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, PNG 2480x1875 RGBA with a transparent background, 157260 bytes) from the libimobiledevice/libimobiledevice.github.io website repository at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a via raw.githubusercontent.com; the hash matched the cloned repository. The project's site config uses this file as its own preview image and its 2020-06-26 'New Logo and Website' post embeds it. Website and assets are AGPL-3.0 per the repository README. Stored unmodified and visually inspected; the article figure shows it on a white background. Social preview and cards use libimobiledevice-official-logo-social.jpg (1200x907, ratio 1.32, 33862 bytes, SHA-256 5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc): the same logo flattened onto white and downscaled, with no other changes, because a transparent PNG can render on a dark background in link previews. iproxy is a command-line tool; libimobiledevice, libusbmuxd and Procursus publish no screenshot of it or of an SSH session, so no interface image exists to use. No generated, composite or substitute image was used."
     }
   },
-  "updated_at": "2026-12-27T06:25:00+03:00"
+  "updated_at": "2026-12-27T14:30:00+03:00"
 }
