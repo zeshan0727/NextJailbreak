@@ -453,6 +453,7 @@ static void NALStop(NALItem *n) {
     if (what == NALDoCopy) { UIPasteboard.generalPasteboard.string = group.lead.code ?: @""; return; }
     if (what == NALDoOpen) { if (group.lead.request) NALOpen(group.lead); return; }
     if (what == NALDoClear) { NALClear(group.items); NALRefresh(YES); }
+    if (what == NALDoClearAll) { NALClear(stage.all); NALRefresh(YES); }   // alarms are left out there
 }
 @end
 static NALOwner *gOwner;
@@ -516,9 +517,10 @@ static CGRect NALArea(UIView *home, CGFloat *chargeAt) {
     return CGRectMake((s.width - w) / 2, top, w, MAX(0, bottom - top));
 }
 static void NALApplyMasks(BOOL hide) { for (UIView *cell in gCells.allObjects) NALMask(cell, hide); }
+static BOOL gLeaving;                                    // the last bullets are still falling
 static NSString *gDrawn;                                 // what our design shows right now
 static void NALTakeDown(void) {
-    gDrawn = nil;
+    gDrawn = nil; gLeaving = NO;
     NALApplyMasks(NO); NALChargeFree();
     if (!gStage) return;
     [gStage stop]; [gStage removeFromSuperview]; gStage = nil; [gKnown removeAllObjects];
@@ -534,7 +536,7 @@ static void NALRefresh(BOOL animated) {
         gUp = NO; NALTakeDown();
         return;
     }
-    if (gApple) { gDrawn = nil; NALApplyMasks(NO); [UIView animateWithDuration:0.18 animations:^{ gStage.alpha = 0; } completion:^(__unused BOOL done) { if (gApple) gStage.hidden = YES; }]; return; }
+    if (gApple) { gDrawn = nil; gLeaving = NO; NALApplyMasks(NO); [UIView animateWithDuration:0.18 animations:^{ gStage.alpha = 0; } completion:^(__unused BOOL done) { if (gApple) gStage.hidden = YES; }]; return; }
     if (!gUp) NALLog(@"up: %@ style, %@, %lu in the list", @[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan", @"Bullet"][gConfig.style], NALShown() ? @"text shown" : @"text hidden", (unsigned long)requests.count);
     gUp = YES;
     NALApplyMasks(YES);
@@ -542,10 +544,11 @@ static void NALRefresh(BOOL animated) {
     NSMutableArray<NALItem *> *items = [(gConfig.sample ? NALItem.samples : NALItems(requests)) mutableCopy];
     if (gConfig.sample) { NSSet *gone = [gCleared copy]; [items filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NALItem *n, __unused id b) { return ![gone containsObject:n.key]; }]]; }
     NSArray<NALGroup *> *groups = [NALGroup groupsFrom:items config:gConfig shown:shown];
+    NSMutableArray<NALItem *> *all = [NSMutableArray array]; for (NALGroup *g in groups) [all addObjectsFromArray:g.items];
     if (groups.count > gConfig.maxShown) groups = [groups subarrayWithRange:NSMakeRange(0, gConfig.maxShown)];
     static NSInteger style = -1;
     if (gStage && style != gConfig.style) { [gStage stop]; [gStage removeFromSuperview]; gStage = nil; }
-    if (!gStage) { gStage = [NALStage stageForStyle:gConfig.style]; gStage.delegate = gOwner; style = gConfig.style; animated = NO; gDrawn = nil; }
+    if (!gStage) { gStage = [NALStage stageForStyle:gConfig.style]; gStage.delegate = gOwner; style = gConfig.style; animated = NO; gDrawn = nil; gLeaving = NO; }
     if (gStage.superview != home) [home addSubview:gStage];
     else if (home.subviews.lastObject != gStage) [home bringSubviewToFront:gStage];
     CGFloat chargeAt = 0;
@@ -558,19 +561,25 @@ static void NALRefresh(BOOL animated) {
     // Nothing new: leave a running animation alone. Drawing the same thing again is what made Clear stutter.
     NSMutableString *look = [NSMutableString stringWithFormat:@"%p %d %@ %p", gStage, shown, NSStringFromCGRect(area), gConfig];
     for (NALGroup *g in groups) [look appendFormat:@"|%@ %lu %p %lu", g.key, (unsigned long)g.items.count, g.lead, (unsigned long)g.lead.summary.length];
+    [look appendFormat:@"|%lu", (unsigned long)all.count];
     if (gConfig.style == NALStyleDayline) [look appendFormat:@"|%ld", (long)(NSDate.date.timeIntervalSince1970 / 60)];
     CGFloat light = gScreenOn ? 1 : gConfig.aod == 1 ? 0 : 0.42;
     BOOL empty = groups.count == 0 || area.size.height < 110;
-    if ([look isEqualToString:gDrawn] && gStage.hidden == empty) {
+    BOOL gone = gStage.hidden || gLeaving;
+    if ([look isEqualToString:gDrawn] && gone == empty) {
         if (fabs(gStage.alpha - light) > 0.01) [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ gStage.alpha = light; } completion:nil];
         return;
     }
     gDrawn = [look copy];
     gKnown = now;
-    gStage.config = gConfig; gStage.shown = shown; gStage.groups = groups; gStage.fresh = fresh;
+    gStage.config = gConfig; gStage.shown = shown; gStage.groups = groups; gStage.all = all; gStage.fresh = fresh;
     if (fresh.count) gStage.picked = groups.firstObject.key;
-    BOOL back = gStage.hidden && !empty;
-    gStage.hidden = empty;
+    BOOL back = gone && !empty;
+    if (!empty) { gLeaving = NO; gStage.hidden = NO; }
+    else if (!gone && !groups.count && animated && gScreenOn && gConfig.style == NALStyleBullet) {
+        gLeaving = YES;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 850 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (gLeaving) { gLeaving = NO; gStage.hidden = YES; } });
+    } else if (!gLeaving) gStage.hidden = YES;
     if (back) { gStage.alpha = 0; }
     if (fabs(gStage.alpha - light) > 0.01) [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ gStage.alpha = light; } completion:nil];
     [gStage update:animated && gScreenOn];
@@ -715,7 +724,7 @@ __attribute__((constructor)) static void NALStart(void) {
             NALListen("com.apple.iokit.hid.displayStatus", ^(uint64_t s) {
                 static CFTimeInterval off; BOOL on = s != 0, woke = on && !gScreenOn && CACurrentMediaTime() - off > 1.5;
                 if (!on) off = CACurrentMediaTime();
-                gScreenOn = on; if (!on) NALAppleEnd();
+                gScreenOn = on; if (!on) { NALAppleEnd(); [gStage rest]; }
                 NALRefresh(NO);
                 if (woke && gUp) [gStage wake];
             });

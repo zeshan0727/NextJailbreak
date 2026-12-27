@@ -51,9 +51,9 @@ enum { CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment = 9, CellButton
     [_page addSubview:_charge];
 }
 - (void)lockTap { self.shown = _lock.selectedSegmentIndex != 1; [_gone removeAllObjects]; [self reload]; }
-- (void)stage:(__unused NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
-    if (what != NALDoClear) return;
-    for (NALItem *n in group.items) [_gone addObject:n.key];
+- (void)stage:(NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
+    if (what != NALDoClear && what != NALDoClearAll) return;
+    for (NALItem *n in what == NALDoClearAll ? stage.all : group.items) [_gone addObject:n.key];
     [self draw:YES];
 }
 - (void)reload { [self draw:NO]; }
@@ -145,7 +145,7 @@ static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
     [a addObject:[self group:nil foot:standby ? @"Next Scenes is on and shows its own notifications, so Next Alerts is waiting. Turn Next Scenes off to use it." : @"Replaces the notification list on the Lock Screen. NextLock keeps the clock, photos and buttons."]];
     [a addObject:[self toggle:@"Next Alerts" key:@"enabled"]];
     [a addObject:[self toggle:@"Show sample notifications" key:@"sample"]];
-    [a addObject:[self group:@"Style" foot:nil]];
+    [a addObject:[self group:@"Style" foot:@"Bullet has swipes: right opens a bullet, left clears it or closes an open one, down asks to clear them all."]];
     [a addObject:[self segment:@"style" titles:@[@"Tiles", @"Dayline", @"Sentence", @"Pebbles", @"Fan", @"Bullet"]]];
     [a addObject:[self group:@"Message text" foot:@"Follow lock hides senders, text and codes while the iPhone is locked, and shows them once Face ID has unlocked it."]];
     [a addObject:[self segment:@"content" titles:@[@"Follow lock", @"Always show", @"Always hide"]]];

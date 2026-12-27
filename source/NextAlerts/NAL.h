@@ -1,10 +1,10 @@
 // Next Alerts: shared by the Lock Screen engine and the Settings preview.
 #import <UIKit/UIKit.h>
-#define NAL_VERSION "0.1.0-test5"
+#define NAL_VERSION "0.1.0-test6"
 
 extern NSString *const NALDomain, *const NALReloadName;
 typedef NS_ENUM(NSInteger, NALStyle) { NALStyleTiles, NALStyleDayline, NALStyleSentence, NALStylePebbles, NALStyleFan, NALStyleBullet };
-typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy, NALDoView, NALDoStop, NALDoRun };
+typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy, NALDoView, NALDoStop, NALDoRun, NALDoClearAll };
 
 // One button: ours, or one that came with the notification.
 @interface NALAct : NSObject
@@ -76,6 +76,7 @@ NSString *NALAgo(NSDate *date);
 @interface NALStage : UIView
 @property(nonatomic, strong) NALConfig *config;
 @property(nonatomic, copy) NSArray<NALGroup *> *groups;
+@property(nonatomic, copy) NSArray<NALItem *> *all;      // also the ones above "Show at most"
 @property(nonatomic) BOOL shown;                        // message text may be read
 @property(nonatomic, copy) NSSet<NSString *> *fresh;    // groups that just arrived
 @property(nonatomic, weak) id<NALStageDelegate> delegate;
@@ -107,6 +108,7 @@ NSString *NALAgo(NSDate *date);
 - (void)arrive:(UIView *)view key:(NSString *)key animated:(BOOL)animated;
 - (void)tick;                                            // haptic
 - (void)wake;                                            // the screen came on
+- (void)rest;                                            // the screen went off
 - (NALGroup *)pickedGroup;
 - (void)does:(NALDo)what group:(NALGroup *)g;
 - (void)holdOn:(UIView *)view key:(NSString *)key;       // tap and hold

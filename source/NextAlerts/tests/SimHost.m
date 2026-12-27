@@ -2,6 +2,8 @@
 #import "../NAL.h"
 #import <notify.h>
 #import <objc/runtime.h>
+#import <dlfcn.h>
+#import <mach/mach_time.h>
 void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result) { Method m = class_getInstanceMethod(cls, sel); IMP old = method_setImplementation(m, imp); if (result) *result = old; }
 void NALSimLock(BOOL locked);
 NSDictionary *NALSimState(void);
@@ -83,7 +85,29 @@ static BOOL gLong; static long long gTrigger; static NSString *gShown;
 }
 @end
 
-@interface AppDelegate : UIResponder <UIApplicationDelegate> @property(nonatomic, strong) UIWindow *window; @end
+// A real finger: the touch goes through iOS's own event path, so every swipe handler on the page gets its say.
+static UIWindow *gWindow;
+static void Finger(CGPoint p, int phase) {   // 0 down, 1 move, 2 up
+    typedef CFTypeRef (*Hand)(CFAllocatorRef, uint64_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, double, double, double, double, double, Boolean, Boolean, uint32_t);
+    typedef CFTypeRef (*Tip)(CFAllocatorRef, uint64_t, uint32_t, uint32_t, uint32_t, double, double, double, double, double, Boolean, Boolean, uint32_t);
+    static Hand hand; static Tip tip; static void (*whole)(CFTypeRef, uint32_t, long, uint32_t), (*part)(CFTypeRef, uint32_t, double, uint32_t), (*join)(CFTypeRef, CFTypeRef, uint32_t), (*sender)(CFTypeRef, uint64_t), (*info)(CFTypeRef, uint32_t, uint8_t, uint8_t, CFStringRef, CFTimeInterval, float);
+    if (!hand) {
+        void *k = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW), *b = dlopen("/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices", RTLD_NOW);
+        hand = dlsym(k, "IOHIDEventCreateDigitizerEvent"); tip = dlsym(k, "IOHIDEventCreateDigitizerFingerEvent"); whole = dlsym(k, "IOHIDEventSetIntegerValueWithOptions"); part = dlsym(k, "IOHIDEventSetFloatValueWithOptions"); join = dlsym(k, "IOHIDEventAppendEvent"); sender = dlsym(k, "IOHIDEventSetSenderID"); info = dlsym(b, "BKSHIDEventSetDigitizerInfo");
+        if (!hand || !tip || !whole || !part || !join || !sender || !info) { NSLog(@"SIMHOST FAIL no way to touch: %p %p %p %p %p %p %p", hand, tip, whole, part, join, sender, info); hand = NULL; return; }
+    }
+    uint64_t now = mach_absolute_time(); BOOL on = phase != 2; uint32_t mask = phase == 1 ? 4 : 3; CGSize z = UIScreen.mainScreen.bounds.size;
+    CFTypeRef e = hand(NULL, now, 3, 0, 0, phase == 1 ? 4 : 2, 0, 0, 0, 0, 0, 0, 0, on, 0), t = tip(NULL, now, 1, 2, mask, p.x / z.width, p.y / z.height, 0, 0, 90, on, on, 0);
+    whole(e, 720921, 1, 0xF0000000); whole(t, 720921, 1, 0xF0000000); part(t, 720916, 0.04, 0xF0000000); part(t, 720917, 0.04, 0xF0000000);
+    join(e, t, 0); sender(e, 0x0000000123456789); info(e, [[gWindow valueForKey:@"_contextId"] unsignedIntValue], 0, 0, NULL, 0, 0);
+    SEL send = NSSelectorFromString(@"_enqueueHIDEvent:"); ((void (*)(id, SEL, CFTypeRef))[UIApplication.sharedApplication methodForSelector:send])(UIApplication.sharedApplication, send, e);
+    CFRelease(t); CFRelease(e);
+}
+static void Swipe(CGPoint a, CGFloat dx, CGFloat dy) {
+    Finger(a, 0);
+    for (int i = 1; i <= 14; i++) { CGPoint p = CGPointMake(a.x + dx * i / 14, a.y + dy * i / 14); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((0.05 + i * 0.016) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ Finger(p, 1); if (i == 14) Finger(p, 2); }); }
+}
+@interface AppDelegate : UIResponder <UIApplicationDelegate> @property(nonatomic, strong) UIWindow *window; @property(nonatomic, strong) UIScrollView *pages; @end
 static NSInteger gBad;
 static void Check(BOOL ok, NSString *what) { NSLog(@"SIMHOST %@ %@", ok ? @"ok  " : @"FAIL", what); if (!ok) gBad++; }
 static UIView *Find(UIView *v, Class c) { if ([v isKindOfClass:c]) return v; for (UIView *s in v.subviews) { UIView *f = Find(s, c); if (f) return f; } return nil; }
@@ -104,10 +128,16 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
         return YES;
     }
     CSCombinedListViewController *home = [CSCombinedListViewController new];
-    self.window.rootViewController = home; [self.window makeKeyAndVisible];
+    BOOL tests = [scene isEqualToString:@"tests"]; gWindow = self.window;
+    if (tests) {   // like the real Lock Screen: Today View on the left, the camera on the right, Search above
+        UIViewController *root = [UIViewController new]; CGRect b = self.window.bounds; self.pages = [[UIScrollView alloc] initWithFrame:b]; self.pages.pagingEnabled = YES; self.pages.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+        self.pages.contentSize = CGSizeMake(b.size.width * 3, b.size.height); self.pages.contentOffset = CGPointMake(b.size.width, 0); [root.view addSubview:self.pages]; [root addChildViewController:home];
+        UIScrollView *search = [[UIScrollView alloc] initWithFrame:CGRectMake(b.size.width, 0, b.size.width, b.size.height)]; search.tag = 77; search.alwaysBounceVertical = YES; search.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [self.pages addSubview:search];
+        home.view.frame = b; [search addSubview:home.view]; [home didMoveToParentViewController:root]; self.window.rootViewController = root;
+    } else self.window.rootViewController = home;
+    [self.window makeKeyAndVisible];
     CAGradientLayer *sky = [CAGradientLayer layer]; sky.frame = self.window.bounds; sky.colors = @[(id)NALHex(@"#26405E").CGColor, (id)NALHex(@"#5B6F86").CGColor, (id)NALHex(@"#1B2A3A").CGColor]; [home.view.layer insertSublayer:sky atIndex:0];
     UILabel *time = [[UILabel alloc] initWithFrame:CGRectMake(0, 118, self.window.bounds.size.width, 104)]; time.text = @"9:41"; time.textColor = UIColor.whiteColor; time.textAlignment = NSTextAlignmentCenter; time.font = [UIFont systemFontOfSize:98 weight:UIFontWeightSemibold]; [home.view addSubview:time];
-    BOOL tests = [scene isEqualToString:@"tests"];
     [NALConfig write:@NO key:@"sample"]; [NALConfig write:@(locked ? 0 : 1) key:@"content"]; [NALConfig write:@(tests ? 0 : scene.integerValue) key:@"style"]; [NALConfig write:@0 key:@"starts"];
     NSUInteger n = 0;
     for (NALItem *s in NALItem.samples) {
@@ -119,6 +149,7 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     After(0.5, ^{ notify_post(NALReloadName.UTF8String); NALSimLock(YES); });
     if ([args containsObject:@"-dock"]) { [NALConfig write:args[[args indexOfObject:@"-dock"] + 1].integerValue ? @1 : @0 key:@"charge"]; After(1, ^{ [NCCard cardIn:home.view]; }); }
     if ([args containsObject:@"-expand"]) After(2, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); [st performSelector:@selector(expand:) withObject:st.groups[2].key]; });
+    if ([args containsObject:@"-ask"]) After(3, ^{ [(id)Find(home.view, NALStage.class) performSelector:@selector(askAll)]; });
     if ([args containsObject:@"-alarm"]) [home.list insertNotificationRequest:AlarmRequest(@"alarm.X")];
     if (tests) [self run:home];
     return YES;
@@ -133,6 +164,8 @@ static FakeRequest *AlarmRequest(NSString *name) {
 }
 static UIButton *Button(UIView *v, NSString *title) { if (v.hidden || v.alpha < 0.05) return nil; if ([v isKindOfClass:UIButton.class] && [[(UIButton *)v titleForState:0] isEqualToString:title]) return (UIButton *)v; for (UIView *s in v.subviews) { UIButton *b = Button(s, title); if (b) return b; } return nil; }
 static void Press(UIView *v, NSString *title) { UIButton *b = Button(v, title); Check(b != nil, [NSString stringWithFormat:@"there is a %@ button", title]); [b sendActionsForControlEvents:UIControlEventTouchUpInside]; }
+static CGFloat gPulled;   // how far Search has been pulled down
+- (void)observeValueForKeyPath:(NSString *)k ofObject:(id)o change:(NSDictionary *)c context:(void *)x { gPulled = MAX(gPulled, -((UIScrollView *)o).contentOffset.y); }
 - (void)run:(CSCombinedListViewController *)home {
     UIView *v = home.view; Class stage = NALStage.class, cell = NCNotificationListCell.class;
     NSArray *secrets = @[@"481", @"Sara", @"184", @"dinner", @"Omar", @"Budget"];
@@ -185,6 +218,31 @@ static void Press(UIView *v, NSString *title) { UIButton *b = Button(v, title); 
     Then(0.8, ^{ Check(Find(v, stage) == nil, @"switched off: design gone"); Check(card.low.active && card.layer.cornerRadius == 30, @"switched off: Next Charge has its own place again"); Check(Find(v, cell).layer.mask == nil && Find(v, cell).userInteractionEnabled, @"switched off: Apple's list is back"); [card removeFromSuperview]; Set(@{@"enabled": @YES}); });
     Then(0.8, ^{ Check(Find(v, stage) != nil && fabs(CGRectGetMaxY(Find(v, stage).frame) - v.bounds.size.height * 0.865) < 1, @"on again, charger out: full height"); NALSimLock(NO); });
     Then(1.6, ^{ Check(Find(v, stage) == nil && Find(v, cell).layer.mask == nil, @"Notification Center keeps Apple's list"); NALSimLock(YES); });
+    // Swipes, with a real finger.
+    __block NSUInteger cleared = 0, count = 0; __block NSString *key = nil; CGFloat W = v.bounds.size.width; UIScrollView *pages = self.pages, *search = [pages viewWithTag:77];
+    UIView *(^bead)(NSString *) = ^UIView *(NSString *k) { for (UIView *b in Find(v, stage).subviews) if ([b isKindOfClass:NSClassFromString(@"NALBead")] && b.userInteractionEnabled && [NALKeyOf(b) isEqualToString:k]) return b; return nil; };
+    CGPoint (^on)(NSString *) = ^CGPoint(NSString *k) { UIView *b = bead(k); return [b.superview convertPoint:CGPointMake(CGRectGetMinX(b.frame) + MIN(90, b.bounds.size.width * 0.6), CGRectGetMinY(b.frame) + 24) toView:nil]; };
+    BOOL (^home0)(void) = ^BOOL { return fabs(pages.contentOffset.x - W) < 1 && fabs(search.contentOffset.y) < 1; };
+    BOOL (^big)(NSString *) = ^BOOL(NSString *k) { return bead(k).bounds.size.height > 140; };
+    [search addObserver:self forKeyPath:@"contentOffset" options:0 context:NULL];
+    Then(0.8, ^{ Set(@{@"style": @5, @"content": @1}); [home.list insertNotificationRequest:AlarmRequest(@"alarm.DDDD-4")]; });
+    Then(1.2, ^{ NALStage *st = (NALStage *)Find(v, stage); key = st.groups[1].key; count = st.groups[1].items.count; cleared = home.cleared; CGPoint p = on(key); Finger(p, 0); After(0.06, ^{ Finger(p, 2); }); });
+    Then(1, ^{ Check(big(key), @"a real touch opens a bullet"); Swipe(on(key), -150, 6); });
+    Then(1, ^{ Check(!big(key) && bead(key), @"swipe left on the open one closes it"); Check(home0(), @"and the camera stays away"); Check(home.cleared == cleared, @"and nothing is cleared"); Swipe(on(key), 130, 6); });
+    Then(1, ^{ Check(big(key), @"swipe right opens a bullet"); Check(home0(), @"and Today View stays away"); Swipe(on(key), -150, 6); });
+    Then(1, ^{ Swipe(on(key), -30, 0); });
+    Then(1, ^{ Check(bead(key) && !big(key) && home.cleared == cleared && bead(key).transform.tx == 0, @"a short pull lets go again"); Swipe(on(key), -140, 6); });
+    Then(1, ^{ Check(!bead(key) && home.cleared == cleared + count, @"swipe left clears a bullet"); Check(home0(), @"and the camera stays away again"); key = ((NALStage *)Find(v, stage)).groups[0].key; cleared = home.cleared; Swipe(on(key), -140, 6); });
+    Then(1, ^{ Check(home.cleared == cleared && big(key) && Button(Find(v, stage), @"Stop"), @"swipe left on an alarm shows Stop instead"); Swipe(on(key), -150, 6); });
+    Then(1, ^{ Swipe(CGPointMake(W - 30, 250), -260, 0); });
+    Then(1.2, ^{ Check(pages.contentOffset.x > W * 1.9, @"outside the bullets the camera still opens"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; Swipe(CGPointMake(60, 250), 260, 0); });
+    Then(1.2, ^{ Check(pages.contentOffset.x < W * 0.1, @"and Today View too"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; gPulled = 0; key = ((NALStage *)Find(v, stage)).groups[1].key; Swipe(on(key), 4, 150); });
+    Then(1.2, ^{ Check(HasText(Find(v, stage), @"Clear all") && Button(Find(v, stage), @"Keep"), @"swipe down asks first"); Check(home.cleared == cleared, @"nothing is cleared before the answer"); Check(gPulled < 1, @"and Search stays away"); Press(Find(v, stage), @"Keep"); });
+    Then(1, ^{ Check(!Button(Find(v, stage), @"Keep") && bead(key) && home.cleared == cleared, @"Keep keeps them all"); Swipe(on(key), 4, 150); });
+    Then(1.2, ^{ count = 0; for (NALItem *i in ((NALStage *)Find(v, stage)).all) if (!i.clock) count++; Press(Find(v, stage), @"Clear all"); });
+    Then(1.2, ^{ NALStage *st = (NALStage *)Find(v, stage); Check(count > 2 && home.cleared == cleared + count, [NSString stringWithFormat:@"Clear all clears all %lu", (unsigned long)count]); Check(st.groups.count == 1 && st.groups[0].lead.clock && bead(st.groups[0].key), @"the alarm stays"); Swipe(on(st.groups[0].key), 4, 150); });
+    Then(1, ^{ Check(!Button(Find(v, stage), @"Keep"), @"with only an alarm left there is nothing to ask"); Swipe(CGPointMake(200, 250), 0, 200); });
+    Then(1, ^{ Check(gPulled > 20, @"outside the bullets Search still opens"); });
     Then(0.8, ^{ for (id r in [[(FakeSection *)home.list.masterList.notificationSections[0] allNotificationRequests] copy]) [home.list removeNotificationRequest:r]; });
     Then(0.8, ^{ UIView *st = Find(v, stage); Check(st == nil || st.hidden, @"nothing left: nothing shown"); NSLog(@"SIMHOST %@", gBad ? @"TESTS FAILED" : @"TESTS OK"); });
     Go();

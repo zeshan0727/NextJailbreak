@@ -169,6 +169,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
 #pragma mark - Stage
 
 @implementation NALStage
+- (NSArray<NALItem *> *)all { if (_all) return _all; NSMutableArray *a = [NSMutableArray array]; for (NALGroup *g in self.groups) [a addObjectsFromArray:g.items]; return a; }
 + (instancetype)stageForStyle:(NALStyle)style {
     NSString *name = @[@"NALTiles", @"NALDayline", @"NALSentence", @"NALPebbles", @"NALFan", @"NALBullet"][MAX(0, MIN(5, style))];
     return [NSClassFromString(name) new];
@@ -212,6 +213,7 @@ static CGFloat NALButtonWidth(UIButton *b) { return MAX(64, ceil([[b titleForSta
         [v.layer addAnimation:rise forKey:@"nal.rise"]; [v.layer addAnimation:fade forKey:@"nal.fade"];
     }
 }
+- (void)rest {}
 - (void)tick {
     if (!self.config.haptics) return;
     static UISelectionFeedbackGenerator *g;
