@@ -118,7 +118,6 @@ static CGFloat NALWide(NSString *s, UIFont *f) { return s.length && f ? ceil([s 
 }
 @end
 
-static CGFloat NALGive(CGFloat d, CGFloat max) { return d * max / (fabs(d) + max); }   // resists more the further it is pulled
 static BOOL NALStays(NALGroup *g) { return g.lead.clock || g.lead.keep; }               // iOS does not allow clearing it
 typedef NS_ENUM(NSInteger, NALWay) { NALWayNone, NALWaySide, NALWayDown };
 
@@ -174,14 +173,11 @@ typedef NS_ENUM(NSInteger, NALWay) { NALWayNone, NALWaySide, NALWayDown };
 }
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)r { return ![r isKindOfClass:UIPanGestureRecognizer.class] || [self wayOf:(UIPanGestureRecognizer *)r] != NALWayNone; }
 - (BOOL)gestureRecognizer:(__unused UIGestureRecognizer *)a shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)b {
-    return [b isKindOfClass:UIPanGestureRecognizer.class] && ![b isKindOfClass:UIScreenEdgePanGestureRecognizer.class] && b.view != self && [self isDescendantOfView:b.view];
-}
-- (void)holdPages {   // the pages behind let go of this touch
-    for (UIView *v = self.superview; v; v = v.superview) if ([v isKindOfClass:UIScrollView.class]) { UIGestureRecognizer *p = ((UIScrollView *)v).panGestureRecognizer; if (p.enabled) { p.enabled = NO; p.enabled = YES; } }
+    return NALBehind(self, b);
 }
 - (void)swiped:(UIPanGestureRecognizer *)r {
     UIView *v = r.view; NSString *key = v == _ask ? nil : NALKeyOf(v); NALGroup *g = NALFind(self.groups, key); UIGestureRecognizerState at = r.state;
-    if (at == UIGestureRecognizerStateBegan) { _way = [self wayOf:r]; _base = v.bounds.size.width; _past = NO; [self holdPages]; }
+    if (at == UIGestureRecognizerStateBegan) { _way = [self wayOf:r]; _base = v.bounds.size.width; _past = NO; NALHoldPages(self); }
     if (_way == NALWayNone) return;
     BOOL more = [key isEqualToString:kMoreKey], open = !_asking && key && [key isEqualToString:_open], list = !_asking && !open && (g || more), stays = g && NALStays(g), down = _way == NALWayDown;
     CGPoint t = [r translationInView:self], s = [r velocityInView:self]; CGFloat d = down ? t.y : t.x, speed = down ? s.y : s.x;

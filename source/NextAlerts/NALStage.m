@@ -45,6 +45,16 @@ void NALSay(UILabel *label, NSString *text) {
     label.text = text;
 }
 
+void NALMove(BOOL animated, void (^block)(void)) {
+    if (!animated || UIAccessibilityIsReduceMotionEnabled() || (NALConfig.current.still && NSProcessInfo.processInfo.lowPowerModeEnabled)) { [UIView performWithoutAnimation:block]; return; }
+    [UIView animateWithDuration:0.52 delay:0 usingSpringWithDamping:0.88 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ NALFast(block); } completion:nil];
+}
+CGFloat NALGive(CGFloat d, CGFloat max) { return d * max / (fabs(d) + max); }
+BOOL NALBehind(UIView *mine, UIGestureRecognizer *r) { return [r isKindOfClass:UIPanGestureRecognizer.class] && ![r isKindOfClass:UIScreenEdgePanGestureRecognizer.class] && r.view != mine && [mine isDescendantOfView:r.view]; }
+void NALHoldPages(UIView *mine) {
+    for (UIView *v = mine.superview; v; v = v.superview) if ([v isKindOfClass:UIScrollView.class]) { UIGestureRecognizer *p = ((UIScrollView *)v).panGestureRecognizer; if (p.enabled) { p.enabled = NO; p.enabled = YES; } }
+}
+
 #pragma mark - Plate
 
 @implementation NALPlate {

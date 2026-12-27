@@ -369,7 +369,7 @@ static void NALPresent(NALItem *n, NSUInteger turn, int tries) {
     } @catch (NSException *e) { NALLog(@"full view failed: %@", e.reason); }
     NALLog(@"full view: that notification isn't on screen in Apple's list, so the list stays up for a moment");
 }
-static void NALView(NALItem *n) {
+static void NALAppleView(NALItem *n) {
     if (!n.request) return;
     void (^go)(void) = ^{
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -422,7 +422,7 @@ static void NALStop(NALItem *n) {
     NALAct *stop = nil; for (NALAct *a in n.acts) if (a.stops && a.action) { stop = a; break; }
     if (stop) NALRun(n, stop);
     NALLater(stop ? 0.8 : 0, ^{ NALActiveAlarms(^(id manager, NSArray *active) {
-        if (!active) { NALLog(@"stop: the alarm service can't be asked"); if (!stop) NALView(n); return; }
+        if (!active) { NALLog(@"stop: the alarm service can't be asked"); if (!stop) NALAppleView(n); return; }
         if (!active.count) { NALLog(@"stop: nothing is ringing or snoozed any more"); NALForget(n); NALRefresh(YES); return; }
         NSArray *mine = NALMine(n, active);
         if (!mine.count && !stop && active.count == 1) mine = active;   // only one alarm it can be
@@ -430,7 +430,7 @@ static void NALStop(NALItem *n) {
         if (!mine.count || ![manager respondsToSelector:dismiss]) {
             BOOL gone = NALRequests()[n.key] == nil;
             NALLog(@"stop: another alarm is on, this notification is %@", gone ? @"gone" : @"still here");
-            if (!gone) NALView(n);
+            if (!gone) NALAppleView(n);
             return;
         }
         for (id a in mine) ((id (*)(id, SEL, id))objc_msgSend)(manager, dismiss, NALText(a, @"alarmIDString"));
@@ -438,18 +438,89 @@ static void NALStop(NALItem *n) {
         NALLater(1.2, ^{ NALActiveAlarms(^(__unused id m, NSArray *left) {
             NSSet *ids = [NSSet setWithArray:[mine valueForKey:@"alarmIDString"]]; BOOL on = left == nil;
             for (id a in left) if ([ids containsObject:NALText(a, @"alarmIDString") ?: @""]) on = YES;
-            if (on) { NALLog(@"stop: not confirmed, showing Apple's own notification"); NALView(n); return; }
+            if (on) { NALLog(@"stop: not confirmed, showing Apple's own notification"); NALAppleView(n); return; }
             NALLog(@"stop: confirmed off"); NALForget(n); NALRefresh(YES);
         }); });
     }); });
 }
 
+#pragma mark - Our own full view
+
+static NALFull *gFull;
+static BOOL gAllowed;                                    // Face ID has let this one be read
+static CGRect NALSourceOf(NALFull *f) {                  // where that notification stands in the list
+    for (NALGroup *g in gStage.groups) for (NALItem *n in g.items) if ([n.key isEqualToString:f.item]) {
+        for (UIView *v in gStage.subviews) if (!v.hidden && v.userInteractionEnabled && [NALKeyOf(v) isEqualToString:g.key]) return CGRectOffset(v.frame, gStage.frame.origin.x - f.frame.origin.x, gStage.frame.origin.y - f.frame.origin.y);
+        return CGRectNull;
+    }
+    return CGRectNull;
+}
+static void NALFullEnd(BOOL animated) {
+    NALFull *f = gFull; if (!f) return;
+    gFull = nil; gAllowed = NO;
+    [f closeTo:animated ? NALSourceOf(f) : CGRectNull animated:animated];
+    NALRefresh(animated);
+}
+// Hands the typed text to the app, the way iOS's own reply line does.
+static void NALSend(NALItem *n, NALAct *act, NSString *text, void (^done)(BOOL answered)) {
+    id target = NALGet(gList, @"delegate") ?: gHome; __block BOOL told = NO;
+    SEL sel = NSSelectorFromString(@"notificationStructuredListViewController:requestsExecuteAction:forNotificationRequest:requestAuthentication:withParameters:completion:");
+    void (^once)(BOOL) = ^(BOOL answered) { dispatch_async(dispatch_get_main_queue(), ^{ if (told) return; told = YES; done(answered); }); };
+    if (gConfig.sample) { once(YES); return; }
+    if (!act.action || ![target respondsToSelector:sel]) { NALLog(@"reply: not possible here"); once(NO); return; }
+    NALLog(@"reply through %@, %lu characters", n.section, (unsigned long)text.length);
+    @try { ((void (*)(id, SEL, id, id, id, BOOL, id, id))objc_msgSend)(target, sel, gList, act.action, n.request, NALInt(act.action, @"requiresAuthentication", 0) != 0, @{UIUserNotificationActionResponseTypedTextKey: text}, ^(__unused BOOL ok) { NALLog(@"reply: iOS has taken it"); once(YES); }); }
+    @catch (NSException *e) { NALLog(@"reply failed: %@", e.reason); once(NO); return; }
+    NALLater(4, ^{ once(NO); });
+}
+static void NALFullDoes(NALDo what, NALGroup *g, NALAct *act, NSString *text) {
+    NALItem *n = g.lead; NALFull *f = gFull;
+    if (what != NALDoReply || text) [gStage tick];
+    if (what == NALDoNothing) { NALFullEnd(YES); return; }
+    if (what == NALDoView) { NALRefresh(YES); return; }                                     // another one was picked
+    if (what == NALDoCopy) { UIPasteboard.generalPasteboard.string = n.code ?: @""; return; }
+    if (what == NALDoReply && !text) { NALLog(@"no keyboard here, so iOS's own view takes the reply"); NALFullEnd(NO); NALAppleView(n); return; }
+    if (what == NALDoReply) {
+        NALSend(n, act, text, ^(BOOL answered) { if (answered) [f sent]; if (gFull == f) NALFullEnd(YES); });
+        return;
+    }
+    if (what == NALDoRun && act) NALRun(n, act);
+    if (what == NALDoStop) NALStop(n);
+    if (what == NALDoClear) NALClear(g.items);
+    NALFullEnd(what != NALDoOpen);
+    if (what == NALDoOpen && n.request) NALOpen(n);
+}
+static void NALShowFull(NSString *item, BOOL reply, int tries) {
+    UIView *home = gHome.viewIfLoaded; if (!home || !gUp || !gStage) return;
+#ifndef NAL_SIM
+    if (!NALUnlocked() && (reply || !NALShown())) {   // Face ID was turned down, or needs a moment
+        if (tries > 0) NALLater(0.2, ^{ NALShowFull(item, reply, tries - 1); }); else NALLog(@"view: still locked");
+        return;
+    }
+#endif
+    gAllowed = YES; BOOL isNew = gFull == nil;
+    if (isNew) { gFull = [[NALFull alloc] initWithFrame:gStage.frame]; gFull.does = ^(NALDo what, NALGroup *g, NALAct *act, NSString *text) { NALFullDoes(what, g, act, text); }; [home addSubview:gFull]; }
+    gFull.item = item; gFull.key = nil;
+    NALRefresh(YES);
+    if (!gFull) return;
+    if (isNew) [gFull openFrom:NALSourceOf(gFull)];
+    NALLog(@"full view: %@", gFull.group.lead.section);
+    if (reply) [gFull type];
+}
+static void NALView(NALItem *n, BOOL reply) {
+    NSString *item = n.key; if (!item) return;
+    id target = NALGet(gList, @"delegate") ?: gHome;
+    SEL ask = NSSelectorFromString(@"notificationStructuredListViewController:requestsAuthenticationAndPerformBlock:");
+    if (gConfig.sample || NALUnlocked() || (!reply && NALShown()) || ![target respondsToSelector:ask]) { NALShowFull(item, reply, 0); return; }
+    ((void (*)(id, SEL, id, id))objc_msgSend)(target, ask, gList, ^{ dispatch_async(dispatch_get_main_queue(), ^{ NALShowFull(item, reply, 8); }); });   // Face ID or passcode first
+}
+
 @interface NALOwner : NSObject <NALStageDelegate> @end
 @implementation NALOwner
 - (void)stage:(NALStage *)stage does:(NALDo)what group:(NALGroup *)group {
-    if (what == NALDoView) { NALView(group.lead); return; }
+    if (what == NALDoView || what == NALDoReply) { NALView(group.lead, what == NALDoReply); return; }
     if (what == NALDoStop) { NALStop(group.lead); return; }
-    if (what == NALDoRun) { NALAct *act = stage.pressed; if (act.typed) NALView(group.lead); else if (act) NALRun(group.lead, act); return; }
+    if (what == NALDoRun) { NALAct *act = stage.pressed; if (act.typed) NALView(group.lead, YES); else if (act) NALRun(group.lead, act); return; }
     if (what == NALDoCopy) { UIPasteboard.generalPasteboard.string = group.lead.code ?: @""; return; }
     if (what == NALDoOpen) { if (group.lead.request) NALOpen(group.lead); return; }
     if (what == NALDoClear) { NALClear(group.items); NALRefresh(YES); }
@@ -521,6 +592,7 @@ static BOOL gLeaving;                                    // the last bullets are
 static NSString *gDrawn;                                 // what our design shows right now
 static void NALTakeDown(void) {
     gDrawn = nil; gLeaving = NO;
+    if (gFull) { [gFull closeTo:CGRectNull animated:NO]; gFull = nil; gAllowed = NO; }
     NALApplyMasks(NO); NALChargeFree();
     if (!gStage) return;
     [gStage stop]; [gStage removeFromSuperview]; gStage = nil; [gKnown removeAllObjects];
@@ -550,7 +622,7 @@ static void NALRefresh(BOOL animated) {
     if (gStage && style != gConfig.style) { [gStage stop]; [gStage removeFromSuperview]; gStage = nil; }
     if (!gStage) { gStage = [NALStage stageForStyle:gConfig.style]; gStage.delegate = gOwner; style = gConfig.style; animated = NO; gDrawn = nil; gLeaving = NO; }
     if (gStage.superview != home) [home addSubview:gStage];
-    else if (home.subviews.lastObject != gStage) [home bringSubviewToFront:gStage];
+    else if (!gFull && home.subviews.lastObject != gStage) [home bringSubviewToFront:gStage];
     CGFloat chargeAt = 0;
     CGRect area = NALArea(home, &chargeAt);
     if (NALCharging()) { if (gConfig.charge == 2) NALChargeFree(); else NALChargeDock(home, gConfig.charge == 0, chargeAt, animated && gScreenOn); }
@@ -563,7 +635,19 @@ static void NALRefresh(BOOL animated) {
     for (NALGroup *g in groups) [look appendFormat:@"|%@ %lu %p %lu", g.key, (unsigned long)g.items.count, g.lead, (unsigned long)g.lead.summary.length];
     [look appendFormat:@"|%lu", (unsigned long)all.count];
     if (gConfig.style == NALStyleDayline) [look appendFormat:@"|%ld", (long)(NSDate.date.timeIntervalSince1970 / 60)];
-    CGFloat light = gScreenOn ? 1 : gConfig.aod == 1 ? 0 : 0.42;
+    if (gFull) {
+        NALGroup *mine = nil; NSArray<NALGroup *> *open = [NALGroup groupsFrom:items config:gConfig shown:YES];
+        for (NALGroup *g in open) for (NALItem *n in g.items) if ([n.key isEqualToString:gFull.item]) mine = g;
+        if (!mine) for (NALGroup *g in open) if ([g.key isEqualToString:gFull.key]) mine = g;
+        if (!mine || !gScreenOn || !gAllowed) { NALFull *f = gFull; gFull = nil; gAllowed = NO; [f closeTo:CGRectNull animated:gScreenOn]; }
+        else {
+            NSMutableArray *others = [open mutableCopy]; [others removeObject:mine]; if (others.count > 10) [others removeObjectsInRange:NSMakeRange(10, others.count - 10)];
+            if (home.subviews.lastObject != gFull) [home bringSubviewToFront:gFull];
+            if (!CGRectEqualToRect(gFull.frame, area)) gFull.frame = area;
+            [gFull fill:mine others:others config:gConfig animated:animated];
+        }
+    }
+    CGFloat light = gFull ? 0 : gScreenOn ? 1 : gConfig.aod == 1 ? 0 : 0.42;
     BOOL empty = groups.count == 0 || area.size.height < 110;
     BOOL gone = gStage.hidden || gLeaving;
     if ([look isEqualToString:gDrawn] && gone == empty) {
@@ -720,11 +804,11 @@ __attribute__((constructor)) static void NALStart(void) {
             NALListen(NALReloadName.UTF8String, ^(__unused uint64_t s) { NALCheckScenes(); NALReload(); });
             NALListen("com.nextsolution.nextscenes/reload", ^(__unused uint64_t s) { NALCheckScenes(); NALReload(); });
             NALListen("com.apple.springboard.lockstate", ^(uint64_t s) { NALLockChanged(s != 0); });
-            NALListen("com.apple.mobile.keybagd.lock_status", ^(__unused uint64_t s) { NALSoon(); });
+            NALListen("com.apple.mobile.keybagd.lock_status", ^(__unused uint64_t s) { if (gFull && gConfig.content != 1 && !NALUnlocked()) gAllowed = NO; NALSoon(); });
             NALListen("com.apple.iokit.hid.displayStatus", ^(uint64_t s) {
                 static CFTimeInterval off; BOOL on = s != 0, woke = on && !gScreenOn && CACurrentMediaTime() - off > 1.5;
                 if (!on) off = CACurrentMediaTime();
-                gScreenOn = on; if (!on) { NALAppleEnd(); [gStage rest]; }
+                gScreenOn = on; if (!on) { NALAppleEnd(); NALFullEnd(NO); [gStage rest]; }
                 NALRefresh(NO);
                 if (woke && gUp) [gStage wake];
             });

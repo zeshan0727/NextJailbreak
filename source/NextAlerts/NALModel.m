@@ -241,7 +241,7 @@ static NSRegularExpression *NALPattern(NSString *p) { return [NSRegularExpressio
     for (NALAct *a in n.acts) if (a.typed && !typed) typed = a;
     if (!shown) [out addObject:view];
     else if ([self code:c shown:YES]) [out addObject:[NALAct title:copied ? @"Copied" : @"Copy code" does:NALDoCopy]];
-    else if (typed) [out addObject:[NALAct title:typed.title.length < 12 ? typed.title : @"Reply" does:NALDoView]];   // its full view holds the other buttons too
+    else if (typed) [out addObject:[NALAct title:typed.title.length < 12 ? typed.title : @"Reply" does:NALDoReply]];   // the full view holds the other buttons
     else if (n.acts.count == 1 || (n.acts.count == 2 && n.acts[0].title.length + n.acts[1].title.length < 15)) [out addObjectsFromArray:n.acts];
     else if (n.acts.count) { [out addObject:n.acts[0]]; view.title = @"More"; [out addObject:view]; }
     else if (n.messaging || self.items.count > 1 || n.body.length > 90) [out addObject:view];

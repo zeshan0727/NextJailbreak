@@ -61,10 +61,11 @@ static BOOL gLong; static long long gTrigger; static NSString *gShown;
 - (void)modifyNotificationRequest:(__unused id)r {}
 - (void)removeNotificationRequest:(id)r { [[self all] removeObject:r]; }
 @end
-@interface CSCombinedListViewController : UIViewController @property(nonatomic, strong) NCNotificationStructuredListViewController *list; @property(nonatomic) NSInteger opened, cleared, asked; @property(nonatomic, strong) NSMutableArray<NSString *> *ran; @property(nonatomic) BOOL stubborn; @end
+@interface CSCombinedListViewController : UIViewController @property(nonatomic, strong) NCNotificationStructuredListViewController *list; @property(nonatomic, copy) NSString *typed; @property(nonatomic) NSInteger opened, cleared, asked; @property(nonatomic, strong) NSMutableArray<NSString *> *ran; @property(nonatomic) BOOL stubborn; @end
 @implementation CSCombinedListViewController
 - (void)viewDidLoad { [super viewDidLoad]; self.list = [NCNotificationStructuredListViewController new]; self.list.delegate = self; [self addChildViewController:self.list]; self.list.view.frame = self.view.bounds; [self.view addSubview:self.list.view]; }
-- (void)notificationStructuredListViewController:(id)l requestsExecuteAction:(id)a forNotificationRequest:(FakeRequest *)r requestAuthentication:(__unused BOOL)auth withParameters:(__unused id)p completion:(void (^)(BOOL))done {
+- (void)notificationStructuredListViewController:(id)l requestsExecuteAction:(id)a forNotificationRequest:(FakeRequest *)r requestAuthentication:(__unused BOOL)auth withParameters:(NSDictionary *)p completion:(void (^)(BOOL))done {
+    self.typed = p[UIUserNotificationActionResponseTypedTextKey] ?: self.typed;
     if (a == r.defaultAction) self.opened++;
     else { if (!self.ran) self.ran = [NSMutableArray array]; NSString *name = [a identifier]; [self.ran addObject:name]; if ([name isEqualToString:@"MTAlarmDismissAction"] && !self.stubborn) for (MTAlarm *m in gAlarms) if ([r.notificationIdentifier containsString:m.alarmIDString]) m.isSnoozed = NO; }
     done(YES);
@@ -149,6 +150,7 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     After(0.5, ^{ notify_post(NALReloadName.UTF8String); NALSimLock(YES); });
     if ([args containsObject:@"-dock"]) { [NALConfig write:args[[args indexOfObject:@"-dock"] + 1].integerValue ? @1 : @0 key:@"charge"]; After(1, ^{ [NCCard cardIn:home.view]; }); }
     if ([args containsObject:@"-expand"]) After(2, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); [st performSelector:@selector(expand:) withObject:st.groups[2].key]; });
+    for (NSString *a in @[@"-full", @"-reply"]) if ([args containsObject:a]) After(2.5, ^{ NALStage *st = (NALStage *)Find(home.view, NALStage.class); for (NALGroup *g in st.groups) if (g.lead.messaging) { [st does:[a isEqualToString:@"-full"] ? NALDoView : NALDoReply group:g]; return; } });
     if ([args containsObject:@"-ask"]) After(3, ^{ [(id)Find(home.view, NALStage.class) performSelector:@selector(askAll)]; });
     if ([args containsObject:@"-alarm"]) [home.list insertNotificationRequest:AlarmRequest(@"alarm.X")];
     if (tests) [self run:home];
@@ -164,11 +166,13 @@ static FakeRequest *AlarmRequest(NSString *name) {
 }
 static UIButton *Button(UIView *v, NSString *title) { if (v.hidden || v.alpha < 0.05) return nil; if ([v isKindOfClass:UIButton.class] && [[(UIButton *)v titleForState:0] isEqualToString:title]) return (UIButton *)v; for (UIView *s in v.subviews) { UIButton *b = Button(s, title); if (b) return b; } return nil; }
 static void Press(UIView *v, NSString *title) { UIButton *b = Button(v, title); Check(b != nil, [NSString stringWithFormat:@"there is a %@ button", title]); [b sendActionsForControlEvents:UIControlEventTouchUpInside]; }
+static CGFloat gKeyboard;
 static CGFloat gPulled;   // how far Search has been pulled down
 - (void)observeValueForKeyPath:(NSString *)k ofObject:(id)o change:(NSDictionary *)c context:(void *)x { gPulled = MAX(gPulled, -((UIScrollView *)o).contentOffset.y); }
 - (void)run:(CSCombinedListViewController *)home {
     UIView *v = home.view; Class stage = NALStage.class, cell = NCNotificationListCell.class;
     NSArray *secrets = @[@"481", @"Sara", @"184", @"dinner", @"Omar", @"Budget"];
+    [NSNotificationCenter.defaultCenter addObserverForName:UIKeyboardWillShowNotification object:nil queue:nil usingBlock:^(NSNotification *n) { gKeyboard = [n.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue].origin.y; }];
     BOOL (^seen)(void) = ^BOOL { for (NSString *w in secrets) if (HasText(Find(v, stage), w)) return YES; return NO; };
     Then(2, ^{ Check(Find(v, stage) != nil, @"the design is up"); Check([Find(v, cell).layer.mask.name isEqualToString:@"NextAlerts"], @"Apple's cells are masked"); });
     for (int s = 0; s < 6; s++) {
@@ -202,10 +206,16 @@ static CGFloat gPulled;   // how far Search has been pulled down
         for (UIView *c in home.list.view.subviews) if ([c isKindOfClass:cell] && [((NCNotificationListCell *)c).contentViewController.notificationRequest.notificationIdentifier isEqualToString:@"chat"]) {   // what Next Summary does to Apple's cell
             FakePreview *p = [FakePreview new]; p.notificationContentView = [FakeContentView new]; p.notificationContentView.secondaryTextElement = [UILabel new]; p.notificationContentView.secondaryTextElement.text = @"↪ AI · Lina wants a call this morning"; ((NCNotificationListCell *)c).contentViewController.viewForPreview = p; } });
     Then(3, ^{ Check(HasText(Find(v, stage), @"AI · Lina wants a call"), @"Next Summary's text appears in our design"); NSUInteger before = home.opened; Press(Find(v, stage), @"Open"); Check(home.opened == before + 1, @"Open opens the app"); home.opened = before; Press(Find(v, stage), @"Reply"); });
-    Then(1, ^{ Check(gLong && gTrigger == 1 && [gShown isEqualToString:@"chat"], @"Reply opens Apple's full view of that message"); Check(Find(v, stage).hidden && !Find(v, cell).layer.mask, @"our design steps aside"); gLong = NO; });
-    Then(1, ^{ Check(!Find(v, stage).hidden && Find(v, cell).layer.mask, @"and comes back afterwards"); [(NALStage *)Find(v, stage) wake]; Set(@{@"content": @0}); });
+    NALFull *(^full)(void) = ^NALFull *{ return (NALFull *)Find(v, NALFull.class); };
+    Then(1.6, ^{ UITextField *line = (UITextField *)Find(full(), UITextField.class); Check(full().typing && line.isFirstResponder && !gLong, @"Reply opens our own card with a line to type, not Apple's view"); Check(HasText(full(), @"Call me when you are up"), @"it shows the whole message");
+        CGRect card = [line.superview convertRect:line.superview.bounds toView:nil]; Check(gKeyboard > 100 && CGRectGetMaxY(card) <= gKeyboard && CGRectGetMinY(card) > 40, [NSString stringWithFormat:@"the card stands above the keyboard (%.0f, keyboard %.0f)", CGRectGetMaxY(card), gKeyboard]);
+        Check(Find(v, cell).layer.mask != nil && Find(v, stage).alpha < 0.05, @"nothing else shows behind it"); line.text = @"Up now"; Press(full(), @"Send"); });
+    Then(1.2, ^{ Check([home.typed isEqualToString:@"Up now"] && [home.ran containsObject:@"reply"], @"the typed reply reaches the app"); Check(!full() && Find(v, stage).alpha > 0.9, @"and our list comes back"); home.asked = 0; [(NALStage *)Find(v, stage) wake]; Set(@{@"content": @0}); });
     Then(0.8, ^{ Check(!HasText(Find(v, stage), @"Lina"), @"no summary while the text is hidden"); Check(!Button(Find(v, stage), @"Reply"), @"no reply before Face ID"); Press(Find(v, stage), @"View"); });
-    Then(1, ^{ Check(home.asked >= 1 && gLong, @"View asks for Face ID, then opens"); gLong = NO; });
+    Then(1.2, ^{ Check(home.asked == 1 && !gLong && HasText(full(), @"Call me when you are up"), @"View asks for Face ID, then shows the message in our design"); Check(Button(full(), @"Like") && Button(full(), @"Mute") && Button(full(), @"Reply") && Button(full(), @"Open"), @"with all of the app's buttons"); Press(full(), @"Like"); });
+    Then(1, ^{ Check([home.ran containsObject:@"like"] && !full(), @"an app button runs and closes it"); [(NALStage *)Find(v, stage) does:NALDoView group:((NALStage *)Find(v, stage)).groups.firstObject]; });
+    Then(1.2, ^{ Check(full() != nil, @"View opens again"); CGRect f = Find(full(), NALPlate.class).frame; Swipe([full() convertPoint:CGPointMake(CGRectGetMidX(f) + 80, CGRectGetMinY(f) + 30) toView:nil], -170, 4); });
+    Then(1.2, ^{ Check(!full(), @"swipe left closes the full view"); Check(fabs(self.pages.contentOffset.x - v.bounds.size.width) < 1, @"and the camera stays away from it"); });
     Then(1, ^{ Set(@{@"content": @1}); });
     __block CSAdjunctItemView *player; __block NCCard *card;
     Then(0.8, ^{ Check(home.opened == 6, @"open reaches iOS"); player = [[CSAdjunctItemView alloc] initWithFrame:CGRectMake(10, 660, 410, 150)]; [v addSubview:player]; });

@@ -1,10 +1,10 @@
 // Next Alerts: shared by the Lock Screen engine and the Settings preview.
 #import <UIKit/UIKit.h>
-#define NAL_VERSION "0.1.0-test6"
+#define NAL_VERSION "0.1.0-test7"
 
 extern NSString *const NALDomain, *const NALReloadName;
 typedef NS_ENUM(NSInteger, NALStyle) { NALStyleTiles, NALStyleDayline, NALStyleSentence, NALStylePebbles, NALStyleFan, NALStyleBullet };
-typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy, NALDoView, NALDoStop, NALDoRun, NALDoClearAll };
+typedef NS_ENUM(NSInteger, NALDo) { NALDoClear, NALDoOpen, NALDoNothing, NALDoCopy, NALDoView, NALDoStop, NALDoRun, NALDoClearAll, NALDoReply };
 
 // One button: ours, or one that came with the notification.
 @interface NALAct : NSObject
@@ -114,6 +114,23 @@ NSString *NALAgo(NSDate *date);
 - (void)holdOn:(UIView *)view key:(NSString *)key;       // tap and hold
 - (void)tapOn:(UIView *)view target:(id)target action:(SEL)action;
 @end
+// The full view of one notification, in our own design.
+@interface NALFull : UIView
+@property(nonatomic, copy) NSString *item, *key;        // the message and the group on show
+@property(nonatomic, readonly) NALGroup *group;
+@property(nonatomic, readonly) BOOL typing;
+// Nothing: closed. Reply with a text: send it. Reply without one: no keyboard here.
+@property(nonatomic, copy) void (^does)(NALDo what, NALGroup *g, NALAct *act, NSString *text);
+- (void)fill:(NALGroup *)g others:(NSArray<NALGroup *> *)others config:(NALConfig *)c animated:(BOOL)animated;
+- (void)openFrom:(CGRect)from;
+- (void)closeTo:(CGRect)to animated:(BOOL)animated;
+- (void)type;
+- (void)sent;
+@end
+void NALMove(BOOL animated, void (^block)(void));       // the spring everything uses
+CGFloat NALGive(CGFloat d, CGFloat max);                // resists more the further it is pulled
+BOOL NALBehind(UIView *mine, UIGestureRecognizer *r);   // a page behind us that also wants this swipe
+void NALHoldPages(UIView *mine);                        // the pages behind let go of this touch
 UIButton *NALButton(void);
 void NALDress(UIButton *b, NSString *title, UIColor *fill, UIColor *ink, NALConfig *c);
 void NALPress(CALayer *layer, BOOL down);                // gives a little under the finger
