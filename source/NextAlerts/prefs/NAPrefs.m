@@ -18,6 +18,13 @@
 @end
 enum { CellLink = 1, CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment = 9, CellButton = 13 };
 
+// Is Next Charge installed next to us? Its options stay out of the way otherwise.
+@interface NALCatalog : PSViewController <UITableViewDataSource, UITableViewDelegate> @end
+static BOOL NALHasCharge(void) {
+    NSString *lib = [NSBundle bundleForClass:NALCatalog.class].bundlePath.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
+    return [NSFileManager.defaultManager fileExistsAtPath:[lib stringByAppendingPathComponent:@"MobileSubstrate/DynamicLibraries/NextCharge.dylib"]];
+}
+
 @interface NALPreview : UIView <NALStageDelegate>
 @property(nonatomic) BOOL shown;
 - (void)reload;
@@ -37,7 +44,7 @@ enum { CellLink = 1, CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment =
     NSDateFormatter *f = [NSDateFormatter new]; [f setLocalizedDateFormatFromTemplate:@"EEEE d MMMM"];
     _date.text = [f stringFromDate:NSDate.date]; _time.text = @"9:41";
     _date.font = [UIFont systemFontOfSize:22 weight:UIFontWeightSemibold]; _time.font = [UIFont systemFontOfSize:100 weight:UIFontWeightSemibold];
-    _lock = [[UISegmentedControl alloc] initWithItems:@[@"Unlocked", @"Locked", @"Charging"]]; _lock.selectedSegmentIndex = 0;
+    _lock = [[UISegmentedControl alloc] initWithItems:NALHasCharge() ? @[@"Unlocked", @"Locked", @"Charging"] : @[@"Unlocked", @"Locked"]]; _lock.selectedSegmentIndex = 0;
     [_lock addTarget:self action:@selector(lockTap) forControlEvents:UIControlEventValueChanged]; [self addSubview:_lock];
     return self;
 }
@@ -98,7 +105,6 @@ enum { CellLink = 1, CellList = 2, CellSlider = 5, CellSwitch = 6, CellSegment =
 #pragma mark - Catalog
 
 // Every tweak by Next Jailbreak. The list in the package shows at once; a newer one from the website replaces it.
-@interface NALCatalog : PSViewController <UITableViewDataSource, UITableViewDelegate> @end
 @implementation NALCatalog { UITableView *_table; NSArray<NSDictionary *> *_rows; NSMutableDictionary<NSString *, UIImage *> *_icons; NSURLSession *_web; }
 static NSString *NALWord(NSDictionary *d, NSString *key) { id v = d[key]; return [v isKindOfClass:NSString.class] ? v : @""; }
 - (NSArray *)read:(NSData *)data {
@@ -221,8 +227,10 @@ static void NALPost(void) { notify_post(NALReloadName.UTF8String); }
     [a addObjectsFromArray:[self slider:@"Starts at" key:@"top" min:0.1 max:0.65 step:0.005]];
     [a addObjectsFromArray:[self slider:@"Ends at" key:@"bottom" min:0.6 max:0.98 step:0.005]];
 
-    [a addObject:[self group:@"Next Charge section" foot:@"While the charger is connected, Next Charge's card gets its own place and the notifications make room for it. Choose Charging above to see it."]];
-    [a addObject:[self segment:@"charge" titles:@[@"Above", @"Below", @"Where I put it"]]];
+    if (NALHasCharge()) {
+        [a addObject:[self group:@"Next Charge section" foot:@"While the charger is connected, Next Charge's card gets its own place and the notifications make room for it. Choose Charging above to see it."]];
+        [a addObject:[self segment:@"charge" titles:@[@"Above", @"Below", @"Where I put it"]]];
+    }
 
     [a addObject:[self group:@"Next Summary" foot:@"Next Summary decides which apps it summarises. Its text is marked AI. View or Reply always shows the full message."]];
     [a addObject:[self toggle:@"Show its summaries here" key:@"summary"]];
