@@ -1,0 +1,10 @@
+2026-12-27 09:41:00.652 SimHost[10395:34052] [NextAlerts] Next Alerts 1.0.0, iOS 26.2
+2026-12-27 09:41:00.661 SimHost[10395:34052] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-27 09:41:00.661 SimHost[10395:34052] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-27 09:41:00.662 SimHost[10395:34052] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-27 09:41:00.662 SimHost[10395:34052] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-27 09:41:00.662 SimHost[10395:34052] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-27 09:41:00.662 SimHost[10395:34052] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-27 09:41:00.689 SimHost[10395:34052] [NextAlerts] Next Charge found
+2026-12-27 09:41:01.304 SimHost[10395:34052] [NextAlerts] up: Dayline style, text shown, 9 in the list
+com.nextjailbreak.nextalerts.simhost: 10395
