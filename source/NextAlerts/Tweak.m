@@ -468,8 +468,10 @@ static void NALSend(NALItem *n, NALAct *act, NSString *text, void (^done)(BOOL a
     void (^once)(BOOL) = ^(BOOL answered) { dispatch_async(dispatch_get_main_queue(), ^{ if (told) return; told = YES; done(answered); }); };
     if (gConfig.sample) { once(YES); return; }
     if (!act.action || ![target respondsToSelector:sel]) { NALLog(@"reply: not possible here"); once(NO); return; }
-    NALLog(@"reply through %@, %lu characters", n.section, (unsigned long)text.length);
-    @try { ((void (*)(id, SEL, id, id, id, BOOL, id, id))objc_msgSend)(target, sel, gList, act.action, n.request, NALInt(act.action, @"requiresAuthentication", 0) != 0, @{UIUserNotificationActionResponseTypedTextKey: text}, ^(__unused BOOL ok) { NALLog(@"reply: iOS has taken it"); once(YES); }); }
+    NSString *__unsafe_unretained *own = (NSString *__unsafe_unretained *)dlsym(RTLD_DEFAULT, "kBBResponseContextUserResponseInfoTypedTextKey");   // the name iOS's own reply line uses
+    NSMutableDictionary *typed = [NSMutableDictionary dictionaryWithObject:text forKey:UIUserNotificationActionResponseTypedTextKey]; if (own && *own) typed[*own] = text;
+    NALLog(@"reply through %@, %lu characters, iOS's key %@", n.section, (unsigned long)text.length, own ? @"found" : @"not there, the public one is used");
+    @try { ((void (*)(id, SEL, id, id, id, BOOL, id, id))objc_msgSend)(target, sel, gList, act.action, n.request, NALInt(act.action, @"requiresAuthentication", 0) != 0, typed, ^(__unused BOOL ok) { NALLog(@"reply: iOS has taken it"); once(YES); }); }
     @catch (NSException *e) { NALLog(@"reply failed: %@", e.reason); once(NO); return; }
     NALLater(4, ^{ once(NO); });
 }
