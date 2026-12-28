@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define NX_VERSION @"0.1.1"
+#define NX_VERSION @"0.1.2"
 #define NX_DOMAIN "com.nextsolution.nextsettings"
 #define NX_RELOAD @"NextSettingsReload"
 
@@ -44,7 +44,7 @@ UIColor *NXInk(void), *NXSoft(void), *NXLine(void), *NXLink(void);
 
 #pragma mark - The look on Apple's own pages
 
-@interface NXGround : UIImageView @end                              // the colored background
+@interface NXGround : UIImageView @property(nonatomic) CGRect slice; @end      // the colored background; slice: only this part of the screen of it
 void NXSkinTable(UITableView *t);
 void NXSkinCell(UITableViewCell *c, BOOL before);
 void NXLit(UITableViewCell *c);

@@ -12,7 +12,7 @@
         [NXHex(0x10142b, 1) setFill]; UIRectFill(r); CGFloat k = s.width / 430; NXBlob(c, s.width * .9, s.height * .04, 420 * k, 300 * k, 0x1f6f8f, 1, .7); NXBlob(c, 0, s.height * .46, 420 * k, 380 * k, 0x5a2a78, 1, .72); NXBlob(c, s.width, s.height * .92, 460 * k, 360 * k, 0x8a3350, 1, .7);
     }]; [all setObject:have forKey:k]; return have;
 }
-- (void)layoutSubviews { [super layoutSubviews]; CGSize s = UIScreen.mainScreen.bounds.size; self.contentMode = UIViewContentModeTop; self.clipsToBounds = YES; UIImage *i = [NXGround picture:s day:NXDay(self)]; if (self.image != i) self.image = i; }
+- (void)layoutSubviews { [super layoutSubviews]; CGSize s = UIScreen.mainScreen.bounds.size; BOOL part = _slice.size.width > 0; self.contentMode = part ? UIViewContentModeScaleToFill : UIViewContentModeTop; self.clipsToBounds = YES; if (part) self.layer.contentsRect = CGRectMake(_slice.origin.x / s.width, _slice.origin.y / s.height, _slice.size.width / s.width, _slice.size.height / s.height); UIImage *i = [NXGround picture:s day:NXDay(self)]; if (self.image != i) self.image = i; }
 - (void)traitCollectionDidChange:(UITraitCollection *)was { [super traitCollectionDidChange:was]; [self setNeedsLayout]; }
 @end
 
@@ -21,7 +21,9 @@ static BOOL NXBare(UIView *v) { for (int i = 0; v && i < 12; i++, v = v.supervie
 static BOOL NXBeside(UIView *v) { for (int i = 0; v && i < 12; i++, v = v.superview) if ([v isKindOfClass:NXRail.class]) return YES; return NO; }
 void NXSkinTable(UITableView *t) {
     if (!t.window || t.bounds.size.width < 180 || [NSStringFromClass(t.class) containsString:@"Picker"]) return; BOOL bare = NXBare(t);
-    if (bare) { if (t.backgroundView) t.backgroundView = nil; } else if (![t.backgroundView isKindOfClass:NXGround.class]) t.backgroundView = [NXGround new];
+    if (bare && NXBeside(t)) {      // its own piece of the background, so pages slide over each other cleanly
+        UIView *pane = t; while (pane.superview && ![pane.superview isKindOfClass:NXRail.class]) pane = pane.superview; CGRect r = [pane.superview convertRect:pane.frame toView:nil]; NXGround *g = [t.backgroundView isKindOfClass:NXGround.class] ? (NXGround *)t.backgroundView : nil; if (!g) { g = [NXGround new]; g.slice = r; t.backgroundView = g; } else if (!CGRectEqualToRect(g.slice, r)) { g.slice = r; [g setNeedsLayout]; }
+    } else if (bare) { if (t.backgroundView) t.backgroundView = nil; } else if (![t.backgroundView isKindOfClass:NXGround.class]) t.backgroundView = [NXGround new];
     if (![t.backgroundColor isEqual:UIColor.clearColor]) t.backgroundColor = UIColor.clearColor; if (objc_getAssociatedObject(t, &kDone)) return; objc_setAssociatedObject(t, &kDone, @1, OBJC_ASSOCIATION_RETAIN_NONATOMIC); t.separatorColor = NXLine();
     if (bare && NXBeside(t)) { t.preservesSuperviewLayoutMargins = NO; t.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 8, 0, 8); }
 }
