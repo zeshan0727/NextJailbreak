@@ -3,6 +3,23 @@
     {
       "activated": true,
       "amount": "1.00",
+      "at": "2026-12-28T13:34:39Z",
+      "currency": "USD",
+      "device": "NJ-7E57-75CD-3F95-D9EF-3F5B-F2BA",
+      "id": "test-14b25385cff1",
+      "ios": "16.0",
+      "kind": "test",
+      "model": "TEST-iPhone",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.nextsettings",
+      "payment": "TEST-5046",
+      "product": "nextsettings",
+      "productName": "Next Settings",
+      "test": true
+    },
+    {
+      "activated": true,
+      "amount": "1.00",
       "at": "2026-12-28T13:33:33Z",
       "currency": "USD",
       "device": "NJ-7E57-7EE1-C7D8-194D-7770-B22A",
@@ -291,5 +308,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-28T13:33:33Z"
+  "updatedAt": "2026-12-28T13:34:39Z"
 }
