@@ -44,7 +44,7 @@ NSString *NCSpeed(double bytes) { double m = isnan(bytes) ? 0 : bytes * 8 / 1e6;
         @"low": @[@"Low power", @"amber"], @"bell": @[@"Silent", @"coral"], @"rec": @[@"Record", @"coral"], @"cam": @[@"Camera", @"teal"], @"calc": @[@"Calculator", @"violet"], @"home": @[@"Home", @"amber"],
         @"dark": @[@"Dark mode", @"violet"], @"night": @[@"Night Shift", @"amber"], @"tone": @[@"True Tone", @"teal"], @"shot": @[@"Screenshot", @"teal"], @"text": @[@"Grab text", @"teal"], @"scan": @[@"Scan", @"green"],
         @"music": @[@"Music ID", @"sky"], @"mag": @[@"Magnifier", @"teal"], @"ai": @[@"AI", @"violet"], @"yt": @[@"YouTube", @"coral"], @"close": @[@"Close apps", @"violet"], @"safe": @[@"Safe mode", @"amber"],
-        @"spring": @[@"Respring", @"coral"], @"moon": @[@"Focus", @"violet"], @"cpu": @[@"CPU", @"teal"], @"clean": @[@"UICache", @"sky"], @"power": @[@"Reboot", @"coral"], @"auto": @[@"Auto", @"amber"], @"white": @[@"White point", @"sky"] }; });
+        @"spring": @[@"Respring", @"coral"], @"moon": @[@"Focus", @"violet"], @"cpu": @[@"CPU", @"teal"], @"clean": @[@"UICache", @"sky"], @"power": @[@"Reboot", @"coral"], @"auto": @[@"Auto", @"amber"], @"white": @[@"White point", @"sky"], @"mute": @[@"Mute", @"coral"], @"nc1": @[@"Noise off", @"teal"], @"nc2": @[@"Cancel noise", @"teal"], @"nc3": @[@"Transparent", @"teal"] }; });
     NSMutableArray *out = [NSMutableArray array];
     for (NSString *k in [keys componentsSeparatedByString:@" "]) { NSArray *d = all[k]; if (!d) continue; NCSwitch *w = [NCSwitch new]; w.key = k; w.name = d[0]; w.hue = d[1]; [out addObject:w]; }
     return out;
@@ -97,17 +97,17 @@ static id NCShared(NSString *name) { return NCGet(NSClassFromString(name), @"sha
 @implementation NCSystem {
     dispatch_source_t _timer; NSMutableDictionary<NSString *, NSArray *> *_expect; NSString *_armed; NSArray *_activities; id _focusManager, _night, _tone, _drop; NSMutableDictionary *_radios; NSUInteger _turn, _taps, _modules; BOOL _songs, _reading; NSMutableDictionary<NSString *, NSNumber *> *_known; NSMutableDictionary<NSString *, NSString *> *_words; CFTimeInterval _touched;
 }
-@synthesize brightness = _brightness, volume = _volume, warmth = _warmth, white = _white;
+@synthesize brightness = _brightness, volume = _volume, warmth = _warmth, white = _white, ringing = _ringing, calls = _calls;
 + (NCSystem *)shared { static NCSystem *s; static dispatch_once_t once; dispatch_once(&once, ^{ s = [NCSystem new]; }); return s; }
 - (instancetype)init {
-    self = [super init]; _expect = [NSMutableDictionary dictionary]; _radios = [NSMutableDictionary dictionary]; _known = [NSMutableDictionary dictionary]; _words = [NSMutableDictionary dictionary]; _modules = NSNotFound; _white = 1; _warmth = .5; _focus = -1; _extras = @[]; _focusNames = @[@"Quiet", @"Work", @"Sleep"];
+    self = [super init]; _expect = [NSMutableDictionary dictionary]; _radios = [NSMutableDictionary dictionary]; _known = [NSMutableDictionary dictionary]; _words = [NSMutableDictionary dictionary]; _modules = NSNotFound; _white = 1; _warmth = .5; _output = @"iPhone"; _focus = -1; _extras = @[]; _focusNames = @[@"Quiet", @"Work", @"Sleep"];
     _stats = (NCStats){ NAN, NAN, NAN, NAN, NAN, NAN, NAN, NO }; NCSim *a = [NCSim new]; a.name = a.brief = @"SIM"; a.detail = @"Looking"; a.data = YES; a.slot = 1; _sims = @[a]; _title = @"Not playing"; _artist = @"iPhone"; return self;
 }
 - (void)setSample:(BOOL)sample {
     _sample = sample; if (!sample) return;
     _stats = (NCStats){ .26, 3.9 * 1073741824, 6442450944, .88, 31, 24.6e6 / 8, 8.1e6 / 8, NO }; NSMutableArray *two = [NSMutableArray array];
     for (int i = 0; i < 2; i++) { NCSim *s = [NCSim new]; s.name = @"Vodafone"; s.label = s.brief = i ? @"Work" : @"Personal"; s.detail = i ? @"Work" : @"Personal, data"; s.slot = i + 1; s.bars = i ? 2 : 3; s.data = !i; [two addObject:s]; }
-    _sims = two; _brightness = .69; _volume = .31; _warmth = .46; _white = .74; _focusNames = @[@"Quiet", @"Work", @"Sleep", @"Driving"];
+    _sims = two; _brightness = .69; _volume = .31; _warmth = .46; _white = .74; _ringing = .62; _calls = .5; _output = @"iPhone"; _canCancelNoise = YES; _expect[@"nc2"] = @[@YES, @(DBL_MAX)]; _focusNames = @[@"Quiet", @"Work", @"Sleep", @"Driving"];
     for (NSString *k in @[@"wifi", @"cell", @"rot", @"loc", @"tone", @"night"]) _expect[k] = @[@YES, @(DBL_MAX)];
 }
 
@@ -196,10 +196,14 @@ static NSString *NCLabel(NSString *t) {      // "USER_LABEL_PRIMARY" is how iOS 
 static dispatch_queue_t NCSliderQueue(void) { static dispatch_queue_t q; static dispatch_once_t once; dispatch_once(&once, ^{ q = dispatch_queue_create("nextcontrol.sliders", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0)); }); return q; }
 static void *NCBackBoard(const char *name) { static void *b; static dispatch_once_t once; dispatch_once(&once, ^{ b = dlopen("/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices", RTLD_LAZY); }); return b ? dlsym(b, name) : NULL; }
 static id NCSound(void) { return NCGet(NSClassFromString(@"AVSystemController"), @"sharedAVSystemController"); }
+static float NCHear(id av, NSString *kind) { float v = -1; SEL s = NSSelectorFromString(@"getVolume:forCategory:"); return [av respondsToSelector:s] && ((BOOL (*)(id, SEL, float *, id))objc_msgSend)(av, s, &v, kind) ? v : -1; }
+static void NCLoud(NSString *kind, float v) { id av = NCSound(); SEL s = NSSelectorFromString(@"setVolumeTo:forCategory:"); if ([av respondsToSelector:s]) ((BOOL (*)(id, SEL, float, id))objc_msgSend)(av, s, v, kind); }
+- (void)setRinging:(float)v { _ringing = MAX(0, MIN(1, v)); if (!_sample) [self send:@"ringing" value:_ringing by:^(float now) { NCLoud(@"Ringtone", now); }]; }
+- (void)setCalls:(float)v { _calls = MAX(0, MIN(1, v)); if (!_sample) [self send:@"calls" value:_calls by:^(float now) { NCLoud(@"PhoneCall", now); }]; }
 - (void)readSliders {
     dispatch_async(NCSliderQueue(), ^{
-        float (*bright)(void) = NCBackBoard("BKSDisplayBrightnessGetCurrent"); float b = bright ? bright() : -1, v = -1; SEL s = NSSelectorFromString(@"getVolume:forCategory:"); id av = NCSound(); if ([av respondsToSelector:s] && !((BOOL (*)(id, SEL, float *, id))objc_msgSend)(av, s, &v, @"Audio/Video")) v = -1;
-        dispatch_async(dispatch_get_main_queue(), ^{ if (CACurrentMediaTime() - self->_touched < 1) return; BOOL news = fabsf(b - self->_brightness) > .004 || fabsf(v - self->_volume) > .004; if (b >= 0) self->_brightness = b; if (v >= 0) self->_volume = v; if (news && self.changed) self.changed(); });
+        float (*bright)(void) = NCBackBoard("BKSDisplayBrightnessGetCurrent"); float b = bright ? bright() : -1, v = -1; SEL s = NSSelectorFromString(@"getVolume:forCategory:"); id av = NCSound(); if ([av respondsToSelector:s] && !((BOOL (*)(id, SEL, float *, id))objc_msgSend)(av, s, &v, @"Audio/Video")) v = -1; float r = NCHear(av, @"Ringtone"), c = NCHear(av, @"PhoneCall");
+        dispatch_async(dispatch_get_main_queue(), ^{ if (CACurrentMediaTime() - self->_touched < 1) return; BOOL news = fabsf(b - self->_brightness) > .004 || fabsf(v - self->_volume) > .004 || fabsf(r - self->_ringing) > .004; if (r >= 0) self->_ringing = r; if (c >= 0) self->_calls = c; if (b >= 0) self->_brightness = b; if (v >= 0) self->_volume = v; if (news && self.changed) self.changed(); });
     });
 }
 - (void)setBrightness:(float)v {
@@ -225,6 +229,10 @@ static id NCAccess(void) { static id a; static dispatch_once_t once; dispatch_on
     _white = MAX(0, MIN(1, v)); if (_sample) return; BOOL on = _white < .985; if ([_known[@"white"] boolValue] != on) { _known[@"white"] = @(on); if (self.changed) self.changed(); }
     [self send:@"white" value:_white by:^(float now) { id a = NCAccess(); BOOL less = now < .985; SEL s = NSSelectorFromString(@"setReduceWhitePointLevel:"); if (less && [a respondsToSelector:s]) ((void (*)(id, SEL, float))objc_msgSend)(a, s, .25 + (1 - now) * .75); if (NCYes(a, @"reduceWhitePointEnabled") != less) NCTell(a, @"setReduceWhitePointEnabled:", less); }];
 }
+// The connected headphones, if they have noise modes: 1 off, 2 cancelling, 3 transparent.
+static id NCHeadphones(void) { NSArray *all = NCGet(NCShared(@"BluetoothManager"), @"connectedDevices"); if ([all isKindOfClass:NSArray.class]) for (id d in all) if (NCCan(d, @"listeningMode") && NCCan(d, @"setListeningMode:") && NCNum(d, @"listeningMode", 0) & 0xf) return d; return nil; }
+- (void)readSound { id d = NCHeadphones(); _canCancelNoise = d != nil; NSInteger mode = d ? NCNum(d, @"listeningMode", 0) & 0xf : 0; for (NSInteger i = 1; i < 4; i++) _known[[NSString stringWithFormat:@"nc%ld", (long)i]] = @(mode == i); _known[@"mute"] = @(_volume < .005); id m = NCShared(@"SBMediaController"); _output = NCText(NCGet(m, @"nameOfPickedRoute")) ?: @"iPhone"; }
+- (void)pickOutput { NCBump(UIImpactFeedbackStyleLight); if (_sample) return; NSString *m = [self moduleFor:@"song"]; if (m && self.expand) self.expand(m); else [self later:@"No output list on this iOS"]; }
 - (void)settle { if (_sample) return; id n = _night; float w = _warmth; if (n && [_known[@"night"] boolValue]) dispatch_async(NCSliderQueue(), ^{ NCWarm(n, w, YES); }); }
 - (void)look:(BOOL)day { NCBump(UIImpactFeedbackStyleLight); if (_sample || NCIsDay() == day) return; NCCall(NCShared(@"UIUserInterfaceStyleArbiter"), @"toggleCurrentStyle"); for (NSNumber *t in @[@.05, @.5]) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(t.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self readStates]; if (self.changed) self.changed(); }); }
 - (void)readSong {
@@ -345,7 +353,7 @@ static void *NCTelephony(const char *name) { static void *h; if (!h) h = dlopen(
     dispatch_async(NCQueue(), ^{ @autoreleasepool {
         NSMutableDictionary *slow = [NSMutableDictionary dictionary]; for (NSString *k in @[@"cell", @"vpn", @"loc", @"torch", @"night", @"tone", @"drop", @"white", @"auto"]) slow[k] = ask(k);
         float warm = -1, level = 0; SEL g = NSSelectorFromString(@"getStrength:"), l = NSSelectorFromString(@"reduceWhitePointLevel"); if ([self->_night respondsToSelector:g] && !((BOOL (*)(id, SEL, float *))objc_msgSend)(self->_night, g, &warm)) warm = -1; id access = NCAccess(); if ([access respondsToSelector:l]) level = ((float (*)(id, SEL))objc_msgSend)(access, l); BOOL less = [slow[@"white"] boolValue];
-        dispatch_async(dispatch_get_main_queue(), ^{ [now addEntriesFromDictionary:slow]; self->_reading = NO; self->_known = now; self->_words = words; if (CACurrentMediaTime() - self->_touched > 1) { if (warm >= 0) self->_warmth = warm; self->_white = less ? MAX(0, MIN(1, 1 - (level - .25) / .75)) : 1; } if (self.changed) self.changed(); });
+        dispatch_async(dispatch_get_main_queue(), ^{ [now addEntriesFromDictionary:slow]; self->_reading = NO; self->_known = now; self->_words = words; [self readSound]; if (CACurrentMediaTime() - self->_touched > 1) { if (warm >= 0) self->_warmth = warm; self->_white = less ? MAX(0, MIN(1, 1 - (level - .25) / .75)) : 1; } if (self.changed) self.changed(); });
     } });
 }
 - (NSString *)detail:(NSString *)k { return _sample ? [self words:k] : _words[k] ?: @""; }
@@ -398,6 +406,8 @@ static void *NCTelephony(const char *name) { static void *h; if (!h) h = dlopen(
     if ([k isEqual:@"dark"]) return NCCall(NCShared(@"UIUserInterfaceStyleArbiter"), @"toggleCurrentStyle");
     if ([k isEqual:@"night"]) return NCTell(self.night, @"setEnabled:", on);
     if ([k isEqual:@"tone"]) return NCTell(self.tone, @"setEnabled:", on);
+    if ([k isEqual:@"mute"]) { static float was; if (on) { was = _volume; self.volume = 0; } else self.volume = was > .01 ? was : .3; return YES; }
+    if ([k hasPrefix:@"nc"]) { id d = NCHeadphones(); if (!d) return NO; int mode = [k substringFromIndex:2].intValue; for (int i = 1; i < 4; i++) _expect[[NSString stringWithFormat:@"nc%d", i]] = @[@(i == mode), @(CACurrentMediaTime() + 1.5)]; ((void (*)(id, SEL, unsigned))objc_msgSend)(d, NSSelectorFromString(@"setListeningMode:"), mode); return YES; }
     if ([k isEqual:@"white"]) { if (on) { SEL l = NSSelectorFromString(@"reduceWhitePointLevel"); float v = [NCAccess() respondsToSelector:l] ? ((float (*)(id, SEL))objc_msgSend)(NCAccess(), l) : .5; _white = MAX(0, MIN(.95, 1 - (v - .25) / .75)); } else _white = 1; _touched = CACurrentMediaTime(); return NCTell(NCAccess(), @"setReduceWhitePointEnabled:", on); }
     if ([k isEqual:@"auto"]) { void (*set)(int) = NCBackBoard("BKSDisplayBrightnessSetAutoBrightnessEnabled"); if (!set) return NO; set(on); CFPreferencesSetAppValue(CFSTR("BKEnableALS"), on ? kCFBooleanTrue : kCFBooleanFalse, CFSTR("com.apple.backboardd")); CFPreferencesAppSynchronize(CFSTR("com.apple.backboardd")); return YES; }
     if ([k isEqual:@"bell"]) {

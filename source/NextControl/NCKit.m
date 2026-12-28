@@ -194,7 +194,7 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
 
 #pragma mark - Light: everything about the screen's light, opened by holding brightness
 
-@interface NCLight : UIView - (void)show:(NCFace *)face; - (void)refresh; @end
+@interface NCLight : UIView @property(nonatomic) BOOL sound; - (void)show:(NCFace *)face; - (void)refresh; @end
 @implementation NCLight { NCButton *_day, *_night; NSMutableArray<NCSlide *> *_tubes; NSMutableArray<NCButton *> *_rounds; NCFace *_face; }
 - (NCSlide *)tube:(NSString *)name icon:(NSString *)icon x:(CGFloat)x fill:(NCRamp)fill {
     BOOL day = _face.light; NCSlide *s = [[NCSlide alloc] initWithFrame:CGRectMake(x, 92, 115, 230)]; s.layer.cornerRadius = 40; s.layer.cornerCurve = kCACornerCurveContinuous; s.clipsToBounds = YES; s.layer.borderWidth = 1; s.layer.borderColor = (day ? NCHex(0x1e2d4b, .18) : NCHex(0xffffff, .22)).CGColor; s.accessibilityLabel = name; [self addSubview:s];
@@ -204,7 +204,7 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
     UILabel *n = [_face text:name size:14 bold:YES at:CGRectMake(x - 4, 328, 123, 20) align:NSTextAlignmentCenter in:self]; n.textColor = off; [_tubes addObject:s]; return s;
 }
 - (void)show:(NCFace *)face {
-    _face = face; for (UIView *v in self.subviews.copy) [v removeFromSuperview]; _tubes = [NSMutableArray array]; _rounds = [NSMutableArray array]; BOOL day = face.light; UIColor *ink = day ? NCHex(0x15171d, 1) : UIColor.whiteColor; self.bounds = CGRectMake(0, 0, 398, 456); self.center = CGPointMake(215, 466); [face plate:face.panel at:self.bounds in:self]; NCSystem *y = NCSystem.shared;
+    _face = face; for (UIView *v in self.subviews.copy) [v removeFromSuperview]; _tubes = [NSMutableArray array]; _rounds = [NSMutableArray array]; BOOL day = face.light; UIColor *ink = day ? NCHex(0x15171d, 1) : UIColor.whiteColor; if (_sound) { [self showSound]; return; } self.bounds = CGRectMake(0, 0, 398, 456); self.center = CGPointMake(215, 466); [face plate:face.panel at:self.bounds in:self]; NCSystem *y = NCSystem.shared;
     for (int i = 0; i < 2; i++) { NCButton *b = [[NCButton alloc] initWithFrame:CGRectMake(14 + 191 * i, 14, 179, 64)]; b.accessibilityLabel = i ? @"Dark mode" : @"Light mode"; b.tap = ^{ [y look:!i]; }; b.dress = ^(NCButton *x, BOOL on) { NCPut(x.plate, NCGelPlate(i ? @"violet" : @"amber", on, YES, 32, day), x.bounds); UIColor *c = on ? UIColor.whiteColor : ink; [x tint:c]; x.name.textColor = c; }; [self addSubview:b]; [b icon:i ? @"moon" : @"sun" size:27 at:CGPointMake(52, 32)]; b.name = [face text:i ? @"Dark" : @"Light" size:18 bold:YES at:CGRectMake(76, 0, 90, 64) align:NSTextAlignmentLeft in:b]; if (i) _night = b; else _day = b; }
     [self tube:@"Brightness" icon:@"sun" x:14 fill:(NCRamp){ 3, { 0xffe9a8, 0xffc33d, 0xffb21f }, { 1, 1, 1 }, { 0, .6, 1 } }].moved = ^(float v) { y.brightness = v; };
     [self tube:@"Warmth" icon:@"night" x:141.5 fill:(NCRamp){ 3, { 0xffd0a0, 0xff8f3a, 0xf5781e }, { 1, 1, 1 }, { 0, .6, 1 } }].moved = ^(float v) { y.warmth = v; };
@@ -212,7 +212,20 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
     int i = 0; for (NCSwitch *w in [NCSwitch named:@"auto night tone white"]) { NCButton *b = [[NCButton alloc] initWithFrame:CGRectMake(14 + 92.5 * i++, 362, 92.5, 80)]; b.item = w; b.tap = ^{ [y tap:w]; }; b.dress = ^(NCButton *x, BOOL on) { NCPut(x.plate, NCGelPlate(x.item.hue, on, NO, 28, day), CGRectMake(18.25, 0, 56, 56)); [x tint:on ? UIColor.whiteColor : ink]; }; [self addSubview:b]; [b icon:w.key size:27 at:CGPointMake(46.25, 28)]; [face text:w.name size:12.5 bold:YES at:CGRectMake(0, 61, 92.5, 17) align:NSTextAlignmentCenter in:b].textColor = ink; [_rounds addObject:b]; }
     [self refresh];
 }
+- (NCButton *)round:(NCSwitch *)w x:(CGFloat)x width:(CGFloat)wide ink:(UIColor *)ink day:(BOOL)day {
+    NCButton *b = [[NCButton alloc] initWithFrame:CGRectMake(x, 362, wide, 80)]; b.item = w; b.tap = ^{ [NCSystem.shared tap:w]; }; b.dress = ^(NCButton *z, BOOL on) { NCPut(z.plate, NCGelPlate(z.item.hue, on, NO, 28, day), CGRectMake(wide / 2 - 28, 0, 56, 56)); [z tint:on ? UIColor.whiteColor : ink]; }; [self addSubview:b]; [b icon:w.key size:27 at:CGPointMake(wide / 2, 28)]; [_face text:w.name size:12.5 bold:YES at:CGRectMake(0, 61, wide, 17) align:NSTextAlignmentCenter in:b].textColor = ink; [_rounds addObject:b]; return b;
+}
+- (void)showSound {      // the same panel for sound: where it plays, the three volumes, and headphones
+    NCSystem *y = NCSystem.shared; NCFace *face = _face; BOOL day = face.light; UIColor *ink = day ? NCHex(0x15171d, 1) : UIColor.whiteColor; self.bounds = CGRectMake(0, 0, 398, 456); self.center = CGPointMake(215, 466); [face plate:face.panel at:self.bounds in:self];
+    NCButton *o = [[NCButton alloc] initWithFrame:CGRectMake(14, 14, 179, 64)]; o.accessibilityLabel = @"Sound output"; o.tap = ^{ [y pickOutput]; }; NCPut(o.plate, NCGelPlate(nil, NO, YES, 32, day), o.bounds); [o tint:ink]; [self addSubview:o]; [o icon:@"out" size:27 at:CGPointMake(34, 32)]; o.name = [face text:y.output size:16 bold:YES at:CGRectMake(56, 0, 112, 64) align:NSTextAlignmentLeft in:o]; o.name.textColor = ink; _day = o;
+    NCSwitch *bell = [NCSwitch named:@"bell"].firstObject; NCButton *q = [[NCButton alloc] initWithFrame:CGRectMake(205, 14, 179, 64)]; q.item = bell; q.tap = ^{ [y tap:bell]; }; q.dress = ^(NCButton *x, BOOL on) { NCPut(x.plate, NCGelPlate(@"coral", on, YES, 32, day), x.bounds); UIColor *c = on ? UIColor.whiteColor : ink; [x tint:c]; x.name.textColor = c; }; [self addSubview:q]; [q icon:@"bell" size:27 at:CGPointMake(48, 32)]; q.name = [face text:@"Silent" size:18 bold:YES at:CGRectMake(72, 0, 96, 64) align:NSTextAlignmentLeft in:q]; [_rounds addObject:q];
+    [self tube:@"Media" icon:@"vol" x:14 fill:(NCRamp){ 3, { 0xb6f7ff, 0x45d6ea, 0x2cc3da }, { 1, 1, 1 }, { 0, .6, 1 } }].moved = ^(float v) { y.volume = v; };
+    [self tube:@"Ringer" icon:@"bell" x:141.5 fill:(NCRamp){ 3, { 0xffd0c4, 0xff9079, 0xf4705a }, { 1, 1, 1 }, { 0, .6, 1 } }].moved = ^(float v) { y.ringing = v; };
+    [self tube:@"Calls" icon:@"call" x:269 fill:(NCRamp){ 3, { 0xc4f7d6, 0x67d994, 0x46c57a }, { 1, 1, 1 }, { 0, .6, 1 } }].moved = ^(float v) { y.calls = v; };
+    NSArray<NCSwitch *> *all = [NCSwitch named:y.canCancelNoise ? @"mute nc1 nc3 nc2" : @"mute music"]; CGFloat wide = 370.0 / MAX(3, all.count), x = 199 - wide * all.count / 2; for (NCSwitch *w in all) { [self round:w x:x width:wide ink:ink day:day]; x += wide; } [self refresh];
+}
 - (void)refresh {
+    if (_sound) { NCSystem *y = NCSystem.shared; if (_tubes.count < 3) return; _tubes[0].value = y.volume; _tubes[1].value = y.ringing; _tubes[2].value = y.calls; _day.name.text = y.output; for (NCButton *b in _rounds) { BOOL on = [[y state:b.item] boolValue]; if (on != b.on || !b.plate.image) b.on = on; } return; }
     NCSystem *y = NCSystem.shared; BOOL day = NCIsDay(); if (_day.on != day || !_day.plate.image) _day.on = day; if (_night.on == day || !_night.plate.image) _night.on = !day; _tubes[0].value = y.brightness; _tubes[1].value = y.warmth; _tubes[2].value = y.white; for (NCButton *b in _rounds) { BOOL on = [[y state:b.item] boolValue]; if (on != b.on || !b.plate.image) b.on = on; }
 }
 @end
@@ -221,22 +234,22 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
 
 @interface NCStage () <UIGestureRecognizerDelegate> @end
 static const CGFloat Pull = 250;      // points of finger travel from closed to open
-@implementation NCStage { UIImageView *_back; UIView *_hold; UILabel *_note; NSUInteger _notes, _runs; CGSize _painted; CGFloat _open, _away; BOOL _moving, _passed, _day; NCButton *_done, *_plus; NCOthers *_sheet; NCLight *_light; UIView *_veil; CGPoint _from; }
+@implementation NCStage { UIImageView *_back; UIView *_hold; UILabel *_note; NSUInteger _notes, _runs; CGSize _painted; CGFloat _open, _away; BOOL _moving, _passed, _day, _sound; NCButton *_done, *_plus; NCOthers *_sheet; NCLight *_light; UIView *_veil; CGPoint _from; }
 - (instancetype)initWithStyle:(NSInteger)style {
     self = [super initWithFrame:UIScreen.mainScreen.bounds]; _back = [UIImageView new]; [self addSubview:_back]; _hold = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 430, 932)]; _hold.layer.allowsGroupOpacity = NO; _open = 1; [self addSubview:_hold];
     _note = [UILabel new]; _note.numberOfLines = 0; _note.textAlignment = NSTextAlignmentCenter; _note.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]; _note.textColor = UIColor.whiteColor; _note.backgroundColor = [UIColor colorWithWhite:.06 alpha:.94]; _note.layer.cornerRadius = 22; _note.layer.cornerCurve = kCACornerCurveContinuous; _note.clipsToBounds = YES; _note.alpha = 0; [self addSubview:_note];
     UIPanGestureRecognizer *p = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pulled:)]; p.delegate = self; [self addGestureRecognizer:p]; UITapGestureRecognizer *t = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(empty)]; t.delegate = self; [self addGestureRecognizer:t];
     UILongPressGestureRecognizer *l = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(edit:)]; l.minimumPressDuration = .5; l.delegate = self; [self addGestureRecognizer:l]; _style = -1; self.style = style; return self;
 }
-- (void)setStyle:(NSInteger)style { style = MAX(0, MIN(3, style)); if (style == _style) return; self.editing = NO; _style = style; _day = NCIsDay(); [_face removeFromSuperview]; _face = [NCFace style:style]; [_hold insertSubview:_face atIndex:0]; __weak NCStage *me = self; _face.openLight = ^(NCSlide *from) { [me openLightFrom:from]; }; if (_lightOpen) { _veil.backgroundColor = self.veilColor; [_light show:_face]; } _painted = CGSizeZero; [self setNeedsLayout]; }
+- (void)setStyle:(NSInteger)style { style = MAX(0, MIN(3, style)); if (style == _style) return; self.editing = NO; _style = style; _day = NCIsDay(); [_face removeFromSuperview]; _face = [NCFace style:style]; [_hold insertSubview:_face atIndex:0]; __weak NCStage *me = self; _face.openLight = ^(NCSlide *from) { [me openLightFrom:from sound:NO]; }; _face.openSound = ^(NCSlide *from) { [me openLightFrom:from sound:YES]; }; if (_lightOpen) { _veil.backgroundColor = self.veilColor; [_light show:_face]; } _painted = CGSizeZero; [self setNeedsLayout]; }
 
 - (void)refresh { [self checkDay]; [_face refresh]; [_light refresh]; }
 - (UIColor *)veilColor { return _face.light ? NCHex(0xf0f3f8, .84) : NCHex(0x07090f, .78); }
-- (void)openLightFrom:(UIView *)v { _from = [v.superview convertPoint:v.center toView:_hold]; self.lightOpen = YES; }
+- (void)openLightFrom:(UIView *)v sound:(BOOL)sound { _sound = sound; _from = [v.superview convertPoint:v.center toView:_hold]; self.lightOpen = YES; }
 - (void)setLightOpen:(BOOL)o {      // grows out of the slider that was held, and goes back into it
     if (o == _lightOpen) return; _lightOpen = o; NCLight *p = _light; UIView *veil = _veil; CGAffineTransform small = CGAffineTransformScale(CGAffineTransformMakeTranslation(_from.x - 215, _from.y - 466), .22, .3);
     if (!o) { _light = nil; _veil = nil; [UIView animateWithDuration:.26 delay:0 options:UIViewAnimationOptionCurveEaseIn animations:^{ veil.alpha = 0; p.alpha = 0; p.transform = small; } completion:^(__unused BOOL f) { [p removeFromSuperview]; [veil removeFromSuperview]; }]; return; }
-    self.editing = NO; _veil = veil = [[UIView alloc] initWithFrame:CGRectMake(-200, -200, 830, 1332)]; veil.backgroundColor = self.veilColor; veil.alpha = 0; [_hold addSubview:veil]; _light = p = [NCLight new]; [p show:_face]; [_hold addSubview:p]; p.transform = small; p.alpha = 0;
+    self.editing = NO; _veil = veil = [[UIView alloc] initWithFrame:CGRectMake(-200, -200, 830, 1332)]; veil.backgroundColor = self.veilColor; veil.alpha = 0; [_hold addSubview:veil]; _light = p = [NCLight new]; p.sound = _sound; [p show:_face]; [_hold addSubview:p]; p.transform = small; p.alpha = 0;
     [UIView animateWithDuration:.18 animations:^{ p.alpha = 1; }]; [UIView animateWithDuration:.48 delay:0 usingSpringWithDamping:.78 initialSpringVelocity:.4 options:UIViewAnimationOptionAllowUserInteraction animations:^{ veil.alpha = 1; p.transform = CGAffineTransformIdentity; } completion:nil];
 }
 - (void)checkDay {

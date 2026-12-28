@@ -41,7 +41,7 @@ static NSString *NCPercent(double v) { return isnan(v) ? @"–" : [NSString stri
     [self plain:@"backward.fill" size:20 color:UIColor.whiteColor at:CGRectMake(20, 104, 50, 50) in:media tap:^{ [me.sys media:5]; }]; [self plain:@"forward.fill" size:20 color:UIColor.whiteColor at:CGRectMake(156, 104, 50, 50) in:media tap:^{ [me.sys media:4]; }];
     _play = [self plain:@"play.fill" size:20 color:NCHex(0xb81f62, 1) at:CGRectMake(88, 104, 50, 50) in:media tap:^{ [me.sys media:2]; }]; NCPut(_play.plate, (NCPlate){ .radius = 25, .fill = { 2, { 0xffffff, 0xffd3e2 }, { 1, 1 }, { 0, 1 } }, .glow = 0x5a002d, .glowA = .4, .glowY = 4, .glowB = 10 }, _play.bounds);
     _bright = [self tube:CGRectMake(252, 285, 76, 166) icon:@"sun" ink:0x3d2300 fill:(NCRamp){ 3, { 0xffe9a8, 0xffc33d, 0xffb21f }, { 1, 1, 1 }, { 0, .6, 1 } }]; _bright.longer = ^{ [me lightFromBright]; }; _bright.moved = ^(float v) { me.sys.brightness = v; };
-    _loud = [self tube:CGRectMake(338, 285, 76, 166) icon:@"vol" ink:0x00303a fill:(NCRamp){ 3, { 0xb6f7ff, 0x45d6ea, 0x2cc3da }, { 1, 1, 1 }, { 0, .6, 1 } }]; _loud.moved = ^(float v) { me.sys.volume = v; };
+    _loud = [self tube:CGRectMake(338, 285, 76, 166) icon:@"vol" ink:0x00303a fill:(NCRamp){ 3, { 0xb6f7ff, 0x45d6ea, 0x2cc3da }, { 1, 1, 1 }, { 0, .6, 1 } }]; _loud.longer = ^{ [me soundFromLoud]; }; _loud.moved = ^(float v) { me.sys.volume = v; };
     [self plate:day ? (NCPlate){ .radius = 24, .fill = { 2, { 0x1e2d4b, 0x1e2d4b }, { .13, .09 }, { 0, 1 } }, .sink = .14 } : (NCPlate){ .radius = 24, .fill = { 2, { 0, 0 }, { .32, .26 }, { 0, 1 } }, .sink = .4 } at:CGRectMake(16, 461, 398, 48) in:self]; _focusRow = [[UIView alloc] initWithFrame:CGRectMake(20, 465, 390, 40)]; [self addSubview:_focusRow];
     _grid = [[NCGrid alloc] initWithFrame:CGRectMake(0, 511, 430, 421)]; _grid.showsVerticalScrollIndicator = NO; _grid.delaysContentTouches = NO; _grid.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [self addSubview:_grid]; [self refill];
 }
@@ -60,6 +60,7 @@ static NSString *NCPercent(double v) { return isnan(v) ? @"–" : [NSString stri
     UILabel *l = [self text:@"" size:14 bold:YES at:CGRectMake(14, 12, w - 20, 19) align:NSTextAlignmentCenter in:s]; NCButton *i = [[NCButton alloc] initWithFrame:CGRectMake(w / 2 - 13, h - 39, 26, 26)]; i.userInteractionEnabled = NO; [i icon:icon size:26 at:CGPointMake(13, 13)]; [s addSubview:i];
     s.show = ^(float v) { level.center = CGPointMake(w / 2, h / 2 + h * (1 - v)); l.text = [NSString stringWithFormat:@"%.0f%%", v * 100]; l.textColor = v > .86 ? NCHex(ink, 1) : off; [i tint:v > .18 ? NCHex(ink, 1) : off]; }; return s;
 }
+- (void)soundFromLoud { if (self.openSound) self.openSound(_loud); }
 - (void)lightFromBright { if (self.openLight) self.openLight(_bright); }
 - (void)refresh {
     [super refresh]; __weak NCGel *me = self; NCSystem *y = self.sys; _wifi.sub.text = [y detail:@"wifi"]; _bt.sub.text = [y detail:@"bt"]; _bright.value = y.brightness; _loud.value = y.volume; if (_extraCount != y.extras.count) { [self refill]; [super refresh]; }
@@ -107,7 +108,7 @@ static void NCLight(NCButton *b, CGRect r, uint32_t color, BOOL on) { UIView *v 
             NCPut(y.plate, p, CGRectMake(4, 4, x - 8, 98)); [y tint:NCHex(on ? 0xffffff : 0xdfe4e9, 1)]; NCLight(y, CGRectMake(x / 2 - 12, 84, 24, 6), NCLed(y.item.key), on); }];
         UIImageView *well = [self plate:(NCPlate){ .radius = 14, .fill = { 2, { 0, 0 }, { 1, 1 }, { 0, 1 } }, .rim = .34 } at:CGRectMake(0, 0, x, 106) in:b]; [b sendSubviewToBack:well]; [b icon:w.key size:26 at:CGPointMake(x / 2, 28)]; [self text:w.name size:14 bold:NO at:CGRectMake(-3, 110, x + 6, 17) align:NSTextAlignmentCenter in:b];
     }
-    _bright = [self knob:CGRectMake(14, 416, 132, 132) name:@"Brightness" color:Amber]; _bright.longer = ^{ [me lightFromBright]; }; _bright.moved = ^(float v) { me.sys.brightness = v; }; _loud = [self knob:CGRectMake(284, 416, 132, 132) name:@"Volume" color:Ice]; _loud.moved = ^(float v) { me.sys.volume = v; };
+    _bright = [self knob:CGRectMake(14, 416, 132, 132) name:@"Brightness" color:Amber]; _bright.longer = ^{ [me lightFromBright]; }; _bright.moved = ^(float v) { me.sys.brightness = v; }; _loud = [self knob:CGRectMake(284, 416, 132, 132) name:@"Volume" color:Ice]; _loud.longer = ^{ [me soundFromLoud]; }; _loud.moved = ^(float v) { me.sys.volume = v; };
     _title = [self text:@"" size:16 bold:YES at:CGRectMake(152, 414, 126, 22) align:NSTextAlignmentCenter in:self]; [self plate:(NCPlate){ .radius = 40, .fill = { 2, { 0xc3cad2, 0x5a626b }, { 1, 1 }, { 0, 1 } }, .glow = 0, .glowA = .6, .glowY = 6, .glowB = 12 } at:CGRectMake(181, 439, 68, 68) in:self];
     _play = [self plain:@"play.fill" size:23 color:NCHex(0x2b1500, 1) at:CGRectMake(186, 444, 58, 58) in:self tap:^{ [me.sys media:2]; }]; NCPut(_play.plate, (NCPlate){ .radius = 29, .fill = { 2, { 0xffc65c, 0xf08a00 }, { 1, 1 }, { 0, 1 } }, .gloss = .85, .glossW = .66, .glossH = .4, .glossY = .14 }, _play.bounds);
     NCButton *back = [self plain:@"backward.fill" size:14 color:UIColor.whiteColor at:CGRectMake(164, 514, 48, 34) in:self tap:^{ [me.sys media:5]; }], *next = [self plain:@"forward.fill" size:14 color:UIColor.whiteColor at:CGRectMake(218, 514, 48, 34) in:self tap:^{ [me.sys media:4]; }]; for (NCButton *b in @[back, next]) NCPut(b.plate, NCKey(9), b.bounds);
@@ -130,6 +131,7 @@ static void NCLight(NCButton *b, CGRect r, uint32_t color, BOOL on) { UIView *v 
     s.show = ^(float v) { lit.strokeEnd = v; grip.transform = CGAffineTransformMakeRotation((v * 1.5 - .75) * M_PI); l.text = [NSString stringWithFormat:@"%.0f", v * 100]; };
     __weak NCSlide *me = s; s.past = ^(CGFloat over) { CGFloat o = NCStretch(over, 30); grip.transform = CGAffineTransformMakeRotation((me.value * 1.5 - .75) * M_PI + o * M_PI / 180 * .5); me.transform = CGAffineTransformMakeScale(1 + fabs(o) / 900, 1 + fabs(o) / 900); }; return s;      // against its stop
 }
+- (void)soundFromLoud { if (self.openSound) self.openSound(_loud); }
 - (void)lightFromBright { if (self.openLight) self.openLight(_bright); }
 - (void)refresh {
     [super refresh]; __weak NCCockpit *me = self; NCSystem *y = self.sys; _bright.value = y.brightness; _loud.value = y.volume; if (_extraCount != y.extras.count) { [self refill]; [super refresh]; }

@@ -5,7 +5,7 @@
 
 #define NC_DOMAIN "com.nextsolution.nextcontrol"
 #define NC_RELOAD "com.nextsolution.nextcontrol/reload"
-#define NC_VERSION @"0.1.3"
+#define NC_VERSION @"0.1.4"
 
 static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
 static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
@@ -75,6 +75,10 @@ typedef struct { double cpu, ramUsed, ramTotal, battery, temp, down, up; BOOL ch
 @property(nonatomic, readonly) double progress;
 @property(nonatomic) float brightness, volume;
 @property(nonatomic) float warmth, white;                           // Night Shift's color, and how bright white may get (1: untouched)
+@property(nonatomic) float ringing, calls;                          // the two other volumes
+@property(nonatomic, readonly) NSString *output;                    // where the sound goes
+@property(nonatomic, readonly) BOOL canCancelNoise;                 // headphones with noise modes are connected
+- (void)pickOutput;
 - (void)settle;                                                     // the finger left a slider: keep what it chose
 - (void)look:(BOOL)day;                                             // light or dark mode
 @property(nonatomic, readonly) NSArray<NSString *> *focusNames;
@@ -130,7 +134,7 @@ NSString *NCSpeed(double bytes);
 - (NSArray<NCSwitch *> *)keep:(NSArray<NCSwitch *> *)all;            // leaves out what was taken off, and remembers it for Others
 @property(nonatomic, readonly) NSArray<NCSwitch *> *others;
 @property(nonatomic) BOOL editing;
-@property(nonatomic, copy) void (^moved)(void), (^openLight)(NCSlide *from);
+@property(nonatomic, copy) void (^moved)(void), (^openLight)(NCSlide *from), (^openSound)(NCSlide *from);
 - (void)move:(NCSwitch *)w away:(BOOL)away;                         // nil puts everything back
 @property(nonatomic, readonly) BOOL light;                          // dark text on a light page
 - (NCPlate)panel;
@@ -161,7 +165,7 @@ NSString *NCSpeed(double bytes);
 @property(nonatomic) BOOL editing;
 @property(nonatomic) BOOL othersOpen;
 @property(nonatomic) BOOL lightOpen;                                // everything about the screen's light, opened by holding brightness
-- (void)openLightFrom:(UIView *)v;
+- (void)openLightFrom:(UIView *)v sound:(BOOL)sound;
 - (void)refresh;
 - (void)checkDay;                                                   // Gel is light by day and dark by night
 - (void)follow;                                                     // closed, waiting for the finger
