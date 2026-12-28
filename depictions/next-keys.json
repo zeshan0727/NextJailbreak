@@ -1,0 +1,129 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#1577E6",
+  "headerImage": "https://nextjailbreak.com/depictions/next-keys/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-keys/01-looks.jpg",
+              "accessibilityText": "The four looks: Gel keys, Glass rows, Drops and Cockpit"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-keys/02-chat.jpg",
+              "accessibilityText": "The Gel keys look in a chat, in light mode"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-keys/03-tools.jpg",
+              "accessibilityText": "The clipboard and the cursor pad"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-keys/04-settings.jpg",
+              "accessibilityText": "The settings page with the four looks and a box to try them"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nFour glossy looks for Apple's own keyboard, with a clipboard, a cursor pad and quick numbers. **Free.**"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Four looks",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Gel keys**: rounded and glossy, with a letter that pops up\n- **Glass rows**: one bar for each row, and a light that slides\n- **Drops**: round keys, violet Shift and red Delete\n- **Cockpit**: dark metal, small lights and a word counter"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "New tools",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Clipboard: texts you copied during the last day, with pins\n- Cursor pad: arrows, select, cut, copy, paste and delete\n- Flick down on the top row to type a number\n- Undo, copy, paste and hide the keyboard"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Private",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Next Keys never goes online\n- Copied texts stay on your iPhone and are removed after a day unless pinned\n- It doesn't save what you type"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 15 and 16"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "Free"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Keys"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-keys-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-keys.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}

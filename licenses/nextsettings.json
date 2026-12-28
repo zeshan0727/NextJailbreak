@@ -1,0 +1,18 @@
+{
+  "active" : [
+    "fd3997dd0ad1b116065eafaef083b1ab23e0698d45b62a28890bf9a182d414b2"
+  ],
+  "currency" : "USD",
+  "devices" : [
+    {
+      "activatedAt" : "2026-12-28T13:07:42Z",
+      "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "token" : "fd3997dd0ad1b116065eafaef083b1ab23e0698d45b62a28890bf9a182d414b2"
+    }
+  ],
+  "package" : "com.nextsolution.nextsettings",
+  "price" : "1.00",
+  "product" : "Next Settings",
+  "schema" : 1,
+  "updatedAt" : "2026-12-28T13:07:42Z"
+}

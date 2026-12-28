@@ -1,0 +1,142 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#7B5CE0",
+  "headerImage": "https://nextjailbreak.com/depictions/next-control/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-control/01-designs.jpg",
+              "accessibilityText": "The four designs: Gel, Cockpit, Glass Racks and Halo"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-control/02-day-night.jpg",
+              "accessibilityText": "The Gel design in dark and in light mode"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-control/03-hold.jpg",
+              "accessibilityText": "The panels for brightness and volume"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-control/04-edit.jpg",
+              "accessibilityText": "Editing the switches, with the Others tray open"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-control/05-settings.jpg",
+              "accessibilityText": "The settings page with all four designs"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nFour complete new designs for Control Center, with more than 25 switches on one screen.\n\n**$1 lifetime license for one iPhone.** Open Settings → Next Control and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Next Control turns on by itself."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Four designs",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Gel**: glossy glass in color, light by day and dark by night\n- **Cockpit**: gauges, rocker switches and two knobs\n- **Glass Racks**: switches on glass shelves that slide\n- **Halo**: two rings around one large button"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Everything on one screen",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- More than 25 switches, from Wi-Fi to respring\n- Both SIMs by name; tap one to use it for data\n- Battery, processor, temperature and internet speed\n- Music, Focus modes, brightness and volume"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Hold for more",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Brightness: warmth, white light, Night Shift, True Tone, light and dark mode\n- Volume: ringer, calls, mute, and noise cancelling for AirPods Pro\n- A switch: its page in Settings or Apple's full panel"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Make it yours",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Hold an empty spot to remove switches or bring them back\n- Each design remembers its own set\n- Apple's Control Center is back with one switch"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 15 to 17"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Control"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-control-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-control.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}

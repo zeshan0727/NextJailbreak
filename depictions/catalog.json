@@ -10,6 +10,38 @@
    "icon": "https://nextjailbreak.com/icons/next-alerts.png"
   },
   {
+   "id": "com.nextsolution.nextcontrol",
+   "name": "Next Control",
+   "line": "Control Center in four new glossy designs",
+   "price": "$1",
+   "url": "https://nextjailbreak.com/next-control-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-control.png"
+  },
+  {
+   "id": "com.nextsolution.nextsettings",
+   "name": "Next Settings",
+   "line": "A glossy new look for the whole Settings app",
+   "price": "$1",
+   "url": "https://nextjailbreak.com/next-settings-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-settings.png"
+  },
+  {
+   "id": "com.nextsolution.nexttabs",
+   "name": "Next Tabs",
+   "line": "A slim, glossy tab bar for your apps",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/next-tabs-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-tabs.png"
+  },
+  {
+   "id": "com.nextsolution.nextkeys",
+   "name": "Next Keys",
+   "line": "Four glossy looks for the iPhone keyboard",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/next-keys-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-keys.png"
+  },
+  {
    "id": "com.nextsolution.rotor",
    "name": "Rotor",
    "line": "A home screen you turn with your thumb, in six styles",

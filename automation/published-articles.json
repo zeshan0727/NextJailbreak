@@ -1,6 +1,118 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 15 to 17, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Control replaces the iPhone Control Center with four glossy designs, 25+ switches, both SIMs and live readings. iOS 15 to 17, RootHide and rootless, 1 USD.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-control-tweak/",
+      "image": "depictions/next-control/card.jpg",
+      "media_alt": "Next Control banner with the app icon and three of its Control Center designs",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-28T16:22:00+03:00",
+      "name": "Next Control",
+      "package": "com.nextsolution.nextcontrol",
+      "published_at": "2026-12-28T16:22:00+03:00",
+      "release": "Next Control 1.0.0",
+      "route": "/next-control-tweak/",
+      "slug": "next-control-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-control.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Control: Four New Glossy Designs for Control Center",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 15 to 17, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Settings gives the whole iPhone Settings app a glossy look and two new first pages, Tiles and Side rail. iOS 15 to 17, RootHide and rootless, 1 USD.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-settings-tweak/",
+      "image": "depictions/next-settings/card.jpg",
+      "media_alt": "Next Settings banner with the app icon and three of its Settings pages",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-28T16:20:00+03:00",
+      "name": "Next Settings",
+      "package": "com.nextsolution.nextsettings",
+      "published_at": "2026-12-28T16:20:00+03:00",
+      "release": "Next Settings 1.0.0",
+      "route": "/next-settings-tweak/",
+      "slug": "next-settings-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-settings.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Settings: A Glossy New Look for the iPhone Settings App",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 15 to 17, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Tabs is a free tweak that turns the iOS tab bar into a slim, glossy one. Slide between tabs, pick a color, choose your apps. iOS 15 to 17.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-tabs-tweak/",
+      "image": "depictions/next-tabs/card.jpg",
+      "media_alt": "Next Tabs banner with the app icon and three glossy tab bars",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-28T16:18:00+03:00",
+      "name": "Next Tabs",
+      "package": "com.nextsolution.nexttabs",
+      "published_at": "2026-12-28T16:18:00+03:00",
+      "release": "Next Tabs 1.0.0",
+      "route": "/next-tabs-tweak/",
+      "slug": "next-tabs-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-tabs.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Tabs: A Slim Glossy Tab Bar for Your iPhone Apps",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 15 and 16, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Keys is a free tweak with four glossy looks for Apple's keyboard, a clipboard, a cursor pad and quick numbers. iOS 15 and 16, RootHide and rootless.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-keys-tweak/",
+      "image": "depictions/next-keys/card.jpg",
+      "media_alt": "Next Keys banner with the app icon and two glossy keyboards",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-28T16:16:00+03:00",
+      "name": "Next Keys",
+      "package": "com.nextsolution.nextkeys",
+      "published_at": "2026-12-28T16:16:00+03:00",
+      "release": "Next Keys 1.0.0",
+      "route": "/next-keys-tweak/",
+      "slug": "next-keys-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-keys.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Keys: Four Glossy Looks for the iPhone Keyboard",
+      "version": "1.0.0"
+    },
+    {
       "additional_media": [
         {
           "image": "assets/articles/source-media/triggr-2-1-0-official-main.png",
@@ -11020,6 +11132,42 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "channel": "original-release",
+      "href": "next-control-tweak/",
+      "modified_at": "2026-12-28T16:22:00+03:00",
+      "package": "com.nextsolution.nextcontrol",
+      "published_at": "2026-12-28T16:22:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "channel": "original-release",
+      "href": "next-settings-tweak/",
+      "modified_at": "2026-12-28T16:20:00+03:00",
+      "package": "com.nextsolution.nextsettings",
+      "published_at": "2026-12-28T16:20:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "channel": "original-release",
+      "href": "next-tabs-tweak/",
+      "modified_at": "2026-12-28T16:18:00+03:00",
+      "package": "com.nextsolution.nexttabs",
+      "published_at": "2026-12-28T16:18:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "channel": "original-release",
+      "href": "next-keys-tweak/",
+      "modified_at": "2026-12-28T16:16:00+03:00",
+      "package": "com.nextsolution.nextkeys",
+      "published_at": "2026-12-28T16:16:00+03:00",
+      "version": "1.0.0"
+    },
+    {
       "action": "update",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "triggr-1-0-4-activator-automation-dopamine/",
@@ -15769,5 +15917,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-28T14:23:00+03:00"
+  "updated_at": "2026-12-28T16:22:00+03:00"
 }

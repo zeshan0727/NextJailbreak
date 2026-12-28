@@ -2,7 +2,7 @@
 """Next Jailbreak license automation (runs in GitHub Actions).
 
 live          Reads completed PayPal payments (Transaction Search API), activates
-              every verified Module Glass / QuickFloat Folders / Next Notify / NextLock / Rotor purchase in its
+              every verified purchase of a paid tweak (PRODUCTS below) in its
               licenses/<product>.json registry,
               revokes refunded/reversed ones, and writes one event per change to
               licenses/feed.json. NS Admin Helper turns feed events into NS Admin
@@ -90,6 +90,24 @@ PRODUCTS = {
         "price": Decimal("1.99"),
         "legacy_price": Decimal("1.99"),
         "price_since": dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc),
+    },
+    "nextcontrol": {
+        "name": "Next Control",
+        "markers": {"NEXTCONTROL"},
+        "package": "com.nextsolution.nextcontrol",
+        "registry": ROOT / "licenses" / "nextcontrol.json",
+        "price": Decimal("1.00"),
+        "legacy_price": Decimal("1.00"),
+        "price_since": dt.datetime(2026, 12, 28, tzinfo=dt.timezone.utc),
+    },
+    "nextsettings": {
+        "name": "Next Settings",
+        "markers": {"NEXTSETTINGS"},
+        "package": "com.nextsolution.nextsettings",
+        "registry": ROOT / "licenses" / "nextsettings.json",
+        "price": Decimal("1.00"),
+        "legacy_price": Decimal("1.00"),
+        "price_since": dt.datetime(2026, 12, 28, tzinfo=dt.timezone.utc),
     },
 }
 

@@ -372,3 +372,163 @@ Size: 253440
 MD5sum: 5e185e2e7d6d74ea6a1b1ad277030f82
 SHA1: e11c84d33f1e73c2d31cde732bfed3105d812a16
 SHA256: 2b995de7178b58c25c5e668670131e1a5dcd85dbaf6a35c400ff5acfb18de12a
+
+Package: com.nextsolution.nextcontrol
+Name: Next Control
+Description: Control Center in four new glossy designs: Gel, Cockpit, Glass Racks and Halo. More than 25 switches on one screen, both SIMs, battery, internet speed and what's playing. Hold brightness or volume for more controls, and choose the switches you want. One-time $1 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 18.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-control-tweak/
+Icon: https://nextjailbreak.com/icons/next-control.png
+Depiction: https://nextjailbreak.com/depictions/next-control.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-control.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 1648
+Filename: ./debfiles/NextControl_1.0.0_RootHide.deb
+Size: 259612
+MD5sum: c3e343f0e4169c6f803890f2c7fa2a39
+SHA1: d42dfe1c9fd306821b6a6979aa0ed5412b217bbf
+SHA256: 2a25cef2c65f45afd00723a6175bb7420cf48431d9227b97491e4fe0e928df23
+
+Package: com.nextsolution.nextcontrol
+Name: Next Control
+Description: Control Center in four new glossy designs: Gel, Cockpit, Glass Racks and Halo. More than 25 switches on one screen, both SIMs, battery, internet speed and what's playing. Hold brightness or volume for more controls, and choose the switches you want. One-time $1 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 18.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-control-tweak/
+Icon: https://nextjailbreak.com/icons/next-control.png
+Depiction: https://nextjailbreak.com/depictions/next-control.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-control.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 1648
+Filename: ./debfiles/NextControl_1.0.0_Rootless.deb
+Size: 260968
+MD5sum: 9a7f249b735d5b4c6a25279e6beec786
+SHA1: ab64c588deb3b452937ba7aba78b53aaf9aa3f8f
+SHA256: 696caddd18f6cf67a0f3774349426cc11fcf85e8fc6d8ff0bb5a2ff08f1ba710
+
+Package: com.nextsolution.nextsettings
+Name: Next Settings
+Description: A glossy new look for the whole Settings app, with two new first pages: Tiles and Side rail. Switch Wi-Fi, Bluetooth, Airplane and mobile data right on the first page, and see battery and storage at a glance. Light and dark. One-time $1 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 18.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-settings-tweak/
+Icon: https://nextjailbreak.com/icons/next-settings.png
+Depiction: https://nextjailbreak.com/depictions/next-settings.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-settings.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 1184
+Filename: ./debfiles/NextSettings_1.0.0_RootHide.deb
+Size: 564554
+MD5sum: c7d628cec119450a14ac6ff11a50219d
+SHA1: 665e6c3100473f3b4ac34887e12ebbabeb00c2c8
+SHA256: f84190b3a01e9eaac6b64638018f69fa1aa49fb17b26c97c4843ffba3b629f1b
+
+Package: com.nextsolution.nextsettings
+Name: Next Settings
+Description: A glossy new look for the whole Settings app, with two new first pages: Tiles and Side rail. Switch Wi-Fi, Bluetooth, Airplane and mobile data right on the first page, and see battery and storage at a glance. Light and dark. One-time $1 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 18.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-settings-tweak/
+Icon: https://nextjailbreak.com/icons/next-settings.png
+Depiction: https://nextjailbreak.com/depictions/next-settings.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-settings.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 1184
+Filename: ./debfiles/NextSettings_1.0.0_Rootless.deb
+Size: 564778
+MD5sum: a47259336191bbda2f580fe75ded3988
+SHA1: 109af4e71efb986b03f7dc5880cc78b937c94fdf
+SHA256: 74cb7f43d37bf4a66080e3b7965d6ba6d261c97b64dd0a66416456bcf737169b
+
+Package: com.nextsolution.nexttabs
+Name: Next Tabs
+Description: A slim, glossy tab bar for every app that uses the one from iOS. The highlight glides from tab to tab, and you can hold the bar and slide along it. Keep each app's own color or pick one for all. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 18.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-tabs-tweak/
+Icon: https://nextjailbreak.com/icons/next-tabs.png
+Depiction: https://nextjailbreak.com/depictions/next-tabs.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-tabs.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 432
+Filename: ./debfiles/NextTabs_1.0.0_RootHide.deb
+Size: 44290
+MD5sum: 27206f72275c81104fbb49365c26a9b7
+SHA1: b3717bdf8206b684b4b7c9d744ccd5c17dd02122
+SHA256: c7ef710d0bb5e7623b7cb4c260aeb4324dfd4539a7464075b9822a4c4ddb931c
+
+Package: com.nextsolution.nexttabs
+Name: Next Tabs
+Description: A slim, glossy tab bar for every app that uses the one from iOS. The highlight glides from tab to tab, and you can hold the bar and slide along it. Keep each app's own color or pick one for all. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 18.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-tabs-tweak/
+Icon: https://nextjailbreak.com/icons/next-tabs.png
+Depiction: https://nextjailbreak.com/depictions/next-tabs.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-tabs.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 432
+Filename: ./debfiles/NextTabs_1.0.0_Rootless.deb
+Size: 44380
+MD5sum: 6075449b5c4f3c861dbad3adf5362bd7
+SHA1: 71e7f07084c70bd8a8b8ff79d49f70eb6546fb2f
+SHA256: c57915c81538421e85d39aab7c5b4126f82f4481a702fcf7445a9a3eb481684b
+
+Package: com.nextsolution.nextkeys
+Name: Next Keys
+Description: Four glossy looks for the iPhone keyboard: Gel keys, Glass rows, Drops and Cockpit. With a clipboard that remembers, a cursor pad, and numbers on the top row. Your languages, suggestions and typing stay the ones from iOS. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-keys-tweak/
+Icon: https://nextjailbreak.com/icons/next-keys.png
+Depiction: https://nextjailbreak.com/depictions/next-keys.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-keys.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 1200
+Filename: ./debfiles/NextKeys_1.0.0_RootHide.deb
+Size: 752024
+MD5sum: debb59616f5e2ba137add7ed2ec4c3e4
+SHA1: c1270e8e215ce32ec21e0f36b190e4359ae716b6
+SHA256: 784f44e3c17b6f8c38fa729ca03e60c9ac6c67d1ca88f4dfa12fbc7c0e6bf9ef
+
+Package: com.nextsolution.nextkeys
+Name: Next Keys
+Description: Four glossy looks for the iPhone keyboard: Gel keys, Glass rows, Drops and Cockpit. With a clipboard that remembers, a cursor pad, and numbers on the top row. Your languages, suggestions and typing stay the ones from iOS. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-keys-tweak/
+Icon: https://nextjailbreak.com/icons/next-keys.png
+Depiction: https://nextjailbreak.com/depictions/next-keys.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-keys.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 1200
+Filename: ./debfiles/NextKeys_1.0.0_Rootless.deb
+Size: 752236
+MD5sum: 1aa9448f56d8c31367ca05f4e9c56734
+SHA1: cdacfeda6581d85d14cb8ba2eaa0123cc7e68c89
+SHA256: 49c3fd1a12a6ad6e648db1a9fc9fcd9d6bdcd3b586ce88c8b3b10689f37a3440

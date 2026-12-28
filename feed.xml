@@ -5,6 +5,38 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
+    <item>
+      <title>Next Control: Four New Glossy Designs for Control Center</title>
+      <link>https://nextjailbreak.com/next-control-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-control-tweak/</guid>
+      <pubDate>Mon, 28 Dec 2026 13:22:00 GMT</pubDate>
+      <description>Next Control replaces the iPhone Control Center with four glossy designs, 25+ switches, both SIMs and live readings. iOS 15 to 17, RootHide and rootless, 1 USD.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
+      <title>Next Settings: A Glossy New Look for the iPhone Settings App</title>
+      <link>https://nextjailbreak.com/next-settings-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-settings-tweak/</guid>
+      <pubDate>Mon, 28 Dec 2026 13:20:00 GMT</pubDate>
+      <description>Next Settings gives the whole iPhone Settings app a glossy look and two new first pages, Tiles and Side rail. iOS 15 to 17, RootHide and rootless, 1 USD.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
+      <title>Next Tabs: A Slim Glossy Tab Bar for Your iPhone Apps</title>
+      <link>https://nextjailbreak.com/next-tabs-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-tabs-tweak/</guid>
+      <pubDate>Mon, 28 Dec 2026 13:18:00 GMT</pubDate>
+      <description>Next Tabs is a free tweak that turns the iOS tab bar into a slim, glossy one. Slide between tabs, pick a color, choose your apps. iOS 15 to 17.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
+      <title>Next Keys: Four Glossy Looks for the iPhone Keyboard</title>
+      <link>https://nextjailbreak.com/next-keys-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-keys-tweak/</guid>
+      <pubDate>Mon, 28 Dec 2026 13:16:00 GMT</pubDate>
+      <description>Next Keys is a free tweak with four glossy looks for Apple's keyboard, a clipboard, a cursor pad and quick numbers. iOS 15 and 16, RootHide and rootless.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
     <item><title>Triggr 2.1.0 vs RemoteCompanion 5.0.0: Which Activator Alternative Fits?</title><link>https://nextjailbreak.com/triggr-1-0-4-activator-automation-dopamine/</link><guid isPermaLink="true">https://nextjailbreak.com/triggr-1-0-4-activator-automation-dopamine/</guid><pubDate>Mon, 28 Dec 2026 11:23:00 GMT</pubDate><description>Compare local Triggr shortcuts with RemoteCompanion 5.0.0 Rules, including firmware limits and how to avoid running the same action twice.</description><category>Tweak Roundup &amp; Comparison</category></item>
     <item>
       <title>Next Alerts: Six New Designs for Your Lock Screen Notifications</title>
@@ -213,38 +245,6 @@
       <pubDate>Mon, 21 Dec 2026 09:00:00 GMT</pubDate>
       <description>Next Notify turns iPhone notifications into Dynamic Island cards, adds a glow in 15 styles and keeps missed ones as floating icons. iOS 15+, RootHide and rootless, $2.99.</description>
       <category>Next Jailbreak Original</category>
-    </item>
-    <item>
-      <title>How to Create a Pairing File for SideStore and StikDebug</title>
-      <link>https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/create-pairing-file-sidestore-stikdebug-guide/</guid>
-      <pubDate>Mon, 21 Dec 2026 03:18:33 GMT</pubDate>
-      <description>Create or replace an iPhone pairing file with iloader, idevice_pair or StikDebug on iOS 27. Pick Lockdown or Remote pairing and fix invalid-file errors.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Hotd0g on iOS 27.3: What the Sandbox Escape Unlocks in Facet 0.2.6</title>
-      <link>https://nextjailbreak.com/hotd0g-ios-27-3-sandbox-escape-facet-tools/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/hotd0g-ios-27-3-sandbox-escape-facet-tools/</guid>
-      <pubDate>Sun, 20 Dec 2026 20:54:43 GMT</pubDate>
-      <description>Hotd0g is a public iOS 15–27.3 RC sandbox escape, not a jailbreak. See what Facet 0.2.6 and WorkTweaks do with it, signing rules and iOS 27.3 status.</description>
-      <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>InfoBar 1.5.0 vs PowerTrace 1.0.3b: System Monitor or Battery HUD?</title>
-      <link>https://nextjailbreak.com/infobar-vs-powertrace-system-monitor-battery-hud-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/infobar-vs-powertrace-system-monitor-battery-hud-comparison/</guid>
-      <pubDate>Sun, 20 Dec 2026 11:22:00 GMT</pubDate>
-      <description>Compare InfoBar 1.5.0 and PowerTrace 1.0.3b by purpose, price, iOS range, directional growth, battery data, HUD design and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>Glint turns the iOS status bar clock into a smart pill</title>
-      <link>https://nextjailbreak.com/glint-1-6-3-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/glint-1-6-3-update/</guid>
-      <pubDate>Sun, 20 Dec 2026 11:19:03 GMT</pubDate>
-      <description>Glint 1.6.3 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
     </item>
     
   </channel>

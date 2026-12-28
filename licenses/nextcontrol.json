@@ -1,0 +1,18 @@
+{
+  "active" : [
+    "0395356e956f348971bca12f7908174ada23b01d1857f2b2383163848c3dcb57"
+  ],
+  "currency" : "USD",
+  "devices" : [
+    {
+      "activatedAt" : "2026-12-28T13:07:42Z",
+      "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "token" : "0395356e956f348971bca12f7908174ada23b01d1857f2b2383163848c3dcb57"
+    }
+  ],
+  "package" : "com.nextsolution.nextcontrol",
+  "price" : "1.00",
+  "product" : "Next Control",
+  "schema" : 1,
+  "updatedAt" : "2026-12-28T13:07:42Z"
+}

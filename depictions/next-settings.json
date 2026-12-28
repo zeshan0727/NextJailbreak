@@ -1,0 +1,138 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#7440DE",
+  "headerImage": "https://nextjailbreak.com/depictions/next-settings/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-settings/01-tiles.jpg",
+              "accessibilityText": "The Tiles page with large Wi-Fi and Bluetooth buttons, battery, storage and round icons"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-settings/02-day-night.jpg",
+              "accessibilityText": "Tiles in dark and in light mode"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-settings/03-rail.jpg",
+              "accessibilityText": "The Side rail page with General open"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-settings/04-settings.jpg",
+              "accessibilityText": "The settings page of Next Settings"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nThe whole Settings app in a glossy new look, with two new first pages.\n\n**$1 lifetime license for one iPhone.** Open Settings → Next Settings and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Next Settings turns on by itself."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Two new first pages",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Tiles**: Wi-Fi, Bluetooth, Airplane and data as large buttons, battery and storage at a glance\n- **Side rail**: all sections stay at the side while you go through the pages"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Glossy on every page",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Rows, switches, sliders, headers and search match\n- Follows light and dark mode"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Apps and tweaks in their own place",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- A bar at the bottom for Settings, Apps, Tweaks and Search\n- Respring, safe mode and refresh icons are one tap away"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Safe to try",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- One switch gives you Apple's Settings back\n- If Settings keeps closing, Apple's look returns by itself"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 15 to 17"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Settings"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-settings-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-settings.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}
