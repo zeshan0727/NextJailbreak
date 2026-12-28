@@ -2,6 +2,34 @@
   "entries": [
     {
       "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 15.0 or later, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Alerts is a free tweak that replaces Lock Screen notifications with six designs. Read, reply or turn an app off in place. iOS 15+, RootHide and rootless.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-alerts-tweak/",
+      "image": "depictions/next-alerts/card.jpg",
+      "media_alt": "Next Alerts banner with the app icon and colored notification tiles",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-28T12:04:00+03:00",
+      "name": "Next Alerts",
+      "package": "com.nextsolution.nextalerts",
+      "published_at": "2026-12-28T12:04:00+03:00",
+      "release": "Next Alerts 1.0.0",
+      "route": "/next-alerts-tweak/",
+      "slug": "next-alerts-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-alerts.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Alerts: Six New Designs for Your Lock Screen Notifications",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.spot-fake-ios-jailbreak-dopamine-3.0.13-palera1n-2.4-liter8-0.4.2-2026-12-28",
       "category": {
         "id": "evergreen-jailbreak-guide",
@@ -10991,6 +11019,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "original-release",
+      "href": "next-alerts-tweak/",
+      "modified_at": "2026-12-28T12:04:00+03:00",
+      "package": "com.nextsolution.nextalerts",
+      "published_at": "2026-12-28T12:04:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.spot-fake-ios-jailbreak-dopamine-3.0.13-palera1n-2.4-liter8-0.4.2-2026-12-28",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "spot-fake-ios-jailbreak-scam-guide/",
@@ -15718,5 +15755,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-28T06:45:00+03:00"
+  "updated_at": "2026-12-28T12:04:00+03:00"
 }

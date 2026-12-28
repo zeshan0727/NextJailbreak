@@ -1,0 +1,151 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#2F8F86",
+  "headerImage": "https://nextjailbreak.com/depictions/next-alerts/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-alerts/01-styles.jpg",
+              "accessibilityText": "The six styles: Tiles, Dayline, Sentence, Pebbles, Fan and Bullet"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-alerts/02-bullet.jpg",
+              "accessibilityText": "The Bullet style: one colored line for each notification, from the left edge"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-alerts/03-reply.jpg",
+              "accessibilityText": "A message opened in full, the reply line, and the question before an app is turned off"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-alerts/04-private.jpg",
+              "accessibilityText": "The same notifications with the iPhone locked and unlocked"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-alerts/05-settings.jpg",
+              "accessibilityText": "The settings page with its live preview"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nSix new designs for your Lock Screen notifications. **Free.**"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Six styles",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Tiles**: the newest one large, the rest in a grid\n- **Dayline**: your day on a time line\n- **Sentence**: everything summed up in a few words\n- **Pebbles**: round stones that pile up, bigger when newer\n- **Fan**: a dial you turn from the left edge\n- **Bullet**: one line each. Swipe right to open, left to clear, down to clear all"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Read, reply, turn off",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- View opens the full message and earlier ones from the same person\n- Reply from the Lock Screen, or use the app's own buttons\n- Alarms have Stop and Snooze. Clearing the list never leaves an alarm snoozing\n- Turn off an app completely, after a question"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Private when locked",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Senders, text and codes stay hidden while the iPhone is locked\n- Apps set to never show previews in iOS stay hidden here too\n- Notifications never leave your iPhone. Next Alerts goes online only when you open the list of our other tweaks"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Make it yours",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Colors from each app, one color, or black and white\n- Solid, glass, outline or no background\n- Text size, corners, spacing, order, grouping and place\n- A live preview shows every change"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Works with our other tweaks",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **NextLock** keeps the clock, photos and buttons\n- **Next Summary** texts appear in the notifications, marked AI"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "RootHide & rootless · iOS 15+"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "Free"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Alerts"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-alerts-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-alerts.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and other iOS versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}

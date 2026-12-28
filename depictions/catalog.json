@@ -1,0 +1,103 @@
+{
+ "v": 1,
+ "tweaks": [
+  {
+   "id": "com.nextsolution.nextalerts",
+   "name": "Next Alerts",
+   "line": "Six new designs for your Lock Screen notifications",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/next-alerts-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-alerts.png"
+  },
+  {
+   "id": "com.nextsolution.rotor",
+   "name": "Rotor",
+   "line": "A home screen you turn with your thumb, in six styles",
+   "price": "$1.99",
+   "url": "https://nextjailbreak.com/rotor-tweak/",
+   "icon": "https://nextjailbreak.com/icons/rotor.png"
+  },
+  {
+   "id": "com.nextsolution.lockglyphtime",
+   "name": "NextLock",
+   "line": "Any font, color and place for the Lock Screen clock, and 20 3D styles",
+   "price": "$1.99",
+   "url": "https://nextjailbreak.com/nextlock-tweak/",
+   "icon": "https://nextjailbreak.com/NextLockIcon.png"
+  },
+  {
+   "id": "com.nextsolution.nextnotify",
+   "name": "Next Notify",
+   "line": "Notification cards at the Dynamic Island, with glow effects",
+   "price": "$2.99",
+   "url": "https://nextjailbreak.com/next-notify-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-notify.png"
+  },
+  {
+   "id": "com.nextsolution.nextaura.cc-module-backgrounds",
+   "name": "Module Glass",
+   "line": "Your own photos behind every Control Center module",
+   "price": "$1.99",
+   "url": "https://nextjailbreak.com/module-glass-tweak/",
+   "icon": "https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png"
+  },
+  {
+   "id": "com.nextsolution.quickfloatfolders",
+   "name": "QuickFloat Folders",
+   "line": "App folders and controls, one swipe from the screen edge",
+   "price": "$0.99",
+   "url": "https://nextjailbreak.com/quickfloat-folders-tweak/",
+   "icon": "https://nextjailbreak.com/icons/quickfloat-folders.png"
+  },
+  {
+   "id": "com.nextsolution.nextaura.animations",
+   "name": "Motion",
+   "line": "App and folder animations up to three times faster",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/repo/",
+   "icon": "https://nextjailbreak.com/icons/nextaura/animations.png"
+  },
+  {
+   "id": "com.nextsolution.nextaura.feedback",
+   "name": "Pulse",
+   "line": "One vibration when you unlock and when a call connects",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/repo/",
+   "icon": "https://nextjailbreak.com/icons/nextaura/feedback.png"
+  },
+  {
+   "id": "com.nextsolution.nextaura.thermal-sweat",
+   "name": "Therma",
+   "line": "Colors the battery by its temperature",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/repo/",
+   "icon": "https://nextjailbreak.com/icons/nextaura/thermal-sweat.png"
+  },
+  {
+   "id": "com.nextjailbreak.nextsummary",
+   "name": "Next Summary",
+   "line": "AI summaries for your notifications, with your own API key",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/repo/",
+   "symbol": "text.quote",
+   "color": "#0E8A7D"
+  },
+  {
+   "id": "com.nextjailbreak.screenshotframe",
+   "name": "ScreenshotFrame",
+   "line": "Puts screenshots and recordings into a device frame",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/repo/",
+   "symbol": "iphone",
+   "color": "#3C5BD6"
+  },
+  {
+   "id": "com.nextjailbreak.nextlogcollector",
+   "name": "Next Log Collector",
+   "line": "Collects tweak logs on the device, to find what went wrong",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/repo/",
+   "icon": "https://nextjailbreak.com/depictions/nextlogcollector.png"
+  }
+ ]
+}

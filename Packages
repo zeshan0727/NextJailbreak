@@ -332,3 +332,43 @@ Size: 95588
 MD5sum: 6de4e494ef0580556689c50f361642da
 SHA1: c598ff8e155d66fcc5b0b1ffe9843ac10295280e
 SHA256: 7ea82f0ccfa013271d75d353b38cea961de13a35098c3d6d5b8349bab4ef8b3f
+
+Package: com.nextsolution.nextalerts
+Name: Next Alerts
+Description: Six new designs for your Lock Screen notifications: Tiles, Dayline, Sentence, Pebbles, Fan and Bullet. Read the whole message, reply, or use the app's own buttons in the same design. Text stays hidden while the iPhone is locked. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-alerts-tweak/
+Icon: https://nextjailbreak.com/icons/next-alerts.png
+Depiction: https://nextjailbreak.com/depictions/next-alerts.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-alerts.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 1356
+Filename: ./debfiles/NextAlerts_1.0.0_RootHide.deb
+Size: 252814
+MD5sum: e2dcd49961179d5de435847757974b88
+SHA1: 4f11f5b2e3012335cb2f46d60aac7e7f49b6ca64
+SHA256: 9a2989321f38a25b882ef299c276c71f023dd488e652b3096f91d250960f2dd4
+
+Package: com.nextsolution.nextalerts
+Name: Next Alerts
+Description: Six new designs for your Lock Screen notifications: Tiles, Dayline, Sentence, Pebbles, Fan and Bullet. Read the whole message, reply, or use the app's own buttons in the same design. Text stays hidden while the iPhone is locked. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-alerts-tweak/
+Icon: https://nextjailbreak.com/icons/next-alerts.png
+Depiction: https://nextjailbreak.com/depictions/next-alerts.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-alerts.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 1356
+Filename: ./debfiles/NextAlerts_1.0.0_Rootless.deb
+Size: 253440
+MD5sum: 5e185e2e7d6d74ea6a1b1ad277030f82
+SHA1: e11c84d33f1e73c2d31cde732bfed3105d812a16
+SHA256: 2b995de7178b58c25c5e668670131e1a5dcd85dbaf6a35c400ff5acfb18de12a
