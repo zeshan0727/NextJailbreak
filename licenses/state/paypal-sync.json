@@ -42,6 +42,13 @@
       "status": "activated",
       "test": false
     },
+    "3cf342646eb29905aa3b402b09716edc712ee06fb5e3bc522274cd4c4e5a7d64": {
+      "at": "2026-12-28T13:33:33Z",
+      "device": "NJ-7E57-7EE1-C7D8-194D-7770-B22A",
+      "product": "nextcontrol",
+      "status": "activated",
+      "test": true
+    },
     "3f8ff9aff17dc7d0c0044ce6bcb1402167c24af889afad090229584043027bad": {
       "at": "2026-12-22T16:11:51Z",
       "device": "NJ-7E57-7DEC-2E1D-BB21-EAE1-59C5",
@@ -115,7 +122,8 @@
   },
   "schema": 1,
   "tests": [
-    "NJ-7E57-5BDB-10C9-36F8-AB8B-3AE3"
+    "NJ-7E57-5BDB-10C9-36F8-AB8B-3AE3",
+    "NJ-7E57-7EE1-C7D8-194D-7770-B22A"
   ],
-  "updatedAt": "2026-12-24T15:56:53Z"
+  "updatedAt": "2026-12-28T13:33:33Z"
 }
