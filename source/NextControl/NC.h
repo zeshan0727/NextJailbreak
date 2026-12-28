@@ -5,7 +5,7 @@
 
 #define NC_DOMAIN "com.nextsolution.nextcontrol"
 #define NC_RELOAD "com.nextsolution.nextcontrol/reload"
-#define NC_VERSION @"0.1.5"
+#define NC_VERSION @"0.1.6"
 
 static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
 static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
@@ -120,6 +120,7 @@ NSString *NCSpeed(double bytes);
 @property(nonatomic, copy) void (^moved)(float value), (^show)(float value), (^past)(CGFloat over), (^longer)(void), (^done)(void);      // longer: held still
 @property(nonatomic) CGFloat travel;
 @property(nonatomic) BOOL sideways;                                 // also follows left and right, for knobs
+@property(nonatomic) CGFloat swell; @property(nonatomic) CGPoint pivot;      // how big it gets while held for its panel, and the point that stays put (0 to 1)
 @end
 
 @interface NCGrid : UIScrollView @end                               // lets a swipe go on to the page once it is at its end

@@ -93,22 +93,30 @@ static UIView *NCBadge(BOOL plus) {
 
 CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return copysign(most * (1 - 1 / (o * .55 / most + 1)), over); }
 
-@implementation NCSlide { float _from; NSInteger _step; CGPoint _start; CGFloat _over; __weak UITouch *_finger; BOOL _dragged; }
-- (instancetype)initWithFrame:(CGRect)frame { self = [super initWithFrame:frame]; _travel = frame.size.height; self.exclusiveTouch = YES; self.isAccessibilityElement = YES; self.accessibilityTraits = UIAccessibilityTraitAdjustable; return self; }
+static const NSTimeInterval Hold = .42;
+@implementation NCSlide { float _from; NSInteger _step; CGPoint _start; CGFloat _over; __weak UITouch *_finger; BOOL _dragged; UIViewPropertyAnimator *_grower; }
+- (instancetype)initWithFrame:(CGRect)frame { self = [super initWithFrame:frame]; _travel = frame.size.height; _swell = 1.13; _pivot = CGPointMake(.5, .5); self.exclusiveTouch = YES; self.isAccessibilityElement = YES; self.accessibilityTraits = UIAccessibilityTraitAdjustable; return self; }
 - (void)setValue:(float)v {      // from outside: glides there, and never fights the finger
     v = MAX(0, MIN(1, v)); if (_held || fabsf(v - _value) < .002) return; _value = v; if (!_show) return;
     if (!self.window) { _show(v); return; } [UIView animateWithDuration:.45 delay:0 usingSpringWithDamping:.86 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ self->_show(v); } completion:nil];
 }
 - (void)setShow:(void (^)(float))show { _show = [show copy]; if (show) show(_value); }
 - (void)give:(CGFloat)over { if (over == _over) return; _over = over; if (_past) { _past(over); return; } CGFloat h = self.bounds.size.height, s = NCStretch(over, 16) / h; self.transform = CGAffineTransformTranslate(CGAffineTransformMakeScale(1 - fabs(s) * .35, 1 + fabs(s)), 0, -s * h / 2 / (1 + fabs(s))); }
-- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { if (_finger) return; UITouch *f = t.anyObject; _finger = f; _held = YES; _start = [f locationInView:self.superview]; _from = _value; _step = lroundf(_value * 20); NCBump(UIImpactFeedbackStyleSoft); if (_longer) [self performSelector:@selector(still) withObject:nil afterDelay:.42]; }
-- (void)still { if (!_finger) return; NCBump(UIImpactFeedbackStyleMedium); [self letGo]; _longer(); }
+- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { if (_finger) return; UITouch *f = t.anyObject; _finger = f; _held = YES; _start = [f locationInView:self.superview]; _from = _value; _step = lroundf(_value * 20); NCBump(UIImpactFeedbackStyleSoft); if (_longer) { [self grow]; [self performSelector:@selector(still) withObject:nil afterDelay:Hold]; } }
+- (void)grow {      // swells under the finger all the way to the moment its panel comes out of it
+    CGFloat k = _swell; CGSize z = self.bounds.size; CGAffineTransform big = CGAffineTransformScale(CGAffineTransformMakeTranslation((_pivot.x - .5) * z.width * (1 - k), (_pivot.y - .5) * z.height * (1 - k)), k, k); self.layer.zPosition = 5;
+    _grower = [[UIViewPropertyAnimator alloc] initWithDuration:Hold controlPoint1:CGPointMake(.3, .3) controlPoint2:CGPointMake(.7, 1) animations:^{ self.transform = big; }]; _grower.userInteractionEnabled = YES; [_grower startAnimation];
+}
+- (void)calm {      // and settles back when it becomes a drag or a short touch
+    if (!_grower) return; if (_grower.state == UIViewAnimatingStateActive) [_grower stopAnimation:YES]; _grower = nil; [UIView animateWithDuration:.42 delay:0 usingSpringWithDamping:.55 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self.transform = CGAffineTransformIdentity; } completion:^(__unused BOOL f) { if (!self->_grower) self.layer.zPosition = 0; }];
+}
+- (void)still { if (!_finger) return; NCBump(UIImpactFeedbackStyleHeavy); _longer(); [self letGo]; }      // the panel starts from the swollen size
 - (void)touchesMoved:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e {
-    UITouch *f = _finger; if (!f || ![t containsObject:f]) return; CGPoint p = [f locationInView:self.superview]; CGFloat d = _start.y - p.y + (_sideways ? p.x - _start.x : 0), raw = _from + d / _travel; float v = MAX(0, MIN(1, raw)); CGFloat over = (raw - v) * _travel; if (_longer) { if (hypot(p.x - _start.x, p.y - _start.y) < 7 && !_dragged) return; if (!_dragged) { _dragged = YES; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(still) object:nil]; _start = p; return; } }
+    UITouch *f = _finger; if (!f || ![t containsObject:f]) return; CGPoint p = [f locationInView:self.superview]; CGFloat d = _start.y - p.y + (_sideways ? p.x - _start.x : 0), raw = _from + d / _travel; float v = MAX(0, MIN(1, raw)); CGFloat over = (raw - v) * _travel; if (_longer) { if (hypot(p.x - _start.x, p.y - _start.y) < 7 && !_dragged) return; if (!_dragged) { _dragged = YES; [self calm]; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(still) object:nil]; _start = p; return; } }
     if (over && fabs(over) < fabs(_over) - .5) { _start = p; _from = v; over = 0; }      // turning back answers at once, however far past the end the finger went
     if (v != _value) { _value = v; if (_show) _show(v); if (_moved) _moved(v); NSInteger s = lroundf(v * 20); if (v == 0 || v == 1) NCBump(UIImpactFeedbackStyleMedium); else if (s != _step) NCBump(UIImpactFeedbackStyleSoft); _step = s; } [self give:over];
 }
-- (void)letGo { [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(still) object:nil]; _finger = nil; _held = NO; _dragged = NO; if (_done) _done(); if (_over) [UIView animateWithDuration:.5 delay:0 usingSpringWithDamping:.55 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ [self give:0]; } completion:nil]; }
+- (void)letGo { [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(still) object:nil]; _finger = nil; _held = NO; _dragged = NO; [self calm]; if (_done) _done(); if (_over) [UIView animateWithDuration:.5 delay:0 usingSpringWithDamping:.55 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ [self give:0]; } completion:nil]; }
 - (void)touchesEnded:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { if ([t containsObject:_finger]) [self letGo]; }
 - (void)touchesCancelled:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e { if ([t containsObject:_finger]) [self letGo]; }
 - (void)accessibilityIncrement { self.value = _value + .1; if (_moved) _moved(_value); }
@@ -235,7 +243,7 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
 
 @interface NCStage () <UIGestureRecognizerDelegate> @end
 static const CGFloat Pull = 250;      // points of finger travel from closed to open
-@implementation NCStage { UIImageView *_back; UIView *_hold; UILabel *_note; NSUInteger _notes, _runs; CGSize _painted; CGFloat _open, _away; BOOL _moving, _passed, _day, _sound; NCButton *_done, *_plus; NCOthers *_sheet; NCLight *_light; UIView *_veil; CGPoint _from; }
+@implementation NCStage { UIImageView *_back; UIView *_hold; UILabel *_note; NSUInteger _notes, _runs; CGSize _painted; CGFloat _open, _away; BOOL _moving, _passed, _day, _sound; NCButton *_done, *_plus; NCOthers *_sheet; NCLight *_light; UIView *_veil, *_ghost; CGRect _from; CGAffineTransform _small; }
 - (instancetype)initWithStyle:(NSInteger)style {
     self = [super initWithFrame:UIScreen.mainScreen.bounds]; _back = [UIImageView new]; [self addSubview:_back]; _hold = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 430, 932)]; _hold.layer.allowsGroupOpacity = NO; _open = 1; [self addSubview:_hold];
     _note = [UILabel new]; _note.numberOfLines = 0; _note.textAlignment = NSTextAlignmentCenter; _note.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]; _note.textColor = UIColor.whiteColor; _note.backgroundColor = [UIColor colorWithWhite:.06 alpha:.94]; _note.layer.cornerRadius = 22; _note.layer.cornerCurve = kCACornerCurveContinuous; _note.clipsToBounds = YES; _note.alpha = 0; [self addSubview:_note];
@@ -246,12 +254,14 @@ static const CGFloat Pull = 250;      // points of finger travel from closed to 
 
 - (void)refresh { [self checkDay]; [_face refresh]; [_light refresh]; }
 - (UIColor *)veilColor { return _face.light ? NCHex(0xf0f3f8, .84) : NCHex(0x07090f, .78); }
-- (void)openLightFrom:(UIView *)v sound:(BOOL)sound { _sound = sound; _from = [v.superview convertPoint:v.center toView:_hold]; self.lightOpen = YES; }
+- (void)openLightFrom:(UIView *)v sound:(BOOL)sound { _sound = sound; _from = [v convertRect:v.bounds toView:_hold]; _ghost = [v snapshotViewAfterScreenUpdates:NO]; self.lightOpen = YES; _ghost = nil; }
 - (void)setLightOpen:(BOOL)o {      // grows out of the slider that was held, and goes back into it
-    if (o == _lightOpen) return; _lightOpen = o; NCLight *p = _light; UIView *veil = _veil; CGAffineTransform small = CGAffineTransformScale(CGAffineTransformMakeTranslation(_from.x - 215, _from.y - 466), .22, .3);
+    if (o == _lightOpen) return; _lightOpen = o; NCLight *p = _light; UIView *veil = _veil, *ghost = _ghost; CGAffineTransform small = _small;
     if (!o) { _light = nil; _veil = nil; [UIView animateWithDuration:.26 delay:0 options:UIViewAnimationOptionCurveEaseIn animations:^{ veil.alpha = 0; p.alpha = 0; p.transform = small; } completion:^(__unused BOOL f) { [p removeFromSuperview]; [veil removeFromSuperview]; }]; return; }
-    self.editing = NO; _veil = veil = [[UIView alloc] initWithFrame:CGRectMake(-200, -200, 830, 1332)]; veil.backgroundColor = self.veilColor; veil.alpha = 0; [_hold addSubview:veil]; _light = p = [NCLight new]; p.sound = _sound; [p show:_face]; [_hold addSubview:p]; p.transform = small; p.alpha = 0;
-    [UIView animateWithDuration:.18 animations:^{ p.alpha = 1; }]; [UIView animateWithDuration:.48 delay:0 usingSpringWithDamping:.78 initialSpringVelocity:.4 options:UIViewAnimationOptionAllowUserInteraction animations:^{ veil.alpha = 1; p.transform = CGAffineTransformIdentity; } completion:nil];
+    self.editing = NO; _veil = veil = [[UIView alloc] initWithFrame:CGRectMake(-200, -200, 830, 1332)]; veil.backgroundColor = self.veilColor; veil.alpha = 0; [_hold addSubview:veil]; _light = p = [NCLight new]; p.sound = _sound; [p show:_face]; [_hold addSubview:p]; CGSize b = p.bounds.size, f = _from.size; if (f.width < 1 || f.height < 1) { f = CGSizeMake(88, 137); _from = CGRectMake(171, 397, 88, 137); }
+    _small = small = CGAffineTransformScale(CGAffineTransformMakeTranslation(CGRectGetMidX(_from) - p.center.x, CGRectGetMidY(_from) - p.center.y), f.width / b.width, f.height / b.height); p.transform = small; p.alpha = 0; if (ghost) { ghost.frame = _from; ghost.userInteractionEnabled = NO; [_hold addSubview:ghost]; }      // the slider itself stretches into the panel
+    [UIView animateWithDuration:.16 delay:.03 options:UIViewAnimationOptionAllowUserInteraction animations:^{ p.alpha = 1; } completion:nil]; [UIView animateWithDuration:.2 delay:.05 options:UIViewAnimationOptionAllowUserInteraction animations:^{ ghost.alpha = 0; } completion:^(__unused BOOL done) { [ghost removeFromSuperview]; }]; [UIView animateWithDuration:.26 animations:^{ veil.alpha = 1; }];
+    [UIView animateWithDuration:.52 delay:0 usingSpringWithDamping:.72 initialSpringVelocity:.6 options:UIViewAnimationOptionAllowUserInteraction animations:^{ p.transform = CGAffineTransformIdentity; ghost.center = p.center; ghost.transform = CGAffineTransformMakeScale(b.width / f.width, b.height / f.height); } completion:nil];
 }
 - (void)checkDay {
     BOOL d = NCIsDay(); if (d == _day) return; _day = d; if (_style != 0) return; UIView *old = _open > .5 && self.window ? [self snapshotViewAfterScreenUpdates:NO] : nil; if (old) [self addSubview:old]; self.editing = NO; _style = -1; [UIView performWithoutAnimation:^{ self.style = 0; [self layoutIfNeeded]; }];
