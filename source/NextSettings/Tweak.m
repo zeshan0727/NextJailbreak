@@ -41,14 +41,14 @@ static void hShown(UIViewController *c, SEL s, BOOL a) { oShown(c, s, a); [NXHos
 static void hGo(UIViewController *c, SEL s, BOOL a) { oGo(c, s, a); [NXHost.shared leave]; if (c.navigationController.topViewController != c) [c.navigationController setNavigationBarHidden:NO animated:a]; }
 static void hSet(UIViewController *c, SEL s) { oSet(c, s); if (NXHost.shared.list == c) [NXHost.shared layout]; }
 static void hFound(UIViewController *c, SEL s, id v) { oFound(c, s, v); [NXHost.shared searchEnded]; }
-static BOOL NXCaught(UIViewController *vc) { BOOL (^take)(UIViewController *) = NXHost.shared.catcher; if (!take || ![vc isKindOfClass:UIViewController.class]) return NO; if ([vc isKindOfClass:UINavigationController.class]) return NO; NXHost.shared.catcher = nil; return take(vc); }
-static void hPush(UINavigationController *n, SEL s, UIViewController *vc, BOOL a) { if (NXCaught(vc)) return; oPush(n, s, vc, a); dispatch_async(dispatch_get_main_queue(), ^{ [NXHost.shared layout]; }); }
-static void hSide(id c, SEL s, UIViewController *vc, id from) { UIViewController *in = [vc isKindOfClass:UINavigationController.class] ? ((UINavigationController *)vc).viewControllers.firstObject : vc; if (NXHost.shared.catcher && in != vc && in) { [(UINavigationController *)vc setViewControllers:@[] animated:NO]; if (NXCaught(in)) return; } else if (NXCaught(vc)) return; oSide(c, s, vc, from); }
+static BOOL NXCaught(UIViewController *vc) { BOOL (^take)(UIViewController *) = NXHost.shared.catcher; if (!take || ![vc isKindOfClass:UIViewController.class]) return NO; NXHost.shared.catcher = nil; return take(vc); }
+static void hPush(UINavigationController *n, SEL s, UIViewController *vc, BOOL a) { if (n == NXHost.shared.list.navigationController && NXCaught(vc)) return; oPush(n, s, vc, a); dispatch_async(dispatch_get_main_queue(), ^{ [NXHost.shared layout]; }); }
+static void hSide(id c, SEL s, UIViewController *vc, id from) { if (NXCaught(vc)) return; oSide(c, s, vc, from); }
 
 static void NXFirstPage(void) {
     Class c = NSClassFromString(@"PSUIPrefsListController"); if (!c) { NXLog(@"this iOS builds Settings another way: only the look is on"); return; }
     NXHook(c, @"viewWillAppear:", (IMP)hShow, (IMP *)&oShow); NXHook(c, @"viewDidAppear:", (IMP)hShown, (IMP *)&oShown); NXHook(c, @"viewWillDisappear:", (IMP)hGo, (IMP *)&oGo); NXHook(c, @"viewDidLayoutSubviews", (IMP)hSet, (IMP *)&oSet); NXHook(c, @"didDismissSearchController:", (IMP)hFound, (IMP *)&oFound);
-    Class n = NSClassFromString(@"PSUIPrefsRootController") ?: NSClassFromString(@"PSRootController"); NXHook(n, @"pushViewController:animated:", (IMP)hPush, (IMP *)&oPush); NXHook(UISplitViewController.class, @"showDetailViewController:sender:", (IMP)hSide, (IMP *)&oSide);
+    NXHook(UINavigationController.class, @"pushViewController:animated:", (IMP)hPush, (IMP *)&oPush); NXHook(UISplitViewController.class, @"showDetailViewController:sender:", (IMP)hSide, (IMP *)&oSide);
 }
 __attribute__((constructor)) static void NXStart(void) { @autoreleasepool {
     if (![NSBundle.mainBundle.bundleIdentifier isEqual:@"com.apple.Preferences"]) return; id on = NXPref(@"enabled"); if (on && ![on boolValue]) return;

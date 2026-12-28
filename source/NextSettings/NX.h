@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define NX_VERSION @"0.1.0"
+#define NX_VERSION @"0.1.1"
 #define NX_DOMAIN "com.nextsolution.nextsettings"
 #define NX_RELOAD @"NextSettingsReload"
 
@@ -84,4 +84,4 @@ void NXSkinBar(UINavigationBar *b);
 @end
 @interface NXTiles : NXPage @end
 @interface NXRail : NXPage @end
-@interface NXShelf : NXPage - (instancetype)initWithTweaks:(BOOL)tweaks; @end
+@interface NXShelf : NXPage - (instancetype)initWithTweaks:(BOOL)tweaks; - (instancetype)initWithEverything; @end

@@ -1,6 +1,6 @@
 Package: com.nextsolution.nextsettings
 Name: Next Settings
-Version: 0.1.0
+Version: 0.1.1
 Architecture: iphoneos-arm
 Description: A glossy new look for the whole Settings app, with two new first pages: Tiles and Side rail. Test build.
 Maintainer: Next Jailbreak
