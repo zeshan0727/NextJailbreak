@@ -1,0 +1,43 @@
+Xcode 26.6
+*** Terminating app due to uncaught exception 'NSFileHandleOperationException', reason: '*** -[_NSStdIOFileHandle writeData:]: Broken pipe'
+*** First throw call stack:
+(
+	0   CoreFoundation                      0x0000000187de0240 __exceptionPreprocess + 176
+	1   libobjc.A.dylib                     0x000000018785a91c objc_exception_throw + 88
+	2   Foundation                          0x0000000189fd5550 -[NSConcreteFileHandle readDataUpToLength:error:] + 0
+	3   Foundation                          0x00000001895b0538 -[NSConcreteFileHandle writeData:] + 292
+	4   xcodebuild                          0x00000001044d5a90 -[XcodebuildPreIDEHandler handleVersionWithArguments:] + 616
+	5   xcodebuild                          0x00000001044d5540 -[XcodebuildPreIDEHandler runWithArguments:] + 116
+	6   xcodebuild                          0x00000001044d515c main + 716
+	7   dyld                                0x00000001878e94e4 start + 6992
+)
+libc++abi: terminating due to uncaught exception of type NSException
+source/NextSettings/ci/simulate.sh: line 4:  4620 Abort trap: 6           xcodebuild -version
+      4621 Done                    | head -1
+/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.R8IwmYA67y/NextSettings.dylib: replacing existing signature
+Runtime: com.apple.CoreSimulator.SimRuntime.iOS-16-4
+com.apple.Preferences: 6416
+2026-12-28 09:18:29.434 Preferences[8637:29801] [NextSettings] Next Settings 0.1.6, iOS 16.4, page 0
+2026-12-28 09:18:29.729 Preferences[8637:29801] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 09:18:29.753 Preferences[8637:29801] [NextSettings] attached to <PSUIPrefsListController 0x15f00c000: navItem <UINavigationItem: 0x15f904d20> title='Settings' style=navigator, view 0x15e855400> in UINavigationController
+2026-12-28 09:18:29.755 Preferences[8637:29801] [NextSettings] first page up
+2026-12-28 09:18:30.371 Preferences[8637:29801] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 09:18:33.648 Preferences[8637:29801] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 09:18:33.649 Preferences[8637:29801] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 09:18:35.934 Preferences[8637:29801] SCENE ok home top=PSUIPrefsListController kids=(
+2026-12-28 09:19:04.912 Preferences[10554:34562] [NextSettings] Next Settings 0.1.6, iOS 16.4, page 0
+2026-12-28 09:19:05.412 Preferences[10554:34562] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 09:19:05.439 Preferences[10554:34562] [NextSettings] attached to <PSUIPrefsListController 0x14f01b800: navItem <UINavigationItem: 0x14ed0eb00> title='Settings' style=navigator, view 0x15004c400> in UINavigationController
+2026-12-28 09:19:05.441 Preferences[10554:34562] [NextSettings] first page up
+2026-12-28 09:19:06.065 Preferences[10554:34562] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 09:19:09.100 Preferences[10554:34562] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 09:19:09.100 Preferences[10554:34562] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 09:19:11.372 Preferences[10554:34562] SCENE ok slider top=NXSceneList kids=(
+2026-12-28 09:18:46.411 Preferences[9534:31951] [NextSettings] Next Settings 0.1.6, iOS 16.4, page 0
+2026-12-28 09:18:46.701 Preferences[9534:31951] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 09:18:46.729 Preferences[9534:31951] [NextSettings] attached to <PSUIPrefsListController 0x132809800: navItem <UINavigationItem: 0x131907250> title='Settings' style=navigator, view 0x13101d800> in UINavigationController
+2026-12-28 09:18:46.731 Preferences[9534:31951] [NextSettings] first page up
+2026-12-28 09:18:47.356 Preferences[9534:31951] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 09:18:50.567 Preferences[9534:31951] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 09:18:50.568 Preferences[9534:31951] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 09:18:52.869 Preferences[9534:31951] SCENE ok slider top=NXSceneList kids=(
