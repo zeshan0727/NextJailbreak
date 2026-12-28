@@ -2668,7 +2668,26 @@
       },
       "screenshots": [],
       "retrieval_note": "Embedded the official app icon browser/Reynard/Resources/Assets.xcassets/AppIcon.appiconset/icon.png from the 0.26.1 tag via raw.githubusercontent.com (Git blob 5fc5fc17d73e661346cff67fd3cd0d6c16b1357d, SHA-256 5ec1c56f9d5a5823760a4f9de19309bf67886e2761c5c073459c36d432a0a8ab, 1024x1024 PNG, 1180738 bytes); hash matched the cloned tag; visually inspected; stored unmodified. The README and AltSource screenshots are hosted on github.com/user-attachments, which this environment cannot download (retrieval blocked), so no screenshot is embedded. No generated, composite or substitute image was used. Square icon fails the social-card ratio rule, so the social preview uses the Next Jailbreak brand card."
+    },
+    "guide.spot-fake-ios-jailbreak": {
+      "credit_label": "palera1n team — official 3.0 GUI demo image (v3.0.0-beta.5 tag)",
+      "source_page_url": "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/.github/demo.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/palera1n/palera1n/v3.0.0-beta.5/.github/demo.png",
+        "alt": "palera1n beta 3.0.0 desktop app window connected to an iPhone 7 (GSM) on iOS 15.7, showing the ECID, credits, the palera.in website link and Donate, Options and Start buttons",
+        "local_path": "assets/articles/source-media/palera1n-v3-official-demo.png",
+        "git_blob_sha": "235a0b859af9093e5dac26aa8d3e22d9011a84cb",
+        "sha256": "84f7447946ebad6976f528ab3906806f099f8839e38f634a28f27b9e2c9c3e38",
+        "width": 1184,
+        "height": 920,
+        "social_path": "assets/articles/source-media/palera1n-3-0-0-beta-5-official-demo-social.jpg",
+        "social_sha256": "9a8e1ccc79aa9ad727e7493c77576751d6c3ee8f331beeb40536d95be8b9c980",
+        "retrieval_status": "Verified against the official v3.0.0-beta.5 tag on 2026-12-28; identical to the stored palera1n-v3-official-demo.png."
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded palera1n's official 3.0 GUI demo image .github/demo.png from the palera1n/palera1n repository at tag v3.0.0-beta.5 (commit 1e032a8274c5513ffd76cf49f60fe5eef74635a3) via raw.githubusercontent.com on 2026-12-28: PNG 1184x920 RGBA, Git blob 235a0b859af9093e5dac26aa8d3e22d9011a84cb, SHA-256 84f7447946ebad6976f528ab3906806f099f8839e38f634a28f27b9e2c9c3e38. The hash matched the cloned tag and the copy already stored as assets/articles/source-media/palera1n-v3-official-demo.png, so the existing local file is reused unmodified and visually inspected. Social preview and cards use palera1n-3-0-0-beta-5-official-demo-social.jpg (1184x920, ratio 1.29, 122030 bytes, SHA-256 9a8e1ccc79aa9ad727e7493c77576751d6c3ee8f331beeb40536d95be8b9c980): the same screenshot with its transparent drop-shadow flattened onto white and saved as JPEG, no crop or other change. The fake-jailbreak screenshots in the Cisco Talos and Corellium analyses are hosted on blog.talosintelligence.com and cellebrite.com, which this environment cannot download from (retrieval blocked), so they are described in text and not reproduced. No generated, composite or substitute image was used."
     }
   },
-  "updated_at": "2026-12-28T00:40:00+03:00"
+  "updated_at": "2026-12-28T06:45:00+03:00"
 }

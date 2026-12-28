@@ -1,6 +1,63 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.spot-fake-ios-jailbreak-dopamine-3.0.13-palera1n-2.4-liter8-0.4.2-2026-12-28",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Status as of 2026-12-28 from project sources: Dopamine 3.0.13 (latest tag, released 2026-11-03; MIT) supports iOS 15.0-17.3.1 arm64e, 15.0-18.7.1 and 26.0-26.0.1 on A12/A13, 15.0-18.7.1 arm64; official site ellekit.space/dopamine; 3.0.13 IPA/TIPA SHA-256 3664edd737cc672af5d9036d2d1513fb1d50784f0c0cfd49cc6e651b8c665e14. palera1n 2.4 stable (2026-07-27) and 3.0.0 beta 5 pre-release (2026-12-18): A8-A11 and T2, iOS/iPadOS/tvOS 15.0 and later, macOS or Linux host, A11 passcode must be disabled; official site palera.in. Liter8 0.4.2 (2026-12-22, newest commit 0d9c4fc policy-only): tethered iOS 27 jailbreak for iPhone 11; 27.3 (24C69), 27.3.1 (24C101), 27.4 beta 1 experimental and unbooted; restore needs Apple signing; no SEP, passcode, cellular data or iCloud. TrollStore 2.1.1: iOS 14.0b2-16.6.1, 16.7 RC (20H18), 17.0; 16.7.x and 17.0.1+ never. Terminus: source only. No official project lists iOS 26.1 or later 26.x. Scam patterns from Cisco Talos (checkrain[.]com profile/web clip, click fraud, 2019), Corellium (nekoJB copy claiming iOS 18.7-26: .mobileconfig package managers with embedded root certificates, zJailbreak donation tier) and The Apple Wiki scam list (dopaminejb.com). No scam site, profile or app was visited or installed.",
+      "description": "Fake jailbreak sites push profiles, paywalls and iOS 27 claims. See what Dopamine, palera1n and Liter8 support, check downloads and remove scam profiles.",
+      "developer": "opa334 (Dopamine, TrollStore); palera1n team; Xplo8E (Liter8); Apple support documentation",
+      "entry_type": "evergreen-guide",
+      "href": "spot-fake-ios-jailbreak-scam-guide/",
+      "image": "assets/articles/source-media/palera1n-3-0-0-beta-5-official-demo-social.jpg",
+      "media_alt": "palera1n beta 3.0.0 desktop app window connected to an iPhone 7 (GSM) on iOS 15.7, showing the ECID, credits, the palera.in website link and Donate, Options and Start buttons",
+      "media_credit": "palera1n team — official 3.0 GUI demo image .github/demo.png at the v3.0.0-beta.5 tag (MIT-licensed project), unmodified",
+      "media_git_blob_sha": "235a0b859af9093e5dac26aa8d3e22d9011a84cb",
+      "media_retrieval_status": "Downloaded palera1n's official 3.0 GUI demo image .github/demo.png from the palera1n/palera1n repository at tag v3.0.0-beta.5 (commit 1e032a8274c5513ffd76cf49f60fe5eef74635a3) via raw.githubusercontent.com on 2026-12-28: PNG 1184x920 RGBA, Git blob 235a0b859af9093e5dac26aa8d3e22d9011a84cb, SHA-256 84f7447946ebad6976f528ab3906806f099f8839e38f634a28f27b9e2c9c3e38. The hash matched the cloned tag and the copy already stored as assets/articles/source-media/palera1n-v3-official-demo.png, so the existing local file is reused unmodified and visually inspected. Social preview and cards use palera1n-3-0-0-beta-5-official-demo-social.jpg (1184x920, ratio 1.29, 122030 bytes, SHA-256 9a8e1ccc79aa9ad727e7493c77576751d6c3ee8f331beeb40536d95be8b9c980): the same screenshot with its transparent drop-shadow flattened onto white and saved as JPEG, no crop or other change. The fake-jailbreak screenshots in the Cisco Talos and Corellium analyses are hosted on blog.talosintelligence.com and cellebrite.com, which this environment cannot download from (retrieval blocked), so they are described in text and not reproduced. No generated, composite or substitute image was used.",
+      "media_sha256": "84f7447946ebad6976f528ab3906806f099f8839e38f634a28f27b9e2c9c3e38",
+      "media_source_url": "https://raw.githubusercontent.com/palera1n/palera1n/v3.0.0-beta.5/.github/demo.png",
+      "modified_at": "2026-12-28T06:45:00+03:00",
+      "name": "Spot a fake iOS jailbreak guide",
+      "package": "guide.spot-fake-ios-jailbreak",
+      "published_at": "2026-12-28T06:45:00+03:00",
+      "quality_target": 9,
+      "release": "Guide 2026-12-28 / Dopamine 3.0.13 / palera1n 2.4 and 3.0.0 beta 5 / Liter8 0.4.2 / TrollStore 2.1.1",
+      "route": "spot-fake-ios-jailbreak-scam-guide/",
+      "run_id": "scheduled-2026-12-28T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-guide",
+      "slug": "spot-fake-ios-jailbreak-scam-guide",
+      "source_name": "Dopamine, palera1n, Liter8 and TrollStore source repositories; Apple Support; Cisco Talos; Corellium; The Apple Wiki",
+      "source_page_url": "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
+      "source_secondary_url": "https://support.apple.com/guide/personal-safety/ips327569a75/web",
+      "source_url": "https://blog.talosintelligence.com/checkrain-click-fraud/",
+      "source_visual_origin": "official-project-interface-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/palera1n/palera1n/v3.0.0-beta.5/.github/demo.png",
+      "sources": [
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
+        "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/LICENSE.md",
+        "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/.github/README.md",
+        "https://github.com/palera1n/palera1n/releases/tag/v2.4",
+        "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
+        "https://github.com/Xplo8E/Liter8/blob/v0.4.2/README.md",
+        "https://github.com/opa334/TrollStore/blob/88424f683b2a08f34a3f88985f790f97d84ce1df/README.md",
+        "https://ios.cfw.guide/installing-dopamine",
+        "https://support.apple.com/guide/personal-safety/ips327569a75/web",
+        "https://support.apple.com/102400",
+        "https://support.apple.com/102390",
+        "https://support.apple.com/102568",
+        "https://blog.talosintelligence.com/checkrain-click-fraud/",
+        "https://cellebrite.com/en/blog/nekojb-jailbreak-scam/",
+        "https://theapplewiki.com/wiki/Scam_Jailbreaks_and_Unlocks"
+      ],
+      "title": "How to Spot a Fake iOS Jailbreak and Remove Scam Profiles",
+      "version": "Dopamine 3.0.13 / palera1n 2.4 / Liter8 0.4.2 status as of 2026-12-28"
+    },
+    {
       "action": "update",
       "additional_media": [
         {
@@ -10933,6 +10990,17 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.spot-fake-ios-jailbreak-dopamine-3.0.13-palera1n-2.4-liter8-0.4.2-2026-12-28",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "spot-fake-ios-jailbreak-scam-guide/",
+      "modified_at": "2026-12-28T06:45:00+03:00",
+      "package": "guide.spot-fake-ios-jailbreak",
+      "published_at": "2026-12-28T06:45:00+03:00",
+      "run_id": "scheduled-2026-12-28T03:01:00Z",
+      "version": "Dopamine 3.0.13 / palera1n 2.4 / Liter8 0.4.2 status as of 2026-12-28"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "jailbreak-development.terminus-source-release-e504be3-2026-12-28",
       "channel": "scheduled-current-jailbreak-development",
@@ -15650,5 +15718,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-28T00:40:00+03:00"
+  "updated_at": "2026-12-28T06:45:00+03:00"
 }

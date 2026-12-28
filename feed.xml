@@ -5,6 +5,7 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
+    <item><title>How to Spot a Fake iOS Jailbreak and Remove Scam Profiles</title><link>https://nextjailbreak.com/spot-fake-ios-jailbreak-scam-guide/</link><guid isPermaLink="true">https://nextjailbreak.com/spot-fake-ios-jailbreak-scam-guide/</guid><pubDate>Mon, 28 Dec 2026 03:45:00 GMT</pubDate><description>Fake jailbreak sites push profiles, paywalls and iOS 27 claims. See what Dopamine, palera1n and Liter8 support, check downloads and remove scam profiles.</description><category>Evergreen Jailbreak Guide</category></item>
     <item><title>Terminus iOS 27 Kernel Exploit Source Released: Devices and Limits</title><link>https://nextjailbreak.com/terminus-ios-27-kernel-exploit-status/</link><guid isPermaLink="true">https://nextjailbreak.com/terminus-ios-27-kernel-exploit-status/</guid><pubDate>Sun, 27 Dec 2026 21:40:00 GMT</pubDate><description>Terminus source is public: an ANE kernel read/write for exact iOS 27.0–27.2.1 builds. Check tested devices, signing, what it cannot do and fake copies.</description></item>
     <item><title>Reynard 0.26.1: Gecko Browser for TrollStore and Jailbroken iOS</title><link>https://nextjailbreak.com/reynard-browser-0-26-1-gecko-trollstore-jailbreak-update/</link><guid isPermaLink="true">https://nextjailbreak.com/reynard-browser-0-26-1-gecko-trollstore-jailbreak-update/</guid><pubDate>Sun, 27 Dec 2026 15:50:00 GMT</pubDate><description>Reynard 0.26.1 runs the Firefox Gecko 162 engine on iOS 13+. Pick the right TrollStore, jailbroken or SideStore build, set up JIT, try VPN-free JIT, fix errors.</description><category>Individual Tweak Update</category></item>
     <item><title>Filza 5.0.1-8 Beta vs Santander: Which iPhone File Manager Fits?</title><link>https://nextjailbreak.com/filza-vs-santander-iphone-file-manager-comparison/</link><guid isPermaLink="true">https://nextjailbreak.com/filza-vs-santander-iphone-file-manager-comparison/</guid><pubDate>Sun, 27 Dec 2026 11:30:00 GMT</pubDate><description>Compare Filza’s December beta with Santander by firmware, RootHide and TrollStore requirements, file tools and safer ways to replace or share files.</description><category>Tweak Roundup &amp; Comparison</category></item>
@@ -243,14 +244,6 @@
       <pubDate>Sun, 20 Dec 2026 06:10:27 GMT</pubDate>
       <description>Inject .dylib, .deb or .zip tweaks into apps with TrollFools 4.4.2 and TrollStore. Check iOS limits, eligible apps, Eject, Lock Version and fixes.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>Geranium 1.1.4 vs WorkTweaks 10.0 vs TrollBox 0.2: Which Utility Fits?</title>
-      <link>https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/geranium-vs-trollbox-trollstore-utility-comparison/</guid>
-      <pubDate>Sat, 19 Dec 2026 11:26:01 GMT</pubDate>
-      <description>Compare Geranium 1.1.4, WorkTweaks 10.0 and archived TrollBox 0.2 by exact iOS support, privilege route, features, risks and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
     
   </channel>
