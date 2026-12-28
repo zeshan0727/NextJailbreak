@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define NX_VERSION @"0.1.4"
+#define NX_VERSION @"0.1.5"
 #define NX_DOMAIN "com.nextsolution.nextsettings"
 #define NX_RELOAD @"NextSettingsReload"
 
@@ -16,6 +16,8 @@ static inline NSString *NXText(id v) { return [v isKindOfClass:NSString.class] &
 void NXLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 id NXPref(NSString *key); void NXSetPref(NSString *key, id value);
 void NXBump(void);
+// A page that closes Settings, whichever tweak is to blame, is never opened by the side rail on its own.
+BOOL NXCloses(NSString *ident); void NXOpening(NSString *ident); void NXOpened(void);
 
 #pragma mark - Drawing
 

@@ -127,9 +127,9 @@ static NSString *NXShort(NXItem *i) { if (!i.icon) return i.name; if ([i.icon is
     [CATransaction begin]; [CATransaction setDisableActions:YES]; _fade.frame = _room.bounds; CGFloat all = MAX(1, _room.bounds.size.height); _fade.locations = @[@0, @(10 / all), @(1 - 118 / all), @(1 - 48 / all)]; _room.layer.mask = _fade; [CATransaction commit];
 }
 - (void)readList {
-    NSMutableArray *core = [NSMutableArray array], *apps = [NSMutableArray array], *tweaks = [NSMutableArray array]; NXItem *account = nil; NSArray *known = NXKnown(); NSMutableSet *used = [NSMutableSet set]; BOOL above = YES; NSUInteger row = 0;
+    NSMutableArray *core = [NSMutableArray array], *apps = [NSMutableArray array], *tweaks = [NSMutableArray array]; NXItem *account = nil; NSArray *known = NXKnown(); NSMutableSet *used = [NSMutableSet set]; BOOL above = YES;
     for (id s in NXGet(_list, @"specifiers")) {
-        if (NXNum(s, @"cellType", 0) == 0) continue; NSString *name = NXText(NXGet(s, @"name")); NSDictionary *p = NXGet(s, @"properties"); if (![p isKindOfClass:NSDictionary.class]) p = @{}; NSString *face = [NSString stringWithFormat:@"%@", p[@"cellClass"] ?: @"-"]; if (row++ < 4) NXLog(@"row %lu: %@, %@, name %d", (unsigned long)row, NXGet(s, @"identifier"), face, name != nil);
+        if (NXNum(s, @"cellType", 0) == 0) continue; NSString *name = NXText(NXGet(s, @"name")); NSDictionary *p = NXGet(s, @"properties"); if (![p isKindOfClass:NSDictionary.class]) p = @{}; NSString *face = [NSString stringWithFormat:@"%@", p[@"cellClass"] ?: @"-"];
         if (above && !account && (!name || [face containsString:@"Account"] || [face containsString:@"AppleID"])) { account = [NXItem new]; account.spec = s; account.name = name ?: @"Apple ID"; account.ident = NXText(NXGet(s, @"identifier")) ?: @"account"; continue; } if (!name) continue;      // the Apple ID row draws itself and has no name
         NXItem *i = [NXItem new]; i.spec = s; i.name = name; i.ident = NXText(NXGet(s, @"identifier")) ?: name; i.app = NXText(p[@"appIDForLazyIcon"]) ?: NXText(p[@"bundleIdentifier"]); id g = p[@"iconImage"]; i.image = [g isKindOfClass:UIImage.class] ? g : nil;
         NSString *low = i.ident.lowercaseString, *said = name.lowercaseString; if ([low containsString:@"appleaccount"] || [low containsString:@"apple_account"] || [low containsString:@"appleid"]) { if (!account) { account = i; continue; } }
@@ -188,7 +188,7 @@ static NSString *NXShort(NXItem *i) { if (!i.icon) return i.name; if ([i.icon is
 }
 - (void)open:(NXItem *)i {      // exactly what tapping Apple's row does
     if (!i.spec) return; UITableView *t = NXGet(_list, @"table"); SEL at = NSSelectorFromString(@"indexPathForSpecifier:"); NSIndexPath *p = [_list respondsToSelector:at] ? ((id (*)(id, SEL, id))objc_msgSend)(_list, at, i.spec) : nil; if (!p || p.section >= t.numberOfSections || p.row >= [t numberOfRowsInSection:p.section]) { NXLog(@"%@: its row is gone", i.ident); _seen = nil; [self refresh]; return; }
-    NXBump(); @try { [t scrollToRowAtIndexPath:p atScrollPosition:UITableViewScrollPositionMiddle animated:NO]; [t layoutIfNeeded]; NXLog(@"open %@", i.ident); [(id<UITableViewDelegate>)_list tableView:t didSelectRowAtIndexPath:p]; } @catch (NSException *e) { NXLog(@"open %@: %@", i.ident, e.reason); }
+    NXBump(); @try { [t scrollToRowAtIndexPath:p atScrollPosition:UITableViewScrollPositionMiddle animated:NO]; [t layoutIfNeeded]; NXLog(@"open %@", i.ident); NXOpening(i.ident); [(id<UITableViewDelegate>)_list tableView:t didSelectRowAtIndexPath:p]; } @catch (NSException *e) { NXLog(@"open %@: %@", i.ident, e.reason); }
 }
 @end
 
@@ -266,7 +266,7 @@ static NSString *NXShort(NXItem *i) { if (!i.icon) return i.name; if ([i.icon is
 }
 - (void)settle { CGFloat w = self.bounds.size.width, h = self.bounds.size.height; BOOL own = [_page isKindOfClass:UINavigationController.class]; _name.hidden = own; _pane.frame = CGRectMake(94, own ? 4 : 48, w - 94 - 3, h - (own ? 4 : 48)); _page.view.frame = _pane.bounds; }
 - (void)shown { [self fill]; [self begin]; }
-- (void)begin { if (_page || _busy || _waiting || !_items.count) return; _waiting = YES; NXHost *h = NXHost.shared; NXItem *first = [h item:@"sun"].spec ? [h item:@"sun"] : [h item:@"gear"]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 650 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ self->_waiting = NO; UIViewController *l = NXHost.shared.list; if (first && !self->_page && !self->_busy && self.window && !self.hidden && l.navigationController.topViewController == l) [self go:first animated:NO]; }); }      // a link into Settings goes first
+- (void)begin { if (_page || _busy || _waiting || !_items.count) return; _waiting = YES; NXHost *h = NXHost.shared; NXItem *first = nil; for (NSString *k in @[@"gear", @"access", @"hand"]) { NXItem *i = [h item:k]; if (i.spec && !NXCloses(i.ident)) { first = i; break; } } dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 650 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ self->_waiting = NO; UIViewController *l = NXHost.shared.list; if (first && !self->_page && !self->_busy && self.window && !self.hidden && l.navigationController.topViewController == l) [self go:first animated:NO]; }); }      // a link into Settings goes first
 @end
 
 #pragma mark - Apps and Tweaks
