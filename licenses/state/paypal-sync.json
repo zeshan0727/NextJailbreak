@@ -133,6 +133,13 @@
       "status": "activated",
       "test": false
     },
+    "dcaceef2160c775fbc760b042e03d99f9c415658f1d1885e218f756b94a59c6e": {
+      "at": "2026-12-28T22:16:48Z",
+      "device": "NJ-51FB-6B8E-C748-7FC8-068D-7C37",
+      "product": "nextlock",
+      "status": "activated",
+      "test": false
+    },
     "ef0a563517cdc15554b7b91b697b0a26a5d4bdd513d6a888547771998eae7a1f": {
       "at": "2026-12-18T19:25:59Z",
       "device": "NJ-7E57-0D83-B1F2-B02F-1208-1990",
@@ -145,5 +152,5 @@
   "tests": [
     "NJ-7E57-AEF0-C0BE-671E-50FA-AEF4"
   ],
-  "updatedAt": "2026-12-28T20:09:03Z"
+  "updatedAt": "2026-12-28T22:16:48Z"
 }
