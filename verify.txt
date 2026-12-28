@@ -1,0 +1,13 @@
+ok   Package = com.nextsolution.nextsettings
+ok   Name = Next Settings
+ok   Version = 0.1.6
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   RootHide architecture
+ok   exactly the 10 expected files: []
+ok   loads into Settings only
+ok   NextSettings.dylib has arm64 and arm64e
+ok   NextSettings.dylib runs on iOS 15 and later
+ok   NextSettingsPrefs has arm64 and arm64e
+ok   NextSettingsPrefs runs on iOS 15 and later
+ok   library search paths match RootHide
+SHA256 08d6e8bf5d72482e9b70af8a52a4e7c391692619809959970534fd663b1571f6 NextSettings_0.1.6_RootHide.deb 553402 bytes
