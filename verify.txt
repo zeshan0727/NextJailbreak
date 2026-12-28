@@ -1,0 +1,13 @@
+ok   Package = com.nextsolution.nexttabs
+ok   Name = Next Tabs
+ok   Version = 0.1.1
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   RootHide architecture
+ok   exactly the 8 expected files: []
+ok   loads into apps
+ok   NextTabs.dylib has arm64 and arm64e
+ok   NextTabs.dylib runs on iOS 15 and later
+ok   NextTabsPrefs has arm64 and arm64e
+ok   NextTabsPrefs runs on iOS 15 and later
+ok   library search paths match RootHide
+SHA256 0a43a93b18f2a87a23de7ae7b621787b6227e0c50af051313bad8cf7deb55247 NextTabs_0.1.1_RootHide.deb 45546 bytes

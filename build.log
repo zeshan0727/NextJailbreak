@@ -1,0 +1,39 @@
+[0;36m==> [1;39mCleaning…[m
+[1;31m> [1;3;39mMaking clean in prefs…[m
+[0;36m==> [1;39mCleaning…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for tweak NextTabs…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64)…[m
+[0;32m==> [1;39mCompiling NTBar.m (arm64)…[m
+[0;33m==> [1;39mLinking tweak NextTabs (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextTabs…[m
+[0;34m==> [1;39mStripping NextTabs (arm64)…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NTBar.m (arm64e)…[m
+[0;33m==> [1;39mLinking tweak NextTabs (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextTabs…[m
+[0;34m==> [1;39mStripping NextTabs (arm64e)…[m
+[0;34m==> [1;39mMerging tweak NextTabs…[m
+[0;34m==> [1;39mSigning NextTabs…[m
+[1;31m> [1;3;39mMaking all in prefs…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for bundle NextTabsPrefs…[m
+[0;35m==> [1;39mCopying resource directories into the bundle wrapper…[m
+[0;32m==> [1;39mCompiling NTPrefs.m (arm64)…[m
+[0;33m==> [1;39mLinking bundle NextTabsPrefs (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextTabsPrefs…[m
+[0;34m==> [1;39mStripping NextTabsPrefs (arm64)…[m
+[0;32m==> [1;39mCompiling NTPrefs.m (arm64e)…[m
+[0;33m==> [1;39mLinking bundle NextTabsPrefs (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextTabsPrefs…[m
+[0;34m==> [1;39mStripping NextTabsPrefs (arm64e)…[m
+[0;34m==> [1;39mMerging bundle NextTabsPrefs…[m
+[0;34m==> [1;39mSigning NextTabsPrefs…[m
+[1;31m> [1;3;39mMaking stage for tweak NextTabs…[m
+[1;31m> [1;3;39mMaking stage in prefs…[m
+[1;31m> [1;3;39mMaking stage for bundle NextTabsPrefs…[m
+dm.pl: building package `com.nextsolution.nexttabs:iphoneos-arm64e' in `./packages/com.nextsolution.nexttabs_0.1.1_iphoneos-arm64e.deb'
