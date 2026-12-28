@@ -1,0 +1,37 @@
+ok   Package = com.nextsolution.nextalerts
+ok   Name = Next Alerts
+ok   Version = 1.0.1
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   RootHide architecture
+ok   exactly the 18 expected files: []
+ok   loads into SpringBoard only
+ok   NextAlerts.dylib has arm64 and arm64e
+ok   NextAlerts.dylib runs on iOS 15 and later
+ok   NextAlertsPrefs has arm64 and arm64e
+ok   NextAlertsPrefs runs on iOS 15 and later
+ok   library search paths match RootHide
+ok   leaves NextLock's SBFLockScreenDateView alone
+ok   leaves NextLock's CSProminentDisplayView alone
+ok   leaves NextLock's CSQuickActionsView alone
+ok   leaves NextLock's _UIStatusBar alone
+ok   leaves NextLock's CSTeachableMomentsContainerView alone
+SHA256 a037daaf4375ba27401f48d9b45603f6bc8121c831b67d664ad3ae9bfd786036 NextAlerts_1.0.1_RootHide.deb 254622 bytes
+ok   Package = com.nextsolution.nextalerts
+ok   Name = Next Alerts
+ok   Version = 1.0.1
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   Rootless architecture
+ok   everything installs under /var/jb
+ok   exactly the 18 expected files: []
+ok   loads into SpringBoard only
+ok   NextAlerts.dylib has arm64 and arm64e
+ok   NextAlerts.dylib runs on iOS 15 and later
+ok   NextAlertsPrefs has arm64 and arm64e
+ok   NextAlertsPrefs runs on iOS 15 and later
+ok   library search paths match Rootless
+ok   leaves NextLock's SBFLockScreenDateView alone
+ok   leaves NextLock's CSProminentDisplayView alone
+ok   leaves NextLock's CSQuickActionsView alone
+ok   leaves NextLock's _UIStatusBar alone
+ok   leaves NextLock's CSTeachableMomentsContainerView alone
+SHA256 1e5e1b716cb979fcf0ec4e04aa1d8fed29295d7410e6966ee6ec55c49ccc7ee7 NextAlerts_1.0.1_Rootless.deb 252828 bytes
