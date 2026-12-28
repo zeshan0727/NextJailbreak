@@ -73,7 +73,7 @@ void NXSkinBar(UINavigationBar *b);
 @property(nonatomic, copy) BOOL (^catcher)(UIViewController *vc);    // the side rail takes the next page Settings wants to open
 @property(nonatomic, readonly) BOOL covers;                          // our page lies over Apple's list
 - (void)attach:(UIViewController *)list;
-- (void)appear; - (void)leave; - (void)layout; - (void)refresh; - (void)searchEnded;
+- (void)appear:(BOOL)animated; - (void)leave; - (void)layout; - (void)refresh; - (void)searchEnded;
 - (void)open:(NXItem *)i;
 - (NXItem *)item:(NSString *)icon;
 - (NSString *)value:(NXItem *)i;

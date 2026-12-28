@@ -16,12 +16,14 @@
 - (void)traitCollectionDidChange:(UITraitCollection *)was { [super traitCollectionDidChange:was]; [self setNeedsLayout]; }
 @end
 
-static char kBack, kToggle, kDone;
+static char kBack, kToggle, kDone, kFont;
 static BOOL NXBare(UIView *v) { for (int i = 0; v && i < 12; i++, v = v.superview) if ([v isKindOfClass:NXPage.class]) return YES; return NO; }
+static BOOL NXBeside(UIView *v) { for (int i = 0; v && i < 12; i++, v = v.superview) if ([v isKindOfClass:NXRail.class]) return YES; return NO; }
 void NXSkinTable(UITableView *t) {
-    if (!t.window || t.bounds.size.width < 180) return; BOOL bare = NXBare(t);
+    if (!t.window || t.bounds.size.width < 180 || [NSStringFromClass(t.class) containsString:@"Picker"]) return; BOOL bare = NXBare(t);
     if (bare) { if (t.backgroundView) t.backgroundView = nil; } else if (![t.backgroundView isKindOfClass:NXGround.class]) t.backgroundView = [NXGround new];
-    if (![t.backgroundColor isEqual:UIColor.clearColor]) t.backgroundColor = UIColor.clearColor; if (t.separatorColor != NXLine()) t.separatorColor = NXLine();
+    if (![t.backgroundColor isEqual:UIColor.clearColor]) t.backgroundColor = UIColor.clearColor; if (objc_getAssociatedObject(t, &kDone)) return; objc_setAssociatedObject(t, &kDone, @1, OBJC_ASSOCIATION_RETAIN_NONATOMIC); t.separatorColor = NXLine();
+    if (bare && NXBeside(t)) { t.preservesSuperviewLayoutMargins = NO; t.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 8, 0, 8); }
 }
 
 #pragma mark - Rows
@@ -52,13 +54,13 @@ typedef NS_ENUM(NSInteger, NXSpot) { NXMiddle, NXTop, NXBottom, NXAlone };
 @end
 static UITableView *NXTableOf(UIView *c) { UIView *v = c.superview; for (int i = 0; v && i < 4; i++, v = v.superview) if ([v isKindOfClass:UITableView.class]) return (UITableView *)v; return nil; }
 void NXSkinCell(UITableViewCell *c, BOOL before) {
-    UITableView *t = NXTableOf(c); if (!t || t.bounds.size.width < 180) return; UILabel *n = c.contentConfiguration ? nil : c.textLabel, *d = c.contentConfiguration ? nil : c.detailTextLabel;
-    if (before) { if (n && !n.hidden && n.font.pointSize > 13 && n.font.pointSize < 21 && ![n.font.fontName hasPrefix:@".SFUIRounded"] && ![n.font.fontName containsString:@"Rounded"]) n.font = NXFont(n.font.pointSize, NO); return; }
-    if (d && !d.attributedText.length) d.textColor = NXSoft(); NXBack *b = objc_getAssociatedObject(c, &kBack); if (t.style == UITableViewStylePlain) { if (b) { [b removeFromSuperview]; objc_setAssociatedObject(c, &kBack, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC); } return; }
-    if (!b) { b = [[NXBack alloc] initWithFrame:c.bounds]; b.spot = NXAlone; objc_setAssociatedObject(c, &kBack, b, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
-    if (c.subviews.firstObject != b) [c insertSubview:b atIndex:0]; if (!CGRectEqualToRect(b.frame, c.bounds)) b.frame = c.bounds;
+    UITableView *t = NXTableOf(c); if (!t || t.bounds.size.width < 180) return; UILabel *n = c.contentConfiguration ? nil : c.textLabel;
+    if (before) { if (n && !n.hidden && n.font.pointSize > 13 && n.font.pointSize < 21 && ![n.font.fontName containsString:@"Rounded"]) { double now = CACurrentMediaTime(); if (now - [objc_getAssociatedObject(c, &kFont) doubleValue] > .2) { objc_setAssociatedObject(c, &kFont, @(now), OBJC_ASSOCIATION_RETAIN_NONATOMIC); n.font = NXFont(n.font.pointSize, NO); } } return; }      // never twice in one go, should Apple set it back
+    NXBack *b = objc_getAssociatedObject(c, &kBack); if (t.style == UITableViewStylePlain) { if (b) { [b removeFromSuperview]; objc_setAssociatedObject(c, &kBack, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC); } return; }
+    if (!b) { b = [[NXBack alloc] initWithFrame:c.bounds]; b.spot = NXAlone; b.layer.zPosition = -1; objc_setAssociatedObject(c, &kBack, b, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+    if (b.superview != c) [c insertSubview:b atIndex:0]; if (!CGRectEqualToRect(b.frame, c.bounds)) b.frame = c.bounds;
     NSIndexPath *p = [t indexPathForCell:c]; if (p && p.section < t.numberOfSections) { NSInteger rows = [t numberOfRowsInSection:p.section]; b.spot = rows <= 1 ? NXAlone : p.row == 0 ? NXTop : p.row == rows - 1 ? NXBottom : NXMiddle; }
-    for (UIView *v in c.subviews) { if (v == b || v == c.contentView) continue; NSString *k = NSStringFromClass(v.class); if ([k containsString:@"BackgroundView"] || [k containsString:@"CellBackground"] || [k containsString:@"SelectedBackground"]) v.hidden = YES; }
+    for (UIView *v in c.subviews) { if (v == b || v == c.contentView) continue; NSString *k = NSStringFromClass(v.class); if (!v.hidden && ([k containsString:@"BackgroundView"] || [k containsString:@"CellBackground"] || [k containsString:@"SelectedBackground"])) v.hidden = YES; }
 }
 void NXLit(UITableViewCell *c) { NXBack *b = objc_getAssociatedObject(c, &kBack); if (b) b.lit = (c.highlighted || c.selected) && c.selectionStyle != UITableViewCellSelectionStyleNone; }
 void NXSkinHeader(UITableViewHeaderFooterView *h) { if (h.contentConfiguration) return; UILabel *l = h.textLabel; if (l && l.textColor != NXSoft()) l.textColor = NXSoft(); }
@@ -78,7 +80,7 @@ void NXSkinHeader(UITableViewHeaderFooterView *h) { if (h.contentConfiguration) 
 void NXSkinSwitch(UISwitch *s) {
     if (s.bounds.size.width < 40) return; NXToggle *t = objc_getAssociatedObject(s, &kToggle); if (!t) { t = [[NXToggle alloc] initWithSwitch:s]; objc_setAssociatedObject(s, &kToggle, t, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
     for (UIView *v in s.subviews) if (v != t && v.alpha > .02) v.alpha = .011;      // still there for the finger
-    if (t.superview != s || s.subviews.lastObject != t) [s addSubview:t]; t.frame = s.bounds; [t sync];
+    if (t.superview != s) { t.layer.zPosition = 1; [s addSubview:t]; } if (!CGRectEqualToRect(t.frame, s.bounds)) t.frame = s.bounds; [t sync];
 }
 void NXSkinSlider(UISlider *s) {
     NSNumber *day = @(NXDay(s)); if ([objc_getAssociatedObject(s, &kDone) isEqual:day]) return; objc_setAssociatedObject(s, &kDone, day, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

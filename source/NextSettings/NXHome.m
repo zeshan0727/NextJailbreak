@@ -14,7 +14,7 @@
     self = [super initWithFrame:r]; _plate = [UIImageView new]; _picture = [UIImageView new]; _picture.contentMode = UIViewContentModeScaleAspectFit; _line = [CAShapeLayer layer]; _line.fillColor = nil; _line.lineCap = kCALineCapRound; _line.lineJoin = kCALineJoinRound; _line.actions = @{ @"path": NSNull.null, @"position": NSNull.null, @"bounds": NSNull.null };
     [self addSubview:_plate]; [self addSubview:_picture]; [self.layer addSublayer:_line]; [self addTarget:self action:@selector(tapped) forControlEvents:UIControlEventTouchUpInside]; UILongPressGestureRecognizer *g = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(held:)]; g.minimumPressDuration = .42; [self addGestureRecognizer:g]; self.isAccessibilityElement = YES; self.accessibilityTraits = UIAccessibilityTraitButton; return self;
 }
-- (void)icon:(NSString *)key size:(CGFloat)size at:(CGPoint)c color:(UIColor *)color { _line.frame = CGRectMake(c.x - size / 2, c.y - size / 2, size, size); _line.path = NXIcon(key, size).CGPath; _line.lineWidth = size / 12; _line.strokeColor = [color resolvedColorWithTraitCollection:self.traitCollection].CGColor; }
+- (void)icon:(NSString *)key size:(CGFloat)size at:(CGPoint)c color:(UIColor *)color { _line.frame = CGRectMake(c.x - size / 2, c.y - size / 2, size, size); _line.path = NXIcon(key, size).CGPath; _line.lineWidth = size / 12; _line.strokeColor = [color resolvedColorWithTraitCollection:self.window ? self.traitCollection : UIScreen.mainScreen.traitCollection].CGColor; }
 - (void)image:(UIImage *)i size:(CGFloat)size at:(CGPoint)c { _picture.image = i; _picture.frame = CGRectMake(c.x - size / 2, c.y - size / 2, size, size); }
 - (void)tapped { if (_tap) _tap(); }
 - (void)held:(UILongPressGestureRecognizer *)g { if (g.state != UIGestureRecognizerStateBegan || !_more) return; self.highlighted = NO; [self cancelTrackingWithEvent:nil]; NXBump(); _more(); }
@@ -94,7 +94,7 @@ static UIImage *NXAppPicture(NSString *app) { SEL s = NSSelectorFromString(@"_ap
 - (void)again { if (!_list) return; NSInteger s = [NXPref(@"style") integerValue] == 1; if (s != _style || !_pages) { _style = s; for (NXPage *p in _pages) [p removeFromSuperview]; _pages = @[s ? [NXRail new] : [NXTiles new], [[NXShelf alloc] initWithTweaks:NO], [[NXShelf alloc] initWithTweaks:YES]]; for (NXPage *p in _pages) { p.hidden = YES; [_room addSubview:p]; } } _seen = nil; [self refresh]; [self layout]; [self show]; }
 - (void)show { [_pages enumerateObjectsUsingBlock:^(NXPage *p, NSUInteger i, __unused BOOL *stop) { p.hidden = (NSInteger)i != self->_tab; }]; _title.text = @[@"Settings", @"Apps", @"Tweaks", @"Search"][_tab]; if (_tab < 3) [_pages[_tab] shown]; }
 - (void)pick:(NSInteger)i {      // a tab was chosen, maybe from deep inside a page
-    UINavigationController *n = self.nav; BOOL deep = n.topViewController != _list; if (deep) [n popToRootViewControllerAnimated:YES]; if (i == 3) { _tab = i; [self search]; return; } if (_looking) [self stopSearch]; BOOL move = i != _tab; _tab = i; [self show];
+    UINavigationController *n = self.nav; BOOL deep = n.topViewController != _list; if (deep) [n popToRootViewControllerAnimated:YES]; if (i == 3) { _tab = i; if (deep) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 480 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (self->_tab == 3) [self search]; }); else [self search]; return; } if (_looking) [self stopSearch]; BOOL move = i != _tab; _tab = i; [self show];
     if (move && !deep) { UIView *p = _pages[i]; p.transform = CGAffineTransformMakeTranslation(0, 14); p.alpha = 0; [UIView animateWithDuration:.32 delay:0 usingSpringWithDamping:.85 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ p.transform = CGAffineTransformIdentity; p.alpha = 1; } completion:nil]; } if (_tab == 0 && !deep && !move) [_pages[0] shown];
 }
 // Search is Apple's own, which knows every page: our cover steps aside for it.
@@ -104,9 +104,10 @@ static UIImage *NXAppPicture(NSString *app) { SEL s = NSSelectorFromString(@"_ap
 }
 - (void)stopSearch { _looking = NO; self.finder.active = NO; [self cover]; }
 - (void)searchEnded { if (!_looking) return; _looking = NO; if (_list.navigationController.topViewController != _list) return; _tab = 0; [_bar choose:0 animated:YES]; [self cover]; [self show]; }
-- (void)cover { BOOL side = _list.view.bounds.size.width > _list.view.bounds.size.height; _cover.hidden = side || _looking; if (_list.navigationController.topViewController == _list || !self.nav.topViewController) [self.nav setNavigationBarHidden:!_cover.hidden animated:NO]; UITableView *t = NXGet(_list, @"table"); t.accessibilityElementsHidden = !_cover.hidden; }
-- (void)appear {
-    UINavigationController *n = self.nav; if (!n) return; if (_bar.superview != n.view) { [n.view addSubview:_bar]; n.additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, 72, 0); } [self cover]; [self layout]; [self refresh]; if (!_looking) { _tab = MIN(_tab, 2); [self show]; } [_timer invalidate]; __weak NXHost *me = self; _timer = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:YES block:^(__unused NSTimer *t) { [me refresh]; }];
+- (void)cover { [self cover:NO]; }
+- (void)cover:(BOOL)a { BOOL side = _list.view.bounds.size.width > _list.view.bounds.size.height; _cover.hidden = side || _looking; if (_list.navigationController.topViewController == _list || !self.nav.topViewController) if (self.nav.navigationBarHidden == _cover.hidden) [self.nav setNavigationBarHidden:!_cover.hidden animated:a]; UITableView *t = NXGet(_list, @"table"); t.accessibilityElementsHidden = !_cover.hidden; }
+- (void)appear:(BOOL)a {
+    UINavigationController *n = self.nav; if (!n) return; if (_bar.superview != n.view) { [n.view addSubview:_bar]; n.additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, 72, 0); } [self cover:a]; [self layout]; [self refresh]; if (!_looking) { if (_tab == 3) { _tab = 0; [_bar choose:0 animated:YES]; } [self show]; } [_timer invalidate]; __weak NXHost *me = self; _timer = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:YES block:^(__unused NSTimer *t) { [me refresh]; }];
 }
 - (void)leave { [_timer invalidate]; _timer = nil; }
 - (void)layout {
@@ -121,7 +122,8 @@ static UIImage *NXAppPicture(NSString *app) { SEL s = NSSelectorFromString(@"_ap
         if (NXNum(s, @"cellType", 0) == 0) continue; NSString *name = NXText(NXGet(s, @"name")); if (!name) continue; NSDictionary *p = NXGet(s, @"properties"); if (![p isKindOfClass:NSDictionary.class]) p = @{}; NXItem *i = [NXItem new]; i.spec = s; i.name = name; i.ident = NXText(NXGet(s, @"identifier")) ?: name; i.app = NXText(p[@"appIDForLazyIcon"]) ?: NXText(p[@"bundleIdentifier"]); id g = p[@"iconImage"]; i.image = [g isKindOfClass:UIImage.class] ? g : nil;
         NSString *low = i.ident.lowercaseString, *said = name.lowercaseString; if ([low containsString:@"appleaccount"] || [low containsString:@"apple_account"] || [low containsString:@"appleid"]) { if (!account) { account = i; continue; } }
         if (NXIsTweak(s, p)) { i.image = i.image ?: NXAppPicture(i.app); [tweaks addObject:i]; continue; }
-        for (NSUInteger k = 0; k < known.count && !i.icon; k++) { NSArray *a = known[k]; if ([used containsObject:a[0]]) continue; for (NSUInteger w = 2; w < a.count; w++) if ([low isEqual:a[w]] || [low containsString:a[w]] || [said isEqual:a[w]]) { i.icon = a[0]; i.hue = a[1]; i.order = k; [used addObject:a[0]]; break; } }
+        BOOL other = [low containsString:@"."] && ![low hasPrefix:@"com.apple."];      // someone's app may have "vpn" in its name
+        for (NSUInteger k = 0; k < known.count && !i.icon && !other; k++) { NSArray *a = known[k]; if ([used containsObject:a[0]]) continue; for (NSUInteger w = 2; w < a.count; w++) if ([low isEqual:a[w]] || [low containsString:a[w]] || [said isEqual:a[w]]) { i.icon = a[0]; i.hue = a[1]; i.order = k; [used addObject:a[0]]; break; } }
         if (i.icon) [core addObject:i]; else if (i.app && ![i.app hasPrefix:@"com.apple.graphic-icon"]) [apps addObject:i]; else { i.order = 100 + core.count; [core addObject:i]; }
     }
 #ifdef NX_SIM
@@ -143,7 +145,7 @@ static UIImage *NXAppPicture(NSString *app) { SEL s = NSSelectorFromString(@"_ap
 #endif
     if ([k isEqual:@"plane"]) { id v = NXRead([self item:k].spec); return [v isKindOfClass:NSNumber.class] ? v : @(NXYes(NSClassFromString(@"PSUIPrefsListController"), @"airplaneMode")); }
     if ([k isEqual:@"wifi"]) { static BOOL (*get)(void *); if (!get) get = dlsym(RTLD_DEFAULT, "WiFiManagerClientGetPower"); void *m = NXWiFi(); return @(m && get ? get(m) : NO); }
-    if ([k isEqual:@"bt"]) return @(NXYes(NXGet(NSClassFromString(@"BluetoothManager"), @"sharedInstance"), @"powered")); if ([k isEqual:@"cell"]) { static Boolean (*get)(void); if (!get) get = dlsym(RTLD_DEFAULT, "CTCellularDataPlanGetIsEnabled"); return @(get ? get() : NO); }
+    if ([k isEqual:@"bt"]) { static dispatch_once_t once; dispatch_once(&once, ^{ dlopen("/System/Library/PrivateFrameworks/BluetoothManager.framework/BluetoothManager", RTLD_LAZY); }); id b = NXGet(NSClassFromString(@"BluetoothManager"), @"sharedInstance"); return @(NXYes(b, @"powered") || NXYes(b, @"enabled")); } if ([k isEqual:@"cell"]) { static Boolean (*get)(void); if (!get) get = dlsym(RTLD_DEFAULT, "CTCellularDataPlanGetIsEnabled"); return @(get ? get() : NO); }
     NSString *v = [self value:[self item:k]].lowercaseString; if ([k isEqual:@"vpn"]) { id b = NXRead([self item:k].spec); if ([b isKindOfClass:NSNumber.class]) return b; return @([v isEqual:@"connected"]); } return @([v isEqual:@"on"] || [v containsString:@"connection"]);
 }
 - (void)flip:(NSString *)k {
@@ -225,13 +227,13 @@ static UIImage *NXAppPicture(NSString *app) { SEL s = NSSelectorFromString(@"_ap
 - (void)go:(NXItem *)i animated:(BOOL)a {
     if (_busy) return; if ([_open isEqual:i.ident] && _page) { UITableView *t = NXGet(_page, @"table"); [t setContentOffset:CGPointMake(0, -t.adjustedContentInset.top) animated:YES]; return; } NSString *before = _open; _open = i.ident; _name.text = i.name; [self mark:a]; NXHost *h = NXHost.shared; __weak NXRail *me = self; __block BOOL got = NO; _busy = YES;
     h.catcher = ^BOOL(UIViewController *vc) { got = YES; [me hold:vc]; return YES; }; [h open:i];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (got ? 0 : 900) * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ NXRail *s = me; h.catcher = nil; s->_busy = NO; if (!got) { NXLog(@"%@: no page came", i.ident); if (i.spec) { s->_open = before; [s mark:YES]; } } });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (got ? 0 : 900) * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ NXRail *s = me; h.catcher = nil; if (!s) return; s->_busy = NO; if (!got) { NXLog(@"%@: no page came", i.ident); if (i.spec) { s->_open = before; [s mark:YES]; } } });
 }
 - (void)hold:(UIViewController *)vc {
-    UIViewController *list = NXHost.shared.list, *old = _page; if (vc.parentViewController) { NXLog(@"%@ already has a home", vc); return; } _page = vc; [old willMoveToParentViewController:nil]; [old.view removeFromSuperview]; [old removeFromParentViewController]; vc.additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, 40, 0);
+    UIViewController *list = NXHost.shared.list, *old = _page; if (vc.parentViewController) { NXLog(@"%@ already has a home", vc); return; } _page = vc; vc.viewRespectsSystemMinimumLayoutMargins = NO; [old willMoveToParentViewController:nil]; [old.view removeFromSuperview]; [old removeFromParentViewController]; vc.additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, 40, 0);
     [list addChildViewController:vc]; vc.view.frame = _pane.bounds; vc.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; vc.view.backgroundColor = UIColor.clearColor; [_pane addSubview:vc.view]; [vc didMoveToParentViewController:list]; vc.view.alpha = 0; vc.view.transform = CGAffineTransformMakeTranslation(18, 0); [UIView animateWithDuration:.32 delay:0 usingSpringWithDamping:.88 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{ vc.view.alpha = 1; vc.view.transform = CGAffineTransformIdentity; } completion:nil]; NSString *t = NXText(vc.navigationItem.title) ?: NXText(vc.title); if (t) _name.text = t; NXLog(@"beside the icons: %@", NSStringFromClass(vc.class));
 }
-- (void)shown { [self fill]; if (_page || _busy || !_items.count) return; NXHost *h = NXHost.shared; NXItem *first = [h item:@"sun"] ?: [h item:@"gear"]; if (first) dispatch_async(dispatch_get_main_queue(), ^{ if (!self->_page) [self go:first animated:NO]; }); }
+- (void)shown { [self fill]; if (_page || _busy || !_items.count) return; NXHost *h = NXHost.shared; NXItem *first = [h item:@"sun"] ?: [h item:@"gear"]; if (first) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 650 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ UIViewController *l = NXHost.shared.list; if (!self->_page && !self->_busy && self.window && !self.hidden && l.navigationController.topViewController == l) [self go:first animated:NO]; }); }      // a link into Settings goes first
 @end
 
 #pragma mark - Apps and Tweaks

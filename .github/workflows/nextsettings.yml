@@ -43,3 +43,17 @@ jobs:
       - name: Direct link
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/NextSettings/ci/results.sh dist build/nextsettings-results
+  pictures:   # inside the simulator's own Settings app
+    if: contains(github.event.head_commit.message, '[pictures]')
+    runs-on: macos-14
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: source/NextSettings }
+      - name: Pictures
+        continue-on-error: true
+        run: |
+          mkdir -p shots; bash source/NextSettings/ci/simulate.sh "$PWD/shots" 2>&1 | tee shots/simulate.txt
+      - name: Send them
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash source/NextSettings/ci/results.sh shots build/nextsettings-shots

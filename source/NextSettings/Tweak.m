@@ -36,7 +36,7 @@ static void hBar(UINavigationBar *b, SEL s) { NXSafely(NXSkinBar(b)); oBar(b, s)
 #pragma mark - Apple's first page
 
 static void (*oShow)(id, SEL, BOOL), (*oShown)(id, SEL, BOOL), (*oGo)(id, SEL, BOOL), (*oSet)(id, SEL), (*oFound)(id, SEL, id), (*oPush)(id, SEL, id, BOOL), (*oSide)(id, SEL, id, id);
-static void hShow(UIViewController *c, SEL s, BOOL a) { oShow(c, s, a); @try { [NXHost.shared attach:c]; [NXHost.shared appear]; } @catch (NSException *e) { NXLog(@"first page: %@", e); } }
+static void hShow(UIViewController *c, SEL s, BOOL a) { oShow(c, s, a); @try { [NXHost.shared attach:c]; [NXHost.shared appear:a]; } @catch (NSException *e) { NXLog(@"first page: %@", e); } }
 static void hShown(UIViewController *c, SEL s, BOOL a) { oShown(c, s, a); [NXHost.shared layout]; }
 static void hGo(UIViewController *c, SEL s, BOOL a) { oGo(c, s, a); [NXHost.shared leave]; if (c.navigationController.topViewController != c) [c.navigationController setNavigationBarHidden:NO animated:a]; }
 static void hSet(UIViewController *c, SEL s) { oSet(c, s); if (NXHost.shared.list == c) [NXHost.shared layout]; }
@@ -45,6 +45,11 @@ static BOOL NXCaught(UIViewController *vc) { BOOL (^take)(UIViewController *) = 
 static void hPush(UINavigationController *n, SEL s, UIViewController *vc, BOOL a) { if (NXCaught(vc)) return; oPush(n, s, vc, a); dispatch_async(dispatch_get_main_queue(), ^{ [NXHost.shared layout]; }); }
 static void hSide(id c, SEL s, UIViewController *vc, id from) { UIViewController *in = [vc isKindOfClass:UINavigationController.class] ? ((UINavigationController *)vc).viewControllers.firstObject : vc; if (NXHost.shared.catcher && in != vc && in) { [(UINavigationController *)vc setViewControllers:@[] animated:NO]; if (NXCaught(in)) return; } else if (NXCaught(vc)) return; oSide(c, s, vc, from); }
 
+static void NXFirstPage(void) {
+    Class c = NSClassFromString(@"PSUIPrefsListController"); if (!c) { NXLog(@"this iOS builds Settings another way: only the look is on"); return; }
+    NXHook(c, @"viewWillAppear:", (IMP)hShow, (IMP *)&oShow); NXHook(c, @"viewDidAppear:", (IMP)hShown, (IMP *)&oShown); NXHook(c, @"viewWillDisappear:", (IMP)hGo, (IMP *)&oGo); NXHook(c, @"viewDidLayoutSubviews", (IMP)hSet, (IMP *)&oSet); NXHook(c, @"didDismissSearchController:", (IMP)hFound, (IMP *)&oFound);
+    Class n = NSClassFromString(@"PSUIPrefsRootController") ?: NSClassFromString(@"PSRootController"); NXHook(n, @"pushViewController:animated:", (IMP)hPush, (IMP *)&oPush); NXHook(UISplitViewController.class, @"showDetailViewController:sender:", (IMP)hSide, (IMP *)&oSide);
+}
 __attribute__((constructor)) static void NXStart(void) { @autoreleasepool {
     if (![NSBundle.mainBundle.bundleIdentifier isEqual:@"com.apple.Preferences"]) return; id on = NXPref(@"enabled"); if (on && ![on boolValue]) return;
     NSInteger starts = [NXPref(@"starts") integerValue] + 1; NXSetPref(@"starts", @(starts)); if (starts >= 4) { NXLog(@"Settings closed too often just after opening: Apple's look this time"); NXSetPref(@"starts", @0); return; }      // a fault can't lock anyone out of Settings
@@ -52,8 +57,5 @@ __attribute__((constructor)) static void NXStart(void) { @autoreleasepool {
     NXLog(@"Next Settings " NX_VERSION ", iOS %@, page %@", UIDevice.currentDevice.systemVersion, NXPref(@"style") ?: @0);
     NXHook(UITableViewCell.class, @"layoutSubviews", (IMP)hCell, (IMP *)&oCell); NXHook(UITableViewCell.class, @"setHighlighted:animated:", (IMP)hLit, (IMP *)&oLit); NXHook(UITableViewCell.class, @"setSelected:animated:", (IMP)hPicked, (IMP *)&oPicked); NXHook(UITableView.class, @"layoutSubviews", (IMP)hTable, (IMP *)&oTable);
     NXHook(UISwitch.class, @"layoutSubviews", (IMP)hSwitch, (IMP *)&oSwitch); NXHook(UISwitch.class, @"setOn:animated:", (IMP)hFlip, (IMP *)&oFlip); NXHook(UISwitch.class, @"setEnabled:", (IMP)hAble, (IMP *)&oAble); NXHook(UISlider.class, @"layoutSubviews", (IMP)hSlider, (IMP *)&oSlider); NXHook(UITableViewHeaderFooterView.class, @"layoutSubviews", (IMP)hHead, (IMP *)&oHead); NXHook(UINavigationBar.class, @"layoutSubviews", (IMP)hBar, (IMP *)&oBar);
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [[NSBundle bundleWithPath:@"/System/Library/PrivateFrameworks/PreferencesUI.framework"] load]; Class c = NSClassFromString(@"PSUIPrefsListController"); if (!c) { NXLog(@"this iOS builds Settings another way: only the look is on"); return; }
-        NXHook(c, @"viewWillAppear:", (IMP)hShow, (IMP *)&oShow); NXHook(c, @"viewDidAppear:", (IMP)hShown, (IMP *)&oShown); NXHook(c, @"viewWillDisappear:", (IMP)hGo, (IMP *)&oGo); NXHook(c, @"viewDidLayoutSubviews", (IMP)hSet, (IMP *)&oSet); NXHook(c, @"didDismissSearchController:", (IMP)hFound, (IMP *)&oFound); Class n = NSClassFromString(@"PSUIPrefsRootController") ?: NSClassFromString(@"PSRootController"); NXHook(n, @"pushViewController:animated:", (IMP)hPush, (IMP *)&oPush); NXHook(UISplitViewController.class, @"showDetailViewController:sender:", (IMP)hSide, (IMP *)&oSide);
-    });
+    if (NSClassFromString(@"PSUIPrefsListController")) NXFirstPage(); else dispatch_async(dispatch_get_main_queue(), ^{ [[NSBundle bundleWithPath:@"/System/Library/PrivateFrameworks/PreferencesUI.framework"] load]; NXFirstPage(); });
 } }

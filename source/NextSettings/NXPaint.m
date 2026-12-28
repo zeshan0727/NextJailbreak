@@ -66,7 +66,7 @@ NXPlate NXPanel(CGFloat radius, BOOL day) {
     return (NXPlate){ .radius = radius, .fill = { 3, { 0xffffff, 0xffffff, 0xffffff }, { .2, .07, .11 }, { 0, .4, 1 } }, .topLine = .55, .rim = .12, .glow = 0, .glowA = .24, .glowY = 12, .glowB = 26 };
 }
 UIFont *NXFont(CGFloat size, BOOL bold) { UIFont *f = [UIFont systemFontOfSize:size weight:bold ? UIFontWeightBold : UIFontWeightSemibold]; UIFontDescriptor *d = [f.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded]; return d ? [UIFont fontWithDescriptor:d size:size] : f; }
-BOOL NXDay(UIView *v) { return (v ? v.traitCollection : UIScreen.mainScreen.traitCollection).userInterfaceStyle != UIUserInterfaceStyleDark; }
+BOOL NXDay(UIView *v) { return (v.window ? v.traitCollection : UIScreen.mainScreen.traitCollection).userInterfaceStyle != UIUserInterfaceStyleDark; }
 static UIColor *NXBoth(uint32_t day, CGFloat a, uint32_t night, CGFloat b) { return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *t) { return t.userInterfaceStyle == UIUserInterfaceStyleDark ? NXHex(night, b) : NXHex(day, a); }]; }
 UIColor *NXInk(void) { static UIColor *c; return c ?: (c = NXBoth(0x15171d, 1, 0xffffff, 1)); }
 UIColor *NXSoft(void) { static UIColor *c; return c ?: (c = NXBoth(0x4c5361, 1, 0xc9cede, 1)); }
