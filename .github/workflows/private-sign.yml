@@ -1,0 +1,75 @@
+name: Sign a private app
+on:
+  push:
+    branches: [signing/private]
+permissions:
+  contents: write
+concurrency:
+  group: nextsigner-publish
+  cancel-in-progress: false
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: 'true'
+      P12_PASSWORD: ${{ secrets.NEXTSIGNER_P12_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open the certificate, the profile and the app
+        env:
+          P12_B64: ${{ secrets.NEXTSIGNER_P12_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          R="$GITHUB_WORKSPACE/signing"; cd "$RUNNER_TEMP"
+          test -n "$P12_B64" && test -n "$P12_PASSWORD"
+          printf '%s' "$P12_B64" | base64 -d > sign.p12
+          p12() { openssl pkcs12 -in sign.p12 -passin env:P12_PASSWORD "$@" 2>/dev/null || openssl pkcs12 -legacy -in sign.p12 -passin env:P12_PASSWORD "$@"; }
+          p12 -clcerts -nokeys -out cert.pem
+          p12 -nocerts -nodes -out key.pem
+          base64 -d "$R/general-profile.cms.b64" > profile.cms
+          openssl cms -decrypt -inform DER -binary -in profile.cms -recip cert.pem -inkey key.pem -out general.mobileprovision
+          test "$(sha256sum general.mobileprovision | cut -d' ' -f1)" = "$(cat "$R/general-profile.sha256")"
+          openssl cms -decrypt -inform DER -binary -in "$R/box.cms" -recip cert.pem -inkey key.pem -out box.tar
+          mkdir box; tar xf box.tar -C box
+          curl -fsSL --retry 5 https://www.apple.com/appleca/AppleIncRootCertificate.cer | openssl x509 -inform DER -out apple.pem
+          git clone -q --filter=blob:none https://github.com/zhlynn/zsign.git zsign
+          git -C zsign -c advice.detachedHead=false checkout -q e803f870dc686e6161d00d9b22c425b8acdfacee
+          make -s -C zsign/build/linux -j"$(nproc)" > /dev/null
+          echo "ZSIGN=$RUNNER_TEMP/zsign/bin/zsign" >> "$GITHUB_ENV"
+      - name: Sign and check
+        run: python3 signing/private.py
+      - name: See where it goes
+        id: to
+        run: test -f "$RUNNER_TEMP/entry.json" && echo "bucket=yes" >> "$GITHUB_OUTPUT" || echo "bucket=no" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.to.outputs.bucket == 'yes'
+        with: { ref: main, path: site, sparse-checkout: install }
+      - name: Upload and add to the App Bucket
+        if: steps.to.outputs.bucket == 'yes'
+        run: |
+          set -euo pipefail
+          of() { python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$RUNNER_TEMP/entry.json" "$1"; }
+          KEY=$(of key); SHA=$(of sha); command -v aws >/dev/null || pip install -q awscli --break-system-packages
+          aws s3 cp "$RUNNER_TEMP/signed.ipa" "s3://next-signer-apps/$KEY" --endpoint-url https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com --content-type application/octet-stream --cache-control 'public, max-age=31536000, immutable' --only-show-errors
+          curl -fsSL --retry 8 --retry-all-errors "https://files.nextsolution.cc/$KEY" -o "$RUNNER_TEMP/verify.ipa"; cmp "$RUNNER_TEMP/verify.ipa" "$RUNNER_TEMP/signed.ipa"; echo 'PASS: public file matches the signed file'
+          cd site; git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; DONE=
+          for n in 1 2 3 4; do git fetch -q --depth 1 origin main; git checkout -q -f -B publish FETCH_HEAD; python3 ../signing/bucket.py "$RUNNER_TEMP/entry.json" "$RUNNER_TEMP/box/icon.png"; git add install; git commit -qm "App Bucket: $(of title) $(of version) ($(of build))"; if git push -q origin HEAD:main; then DONE=1; break; fi; sleep 4; done; test -n "$DONE"
+          for n in $(seq 40); do if curl -fsSL "https://nextjailbreak.com/install/apps.json?t=$n$RANDOM" | grep -q "$SHA" && curl -fsSL "https://nextjailbreak.com/install/$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['bucket']['id'])" "$RUNNER_TEMP/entry.json").plist?t=$n" | grep -q "$KEY"; then echo 'PASS: live on the App Bucket'; exit 0; fi; sleep 10; done; echo '::error::Not live yet'; exit 1
+      - name: Upload
+        if: steps.to.outputs.bucket == 'no'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; F=$(sed -n 1p where.txt); N=$(sed -n 2p where.txt); echo "::add-mask::$F"; echo "::add-mask::$N"
+          command -v aws >/dev/null || pip install -q awscli --break-system-packages
+          up() { aws s3 cp "publish/$1" "s3://next-signer-apps/apps/private/$F/$1" --endpoint-url https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com --content-type "$2" --cache-control 'private, no-cache' --only-show-errors > /dev/null 2>&1; }
+          up "$N" application/octet-stream; up manifest.plist text/xml; up index.html 'text/html; charset=utf-8'
+          curl -fsSL --retry 8 --retry-all-errors "https://files.nextsolution.cc/apps/private/$F/$N" -o verify.ipa 2>/dev/null
+          cmp verify.ipa "publish/$N" && echo 'PASS: the file on the server is the signed file'
+      - name: Remove private files
+        if: always()
+        run: rm -rf "${RUNNER_TEMP:?}"/{sign.p12,key.pem,cert.pem,general.mobileprovision,box,box.tar,unpacked,checked,publish,signed.ipa,verify.ipa,where.txt,entry.json}
