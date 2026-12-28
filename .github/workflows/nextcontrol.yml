@@ -10,8 +10,8 @@ concurrency:
   group: nextcontrol-${{ github.sha }}
   cancel-in-progress: true
 jobs:
-  package:   # two kinds of runner: whichever is free first delivers
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
+  package:   # several kinds of runner: whichever is free first delivers
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15, macos-14, macos-26-intel, macos-15-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist; VERSION="$(sed -n 's/^Version: //p' source/NextControl/control)"
-          for pair in roothide:RootHide rootless:Rootless; do
+          for pair in roothide:RootHide ${{ contains(github.event.head_commit.message, '[release]') && 'rootless:Rootless' || '' }}; do
             rm -rf source/NextControl/packages; make -C source/NextControl clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME="${pair%%:*}" 2>&1 | tee -a dist/build.log
             DEB="dist/NextControl_${VERSION/\~/-}_${pair##*:}.deb"; cp "$(find source/NextControl/packages -name '*.deb' | head -1)" "$DEB"
             python3 source/NextControl/ci/verify.py "$DEB" | tee -a dist/verify.txt

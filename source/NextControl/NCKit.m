@@ -42,7 +42,7 @@ UIImage *NCPaint(NCPlate p) {
     UIImage *have = [cache objectForKey:key]; if (have) return have;
     CGFloat pad = NCPad(p), w = p.size.width, h = p.size.height; UIGraphicsImageRendererFormat *f = [UIGraphicsImageRendererFormat preferredFormat]; f.opaque = NO; f.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
     UIImage *out = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(w + 2 * pad, h + 2 * pad) format:f] imageWithActions:^(UIGraphicsImageRendererContext *x) {
-        CGContextRef c = x.CGContext; CGRect r = CGRectMake(pad, pad, w, h); UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:r cornerRadius:MIN(p.radius, MIN(w, h) / 2)];
+        CGContextRef c = x.CGContext; CGRect r = CGRectMake(pad, pad, w, h); CGFloat round = MIN(p.radius, MIN(w, h) / 2); CGPathRef path = CGPathCreateWithRoundedRect(r, round, round, NULL); UIBezierPath *shape = [UIBezierPath bezierPathWithCGPath:path]; CGPathRelease(path);      // UIKit's own turns a tile with big corners into a circle
         if (p.glowA > 0) { CGContextSaveGState(c); [NCAround(shape, r) addClip]; CGContextSetShadowWithColor(c, CGSizeMake(0, p.glowY), p.glowB, NCHex(p.glow, p.glowA).CGColor); [UIColor.blackColor setFill]; [shape fill]; CGContextRestoreGState(c); }
         CGContextSaveGState(c); [shape addClip]; if (p.fill.n) NCSweep(c, r, p.fill);
         if (p.gloss > 0) NCBlob(c, pad + w / 2, pad + h * p.glossY, w * p.glossW, h * p.glossH, 0xffffff, p.gloss, 1);
