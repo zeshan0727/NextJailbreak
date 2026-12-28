@@ -5,7 +5,7 @@
 
 #define NC_DOMAIN "com.nextsolution.nextcontrol"
 #define NC_RELOAD "com.nextsolution.nextcontrol/reload"
-#define NC_VERSION @"0.1.1"
+#define NC_VERSION @"0.1.2"
 
 static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
 static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
@@ -32,6 +32,7 @@ typedef struct {
     CGFloat gloss, glossW, glossH, glossY;      // an oval shine near the top, as parts of the size
     BOOL band;                                  // a flat shine over the upper half instead
     CGFloat topLine, rim, lift, sink;           // white line on top, white edge, light from below, shade from above
+    uint32_t edge; CGFloat edgeA;               // a thin colored edge, for light plates
     uint32_t glow; CGFloat glowA, glowY, glowB; // the shadow or glow outside
 } NCPlate;
 UIImage *NCPaint(NCPlate p);
@@ -40,12 +41,15 @@ void NCBlob(CGContextRef c, CGFloat x, CGFloat y, CGFloat rx, CGFloat ry, uint32
 void NCSweep(CGContextRef c, CGRect r, NCRamp ramp);
 typedef struct { uint32_t light, main, deep, glow; } NCHue;
 NCHue NCHueNamed(NSString *name);
+BOOL NCIsDay(void);                             // the phone is in light mode
+NCPlate NCGelPlate(NSString *hue, BOOL on, BOOL flat, CGFloat radius, BOOL day);
 
 #pragma mark - Switches and the system
 
 @interface NCSwitch : NSObject
 @property(nonatomic, copy) NSString *key, *name, *hue, *module;     // module: one of the phone's own Control Center modules
 @property(nonatomic, strong) UIImage *image;
+@property(nonatomic, readonly) NSString *mark;                      // what it is remembered by
 + (NSArray<NCSwitch *> *)named:(NSString *)keys;
 @end
 
@@ -94,6 +98,9 @@ NSString *NCSpeed(double bytes);
 @property(nonatomic) BOOL on;
 @property(nonatomic, copy) void (^dress)(NCButton *b, BOOL on);
 @property(nonatomic, copy) void (^tap)(void);
+@property(nonatomic) BOOL loose;                                    // may be taken off the page
+@property(nonatomic) CGPoint corner;                                // where its cross goes
+@property(nonatomic, copy) void (^cross)(void);                     // edit mode: shakes, and a tap does this instead
 - (void)icon:(NSString *)key size:(CGFloat)size at:(CGPoint)center;
 - (void)tint:(UIColor *)color;
 - (void)pop:(CGFloat)from after:(CFTimeInterval)delay;
@@ -115,6 +122,15 @@ NSString *NCSpeed(double bytes);
 + (NSArray<NSString *> *)names;
 + (NCFace *)style:(NSInteger)style;
 - (void)build;
+- (void)fill;                                                       // the lower switches, without the ones taken off
+- (void)refill;
+- (NSArray<NCSwitch *> *)keep:(NSArray<NCSwitch *> *)all;            // leaves out what was taken off, and remembers it for Others
+@property(nonatomic, readonly) NSArray<NCSwitch *> *others;
+@property(nonatomic) BOOL editing;
+@property(nonatomic, copy) void (^moved)(void);
+- (void)move:(NCSwitch *)w away:(BOOL)away;                         // nil puts everything back
+@property(nonatomic, readonly) BOOL light;                          // dark text on a light page
+- (NCPlate)panel;
 - (void)paint:(CGContextRef)c size:(CGSize)s;                       // the background, whole screen
 - (void)refresh;
 - (void)tick;
@@ -139,6 +155,9 @@ NSString *NCSpeed(double bytes);
 @property(nonatomic, copy) void (^leave)(void);
 - (instancetype)initWithStyle:(NSInteger)style;
 - (void)say:(NSString *)text;
+@property(nonatomic) BOOL editing;
+@property(nonatomic) BOOL othersOpen;
+- (void)checkDay;                                                   // Gel is light by day and dark by night
 - (void)follow;                                                     // closed, waiting for the finger
 - (void)pull:(CGFloat)distance;
 - (void)appear:(CGFloat)speed;

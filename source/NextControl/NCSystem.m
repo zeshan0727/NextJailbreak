@@ -35,6 +35,7 @@ void NCBump(UIImpactFeedbackStyle style) {      // the generators are kept and k
 NSString *NCSpeed(double bytes) { double m = isnan(bytes) ? 0 : bytes * 8 / 1e6; return [NSString stringWithFormat:m >= 100 ? @"%.0f" : @"%.1f", m]; }
 
 @implementation NCSwitch
+- (NSString *)mark { return _module ?: _key; }
 + (NSArray<NCSwitch *> *)named:(NSString *)keys {
     static NSDictionary *all; static dispatch_once_t once;
     dispatch_once(&once, ^{ all = @{
@@ -290,7 +291,7 @@ static void *NCTelephony(const char *name) { static void *h; if (!h) h = dlopen(
     if ([k isEqual:@"cell"]) { Boolean (*get)(void) = NCTelephony("CTCellularDataPlanGetIsEnabled"); return @(get ? get() : NO); }
     if ([k isEqual:@"hot"]) { id v = [self radio:@"CCUIConnectivityHotspotViewController"]; return @(NCYes(v, @"isEnabled")); } if ([k isEqual:@"drop"]) return @(NCNum(self.drop, @"discoverableMode", 0) > 0);
     if ([k isEqual:@"vpn"]) return @(NCOnVPN()); if ([k isEqual:@"loc"]) return @(CLLocationManager.locationServicesEnabled); if ([k isEqual:@"rot"]) return @(NCYes(NCShared(@"SBOrientationLockManager"), @"isUserLocked"));
-    if ([k isEqual:@"torch"]) return @([AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo].torchActive); if ([k isEqual:@"low"]) return @(NSProcessInfo.processInfo.lowPowerModeEnabled); if ([k isEqual:@"dark"]) return @(UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    if ([k isEqual:@"torch"]) return @([AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo].torchActive); if ([k isEqual:@"low"]) return @(NSProcessInfo.processInfo.lowPowerModeEnabled); if ([k isEqual:@"dark"]) return @(!NCIsDay());
     if ([k isEqual:@"night"]) { uint8_t s[128] = {0}; SEL g = NSSelectorFromString(@"getBlueLightStatus:"); if ([self.night respondsToSelector:g]) ((BOOL (*)(id, SEL, void *))objc_msgSend)(self.night, g, s); return @(s[1] != 0); } if ([k isEqual:@"tone"]) return @(NCYes(self.tone, @"getEnabled"));
     if ([k isEqual:@"bell"]) { NSString *m = [self moduleFor:k]; NSNumber *v = m ? [self moduleState:m] : nil; id r = self.ringer; return v ?: @(NCYes(r, @"isRingerMuted") || NCYes(r, @"_accessibilityIsRingerMuted")); }
     if ([k isEqual:@"moon"]) return @(_focus >= 0); if ([k isEqual:@"rec"]) { NSString *m = [self moduleFor:k]; return m ? [self moduleState:m] : nil; } return nil;

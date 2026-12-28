@@ -38,13 +38,13 @@ void NCPanelGone(void) { if (!gPanel) return; gPanel = NO; UIViewController *vc 
 static NCStage *NCMakeStage(void) {
     if (gStage) { gStage.style = gStyle; return gStage; }
     CFTimeInterval t = CACurrentMediaTime(); gStage = [[NCStage alloc] initWithStyle:gStyle]; gStage.leave = ^{ NCBump(UIImpactFeedbackStyleLight); NCLeave(nil); }; NCSystem *s = NCSystem.shared;
-    s.changed = ^{ [gStage.face refresh]; }; s.ticked = ^{ [gStage.face tick]; }; s.song = ^{ [gStage.face song]; }; s.say = ^(NSString *m) { [gStage say:m]; }; s.close = ^(void (^then)(void)) { NCLeave(then); }; s.expand = ^(NSString *m) { NCPanel(m); };
+    s.changed = ^{ [gStage checkDay]; [gStage.face refresh]; }; s.ticked = ^{ [gStage.face tick]; }; s.song = ^{ [gStage.face song]; }; s.say = ^(NSString *m) { [gStage say:m]; }; s.close = ^(void (^then)(void)) { NCLeave(then); }; s.expand = ^(NSString *m) { NCPanel(m); };
     NCLog(@"%@ made in %.0f ms", NCFace.names[gStyle], (CACurrentMediaTime() - t) * 1000); return gStage;
 }
 static void NCShow(UIViewController *vc, BOOL finger) {
     gHome = vc; if (gUp) return; if (!NCWanted(vc)) { NCApple(vc, YES); [gStage removeFromSuperview]; return; }
     @try {
-        gUp = YES; gPanel = NO; NCStage *s = NCMakeStage(); NCSystem.shared.overlay = vc; s.userInteractionEnabled = YES; [UIView performWithoutAnimation:^{ s.frame = vc.view.bounds; [vc.view addSubview:s]; NCApple(vc, NO); [s.face refresh]; [s follow]; }];
+        gUp = YES; gPanel = NO; NCStage *s = NCMakeStage(); NCSystem.shared.overlay = vc; s.userInteractionEnabled = YES; [UIView performWithoutAnimation:^{ s.frame = vc.view.bounds; [vc.view addSubview:s]; NCApple(vc, NO); [s checkDay]; [s.face refresh]; [s follow]; }];
         gPulled = finger && gCanFollow; if (!gPulled) [s appear:0]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (gUp) [NCSystem.shared start]; });      // the first frame goes out before anything is read
     } @catch (NSException *e) { NCLog(@"show: %@", e.reason); gUp = NO; gResting = YES; [gStage removeFromSuperview]; NCApple(vc, YES); }
 }
