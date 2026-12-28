@@ -1,0 +1,161 @@
+Runtime: com.apple.CoreSimulator.SimRuntime.iOS-26-2
+ok   the design is up
+ok   Apple's cells are masked
+ok   style 0 gives nothing away while locked
+ok   style 0 shows text once unlocked
+ok   clear reaches iOS
+ok   style 1 gives nothing away while locked
+ok   style 1 shows text once unlocked
+ok   clear reaches iOS
+ok   style 2 gives nothing away while locked
+ok   style 2 shows text once unlocked
+ok   clear reaches iOS
+ok   style 3 gives nothing away while locked
+ok   style 3 shows text once unlocked
+ok   pebbles stay under the buttons (204, buttons end 173)
+ok   clear reaches iOS
+ok   style 4 gives nothing away while locked
+ok   style 4 shows text once unlocked
+ok   clear reaches iOS
+ok   style 5 gives nothing away while locked
+ok   style 5 shows text once unlocked
+ok   clear reaches iOS
+ok   a touched bullet opens into a card
+ok   and closes back to one line
+ok   the alarm comes first
+ok   style 0: the alarm has Stop and Snooze
+ok   the alarm comes first
+ok   style 1: the alarm has Stop and Snooze
+ok   the alarm comes first
+ok   style 2: the alarm has Stop and Snooze
+ok   the alarm comes first
+ok   style 3: the alarm has Stop and Snooze
+ok   the alarm comes first
+ok   style 4: the alarm has Stop and Snooze
+ok   the alarm comes first
+ok   style 5: the alarm has Stop and Snooze
+ok   Clear can't touch a running alarm
+ok   it opens the alarm with Stop and Snooze instead
+ok   there is a Stop button
+ok   Stop runs the alarm's own Stop
+ok   the alarm is off
+ok   and its notification is gone
+ok   there is a Stop button
+ok   a stubborn alarm is stopped through the alarm service
+ok   another alarm is left alone
+ok   a message has Reply, Open and Clear
+ok   Next Summary's text appears in our design
+ok   there is a Open button
+ok   Open opens the app
+ok   there is a Reply button
+reply: card <NALFull: 0x10eb87f80; frame = (0 321.54; 430 484.64); gestureRecognizers = <NSArray: 0x60000029a9e0>; layer = <CALayer: 0x600000c3a310>>, typing 1, first 1, key window 1, Apple's 0
+ok   Reply opens our own card with a line to type, not Apple's view
+ok   it shows the whole message
+FAIL the card stands above the keyboard (806, keyboard 0)
+ok   nothing else shows behind it
+ok   there is a Send button
+ok   the typed reply reaches the app
+ok   and our list comes back
+ok   no summary while the text is hidden
+ok   no reply before Face ID
+ok   there is a View button
+ok   View asks for Face ID, then shows the message in our design
+ok   with all of the app's buttons
+ok   there is a Like button
+ok   an app button runs and closes it
+ok   View opens again
+ok   swipe left closes the full view
+ok   an app set to never show previews stays hidden, also when unlocked
+ok   the full view has Turn off
+ok   there is a Turn off button
+ok   it asks first
+ok   there is a Keep button
+ok   Keep goes back and changes nothing
+ok   there is a Turn off button
+ok   there is a Turn off button
+ok   if iOS refuses, it says so and keeps the notification
+ok   there is a Try again button
+ok   Turn off turns the app's notifications off
+ok   and clears what it had sent
+ok   tap and hold can ask straight away
+ok   there is a Keep button
+ok   Keep closes it again
+ok   the full view is closed
+ok   and the camera stays away from it
+ok   open reaches iOS
+ok   makes room for the music player
+ok   Next Charge docks below, above the player
+ok   notifications end above Next Charge
+ok   notifications make room when it opens
+ok   Next Charge docks above
+ok   notifications start under Next Charge
+ok   left alone: back at its own place
+ok   left alone: still no overlap
+ok   switched off: design gone
+ok   switched off: Next Charge has its own place again
+ok   switched off: Apple's list is back
+ok   on again, charger out: full height
+ok   Notification Center keeps Apple's list
+ok   a real touch opens a bullet
+ok   swipe left on the open one closes it
+ok   and the camera stays away
+ok   and nothing is cleared
+ok   swipe right opens a bullet
+ok   and Today View stays away
+ok   a short pull lets go again
+ok   swipe left clears a bullet
+ok   and the camera stays away again
+ok   swipe left on an alarm shows Stop instead
+ok   outside the bullets the camera still opens
+ok   and Today View too
+ok   the finger on the bullet is known
+ok   iOS's own hold may not begin there
+ok   and its editor is stopped even if it does
+ok   once the finger is gone iOS has its hold back
+ok   and its editor opens again
+ok   holding a bullet opens its full view
+ok   and not the wallpaper editor
+ok   nor when the full view itself is held
+ok   beside the notifications a hold still opens the wallpaper editor
+ok   swipe down asks first
+ok   nothing is cleared before the answer
+ok   and Search stays away
+ok   there is a Keep button
+ok   Keep keeps them all
+ok   there is a Clear all button
+ok   Clear all clears all 2
+ok   the alarm stays
+ok   with only an alarm left there is nothing to ask
+ok   outside the bullets Search still opens
+ok   nothing left: nothing shown
+TESTS FAILED
+2026-12-28 10:36:13.669 SimHost[4813:22784] SIMHOST ok   swipe left on an alarm shows Stop instead
+2026-12-28 10:36:15.939 SimHost[4813:22784] SIMHOST ok   outside the bullets the camera still opens
+2026-12-28 10:36:17.141 SimHost[4813:22784] SIMHOST ok   and Today View too
+2026-12-28 10:36:17.661 SimHost[4813:22784] [NextAlerts] full view: Store
+2026-12-28 10:36:18.074 SimHost[4813:22784] SIMHOST ok   the finger on the bullet is known
+2026-12-28 10:36:18.075 SimHost[4813:22784] [NextAlerts] hold: kept from iOS (UIView)
+2026-12-28 10:36:18.075 SimHost[4813:22784] SIMHOST ok   iOS's own hold may not begin there
+2026-12-28 10:36:18.075 SimHost[4813:22784] [NextAlerts] hold: wallpaper editor stopped
+2026-12-28 10:36:18.076 SimHost[4813:22784] SIMHOST ok   and its editor is stopped even if it does
+2026-12-28 10:36:19.123 SimHost[4813:22784] SIMHOST ok   once the finger is gone iOS has its hold back
+2026-12-28 10:36:19.123 SimHost[4813:22784] [NextAlerts] hold: wallpaper editor opens, not on a notification
+2026-12-28 10:36:19.124 SimHost[4813:22784] SIMHOST ok   and its editor opens again
+2026-12-28 10:36:19.439 SimHost[4813:22784] SIMHOST ok   holding a bullet opens its full view
+2026-12-28 10:36:19.439 SimHost[4813:22784] SIMHOST ok   and not the wallpaper editor
+2026-12-28 10:36:21.742 SimHost[4813:22784] SIMHOST ok   nor when the full view itself is held
+2026-12-28 10:36:23.412 SimHost[4813:22784] [NextAlerts] hold: wallpaper editor opens, not on a notification
+2026-12-28 10:36:25.315 SimHost[4813:22784] SIMHOST ok   beside the notifications a hold still opens the wallpaper editor
+2026-12-28 10:36:26.564 SimHost[4813:22784] SIMHOST ok   swipe down asks first
+2026-12-28 10:36:26.565 SimHost[4813:22784] SIMHOST ok   nothing is cleared before the answer
+2026-12-28 10:36:26.565 SimHost[4813:22784] SIMHOST ok   and Search stays away
+2026-12-28 10:36:26.565 SimHost[4813:22784] SIMHOST ok   there is a Keep button
+2026-12-28 10:36:27.610 SimHost[4813:22784] SIMHOST ok   Keep keeps them all
+2026-12-28 10:36:28.859 SimHost[4813:22784] SIMHOST ok   there is a Clear all button
+2026-12-28 10:36:28.859 SimHost[4813:22784] [NextAlerts] cleared 2
+2026-12-28 10:36:30.078 SimHost[4813:22784] SIMHOST ok   Clear all clears all 2
+2026-12-28 10:36:30.078 SimHost[4813:22784] SIMHOST ok   the alarm stays
+2026-12-28 10:36:31.126 SimHost[4813:22784] SIMHOST ok   with only an alarm left there is nothing to ask
+2026-12-28 10:36:32.128 SimHost[4813:22784] SIMHOST ok   outside the bullets Search still opens
+2026-12-28 10:36:34.813 SimHost[4813:22784] SIMHOST ok   nothing left: nothing shown
+2026-12-28 10:36:34.813 SimHost[4813:22784] SIMHOST TESTS FAILED

@@ -1,0 +1,11 @@
+2026-12-28 09:41:02.905 SimHost[10360:37776] [NextAlerts] Next Alerts 1.0.1, iOS 26.2
+2026-12-28 09:41:02.937 SimHost[10360:37776] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-28 09:41:02.976 SimHost[10360:37776] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-28 09:41:02.986 SimHost[10360:37776] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-28 09:41:02.987 SimHost[10360:37776] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-28 09:41:03.009 SimHost[10360:37776] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-28 09:41:03.037 SimHost[10360:37776] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-28 09:41:03.039 SimHost[10360:37776] [NextAlerts] hold: iOS's start found, its editor found
+2026-12-28 09:41:03.632 SimHost[10360:37776] [NextAlerts] Next Charge found
+2026-12-28 09:41:03.931 SimHost[10360:37776] [NextAlerts] up: Pebbles style, text shown, 9 in the list
+com.nextjailbreak.nextalerts.simhost: 10360

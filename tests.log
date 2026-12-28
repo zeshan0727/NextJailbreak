@@ -1,0 +1,186 @@
+2026-12-28 10:34:30.077 SimHost[4813:22784] [NextAlerts] Next Alerts 1.0.1, iOS 26.2
+2026-12-28 10:34:30.099 SimHost[4813:22784] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-28 10:34:30.100 SimHost[4813:22784] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-28 10:34:30.101 SimHost[4813:22784] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-28 10:34:30.185 SimHost[4813:22784] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-28 10:34:30.186 SimHost[4813:22784] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-28 10:34:30.187 SimHost[4813:22784] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-28 10:34:30.188 SimHost[4813:22784] [NextAlerts] hold: iOS's start found, its editor found
+2026-12-28 10:34:30.818 SimHost[4813:22784] [NextAlerts] Next Charge found
+2026-12-28 10:34:31.158 SimHost[4813:22784] [NextAlerts] up: Tiles style, text shown, 9 in the list
+2026-12-28 10:34:32.734 SimHost[4813:22784] SIMHOST ok   the design is up
+2026-12-28 10:34:32.735 SimHost[4813:22784] SIMHOST ok   Apple's cells are masked
+2026-12-28 10:34:33.675 SimHost[4813:22784] SIMHOST ok   style 0 gives nothing away while locked
+2026-12-28 10:34:34.506 SimHost[4813:22784] SIMHOST ok   style 0 shows text once unlocked
+2026-12-28 10:34:34.507 SimHost[4813:22784] [NextAlerts] cleared 1
+2026-12-28 10:34:34.520 SimHost[4813:22784] SIMHOST ok   clear reaches iOS
+2026-12-28 10:34:34.521 SimHost[4813:22784] [NextAlerts] open Signin: as iOS does
+2026-12-28 10:34:35.430 SimHost[4813:22784] SIMHOST ok   style 1 gives nothing away while locked
+2026-12-28 10:34:36.269 SimHost[4813:22784] SIMHOST ok   style 1 shows text once unlocked
+2026-12-28 10:34:36.270 SimHost[4813:22784] [NextAlerts] cleared 1
+2026-12-28 10:34:36.276 SimHost[4813:22784] SIMHOST ok   clear reaches iOS
+2026-12-28 10:34:36.276 SimHost[4813:22784] [NextAlerts] open MobileSMS: as iOS does
+2026-12-28 10:34:37.203 SimHost[4813:22784] SIMHOST ok   style 2 gives nothing away while locked
+2026-12-28 10:34:38.022 SimHost[4813:22784] SIMHOST ok   style 2 shows text once unlocked
+2026-12-28 10:34:38.022 SimHost[4813:22784] [NextAlerts] cleared 2
+2026-12-28 10:34:38.031 SimHost[4813:22784] SIMHOST ok   clear reaches iOS
+2026-12-28 10:34:38.031 SimHost[4813:22784] [NextAlerts] open Parcel: as iOS does
+2026-12-28 10:34:38.937 SimHost[4813:22784] SIMHOST ok   style 3 gives nothing away while locked
+2026-12-28 10:34:39.756 SimHost[4813:22784] SIMHOST ok   style 3 shows text once unlocked
+2026-12-28 10:34:39.756 SimHost[4813:22784] SIMHOST ok   pebbles stay under the buttons (204, buttons end 173)
+2026-12-28 10:34:39.756 SimHost[4813:22784] [NextAlerts] cleared 1
+2026-12-28 10:34:39.760 SimHost[4813:22784] SIMHOST ok   clear reaches iOS
+2026-12-28 10:34:39.760 SimHost[4813:22784] [NextAlerts] open Bank: as iOS does
+2026-12-28 10:34:40.672 SimHost[4813:22784] SIMHOST ok   style 4 gives nothing away while locked
+2026-12-28 10:34:41.501 SimHost[4813:22784] SIMHOST ok   style 4 shows text once unlocked
+2026-12-28 10:34:41.502 SimHost[4813:22784] [NextAlerts] cleared 1
+2026-12-28 10:34:41.505 SimHost[4813:22784] SIMHOST ok   clear reaches iOS
+2026-12-28 10:34:41.506 SimHost[4813:22784] [NextAlerts] open MobileSMS: as iOS does
+2026-12-28 10:34:42.424 SimHost[4813:22784] SIMHOST ok   style 5 gives nothing away while locked
+2026-12-28 10:34:43.263 SimHost[4813:22784] SIMHOST ok   style 5 shows text once unlocked
+2026-12-28 10:34:43.263 SimHost[4813:22784] [NextAlerts] cleared 1
+2026-12-28 10:34:43.267 SimHost[4813:22784] SIMHOST ok   clear reaches iOS
+2026-12-28 10:34:43.268 SimHost[4813:22784] [NextAlerts] open Store: as iOS does
+2026-12-28 10:34:45.023 SimHost[4813:22784] SIMHOST ok   a touched bullet opens into a card
+2026-12-28 10:34:45.940 SimHost[4813:22784] SIMHOST ok   and closes back to one line
+2026-12-28 10:35:01.222 SimHost[4813:22784] [NextAlerts] clock: MTAlarmCategory, buttons [MTAlarmDismissAction, MTAlarmSnoozeAction], clearing not allowed
+2026-12-28 10:35:02.083 SimHost[4813:22784] SIMHOST ok   the alarm comes first
+2026-12-28 10:35:02.818 SimHost[4813:22784] SIMHOST ok   style 0: the alarm has Stop and Snooze
+2026-12-28 10:35:03.949 SimHost[4813:22784] SIMHOST ok   the alarm comes first
+2026-12-28 10:35:04.684 SimHost[4813:22784] SIMHOST ok   style 1: the alarm has Stop and Snooze
+2026-12-28 10:35:05.818 SimHost[4813:22784] SIMHOST ok   the alarm comes first
+2026-12-28 10:35:06.552 SimHost[4813:22784] SIMHOST ok   style 2: the alarm has Stop and Snooze
+2026-12-28 10:35:07.685 SimHost[4813:22784] SIMHOST ok   the alarm comes first
+2026-12-28 10:35:08.419 SimHost[4813:22784] SIMHOST ok   style 3: the alarm has Stop and Snooze
+2026-12-28 10:35:09.553 SimHost[4813:22784] SIMHOST ok   the alarm comes first
+2026-12-28 10:35:10.288 SimHost[4813:22784] SIMHOST ok   style 4: the alarm has Stop and Snooze
+2026-12-28 10:35:11.420 SimHost[4813:22784] SIMHOST ok   the alarm comes first
+2026-12-28 10:35:12.153 SimHost[4813:22784] SIMHOST ok   style 5: the alarm has Stop and Snooze
+2026-12-28 10:35:13.332 SimHost[4813:22784] [NextAlerts] full view: com.apple.mobiletimer
+2026-12-28 10:35:14.373 SimHost[4813:22784] SIMHOST ok   Clear can't touch a running alarm
+2026-12-28 10:35:14.373 SimHost[4813:22784] SIMHOST ok   it opens the alarm with Stop and Snooze instead
+2026-12-28 10:35:15.622 SimHost[4813:22784] SIMHOST ok   there is a Stop button
+2026-12-28 10:35:15.625 SimHost[4813:22784] [NextAlerts] com.apple.mobiletimer MTAlarmDismissAction
+2026-12-28 10:35:16.481 SimHost[4813:22784] [NextAlerts] stop: nothing is ringing or snoozed any more
+2026-12-28 10:35:17.630 SimHost[4813:22784] SIMHOST ok   Stop runs the alarm's own Stop
+2026-12-28 10:35:17.630 SimHost[4813:22784] SIMHOST ok   the alarm is off
+2026-12-28 10:35:17.631 SimHost[4813:22784] SIMHOST ok   and its notification is gone
+2026-12-28 10:35:18.658 SimHost[4813:22784] SIMHOST ok   there is a Stop button
+2026-12-28 10:35:18.659 SimHost[4813:22784] [NextAlerts] com.apple.mobiletimer MTAlarmDismissAction
+2026-12-28 10:35:19.500 SimHost[4813:22784] [NextAlerts] stop: still on, so the alarm service stops it
+2026-12-28 10:35:20.758 SimHost[4813:22784] [NextAlerts] stop: confirmed off
+2026-12-28 10:35:21.661 SimHost[4813:22784] SIMHOST ok   a stubborn alarm is stopped through the alarm service
+2026-12-28 10:35:21.662 SimHost[4813:22784] SIMHOST ok   another alarm is left alone
+2026-12-28 10:35:23.232 SimHost[4813:22784] SIMHOST ok   a message has Reply, Open and Clear
+2026-12-28 10:35:26.379 SimHost[4813:22784] SIMHOST ok   Next Summary's text appears in our design
+2026-12-28 10:35:26.379 SimHost[4813:22784] SIMHOST ok   there is a Open button
+2026-12-28 10:35:26.380 SimHost[4813:22784] [NextAlerts] open net.example.chat: as iOS does
+2026-12-28 10:35:26.380 SimHost[4813:22784] SIMHOST ok   Open opens the app
+2026-12-28 10:35:26.380 SimHost[4813:22784] SIMHOST ok   there is a Reply button
+2026-12-28 10:35:26.402 SimHost[4813:22784] [NextAlerts] full view: net.example.chat
+2026-12-28 10:35:28.275 SimHost[4813:22784] SIMHOST reply: card <NALFull: 0x10eb87f80; frame = (0 321.54; 430 484.64); gestureRecognizers = <NSArray: 0x60000029a9e0>; layer = <CALayer: 0x600000c3a310>>, typing 1, first 1, key window 1, Apple's 0
+2026-12-28 10:35:28.275 SimHost[4813:22784] SIMHOST ok   Reply opens our own card with a line to type, not Apple's view
+2026-12-28 10:35:28.276 SimHost[4813:22784] SIMHOST ok   it shows the whole message
+2026-12-28 10:35:28.276 SimHost[4813:22784] SIMHOST FAIL the card stands above the keyboard (806, keyboard 0)
+2026-12-28 10:35:28.276 SimHost[4813:22784] SIMHOST ok   nothing else shows behind it
+2026-12-28 10:35:30.076 SimHost[4813:22784] SIMHOST ok   there is a Send button
+2026-12-28 10:35:30.098 SimHost[4813:22784] [NextAlerts] reply through net.example.chat, 6 characters, iOS's key not there, the public one is used
+2026-12-28 10:35:30.098 SimHost[4813:22784] [NextAlerts] reply: iOS has taken it
+2026-12-28 10:35:32.596 SimHost[4813:22784] SIMHOST ok   the typed reply reaches the app
+2026-12-28 10:35:32.596 SimHost[4813:22784] SIMHOST ok   and our list comes back
+2026-12-28 10:35:33.431 SimHost[4813:22784] SIMHOST ok   no summary while the text is hidden
+2026-12-28 10:35:33.431 SimHost[4813:22784] SIMHOST ok   no reply before Face ID
+2026-12-28 10:35:33.432 SimHost[4813:22784] SIMHOST ok   there is a View button
+2026-12-28 10:35:33.453 SimHost[4813:22784] [NextAlerts] full view: net.example.chat
+2026-12-28 10:35:34.650 SimHost[4813:22784] SIMHOST ok   View asks for Face ID, then shows the message in our design
+2026-12-28 10:35:34.651 SimHost[4813:22784] SIMHOST ok   with all of the app's buttons
+2026-12-28 10:35:34.651 SimHost[4813:22784] SIMHOST ok   there is a Like button
+2026-12-28 10:35:34.652 SimHost[4813:22784] [NextAlerts] net.example.chat like
+2026-12-28 10:35:35.717 SimHost[4813:22784] SIMHOST ok   an app button runs and closes it
+2026-12-28 10:35:35.867 SimHost[4813:22784] [NextAlerts] full view: net.example.chat
+2026-12-28 10:35:36.929 SimHost[4813:22784] SIMHOST ok   View opens again
+2026-12-28 10:35:38.319 SimHost[4813:22784] SIMHOST ok   swipe left closes the full view
+2026-12-28 10:35:39.367 SimHost[4813:22784] SIMHOST ok   an app set to never show previews stays hidden, also when unlocked
+2026-12-28 10:35:40.486 SimHost[4813:22784] [NextAlerts] full view: net.example.shop
+2026-12-28 10:35:41.663 SimHost[4813:22784] SIMHOST ok   the full view has Turn off
+2026-12-28 10:35:41.667 SimHost[4813:22784] SIMHOST ok   there is a Turn off button
+2026-12-28 10:35:42.721 SimHost[4813:22784] SIMHOST ok   it asks first
+2026-12-28 10:35:42.721 SimHost[4813:22784] SIMHOST ok   there is a Keep button
+2026-12-28 10:35:43.769 SimHost[4813:22784] SIMHOST ok   Keep goes back and changes nothing
+2026-12-28 10:35:43.770 SimHost[4813:22784] SIMHOST ok   there is a Turn off button
+2026-12-28 10:35:44.822 SimHost[4813:22784] SIMHOST ok   there is a Turn off button
+2026-12-28 10:35:45.349 SimHost[4813:22784] [NextAlerts] turn off net.example.shop: iOS did not do it
+2026-12-28 10:35:46.503 SimHost[4813:22784] SIMHOST ok   if iOS refuses, it says so and keeps the notification
+2026-12-28 10:35:46.503 SimHost[4813:22784] SIMHOST ok   there is a Try again button
+2026-12-28 10:35:47.039 SimHost[4813:22784] [NextAlerts] turn off net.example.shop: off
+2026-12-28 10:35:47.040 SimHost[4813:22784] [NextAlerts] cleared 2
+2026-12-28 10:35:48.391 SimHost[4813:22784] SIMHOST ok   Turn off turns the app's notifications off
+2026-12-28 10:35:48.391 SimHost[4813:22784] SIMHOST ok   and clears what it had sent
+2026-12-28 10:35:49.470 SimHost[4813:22784] [NextAlerts] full view: net.example.shop
+2026-12-28 10:35:50.690 SimHost[4813:22784] SIMHOST ok   tap and hold can ask straight away
+2026-12-28 10:35:50.691 SimHost[4813:22784] SIMHOST ok   there is a Keep button
+2026-12-28 10:35:51.925 SimHost[4813:22784] SIMHOST ok   Keep closes it again
+2026-12-28 10:35:53.174 SimHost[4813:22784] SIMHOST ok   the full view is closed
+2026-12-28 10:35:53.175 SimHost[4813:22784] SIMHOST ok   and the camera stays away from it
+2026-12-28 10:35:55.000 SimHost[4813:22784] SIMHOST ok   open reaches iOS
+2026-12-28 10:35:55.842 SimHost[4813:22784] SIMHOST ok   makes room for the music player
+2026-12-28 10:35:55.851 SimHost[4813:22784] [NextAlerts] Next Charge docked below the notifications
+2026-12-28 10:35:56.861 SimHost[4813:22784] SIMHOST ok   Next Charge docks below, above the player
+2026-12-28 10:35:56.861 SimHost[4813:22784] SIMHOST ok   notifications end above Next Charge
+2026-12-28 10:35:57.909 SimHost[4813:22784] SIMHOST ok   notifications make room when it opens
+2026-12-28 10:35:57.915 SimHost[4813:22784] [NextAlerts] Next Charge docked above the notifications
+2026-12-28 10:35:58.929 SimHost[4813:22784] SIMHOST ok   Next Charge docks above
+2026-12-28 10:35:58.929 SimHost[4813:22784] SIMHOST ok   notifications start under Next Charge
+2026-12-28 10:35:59.988 SimHost[4813:22784] SIMHOST ok   left alone: back at its own place
+2026-12-28 10:36:00.000 SimHost[4813:22784] SIMHOST ok   left alone: still no overlap
+2026-12-28 10:36:00.098 SimHost[4813:22784] [NextAlerts] Next Charge docked below the notifications
+2026-12-28 10:36:01.048 SimHost[4813:22784] [NextAlerts] Apple's list is back
+2026-12-28 10:36:01.863 SimHost[4813:22784] SIMHOST ok   switched off: design gone
+2026-12-28 10:36:01.864 SimHost[4813:22784] SIMHOST ok   switched off: Next Charge has its own place again
+2026-12-28 10:36:01.864 SimHost[4813:22784] SIMHOST ok   switched off: Apple's list is back
+2026-12-28 10:36:01.867 SimHost[4813:22784] [NextAlerts] up: Tiles style, text shown, 3 in the list
+2026-12-28 10:36:02.684 SimHost[4813:22784] SIMHOST ok   on again, charger out: full height
+2026-12-28 10:36:03.605 SimHost[4813:22784] [NextAlerts] Apple's list is back
+2026-12-28 10:36:04.314 SimHost[4813:22784] SIMHOST ok   Notification Center keeps Apple's list
+2026-12-28 10:36:04.377 SimHost[4813:22784] [NextAlerts] up: Tiles style, text shown, 3 in the list
+2026-12-28 10:36:07.421 SimHost[4813:22784] SIMHOST ok   a real touch opens a bullet
+2026-12-28 10:36:08.467 SimHost[4813:22784] SIMHOST ok   swipe left on the open one closes it
+2026-12-28 10:36:08.467 SimHost[4813:22784] SIMHOST ok   and the camera stays away
+2026-12-28 10:36:08.467 SimHost[4813:22784] SIMHOST ok   and nothing is cleared
+2026-12-28 10:36:09.517 SimHost[4813:22784] SIMHOST ok   swipe right opens a bullet
+2026-12-28 10:36:09.517 SimHost[4813:22784] SIMHOST ok   and Today View stays away
+2026-12-28 10:36:11.584 SimHost[4813:22784] SIMHOST ok   a short pull lets go again
+2026-12-28 10:36:11.870 SimHost[4813:22784] [NextAlerts] cleared 1
+2026-12-28 10:36:12.620 SimHost[4813:22784] SIMHOST ok   swipe left clears a bullet
+2026-12-28 10:36:12.621 SimHost[4813:22784] SIMHOST ok   and the camera stays away again
+2026-12-28 10:36:13.669 SimHost[4813:22784] SIMHOST ok   swipe left on an alarm shows Stop instead
+2026-12-28 10:36:15.939 SimHost[4813:22784] SIMHOST ok   outside the bullets the camera still opens
+2026-12-28 10:36:17.141 SimHost[4813:22784] SIMHOST ok   and Today View too
+2026-12-28 10:36:17.661 SimHost[4813:22784] [NextAlerts] full view: Store
+2026-12-28 10:36:18.074 SimHost[4813:22784] SIMHOST ok   the finger on the bullet is known
+2026-12-28 10:36:18.075 SimHost[4813:22784] [NextAlerts] hold: kept from iOS (UIView)
+2026-12-28 10:36:18.075 SimHost[4813:22784] SIMHOST ok   iOS's own hold may not begin there
+2026-12-28 10:36:18.075 SimHost[4813:22784] [NextAlerts] hold: wallpaper editor stopped
+2026-12-28 10:36:18.076 SimHost[4813:22784] SIMHOST ok   and its editor is stopped even if it does
+2026-12-28 10:36:19.123 SimHost[4813:22784] SIMHOST ok   once the finger is gone iOS has its hold back
+2026-12-28 10:36:19.123 SimHost[4813:22784] [NextAlerts] hold: wallpaper editor opens, not on a notification
+2026-12-28 10:36:19.124 SimHost[4813:22784] SIMHOST ok   and its editor opens again
+2026-12-28 10:36:19.439 SimHost[4813:22784] SIMHOST ok   holding a bullet opens its full view
+2026-12-28 10:36:19.439 SimHost[4813:22784] SIMHOST ok   and not the wallpaper editor
+2026-12-28 10:36:21.742 SimHost[4813:22784] SIMHOST ok   nor when the full view itself is held
+2026-12-28 10:36:23.412 SimHost[4813:22784] [NextAlerts] hold: wallpaper editor opens, not on a notification
+2026-12-28 10:36:25.315 SimHost[4813:22784] SIMHOST ok   beside the notifications a hold still opens the wallpaper editor
+2026-12-28 10:36:26.564 SimHost[4813:22784] SIMHOST ok   swipe down asks first
+2026-12-28 10:36:26.565 SimHost[4813:22784] SIMHOST ok   nothing is cleared before the answer
+2026-12-28 10:36:26.565 SimHost[4813:22784] SIMHOST ok   and Search stays away
+2026-12-28 10:36:26.565 SimHost[4813:22784] SIMHOST ok   there is a Keep button
+2026-12-28 10:36:27.610 SimHost[4813:22784] SIMHOST ok   Keep keeps them all
+2026-12-28 10:36:28.859 SimHost[4813:22784] SIMHOST ok   there is a Clear all button
+2026-12-28 10:36:28.859 SimHost[4813:22784] [NextAlerts] cleared 2
+2026-12-28 10:36:30.078 SimHost[4813:22784] SIMHOST ok   Clear all clears all 2
+2026-12-28 10:36:30.078 SimHost[4813:22784] SIMHOST ok   the alarm stays
+2026-12-28 10:36:31.126 SimHost[4813:22784] SIMHOST ok   with only an alarm left there is nothing to ask
+2026-12-28 10:36:32.128 SimHost[4813:22784] SIMHOST ok   outside the bullets Search still opens
+2026-12-28 10:36:34.813 SimHost[4813:22784] SIMHOST ok   nothing left: nothing shown
+2026-12-28 10:36:34.813 SimHost[4813:22784] SIMHOST TESTS FAILED
+com.nextjailbreak.nextalerts.simhost: 4813

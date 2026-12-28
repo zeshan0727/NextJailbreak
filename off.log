@@ -1,0 +1,12 @@
+2026-12-28 09:41:03.022 SimHost[13400:46029] [NextAlerts] Next Alerts 1.0.1, iOS 26.2
+2026-12-28 09:41:03.036 SimHost[13400:46029] [NextAlerts] no NCNotificationListCoalescingControlsCell on this iOS
+2026-12-28 09:41:03.036 SimHost[13400:46029] [NextAlerts] no NCNotificationListCoalescingHeaderCell on this iOS
+2026-12-28 09:41:03.037 SimHost[13400:46029] [NextAlerts] no NCNotificationListCountIndicatorView on this iOS
+2026-12-28 09:41:03.037 SimHost[13400:46029] [NextAlerts] no NCNotificationListHeaderTitleView on this iOS
+2026-12-28 09:41:03.038 SimHost[13400:46029] [NextAlerts] no NCNotificationListSectionHeaderView on this iOS
+2026-12-28 09:41:03.038 SimHost[13400:46029] [NextAlerts] no NCNotificationListSectionRevealHintView on this iOS
+2026-12-28 09:41:03.038 SimHost[13400:46029] [NextAlerts] hold: iOS's start found, its editor found
+2026-12-28 09:41:03.476 SimHost[13400:46029] [NextAlerts] Next Charge found
+2026-12-28 09:41:03.833 SimHost[13400:46029] [NextAlerts] up: Bullet style, text shown, 9 in the list
+2026-12-28 09:41:06.051 SimHost[13400:46029] [NextAlerts] full view: MobileSMS
+com.nextjailbreak.nextalerts.simhost: 13400
