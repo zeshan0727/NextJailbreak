@@ -171,7 +171,7 @@ if [d for d in dropped if d[1] not in req['allow_dropped']]:
 
 out = T / 'signed.ipa'
 r = subprocess.run([os.environ['ZSIGN'], '-f', '-k', str(T / 'sign.p12'), '-p', os.environ['P12_PASSWORD'], '-m', str(T / 'general.mobileprovision'),
-                    '-o', str(out), str(T / 'input.ipa')], capture_output=True, text=True)
+                    '-z', '6', '-o', str(out), str(T / 'input.ipa')], capture_output=True, text=True)
 if r.returncode or not out.exists():
     say(r.stdout[-1500:], r.stderr[-500:]); sys.exit('Signing failed')
 
