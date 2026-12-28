@@ -3,7 +3,7 @@ on: { push: { branches: ['build/nextsettings-0.1.0'], paths: ['source/NextSettin
 permissions: { contents: write }
 jobs:
   probe:
-    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
