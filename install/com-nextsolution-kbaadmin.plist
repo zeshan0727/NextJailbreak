@@ -11,7 +11,7 @@
 					<key>kind</key>
 					<string>software-package</string>
 					<key>url</key>
-					<string>https://files.nextsolution.cc/apps/ipa/com-nextsolution-kbaadmin/1.0.0/com-nextsolution-kbaadmin-1.0.0-1-05b467ba43d8.ipa</string>
+					<string>https://files.nextsolution.cc/apps/ipa/com-nextsolution-kbaadmin/1.0.1/com-nextsolution-kbaadmin-1.0.1-2-6a56ca204388.ipa</string>
 				</dict>
 				<dict>
 					<key>kind</key>
@@ -35,7 +35,7 @@
 				<key>bundle-identifier</key>
 				<string>com.nextsolution.kbaadmin</string>
 				<key>bundle-version</key>
-				<string>1</string>
+				<string>2</string>
 				<key>kind</key>
 				<string>software</string>
 				<key>title</key>
