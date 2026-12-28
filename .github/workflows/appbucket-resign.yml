@@ -1,0 +1,89 @@
+name: App Bucket - re-sign with the general profile
+on:
+  push:
+    branches: [signing/app-bucket]
+permissions:
+  contents: write
+concurrency:
+  group: nextsigner-publish
+  cancel-in-progress: false
+jobs:
+  resign:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+          sparse-checkout: install
+      - name: Open the profile and certificate
+        env:
+          P12_B64: ${{ secrets.NEXTSIGNER_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.NEXTSIGNER_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          R="$GITHUB_WORKSPACE/signing"; cd "$RUNNER_TEMP"
+          test -n "$P12_B64" && test -n "$P12_PASSWORD"
+          printf '%s' "$P12_B64" | base64 -D > sign.p12
+          p12() { openssl pkcs12 -in sign.p12 -passin env:P12_PASSWORD "$@" 2>/dev/null || openssl pkcs12 -legacy -in sign.p12 -passin env:P12_PASSWORD "$@"; }
+          p12 -clcerts -nokeys -out cert.pem
+          p12 -nocerts -nodes -out key.pem
+          base64 -D -i "$R/general-profile.cms.b64" -o profile.cms
+          openssl cms -decrypt -inform DER -binary -in profile.cms -recip cert.pem -inkey key.pem -out general.mobileprovision
+          test "$(shasum -a 256 general.mobileprovision | cut -d' ' -f1)" = "$(cat "$R/general-profile.sha256")"
+          KEYCHAIN="$RUNNER_TEMP/sign.keychain-db"; KP="$(openssl rand -hex 20)"
+          security create-keychain -p "$KP" "$KEYCHAIN"
+          security unlock-keychain -p "$KP" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          security import sign.p12 -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KEYCHAIN" > /dev/null
+          ID="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -Eo '[[:xdigit:]]{40}' | head -n1)"
+          test -n "$ID" || { echo '::error::The certificate is not valid for signing'; exit 1; }
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"; echo "IDENTITY=$ID" >> "$GITHUB_ENV"
+      - name: Sign and check
+        run: python3 signing/resign.py
+      - name: Upload and check the public file
+        run: |
+          set -euo pipefail
+          command -v aws >/dev/null || brew install -q awscli
+          aws s3 cp "$RUNNER_TEMP/signed.ipa" "s3://next-signer-apps/$KEY" --endpoint-url https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com --content-type application/octet-stream --cache-control 'public, max-age=31536000, immutable' --only-show-errors
+          curl -fsSL --retry 8 --retry-all-errors "$URL" -o "$RUNNER_TEMP/verify.ipa"
+          test "$(shasum -a 256 "$RUNNER_TEMP/verify.ipa" | cut -d' ' -f1)" = "$SHA"
+          echo 'PASS: public file matches the signed file'
+      - name: Point the App Bucket at the new file
+        run: |
+          set -euo pipefail
+          cd site
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for n in 1 2 3 4; do
+            git fetch -q --depth 1 origin main
+            git checkout -q -B publish FETCH_HEAD
+            NAME="$(python3 ../signing/catalog.py ../signing/request.json)"
+            git add install
+            git commit -qm "App Bucket: $NAME re-signed with the latest general profile"
+            git push -q origin HEAD:main && exit 0
+            sleep 4
+          done
+          exit 1
+      - name: Wait until it is live
+        run: |
+          for n in $(seq 30); do
+            if curl -fsSL "https://nextjailbreak.com/install/apps.json?t=$n$RANDOM" | grep -q "$SHA" && curl -fsSL "https://nextjailbreak.com/$MANIFEST?t=$n" | grep -q "$URL"; then echo 'PASS: live on the App Bucket'; exit 0; fi
+            sleep 10
+          done
+          echo '::error::Not live yet'; exit 1
+      - name: Remove private files
+        if: always()
+        run: |
+          security delete-keychain "${RUNNER_TEMP:?}/sign.keychain-db" || true
+          rm -f "${RUNNER_TEMP:?}/sign.p12" "${RUNNER_TEMP:?}/key.pem" "${RUNNER_TEMP:?}/cert.pem" "${RUNNER_TEMP:?}/general.mobileprovision"
