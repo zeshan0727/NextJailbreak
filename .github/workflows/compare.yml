@@ -1,0 +1,13 @@
+name: Compare Filza signatures
+on: {push: {branches: [signing/compare]}}
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=https://files.nextsolution.cc/apps/ipa/com-nextsolution-filza5/5.0.1/com-nextsolution-filza5-5.0.1-8
+          curl -fsSL "$B.ipa" -o old.ipa; curl -fsSL "$B-d3af4fa4ee32.ipa" -o new.ipa
+          python3 cmp.py old.ipa new.ipa
