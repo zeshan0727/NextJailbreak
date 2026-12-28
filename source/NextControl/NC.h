@@ -5,7 +5,7 @@
 
 #define NC_DOMAIN "com.nextsolution.nextcontrol"
 #define NC_RELOAD "com.nextsolution.nextcontrol/reload"
-#define NC_VERSION @"0.1.6"
+#define NC_VERSION @"0.1.7"
 
 static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
 static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
