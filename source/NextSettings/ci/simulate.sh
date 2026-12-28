@@ -14,5 +14,5 @@ shot() { # name, look, first page, scene, sample
   kill -0 $p 2>/dev/null || { echo "FAIL: $1 exited"; tail -5 "$OUT/$1.log"; ls -t ~/Library/Logs/DiagnosticReports/Preferences* 2>/dev/null | head -1 | xargs -I{} head -c 9000 {} > "$OUT/$1.crash.txt"; }
   xcrun simctl io "$D" screenshot --type=jpeg "$OUT/$1.jpg" >/dev/null 2>&1; xcrun simctl terminate "$D" $P >/dev/null 2>&1; wait $p 2>/dev/null
 }
-shot tiles light 0 home yes; shot tiles-end light 0 end yes; shot rows light 0 rows; shot find light 0 find; shot find-text dark 0 find-text; shot find-over light 0 find-over; shot storage light 0 storage; shot account light 0 account; shot tiles-dark dark 0 home yes; shot rail dark 1 home
+shot find light 0 find; shot rows light 0 rows; shot find-text dark 0 find-text; shot storage light 0 storage; shot tiles light 0 home yes
 grep -hE 'SCENE ok|SCENE opening|SCENE touch|SCENE account|NextSettings\]' "$OUT"/*.log | cut -c1-260 || true

@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define NX_VERSION @"0.1.3"
+#define NX_VERSION @"0.1.4"
 #define NX_DOMAIN "com.nextsolution.nextsettings"
 #define NX_RELOAD @"NextSettingsReload"
 
@@ -49,7 +49,7 @@ void NXSkinTable(UITableView *t);
 void NXSkinCell(UITableViewCell *c, BOOL before);
 void NXLit(UITableViewCell *c);
 void NXSkinSwitch(UISwitch *s);
-void NXSkinSlider(UISlider *s);
+void NXSkinSlider(UISlider *s); void NXLevel(UISlider *s);
 void NXSkinHeader(UITableViewHeaderFooterView *h);
 void NXSkinBar(UINavigationBar *b);
 void NXSkinSearch(UISearchBar *b);

@@ -29,7 +29,7 @@ static void hTable(UITableView *t, SEL s) { NXSafely(NXSkinTable(t)); oTable(t, 
 static void hSwitch(UISwitch *v, SEL s) { oSwitch(v, s); NXSafely(NXSkinSwitch(v)); }
 static void hFlip(UISwitch *v, SEL s, BOOL on, BOOL a) { oFlip(v, s, on, a); NXSafely(NXSkinSwitch(v)); }
 static void hAble(UISwitch *v, SEL s, BOOL on) { oAble(v, s, on); NXSafely(NXSkinSwitch(v)); }
-static void hSlider(UISlider *v, SEL s) { NXSafely(NXSkinSlider(v)); oSlider(v, s); }
+static void hSlider(UISlider *v, SEL s) { NXSafely(NXSkinSlider(v)); oSlider(v, s); NXSafely(NXLevel(v)); }
 static void hHead(UITableViewHeaderFooterView *v, SEL s) { oHead(v, s); NXSafely(NXSkinHeader(v)); }
 static void hFind(UISearchBar *b, SEL s) { NXSafely(NXSkinSearch(b)); oFind(b, s); }
 static void hBar(UINavigationBar *b, SEL s) { NXSafely(NXSkinBar(b)); oBar(b, s); }
