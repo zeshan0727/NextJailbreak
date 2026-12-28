@@ -29,7 +29,7 @@ UIImage *NTPaint(NTPlate p, CGFloat *outPad) {
 #pragma mark - One tab
 
 @interface NTTab : NSObject
-@property(nonatomic, weak) UITabBarItem *item; @property(nonatomic, weak) UIControl *button; @property(nonatomic, strong) UIView *box; @property(nonatomic, strong) UIImageView *off, *on, *dot; @property(nonatomic, strong) UILabel *name, *count; @property(nonatomic) CGFloat open; @property(nonatomic) BOOL own; @property(nonatomic) CGSize dotSize;
+@property(nonatomic, weak) UITabBarItem *item; @property(nonatomic, weak) UIControl *button; @property(nonatomic, strong) UIView *box; @property(nonatomic, strong) UIImageView *off, *on, *dot; @property(nonatomic, strong) UILabel *name, *count; @property(nonatomic) CGFloat open, shift; @property(nonatomic) BOOL own; @property(nonatomic) CGSize dotSize;
 @end
 @implementation NTTab @end
 
@@ -82,8 +82,8 @@ static UIControl *NTButton(UITabBarItem *i) { id v = NTGet(i, @"view") ?: NTGet(
 - (void)read:(NTTab *)t {
     UITabBarItem *i = t.item; UIControl *b = NTButton(i); t.button = b; UIImage *off = i.image ?: NTFirstImage(b), *on = i.selectedImage ?: off; t.own = off.renderingMode == UIImageRenderingModeAlwaysOriginal && on.renderingMode == UIImageRenderingModeAlwaysOriginal;
     UIImage *(^mode)(UIImage *) = ^(UIImage *m) { return t.own ? m : [m imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]; }; if (t.off.image != off) t.off.image = off.renderingMode == UIImageRenderingModeAlwaysTemplate || t.own ? off : mode(off); if (t.on.image != on) t.on.image = on.renderingMode == UIImageRenderingModeAlwaysTemplate || t.own ? on : mode(on);
-    NSString *n = i.title.length ? i.title : NTFirstText(b) ?: b.accessibilityLabel ?: i.accessibilityLabel ?: @""; if (![t.name.text isEqual:n]) t.name.text = n; t.box.accessibilityLabel = n; CGFloat w = n.length ? MIN(118, ceil([t.name sizeThatFits:CGSizeMake(200, 24)].width)) : 0; t.name.bounds = CGRectMake(0, 0, w, 24); t.open = n.length ? 16 + 26 + 8 + w + 18 : 66;
-    NSString *v = i.badgeValue; BOOL has = v != nil, dot = has && (!v.length || [@[@" ", @"●", @"•"] containsObject:v]); t.dot.hidden = !has; t.count.hidden = !has || dot; if (!has) return; t.count.text = v; CGFloat bw = dot ? 11 : MAX(19, ceil([t.count sizeThatFits:CGSizeMake(60, 19)].width) + 10); t.dotSize = CGSizeMake(bw, dot ? 11 : 19); CGFloat pad = 0;
+    NSString *n = i.title.length ? i.title : NTFirstText(b) ?: b.accessibilityLabel ?: i.accessibilityLabel ?: @""; if (![t.name.text isEqual:n]) t.name.text = n; t.box.accessibilityLabel = n; CGFloat w = n.length ? MIN(118, ceil([t.name sizeThatFits:CGSizeMake(200, 24)].width)) : 0; t.name.bounds = CGRectMake(0, 0, w, 24); NSString *v = i.badgeValue; BOOL has = v != nil; t.shift = has ? 7 : 0; t.open = n.length ? 16 + 26 + 8 + t.shift + w + 18 : 66;      // room for the badge between icon and name
+    BOOL dot = has && (!v.length || [@[@" ", @"●", @"•"] containsObject:v]); t.dot.hidden = !has; t.count.hidden = !has || dot; if (!has) return; t.count.text = v; CGFloat bw = dot ? 11 : MAX(19, ceil([t.count sizeThatFits:CGSizeMake(60, 19)].width) + 10); t.dotSize = CGSizeMake(bw, dot ? 11 : 19); CGFloat pad = 0;
     t.dot.image = NTPaint((NTPlate){ .height = t.dotSize.height, .fill = { { 0xff9c86, 0xe2452f, 0xc22f1e, 0xe85a42 }, { 1, 1, 1, 1 }, { 0, .48, .5, 1 } }, .topLine = .85 }, &pad);
 }
 - (void)sync {
@@ -110,7 +110,7 @@ static UIControl *NTButton(UITabBarItem *i) { id v = NTGet(i, @"view") ?: NTGet(
         NTTab *t = _tabs[i]; t.box.frame = CGRectMake(x[i], 0, w[i], H); CGFloat k = e[i], ix = NTLerp(w[i] / 2, t.name.bounds.size.width ? 29 : w[i] / 2, k); CGSize z = t.off.image.size; CGFloat fit = z.width > 0 ? MIN(1, 28 / MAX(z.width, z.height)) : 1; if (z.width > 0 && MAX(z.width, z.height) < 20) fit = 22 / MAX(z.width, z.height); CGRect ib = CGRectMake(0, 0, z.width * fit, z.height * fit); CGPoint c = CGPointMake(ix, H / 2);
         // how much of the icon the gel covers decides its color
         CGFloat mid = x[i] + ix, cover = MAX(0, MIN(1, (MIN(mid + 13, CGRectGetMaxX(g)) - MAX(mid - 13, CGRectGetMinX(g))) / 26)); t.off.bounds = ib; t.on.bounds = ib; t.off.center = t.on.center = c; t.on.alpha = t.own ? k : cover; t.off.alpha = t.own ? 1 - k : 1 - cover;
-        t.name.center = CGPointMake(ix + 13 + 8 + t.name.bounds.size.width / 2, H / 2); t.name.alpha = MAX(0, (k - .4) / .6); if (!t.dot.hidden) { t.dot.frame = CGRectMake(c.x + 13 - MIN(6, t.dotSize.width / 3), c.y - 17, t.dotSize.width, t.dotSize.height); t.count.frame = t.dot.frame; } t.box.accessibilityTraits = i == _index ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
+        t.name.center = CGPointMake(ix + 13 + 8 + t.shift + t.name.bounds.size.width / 2, H / 2); t.name.alpha = MAX(0, (k - .62) / .38); if (!t.dot.hidden) { t.dot.frame = CGRectMake(c.x + 13 - MIN(6, t.dotSize.width / 3), c.y - 18, t.dotSize.width, t.dotSize.height); t.count.frame = t.dot.frame; } t.box.accessibilityTraits = i == _index ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
     }
 }
 static CGFloat NTRubber(CGFloat over) { return over == 0 ? 0 : copysign(16 * (1 - 1 / (fabs(over) * 1.6 + 1)), over); }

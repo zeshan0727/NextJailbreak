@@ -5,7 +5,7 @@
 #define NT_DOMAIN "com.nextsolution.nexttabs"
 #define NT_STATE  "com.nextsolution.nexttabs.state"
 #define NT_CHANGED "com.nextsolution.nexttabs.changed"
-#define NT_VERSION @"0.1.0"
+#define NT_VERSION @"0.1.1"
 
 typedef struct { BOOL on, haptics; int color; } NTChoice;
 extern NTChoice NTSet;
