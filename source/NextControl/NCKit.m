@@ -87,7 +87,7 @@ static UIView *NCBadge(BOOL plus) {
     if (UIAccessibilityIsReduceMotionEnabled()) return; CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:@"transform.rotation.z"]; a.fromValue = @(-.03); a.toValue = @(.03); a.duration = .15; a.autoreverses = YES; a.repeatCount = HUGE_VALF; a.timeOffset = arc4random_uniform(300) / 1000.0; a.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut]; for (CALayer *l in parts) [l addAnimation:a forKey:@"shake"];
 }
 - (void)tapped { if (_cross) { _cross(); return; } if (_tap) _tap(); else if (_item) [NCSystem.shared tap:_item]; }
-- (void)held:(UILongPressGestureRecognizer *)g { if (g.state == UIGestureRecognizerStateBegan && _item && !_cross) { self.highlighted = NO; [self cancelTrackingWithEvent:nil]; [NCSystem.shared hold:_item]; } }
+- (void)held:(UILongPressGestureRecognizer *)g { if (g.state == UIGestureRecognizerStateBegan && (_item || _more) && !_cross) { self.highlighted = NO; [self cancelTrackingWithEvent:nil]; if (_more) _more(); else [NCSystem.shared hold:_item]; } }
 - (void)setHighlighted:(BOOL)h { [super setHighlighted:h]; [UIView animateWithDuration:h ? .1 : .3 delay:0 usingSpringWithDamping:h ? 1 : .55 initialSpringVelocity:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{ self.transform = h ? CGAffineTransformMakeScale(.92, .92) : CGAffineTransformIdentity; } completion:nil]; }
 @end
 
@@ -195,7 +195,7 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
 #pragma mark - Light: everything about the screen's light, opened by holding brightness
 
 @interface NCLight : UIView @property(nonatomic) BOOL sound; - (void)show:(NCFace *)face; - (void)refresh; @end
-@implementation NCLight { NCButton *_day, *_night; NSMutableArray<NCSlide *> *_tubes; NSMutableArray<NCButton *> *_rounds; NCFace *_face; }
+@implementation NCLight { BOOL _noise; NCButton *_day, *_night; NSMutableArray<NCSlide *> *_tubes; NSMutableArray<NCButton *> *_rounds; NCFace *_face; }
 - (NCSlide *)tube:(NSString *)name icon:(NSString *)icon x:(CGFloat)x fill:(NCRamp)fill {
     BOOL day = _face.light; NCSlide *s = [[NCSlide alloc] initWithFrame:CGRectMake(x, 92, 115, 230)]; s.layer.cornerRadius = 40; s.layer.cornerCurve = kCACornerCurveContinuous; s.clipsToBounds = YES; s.layer.borderWidth = 1; s.layer.borderColor = (day ? NCHex(0x1e2d4b, .18) : NCHex(0xffffff, .22)).CGColor; s.accessibilityLabel = name; [self addSubview:s];
     [_face plate:day ? (NCPlate){ .fill = { 3, { 0xdfe5ee, 0xf8fafc, 0xe6ebf2 }, { 1, 1, 1 }, { 0, .5, 1 } } } : (NCPlate){ .fill = { 2, { 0xffffff, 0xffffff }, { .1, .14 }, { 0, 1 } } } at:s.bounds in:s]; UIImageView *level = [_face plate:(NCPlate){ .fill = fill, .topLine = .8 } at:s.bounds in:s]; [_face plate:(NCPlate){ .radius = 8, .fill = { 3, { 0xffffff, 0xffffff, 0xffffff }, { .62, .1, .25 }, { 0, .6, 1 } } } at:CGRectMake(13, 18, 15, 194) in:s];
@@ -217,7 +217,7 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
 }
 - (void)showSound {      // the same panel for sound: where it plays, the three volumes, and headphones
     NCSystem *y = NCSystem.shared; NCFace *face = _face; BOOL day = face.light; UIColor *ink = day ? NCHex(0x15171d, 1) : UIColor.whiteColor; self.bounds = CGRectMake(0, 0, 398, 456); self.center = CGPointMake(215, 466); [face plate:face.panel at:self.bounds in:self];
-    NCButton *o = [[NCButton alloc] initWithFrame:CGRectMake(14, 14, 179, 64)]; o.accessibilityLabel = @"Sound output"; o.tap = ^{ [y pickOutput]; }; NCPut(o.plate, NCGelPlate(nil, NO, YES, 32, day), o.bounds); [o tint:ink]; [self addSubview:o]; [o icon:@"out" size:27 at:CGPointMake(34, 32)]; o.name = [face text:y.output size:16 bold:YES at:CGRectMake(56, 0, 112, 64) align:NSTextAlignmentLeft in:o]; o.name.textColor = ink; _day = o;
+    NCButton *o = [[NCButton alloc] initWithFrame:CGRectMake(14, 14, 179, 64)]; o.accessibilityLabel = @"Sound output"; o.tap = ^{ [y pickOutput]; }; o.more = ^{ [y hold:[NCSwitch named:y.outputLeft ? @"bt" : @"mute"].firstObject]; }; NCPut(o.plate, NCGelPlate(nil, NO, YES, 32, day), o.bounds); [o tint:ink]; [self addSubview:o]; [o icon:@"out" size:27 at:CGPointMake(34, 32)]; o.name = [face text:y.output size:16 bold:YES at:CGRectMake(56, 0, 112, 64) align:NSTextAlignmentLeft in:o]; o.name.textColor = ink; o.sub = [face text:@"" size:12.5 bold:NO at:CGRectMake(56, 34, 112, 17) align:NSTextAlignmentLeft in:o]; o.sub.textColor = ink; _day = o; _noise = y.canCancelNoise;
     NCSwitch *bell = [NCSwitch named:@"bell"].firstObject; NCButton *q = [[NCButton alloc] initWithFrame:CGRectMake(205, 14, 179, 64)]; q.item = bell; q.tap = ^{ [y tap:bell]; }; q.dress = ^(NCButton *x, BOOL on) { NCPut(x.plate, NCGelPlate(@"coral", on, YES, 32, day), x.bounds); UIColor *c = on ? UIColor.whiteColor : ink; [x tint:c]; x.name.textColor = c; }; [self addSubview:q]; [q icon:@"bell" size:27 at:CGPointMake(48, 32)]; q.name = [face text:@"Silent" size:18 bold:YES at:CGRectMake(72, 0, 96, 64) align:NSTextAlignmentLeft in:q]; [_rounds addObject:q];
     [self tube:@"Media" icon:@"vol" x:14 fill:(NCRamp){ 3, { 0xb6f7ff, 0x45d6ea, 0x2cc3da }, { 1, 1, 1 }, { 0, .6, 1 } }].moved = ^(float v) { y.volume = v; };
     [self tube:@"Ringer" icon:@"bell" x:141.5 fill:(NCRamp){ 3, { 0xffd0c4, 0xff9079, 0xf4705a }, { 1, 1, 1 }, { 0, .6, 1 } }].moved = ^(float v) { y.ringing = v; };
@@ -225,7 +225,8 @@ CGFloat NCStretch(CGFloat over, CGFloat most) { CGFloat o = fabs(over); return c
     NSArray<NCSwitch *> *all = [NCSwitch named:y.canCancelNoise ? @"mute nc1 nc3 nc2" : @"mute music"]; CGFloat wide = 370.0 / MAX(3, all.count), x = 199 - wide * all.count / 2; for (NCSwitch *w in all) { [self round:w x:x width:wide ink:ink day:day]; x += wide; } [self refresh];
 }
 - (void)refresh {
-    if (_sound) { NCSystem *y = NCSystem.shared; if (_tubes.count < 3) return; _tubes[0].value = y.volume; _tubes[1].value = y.ringing; _tubes[2].value = y.calls; _day.name.text = y.output; for (NCButton *b in _rounds) { BOOL on = [[y state:b.item] boolValue]; if (on != b.on || !b.plate.image) b.on = on; } return; }
+    if (_sound) { NCSystem *y = NCSystem.shared; if (_tubes.count < 3) return; if (_noise != y.canCancelNoise) { [self show:_face]; return; }      // headphones came or went while it was open
+        _tubes[0].value = y.volume; _tubes[1].value = y.ringing; _tubes[2].value = y.calls; _day.name.text = y.output; _day.sub.text = y.outputLeft ? [NSString stringWithFormat:@"Battery %ld%%", (long)y.outputLeft] : @""; _day.name.frame = y.outputLeft ? CGRectMake(56, 13, 112, 21) : CGRectMake(56, 0, 112, 64); for (NCButton *b in _rounds) { BOOL on = [[y state:b.item] boolValue]; if (on != b.on || !b.plate.image) b.on = on; } return; }
     NCSystem *y = NCSystem.shared; BOOL day = NCIsDay(); if (_day.on != day || !_day.plate.image) _day.on = day; if (_night.on == day || !_night.plate.image) _night.on = !day; _tubes[0].value = y.brightness; _tubes[1].value = y.warmth; _tubes[2].value = y.white; for (NCButton *b in _rounds) { BOOL on = [[y state:b.item] boolValue]; if (on != b.on || !b.plate.image) b.on = on; }
 }
 @end

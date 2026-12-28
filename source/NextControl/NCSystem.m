@@ -107,7 +107,7 @@ static id NCShared(NSString *name) { return NCGet(NSClassFromString(name), @"sha
     _sample = sample; if (!sample) return;
     _stats = (NCStats){ .26, 3.9 * 1073741824, 6442450944, .88, 31, 24.6e6 / 8, 8.1e6 / 8, NO }; NSMutableArray *two = [NSMutableArray array];
     for (int i = 0; i < 2; i++) { NCSim *s = [NCSim new]; s.name = @"Vodafone"; s.label = s.brief = i ? @"Work" : @"Personal"; s.detail = i ? @"Work" : @"Personal, data"; s.slot = i + 1; s.bars = i ? 2 : 3; s.data = !i; [two addObject:s]; }
-    _sims = two; _brightness = .69; _volume = .31; _warmth = .46; _white = .74; _ringing = .62; _calls = .5; _output = @"iPhone"; _canCancelNoise = YES; _expect[@"nc2"] = @[@YES, @(DBL_MAX)]; _focusNames = @[@"Quiet", @"Work", @"Sleep", @"Driving"];
+    _sims = two; _brightness = .69; _volume = .31; _warmth = .46; _white = .74; _ringing = .62; _calls = .5; _output = @"AirPods Pro"; _outputLeft = 82; _canCancelNoise = YES; _expect[@"nc2"] = @[@YES, @(DBL_MAX)]; _focusNames = @[@"Quiet", @"Work", @"Sleep", @"Driving"];
     for (NSString *k in @[@"wifi", @"cell", @"rot", @"loc", @"tone", @"night"]) _expect[k] = @[@YES, @(DBL_MAX)];
 }
 
@@ -231,7 +231,9 @@ static id NCAccess(void) { static id a; static dispatch_once_t once; dispatch_on
 }
 // The connected headphones, if they have noise modes: 1 off, 2 cancelling, 3 transparent.
 static id NCHeadphones(void) { NSArray *all = NCGet(NCShared(@"BluetoothManager"), @"connectedDevices"); if ([all isKindOfClass:NSArray.class]) for (id d in all) if (NCCan(d, @"listeningMode") && NCCan(d, @"setListeningMode:") && NCNum(d, @"listeningMode", 0) & 0xf) return d; return nil; }
-- (void)readSound { id d = NCHeadphones(); _canCancelNoise = d != nil; NSInteger mode = d ? NCNum(d, @"listeningMode", 0) & 0xf : 0; for (NSInteger i = 1; i < 4; i++) _known[[NSString stringWithFormat:@"nc%ld", (long)i]] = @(mode == i); _known[@"mute"] = @(_volume < .005); id m = NCShared(@"SBMediaController"); _output = NCText(NCGet(m, @"nameOfPickedRoute")) ?: @"iPhone"; }
+- (void)readSound { id d = NCHeadphones(); _canCancelNoise = d != nil; NSInteger mode = d ? NCNum(d, @"listeningMode", 0) & 0xf : 0; for (NSInteger i = 1; i < 4; i++) _known[[NSString stringWithFormat:@"nc%ld", (long)i]] = @(mode == i); _known[@"mute"] = @(_volume < .005); id m = NCShared(@"SBMediaController"); _output = NCText(NCGet(m, @"nameOfPickedRoute")) ?: @"iPhone";
+    NSInteger left = 0; NSArray *all = NCGet(NCShared(@"BluetoothManager"), @"connectedDevices"); if ([all isKindOfClass:NSArray.class]) for (id b in all) if ([NCText(NCGet(b, @"name")) isEqual:_output]) left = NCNum(b, @"batteryLevel", 0); _outputLeft = left > 0 && left <= 100 ? left : 0;
+    static id last; NSString *line = [NSString stringWithFormat:@"%@, battery %ld, noise mode %ld", _output, (long)_outputLeft, (long)mode]; if (![line isEqual:last]) { last = line; NCLog(@"sound goes to %@", line); } }
 - (void)pickOutput { NCBump(UIImpactFeedbackStyleLight); if (_sample) return; NSString *m = [self moduleFor:@"song"]; if (m && self.expand) self.expand(m); else [self later:@"No output list on this iOS"]; }
 - (void)settle { if (_sample) return; id n = _night; float w = _warmth; if (n && [_known[@"night"] boolValue]) dispatch_async(NCSliderQueue(), ^{ NCWarm(n, w, YES); }); }
 - (void)look:(BOOL)day { NCBump(UIImpactFeedbackStyleLight); if (_sample || NCIsDay() == day) return; NCCall(NCShared(@"UIUserInterfaceStyleArbiter"), @"toggleCurrentStyle"); for (NSNumber *t in @[@.05, @.5]) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(t.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self readStates]; if (self.changed) self.changed(); }); }
@@ -322,10 +324,12 @@ static NSString *NCTidy(NSString *n) {      // "CC-WeChatScan" reads better as "
 #pragma mark Switches
 
 - (id)radio:(NSString *)name {
-    static NSMutableSet *made; if (!made) made = [NSMutableSet set]; id have = _radios[name]; if (have && (![made containsObject:name] || !_overlay)) return have; Class c = NSClassFromString(name); if (!c) { [[NSBundle bundleWithPath:@"/System/Library/ControlCenter/Bundles/ConnectivityModule.bundle"] load]; c = NSClassFromString(name); } if (!c) return nil;
+    static NSMutableSet *made; static NSMutableArray *kept; if (!made) { made = [NSMutableSet set]; kept = [NSMutableArray array]; } id have = _radios[name]; if (have && (![made containsObject:name] || !_overlay)) return have; Class c = NSClassFromString(name); if (!c) { [[NSBundle bundleWithPath:@"/System/Library/ControlCenter/Bundles/ConnectivityModule.bundle"] load]; c = NSClassFromString(name); } if (!c) return nil;
     NSMutableArray *todo = [NSMutableArray array]; if (_overlay) [todo addObject:_overlay]; id grid = NCGet(_overlay, @"moduleCollectionViewController"); if (grid) [todo addObject:grid]; UIViewController *found = nil;
     for (NSUInteger n = 0; n < todo.count && n < 300 && !found; n++) { if ([todo[n] isKindOfClass:c]) found = todo[n]; [todo addObjectsFromArray:[todo[n] childViewControllers]]; }
-    if (!found && have) return have; NCLog(@"%@: %@", name, found ? @"Apple's own button found" : @"made one"); if (found) [made removeObject:name]; else { [made addObject:name]; found = [c new]; [found loadViewIfNeeded]; NCCall(found, @"startObservingStateChanges"); [found viewWillAppear:NO]; } if (found) _radios[name] = found; return found;
+    if (!found && have) return have; NCLog(@"%@: %@", name, found ? @"Apple's own button found" : @"made one"); 
+    // Apple's hotspot button signs up for settings changes and never signs off: one that goes away takes SpringBoard with it at the next change. So ours stays for good.
+    if (found) { if (have) NCCall(have, @"stopObservingStateChanges"); [made removeObject:name]; } else { [made addObject:name]; found = [c new]; if (found) [kept addObject:found]; [found loadViewIfNeeded]; NCCall(found, @"startObservingStateChanges"); [found viewWillAppear:NO]; } if (found) _radios[name] = found; return found;
 }
 - (id)night { if (!_night) { dlopen("/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness", RTLD_LAZY); _night = [NSClassFromString(@"CBBlueLightClient") new]; } return _night; }
 - (id)tone { if (!_tone) { dlopen("/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness", RTLD_LAZY); _tone = [NSClassFromString(@"CBAdaptationClient") new]; } return _tone; }
@@ -336,7 +340,7 @@ static void *NCTelephony(const char *name) { static void *h; if (!h) h = dlopen(
 - (NSNumber *)real:(NSString *)k {
     if ([k isEqual:@"wifi"]) return @(NCYes(NCShared(@"SBWiFiManager"), @"wiFiEnabled")); if ([k isEqual:@"bt"]) return @(NCYes(NCShared(@"BluetoothManager"), @"enabled")); if ([k isEqual:@"plane"]) return @(NCYes(NCShared(@"SBAirplaneModeController"), @"isInAirplaneMode"));
     if ([k isEqual:@"cell"]) { Boolean (*get)(void) = NCTelephony("CTCellularDataPlanGetIsEnabled"); return @(get ? get() : NO); }
-    if ([k isEqual:@"hot"]) { id v = [self radio:@"CCUIConnectivityHotspotViewController"]; return @(NCYes(v, @"isEnabled")); } if ([k isEqual:@"drop"]) return @(NCNum(self.drop, @"discoverableMode", 0) > 0);
+    if ([k isEqual:@"hot"]) { if (!_overlay && !_radios.count) return nil; id v = [self radio:@"CCUIConnectivityHotspotViewController"]; return v ? @(NCYes(v, @"isEnabled")) : nil; } if ([k isEqual:@"drop"]) return @(NCNum(self.drop, @"discoverableMode", 0) > 0);
     if ([k isEqual:@"vpn"]) return @(NCOnVPN()); if ([k isEqual:@"loc"]) return @(CLLocationManager.locationServicesEnabled); if ([k isEqual:@"rot"]) return @(NCYes(NCShared(@"SBOrientationLockManager"), @"isUserLocked"));
     if ([k isEqual:@"torch"]) return @([AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo].torchActive); if ([k isEqual:@"low"]) return @(NSProcessInfo.processInfo.lowPowerModeEnabled); if ([k isEqual:@"dark"]) return @(!NCIsDay());
     if ([k isEqual:@"night"]) { uint8_t s[128] = {0}; SEL g = NSSelectorFromString(@"getBlueLightStatus:"); if ([self.night respondsToSelector:g]) ((BOOL (*)(id, SEL, void *))objc_msgSend)(self.night, g, s); return @(s[1] != 0); } if ([k isEqual:@"tone"]) return @(NCYes(self.tone, @"getEnabled"));
@@ -435,8 +439,12 @@ static void *NCTelephony(const char *name) { static void *h; if (!h) h = dlopen(
     return NO;
 }
 - (void)hold:(NCSwitch *)w {
-    if (_sample) return; NCBump(UIImpactFeedbackStyleMedium); NSString *m = w.module ?: [self moduleFor:w.key]; if (m) { if (self.expand) self.expand(m); return; }
-    NSDictionary *pages = @{ @"vpn": @"General&path=VPN", @"loc": @"Privacy&path=LOCATION" }; if (pages[w.key]) [self open:@"com.apple.Preferences" url:[@"prefs:root=" stringByAppendingString:pages[w.key]]]; else [self later:@"No bigger panel for this one"];
+    if (_sample) return; NCBump(UIImpactFeedbackStyleMedium);
+    static NSDictionary *pages; if (!pages) pages = @{ @"wifi": @"WIFI", @"cell": @"MOBILE_DATA_SETTINGS_ID", @"bt": @"Bluetooth", @"hot": @"INTERNET_TETHERING", @"plane": @"AIRPLANE_MODE", @"drop": @"General&path=AIRDROP_LINK", @"vpn": @"General&path=VPN", @"loc": @"Privacy&path=LOCATION",
+        @"night": @"DISPLAY&path=BLUE_LIGHT", @"tone": @"DISPLAY", @"auto": @"ACCESSIBILITY", @"white": @"ACCESSIBILITY", @"nc1": @"Bluetooth", @"nc2": @"Bluetooth", @"nc3": @"Bluetooth", @"mute": @"Sounds" };
+    static NSDictionary *rest; if (!rest) rest = @{ @"low": @"BATTERY_USAGE", @"bell": @"Sounds", @"moon": @"DO_NOT_DISTURB", @"dark": @"DISPLAY" };      // only when Apple has no panel for it
+    NSString *page = w.module ? nil : pages[w.key], *m = page ? nil : w.module ?: [self moduleFor:w.key]; if (m) { if (self.expand) self.expand(m); return; } if (!page) page = rest[w.key];
+    if (page) [self open:@"com.apple.Preferences" url:[@"prefs:root=" stringByAppendingString:page]]; else [self later:@"No settings page for this one"];
 }
 
 #pragma mark Actions

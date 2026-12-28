@@ -5,7 +5,7 @@
 
 #define NC_DOMAIN "com.nextsolution.nextcontrol"
 #define NC_RELOAD "com.nextsolution.nextcontrol/reload"
-#define NC_VERSION @"0.1.4"
+#define NC_VERSION @"0.1.5"
 
 static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
 static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
@@ -77,6 +77,7 @@ typedef struct { double cpu, ramUsed, ramTotal, battery, temp, down, up; BOOL ch
 @property(nonatomic) float warmth, white;                           // Night Shift's color, and how bright white may get (1: untouched)
 @property(nonatomic) float ringing, calls;                          // the two other volumes
 @property(nonatomic, readonly) NSString *output;                    // where the sound goes
+@property(nonatomic, readonly) NSInteger outputLeft;                 // battery of what plays, 0 when it has none
 @property(nonatomic, readonly) BOOL canCancelNoise;                 // headphones with noise modes are connected
 - (void)pickOutput;
 - (void)settle;                                                     // the finger left a slider: keep what it chose
@@ -104,7 +105,7 @@ NSString *NCSpeed(double bytes);
 @property(nonatomic, strong) UILabel *name, *sub;
 @property(nonatomic) BOOL on;
 @property(nonatomic, copy) void (^dress)(NCButton *b, BOOL on);
-@property(nonatomic, copy) void (^tap)(void);
+@property(nonatomic, copy) void (^tap)(void), (^more)(void);         // more: held, when it isn't a switch
 @property(nonatomic) BOOL loose;                                    // may be taken off the page
 @property(nonatomic) CGPoint corner;                                // where its cross goes
 @property(nonatomic, copy) void (^cross)(void);                     // edit mode: shakes, and a tap does this instead
