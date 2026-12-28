@@ -1,0 +1,13 @@
+ok   Package = com.nextsolution.nextcontrol
+ok   Name = Next Control
+ok   Version = 0.1.7
+ok   Depends = firmware (>= 15.0), mobilesubstrate, preferenceloader
+ok   RootHide architecture
+ok   exactly the 8 expected files: []
+ok   loads into SpringBoard only
+ok   NextControl.dylib has arm64 and arm64e
+ok   NextControl.dylib runs on iOS 15 and later
+ok   NextControlPrefs has arm64 and arm64e
+ok   NextControlPrefs runs on iOS 15 and later
+ok   library search paths match RootHide
+SHA256 e0d4370551f8897618ad73958924eda2a1ef14746635ecf0db5d8f57f64c42f2 NextControl_0.1.7_RootHide.deb 248976 bytes

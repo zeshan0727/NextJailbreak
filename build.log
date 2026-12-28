@@ -1,0 +1,53 @@
+[0;36m==> [1;39mCleaning…[m
+[1;31m> [1;3;39mMaking clean in prefs…[m
+[0;36m==> [1;39mCleaning…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for tweak NextControl…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64)…[m
+[0;32m==> [1;39mCompiling NCSystem.m (arm64)…[m
+[0;32m==> [1;39mCompiling NCKit.m (arm64)…[m
+[0;32m==> [1;39mCompiling NCFaces.m (arm64)…[m
+[0;32m==> [1;39mCompiling NCFaces2.m (arm64)…[m
+[0;33m==> [1;39mLinking tweak NextControl (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextControl…[m
+[0;34m==> [1;39mStripping NextControl (arm64)…[m
+[0;32m==> [1;39mCompiling Tweak.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NCSystem.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NCKit.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NCFaces.m (arm64e)…[m
+[0;32m==> [1;39mCompiling NCFaces2.m (arm64e)…[m
+[0;33m==> [1;39mLinking tweak NextControl (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextControl…[m
+[0;34m==> [1;39mStripping NextControl (arm64e)…[m
+[0;34m==> [1;39mMerging tweak NextControl…[m
+[0;34m==> [1;39mSigning NextControl…[m
+[1;31m> [1;3;39mMaking all in prefs…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for bundle NextControlPrefs…[m
+[0;35m==> [1;39mCopying resource directories into the bundle wrapper…[m
+[0;32m==> [1;39mCompiling NCPrefs.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NCSystem.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NCKit.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NCFaces.m (arm64)…[m
+[0;32m==> [1;39mCompiling ../NCFaces2.m (arm64)…[m
+[0;33m==> [1;39mLinking bundle NextControlPrefs (arm64)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextControlPrefs…[m
+[0;34m==> [1;39mStripping NextControlPrefs (arm64)…[m
+[0;32m==> [1;39mCompiling NCPrefs.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NCSystem.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NCKit.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NCFaces.m (arm64e)…[m
+[0;32m==> [1;39mCompiling ../NCFaces2.m (arm64e)…[m
+[0;33m==> [1;39mLinking bundle NextControlPrefs (arm64e)…[m
+ld: warning: -multiply_defined is obsolete
+[0;34m==> [1;39mGenerating debug symbols for NextControlPrefs…[m
+[0;34m==> [1;39mStripping NextControlPrefs (arm64e)…[m
+[0;34m==> [1;39mMerging bundle NextControlPrefs…[m
+[0;34m==> [1;39mSigning NextControlPrefs…[m
+[1;31m> [1;3;39mMaking stage for tweak NextControl…[m
+[1;31m> [1;3;39mMaking stage in prefs…[m
+[1;31m> [1;3;39mMaking stage for bundle NextControlPrefs…[m
+dm.pl: building package `com.nextsolution.nextcontrol:iphoneos-arm64e' in `./packages/com.nextsolution.nextcontrol_0.1.7_iphoneos-arm64e.deb'
