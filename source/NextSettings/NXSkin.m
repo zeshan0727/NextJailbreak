@@ -55,6 +55,7 @@ typedef NS_ENUM(NSInteger, NXSpot) { NXMiddle, NXTop, NXBottom, NXAlone };
 }
 @end
 static UITableView *NXTableOf(UIView *c) { UIView *v = c.superview; for (int i = 0; v && i < 4; i++, v = v.superview) if ([v isKindOfClass:UITableView.class]) return (UITableView *)v; return nil; }
+static void NXLevel(UITableViewCell *c);
 void NXSkinCell(UITableViewCell *c, BOOL before) {
     UITableView *t = NXTableOf(c); if (!t || t.bounds.size.width < 180) return; UILabel *n = c.contentConfiguration ? nil : c.textLabel;
     if (before) { if (n && !n.hidden && n.font.pointSize > 13 && n.font.pointSize < 21 && ![n.font.fontName containsString:@"Rounded"]) { double now = CACurrentMediaTime(); if (now - [objc_getAssociatedObject(c, &kFont) doubleValue] > .2) { objc_setAssociatedObject(c, &kFont, @(now), OBJC_ASSOCIATION_RETAIN_NONATOMIC); n.font = NXFont(n.font.pointSize, NO); } } return; }      // never twice in one go, should Apple set it back
@@ -62,7 +63,12 @@ void NXSkinCell(UITableViewCell *c, BOOL before) {
     if (!b) { b = [[NXBack alloc] initWithFrame:c.bounds]; b.spot = NXAlone; b.layer.zPosition = -1; objc_setAssociatedObject(c, &kBack, b, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
     if (b.superview != c) [c insertSubview:b atIndex:0]; if (c.backgroundColor && CGColorGetAlpha(c.backgroundColor.CGColor) > 0) c.backgroundColor = UIColor.clearColor; if (!CGRectEqualToRect(b.frame, c.bounds)) b.frame = c.bounds;
     NSIndexPath *p = [t indexPathForCell:c]; if (p && p.section < t.numberOfSections) { NSInteger rows = [t numberOfRowsInSection:p.section]; b.spot = rows <= 1 ? NXAlone : p.row == 0 ? NXTop : p.row == rows - 1 ? NXBottom : NXMiddle; }
-    for (UIView *v in c.subviews) { if (v == b || v == c.contentView) continue; NSString *k = NSStringFromClass(v.class); if (!v.hidden && ([k containsString:@"BackgroundView"] || [k containsString:@"CellBackground"] || [k containsString:@"SelectedBackground"])) v.hidden = YES; }
+    for (UIView *v in c.subviews) { if (v == b || v == c.contentView) continue; NSString *k = NSStringFromClass(v.class); if (!v.hidden && ([k containsString:@"BackgroundView"] || [k containsString:@"CellBackground"] || [k containsString:@"SelectedBackground"])) v.hidden = YES; } NXLevel(c);
+}
+static void NXLevel(UITableViewCell *c) {      // Apple sets the volume slider for its own thinner one, which leaves ours too high in the row
+    CGFloat h = c.contentView.bounds.size.height; if (h < 36 || h > 70) return; UISlider *s = nil; for (UIView *v in c.contentView.subviews) if ([v isKindOfClass:UISlider.class]) { if (s) return; s = (UISlider *)v; } if (!s || s.hidden) return; CGFloat y = CGRectGetMidY(s.frame), by = h / 2 - y; if (fabs(by) < 2) return;
+    for (UIView *v in c.contentView.subviews) if (v != s && !v.hidden && v.alpha > 0 && fabs(CGRectGetMidY(v.frame) - y) > 4 && v.bounds.size.height > 4 && v.bounds.size.width < c.bounds.size.width - 60) return;      // something above or below it: leave the row alone
+    for (UIView *v in c.contentView.subviews) if (fabs(CGRectGetMidY(v.frame) - y) <= 4) v.center = CGPointMake(v.center.x, v.center.y + by);
 }
 void NXLit(UITableViewCell *c) { NXBack *b = objc_getAssociatedObject(c, &kBack); if (b) b.lit = (c.highlighted || c.selected) && c.selectionStyle != UITableViewCellSelectionStyleNone; }
 void NXSkinHeader(UITableViewHeaderFooterView *h) { if (h.contentConfiguration) return; UILabel *l = h.textLabel; if (l && l.textColor != NXSoft()) l.textColor = NXSoft(); }
@@ -102,4 +108,11 @@ void NXSkinBar(UINavigationBar *b) {
     NSNumber *day = @(NXDay(b)); if ([objc_getAssociatedObject(b, &kDone) isEqual:day]) return; objc_setAssociatedObject(b, &kDone, day, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     UINavigationBarAppearance *(^make)(BOOL) = ^(BOOL scrolled) { UINavigationBarAppearance *a = [UINavigationBarAppearance new]; if (scrolled) { [a configureWithTransparentBackground]; a.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]; a.backgroundColor = day.boolValue ? NXHex(0xf3f5f9, .6) : NXHex(0x10142b, .55); a.shadowColor = NXLine(); } else [a configureWithTransparentBackground]; a.titlePositionAdjustment = UIOffsetMake(0, -5); a.titleTextAttributes = @{ NSFontAttributeName: NXFont(19, YES), NSForegroundColorAttributeName: NXInk() }; a.largeTitleTextAttributes = @{ NSFontAttributeName: NXFont(31, YES), NSForegroundColorAttributeName: NXInk() }; [a setBackIndicatorImage:NXBackPicture(day.boolValue) transitionMaskImage:NXBackPicture(day.boolValue)]; UIBarButtonItemAppearance *n = [[UIBarButtonItemAppearance alloc] initWithStyle:UIBarButtonItemStylePlain]; n.normal.titleTextAttributes = @{ NSForegroundColorAttributeName: UIColor.clearColor, NSFontAttributeName: [UIFont systemFontOfSize:1] }; a.backButtonAppearance = n; return a; };
     b.standardAppearance = make(YES); b.scrollEdgeAppearance = make(NO); b.compactAppearance = make(YES); if (@available(iOS 15.0, *)) b.compactScrollEdgeAppearance = make(NO); b.tintColor = NXLink();
+}
+
+#pragma mark - Search field
+
+void NXSkinSearch(UISearchBar *b) {
+    NSNumber *day = @(NXDay(b)); if ([objc_getAssociatedObject(b, &kDone) isEqual:day]) return; objc_setAssociatedObject(b, &kDone, day, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NXPlate p = NXPanel(19, day.boolValue); p.glowA = 0; p.size = CGSizeMake(80, 38); [b setSearchFieldBackgroundImage:[NXPaint(p) resizableImageWithCapInsets:UIEdgeInsetsMake(0, 30, 0, 30)] forState:UIControlStateNormal]; b.searchTextPositionAdjustment = UIOffsetMake(4, 0); b.searchTextField.font = NXFont(17, NO); b.searchTextField.textColor = NXInk(); b.tintColor = NXLink();
 }

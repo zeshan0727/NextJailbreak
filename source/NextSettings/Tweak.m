@@ -21,7 +21,7 @@ static BOOL NXHook(Class c, NSString *name, IMP imp, IMP *original) {
 static BOOL gSkin = YES;
 #define NXSafely(x) do { if (gSkin) @try { x; } @catch (NSException *e) { NXLog(@"look: %@", e.reason); gSkin = NO; } } while (0)
 
-static void (*oCell)(id, SEL), (*oLit)(id, SEL, BOOL, BOOL), (*oPicked)(id, SEL, BOOL, BOOL), (*oTable)(id, SEL), (*oSwitch)(id, SEL), (*oFlip)(id, SEL, BOOL, BOOL), (*oAble)(id, SEL, BOOL), (*oSlider)(id, SEL), (*oHead)(id, SEL), (*oBar)(id, SEL);
+static void (*oCell)(id, SEL), (*oLit)(id, SEL, BOOL, BOOL), (*oPicked)(id, SEL, BOOL, BOOL), (*oTable)(id, SEL), (*oSwitch)(id, SEL), (*oFlip)(id, SEL, BOOL, BOOL), (*oAble)(id, SEL, BOOL), (*oSlider)(id, SEL), (*oHead)(id, SEL), (*oBar)(id, SEL), (*oFind)(id, SEL);
 static void hCell(UITableViewCell *c, SEL s) { NXSafely(NXSkinCell(c, YES)); oCell(c, s); NXSafely(NXSkinCell(c, NO)); }
 static void hLit(UITableViewCell *c, SEL s, BOOL on, BOOL a) { oLit(c, s, on, a); NXSafely(NXLit(c)); }
 static void hPicked(UITableViewCell *c, SEL s, BOOL on, BOOL a) { oPicked(c, s, on, a); NXSafely(NXLit(c)); }
@@ -31,6 +31,7 @@ static void hFlip(UISwitch *v, SEL s, BOOL on, BOOL a) { oFlip(v, s, on, a); NXS
 static void hAble(UISwitch *v, SEL s, BOOL on) { oAble(v, s, on); NXSafely(NXSkinSwitch(v)); }
 static void hSlider(UISlider *v, SEL s) { NXSafely(NXSkinSlider(v)); oSlider(v, s); }
 static void hHead(UITableViewHeaderFooterView *v, SEL s) { oHead(v, s); NXSafely(NXSkinHeader(v)); }
+static void hFind(UISearchBar *b, SEL s) { NXSafely(NXSkinSearch(b)); oFind(b, s); }
 static void hBar(UINavigationBar *b, SEL s) { NXSafely(NXSkinBar(b)); oBar(b, s); }
 
 #pragma mark - Apple's first page
@@ -56,6 +57,6 @@ __attribute__((constructor)) static void NXStart(void) { @autoreleasepool {
     void (^fine)(void) = ^{ NXSetPref(@"starts", @0); }; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), fine); [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(__unused NSNotification *n) { fine(); }];
     NXLog(@"Next Settings " NX_VERSION ", iOS %@, page %@", UIDevice.currentDevice.systemVersion, NXPref(@"style") ?: @0);
     NXHook(UITableViewCell.class, @"layoutSubviews", (IMP)hCell, (IMP *)&oCell); NXHook(UITableViewCell.class, @"setHighlighted:animated:", (IMP)hLit, (IMP *)&oLit); NXHook(UITableViewCell.class, @"setSelected:animated:", (IMP)hPicked, (IMP *)&oPicked); NXHook(UITableView.class, @"layoutSubviews", (IMP)hTable, (IMP *)&oTable);
-    NXHook(UISwitch.class, @"layoutSubviews", (IMP)hSwitch, (IMP *)&oSwitch); NXHook(UISwitch.class, @"setOn:animated:", (IMP)hFlip, (IMP *)&oFlip); NXHook(UISwitch.class, @"setEnabled:", (IMP)hAble, (IMP *)&oAble); NXHook(UISlider.class, @"layoutSubviews", (IMP)hSlider, (IMP *)&oSlider); NXHook(UITableViewHeaderFooterView.class, @"layoutSubviews", (IMP)hHead, (IMP *)&oHead); NXHook(UINavigationBar.class, @"layoutSubviews", (IMP)hBar, (IMP *)&oBar);
+    NXHook(UISwitch.class, @"layoutSubviews", (IMP)hSwitch, (IMP *)&oSwitch); NXHook(UISwitch.class, @"setOn:animated:", (IMP)hFlip, (IMP *)&oFlip); NXHook(UISwitch.class, @"setEnabled:", (IMP)hAble, (IMP *)&oAble); NXHook(UISlider.class, @"layoutSubviews", (IMP)hSlider, (IMP *)&oSlider); NXHook(UITableViewHeaderFooterView.class, @"layoutSubviews", (IMP)hHead, (IMP *)&oHead); NXHook(UINavigationBar.class, @"layoutSubviews", (IMP)hBar, (IMP *)&oBar); NXHook(UISearchBar.class, @"layoutSubviews", (IMP)hFind, (IMP *)&oFind);
     if (NSClassFromString(@"PSUIPrefsListController")) NXFirstPage(); else dispatch_async(dispatch_get_main_queue(), ^{ [[NSBundle bundleWithPath:@"/System/Library/PrivateFrameworks/PreferencesUI.framework"] load]; NXFirstPage(); });
 } }

@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define NX_VERSION @"0.1.2"
+#define NX_VERSION @"0.1.3"
 #define NX_DOMAIN "com.nextsolution.nextsettings"
 #define NX_RELOAD @"NextSettingsReload"
 
@@ -52,17 +52,20 @@ void NXSkinSwitch(UISwitch *s);
 void NXSkinSlider(UISlider *s);
 void NXSkinHeader(UITableViewHeaderFooterView *h);
 void NXSkinBar(UINavigationBar *b);
+void NXSkinSearch(UISearchBar *b);
 
 #pragma mark - Our own pages
 
 @interface NXItem : NSObject                                         // one row of Apple's first page
-@property(nonatomic, strong) id spec; @property(nonatomic, copy) NSString *name, *ident, *icon, *hue, *app; @property(nonatomic, strong) UIImage *image; @property(nonatomic) NSInteger order;
+@property(nonatomic, strong) id spec; @property(nonatomic, copy) NSString *name, *ident, *icon, *hue, *app; @property(nonatomic, strong) UIImage *image; @property(nonatomic) NSInteger order; @property(nonatomic) BOOL notice;      // notice: something iOS wants done, shown wide on top
 @end
 @interface NXButton : UIControl
 @property(nonatomic, readonly) UIImageView *plate, *picture; @property(nonatomic, strong) UILabel *name, *sub; @property(nonatomic, copy) void (^tap)(void), (^more)(void);
 - (void)icon:(NSString *)key size:(CGFloat)size at:(CGPoint)center color:(UIColor *)color;
 - (void)image:(UIImage *)i size:(CGFloat)size at:(CGPoint)center;
 @end
+@interface NXScroll : UIScrollView @end                               // these scroll from anywhere, also when the finger starts on a button
+@interface NXList : UITableView @end
 @interface NXBar : UIView
 @property(nonatomic) NSInteger chosen; @property(nonatomic, copy) void (^picked)(NSInteger i);
 - (void)choose:(NSInteger)i animated:(BOOL)a;
@@ -74,7 +77,7 @@ void NXSkinBar(UINavigationBar *b);
 @property(nonatomic, readonly) BOOL covers;                          // our page lies over Apple's list
 - (void)attach:(UIViewController *)list;
 - (void)appear:(BOOL)animated; - (void)leave; - (void)layout; - (void)refresh; - (void)searchEnded;
-- (void)open:(NXItem *)i;
+- (void)open:(NXItem *)i; - (void)storage:(NXItem *)general;
 - (NXItem *)item:(NSString *)icon;
 - (NSString *)value:(NXItem *)i;
 - (NSNumber *)state:(NSString *)icon; - (void)flip:(NSString *)icon;
