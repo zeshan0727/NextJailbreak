@@ -1,6 +1,5 @@
 {
   "active" : [
-    "03690dee207216518f8b32b2eaf1737fef363aed9ba9400e8ffa00cbdaf18f1d",
     "fd3997dd0ad1b116065eafaef083b1ab23e0698d45b62a28890bf9a182d414b2"
   ],
   "currency" : "USD",
@@ -9,18 +8,11 @@
       "activatedAt" : "2026-12-28T13:07:42Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "fd3997dd0ad1b116065eafaef083b1ab23e0698d45b62a28890bf9a182d414b2"
-    },
-    {
-      "activatedAt" : "2026-12-28T13:34:39Z",
-      "deviceModel" : "TEST-iPhone",
-      "iosVersion" : "16.0",
-      "maskedDeviceID" : "NJ-7E57-••••-••••-••••-••••-F2BA",
-      "token" : "03690dee207216518f8b32b2eaf1737fef363aed9ba9400e8ffa00cbdaf18f1d"
     }
   ],
   "package" : "com.nextsolution.nextsettings",
   "price" : "1.00",
   "product" : "Next Settings",
   "schema" : 1,
-  "updatedAt" : "2026-12-28T13:34:39Z"
+  "updatedAt" : "2026-12-28T13:35:57Z"
 }

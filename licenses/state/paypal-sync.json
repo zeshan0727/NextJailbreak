@@ -128,10 +128,6 @@
     }
   },
   "schema": 1,
-  "tests": [
-    "NJ-7E57-5BDB-10C9-36F8-AB8B-3AE3",
-    "NJ-7E57-7EE1-C7D8-194D-7770-B22A",
-    "NJ-7E57-75CD-3F95-D9EF-3F5B-F2BA"
-  ],
-  "updatedAt": "2026-12-28T13:34:39Z"
+  "tests": [],
+  "updatedAt": "2026-12-28T13:35:57Z"
 }
