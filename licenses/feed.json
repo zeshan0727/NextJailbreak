@@ -3,6 +3,23 @@
     {
       "activated": true,
       "amount": "1.99",
+      "at": "2026-12-28T22:17:43Z",
+      "currency": "USD",
+      "device": "NJ-51FB-6B8E-C748-7FC8-068D-7C37",
+      "id": "paid-1a35fa470b05",
+      "ios": "16.1.1",
+      "kind": "paid",
+      "model": "iPhone13,2",
+      "note": "Already active.",
+      "package": "com.nextsolution.lockglyphtime",
+      "payment": "…553V",
+      "product": "nextlock",
+      "productName": "NextLock",
+      "test": false
+    },
+    {
+      "activated": true,
+      "amount": "1.99",
       "at": "2026-12-28T22:16:48Z",
       "currency": "USD",
       "device": "NJ-51FB-6B8E-C748-7FC8-068D-7C37",
@@ -359,5 +376,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-28T22:16:48Z"
+  "updatedAt": "2026-12-28T22:17:43Z"
 }
