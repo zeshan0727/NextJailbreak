@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   resign:
-    runs-on: macos-15-intel
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
@@ -32,32 +32,29 @@ jobs:
           umask 077
           R="$GITHUB_WORKSPACE/signing"; cd "$RUNNER_TEMP"
           test -n "$P12_B64" && test -n "$P12_PASSWORD"
-          printf '%s' "$P12_B64" | base64 -D > sign.p12
+          printf '%s' "$P12_B64" | base64 -d > sign.p12
           p12() { openssl pkcs12 -in sign.p12 -passin env:P12_PASSWORD "$@" 2>/dev/null || openssl pkcs12 -legacy -in sign.p12 -passin env:P12_PASSWORD "$@"; }
           p12 -clcerts -nokeys -out cert.pem
           p12 -nocerts -nodes -out key.pem
-          base64 -D -i "$R/general-profile.cms.b64" -o profile.cms
+          base64 -d "$R/general-profile.cms.b64" > profile.cms
           openssl cms -decrypt -inform DER -binary -in profile.cms -recip cert.pem -inkey key.pem -out general.mobileprovision
-          test "$(shasum -a 256 general.mobileprovision | cut -d' ' -f1)" = "$(cat "$R/general-profile.sha256")"
-          KEYCHAIN="$RUNNER_TEMP/sign.keychain-db"; KP="$(openssl rand -hex 20)"
-          security create-keychain -p "$KP" "$KEYCHAIN"
-          security unlock-keychain -p "$KP" "$KEYCHAIN"
-          security set-keychain-settings -lut 3600 "$KEYCHAIN"
-          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
-          security import sign.p12 -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KEYCHAIN" > /dev/null
-          ID="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -Eo '[[:xdigit:]]{40}' | head -n1)"
-          test -n "$ID" || { echo '::error::The certificate is not valid for signing'; exit 1; }
-          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"; echo "IDENTITY=$ID" >> "$GITHUB_ENV"
+          test "$(sha256sum general.mobileprovision | cut -d' ' -f1)" = "$(cat "$R/general-profile.sha256")"
+          curl -fsSL --retry 5 https://www.apple.com/appleca/AppleIncRootCertificate.cer | openssl x509 -inform DER -out apple.pem
+          git clone -q --filter=blob:none https://github.com/zhlynn/zsign.git zsign
+          git -C zsign -c advice.detachedHead=false checkout -q e803f870dc686e6161d00d9b22c425b8acdfacee
+          make -s -C zsign/build/linux -j"$(nproc)" > /dev/null
+          echo "ZSIGN=$RUNNER_TEMP/zsign/bin/zsign" >> "$GITHUB_ENV"
       - name: Sign and check
+        env:
+          P12_PASSWORD: ${{ secrets.NEXTSIGNER_P12_PASSWORD }}
         run: python3 signing/resign.py
       - name: Upload and check the public file
         run: |
           set -euo pipefail
-          command -v aws >/dev/null || brew install -q awscli
+          command -v aws >/dev/null || pip install -q awscli --break-system-packages
           aws s3 cp "$RUNNER_TEMP/signed.ipa" "s3://next-signer-apps/$KEY" --endpoint-url https://4fe920e259870b0366118a17cc5727e5.r2.cloudflarestorage.com --content-type application/octet-stream --cache-control 'public, max-age=31536000, immutable' --only-show-errors
           curl -fsSL --retry 8 --retry-all-errors "$URL" -o "$RUNNER_TEMP/verify.ipa"
-          test "$(shasum -a 256 "$RUNNER_TEMP/verify.ipa" | cut -d' ' -f1)" = "$SHA"
+          test "$(sha256sum "$RUNNER_TEMP/verify.ipa" | cut -d' ' -f1)" = "$SHA"
           echo 'PASS: public file matches the signed file'
       - name: Point the App Bucket at the new file
         run: |
@@ -85,5 +82,4 @@ jobs:
       - name: Remove private files
         if: always()
         run: |
-          security delete-keychain "${RUNNER_TEMP:?}/sign.keychain-db" || true
           rm -f "${RUNNER_TEMP:?}/sign.p12" "${RUNNER_TEMP:?}/key.pem" "${RUNNER_TEMP:?}/cert.pem" "${RUNNER_TEMP:?}/general.mobileprovision"
