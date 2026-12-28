@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   package:   # several kinds of runner: whichever is free first delivers
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15-intel, macos-26-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
