@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-kbaadmin",
+      "name": "KBA Admin",
+      "version": "1.0.0",
+      "build": "1",
+      "platform": "iPhone",
+      "minimumOS": "iOS 16.0+",
+      "bundleId": "com.nextsolution.kbaadmin",
+      "icon": "/install/icons/com-nextsolution-kbaadmin-d719a4352b49.png",
+      "manifest": "/install/manifests/com-nextsolution-kbaadmin-1.0.0-1-05b467ba43d8.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-kbaadmin/1.0.0/com-nextsolution-kbaadmin-1.0.0-1-05b467ba43d8.ipa",
+      "sha256": "05b467ba43d87c3538e9543f688d722b5d000d749a75b88ea11e6204889b7259",
+      "sizeBytes": 504069,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": true
+    },
+    {
       "id": "com-nextsolution-filza5",
       "name": "Filza",
       "version": "5.0.1",
