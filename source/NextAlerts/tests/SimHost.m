@@ -122,6 +122,18 @@ static void Swipe(CGPoint a, CGFloat dx, CGFloat dy) {
     Finger(a, 0);
     for (int i = 1; i <= 14; i++) { CGPoint p = CGPointMake(a.x + dx * i / 14, a.y + dy * i / 14); dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((0.05 + i * 0.016) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ Finger(p, 1); if (i == 14) Finger(p, 2); }); }
 }
+static NSInteger gWallpaper;   // how often the wallpaper editor would have opened
+@interface FakePress : UILongPressGestureRecognizer @property(nonatomic) UIGestureRecognizerState fake; @end
+@implementation FakePress
+- (UIGestureRecognizerState)state { return self.fake; }
+@end
+// Stands in for the Lock Screen itself, with iOS 16's names.
+@interface CSCoverSheetViewController : UIViewController <UIGestureRecognizerDelegate> @end
+@implementation CSCoverSheetViewController
+- (void)_handlePosterSwitcherActivation:(UIGestureRecognizer *)r { if (r.state == UIGestureRecognizerStateBegan) gWallpaper++; }
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)r { return YES; }
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
+@end
 @interface AppDelegate : UIResponder <UIApplicationDelegate, UIGestureRecognizerDelegate> @property(nonatomic, strong) UIWindow *window; @property(nonatomic, strong) UIScrollView *pages; @end
 static NSInteger gBad;
 static void Check(BOOL ok, NSString *what) { NSLog(@"SIMHOST %@ %@", ok ? @"ok  " : @"FAIL", what); if (!ok) gBad++; }
@@ -146,11 +158,11 @@ static void Set(NSDictionary *d) { for (NSString *k in d) [NALConfig write:d[k] 
     CSCombinedListViewController *home = [CSCombinedListViewController new];
     BOOL tests = [scene isEqualToString:@"tests"]; gWindow = self.window;
     if (tests) {   // like the real Lock Screen: Today View on the left, the camera on the right, Search above
-        UIViewController *root = [UIViewController new]; CGRect b = self.window.bounds; self.pages = [[UIScrollView alloc] initWithFrame:b]; self.pages.pagingEnabled = YES; self.pages.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+        CSCoverSheetViewController *root = [CSCoverSheetViewController new]; CGRect b = self.window.bounds; self.pages = [[UIScrollView alloc] initWithFrame:b]; self.pages.pagingEnabled = YES; self.pages.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
         self.pages.contentSize = CGSizeMake(b.size.width * 3, b.size.height); self.pages.contentOffset = CGPointMake(b.size.width, 0); [root.view addSubview:self.pages]; [root addChildViewController:home];
         UIScrollView *search = [[UIScrollView alloc] initWithFrame:CGRectMake(b.size.width, 0, b.size.width, b.size.height)]; search.tag = 77; search.alwaysBounceVertical = YES; search.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever; [self.pages addSubview:search];
         home.view.frame = b; [search addSubview:home.view]; [home didMoveToParentViewController:root]; self.window.rootViewController = root;
-        UILongPressGestureRecognizer *w = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(wallpaper:)]; w.minimumPressDuration = 0.4; w.delegate = self; [root.view addGestureRecognizer:w];
+        UILongPressGestureRecognizer *w = [[UILongPressGestureRecognizer alloc] initWithTarget:root action:@selector(_handlePosterSwitcherActivation:)]; w.minimumPressDuration = 0.4; w.delegate = root; [root.view addGestureRecognizer:w];
     } else self.window.rootViewController = home;
     [self.window makeKeyAndVisible];
     CAGradientLayer *sky = [CAGradientLayer layer]; sky.frame = self.window.bounds; sky.colors = @[(id)NALHex(@"#26405E").CGColor, (id)NALHex(@"#5B6F86").CGColor, (id)NALHex(@"#1B2A3A").CGColor]; [home.view.layer insertSublayer:sky atIndex:0];
@@ -182,9 +194,6 @@ static FakeRequest *AlarmRequest(NSString *name) {
 }
 static UIButton *Button(UIView *v, NSString *title) { if (v.hidden || v.alpha < 0.05) return nil; if ([v isKindOfClass:UIButton.class] && [[(UIButton *)v titleForState:0] isEqualToString:title]) return (UIButton *)v; for (UIView *s in v.subviews) { UIButton *b = Button(s, title); if (b) return b; } return nil; }
 static void Press(UIView *v, NSString *title) { UIButton *b = Button(v, title); Check(b != nil, [NSString stringWithFormat:@"there is a %@ button", title]); [b sendActionsForControlEvents:UIControlEventTouchUpInside]; }
-static NSInteger gWallpaper;   // how often the wallpaper editor would have opened
-- (void)wallpaper:(UILongPressGestureRecognizer *)r { if (r.state == UIGestureRecognizerStateBegan) gWallpaper++; }
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
 static CGFloat gKeyboard;
 static CGFloat gPulled;   // how far Search has been pulled down
 - (void)observeValueForKeyPath:(NSString *)k ofObject:(id)o change:(NSDictionary *)c context:(void *)x { gPulled = MAX(gPulled, -((UIScrollView *)o).contentOffset.y); }
@@ -279,7 +288,10 @@ static CGFloat gPulled;   // how far Search has been pulled down
     Then(1, ^{ Check(home.cleared == cleared && big(key) && Button(Find(v, stage), @"Stop"), @"swipe left on an alarm shows Stop instead"); Swipe(on(key), -150, 6); });
     Then(1, ^{ Swipe(CGPointMake(W - 30, 250), -260, 0); });
     Then(1.2, ^{ Check(pages.contentOffset.x > W * 1.9, @"outside the bullets the camera still opens"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; Swipe(CGPointMake(60, 250), 260, 0); });
-    Then(1.2, ^{ Check(pages.contentOffset.x < W * 0.1, @"and Today View too"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; key = ((NALStage *)Find(v, stage)).groups[1].key; gWallpaper = 0; CGPoint p = on(key); Finger(p, 0); After(1.2, ^{ Finger(p, 2); }); });
+    Then(1.2, ^{ Check(pages.contentOffset.x < W * 0.1, @"and Today View too"); [pages setContentOffset:CGPointMake(W, 0) animated:NO]; key = ((NALStage *)Find(v, stage)).groups[1].key; gWallpaper = 0; CGPoint p = on(key); Finger(p, 0); After(1.2, ^{ Finger(p, 2); });
+        CSCoverSheetViewController *lock = (CSCoverSheetViewController *)self.window.rootViewController; FakePress *f = [FakePress new]; [lock.view addGestureRecognizer:f]; f.fake = UIGestureRecognizerStateBegan;   // as if iOS's handler had won, like on the iPhone
+        After(0.9, ^{ Check(NALTouched(), @"the finger on the bullet is known"); Check(![lock gestureRecognizerShouldBegin:f], @"iOS's own hold may not begin there"); [lock _handlePosterSwitcherActivation:f]; Check(gWallpaper == 0, @"and its editor is stopped even if it does"); f.fake = UIGestureRecognizerStateEnded; [lock _handlePosterSwitcherActivation:f]; });
+        After(1.9, ^{ f.fake = UIGestureRecognizerStateBegan; Check(!NALTouched() && [lock gestureRecognizerShouldBegin:f], @"once the finger is gone iOS has its hold back"); [lock _handlePosterSwitcherActivation:f]; Check(gWallpaper == 1, @"and its editor opens again"); gWallpaper = 0; f.fake = UIGestureRecognizerStatePossible; [lock.view removeGestureRecognizer:f]; }); });
     Then(2.2, ^{ Check(full() != nil, @"holding a bullet opens its full view"); Check(gWallpaper == 0, @"and not the wallpaper editor"); CGRect f = Find(full(), NALPlate.class).frame; CGPoint p = [full() convertPoint:CGPointMake(CGRectGetMidX(f), CGRectGetMinY(f) + 30) toView:nil]; Finger(p, 0); After(1.2, ^{ Finger(p, 2); }); });
     Then(2.2, ^{ Check(full() && gWallpaper == 0, @"nor when the full view itself is held"); [full() performSelector:@selector(back)]; });
     Then(1.2, ^{ CGPoint p = CGPointMake(W - 30, 250); Finger(p, 0); After(1.2, ^{ Finger(p, 2); }); });

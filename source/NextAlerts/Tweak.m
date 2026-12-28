@@ -830,6 +830,20 @@ static void NALGuard(void) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 25 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [NALConfig write:@0 key:@"starts"]; });
 }
 
+// iOS 16's own "hold to edit the Lock Screen". It is stopped where iOS starts it, but only for a finger that came down on a notification.
+static BOOL (*oPressBegin)(UIViewController *, SEL, UIGestureRecognizer *);
+static BOOL hPressBegin(UIViewController *self, SEL _cmd, UIGestureRecognizer *r) {
+    if (gUp && NALTouched() && [r isKindOfClass:UILongPressGestureRecognizer.class] && !(gStage && [r.view isDescendantOfView:gStage]) && !(gFull && [r.view isDescendantOfView:gFull])) { NALLog(@"hold: kept from iOS (%@)", NSStringFromClass(r.view.class)); return NO; }
+    return oPressBegin(self, _cmd, r);
+}
+static void (*oEditor)(UIViewController *, SEL, id);
+static void hEditor(UIViewController *self, SEL _cmd, id sender) {
+    static BOOL ours; UIGestureRecognizerState at = [sender isKindOfClass:UIGestureRecognizer.class] ? [(UIGestureRecognizer *)sender state] : UIGestureRecognizerStateBegan;
+    if (at == UIGestureRecognizerStateBegan) { ours = gUp && NALTouched(); NALLog(@"hold: wallpaper editor %@", ours ? @"stopped" : @"opens, not on a notification"); }
+    if (!ours) { oEditor(self, _cmd, sender); return; }
+    if (at == UIGestureRecognizerStateEnded || at == UIGestureRecognizerStateCancelled || at == UIGestureRecognizerStateFailed) ours = NO;   // the whole hold is ours, to its end
+}
+
 __attribute__((constructor)) static void NALStart(void) {
     @autoreleasepool {
         gCells = [NSHashTable weakObjectsHashTable]; gPlayers = [NSHashTable weakObjectsHashTable];
@@ -850,6 +864,9 @@ __attribute__((constructor)) static void NALStart(void) {
             if (!NSClassFromString(name)) { NALLog(@"no %@ on this iOS", name); continue; }
             NALTrack(name, @"didMoveToWindow", NO); NALTrack(name, @"layoutSubviews", NO);
         }
+        Class sheet = NSClassFromString(@"CSCoverSheetViewController");
+        BOOL begin = NALHook(sheet, @selector(gestureRecognizerShouldBegin:), (IMP)hPressBegin, (IMP *)&oPressBegin), editor = NALHook(sheet, NSSelectorFromString(@"_handlePosterSwitcherActivation:"), (IMP)hEditor, (IMP *)&oEditor);
+        NALLog(@"hold: iOS's start %@, its editor %@", begin ? @"found" : @"not there", editor ? @"found" : @"not there");
         if (NSClassFromString(@"CSAdjunctItemView")) NALTrack(@"CSAdjunctItemView", @"didMoveToWindow", YES);
 
         dispatch_async(dispatch_get_main_queue(), ^{

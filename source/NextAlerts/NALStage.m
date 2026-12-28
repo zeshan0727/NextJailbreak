@@ -58,7 +58,10 @@ void NALHoldPages(UIView *mine) {
 // Holding a finger anywhere on the Lock Screen opens the wallpaper editor. That handler sits behind us and sees our touches too.
 // This one is quicker, and the ones behind have to wait for it to fail, so a hold on a notification stays ours.
 @interface NALPressGuard : UILongPressGestureRecognizer <UIGestureRecognizerDelegate> @end
+static __weak UITouch *gFinger;
+BOOL NALTouched(void) { UITouch *t = gFinger; return t && t.phase != UITouchPhaseEnded && t.phase != UITouchPhaseCancelled; }
 @implementation NALPressGuard
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event { gFinger = touches.anyObject; [super touchesBegan:touches withEvent:event]; }
 - (BOOL)behind:(UIGestureRecognizer *)r {
     return r != self && r.view && r.view != self.view && [self.view isDescendantOfView:r.view] && ([r isKindOfClass:UILongPressGestureRecognizer.class] || [NSStringFromClass(r.class) containsString:@"Press"]);
 }

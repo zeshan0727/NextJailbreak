@@ -1,6 +1,6 @@
 // Next Alerts: shared by the Lock Screen engine and the Settings preview.
 #import <UIKit/UIKit.h>
-#define NAL_VERSION "1.0.0"
+#define NAL_VERSION "1.0.1"
 
 extern NSString *const NALDomain, *const NALReloadName;
 typedef NS_ENUM(NSInteger, NALStyle) { NALStyleTiles, NALStyleDayline, NALStyleSentence, NALStylePebbles, NALStyleFan, NALStyleBullet };
@@ -133,6 +133,7 @@ void NALMove(BOOL animated, void (^block)(void));       // the spring everything
 CGFloat NALGive(CGFloat d, CGFloat max);                // resists more the further it is pulled
 BOOL NALBehind(UIView *mine, UIGestureRecognizer *r);   // a page behind us that also wants this swipe
 void NALOwnHold(UIView *view);                            // holding a finger on it never opens the wallpaper editor
+BOOL NALTouched(void);                                  // a finger that came down on a notification is still there
 void NALHoldPages(UIView *mine);                        // the pages behind let go of this touch
 UIButton *NALButton(void);
 void NALDress(UIButton *b, NSString *title, UIColor *fill, UIColor *ink, NALConfig *c);
