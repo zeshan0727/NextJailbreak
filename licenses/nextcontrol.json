@@ -1,6 +1,7 @@
 {
   "active" : [
-    "0395356e956f348971bca12f7908174ada23b01d1857f2b2383163848c3dcb57"
+    "0395356e956f348971bca12f7908174ada23b01d1857f2b2383163848c3dcb57",
+    "562bd26231b0b6ccbf4889fdd84a0c62e9613c7cb9d2bb98946734d028498ef9"
   ],
   "currency" : "USD",
   "devices" : [
@@ -8,11 +9,18 @@
       "activatedAt" : "2026-12-28T13:07:42Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "0395356e956f348971bca12f7908174ada23b01d1857f2b2383163848c3dcb57"
+    },
+    {
+      "activatedAt" : "2026-12-28T15:47:31Z",
+      "deviceModel" : "iPhone15,3",
+      "iosVersion" : "16.4.1",
+      "maskedDeviceID" : "NJ-D671-••••-••••-••••-••••-2507",
+      "token" : "562bd26231b0b6ccbf4889fdd84a0c62e9613c7cb9d2bb98946734d028498ef9"
     }
   ],
   "package" : "com.nextsolution.nextcontrol",
   "price" : "1.00",
   "product" : "Next Control",
   "schema" : 1,
-  "updatedAt" : "2026-12-28T13:35:57Z"
+  "updatedAt" : "2026-12-28T15:47:31Z"
 }

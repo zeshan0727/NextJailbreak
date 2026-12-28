@@ -3,6 +3,23 @@
     {
       "activated": true,
       "amount": "1.00",
+      "at": "2026-12-28T15:47:31Z",
+      "currency": "USD",
+      "device": "NJ-D671-0EB5-894D-3E27-0162-2507",
+      "id": "paid-8188009f1733",
+      "ios": "16.4.1",
+      "kind": "paid",
+      "model": "iPhone15,3",
+      "note": "Activated automatically.",
+      "package": "com.nextsolution.nextcontrol",
+      "payment": "…824R",
+      "product": "nextcontrol",
+      "productName": "Next Control",
+      "test": false
+    },
+    {
+      "activated": true,
+      "amount": "1.00",
       "at": "2026-12-28T13:34:39Z",
       "currency": "USD",
       "device": "NJ-7E57-75CD-3F95-D9EF-3F5B-F2BA",
@@ -308,5 +325,5 @@
     }
   ],
   "schema": 1,
-  "updatedAt": "2026-12-28T13:34:39Z"
+  "updatedAt": "2026-12-28T15:47:31Z"
 }
