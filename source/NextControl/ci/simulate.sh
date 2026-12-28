@@ -28,7 +28,7 @@ RUNTIME="$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys
 DEV="$(xcrun simctl create NextControl com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro-Max "$RUNTIME")"
 trap 'xcrun simctl shutdown "$DEV" >/dev/null 2>&1 || true; xcrun simctl delete "$DEV" >/dev/null 2>&1 || true' EXIT
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun simctl ui "$DEV" appearance dark; xcrun simctl install "$DEV" "$APP"
-for s in 0 0e 1e 2e 3e settings; do
+for s in 0b 1b 0e 1e 2e 3e; do
   xcrun simctl launch --console-pty "$DEV" "$ID" -scene $s > "$OUT/$s.log" 2>&1 & p=$!; sleep "${WAIT:-7}"
   kill -0 $p 2>/dev/null || { echo "FAIL: $s exited"; tail -20 "$OUT/$s.log"; cat ~/Library/Logs/DiagnosticReports/SimHost*.ips 2>/dev/null | head -c 6000; }
   xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$s.jpg" >/dev/null 2>&1; xcrun simctl terminate "$DEV" "$ID" >/dev/null 2>&1 || true; wait $p 2>/dev/null || true

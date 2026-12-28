@@ -5,7 +5,7 @@
 
 #define NC_DOMAIN "com.nextsolution.nextcontrol"
 #define NC_RELOAD "com.nextsolution.nextcontrol/reload"
-#define NC_VERSION @"0.1.2"
+#define NC_VERSION @"0.1.3"
 
 static inline BOOL NCCan(id o, NSString *name) { return [o respondsToSelector:NSSelectorFromString(name)]; }
 static inline id NCGet(id o, NSString *name) { SEL s = NSSelectorFromString(name); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
@@ -74,6 +74,9 @@ typedef struct { double cpu, ramUsed, ramTotal, battery, temp, down, up; BOOL ch
 @property(nonatomic, readonly) BOOL playing;
 @property(nonatomic, readonly) double progress;
 @property(nonatomic) float brightness, volume;
+@property(nonatomic) float warmth, white;                           // Night Shift's color, and how bright white may get (1: untouched)
+- (void)settle;                                                     // the finger left a slider: keep what it chose
+- (void)look:(BOOL)day;                                             // light or dark mode
 @property(nonatomic, readonly) NSArray<NSString *> *focusNames;
 @property(nonatomic, readonly) NSInteger focus;                     // which one is on, or -1
 - (void)start;
@@ -109,7 +112,7 @@ NSString *NCSpeed(double bytes);
 @interface NCSlide : UIView                                         // drag up or down anywhere on it; it gives a little past 0 and 100
 @property(nonatomic) float value;
 @property(nonatomic, readonly) BOOL held;
-@property(nonatomic, copy) void (^moved)(float value), (^show)(float value), (^past)(CGFloat over);
+@property(nonatomic, copy) void (^moved)(float value), (^show)(float value), (^past)(CGFloat over), (^longer)(void), (^done)(void);      // longer: held still
 @property(nonatomic) CGFloat travel;
 @property(nonatomic) BOOL sideways;                                 // also follows left and right, for knobs
 @end
@@ -127,7 +130,7 @@ NSString *NCSpeed(double bytes);
 - (NSArray<NCSwitch *> *)keep:(NSArray<NCSwitch *> *)all;            // leaves out what was taken off, and remembers it for Others
 @property(nonatomic, readonly) NSArray<NCSwitch *> *others;
 @property(nonatomic) BOOL editing;
-@property(nonatomic, copy) void (^moved)(void);
+@property(nonatomic, copy) void (^moved)(void), (^openLight)(NCSlide *from);
 - (void)move:(NCSwitch *)w away:(BOOL)away;                         // nil puts everything back
 @property(nonatomic, readonly) BOOL light;                          // dark text on a light page
 - (NCPlate)panel;
@@ -157,6 +160,9 @@ NSString *NCSpeed(double bytes);
 - (void)say:(NSString *)text;
 @property(nonatomic) BOOL editing;
 @property(nonatomic) BOOL othersOpen;
+@property(nonatomic) BOOL lightOpen;                                // everything about the screen's light, opened by holding brightness
+- (void)openLightFrom:(UIView *)v;
+- (void)refresh;
 - (void)checkDay;                                                   // Gel is light by day and dark by night
 - (void)follow;                                                     // closed, waiting for the finger
 - (void)pull:(CGFloat)distance;

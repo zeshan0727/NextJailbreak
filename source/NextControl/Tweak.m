@@ -38,7 +38,7 @@ void NCPanelGone(void) { if (!gPanel) return; gPanel = NO; UIViewController *vc 
 static NCStage *NCMakeStage(void) {
     if (gStage) { gStage.style = gStyle; return gStage; }
     CFTimeInterval t = CACurrentMediaTime(); gStage = [[NCStage alloc] initWithStyle:gStyle]; gStage.leave = ^{ NCBump(UIImpactFeedbackStyleLight); NCLeave(nil); }; NCSystem *s = NCSystem.shared;
-    s.changed = ^{ [gStage checkDay]; [gStage.face refresh]; }; s.ticked = ^{ [gStage.face tick]; }; s.song = ^{ [gStage.face song]; }; s.say = ^(NSString *m) { [gStage say:m]; }; s.close = ^(void (^then)(void)) { NCLeave(then); }; s.expand = ^(NSString *m) { NCPanel(m); };
+    s.changed = ^{ [gStage refresh]; }; s.ticked = ^{ [gStage.face tick]; }; s.song = ^{ [gStage.face song]; }; s.say = ^(NSString *m) { [gStage say:m]; }; s.close = ^(void (^then)(void)) { NCLeave(then); }; s.expand = ^(NSString *m) { NCPanel(m); };
     NCLog(@"%@ made in %.0f ms", NCFace.names[gStyle], (CACurrentMediaTime() - t) * 1000); return gStage;
 }
 static void NCShow(UIViewController *vc, BOOL finger) {
