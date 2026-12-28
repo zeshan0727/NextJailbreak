@@ -52,9 +52,25 @@ struct ProductConfig: Identifiable, Hashable {
         price: "$1.99"
     )
 
-    static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat, .nextNotify, .rotor]
+    static let nextControl = ProductConfig(
+        id: "nextcontrol",
+        name: "Next Control",
+        packageID: "com.nextsolution.nextcontrol",
+        registryPath: "licenses/nextcontrol.json",
+        price: "$1.00"
+    )
+
+    static let nextSettings = ProductConfig(
+        id: "nextsettings",
+        name: "Next Settings",
+        packageID: "com.nextsolution.nextsettings",
+        registryPath: "licenses/nextsettings.json",
+        price: "$1.00"
+    )
+
+    static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat, .nextNotify, .rotor, .nextControl, .nextSettings]
     /// Products whose PayPal payments the GitHub license sync activates automatically.
-    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat, .nextNotify, .nextLock, .rotor]
+    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat, .nextNotify, .nextLock, .rotor, .nextControl, .nextSettings]
 
     static func resolve(name: String = "", packageID: String = "") -> ProductConfig {
         let normalized = name
@@ -81,6 +97,12 @@ struct ProductConfig: Identifiable, Hashable {
         }
         if normalized == "rotor" || package == rotor.packageID.lowercased() {
             return .rotor
+        }
+        if normalized == "nextcontrol" || package == nextControl.packageID.lowercased() {
+            return .nextControl
+        }
+        if normalized == "nextsettings" || package == nextSettings.packageID.lowercased() {
+            return .nextSettings
         }
         // A tweak this version doesn't know yet keeps its own name instead of showing up as NextLock.
         let id = String(normalized.filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
@@ -595,7 +617,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.1.3", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.4", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -673,7 +695,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.1.3", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.4", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -883,7 +905,7 @@ final class AppModel: ObservableObject {
         loadRequests()
         loadKnownDevices()
         for request in requests {
-            rememberDevice(request.deviceID, product: ProductConfig.all.first(where: { $0.id == request.product.lowercased() || $0.name == request.product || $0.packageID == request.packageID }) ?? .nextLock)
+            rememberDevice(request.deviceID, product: ProductConfig.all.first(where: { $0.id == request.product.lowercased() || $0.name == request.product || $0.packageID == request.packageID }) ?? ProductConfig.resolve(name: request.product, packageID: request.packageID))
         }
     }
 
@@ -1085,7 +1107,7 @@ final class AppModel: ObservableObject {
     }
 
     func prefill(_ request: LicenseRequest) {
-        selectedProduct = ProductConfig.all.first(where: { $0.name == request.product || $0.packageID == request.packageID }) ?? .nextLock
+        selectedProduct = ProductConfig.all.first(where: { $0.name == request.product || $0.packageID == request.packageID }) ?? ProductConfig.resolve(name: request.product, packageID: request.packageID)
         deviceID = request.deviceID
         paymentReference = request.paymentReference
         operationStatus = ""
@@ -1509,7 +1531,7 @@ struct RequestsView: View {
                                 .foregroundStyle(.secondary)
                             Text("No pending requests")
                                 .font(.headline)
-                            Text("Paid Module Glass, QuickFloat, Next Notify, NextLock and Rotor licenses activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
+                            Text("Paid licenses of every tweak activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -1636,6 +1658,8 @@ extension ProductConfig {
         case "quickfloat": return URL(string: "https://nextjailbreak.com/icons/quickfloat-folders.png")
         case "nextlock": return URL(string: "https://nextjailbreak.com/NextLockIcon.png")
         case "rotor": return URL(string: "https://nextjailbreak.com/icons/rotor.png")
+        case "nextcontrol": return URL(string: "https://nextjailbreak.com/icons/next-control.png")
+        case "nextsettings": return URL(string: "https://nextjailbreak.com/icons/next-settings.png")
         default: return nil
         }
     }
@@ -2040,6 +2064,10 @@ struct ActivationView: View {
                         ForEach(ProductConfig.all) { product in
                             Text("\(product.name) · \(product.price)").tag(product)
                         }
+                        // A request for a tweak this version doesn't know yet can still be activated.
+                        if !ProductConfig.all.contains(model.selectedProduct) {
+                            Text(model.selectedProduct.name).tag(model.selectedProduct)
+                        }
                     }
                     TextField("NJ-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", text: $model.deviceID)
                         .font(.system(.body, design: .monospaced))
@@ -2141,7 +2169,7 @@ struct SettingsView: View {
                 }
 
                 Section("Automatic Activation") {
-                    Text("PayPal announces each payment right away, and GitHub also checks PayPal on a schedule as a backup. Each verified Module Glass ($1.99), QuickFloat Folders ($0.99), Next Notify ($2.99), NextLock ($1.99) or Rotor ($1.99) payment is activated automatically, added to History and announced by NS Admin Helper within a few minutes. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
+                    Text("PayPal announces each payment right away, and GitHub also checks PayPal on a schedule as a backup. Each verified payment for a paid tweak is activated automatically, added to History and announced by NS Admin Helper within a few minutes. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Button("Send Module Glass Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .moduleGlass) } }
@@ -2149,6 +2177,8 @@ struct SettingsView: View {
                     Button("Send Next Notify Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextNotify) } }
                     Button("Send NextLock Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextLock) } }
                     Button("Send Rotor Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .rotor) } }
+                    Button("Send Next Control Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextControl) } }
+                    Button("Send Next Settings Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextSettings) } }
                     Button("Sync Automatic Activations Now") { Task { await model.syncFeed() } }
                     Button("Revoke All Test Devices", role: .destructive) {
                         revokeRequest = RevokeRequest(
@@ -2211,7 +2241,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledContent("App", value: "NS Admin")
-                    LabeledContent("Version", value: "1.1.3")
+                    LabeledContent("Version", value: "1.1.4")
                     LabeledContent("Developer", value: "Next Jailbreak")
                 }
             }
