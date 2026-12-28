@@ -1,0 +1,7 @@
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.N30z9GhdAS/SimHost.app: replacing existing signature
+Runtime: com.apple.CoreSimulator.SimRuntime.iOS-18-5
+2026-12-28 05:57:33.880 SimHost[4121:16789] SIMHOST ok 0, bar found, beside it UITableViewCellContentView, on it NTBar
+2026-12-28 05:58:26.549 SimHost[5153:19501] SIMHOST ok 0m
+2026-12-28 05:58:36.246 SimHost[5213:19841] SIMHOST ok 1, bar found, beside it UITableViewCellContentView, on it NTBar
+2026-12-28 05:58:47.442 SimHost[5889:21506] SIMHOST ok 1m
+2026-12-28 05:58:55.783 SimHost[6498:23044] SIMHOST ok 2, bar found, beside it UITableViewCellContentView, on it NTBar
