@@ -54,8 +54,8 @@ NCPlate NCGelPlate(NSString *hue, BOOL on, BOOL flat, CGFloat radius, BOOL day);
 @end
 
 @interface NCSim : NSObject
-@property(nonatomic, copy) NSString *name, *detail;
-@property(nonatomic) NSInteger bars;
+@property(nonatomic, copy) NSString *name, *label, *detail, *brief;    // the network, the name given in Settings, a second line, and the shortest that tells them apart
+@property(nonatomic) NSInteger bars, slot;
 @property(nonatomic) BOOL data;
 @end
 

@@ -101,12 +101,12 @@ static id NCShared(NSString *name) { return NCGet(NSClassFromString(name), @"sha
 + (NCSystem *)shared { static NCSystem *s; static dispatch_once_t once; dispatch_once(&once, ^{ s = [NCSystem new]; }); return s; }
 - (instancetype)init {
     self = [super init]; _expect = [NSMutableDictionary dictionary]; _radios = [NSMutableDictionary dictionary]; _known = [NSMutableDictionary dictionary]; _words = [NSMutableDictionary dictionary]; _modules = NSNotFound; _white = 1; _warmth = .5; _focus = -1; _extras = @[]; _focusNames = @[@"Quiet", @"Work", @"Sleep"];
-    _stats = (NCStats){ NAN, NAN, NAN, NAN, NAN, NAN, NAN, NO }; NCSim *a = [NCSim new]; a.name = @"SIM 1"; a.detail = @"Mobile"; a.data = YES; _sims = @[a]; _title = @"Not playing"; _artist = @"iPhone"; return self;
+    _stats = (NCStats){ NAN, NAN, NAN, NAN, NAN, NAN, NAN, NO }; NCSim *a = [NCSim new]; a.name = a.brief = @"SIM"; a.detail = @"Looking"; a.data = YES; a.slot = 1; _sims = @[a]; _title = @"Not playing"; _artist = @"iPhone"; return self;
 }
 - (void)setSample:(BOOL)sample {
     _sample = sample; if (!sample) return;
     _stats = (NCStats){ .26, 3.9 * 1073741824, 6442450944, .88, 31, 24.6e6 / 8, 8.1e6 / 8, NO }; NSMutableArray *two = [NSMutableArray array];
-    for (int i = 0; i < 2; i++) { NCSim *s = [NCSim new]; s.name = i ? @"Vodafone 2" : @"Vodafone 1"; s.detail = i ? @"Calls only" : @"5G data"; s.bars = i ? 2 : 3; s.data = !i; [two addObject:s]; }
+    for (int i = 0; i < 2; i++) { NCSim *s = [NCSim new]; s.name = @"Vodafone"; s.label = s.brief = i ? @"Work" : @"Personal"; s.detail = i ? @"Work" : @"Personal, data"; s.slot = i + 1; s.bars = i ? 2 : 3; s.data = !i; [two addObject:s]; }
     _sims = two; _brightness = .69; _volume = .31; _warmth = .46; _white = .74; _focusNames = @[@"Quiet", @"Work", @"Sleep", @"Driving"];
     for (NSString *k in @[@"wifi", @"cell", @"rot", @"loc", @"tone", @"night"]) _expect[k] = @[@YES, @(DBL_MAX)];
 }
@@ -137,31 +137,56 @@ static id NCShared(NSString *name) { return NCGet(NSClassFromString(name), @"sha
 
 #pragma mark SIMs
 
+static dispatch_queue_t NCPhoneQueue(void) { static dispatch_queue_t q; static dispatch_once_t once; dispatch_once(&once, ^{ q = dispatch_queue_create("nextcontrol.sim", DISPATCH_QUEUE_SERIAL); }); return q; }
+static id NCPhone(void) {      // iOS's phone service, only used on the queue above
+    static id c; if (!c) { dlopen("/System/Library/Frameworks/CoreTelephony.framework/CoreTelephony", RTLD_LAZY); Class k = NSClassFromString(@"CoreTelephonyClient"); SEL s = NSSelectorFromString(@"initWithQueue:"); if ([k instancesRespondToSelector:s]) c = ((id (*)(id, SEL, id))objc_msgSend)([k alloc], s, dispatch_queue_create("nextcontrol.sim.client", NULL)); } return c;
+}
+static id NCAsk(NSString *name, id line) { id c = NCPhone(); SEL s = NSSelectorFromString(name); if (![c respondsToSelector:s]) return nil; NSError *e = nil; return line ? ((id (*)(id, SEL, id, NSError **))objc_msgSend)(c, s, line, &e) : ((id (*)(id, SEL, NSError **))objc_msgSend)(c, s, &e); }
+static NSArray *NCLines(void) { id got = NCAsk(@"getSubscriptionInfoWithError:", nil); NSArray *a = NCGet(got, @"subscriptions") ?: NCGet(got, @"subscriptionsInUse"); if (!a.count) a = NCGet(NCAsk(@"getActiveContexts:", nil), @"subscriptions"); return [a isKindOfClass:NSArray.class] ? a : @[]; }
+static NSString *NCLabel(NSString *t) {      // "USER_LABEL_PRIMARY" is how iOS stores the ready-made ones
+    if ([t hasPrefix:@"USER_LABEL_"]) t = [[t substringFromIndex:11] stringByReplacingOccurrencesOfString:@"_" withString:@" "].lowercaseString.capitalizedString; return NCText(t);
+}
 - (void)readSims {
-    id keeper = NCShared(@"SBStatusBarStateAggregator"); Ivar at = keeper ? class_getInstanceVariable([keeper class], "_telephonyDomain") : NULL; id all = NCGet(at ? object_getIvar(keeper, at) : nil, @"data"); if (!all) return;      // SpringBoard's own record of both
-    NSMutableArray *out = [NSMutableArray array];
+    id keeper = NCShared(@"SBStatusBarStateAggregator"); id domain = nil; for (NSString *n in @[@"_telephonyDomain", @"_telephonyStatusDomain"]) { Ivar at = keeper ? class_getInstanceVariable([keeper class], n.UTF8String) : NULL; if (at && (domain = object_getIvar(keeper, at))) break; } id all = NCGet(domain ?: NCGet(keeper, @"telephonyDomain"), @"data");      // SpringBoard's own record of both
+    NSMutableDictionary<NSNumber *, NCSim *> *seen = [NSMutableDictionary dictionary];
     for (int i = 0; i < 2; i++) {
         id one = NCGet(all, i ? @"SIMTwoInfo" : @"SIMOneInfo"); if (!one || (NCCan(one, @"isSIMPresent") && !NCYes(one, @"isSIMPresent"))) continue;
-        NCSim *s = [NCSim new]; NSInteger now = NCNum(one, @"signalStrengthBars", 0), most = NCNum(one, @"maxSignalStrengthBars", 4); s.bars = MAX(0, MIN(4, most > 0 ? lround(4.0 * now / most) : now));
-        s.data = NCYes(one, @"isPreferredForDataConnections") || NCYes(one, @"isProvidingDataConnection"); s.name = NCText(NCGet(one, @"serviceDescription")) ?: NCText(NCGet(one, @"label")) ?: [NSString stringWithFormat:@"SIM %d", i + 1];
-        NSString *kind = NCText(NCGet(one, @"shortLabel")); s.detail = s.data ? @"Mobile data" : @"Calls only"; (void)kind; [out addObject:s];
+        NCSim *s = [NCSim new]; s.slot = i + 1; NSInteger now = NCNum(one, @"signalStrengthBars", 0), most = NCNum(one, @"maxSignalStrengthBars", 4); s.bars = MAX(0, MIN(4, most > 0 ? lround(4.0 * now / most) : now));
+        s.data = NCYes(one, @"isPreferredForDataConnections") || NCYes(one, @"isProvidingDataConnection"); s.name = NCText(NCGet(one, @"serviceDescription")) ?: NCText(NCGet(one, @"secondaryServiceDescription")); s.label = NCText(NCGet(one, @"label")); seen[@(i + 1)] = s;
     }
-    if (!out.count) return;
-    if (out.count == 2) { NCSim *a = out[0], *b = out[1]; if ([a.name isEqual:b.name]) { b.name = [b.name stringByAppendingString:@" 2"]; a.name = [a.name stringByAppendingString:@" 1"]; } if (a.data && b.data) b.data = NO; }
-    _sims = out;
+    dispatch_async(NCPhoneQueue(), ^{ @autoreleasepool {
+        NSMutableDictionary<NSNumber *, NCSim *> *asked = [NSMutableDictionary dictionary]; NSUInteger count = 0;
+        @try {
+            NSArray *lines = NCLines(); count = lines.count; id wanted = NCGet(NCAsk(@"getActiveContexts:", nil), @"dataPreferred");
+            for (id one in lines) {
+                NSInteger slot = NCNum(one, @"slotID", 0); if (slot < 1 || slot > 2 || (NCCan(one, @"isSimPresent") && !NCYes(one, @"isSimPresent"))) continue; NCSim *s = [NCSim new]; s.slot = slot;
+                s.name = NCText(NCAsk(@"getLocalizedOperatorName:error:", one)); s.label = NCLabel(NCText(NCGet(NCAsk(@"getSimLabel:error:", one), @"text")) ?: NCText(NCGet(one, @"label")));
+                id air = NCAsk(@"getSignalStrengthInfo:error:", one); NSNumber *bars = NCGet(air, @"displayBars") ?: NCGet(air, @"bars"), *most = NCGet(air, @"maxDisplayBars"); if ([bars isKindOfClass:NSNumber.class]) s.bars = MAX(0, MIN(4, lround(4.0 * bars.doubleValue / ([most isKindOfClass:NSNumber.class] && most.doubleValue > 0 ? most.doubleValue : 4))));
+                id mine = NCGet(one, @"uuid"), user = NCGet(one, @"userDataPreferred"); s.data = (wanted && [wanted isEqual:mine]) || ([user isKindOfClass:NSNumber.class] && [user boolValue]); asked[@(slot)] = s;
+            }
+        } @catch (NSException *x) { NCLog(@"sim: %@", x.reason); }
+        dispatch_async(dispatch_get_main_queue(), ^{ [self merge:seen with:asked count:count]; });
+    } });
+}
+- (void)merge:(NSDictionary<NSNumber *, NCSim *> *)seen with:(NSDictionary<NSNumber *, NCSim *> *)asked count:(NSUInteger)count {
+    NSMutableArray<NCSim *> *out = [NSMutableArray array]; BOOL board = NO; for (NCSim *s in seen.allValues) board |= s.data;
+    for (NSNumber *k in @[@1, @2]) {
+        NCSim *a = seen[k], *b = asked[k]; if (!a && !b) continue; NCSim *s = a ?: b; if (a && b) { s.name = a.name ?: b.name; s.label = b.label ?: a.label; if (!board) s.data = b.data; if (!s.bars) s.bars = b.bars; } if (!a && board) s.data = NO; [out addObject:s];
+    }
+    static NSString *said; NSMutableArray *line = [NSMutableArray array]; for (NCSim *s in out) [line addObject:[NSString stringWithFormat:@"%ld %@ (%@) %ld bars%@", (long)s.slot, s.name, s.label, (long)s.bars, s.data ? @" data" : @""]]; NSString *what = [NSString stringWithFormat:@"%lu from SpringBoard, %lu of %lu from the phone service: %@", (unsigned long)seen.count, (unsigned long)asked.count, (unsigned long)count, [line componentsJoinedByString:@"; "]]; NSString *kind = [NSString stringWithFormat:@"%lu %lu %@", (unsigned long)seen.count, (unsigned long)asked.count, out.firstObject.name]; if (![kind isEqual:said]) { said = kind; NCLog(@"sims: %@", what); }
+    if (!out.count) return; NCSim *one = out[0], *two = out.count > 1 ? out[1] : nil; if (two && one.data && two.data) two.data = NO; if (!two) one.data = YES;
+    for (NCSim *s in out) { s.name = s.name ?: @"No service"; NSString *job = s.data ? @"data" : @"calls only"; s.detail = s.label && ![s.label isEqual:s.name] ? [NSString stringWithFormat:s.data ? @"%@, data" : @"%@", s.label] : job.capitalizedString; s.brief = s.name; }
+    if (two && [one.name isEqual:two.name]) { BOOL named = one.label && two.label && ![one.label isEqual:two.label]; for (NCSim *s in out) s.brief = named ? s.label : [NSString stringWithFormat:@"%@ %ld", s.name, (long)s.slot]; if (!named) for (NCSim *s in out) s.name = s.brief; }      // same network twice: the given names tell them apart
+    _sims = out; if (self.changed) self.changed();
 }
 - (void)pickSim:(NSInteger)i {
     NCBump(UIImpactFeedbackStyleLight);
-    if (_sample) { for (NSInteger k = 0; k < (NSInteger)_sims.count; k++) { _sims[k].data = k == i; _sims[k].detail = k == i ? @"5G data" : @"Calls only"; } if (self.changed) self.changed(); return; }
+    if (_sample) { for (NSInteger k = 0; k < (NSInteger)_sims.count; k++) { _sims[k].data = k == i; _sims[k].detail = [_sims[k].label stringByAppendingString:k == i ? @", data" : @""]; } if (self.changed) self.changed(); return; }
     if (i >= (NSInteger)_sims.count || _sims.count < 2 || _sims[i].data) return;
-    static id client; static dispatch_queue_t q; if (!q) q = dispatch_queue_create("nextcontrol.sim", DISPATCH_QUEUE_SERIAL); NSString *name = _sims[i].name; if (self.say) self.say([@"Switching data to " stringByAppendingString:name]);
-    dispatch_async(q, ^{ @autoreleasepool { @try {
-        Class c = NSClassFromString(@"CoreTelephonyClient"); if (!client) client = ((id (*)(id, SEL, id))objc_msgSend)([c alloc], NSSelectorFromString(@"initWithQueue:"), dispatch_queue_create("nextcontrol.sim.client", NULL));
-        SEL info = NSSelectorFromString(@"getSubscriptionInfoWithError:"), set = NSSelectorFromString(@"setActiveUserDataSelection:completion:"); if (![client respondsToSelector:info] || ![client respondsToSelector:set]) { NCLog(@"sim: this iOS has no switch for it"); return; }
-        NSError *e = nil; id got = ((id (*)(id, SEL, NSError **))objc_msgSend)(client, info, &e); NSArray *lines = NCGet(got, @"subscriptions") ?: NCGet(got, @"subscriptionsInUse"); id pick = nil;
-        for (id one in lines) if (NCNum(one, @"slotID", 0) == i + 1) pick = one;
-        NCLog(@"sim: %lu lines, slot %ld %@ %@", (unsigned long)lines.count, (long)i + 1, pick ? @"found" : @"missing", e ?: @""); if (!pick) return;
-        ((void (*)(id, SEL, id, id))objc_msgSend)(client, set, pick, ^(NSError *error) { NCLog(@"sim: %@", error ?: @"switched"); dispatch_async(dispatch_get_main_queue(), ^{ if (error && self.say) self.say(@"iOS didn't allow the switch"); [self readSims]; if (self.changed) self.changed(); }); });
+    NSInteger slot = _sims[i].slot; NSString *name = _sims[i].brief; if (self.say) self.say([@"Switching data to " stringByAppendingString:name]);
+    dispatch_async(NCPhoneQueue(), ^{ @autoreleasepool { @try {
+        SEL set = NSSelectorFromString(@"setActiveUserDataSelection:completion:"); id c = NCPhone(), pick = nil; for (id one in NCLines()) if (NCNum(one, @"slotID", 0) == slot) pick = one; if (!pick || ![c respondsToSelector:set]) { NCLog(@"sim: slot %ld %@", (long)slot, pick ? @"can't be switched on this iOS" : @"not found"); return; }
+        ((void (*)(id, SEL, id, id))objc_msgSend)(c, set, pick, ^(NSError *error) { NCLog(@"sim: %@", error ?: @"switched"); dispatch_async(dispatch_get_main_queue(), ^{ if (error && self.say) self.say(@"iOS didn't allow the switch"); [self readSims]; }); });
     } @catch (NSException *x) { NCLog(@"sim: %@", x.reason); } } });
 }
 
