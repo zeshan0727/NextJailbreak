@@ -1,0 +1,19 @@
+// Writes down how Settings is put together: only for finding my way, never packaged.
+#import <UIKit/UIKit.h>
+#import <objc/message.h>
+@interface UIView (P) - (NSString *)recursiveDescription; @end
+static FILE *F; static void Say(NSString *f, ...) { va_list a; va_start(a, f); NSString *s = [[NSString alloc] initWithFormat:f arguments:a]; va_end(a); fprintf(F, "%s\n", s.UTF8String); fflush(F); }
+static id G(id o, NSString *n) { SEL s = NSSelectorFromString(n); return [o respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(o, s) : nil; }
+static void Tree(UIViewController *c, int d) { Say(@"%*s%@ view=%@ frame=%@ nav=%@", d * 2, "", NSStringFromClass(c.class), NSStringFromClass(c.view.class), NSStringFromCGRect(c.view.frame), NSStringFromClass(c.navigationController.class)); for (UIViewController *k in c.childViewControllers) Tree(k, d + 1); }
+static UIWindow *W(void) { for (UIScene *s in UIApplication.sharedApplication.connectedScenes) if ([s isKindOfClass:UIWindowScene.class]) for (UIWindow *w in ((UIWindowScene *)s).windows) if (w.isKeyWindow || w.rootViewController) return w; return nil; }
+static UIViewController *Find(UIViewController *c, Class k) { if ([c isKindOfClass:k]) return c; for (UIViewController *x in c.childViewControllers) { UIViewController *r = Find(x, k); if (r) return r; } return nil; }
+static void Specs(UIViewController *l) { for (id s in G(l, @"specifiers")) { NSString *p = [[G(s, @"properties") description] stringByReplacingOccurrencesOfString:@"\n" withString:@" "]; Say(@"  spec type=%ld id=%@ name=%@ detail=%@ target=%@ props=%@", (long)((NSInteger (*)(id, SEL))objc_msgSend)(s, @selector(cellType)), G(s, @"identifier"), G(s, @"name"), NSStringFromClass(((Class (*)(id, SEL))objc_msgSend)(s, NSSelectorFromString(@"detailControllerClass"))), [G(s, @"target") class], [p substringToIndex:MIN(420, p.length)]); } }
+static void Cells(UIViewController *l) { UITableView *t = G(l, @"table"); Say(@"table %@ style=%ld rowHeight=%f est=%f back=%@ bgview=%@ delegate=%@", t, (long)t.style, t.rowHeight, t.estimatedRowHeight, t.backgroundColor, t.backgroundView, t.delegate); int n = 0; for (UITableViewCell *c in t.visibleCells) { if (n++ > 5) break; Say(@"CELL %@ conf=%@\n%@", NSStringFromClass(c.class), c.backgroundConfiguration, c.recursiveDescription); } }
+__attribute__((constructor)) static void Go(void) {
+    const char *o = getenv("NX_OUT"); F = fopen(o ?: "/tmp/probe.txt", "w"); Say(@"in %@ iOS %@", NSBundle.mainBundle.bundleIdentifier, UIDevice.currentDevice.systemVersion);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ @try {
+        UIWindow *w = W(); Tree(w.rootViewController, 0); Class k = NSClassFromString(@"PSUIPrefsListController"); Say(@"root list class %@", k); UIViewController *l = Find(w.rootViewController, k ?: NSClassFromString(@"PSListController")); Say(@"list %@ search=%@ large=%ld", l, l.navigationItem.searchController, (long)l.navigationItem.largeTitleDisplayMode); Specs(l); Cells(l); Say(@"%@", l.view.recursiveDescription);
+        for (id s in G(l, @"specifiers")) if ([G(s, @"identifier") isEqual:@"General"] || [G(s, @"name") isEqual:@"General"]) { NSIndexPath *p = ((id (*)(id, SEL, id))objc_msgSend)(l, NSSelectorFromString(@"indexPathForSpecifier:"), s); Say(@"open General at %@", p); ((void (*)(id, SEL, id, id))objc_msgSend)(l, @selector(tableView:didSelectRowAtIndexPath:), G(l, @"table"), p); }
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ @try { Say(@"AFTER"); Tree(w.rootViewController, 0); UINavigationController *n = l.navigationController; Specs(n.topViewController); Cells(n.topViewController); Say(@"NAVBAR %@", n.navigationBar.recursiveDescription); } @catch (NSException *e) { Say(@"after: %@", e); } });
+    } @catch (NSException *e) { Say(@"probe: %@", e); } });
+}
