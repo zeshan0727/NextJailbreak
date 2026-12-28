@@ -80,21 +80,6 @@ Size: 32108
 MD5sum: 2e40f5ca4f5683f69b232a4a8b5630f1
 SHA256: 10106f8aa3b6f41070af1c083a156d26795ddd7b8a66a51219e1d996689e68fb
 
-Package: com.nextsolution.nextcharge
-Name: Next Charge
-Description: Keeps the battery cool while it charges. Asks for Fast, Balanced or Cool when you plug in, pauses at that temperature and carries on once it has cooled.
-Maintainer: Next Solution
-Author: Next Solution
-Section: Utilities
-Depends: firmware (>= 16.0), mobilesubstrate
-Architecture: iphoneos-arm64e
-Version: 0.2.1
-Installed-Size: 516
-Filename: ./debfiles/NextCharge_0.2.1_RootHide.deb
-Size: 113338
-MD5sum: 6eb12594187d3cce46845dd42334db18
-SHA256: f909d3cbeb8992e54942d61cfd9072ae62e00a7858246e47a16afca63b21836f
-
 Package: com.nextsolution.nsadminhelper
 Name: NS Admin Helper
 Description: Shows NS Admin notifications for new tweak license purchases, refunds and test purchases, even when NS Admin is closed. For the Next Jailbreak admin iPhone only.
@@ -498,6 +483,36 @@ Size: 1364
 MD5sum: 2dc3ea2900c2b72ee80eb6c1f17b8128
 SHA256: 3ce671486466dd1555b0471c004b7bd3400e5e5ac1c22fdfe63d83a588ec0113
 
+Package: com.nextsolution.nextcharge
+Name: Next Charge
+Description: Keeps the battery cool while it charges. Asks for Fast, Balanced or Cool when you plug in, pauses at that temperature and carries on once it has cooled.
+Maintainer: Next Solution
+Author: Next Solution
+Section: Utilities
+Depends: firmware (>= 16.0), mobilesubstrate
+Architecture: iphoneos-arm64e
+Version: 0.2.1
+Installed-Size: 516
+Filename: ./debfiles/NextCharge_0.2.1_RootHide.deb
+Size: 113338
+MD5sum: 6eb12594187d3cce46845dd42334db18
+SHA256: f909d3cbeb8992e54942d61cfd9072ae62e00a7858246e47a16afca63b21836f
+
+Package: com.nextsolution.nextcontrol
+Name: Next Control
+Description: Four complete new designs for Control Center: Gel, Cockpit, Glass Racks and Halo. Test build.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Architecture: iphoneos-arm64e
+Version: 0.1.7
+Installed-Size: 1552
+Filename: ./debfiles/NextControl_0.1.7_RootHide.deb
+Size: 248976
+MD5sum: 2a5c3e6c6c294f3904d02657aa8ffae0
+SHA256: e0d4370551f8897618ad73958924eda2a1ef14746635ecf0db5d8f57f64c42f2
+
 Package: com.nextsolution.nextdiagnostics.runtime
 Name: Next Diagnostics Runtime
 Version: 1.0.2
@@ -613,6 +628,36 @@ Filename: ./debfiles/NextQuickReminder_1.0.17_RootHide.deb
 Size: 114120
 MD5sum: 9309d12ea8c0a38d51b033dbbc1fad0f
 SHA256: 2f48ca6408ff8f0027d52d1afe27e77ba4f159bacb01cc121f5d03a6c211111b
+
+Package: com.nextsolution.nextsettings
+Name: Next Settings
+Description: A glossy new look for the whole Settings app, with two new first pages: Tiles and Side rail. Test build.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Architecture: iphoneos-arm64e
+Version: 0.1.6
+Installed-Size: 1148
+Filename: ./debfiles/NextSettings_0.1.6_RootHide.deb
+Size: 553402
+MD5sum: 066365e44918b4202baa9f57dbef6f14
+SHA256: 08d6e8bf5d72482e9b70af8a52a4e7c391692619809959970534fd663b1571f6
+
+Package: com.nextsolution.nexttabs
+Name: Next Tabs
+Description: A slim glossy tab bar in every app that uses the one from iOS. Test build.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
+Architecture: iphoneos-arm64e
+Version: 0.1.1
+Installed-Size: 432
+Filename: ./debfiles/NextTabs_0.1.1_RootHide.deb
+Size: 45546
+MD5sum: f3c13220c3d62d092aceec3a94d03561
+SHA256: 0a43a93b18f2a87a23de7ae7b621787b6227e0c50af051313bad8cf7deb55247
 
 Package: com.nextsolution.nextwatch
 Name: NextWatch Compatibility Test
