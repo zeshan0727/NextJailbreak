@@ -3,7 +3,7 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#define NX_VERSION @"0.1.5"
+#define NX_VERSION @"0.1.6"
 #define NX_DOMAIN "com.nextsolution.nextsettings"
 #define NX_RELOAD @"NextSettingsReload"
 

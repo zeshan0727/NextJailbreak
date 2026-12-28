@@ -91,9 +91,9 @@ void NXSkinSwitch(UISwitch *s) {
     if (t.superview != s) { t.layer.zPosition = 1; [s addSubview:t]; } if (!CGRectEqualToRect(t.frame, s.bounds)) t.frame = s.bounds; [t sync];
 }
 void NXSkinSlider(UISlider *s) {
-    NSNumber *day = @(NXDay(s)); if ([objc_getAssociatedObject(s, &kDone) isEqual:day]) return; objc_setAssociatedObject(s, &kDone, day, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    BOOL steps = NXYes(s, @"isSegmented"); NSNumber *day = @(NXDay(s)), *now = @(day.intValue + 2 * steps); if ([objc_getAssociatedObject(s, &kDone) isEqual:now]) return; objc_setAssociatedObject(s, &kDone, now, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     CGFloat h = 24; NXPlate g = NXGelPlate([NSStringFromClass(s.class) containsString:@"right"] ? @"amber" : @"sky", YES, YES, h / 2, day.boolValue); g.glowA = 0; g.size = CGSizeMake(h * 2, h); NXPlate w = day.boolValue ? (NXPlate){ .size = { h * 2, h }, .radius = h / 2, .fill = { 2, { 0xc3ccd8, 0xe4e9f0 }, { 1, 1 }, { 0, 1 } }, .sink = .12 } : (NXPlate){ .size = { h * 2, h }, .radius = h / 2, .fill = { 2, { 0, 0 }, { .45, .3 }, { 0, 1 } }, .sink = .4, .rim = .16 };
-    UIEdgeInsets cap = UIEdgeInsetsMake(0, h / 2, 0, h / 2); [s setMinimumTrackImage:[NXPaint(g) resizableImageWithCapInsets:cap] forState:UIControlStateNormal]; [s setMaximumTrackImage:[NXPaint(w) resizableImageWithCapInsets:cap] forState:UIControlStateNormal];
+    UIEdgeInsets cap = UIEdgeInsetsMake(0, h / 2, 0, h / 2); [s setMinimumTrackImage:steps ? nil : [NXPaint(g) resizableImageWithCapInsets:cap] forState:UIControlStateNormal]; [s setMaximumTrackImage:steps ? nil : [NXPaint(w) resizableImageWithCapInsets:cap] forState:UIControlStateNormal]; if (steps) [s setNeedsDisplay];      // Text Size draws its own thin line with marks, as thick as this picture
     NXPlate k = { .size = { 28, 28 }, .radius = 14, .fill = { 3, { 0xffffff, 0xe2e8f0, 0xffffff }, { 1, 1, 1 }, { 0, .6, 1 } }, .topLine = 1, .glow = 0, .glowA = .35, .glowY = 2, .glowB = 5 }; [s setThumbImage:NXPaint(k) forState:UIControlStateNormal];
 }
 
