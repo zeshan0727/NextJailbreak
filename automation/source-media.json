@@ -2687,7 +2687,34 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded palera1n's official 3.0 GUI demo image .github/demo.png from the palera1n/palera1n repository at tag v3.0.0-beta.5 (commit 1e032a8274c5513ffd76cf49f60fe5eef74635a3) via raw.githubusercontent.com on 2026-12-28: PNG 1184x920 RGBA, Git blob 235a0b859af9093e5dac26aa8d3e22d9011a84cb, SHA-256 84f7447946ebad6976f528ab3906806f099f8839e38f634a28f27b9e2c9c3e38. The hash matched the cloned tag and the copy already stored as assets/articles/source-media/palera1n-v3-official-demo.png, so the existing local file is reused unmodified and visually inspected. Social preview and cards use palera1n-3-0-0-beta-5-official-demo-social.jpg (1184x920, ratio 1.29, 122030 bytes, SHA-256 9a8e1ccc79aa9ad727e7493c77576751d6c3ee8f331beeb40536d95be8b9c980): the same screenshot with its transparent drop-shadow flattened onto white and saved as JPEG, no crop or other change. The fake-jailbreak screenshots in the Cisco Talos and Corellium analyses are hosted on blog.talosintelligence.com and cellebrite.com, which this environment cannot download from (retrieval blocked), so they are described in text and not reproduced. No generated, composite or substitute image was used."
+    },
+    "comparison.triggr-remotecompanion": {
+      "credit_label": "9e4v — official RemoteCompanion Havoc listing",
+      "official_source": true,
+      "source_page_url": "https://havoc.app/package/remotecompanion",
+      "hero": {
+        "url": "https://media.havoc.app/6aeb2e2f3eb1295a8af9f730",
+        "local_path": "assets/articles/source-media/remotecompanion-5-0-0-official-havoc-banner.jpg",
+        "alt": "Official RemoteCompanion banner showing the circular app logo and labels for hardware triggers, Web UI, Siri Shortcuts and jailbreak support",
+        "width": 1600,
+        "height": 893,
+        "sha256": "45b31080fbd31de02deb8ed9e9cc382f87013cd55534d8eee5e36f9050590164",
+        "source_sha256": "135bc4d1ac935657ccf4a009db568f66da8bbf9b11eeace06d5fc6cd6f09f33b"
+      },
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/Jond-ie/repo/4ca9413394a7c274c8e19d3b7517945cddf05a8e/screenshots/triggr/1-main.png",
+          "local_path": "assets/articles/source-media/triggr-2-1-0-official-main.png",
+          "alt": "Jond-ie’s official Triggr main screen"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Jond-ie/repo/4ca9413394a7c274c8e19d3b7517945cddf05a8e/screenshots/triggr/12-ifelse.png",
+          "local_path": "assets/articles/source-media/triggr-2-1-0-official-if-otherwise.png",
+          "alt": "Official Triggr If / Otherwise screenshot by Jond-ie"
+        }
+      ],
+      "retrieval_note": "Downloaded and inspected the official Havoc banner linked under pageProps.info; resized without crop to JPEG. Existing Triggr images were retrieved from the official repository and matched to main."
     }
   },
-  "updated_at": "2026-12-28T06:45:00+03:00"
+  "updated_at": "2026-12-28T14:23:00+03:00"
 }
