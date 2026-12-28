@@ -11,7 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   package:   # several kinds of runner: whichever is free first delivers
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15-intel, macos-26-intel] } }
+    if: ${{ !contains(github.event.head_commit.message, '[check]') }}
+    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel, macos-26-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -44,8 +45,8 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/NextControl/ci/results.sh dist build/nextcontrol-results
   pictures:   # the drawing code in the simulator, only when asked for
-    if: contains(github.event.head_commit.message, '[pictures]')
-    runs-on: macos-26
+    if: contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[check]')
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

@@ -113,7 +113,7 @@ static const NSTimeInterval Hold = .2;
 - (void)calm {      // and settles back when it becomes a drag or a short touch
     if (!_grower) return; [_grower invalidate]; _grower = nil; [UIView animateWithDuration:.36 delay:0 usingSpringWithDamping:.6 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{ self.transform = CGAffineTransformIdentity; } completion:^(__unused BOOL f) { if (!self->_grower) self.layer.zPosition = 0; }];
 }
-- (void)still { if (!_finger) return; NCBump(UIImpactFeedbackStyleHeavy); _longer(); [self letGo]; }      // the panel starts from the swollen size
+- (void)still { if (!_finger) { [self calm]; return; } NCBump(UIImpactFeedbackStyleHeavy); _longer(); [self letGo]; }      // the panel starts from the swollen size
 - (void)touchesMoved:(NSSet<UITouch *> *)t withEvent:(UIEvent *)e {
     UITouch *f = _finger; if (!f || ![t containsObject:f]) return; CGPoint p = [f locationInView:self.superview]; CGFloat d = _start.y - p.y + (_sideways ? p.x - _start.x : 0), raw = _from + d / _travel; float v = MAX(0, MIN(1, raw)); CGFloat over = (raw - v) * _travel; if (_longer) { if (hypot(p.x - _start.x, p.y - _start.y) < 4 && !_dragged) return; if (!_dragged) { _dragged = YES; [self calm]; _start = p; return; } }
     if (over && fabs(over) < fabs(_over) - .5) { _start = p; _from = v; over = 0; }      // turning back answers at once, however far past the end the finger went
