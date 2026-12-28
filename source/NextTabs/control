@@ -1,0 +1,9 @@
+Package: com.nextsolution.nexttabs
+Name: Next Tabs
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: A slim glossy tab bar in every app that uses the one from iOS. Test build.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
