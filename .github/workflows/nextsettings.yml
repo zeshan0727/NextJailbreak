@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   package:   # several kinds of runner: whichever is free first delivers
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15-intel, macos-26-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -43,17 +43,18 @@ jobs:
       - name: Direct link
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash source/NextSettings/ci/results.sh dist build/nextsettings-results
-  pictures:   # inside the simulator's own Settings app
+  pictures:   # inside the real Settings app of iOS 16.4
     if: contains(github.event.head_commit.message, '[pictures]')
-    runs-on: macos-14
-    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: source/NextSettings }
       - name: Pictures
         continue-on-error: true
         run: |
-          mkdir -p shots; bash source/NextSettings/ci/simulate.sh "$PWD/shots" 2>&1 | tee shots/simulate.txt
+          mkdir -p shots; bash source/NextSettings/ci/runtime.sh > /dev/null 2>&1; bash source/NextSettings/ci/simulate.sh "$PWD/shots" 2>&1 | tee shots/simulate.txt
       - name: Send them
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: bash source/NextSettings/ci/results.sh shots build/nextsettings-shots
+        run: bash source/NextSettings/ci/results.sh shots "build/nextsettings-shots${{ matrix.mac == 'macos-26-intel' && '-intel' || '' }}"
