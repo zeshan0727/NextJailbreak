@@ -1,0 +1,42 @@
+objc[13384]: Class DKFollowUp is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/Disembark.framework/Disembark (0x7ff864d7c708) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/DisembarkUI.framework/DisembarkUI (0x12b066fb0). One of the two will be used. Which one is undefined.
+objc[13384]: Class CKEntity is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/CoreKnowledge.framework/CoreKnowledge (0x7ff864207758) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/ChatKit.framework/ChatKit (0x10f8a66d0). One of the two will be used. Which one is undefined.
+objc[13384]: Class HPSProductUtils is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneConfigs.framework/HeadphoneConfigs (0x12721dc28) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneSettings.framework/HeadphoneSettings (0x10bf9f118). One of the two will be used. Which one is undefined.
+objc[13384]: Class BTSDevice is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneConfigs.framework/HeadphoneConfigs (0x12721d980) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneSettings.framework/HeadphoneSettings (0x10bf9f190). One of the two will be used. Which one is undefined.
+objc[13384]: Class BTSDeviceClassic is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneConfigs.framework/HeadphoneConfigs (0x12721d9d0) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneSettings.framework/HeadphoneSettings (0x10bf9f1e0). One of the two will be used. Which one is undefined.
+objc[13384]: Class BTSDeviceLE is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneConfigs.framework/HeadphoneConfigs (0x12721da20) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HeadphoneSettings.framework/HeadphoneSettings (0x10bf9f230). One of the two will be used. Which one is undefined.
+objc[13384]: Class _PSSpinnerViewController is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/SoftwareUpdateSettings.framework/SoftwareUpdateSettings (0x124c7d378) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/Preferences.framework/Preferences (0x10c90c9d8). One of the two will be used. Which one is undefined.
+objc[13384]: Class _PSSpinnerHandlingNavigationController is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/SoftwareUpdateSettings.framework/SoftwareUpdateSettings (0x124c7d3c8) and /Library/Developer/CoreSimulator/Volumes/iOS_20E247/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/Preferences.framework/Preferences (0x10c90ca28). One of the two will be used. Which one is undefined.
+2026-12-28 08:47:15.903 Preferences[13384:44663] [NextSettings] Next Settings 0.1.4, iOS 16.4, page 0
+2026-12-28 08:47:16.651 Preferences[13384:44663] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:16.652 Preferences[13384:44663] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:16.653 Preferences[13384:44663] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:16.653 Preferences[13384:44663] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:16.655 Preferences[13384:44663] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:16.747 Preferences[13384:44663] [NextSettings] attached to <PSUIPrefsListController 0x7f9edf011c00: navItem <UINavigationItem: 0x7f9edeb0a4c0> title='Settings' style=navigator, view 0x7f9edf035000> in UINavigationController
+2026-12-28 08:47:16.757 Preferences[13384:44663] [NextSettings] first page up
+2026-12-28 08:47:18.825 Preferences[13384:44663] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:18.826 Preferences[13384:44663] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:18.826 Preferences[13384:44663] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:18.826 Preferences[13384:44663] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:18.828 Preferences[13384:44663] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:20.102 Preferences[13384:44663] SCENE find-text list=PSUIPrefsListController covers=1 core=7 apps=8 tweaks=0 nav=UINavigationController
+2026-12-28 08:47:20.103 Preferences[13384:44663] SCENE core SCREEN_TIME | Screen Time | hour | (null)
+2026-12-28 08:47:20.103 Preferences[13384:44663] SCENE core General | General | gear | (null)
+2026-12-28 08:47:20.103 Preferences[13384:44663] SCENE core ACCESSIBILITY | Accessibility | access | (null)
+2026-12-28 08:47:20.103 Preferences[13384:44663] SCENE core SIRI | Siri & Search | ai | (null)
+2026-12-28 08:47:20.103 Preferences[13384:44663] SCENE core Privacy | Privacy & Security | hand | (null)
+2026-12-28 08:47:20.104 Preferences[13384:44663] SCENE core PASSWORDS | Passwords | key | (null)
+2026-12-28 08:47:20.104 Preferences[13384:44663] SCENE core DEVELOPER_SETTINGS | Developer | hammer | (null)
+2026-12-28 08:47:20.104 Preferences[13384:44663] SCENE app Safari | (null)
+2026-12-28 08:47:20.104 Preferences[13384:44663] SCENE app NEWS | (null)
+2026-12-28 08:47:20.104 Preferences[13384:44663] SCENE app TRANSLATE | (null)
+2026-12-28 08:47:20.105 Preferences[13384:44663] SCENE app MAPS | (null)
+2026-12-28 08:47:20.105 Preferences[13384:44663] SCENE app SHORTCUTS | (null)
+2026-12-28 08:47:20.105 Preferences[13384:44663] SCENE app HEALTH | (null)
+2026-12-28 08:47:20.105 Preferences[13384:44663] SCENE app Photos | (null)
+2026-12-28 08:47:20.105 Preferences[13384:44663] SCENE app GAMECENTER | (null)
+2026-12-28 08:47:20.107 Preferences[13384:44663] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 08:47:20.107 Preferences[13384:44663] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 08:47:22.475 Preferences[13384:44663] SCENE ok find-text top=PSUIPrefsListController kids=(
+)
+com.apple.Preferences: 13384

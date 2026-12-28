@@ -1,0 +1,79 @@
+Xcode 26.6
+Runtime: com.apple.CoreSimulator.SimRuntime.iOS-16-4
+com.apple.Preferences: 9231
+2026-12-28 08:47:15.903 Preferences[13384:44663] [NextSettings] Next Settings 0.1.4, iOS 16.4, page 0
+2026-12-28 08:47:16.651 Preferences[13384:44663] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:16.652 Preferences[13384:44663] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:16.653 Preferences[13384:44663] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:16.653 Preferences[13384:44663] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:16.655 Preferences[13384:44663] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:16.747 Preferences[13384:44663] [NextSettings] attached to <PSUIPrefsListController 0x7f9edf011c00: navItem <UINavigationItem: 0x7f9edeb0a4c0> title='Settings' style=navigator, view 0x7f9edf035000> in UINavigationController
+2026-12-28 08:47:16.757 Preferences[13384:44663] [NextSettings] first page up
+2026-12-28 08:47:18.825 Preferences[13384:44663] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:18.826 Preferences[13384:44663] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:18.826 Preferences[13384:44663] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:18.826 Preferences[13384:44663] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:18.828 Preferences[13384:44663] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:20.107 Preferences[13384:44663] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 08:47:20.107 Preferences[13384:44663] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 08:47:22.475 Preferences[13384:44663] SCENE ok find-text top=PSUIPrefsListController kids=(
+2026-12-28 08:46:01.161 Preferences[10949:38267] [NextSettings] Next Settings 0.1.4, iOS 16.4, page 0
+2026-12-28 08:46:04.049 Preferences[10949:38267] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:46:04.050 Preferences[10949:38267] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:46:04.050 Preferences[10949:38267] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:46:04.050 Preferences[10949:38267] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:46:04.051 Preferences[10949:38267] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:46:04.131 Preferences[10949:38267] [NextSettings] attached to <PSUIPrefsListController 0x7fb954018a00: navItem <UINavigationItem: 0x7fb953f079f0> title='Settings' style=navigator, view 0x7fb955849000> in UINavigationController
+2026-12-28 08:46:04.138 Preferences[10949:38267] [NextSettings] first page up
+2026-12-28 08:46:06.980 Preferences[10949:38267] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 08:46:06.981 Preferences[10949:38267] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 08:46:10.384 Preferences[10949:38267] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:46:10.386 Preferences[10949:38267] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:46:10.389 Preferences[10949:38267] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:46:10.390 Preferences[10949:38267] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:46:10.391 Preferences[10949:38267] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:46:10.723 Preferences[10949:38267] SCENE ok find top=PSUIPrefsListController kids=(
+2026-12-28 08:46:38.470 Preferences[11955:41141] [NextSettings] Next Settings 0.1.4, iOS 16.4, page 0
+2026-12-28 08:46:40.111 Preferences[11955:41141] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:46:40.111 Preferences[11955:41141] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:46:40.112 Preferences[11955:41141] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:46:40.112 Preferences[11955:41141] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:46:40.114 Preferences[11955:41141] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:46:40.278 Preferences[11955:41141] [NextSettings] attached to <PSUIPrefsListController 0x7fdfc800ac00: navItem <UINavigationItem: 0x7fdfc7c080b0> title='Settings' style=navigator, view 0x7fdfc7048000> in UINavigationController
+2026-12-28 08:46:40.311 Preferences[11955:41141] [NextSettings] first page up
+2026-12-28 08:46:42.792 Preferences[11955:41141] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 08:46:42.794 Preferences[11955:41141] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 08:46:45.113 Preferences[11955:41141] SCENE ok rows top=NXRows kids=(
+2026-12-28 08:47:32.174 Preferences[13934:46138] [NextSettings] Next Settings 0.1.4, iOS 16.4, page 0
+2026-12-28 08:47:32.773 Preferences[13934:46138] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:32.774 Preferences[13934:46138] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:32.775 Preferences[13934:46138] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:32.780 Preferences[13934:46138] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:32.783 Preferences[13934:46138] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:32.865 Preferences[13934:46138] [NextSettings] attached to <PSUIPrefsListController 0x7fd3a3820e00: navItem <UINavigationItem: 0x7fd3a370c540> title='Settings' style=navigator, view 0x7fd3a381fe00> in UINavigationController
+2026-12-28 08:47:32.872 Preferences[13934:46138] [NextSettings] first page up
+2026-12-28 08:47:34.373 Preferences[13934:46138] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:34.374 Preferences[13934:46138] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:34.374 Preferences[13934:46138] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:34.374 Preferences[13934:46138] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:34.376 Preferences[13934:46138] [NextSettings] 7 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:36.416 Preferences[13934:46138] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 436 of 819, a button without hold 1, with 0
+2026-12-28 08:47:36.417 Preferences[13934:46138] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 08:47:36.978 Preferences[13934:46138] [NextSettings] iPhone Storage: jump 1
+2026-12-28 08:47:39.274 Preferences[13934:46138] SCENE ok storage top=PSUIPrefsRootController kids=(
+2026-12-28 08:47:48.291 Preferences[14492:47642] [NextSettings] Next Settings 0.1.4, iOS 16.4, page 0
+2026-12-28 08:47:48.989 Preferences[14492:47642] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:48.990 Preferences[14492:47642] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:48.991 Preferences[14492:47642] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:48.991 Preferences[14492:47642] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:48.993 Preferences[14492:47642] [NextSettings] 26 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:49.092 Preferences[14492:47642] [NextSettings] attached to <PSUIPrefsListController 0x7f9cf502c000: navItem <UINavigationItem: 0x7f9cf5a0c8c0> title='Settings' style=navigator, view 0x7f9cf4838400> in UINavigationController
+2026-12-28 08:47:49.099 Preferences[14492:47642] [NextSettings] first page up
+2026-12-28 08:47:51.148 Preferences[14492:47642] [NextSettings] row 1: APPLE_ACCOUNT, PSUIAppleAccountLoginCell, name 0
+2026-12-28 08:47:51.148 Preferences[14492:47642] [NextSettings] row 2: SCREEN_TIME, -, name 1
+2026-12-28 08:47:51.149 Preferences[14492:47642] [NextSettings] row 3: General, -, name 1
+2026-12-28 08:47:51.150 Preferences[14492:47642] [NextSettings] row 4: ACCESSIBILITY, -, name 1
+2026-12-28 08:47:51.153 Preferences[14492:47642] [NextSettings] 26 of Apple's, 8 apps, 0 tweaks, account 1
+2026-12-28 08:47:52.442 Preferences[14492:47642] SCENE touch: ours scrolls from a button 1, iOS's own would 0, tall 972 of 819, a button without hold 1, with 5
+2026-12-28 08:47:52.443 Preferences[14492:47642] SCENE account APPLE_ACCOUNT Apple ID
+2026-12-28 08:47:54.926 Preferences[14492:47642] SCENE ok home top=PSUIPrefsListController kids=(
