@@ -5,5 +5,6 @@ Signs an app that is already on the App Bucket with the general signing profile
 
 - `general-profile.cms.b64`: the profile, encrypted to the signing certificate.
 - `request.json`: which App Bucket entry to sign. A push to this branch runs it.
+  Add `source` (url, sha256) to sign another file than the one listed there.
 
 Apps with their own iCloud profile (Aspire, Next Ledger) are not signed here.
