@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   resign:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 20
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
