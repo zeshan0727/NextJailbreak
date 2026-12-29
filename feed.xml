@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Debug Tweak Crashes with idevicesyslog and idevicecrashreport</title>
+      <link>https://nextjailbreak.com/debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide/</guid>
+      <pubDate>Tue, 29 Dec 2026 03:40:00 GMT</pubDate>
+      <description>Watch live iPhone logs and copy crash reports over USB from Windows, macOS or Linux with idevicesyslog 1.4.0, even while SpringBoard loops. Filters and fixes.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>Next Control: Four New Glossy Designs for Control Center</title>
       <link>https://nextjailbreak.com/next-control-tweak/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/next-control-tweak/</guid>
@@ -237,14 +245,6 @@
       <pubDate>Mon, 21 Dec 2026 13:43:15 GMT</pubDate>
       <description>Watusi for WhatsApp 2.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
       <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>Next Notify 1.1: Island Cards, Glow and Floating Icons in One Tweak</title>
-      <link>https://nextjailbreak.com/next-notify-tweak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/next-notify-tweak/</guid>
-      <pubDate>Mon, 21 Dec 2026 09:00:00 GMT</pubDate>
-      <description>Next Notify turns iPhone notifications into Dynamic Island cards, adds a glow in 15 styles and keeps missed ones as floating icons. iOS 15+, RootHide and rootless, $2.99.</description>
-      <category>Next Jailbreak Original</category>
     </item>
     
   </channel>

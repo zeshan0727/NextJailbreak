@@ -2,6 +2,71 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.idevicesyslog-idevicecrashreport-libimobiledevice-1.4.0-master-d575e48-2026-12-29",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "libimobiledevice 1.4.0 (tag 2025-10-10) is the latest release; master d575e48 (committed 2026-12-20) adds idevicesyslog --style ndjson. 1.4.0 idevicesyslog uses os_trace_relay on iOS 9+ (added 2025-06-12; --syslog-relay forces the old service), prints 'Mon DD HH:MM:SS.usec process(image)[pid] <Level>: message', has -o (freopen stdout, colours off, overwrite), -M, pidlist and archive (device backlog only a few minutes). -q QUIET_FILTER includes SpringBoard, backboardd, runningboardd and kernel; -p cannot combine with -e/-q/-K, -k not with -K; a single -p process name is resolved to its current PID and sent as the os_trace Pid option (commit 34b170f, 2025-06-14), so it can go silent after a respring; two names filter by name client-side. -m matches message text only in os_trace mode. Reconnects on device add, waits on passcode. idevicecrashreport moves reports (deletes from device) unless -k; target directory must exist; -f case-sensitive path substring (1.4.0); -e only converts legacy .plist reports; Windows replaces ':' with '-'. 1.3.0 (2020-06-15) lacks -o, -M, pidlist, archive, --syslog-relay and crashreport -f. Packages: Homebrew 1.4.0 (arm64 macOS and Linux bottles, backports ostrace leak fix 5ca453f / #1677); MSYS2 mingw-w64-ucrt-x86_64-libimobiledevice 1.3.0-18; Ubuntu 24.04 1.3.0-8.1build3, 26.04 1.4.0-1build1; Debian 12 1.3.0-6, 13 1.3.0+git20250228-2 (has -o, predates os_trace), testing/unstable 1.4.0+git20261208-1; Arch 1.4.0-3 (2026-11-10). No jailbreak needed per README; works with Dopamine, palera1n, RootHide or stock iOS. Not run against a device for this guide.",
+      "description": "Watch live iPhone logs and copy crash reports over USB from Windows, macOS or Linux with idevicesyslog 1.4.0, even while SpringBoard loops. Filters and fixes.",
+      "developer": "libimobiledevice project (Nikias Bassen, Martin Szulecki and contributors)",
+      "entry_type": "evergreen-guide",
+      "href": "debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide/",
+      "image": "assets/articles/source-media/libimobiledevice-official-logo-social.jpg",
+      "media_alt": "The official libimobiledevice logo, a multicoloured isometric i and L above the word libimobiledevice",
+      "media_credit": "libimobiledevice project — official logo brand-ontop-gradient-alpha.png from the libimobiledevice.github.io website repository at commit 2dc7c82 (AGPL-3.0 website assets), unmodified",
+      "media_git_blob_sha": "4e7e867c62ad68239c7d23cf04d2fcd56a974faf",
+      "media_retrieval_status": "Reused the official libimobiledevice logo assets/img/brand/brand-ontop-gradient-alpha.png from the libimobiledevice/libimobiledevice.github.io website repository at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a. Re-downloaded it via raw.githubusercontent.com on 2026-12-29 and cloned the repository: PNG 2480x1875 RGBA, Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, identical to the copy already stored as assets/articles/source-media/libimobiledevice-official-logo.png, which is reused unmodified and was visually inspected. Social preview and cards use the existing libimobiledevice-official-logo-social.jpg (1200x907, ratio 1.32, 33862 bytes, SHA-256 5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc): the same logo flattened onto white and downscaled, no other change. idevicesyslog and idevicecrashreport are command-line tools; the libimobiledevice repository and website publish no screenshot of them (the website's only other images are news-post screenshots of the site itself and member photos), so no interface image exists to embed and none was made.",
+      "media_sha256": "6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa",
+      "media_source_url": "https://raw.githubusercontent.com/libimobiledevice/libimobiledevice.github.io/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+      "modified_at": "2026-12-29T06:40:00+03:00",
+      "name": "Debug tweak crashes with idevicesyslog guide",
+      "package": "guide.idevicesyslog-idevicecrashreport-libimobiledevice",
+      "published_at": "2026-12-29T06:40:00+03:00",
+      "quality_target": 9,
+      "release": "Guide 2026-12-29 / libimobiledevice 1.4.0 (idevicesyslog, idevicecrashreport) / master d575e48",
+      "route": "debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide/",
+      "run_id": "scheduled-2026-12-29T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-guide",
+      "slug": "debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide",
+      "source_name": "libimobiledevice source, manuals and NEWS; Homebrew, MSYS2, Ubuntu, Debian and Arch packages; Apple documentation",
+      "source_page_url": "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/docs/idevicesyslog.1",
+      "source_secondary_url": "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/docs/idevicecrashreport.1",
+      "source_url": "https://github.com/libimobiledevice/libimobiledevice/blob/d575e482df84eab43d84cbd8670e63892992bd20/README.md",
+      "source_visual_origin": "official-project-logo",
+      "source_visual_url": "https://raw.githubusercontent.com/libimobiledevice/libimobiledevice.github.io/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+      "sources": [
+        "https://github.com/libimobiledevice/libimobiledevice/blob/d575e482df84eab43d84cbd8670e63892992bd20/README.md",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/docs/idevicesyslog.1",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/tools/idevicesyslog.c",
+        "https://github.com/libimobiledevice/libimobiledevice/commit/34b170f03ab97b7c9ab6cf009cd8da280c6db97c",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/d575e482df84eab43d84cbd8670e63892992bd20/docs/idevicesyslog.1",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/docs/idevicecrashreport.1",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/tools/idevicecrashreport.c",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/include/libimobiledevice/lockdown.h",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/tools/idevicepair.c",
+        "https://github.com/libimobiledevice/libimobiledevice/blob/1.4.0/NEWS",
+        "https://github.com/libimobiledevice/libimobiledevice/releases/tag/1.4.0",
+        "https://github.com/libimobiledevice/libimobiledevice/commit/eeb320dc055716e0ebeeb8845c9ca8c4e2451124",
+        "https://github.com/libimobiledevice/libimobiledevice/commit/5ca453f9e3950b1f24b51e4cdf255236e34254c4",
+        "https://github.com/libimobiledevice/usbmuxd/blob/78a75a31a6c016782a7aeb82cc14b331a7adbc83/README.md",
+        "https://github.com/Homebrew/homebrew-core/blob/main/Formula/lib/libimobiledevice.rb",
+        "https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-libimobiledevice",
+        "https://launchpad.net/ubuntu/noble/arm64/libimobiledevice-utils",
+        "https://packages.ubuntu.com/ja/source/resolute/libimobiledevice",
+        "https://tracker.debian.org/pkg/libimobiledevice",
+        "https://www.archlinux.org/packages/extra/x86_64/libimobiledevice",
+        "https://support.apple.com/guide/console/cnsl1012/mac",
+        "https://developer.apple.com/tutorials/data/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs.md",
+        "https://support.apple.com/111806",
+        "https://support.apple.com/102347"
+      ],
+      "title": "How to Debug Tweak Crashes with idevicesyslog and idevicecrashreport",
+      "version": "libimobiledevice 1.4.0"
+    },
+    {
+      "action": "publish",
       "category": {
         "id": "next-jailbreak-original",
         "label": "Next Jailbreak Original"
@@ -11133,6 +11198,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide/",
+      "modified_at": "2026-12-29T06:40:00+03:00",
+      "package": "guide.idevicesyslog-idevicecrashreport-libimobiledevice",
+      "published_at": "2026-12-29T06:40:00+03:00",
+      "version": "libimobiledevice 1.4.0"
+    },
+    {
+      "action": "publish",
       "channel": "original-release",
       "href": "next-control-tweak/",
       "modified_at": "2026-12-28T16:22:00+03:00",
@@ -15917,5 +15991,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-28T16:22:00+03:00"
+  "updated_at": "2026-12-29T06:40:00+03:00"
 }

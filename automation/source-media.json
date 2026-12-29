@@ -2714,7 +2714,26 @@
         }
       ],
       "retrieval_note": "Downloaded and inspected the official Havoc banner linked under pageProps.info; resized without crop to JPEG. Existing Triggr images were retrieved from the official repository and matched to main."
+    },
+    "guide.idevicesyslog-idevicecrashreport-libimobiledevice": {
+      "credit_label": "libimobiledevice project — official logo (website repository)",
+      "source_page_url": "https://github.com/libimobiledevice/libimobiledevice.github.io/blob/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/libimobiledevice/libimobiledevice.github.io/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+        "alt": "The libimobiledevice logo: an isometric lowercase i and L built from triangles shading from orange and red through purple and blue to teal, with the word libimobiledevice in black underneath",
+        "local_path": "assets/articles/source-media/libimobiledevice-official-logo.png",
+        "git_blob_sha": "4e7e867c62ad68239c7d23cf04d2fcd56a974faf",
+        "sha256": "6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa",
+        "width": 2480,
+        "height": 1875,
+        "card_local_path": "assets/articles/source-media/libimobiledevice-official-logo-social.jpg",
+        "card_sha256": "5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc",
+        "card_crop": "full frame, flattened onto white and downscaled to 1200x907 (no crop, no other changes)"
+      },
+      "screenshots": [],
+      "retrieval_note": "Reused the official libimobiledevice logo assets/img/brand/brand-ontop-gradient-alpha.png from the libimobiledevice/libimobiledevice.github.io website repository at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a. Re-downloaded it via raw.githubusercontent.com on 2026-12-29 and cloned the repository: PNG 2480x1875 RGBA, Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, identical to the copy already stored as assets/articles/source-media/libimobiledevice-official-logo.png, which is reused unmodified and was visually inspected. Social preview and cards use the existing libimobiledevice-official-logo-social.jpg (1200x907, ratio 1.32, 33862 bytes, SHA-256 5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc): the same logo flattened onto white and downscaled, no other change. idevicesyslog and idevicecrashreport are command-line tools; the libimobiledevice repository and website publish no screenshot of them (the website's only other images are news-post screenshots of the site itself and member photos), so no interface image exists to embed and none was made."
     }
   },
-  "updated_at": "2026-12-28T14:23:00+03:00"
+  "updated_at": "2026-12-29T06:40:00+03:00"
 }
