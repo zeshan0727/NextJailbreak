@@ -8,9 +8,9 @@
         "label": "Tweak Roundup & Comparison"
       },
       "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "TrollVNC 3.2 (build 272): CHANGELOG dated 2026-04-19, tag v3.2-272 = release branch head 17c37b2; main (cfdb737, 2026-10-14) still sets PACKAGE_VERSION 3.2-272 and has four unreleased commits, including removal of six performance controls (-d/-Q/-t/-P/-R/-a) after the developer's PERFORMANCE.md audit. GPLv2; author Lessica (82Flex), OwnGoal Studio; README links Havoc for paid prebuilt builds ('Compile for free. Pay for convenience, updates, and support.'), Havoc price not verified (retrieval blocked). Build workflow schemes: default (rootful .deb, TARGET iphone:clang:16.5:14.0, control Depends firmware >= 14.0, preferenceloader), rootless .deb (min iOS 15.0, launch daemon /var/jb/usr/bin/trollvncserver), roothide .deb (min iOS 15.0), bootstrap (roothide toolchain, THEBOOTSTRAP=1, TrollVNC.tipa app with trollvncserver + trollvncmanager watchdog, ldid-signed entitlements, GitHub release updater, NathanLR jbroot detection). No maximum iOS version published; 3.1-1 (2026-02-01) changes iPad screen/touch mapping on iOS 17+ ('potential fix'); developer measurements on iPhone 15 Pro iOS 17.0 with a RootHide debug build. TrollStore range 14.0b2-16.6.1, 16.7 RC, 17.0. Defaults: port 5901, Bonjour on, HTTP/noVNC off, connect notifications on, clipboard on, file transfer off; empty full-access password disables authentication; classic VNC uses first 8 password characters; macOS Screen Sharing needs a password. Performance (developer, PERFORMANCE.md): RealVNC Viewer with main-branch debug build: Hextile ~6.3-6.6 updates/s, full-colour ZRLE 2.79-3.43/s, 64-colour ZRLE ~12.6/s; released 3.2-272 still-screen Tight probe ~67.6/s USB (iproxy+SSH) vs ~32.3/s LAN. iPhone Mirroring (Apple 120421, dated 2026-12-14): Mac with Apple silicon or T2, macOS Sequoia 15+, iOS 18+ with passcode, same Apple Account with 2FA, iPhone locked and nearby, not in EU, no camera/mic. Dopamine 3.0.13: A12/A13 iOS 15.0-18.7.1 and 26.0-26.0.1. RealVNC Server iOS is view only (RealVNC FAQ), App Store requires iOS 15+. Not installed or tested on a device.",
+      "compat": "TrollVNC 3.2 (build 272): CHANGELOG dated 2026-04-19, tag v3.2-272 = release branch head 17c37b2; main (cfdb737, 2026-10-14) still sets PACKAGE_VERSION 3.2-272 and has four unreleased commits, including removal of six performance controls (-d/-Q/-t/-P/-R/-a) after the developer's PERFORMANCE.md audit. GPLv2; author Lessica (82Flex), OwnGoal Studio; README links Havoc for paid prebuilt builds ('Compile for free. Pay for convenience, updates, and support.'), Havoc price not verified (retrieval blocked). Build workflow schemes: default (rootful .deb, TARGET iphone:clang:16.5:14.0, control Depends firmware >= 14.0, preferenceloader), rootless .deb (min iOS 15.0, launch daemon /var/jb/usr/bin/trollvncserver), roothide .deb (min iOS 15.0), bootstrap (roothide toolchain, THEBOOTSTRAP=1, TrollVNC.tipa app with trollvncserver + trollvncmanager watchdog, ldid-signed entitlements, GitHub release updater, NathanLR jbroot detection). No maximum iOS version published; 3.1-1 (2026-02-01) changes iPad screen/touch mapping on iOS 17+ ('potential fix'); developer measurements on iPhone 15 Pro iOS 17.0 with a RootHide debug build. TrollStore range 14.0b2-16.6.1, 16.7 RC, 17.0. Defaults: port 5901, Bonjour on, HTTP/noVNC off, connect notifications on, clipboard on, file transfer off; empty full-access password disables authentication; classic VNC uses first 8 password characters; macOS Screen Sharing needs a password. Performance (developer, PERFORMANCE.md): RealVNC Viewer with main-branch debug build: Hextile ~6.3-6.6 updates/s, full-colour ZRLE 2.79-3.43/s, 64-colour ZRLE ~12.6/s; released 3.2-272 still-screen Tight probe ~67.6/s USB (iproxy+SSH) vs ~32.3/s LAN. iPhone Mirroring (Apple 120421, dated 2026-12-14): Mac with Apple silicon or T2, macOS Sequoia 15+, iOS 18+ with passcode, same Apple Account with 2FA, iPhone locked and nearby, not in EU, no camera/mic. Dopamine 3.0.13: A12/A13 iOS 15.0-18.7.1 and 26.0-26.0.1. RealVNC Server iOS is view only (RealVNC FAQ), App Store requires iOS 15+. BetterMirroring (Phone Harness, Shawn Pana, MIT; added 2026-12-23 in tag 0.3.4, main 69e1fe5 2026-12-28): AirPlay receiver for video plus Bluetooth LE keyboard/pointer pairing for click, swipe, type and Home; no jailbreak, no iPhone app, no Developer Mode; Apple silicon Mac, x64 Windows (Chrome) and x64 Linux (Chromium/Chrome); Windows and Linux experimental (Windows tested on a real iPhone, Linux one iPhone and not yet physically tested); needs same trusted Wi-Fi, Zoom at 1x, iPhone upright and unlocked; video muted on Windows/Linux; EU not verified; unnotarized/unsigned binaries with published checksums. Not installed or tested on a device.",
       "description": "TrollVNC 3.2 vs iPhone Mirroring: which works on your jailbreak, iOS version and computer, with USB setup, VNC passwords and fixes for choppy screens.",
-      "developer": "Lessica / 82Flex, OwnGoal Studio (TrollVNC); Apple (iPhone Mirroring)",
+      "developer": "Lessica / 82Flex, OwnGoal Studio (TrollVNC); Apple (iPhone Mirroring); Shawn Pana / Phone Harness (BetterMirroring)",
       "entry_type": "roundup-comparison",
       "href": "trollvnc-vs-iphone-mirroring-control-jailbroken-iphone-from-computer/",
       "image": "assets/articles/source-media/trollvnc-3-2-official-app-icon.png",
@@ -25,7 +25,8 @@
       "package": "comparison.trollvnc-iphonemirroring",
       "packages": [
         "com.82flex.trollvnc",
-        "apple.iphone-mirroring"
+        "apple.iphone-mirroring",
+        "phone-harness.bettermirroring"
       ],
       "published_at": "2026-12-29T12:35:00+03:00",
       "quality_target": 9,
@@ -34,7 +35,7 @@
       "run_id": "scheduled-2026-12-29T09:01:00Z",
       "selection_pool": "scheduled-tweak-roundup-comparison",
       "slug": "trollvnc-vs-iphone-mirroring-control-jailbroken-iphone-from-computer",
-      "source_name": "TrollVNC 3.2-272 tagged source, build workflow and performance audit; Apple iPhone Mirroring support article; RealVNC FAQ; RFC 6143; TrollStore and Dopamine READMEs",
+      "source_name": "TrollVNC 3.2-272 tagged source, build workflow and performance audit; Apple iPhone Mirroring support article; BetterMirroring documentation (Phone Harness); RealVNC FAQ; RFC 6143; TrollStore and Dopamine READMEs",
       "source_page_url": "https://github.com/OwnGoalStudio/TrollVNC/blob/v3.2-272/README.md",
       "source_secondary_url": "https://support.apple.com/120421",
       "source_url": "https://github.com/OwnGoalStudio/TrollVNC/blob/v3.2-272/CHANGELOG.md",
@@ -54,6 +55,9 @@
         "https://github.com/OwnGoalStudio/TrollVNC/commit/feb46d6b433468f80121be034bd8f375b81b5a28",
         "https://github.com/OwnGoalStudio/TrollVNC/commit/36875ada5b162b5c4db958c5c888ad94ef2cb420",
         "https://support.apple.com/120421",
+        "https://github.com/phone-harness/phone-harness/tree/0.3.4",
+        "https://github.com/phone-harness/phone-harness/blob/69e1fe5ea45e738cf4fec0554b7b5eb55eee48c2/integrations/BetterMirroring/windows/README.md",
+        "https://github.com/phone-harness/phone-harness/blob/69e1fe5ea45e738cf4fec0554b7b5eb55eee48c2/integrations/BetterMirroring/README.md",
         "https://help.realvnc.com/hc/en-us/articles/5518809415453-VNC-Server-for-Mobile-FAQs",
         "https://apps.apple.com/ca/app/realvnc-server/id1616886311",
         "https://www.rfc-editor.org/rfc/rfc6143",
