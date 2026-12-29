@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-dopamine3",
+      "name": "Dopamine",
+      "version": "3.0.13",
+      "build": "1",
+      "platform": "iPhone",
+      "minimumOS": "iOS 15.0+",
+      "bundleId": "com.nextsolution.dopamine3",
+      "icon": "/install/icons/com-nextsolution-dopamine3-37683d6e2f5b.png",
+      "manifest": "/install/manifests/com-nextsolution-dopamine3-3.0.13-1-91e628d94255.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-dopamine3/3.0.13/com-nextsolution-dopamine3-3.0.13-1-91e628d94255.ipa",
+      "sha256": "91e628d94255132910ceeeda5772d7ec5887c1bb9c4d15d8d4956f6141c283b4",
+      "sizeBytes": 55739673,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": true
+    },
+    {
       "id": "com-nextsolution-kbaadmin",
       "name": "KBA Admin",
       "version": "1.2.0",
@@ -715,5 +736,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-28"
+  "updated": "2026-12-29"
 }
