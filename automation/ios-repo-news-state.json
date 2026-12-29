@@ -148,6 +148,13 @@
       "target_path": "hushline-1-0-0-update/",
       "version": "1.0.0"
     },
+    "https://www.ios-repo-updates.com/repository/chariz/package/com.antonym.peel/": {
+      "checked_at": "2026-12-29T23:14:27+00:00",
+      "package": "com.antonym.peel",
+      "status": "published",
+      "target_path": "peel-1-0-0-update/",
+      "version": "1.0.0"
+    },
     "https://www.ios-repo-updates.com/repository/chariz/package/com.kernelrw.adytum/": {
       "checked_at": "2026-09-16T06:16:12.709852+00:00",
       "package": "com.kernelrw.adytum",
@@ -412,7 +419,7 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2026-12-29T14:07:44.273581+00:00",
+      "checked_at": "2026-12-29T23:14:27.664091+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
@@ -473,7 +480,7 @@
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/yourepo/package/com.0xkuj.speedads2k26/": {
-      "checked_at": "2026-12-29T14:07:44.273581+00:00",
+      "checked_at": "2026-12-29T23:14:27.664091+00:00",
       "package": "com.0xkuj.speedads2k26",
       "status": "duplicate",
       "target_path": "speedads2k26-1-0-5-update/",
@@ -4652,6 +4659,55 @@
         "com.ps.videohfr: original source material is too thin for a high-value article"
       ],
       "reason": "no-high-quality-original-source-candidate"
+    },
+    {
+      "action": "published",
+      "api": {
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0988f87ea15a7d31016b343ef49a0c87d0983132cdcf590404",
+          "usage": {
+            "input_tokens": 6704,
+            "input_tokens_details": {
+              "cache_write_tokens": 6701,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 6701
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 384,
+            "output_tokens_details": {
+              "reasoning_tokens": 288
+            },
+            "total_tokens": 7088
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_07c275f89297616b016b343ede663087d0861b95bbbfb96b03",
+          "usage": {
+            "input_tokens": 4658,
+            "input_tokens_details": {
+              "cache_write_tokens": 4655,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 4655
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2289,
+            "output_tokens_details": {
+              "reasoning_tokens": 46
+            },
+            "total_tokens": 6947
+          }
+        }
+      },
+      "at": "2026-12-29T23:14:27+00:00",
+      "package": "com.antonym.peel",
+      "target_path": "peel-1-0-0-update/",
+      "version": "1.0.0"
     }
   ],
   "schema_version": 1

@@ -4,12 +4,12 @@
       "action": "publish",
       "additional_media": [
         {
+          "alt": "App icon of the Terminus Demo app: a green letter R between curly braces on a near-black background",
           "credit": "Terminus Demo app icon from the Revealer-team/Terminus source at commit b13ceb9",
+          "git_blob_sha": "503e8f4c13ab67030ee31fa0bfc447ff6666b36a",
           "image": "assets/articles/source-media/terminus-demo-revealer-app-icon.png",
           "sha256": "7be24c9932f5fca6d37df848a5fba05674bc147ef324b63cd116d85d3d87fb4f",
-          "source_url": "https://raw.githubusercontent.com/Revealer-team/Terminus/b13ceb9300d336c7758c9d3368265a59d7bbccf7/demo/app/Assets.xcassets/AppIcon.appiconset/appicon-1024.png",
-          "git_blob_sha": "503e8f4c13ab67030ee31fa0bfc447ff6666b36a",
-          "alt": "App icon of the Terminus Demo app: a green letter R between curly braces on a near-black background"
+          "source_url": "https://raw.githubusercontent.com/Revealer-team/Terminus/b13ceb9300d336c7758c9d3368265a59d7bbccf7/demo/app/Assets.xcassets/AppIcon.appiconset/appicon-1024.png"
         }
       ],
       "article_sha256": "ebdb67755a942c2dcaffb6257f480d53f174866407f8db9b6afbc46a63567f87",
@@ -65,6 +65,31 @@
       ],
       "title": "Dopamine 4.0.0 for iOS 27? The Unofficial Terminus Forks Explained",
       "version": "Unofficial 4.0.0 forks: tqmane cde9326 / sijan2 4.0.0-iphone12-3-b1 / DopaminePW 1c86213 / HHNiOS 64f8e49; official Dopamine 3.0.13; Terminus b13ceb9"
+    },
+    {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "Peel 1.0.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "peel-1-0-0-update/",
+      "image": "assets/articles/source-media/peel-1-0-0-update-9ff048102f.jpg",
+      "media_credit": "Source visual from chariz.com",
+      "media_source_url": "https://chariz.com/get/peel",
+      "modified_at": "2026-12-29T23:14:27+00:00",
+      "name": "Peel",
+      "package": "com.antonym.peel",
+      "published_at": "2026-12-29T23:14:27+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "repo.chariz.com",
+      "source_page_url": "https://repo.chariz.com/Packages",
+      "source_url": "https://repo.chariz.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://img.chariz.cloud/sileo-banner/peel.jpg",
+      "title": "Peel 1.0.0 Gives Lock Screen Notifications a Sticker-Like Action Interface",
+      "version": "1.0.0"
     },
     {
       "action": "publish",
@@ -138,6 +163,7 @@
         "https://havoc.app/package/panoramic",
         "https://havoc.app/package/panoramic/changes"
       ],
+      "article_sha256": "f21a4233495fbf7b13248ff9defd84f0a3be8776faacaa2758812b3422d6101a",
       "candidate_fingerprint": "comparison.pullover-aerial-panoramic-1.3.2-2026-12-29",
       "category": {
         "id": "tweak-roundup-comparison",
@@ -170,8 +196,7 @@
       "source_visual_origin": "official Havoc banner and gallery from __NEXT_DATA__",
       "source_visual_url": "https://media.havoc.app/6afc1453336c140b62dba764",
       "title": "PullOver Pro vs Aerial vs PanoramicView 1.3.2: Which iPhone Multitasking Tweak Fits?",
-      "version": "PullOver Pro 3.0.1 / Aerial 5.1 / PanoramicView 1.3.2",
-      "article_sha256": "f21a4233495fbf7b13248ff9defd84f0a3be8776faacaa2758812b3422d6101a"
+      "version": "PullOver Pro 3.0.1 / Aerial 5.1 / PanoramicView 1.3.2"
     },
     {
       "action": "publish",
@@ -419,11 +444,12 @@
       "version": "1.0.0"
     },
     {
+      "action": "update",
       "additional_media": [
         {
+          "credit": "Jond-ie’s official Triggr main screen",
           "image": "assets/articles/source-media/triggr-2-1-0-official-main.png",
-          "source_url": "https://raw.githubusercontent.com/Jond-ie/repo/4ca9413394a7c274c8e19d3b7517945cddf05a8e/screenshots/triggr/1-main.png",
-          "credit": "Jond-ie’s official Triggr main screen"
+          "source_url": "https://raw.githubusercontent.com/Jond-ie/repo/4ca9413394a7c274c8e19d3b7517945cddf05a8e/screenshots/triggr/1-main.png"
         },
         {
           "credit": "Official Triggr If / Otherwise screenshot by Jond-ie",
@@ -431,6 +457,8 @@
           "source_url": "https://raw.githubusercontent.com/Jond-ie/repo/4ca9413394a7c274c8e19d3b7517945cddf05a8e/screenshots/triggr/12-ifelse.png"
         }
       ],
+      "article_sha256": "242a5d0e13628c04e1a307d69e1ae44782f4eb2bac3c606074008fc6c8ec4f87",
+      "candidate_fingerprint": "comparison.triggr-2.1.0-remotecompanion-5.0.0-2026-12-28",
       "category": {
         "id": "tweak-roundup-comparison",
         "label": "Tweak Roundup & Comparison"
@@ -442,7 +470,9 @@
       "href": "triggr-1-0-4-activator-automation-dopamine/",
       "image": "assets/articles/source-media/remotecompanion-5-0-0-official-havoc-banner.jpg",
       "last_verified_at": "2026-12-28T14:23:00+03:00",
+      "media_alt": "Official RemoteCompanion banner showing the circular app logo and labels for hardware triggers, Web UI, Siri Shortcuts and jailbreak support",
       "media_credit": "9e4v — official RemoteCompanion Havoc listing",
+      "media_sha256": "45b31080fbd31de02deb8ed9e9cc382f87013cd55534d8eee5e36f9050590164",
       "media_source_url": "https://media.havoc.app/6aeb2e2f3eb1295a8af9f730",
       "modified_at": "2026-12-28T14:23:00+03:00",
       "name": "Triggr vs RemoteCompanion",
@@ -471,12 +501,7 @@
       "source_visual_origin": "official-havoc-banner-resized",
       "source_visual_url": "https://media.havoc.app/6aeb2e2f3eb1295a8af9f730",
       "title": "Triggr 2.1.0 vs RemoteCompanion 5.0.0: Which Activator Alternative Fits?",
-      "version": "Triggr 2.1.0 / RemoteCompanion 5.0.0",
-      "action": "update",
-      "media_alt": "Official RemoteCompanion banner showing the circular app logo and labels for hardware triggers, Web UI, Siri Shortcuts and jailbreak support",
-      "media_sha256": "45b31080fbd31de02deb8ed9e9cc382f87013cd55534d8eee5e36f9050590164",
-      "candidate_fingerprint": "comparison.triggr-2.1.0-remotecompanion-5.0.0-2026-12-28",
-      "article_sha256": "242a5d0e13628c04e1a307d69e1ae44782f4eb2bac3c606074008fc6c8ec4f87"
+      "version": "Triggr 2.1.0 / RemoteCompanion 5.0.0"
     },
     {
       "action": "publish",
@@ -567,12 +592,12 @@
       "action": "update",
       "additional_media": [
         {
+          "alt": "Official Terminus app icon: a cracked grey marble bust wearing a laurel wreath, lit with a red rim light on a black background",
           "credit": "Official Terminus app icon from the Revealer-team/Terminus source at commit e504be3",
+          "git_blob_sha": "7f88797c85ec17f24cf74b4b1286eef3495c54f7",
           "image": "assets/articles/source-media/terminus-source-official-app-icon.png",
           "sha256": "a8af69a7bd271e33ad5d28f86b277f272574c6efae30fc3fc6ec54ca849c956b",
-          "source_url": "https://raw.githubusercontent.com/Revealer-team/Terminus/e504be3970397f376f0e3fea8db97e107cf4932b/src/assets.xcassets/appicon.appiconset/terminus-1024.png",
-          "git_blob_sha": "7f88797c85ec17f24cf74b4b1286eef3495c54f7",
-          "alt": "Official Terminus app icon: a cracked grey marble bust wearing a laurel wreath, lit with a red rim light on a black background"
+          "source_url": "https://raw.githubusercontent.com/Revealer-team/Terminus/e504be3970397f376f0e3fea8db97e107cf4932b/src/assets.xcassets/appicon.appiconset/terminus-1024.png"
         }
       ],
       "candidate_fingerprint": "jailbreak-development.terminus-source-release-e504be3-2026-12-28",
@@ -677,6 +702,7 @@
       "version": "0.26.1"
     },
     {
+      "action": "update",
       "additional_media": [
         {
           "credit": "Official Santander app icon from NSAntoine's source repository",
@@ -685,6 +711,8 @@
           "source_url": "https://raw.githubusercontent.com/NSAntoine/Santander/8ea2bec1a54b94517c65e3f44f70627481922813/Santander/Assets.xcassets/AppIcon.appiconset/1024.png"
         }
       ],
+      "article_sha256": "ea22bad2b798a5a26d7b961a4ef96934b2dc2e2f267a83914ff069d0e2d4e978",
+      "candidate_fingerprint": "comparison.filza-5.0.1-8-santander-2026-12-27",
       "category": {
         "id": "roundup-comparison",
         "label": "Tweak Roundup & Comparison"
@@ -695,6 +723,7 @@
       "entry_type": "comparison",
       "href": "filza-vs-santander-iphone-file-manager-comparison/",
       "image": "assets/articles/source-media/filza-official-apps-manager.png",
+      "media_alt": "Official legacy Filza screenshot showing Apps Manager grid and list views beside the filesystem",
       "media_credit": "TIGI Software — official legacy Apps Manager screenshot",
       "media_sha256": "0ba40e56270c7d0dd89d0d64deda03edc5668075c5d75516658a9d4d9d95b5af",
       "media_source_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
@@ -710,18 +739,14 @@
       "source_url": "https://github.com/NSAntoine/Santander",
       "source_visual_origin": "official-project-interface-and-app-icon",
       "source_visual_url": "https://www.tigisoftware.com/default/wp-content/uploads/2015/07/IMG_0878-copy-1024x606.png",
-      "title": "Filza 5.0.1-8 Beta vs Santander: Which iPhone File Manager Fits?",
-      "version": "Filza 5.0.1-8 beta / Filza 5.0.1-b8 TrollStore / Santander upstream beta",
-      "action": "update",
-      "media_alt": "Official legacy Filza screenshot showing Apps Manager grid and list views beside the filesystem",
       "sources": [
         "https://www.tigisoftware.com/default/?p=439",
         "https://tigisoftware.com/repo/Packages",
         "https://github.com/NSAntoine/Santander",
         "https://github.com/opa334/TrollStore/blob/2.1.1/README.md"
       ],
-      "candidate_fingerprint": "comparison.filza-5.0.1-8-santander-2026-12-27",
-      "article_sha256": "ea22bad2b798a5a26d7b961a4ef96934b2dc2e2f267a83914ff069d0e2d4e978"
+      "title": "Filza 5.0.1-8 Beta vs Santander: Which iPhone File Manager Fits?",
+      "version": "Filza 5.0.1-8 beta / Filza 5.0.1-b8 TrollStore / Santander upstream beta"
     },
     {
       "action": "publish",
@@ -1126,6 +1151,84 @@
       "version": "1.2"
     },
     {
+      "action": "update",
+      "additional_media": [
+        {
+          "credit": "Official Dopamine app icon from the 3.0.13 source tag",
+          "image": "assets/articles/source-media/dopamine-3-0-13-official-app-icon.png",
+          "source_url": "https://github.com/opa334/Dopamine/tree/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset"
+        }
+      ],
+      "candidate_fingerprint": "roundup-comparison.dopamine-3.0.13-palera1n-3.0-beta5-stable2.4-2026-12-25",
+      "category": {
+        "id": "jailbreak-comparison",
+        "label": "Jailbreak Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "Dopamine 3.0.13: arm64e iOS 15.0–17.3.1; A12/A13 iOS 15.0–18.7.1 and 26.0–26.0.1; arm64 iOS 15.0–18.7.1. palera1n beta 5: listed A8–A11 devices on arm64 iOS/iPadOS/tvOS 15.0–26.0 and listed T2 Macs on bridgeOS 5.0–10.0; arm64e excluded. palera1n v2.4 stable manual's supported-device subsection lists iOS 15.0–18.0. No iOS 27 support claimed.",
+      "description": "Compare stable Dopamine 3.0.13 with palera1n 3.0 beta 5 and stable 2.4 by exact chip and firmware support, reboot workflow, A11 passcode limits and Linux fixes.",
+      "developer": "opa334; palera1n team",
+      "entry_type": "roundup-comparison",
+      "href": "dopamine-vs-palera1n-jailbreak-comparison/",
+      "image": "assets/articles/source-media/palera1n-v3-official-demo.png",
+      "media_credit": "Official palera1n GUI demo from the v3.0.0-beta.5 tag; Git blob SHA 235a0b859af9093e5dac26aa8d3e22d9011a84cb is unchanged from beta 4",
+      "media_retrieval_status": "Reused the already committed official palera1n-v3-official-demo.png. The beta 5 tag's .github/demo.png has the same Git blob SHA (235a0b859af9093e5dac26aa8d3e22d9011a84cb) as beta 4, verified through GitHub; no substitute or generated visual was added. The Dopamine 3.0.13 app icon remains the existing tagged source asset.",
+      "media_source_url": "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.4/.github/demo.png",
+      "modified_at": "2026-12-25T14:23:00+03:00",
+      "name": "Dopamine 3 vs palera1n 3",
+      "package": "comparison.dopamine-palera1n",
+      "previous_version": "Dopamine 3.0.13 / palera1n 3.0.0-beta.4 / palera1n stable 2.4",
+      "published_at": "2026-10-04T08:57:29Z",
+      "release": "Dopamine 3.0.13 (2026-11-03, latest official release); palera1n 3.0.0-beta.5 (2026-12-18, prerelease); palera1n 2.4 (2026-07-27, latest stable). Beta 5 fixes Linux GUI sizing, wrapping, light-mode contrast and TUI wide-character handling; beta 4 previously fixed a Linux GUI timing-attack issue.",
+      "run_id": "scheduled-2026-12-25T11:23:00Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "dopamine-vs-palera1n-jailbreak-comparison",
+      "source": "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
+      "source_name": "Official Dopamine 3.0.13 release and README; official palera1n beta 5 release and tagged manual; stable v2.4 manual",
+      "source_page_url": "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/docs/palera1n.1",
+      "source_url": "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/palera1n/palera1n/v3.0.0-beta.5/.github/demo.png",
+      "sources": [
+        "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
+        "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
+        "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/docs/palera1n.1",
+        "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.4",
+        "https://github.com/palera1n/palera1n/blob/v2.4/docs/palera1n.1"
+      ],
+      "title": "Dopamine 3.0.13 vs palera1n 3.0 Beta 5: Which Jailbreak Fits?",
+      "version": "Dopamine 3.0.13 / palera1n 3.0.0-beta.5 / palera1n stable 2.4"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iOS 15.0 or later, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and iOS 15 are not yet confirmed on a device.",
+      "description": "NextLock gives the iPhone Lock Screen time and date 20 3D styles, any font, size and place, plus photo frames and stickers. iOS 15+, RootHide and rootless, $1.99.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "nextlock-tweak/",
+      "image": "depictions/nextlock/card.jpg",
+      "media_alt": "NextLock banner with the app icon and customized Lock Screens",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-25T10:15:00+03:00",
+      "name": "NextLock",
+      "package": "com.nextsolution.lockglyphtime",
+      "published_at": "2026-12-22T17:16:00+03:00",
+      "release": "NextLock 1.3.0",
+      "route": "/nextlock-tweak/",
+      "slug": "nextlock-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/nextlock.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "NextLock 1.3: 3D Clock Styles, Any Font and Any Size for Your Lock Screen",
+      "version": "1.3.0"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "evergreen-guide.palera1n-2.4-3.0.0-beta.5-force-revert-removal-2026-12-25",
       "category": {
@@ -1315,6 +1418,7 @@
           "media_source_url": "https://github.com/Hmmzzz/MarkTheme/blob/63b9d83e587a9289afc6b339317caff82f693342/screenshots/home.png"
         }
       ],
+      "article_sha256": "c4022d521f22979792dfd124db3e8f89f5866e2f1f7635523cab571b0b4897c7",
       "candidate_fingerprint": "comparison.snowboard-2.0.6-lumenboard-1.2.1-marktheme-0.3.3",
       "category": {
         "id": "tweak-roundup-comparison",
@@ -1328,6 +1432,7 @@
       "image": "assets/articles/source-media/snowboard-2-0-official-chariz-banner.jpg",
       "media_alt": "Official SnowBoard 2.0 banner with a white snowflake icon over blue mountains",
       "media_credit": "Spark & Dennis D. Bednarz via Chariz",
+      "media_sha256": "a0ce282501b61cc3230429291d113bb5d3d99f862e17c6f7ef31a1a9f50a9b9c",
       "media_source_url": "https://cdn.chariz.cloud/asset/snowboard/pbK-YGJ75dM4PcQHA1TOaxg8tb64qE9z/assets/lnJcVOvyf5aKQAnD5qeNsLx7orJhamJh8FeTIdJPYEQMJk3GbYeylkvuXyKoCd9A01n-KYF9nS7qM2vzui6JiA.jpg",
       "modified_at": "2026-12-24T14:26:00+03:00",
       "name": "SnowBoard vs LumenBoard vs MarkTheme",
@@ -1345,9 +1450,7 @@
       "source_visual_origin": "official-project-banner-and-interface-screenshot",
       "source_visual_url": "https://cdn.chariz.cloud/asset/snowboard/pbK-YGJ75dM4PcQHA1TOaxg8tb64qE9z/assets/lnJcVOvyf5aKQAnD5qeNsLx7orJhamJh8FeTIdJPYEQMJk3GbYeylkvuXyKoCd9A01n-KYF9nS7qM2vzui6JiA.jpg",
       "title": "SnowBoard 2.0.6 vs LumenBoard 1.2.1 vs MarkTheme 0.3.3: Which Theme Engine Fits?",
-      "version": "SnowBoard 2.0.6 / LumenBoard 1.2.1 / MarkTheme 0.3.3",
-      "media_sha256": "a0ce282501b61cc3230429291d113bb5d3d99f862e17c6f7ef31a1a9f50a9b9c",
-      "article_sha256": "c4022d521f22979792dfd124db3e8f89f5866e2f1f7635523cab571b0b4897c7"
+      "version": "SnowBoard 2.0.6 / LumenBoard 1.2.1 / MarkTheme 0.3.3"
     },
     {
       "action": "publish",
@@ -1472,6 +1575,7 @@
         "assets/articles/source-media/watusi-3-1-3-31-official-settings.png": "https://fouadraheb.com/images/screenshots/watusi/s1.png",
         "assets/articles/source-media/watusi-rebuilt-official-banner.png": "https://raw.githubusercontent.com/FouadRaheb/Watusi-for-WhatsApp/master/images/banner-watusi-light.svg"
       },
+      "article_sha256": "d8507259716d375afbd490d5ab512fe76f5175b1681e9c7f8a519eabf444aa37",
       "candidate_fingerprint": "comparison.watusi-2.0-vs-watusi3-1.3.34-2026-12-23",
       "category": {
         "id": "tweak-roundup-comparison",
@@ -1503,15 +1607,14 @@
       "source_url": "https://tweaks.fouadraheb.com/apps/watusi",
       "source_visual_origin": "official-developer-product-screenshot",
       "source_visual_url": "https://tweaks.fouadraheb.com/images/landing/watusi/02b-studio-cutout.webp",
-      "title": "Watusi 2.0 vs Watusi 3 1.3.34: Which Should You Install?",
-      "version": "Watusi 2.0 / Watusi 3 1.3.34",
-      "article_sha256": "d8507259716d375afbd490d5ab512fe76f5175b1681e9c7f8a519eabf444aa37",
       "sources": [
         "https://tweaks.fouadraheb.com/apps/watusi",
         "https://fouadraheb.com/apps/watusi3",
         "https://fouadraheb.com/watusi-release",
         "https://github.com/FouadRaheb/Watusi-for-WhatsApp"
-      ]
+      ],
+      "title": "Watusi 2.0 vs Watusi 3 1.3.34: Which Should You Install?",
+      "version": "Watusi 2.0 / Watusi 3 1.3.34"
     },
     {
       "action": "publish",
@@ -1705,34 +1808,6 @@
       "source_url": "https://repo.nextjailbreak.com/",
       "title": "Rotor: A New iPhone Home Screen You Spin With Your Thumb",
       "version": "1.0.0"
-    },
-    {
-      "action": "publish",
-      "category": {
-        "id": "next-jailbreak-original",
-        "label": "Next Jailbreak Original"
-      },
-      "channel": "original-release",
-      "compat": "iOS 15.0 or later, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and iOS 15 are not yet confirmed on a device.",
-      "description": "NextLock gives the iPhone Lock Screen time and date 20 3D styles, any font, size and place, plus photo frames and stickers. iOS 15+, RootHide and rootless, $1.99.",
-      "developer": "Next Jailbreak",
-      "entry_type": "original-release",
-      "href": "nextlock-tweak/",
-      "image": "depictions/nextlock/card.jpg",
-      "media_alt": "NextLock banner with the app icon and customized Lock Screens",
-      "media_credit": "Next Jailbreak",
-      "modified_at": "2026-12-25T10:15:00+03:00",
-      "name": "NextLock",
-      "package": "com.nextsolution.lockglyphtime",
-      "published_at": "2026-12-22T17:16:00+03:00",
-      "release": "NextLock 1.3.0",
-      "route": "/nextlock-tweak/",
-      "slug": "nextlock-tweak",
-      "source_name": "Next Jailbreak repo",
-      "source_page_url": "https://nextjailbreak.com/depictions/nextlock.html",
-      "source_url": "https://repo.nextjailbreak.com/",
-      "title": "NextLock 1.3: 3D Clock Styles, Any Font and Any Size for Your Lock Screen",
-      "version": "1.3.0"
     },
     {
       "action": "update",
@@ -4033,56 +4108,6 @@
       "source_visual_url": "https://media.havoc.app/6ab8b30ef180aae7681c4321",
       "title": "NowLyrics 1.3.1 Adds Word-by-Word Control Center Lyrics",
       "version": "1.3.1"
-    },
-    {
-      "action": "update",
-      "additional_media": [
-        {
-          "credit": "Official Dopamine app icon from the 3.0.13 source tag",
-          "image": "assets/articles/source-media/dopamine-3-0-13-official-app-icon.png",
-          "source_url": "https://github.com/opa334/Dopamine/tree/3.0.13/Application/Dopamine/Assets.xcassets/AppIcon.appiconset"
-        }
-      ],
-      "candidate_fingerprint": "roundup-comparison.dopamine-3.0.13-palera1n-3.0-beta5-stable2.4-2026-12-25",
-      "category": {
-        "id": "jailbreak-comparison",
-        "label": "Jailbreak Comparison"
-      },
-      "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "Dopamine 3.0.13: arm64e iOS 15.0–17.3.1; A12/A13 iOS 15.0–18.7.1 and 26.0–26.0.1; arm64 iOS 15.0–18.7.1. palera1n beta 5: listed A8–A11 devices on arm64 iOS/iPadOS/tvOS 15.0–26.0 and listed T2 Macs on bridgeOS 5.0–10.0; arm64e excluded. palera1n v2.4 stable manual's supported-device subsection lists iOS 15.0–18.0. No iOS 27 support claimed.",
-      "description": "Compare stable Dopamine 3.0.13 with palera1n 3.0 beta 5 and stable 2.4 by exact chip and firmware support, reboot workflow, A11 passcode limits and Linux fixes.",
-      "developer": "opa334; palera1n team",
-      "entry_type": "roundup-comparison",
-      "href": "dopamine-vs-palera1n-jailbreak-comparison/",
-      "image": "assets/articles/source-media/palera1n-v3-official-demo.png",
-      "media_credit": "Official palera1n GUI demo from the v3.0.0-beta.5 tag; Git blob SHA 235a0b859af9093e5dac26aa8d3e22d9011a84cb is unchanged from beta 4",
-      "media_source_url": "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.4/.github/demo.png",
-      "modified_at": "2026-12-25T14:23:00+03:00",
-      "name": "Dopamine 3 vs palera1n 3",
-      "package": "comparison.dopamine-palera1n",
-      "previous_version": "Dopamine 3.0.13 / palera1n 3.0.0-beta.4 / palera1n stable 2.4",
-      "published_at": "2026-10-04T08:57:29Z",
-      "release": "Dopamine 3.0.13 (2026-11-03, latest official release); palera1n 3.0.0-beta.5 (2026-12-18, prerelease); palera1n 2.4 (2026-07-27, latest stable). Beta 5 fixes Linux GUI sizing, wrapping, light-mode contrast and TUI wide-character handling; beta 4 previously fixed a Linux GUI timing-attack issue.",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "slug": "dopamine-vs-palera1n-jailbreak-comparison",
-      "source": "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
-      "source_name": "Official Dopamine 3.0.13 release and README; official palera1n beta 5 release and tagged manual; stable v2.4 manual",
-      "source_page_url": "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/docs/palera1n.1",
-      "source_visual_origin": "official-repository-asset",
-      "source_visual_url": "https://raw.githubusercontent.com/palera1n/palera1n/v3.0.0-beta.5/.github/demo.png",
-      "title": "Dopamine 3.0.13 vs palera1n 3.0 Beta 5: Which Jailbreak Fits?",
-      "version": "Dopamine 3.0.13 / palera1n 3.0.0-beta.5 / palera1n stable 2.4",
-      "source_url": "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
-      "media_retrieval_status": "Reused the already committed official palera1n-v3-official-demo.png. The beta 5 tag's .github/demo.png has the same Git blob SHA (235a0b859af9093e5dac26aa8d3e22d9011a84cb) as beta 4, verified through GitHub; no substitute or generated visual was added. The Dopamine 3.0.13 app icon remains the existing tagged source asset.",
-      "sources": [
-        "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
-        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
-        "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.5",
-        "https://github.com/palera1n/palera1n/blob/v3.0.0-beta.5/docs/palera1n.1",
-        "https://github.com/palera1n/palera1n/releases/tag/v3.0.0-beta.4",
-        "https://github.com/palera1n/palera1n/blob/v2.4/docs/palera1n.1"
-      ],
-      "run_id": "scheduled-2026-12-25T11:23:00Z"
     },
     {
       "action": "update",
@@ -11408,15 +11433,15 @@
     },
     {
       "action": "update",
+      "candidate_fingerprint": "comparison.pullover-aerial-panoramic-1.3.2-2026-12-29",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "pullover-pro-vs-aerial-multitasking-tweak-comparison/",
-      "published_at": "2026-11-15T12:07:00+03:00",
       "modified_at": "2026-12-29T14:25:00+03:00",
-      "version": "PullOver Pro 3.0.1 / Aerial 5.1 / PanoramicView 1.3.2",
-      "previous_version": "PullOver Pro 3.0.1 / Aerial 5.1 / PanoramicView 1.1.0",
       "package": "comparison.pulloverpro-aerial-panoramicview",
-      "candidate_fingerprint": "comparison.pullover-aerial-panoramic-1.3.2-2026-12-29",
-      "run_id": "scheduled-2026-12-29T11:25:00Z"
+      "previous_version": "PullOver Pro 3.0.1 / Aerial 5.1 / PanoramicView 1.1.0",
+      "published_at": "2026-11-15T12:07:00+03:00",
+      "run_id": "scheduled-2026-12-29T11:25:00Z",
+      "version": "PullOver Pro 3.0.1 / Aerial 5.1 / PanoramicView 1.3.2"
     },
     {
       "action": "publish",
@@ -11474,15 +11499,15 @@
     },
     {
       "action": "update",
+      "candidate_fingerprint": "comparison.triggr-2.1.0-remotecompanion-5.0.0-2026-12-28",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "triggr-1-0-4-activator-automation-dopamine/",
-      "published_at": "2026-10-06T13:08:32Z",
       "modified_at": "2026-12-28T14:23:00+03:00",
       "package": "com.johndie.triggr",
-      "version": "Triggr 2.1.0 / RemoteCompanion 5.0.0",
       "previous_version": "Triggr 2.1.0 / RemoteCompanion 4.5.0",
-      "candidate_fingerprint": "comparison.triggr-2.1.0-remotecompanion-5.0.0-2026-12-28",
-      "run_id": "scheduled-2026-12-28T11:23:00Z"
+      "published_at": "2026-10-06T13:08:32Z",
+      "run_id": "scheduled-2026-12-28T11:23:00Z",
+      "version": "Triggr 2.1.0 / RemoteCompanion 5.0.0"
     },
     {
       "action": "publish",
@@ -11529,15 +11554,15 @@
     },
     {
       "action": "update",
+      "candidate_fingerprint": "comparison.filza-5.0.1-8-santander-2026-12-27",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "filza-vs-santander-iphone-file-manager-comparison/",
-      "published_at": "2026-10-11T09:04:02Z",
       "modified_at": "2026-12-27T14:30:00+03:00",
-      "previous_version": "Filza 4.0.1-2 / 4.0.1-4 packages; 4.0.2 TrollStore variant; Santander beta",
-      "version": "Filza 5.0.1-8 beta / Filza 5.0.1-b8 TrollStore / Santander upstream beta",
       "package": "comparison.filza-santander",
-      "candidate_fingerprint": "comparison.filza-5.0.1-8-santander-2026-12-27",
-      "run_id": "scheduled-2026-12-27T11:30:00Z"
+      "previous_version": "Filza 4.0.1-2 / 4.0.1-4 packages; 4.0.2 TrollStore variant; Santander beta",
+      "published_at": "2026-10-11T09:04:02Z",
+      "run_id": "scheduled-2026-12-27T11:30:00Z",
+      "version": "Filza 5.0.1-8 beta / Filza 5.0.1-b8 TrollStore / Santander upstream beta"
     },
     {
       "action": "publish",
@@ -11641,27 +11666,27 @@
     },
     {
       "action": "update",
+      "candidate_fingerprint": "individual-update.macstatusbar-dock-1.9.4-external-display-desktop-icons-2026-12-24",
       "channel": "scheduled-individual-tweak-update",
       "href": "macstatusbar-dock-1-3-5-ipad-jailbreak/",
-      "published_at": "2026-10-04T21:04:21Z",
       "modified_at": "2026-12-24T18:30:00+03:00",
-      "previous_version": "1.8.9.14",
-      "version": "1.9.4",
       "package": "com.besiktasliseba.macstatusbaranddock",
-      "candidate_fingerprint": "individual-update.macstatusbar-dock-1.9.4-external-display-desktop-icons-2026-12-24",
-      "run_id": "scheduled-2026-12-24T15:01:00Z"
+      "previous_version": "1.8.9.14",
+      "published_at": "2026-10-04T21:04:21Z",
+      "run_id": "scheduled-2026-12-24T15:01:00Z",
+      "version": "1.9.4"
     },
     {
       "action": "update",
+      "candidate_fingerprint": "comparison.snowboard-2.0.6-lumenboard-1.2.1-marktheme-0.3.3",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/",
-      "published_at": "2026-11-27T12:00:00+03:00",
       "modified_at": "2026-12-24T14:26:00+03:00",
-      "previous_version": "SnowBoard 1.5.37-Beta4-rootless / LumenBoard 1.2.1 / MarkTheme 0.3.3",
-      "version": "SnowBoard 2.0.6 / LumenBoard 1.2.1 / MarkTheme 0.3.3",
       "package": "comparison.snowboard-lumenboard-marktheme",
-      "candidate_fingerprint": "comparison.snowboard-2.0.6-lumenboard-1.2.1-marktheme-0.3.3",
-      "run_id": "scheduled-2026-12-24T11:26:00Z"
+      "previous_version": "SnowBoard 1.5.37-Beta4-rootless / LumenBoard 1.2.1 / MarkTheme 0.3.3",
+      "published_at": "2026-11-27T12:00:00+03:00",
+      "run_id": "scheduled-2026-12-24T11:26:00Z",
+      "version": "SnowBoard 2.0.6 / LumenBoard 1.2.1 / MarkTheme 0.3.3"
     },
     {
       "action": "publish",
@@ -16219,8 +16244,17 @@
       "published_at": "2026-12-22T13:06:09+00:00",
       "run_id": "51064569817",
       "version": "1.0.0"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "peel-1-0-0-update/",
+      "package": "com.antonym.peel",
+      "published_at": "2026-12-29T23:14:27+00:00",
+      "run_id": "52634482083",
+      "version": "1.0.0"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-30T00:35:00+03:00"
+  "updated_at": "2026-12-29T23:14:27+00:00"
 }
