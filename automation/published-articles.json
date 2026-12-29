@@ -1,6 +1,61 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "additional_media": [],
+      "article_sha256": "11f304b65972a195578f7f252bda8e3c504aa5ce5aa01796be26824619feae3f",
+      "candidate_fingerprint": "individual-update.dualcaptureenabler-1.0.0-initial-release-2026-12-27",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Dual Capture Enabler 1.0.0 (com.ps.dualcaptureenabler): control Depends mobilesubstrate, firmware (>= 26.0); TARGET iphone:clang:latest:26.0, ARCHS arm64 arm64e; filter bundles com.apple.camera and com.apple.Preferences. PoomSmart's Repo Packages lists iphoneos-arm64 (rootless, 4684 bytes, SHA-256 15bd7e04a7954c39b9edc613291242515dafa9e3d37ef4cb33f379c81ca31284) and iphoneos-arm64e (RootHide, 4624 bytes, SHA-256 60ea7527d0f898e656b264c825aee09482475a365b336014816c0408a3dd128a); no rootful iphoneos-arm build. README: requires iOS 26.0+, gate can be opened on iPhone 11 or newer including iPhone SE (2nd generation) (A13+, above Apple's A12 MultiCam floor), does not add camera hardware or MultiCam formats; iOS 17/18/19 lack the CameraUI FRSV code; FaceTime Dual Capture (iOS 27) not covered; CameraSettingsAppIntentsExtension not injected; on iOS 27 also hooks CMCaptureGestaltGetBoolAnswer. Apple-listed models per README: iPhone 17, 17 Pro, 17 Pro Max, Air, 18 Pro, 18 Pro Max, iPhone Duo. Jailbreak intersection: Dopamine 3.0.13 README lists iOS 26.0-26.0.1 for A12/A13 only; Dopamine 3.0.13 and RootHide Dopamine 3.0.13-30 DarkSword Info.plist ranges 15.0-18.7.1 and 19.0-26.0.1 plus builds 23B5044l, 23B5059e, 23B5064e. iOS 26 runs on iPhone 11+ and SE (2nd gen)+ (iPhone XS/XS Max/XR end at iOS 18), so the only jailbreakable iPhones are iPhone 11, 11 Pro, 11 Pro Max and SE (2nd generation) on iOS 26.0-26.0.1. iOS 26.1 unsigned by 2025-12-19 (MacRumors). No public jailbreak for iOS 27 (Terminus is kernel R/W source only). Package iOS range does not prove a jailbreak exists for every device. Not downloaded, installed or tested on a device.",
+      "description": "PoomSmart's Dual Capture Enabler 1.0.0 opens iOS 26's front-and-rear Camera mode beyond iPhone 17. Which jailbroken iPhones qualify, builds, limits and fixes.",
+      "developer": "PoomSmart",
+      "entry_type": "individual-update",
+      "href": "dual-capture-enabler-1-0-0-ios-26-jailbreak/",
+      "image": null,
+      "media_alt": null,
+      "media_credit": null,
+      "media_retrieval_status": "No visual embedded. The PoomSmart/DualCaptureEnabler repository at commit 28d83b9 contains no images (README, Tweak.x, control, filter plist, Makefile, LICENSE only). PoomSmart's Repo (PoomSmart/PoomSmart.github.io, checked by sparse git checkout of text files only) has no screenshot, banner or featured artwork for com.ps.dualcaptureenabler: the HTML depiction and Sileo depiction are text only, and sileo-featured.json does not list it. The only repo image is the 57x57 CydiaIcon.png repo icon, too small to be useful and not specific to the tweak. Apple's Dual Capture marketing images were not reproduced. No generated, composite or substitute image was used; the article quotes the iOS 26 hooks from Tweak.x as a code excerpt instead. Social preview uses the Next Jailbreak brand card.",
+      "media_sha256": null,
+      "media_source_url": null,
+      "modified_at": "2026-12-29T18:25:00+03:00",
+      "name": "Dual Capture Enabler",
+      "package": "com.ps.dualcaptureenabler",
+      "published_at": "2026-12-29T18:25:00+03:00",
+      "quality_target": 9,
+      "release": "1.0.0 initial release: source commit d52a980 at 2026-12-27T11:29:34+07:00 (README update 28d83b9 at 12:39:28+07:00); PoomSmart's Repo commit adding the package 2026-12-27T11:29:36+07:00. Depiction changelog: '1.0.0: Initial release.'",
+      "route": "dual-capture-enabler-1-0-0-ios-26-jailbreak/",
+      "run_id": "scheduled-2026-12-29T15:01:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "dual-capture-enabler-1-0-0-ios-26-jailbreak",
+      "source_name": "PoomSmart/DualCaptureEnabler source, PoomSmart's Repo and Dopamine 3.0.13 tags",
+      "source_page_url": "https://github.com/PoomSmart/DualCaptureEnabler",
+      "source_secondary_url": "https://poomsmart.github.io/repo/depictions/dualcaptureenabler.html",
+      "source_url": "https://github.com/PoomSmart/DualCaptureEnabler/blob/28d83b9adfd0d592d69fd9616b1585abe80e8b69/README.md",
+      "source_visual_origin": null,
+      "source_visual_url": null,
+      "sources": [
+        "https://github.com/PoomSmart/DualCaptureEnabler/blob/28d83b9adfd0d592d69fd9616b1585abe80e8b69/README.md",
+        "https://github.com/PoomSmart/DualCaptureEnabler/blob/28d83b9adfd0d592d69fd9616b1585abe80e8b69/Tweak.x",
+        "https://github.com/PoomSmart/DualCaptureEnabler/blob/28d83b9adfd0d592d69fd9616b1585abe80e8b69/control",
+        "https://github.com/PoomSmart/DualCaptureEnabler/commit/d52a980a4cbed02664922943ade1a318f2252bba",
+        "https://poomsmart.github.io/repo/depictions/dualcaptureenabler.html",
+        "https://poomsmart.github.io/repo/sileodepictions/dualcaptureenabler.json",
+        "https://poomsmart.github.io/repo/Packages",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/DarkSword/Info.plist",
+        "https://github.com/roothide/Dopamine2-roothide/blob/30/Application/Dopamine/Exploits/DarkSword/Info.plist",
+        "https://support.apple.com/en-mz/guide/iphone/iph61f49e4bb/ios",
+        "https://www.macrumors.com/2025/06/09/ios-26-supports-iphone-11-and-newer/",
+        "https://www.macrumors.com/2025/12/19/apple-stops-signing-ios-26-1/"
+      ],
+      "title": "Dual Capture Enabler 1.0.0: iOS 26 Dual Capture Video on Jailbroken iPhones",
+      "version": "1.0.0"
+    },
+    {
       "action": "update",
       "additional_media": [
         "assets/articles/source-media/panoramicview-1-1-0-official-pair.png",
@@ -11268,6 +11323,15 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "dual-capture-enabler-1-0-0-ios-26-jailbreak/",
+      "modified_at": "2026-12-29T18:25:00+03:00",
+      "package": "com.ps.dualcaptureenabler",
+      "published_at": "2026-12-29T18:25:00+03:00",
+      "version": "1.0.0"
+    },
+    {
       "action": "update",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "pullover-pro-vs-aerial-multitasking-tweak-comparison/",
@@ -16083,5 +16147,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-29T14:25:00+03:00"
+  "updated_at": "2026-12-29T18:25:00+03:00"
 }

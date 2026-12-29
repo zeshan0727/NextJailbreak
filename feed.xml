@@ -5,6 +5,14 @@
     <link>https://nextjailbreak.com</link>
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
+    <item>
+      <title>Dual Capture Enabler 1.0.0: iOS 26 Dual Capture Video on Jailbroken iPhones</title>
+      <link>https://nextjailbreak.com/dual-capture-enabler-1-0-0-ios-26-jailbreak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/dual-capture-enabler-1-0-0-ios-26-jailbreak/</guid>
+      <pubDate>Tue, 29 Dec 2026 15:25:00 GMT</pubDate>
+      <description>PoomSmart's Dual Capture Enabler 1.0.0 opens iOS 26's front-and-rear Camera mode beyond iPhone 17. Which jailbroken iPhones qualify, builds, limits and fixes.</description>
+      <category>Individual Tweak Update</category>
+    </item>
     <item><title>PullOver Pro vs Aerial vs PanoramicView 1.3.2: Which iPhone Multitasking Tweak Fits?</title><link>https://nextjailbreak.com/pullover-pro-vs-aerial-multitasking-tweak-comparison/</link><guid isPermaLink="true">https://nextjailbreak.com/pullover-pro-vs-aerial-multitasking-tweak-comparison/</guid><pubDate>Tue, 29 Dec 2026 11:25:00 GMT</pubDate><description>Compare a floating app, resizable windows and full-size app pairs. See how PanoramicView 1.3.2 shares files and which iPhones can use it.</description><category>Tweak Roundup &amp; Comparison</category></item>
     <item>
       <title>TrollVNC vs iPhone Mirroring: Control a Jailbroken iPhone From Your Computer</title>
@@ -238,14 +246,6 @@
       <pubDate>Tue, 22 Dec 2026 03:25:00 GMT</pubDate>
       <description>Install Theos on macOS, Linux or WSL, build a rootless or RootHide tweak for iOS 15+, and fix the Xcode 27, arm64e and fakeroot issues Theos changed in December 2026.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>TrollStore 2.1.1 vs StikDebug 3.4.0 vs SideJITServer 1.4.2: Which JIT Method Fits?</title>
-      <link>https://nextjailbreak.com/trollstore-jit-vs-stikdebug-vs-sidejitserver-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/trollstore-jit-vs-stikdebug-vs-sidejitserver-comparison/</guid>
-      <pubDate>Mon, 21 Dec 2026 11:23:00 GMT</pubDate>
-      <description>Compare current JIT routes by exact iOS range, computer and pairing requirements, StikDebug’s iOS 27 self-pairing, loopback VPN, app eligibility and recovery.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
     
   </channel>
