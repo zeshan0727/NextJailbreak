@@ -98,6 +98,13 @@
       "status": "activated",
       "test": true
     },
+    "85e3b7966b16a236cbec375bff2eca94c5647c0dccdbb5016e115a455492c2a6": {
+      "at": "2026-12-29T15:17:51Z",
+      "device": "NJ-51FB-6B8E-C748-7FC8-068D-7C37",
+      "product": "quickfloat",
+      "status": "activated",
+      "test": false
+    },
     "860f0a9c7596bdbd2b9cc0ebc28c582eef96871dab91d553fa4c9271d47188ab": {
       "at": "2026-12-20T08:37:08Z",
       "device": "NJ-6FC3-1AEF-3237-E0C7-9303-CD22",
@@ -164,5 +171,5 @@
   },
   "schema": 1,
   "tests": [],
-  "updatedAt": "2026-12-29T15:13:21Z"
+  "updatedAt": "2026-12-29T15:17:51Z"
 }

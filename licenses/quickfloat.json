@@ -2,7 +2,8 @@
   "active" : [
     "0d6dbcee6c54f55c76e93b0987ba3b3591bfaa93c496b08a97ab68e4c9ee80f9",
     "675dbf1f7d017ce27fdef819e1c64c08e68420c254398ac1a62e3af00e942c2e",
-    "ccda3becdc093264279e081f9d1970e192f68b0807d1a1660a324816a7f806d5"
+    "ccda3becdc093264279e081f9d1970e192f68b0807d1a1660a324816a7f806d5",
+    "e01b5dc8c4cd19b187ef81f7aa3a8e733735a76cbb90143d5a9a959d7353e069"
   ],
   "currency" : "USD",
   "devices" : [
@@ -12,6 +13,13 @@
       "iosVersion" : "17.0",
       "maskedDeviceID" : "NJ-41F2-••••-••••-••••-••••-4C53",
       "token" : "0d6dbcee6c54f55c76e93b0987ba3b3591bfaa93c496b08a97ab68e4c9ee80f9"
+    },
+    {
+      "activatedAt" : "2026-12-29T15:17:51Z",
+      "deviceModel" : "iPhone13,2",
+      "iosVersion" : "16.1.1",
+      "maskedDeviceID" : "NJ-51FB-••••-••••-••••-••••-7C37",
+      "token" : "e01b5dc8c4cd19b187ef81f7aa3a8e733735a76cbb90143d5a9a959d7353e069"
     },
     {
       "activatedAt" : "2026-12-22T13:12:31Z",
@@ -28,5 +36,5 @@
   "price" : "0.99",
   "product" : "QuickFloat Folders",
   "schema" : 1,
-  "updatedAt" : "2026-12-25T06:40:20Z"
+  "updatedAt" : "2026-12-29T15:17:51Z"
 }
