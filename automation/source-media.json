@@ -2733,7 +2733,23 @@
       },
       "screenshots": [],
       "retrieval_note": "Reused the official libimobiledevice logo assets/img/brand/brand-ontop-gradient-alpha.png from the libimobiledevice/libimobiledevice.github.io website repository at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a. Re-downloaded it via raw.githubusercontent.com on 2026-12-29 and cloned the repository: PNG 2480x1875 RGBA, Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, identical to the copy already stored as assets/articles/source-media/libimobiledevice-official-logo.png, which is reused unmodified and was visually inspected. Social preview and cards use the existing libimobiledevice-official-logo-social.jpg (1200x907, ratio 1.32, 33862 bytes, SHA-256 5836e3e96182b0f8463a2b7ed21a10772f43937a59eba981587caa8a3d40f0bc): the same logo flattened onto white and downscaled, no other change. idevicesyslog and idevicecrashreport are command-line tools; the libimobiledevice repository and website publish no screenshot of them (the website's only other images are news-post screenshots of the site itself and member photos), so no interface image exists to embed and none was made."
+    },
+    "comparison.trollvnc-iphonemirroring": {
+      "credit_label": "OwnGoal Studio / Lessica — official TrollVNC app icon (OwnGoalStudio/TrollVNC, tag v3.2-272)",
+      "source_page_url": "https://github.com/OwnGoalStudio/TrollVNC/blob/v3.2-272/Artworks/AppIcon.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/OwnGoalStudio/TrollVNC/17c37b2ff1797b158604d16111a682e84390503d/Artworks/AppIcon.png",
+        "alt": "Official TrollVNC app icon: two white monitor outlines, one large and one small, above the letters VNC on a teal gradient",
+        "local_path": "assets/articles/source-media/trollvnc-3-2-official-app-icon.png",
+        "git_blob_sha": "c059d7f8472bffe5ba914e0aa2e470c0f4f90957",
+        "sha256": "13063c317975f9e06426471a6797fb8689ad93cadbcf457e33d62269f15d2b0a",
+        "width": 1024,
+        "height": 1024
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded the official TrollVNC app icon Artworks/AppIcon.png from OwnGoalStudio/TrollVNC at tag v3.2-272 (commit 17c37b2ff1797b158604d16111a682e84390503d) via raw.githubusercontent.com on 2026-12-29: PNG 1024x1024 RGBA, 174347 bytes, Git blob c059d7f8472bffe5ba914e0aa2e470c0f4f90957, SHA-256 13063c317975f9e06426471a6797fb8689ad93cadbcf457e33d62269f15d2b0a; the hash matched the cloned tag. Stored unmodified as assets/articles/source-media/trollvnc-3-2-official-app-icon.png and visually inspected (two white monitor outlines above the letters VNC on a teal gradient). The repository's only other artwork is HavocMarketing.png, a 240x240 copy of the same icon. The README's interface screenshot is hosted on github.com/user-attachments, which this environment cannot download from (retrieval blocked), so it was not inspected or embedded. The Havoc listing could not be loaded either (retrieval blocked). Apple's iPhone Mirroring article images were not reproduced. No generated, composite or substitute image was used. The square icon fails the 1.20-2.20 social-card ratio, so the social preview uses the Next Jailbreak brand card."
     }
   },
-  "updated_at": "2026-12-29T06:40:00+03:00"
+  "updated_at": "2026-12-29T12:35:00+03:00"
 }

@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>TrollVNC vs iPhone Mirroring: Control a Jailbroken iPhone From Your Computer</title>
+      <link>https://nextjailbreak.com/trollvnc-vs-iphone-mirroring-control-jailbroken-iphone-from-computer/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/trollvnc-vs-iphone-mirroring-control-jailbroken-iphone-from-computer/</guid>
+      <pubDate>Tue, 29 Dec 2026 09:35:00 GMT</pubDate>
+      <description>TrollVNC 3.2 vs iPhone Mirroring: which works on your jailbreak, iOS version and computer, with USB setup, VNC passwords and fixes for choppy screens.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
       <title>How to Debug Tweak Crashes with idevicesyslog and idevicecrashreport</title>
       <link>https://nextjailbreak.com/debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/debug-tweak-crashes-idevicesyslog-idevicecrashreport-guide/</guid>
@@ -237,14 +245,6 @@
       <pubDate>Mon, 21 Dec 2026 11:23:00 GMT</pubDate>
       <description>Compare current JIT routes by exact iOS range, computer and pairing requirements, StikDebug’s iOS 27 self-pairing, loopback VPN, app eligibility and recovery.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>Watusi 2.0 brings WhatsApp Flags, 4K media controls, translation and broader backup support</title>
-      <link>https://nextjailbreak.com/watusi-for-whatsapp-2-0-update/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/watusi-for-whatsapp-2-0-update/</guid>
-      <pubDate>Mon, 21 Dec 2026 13:43:15 GMT</pubDate>
-      <description>Watusi for WhatsApp 2.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
-      <category>System &amp; Utilities</category>
     </item>
     
   </channel>
