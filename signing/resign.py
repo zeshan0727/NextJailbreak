@@ -175,9 +175,12 @@ say('Rights the profile does not allow:', dropped)
 if [d for d in dropped if d[1] not in req['allow_dropped']]:
     sys.exit('Stopped: some rights would be lost, see the line above')
 
-out = T / 'signed.ipa'
+out = T / 'signed.ipa'; extra = []
+if add:  # without this the engine writes the profile's wildcard rights
+    assert sum(b.suffix in ('.appex', '.app') for b, _ in plan) == 1, 'App extensions need their own rights'
+    (T / 'rights.plist').write_bytes(plistlib.dumps(plan[-1][1])); extra = ['-e', str(T / 'rights.plist')]
 r = subprocess.run([os.environ['ZSIGN'], '-f', '-k', str(T / 'sign.p12'), '-p', os.environ['P12_PASSWORD'], '-m', str(T / 'general.mobileprovision'),
-                    '-b', bid, '-z', '6', '-o', str(out), str(T / 'input.ipa')], capture_output=True, text=True)
+                    *extra, '-b', bid, '-z', '6', '-o', str(out), str(T / 'input.ipa')], capture_output=True, text=True)
 if r.returncode or not out.exists():
     say(r.stdout[-1500:], r.stderr[-500:]); sys.exit('Signing failed')
 
