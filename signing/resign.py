@@ -193,6 +193,7 @@ for q, ent in plan + loose:
     if p.is_dir():
         sealed += check_files(p)
 a, z = ({str(p.relative_to(x)) for p in x.rglob('*') if '_CodeSignature' not in p.parts} for x in (app, capp))
+a |= {'embedded.mobileprovision'}  # an unsigned original has none
 assert a == z, sorted(a ^ z)[:5]
 i = plistlib.loads((capp / 'Info.plist').read_bytes()); assert i == {**info, 'CFBundleIdentifier': bid}, 'App details changed'
 say('Checked', len(plan) + len(loose), 'code files and', sealed, 'sealed files')
