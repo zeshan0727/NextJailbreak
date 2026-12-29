@@ -345,13 +345,13 @@ Icon: https://nextjailbreak.com/icons/next-alerts.png
 Depiction: https://nextjailbreak.com/depictions/next-alerts.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-alerts.json
 Architecture: iphoneos-arm64e
-Version: 1.0.0
-Installed-Size: 1356
-Filename: ./debfiles/NextAlerts_1.0.0_RootHide.deb
-Size: 252814
-MD5sum: e2dcd49961179d5de435847757974b88
-SHA1: 4f11f5b2e3012335cb2f46d60aac7e7f49b6ca64
-SHA256: 9a2989321f38a25b882ef299c276c71f023dd488e652b3096f91d250960f2dd4
+Version: 1.0.2
+Installed-Size: 1452
+Filename: ./debfiles/NextAlerts_1.0.2_RootHide.deb
+Size: 303194
+MD5sum: 3e0c85be8613eceb13468c27ec4d8cea
+SHA1: 3db6759bf75f272343710bdb6177c6fc407a3d8d
+SHA256: 7dfe45fbe61c53523dcfdeaf2afd0c5b2d415a96fa9f098a341dedd2a9f20140
 
 Package: com.nextsolution.nextalerts
 Name: Next Alerts
@@ -365,13 +365,13 @@ Icon: https://nextjailbreak.com/icons/next-alerts.png
 Depiction: https://nextjailbreak.com/depictions/next-alerts.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-alerts.json
 Architecture: iphoneos-arm64
-Version: 1.0.0
-Installed-Size: 1356
-Filename: ./debfiles/NextAlerts_1.0.0_Rootless.deb
-Size: 253440
-MD5sum: 5e185e2e7d6d74ea6a1b1ad277030f82
-SHA1: e11c84d33f1e73c2d31cde732bfed3105d812a16
-SHA256: 2b995de7178b58c25c5e668670131e1a5dcd85dbaf6a35c400ff5acfb18de12a
+Version: 1.0.2
+Installed-Size: 1452
+Filename: ./debfiles/NextAlerts_1.0.2_Rootless.deb
+Size: 303618
+MD5sum: 0d4032f2e32dac54fef9a64d7a1713bd
+SHA1: 8e10dbeac1083f56bbb4f2dd5cbab4bff01cebad
+SHA256: cedd745cbe75f7fc38a3eca7b3c82c6680194a7b9abe2605e4c79a87a7f488b9
 
 Package: com.nextsolution.nextcontrol
 Name: Next Control

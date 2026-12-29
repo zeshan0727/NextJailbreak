@@ -49,7 +49,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- **Tiles**: the newest one large, the rest in a grid\n- **Dayline**: your day on a time line\n- **Sentence**: everything summed up in a few words\n- **Pebbles**: round stones that pile up, bigger when newer\n- **Fan**: a dial you turn from the left edge\n- **Bullet**: one line each. Swipe right to open, left to clear, down to clear all"
+          "markdown": "- **Tiles**: the newest one large, the rest in a grid\n- **Dayline**: your day on a time line\n- **Sentence**: everything summed up in a few words\n- **Pebbles**: round stones that pile up, bigger when newer\n- **Fan**: a dial you turn from the left edge\n- **Bullet**: one line each, with time and date. Swipe up or down through all of them, right to open, left to clear. Pull down at the top to clear all"
         },
         {
           "class": "DepictionSubheaderView",
@@ -93,7 +93,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.0.0"
+          "text": "1.0.2"
         },
         {
           "class": "DepictionTableTextView",
@@ -136,6 +136,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.2",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Bullet**: the time and date show on every notification, also while the iPhone is locked\n- **Bullet**: swipe up or down to scroll through all of them, with iOS momentum and a light tick for each one. No limit any more\n- The screen stays on while you swipe, read or reply\n- Holding a notification no longer opens the wallpaper editor"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.0.0",
