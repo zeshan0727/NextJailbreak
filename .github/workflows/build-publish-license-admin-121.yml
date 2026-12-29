@@ -30,7 +30,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: nextsolution-license-admin-121
+  group: nextsolution-license-admin-121-fast
   cancel-in-progress: true
 
 env:
@@ -39,7 +39,11 @@ env:
 
 jobs:
   build_publish:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -125,7 +129,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NS-Admin-${{ env.VERSION }}
+          name: NS-Admin-${{ env.VERSION }}-${{ matrix.os }}
           path: |
             NextSolutionLicenseAdmin/NS-Admin-${{ env.VERSION }}.tipa
             NextSolutionLicenseAdmin/build-output/xcodebuild.log
