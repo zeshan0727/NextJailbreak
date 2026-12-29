@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T06:25:51Z",
+  "updatedAt": "2026-12-29T06:36:32Z",
   "files": [
     {
-      "id": "ns-admin-1.2.0",
-      "name": "NS Admin 1.2.0",
-      "fileName": "NS-Admin-1.2.0.tipa",
+      "id": "ns-admin-1.2.1",
+      "name": "NS Admin 1.2.1",
+      "fileName": "NS-Admin-1.2.1.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
-      "version": "1.2.0",
-      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.2.0/NS-Admin-1.2.0.tipa",
-      "sha256": "2bff1b50b11834953940d0bb61fd8fa2dea46eaafe8a39309f59f3032dce6144",
+      "version": "1.2.1",
+      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.2.1/NS-Admin-1.2.1.tipa",
+      "sha256": "2857eb665f75e4efacaaff594d89b0f8bf4ffc39581dc9dd0eadb8960ab9b968",
       "notes": "New design in light and dark: Home with payments and activity, customers with all their tweaks, several tweaks activated at once, simpler settings. Devices by tweak or by customer, with names you can add. Next Control and Next Settings ($1.00): manual activation by Device ID, device list and test purchase. Requests always fill in the right tweak. Rotor ($1.99) licenses and test purchase. Your own iPhone in its own section, NextLock automatic activation and test purchase. Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
     },
     {
