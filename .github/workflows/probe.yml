@@ -3,7 +3,7 @@ on: { push: { branches: ['probe/bar'] } }
 permissions: { contents: read }
 jobs:
   probe:
-    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-15] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
@@ -15,4 +15,5 @@ jobs:
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>%s</string><key>CFBundleExecutable</key><string>P</string><key>CFBundleName</key><string>P</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>MinimumOSVersion</key><string>16.0</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>' "$ID" > "$APP/Info.plist"; codesign -s - -f "$APP"; defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           R="$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[0]["identifier"])')"; echo "Runtime: $R"
           U="$(xcrun simctl create P com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro-Max "$R")"; xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null; xcrun simctl install "$U" "$APP"
+          for k in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction KeyboardDidShowProductivityTutorial; do for p in com.apple.Preferences com.apple.keyboard.preferences com.apple.keyboard; do xcrun simctl spawn "$U" defaults write $p $k -bool true; done; done
           (xcrun simctl launch --console-pty "$U" "$ID" > out.log 2>&1 &) ; sleep 75; grep PROBE out.log | cut -c1-900 || tail -30 out.log

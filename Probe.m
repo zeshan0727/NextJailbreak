@@ -9,6 +9,7 @@ static void Row(NSString *n, UIView *a) { NSMutableString *s = [NSMutableString 
 static void Tree(UIView *v, int d) { if (d > 6) return; NSLog(@"PROBE tree %*s%@ %@ a%.1f h%d u%d", d * 2, "", v.class, NSStringFromCGRect(v.frame), v.alpha, v.hidden, v.userInteractionEnabled); for (UIView *s in v.subviews) Tree(s, d + 1); }
 static BOOL gFix; static UIView *(*oHit)(id, SEL, CGPoint, UIEvent *); static UIControl *gB;
 static UIView *hHit(UIView *v, SEL s, CGPoint p, UIEvent *e) { if (gFix && gB.superview == v && CGRectContainsPoint(gB.frame, p)) return gB; return oHit(v, s, p, e); }
+static BOOL (*oIn)(id, SEL, CGPoint, UIEvent *); static BOOL hIn(UIView *v, SEL s, CGPoint p, UIEvent *e) { return oIn(v, s, p, e) || (gFix && gB.superview == v && CGRectContainsPoint(gB.frame, p)); }
 @implementation D
 - (BOOL)application:(UIApplication *)a didFinishLaunchingWithOptions:(NSDictionary *)o {
     self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; UIViewController *c = [UIViewController new]; c.view.backgroundColor = UIColor.whiteColor; self.window.rootViewController = c; [self.window makeKeyAndVisible]; UITextView *t = [[UITextView alloc] initWithFrame:CGRectMake(20, 80, 300, 100)]; t.text = @"See you at "; [c.view addSubview:t]; [t becomeFirstResponder];
@@ -17,7 +18,7 @@ static UIView *hHit(UIView *v, SEL s, CGPoint p, UIEvent *e) { if (gFix && gB.su
         Row(@"1 untouched", b); gB = [[UIControl alloc] initWithFrame:CGRectMake(7, 2, 40, 40)]; gB.backgroundColor = UIColor.redColor; [b addSubview:gB]; Row(@"2 button on top", b);
         UIView *m = nil; for (NSString *n in @[@"centerPageView", @"_hostedCenterView", @"centerView"]) { SEL s = NSSelectorFromString(n); UIView *x = [b respondsToSelector:s] ? ((id (*)(id, SEL))objc_msgSend)(b, s) : nil; if ([x isKindOfClass:UIView.class] && [x isDescendantOfView:b] && x != b) { m = x; break; } } while (m && m.superview != b) m = m.superview;
         CGRect f = m.frame; NSLog(@"PROBE center %@ %@", m.class, NSStringFromCGRect(f)); f.origin.x = 58; f.size.width = b.bounds.size.width - 70; m.frame = f; Row(@"3 center moved right", b);
-        m.alpha = 0; Row(@"4 center invisible", b); m.alpha = 1; Method h = class_getInstanceMethod(b.class, @selector(hitTest:withEvent:)); oHit = (void *)method_getImplementation(h); class_replaceMethod(b.class, @selector(hitTest:withEvent:), (IMP)hHit, method_getTypeEncoding(h)); gFix = YES; Row(@"5 with the fix", b); m.alpha = 0; Row(@"6 fix, center invisible", b); NSLog(@"PROBE done"); });
+        m.alpha = 0; Row(@"4 center invisible", b); m.alpha = 1; Method h = class_getInstanceMethod(b.class, @selector(hitTest:withEvent:)); oHit = (void *)method_getImplementation(h); class_replaceMethod(b.class, @selector(hitTest:withEvent:), (IMP)hHit, method_getTypeEncoding(h)); gFix = YES; Row(@"5 hitTest fix", b); Method q = class_getInstanceMethod(b.class, @selector(pointInside:withEvent:)); oIn = (void *)method_getImplementation(q); class_replaceMethod(b.class, @selector(pointInside:withEvent:), (IMP)hIn, method_getTypeEncoding(q)); Row(@"5b both", b); m.alpha = 0; Row(@"6 fix, center invisible", b); NSLog(@"PROBE done"); });
     return YES;
 }
 @end
