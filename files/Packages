@@ -485,18 +485,18 @@ SHA256: 3ce671486466dd1555b0471c004b7bd3400e5e5ac1c22fdfe63d83a588ec0113
 
 Package: com.nextsolution.nextcharge
 Name: Next Charge
-Description: Keeps the battery cool while it charges. Asks for Fast, Balanced, Cool or Non Stop when you plug in. The first three pause at their temperature and carry on once it has cooled, Non Stop never pauses.
+Description: Keeps the battery cool while it charges. Asks for Fast, Balanced, Cool or Non Stop when you plug in. The first three pause at their temperature and carry on once it has cooled, Non Stop keeps going up to 45 degrees and 100%.
 Maintainer: Next Solution
 Author: Next Solution
 Section: Utilities
 Depends: firmware (>= 16.0), mobilesubstrate
 Architecture: iphoneos-arm64e
-Version: 0.3.0
+Version: 0.3.1
 Installed-Size: 512
-Filename: ./debfiles/NextCharge_0.3.0_RootHide.deb
-Size: 117852
-MD5sum: e5ca0c244a464291ee8c4f2bd40a7b18
-SHA256: fa2268795964a561c568cab74a794f3b7cb94363058a444f8c22951aac4e8f94
+Filename: ./debfiles/NextCharge_0.3.1_RootHide.deb
+Size: 118264
+MD5sum: 2507772b4c15792c74c70a940d3c3976
+SHA256: 666f9bb911b9cf47c23708c1b7d4b8b902784ce45682a01c14236b6b90457e92
 
 Package: com.nextsolution.nextdiagnostics.runtime
 Name: Next Diagnostics Runtime
