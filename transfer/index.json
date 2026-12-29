@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T06:13:37Z",
+  "updatedAt": "2026-12-29T06:25:51Z",
   "files": [
     {
-      "id": "ns-admin-1.1.5",
-      "name": "NS Admin 1.1.5",
-      "fileName": "NS-Admin-1.1.5.tipa",
+      "id": "ns-admin-1.2.0",
+      "name": "NS Admin 1.2.0",
+      "fileName": "NS-Admin-1.2.0.tipa",
       "type": "tipa",
       "platform": "TrollStore / iOS 16+",
-      "version": "1.1.5",
-      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.1.5/NS-Admin-1.1.5.tipa",
-      "sha256": "c1c8ef4ddc06f19c366029f42b3856368bd4730687cdf0ccd70a5a4b6b833d57",
-      "notes": "Devices by tweak or by customer: every tweak of one iPhone together, with dates, amounts paid and a name you can add. Next Control and Next Settings ($1.00): manual activation by Device ID, device list and test purchase. Requests always fill in the right tweak. Rotor ($1.99) licenses and test purchase. Your own iPhone in its own section, NextLock automatic activation and test purchase. Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
+      "version": "1.2.0",
+      "url": "https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/1.2.0/NS-Admin-1.2.0.tipa",
+      "sha256": "2bff1b50b11834953940d0bb61fd8fa2dea46eaafe8a39309f59f3032dce6144",
+      "notes": "New design in light and dark: Home with payments and activity, customers with all their tweaks, several tweaks activated at once, simpler settings. Devices by tweak or by customer, with names you can add. Next Control and Next Settings ($1.00): manual activation by Device ID, device list and test purchase. Requests always fill in the right tweak. Rotor ($1.99) licenses and test purchase. Your own iPhone in its own section, NextLock automatic activation and test purchase. Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs."
     },
     {
       "id": "nexa-floating-remote-106-roothide",
