@@ -2759,7 +2759,33 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded the official TrollVNC app icon Artworks/AppIcon.png from OwnGoalStudio/TrollVNC at tag v3.2-272 (commit 17c37b2ff1797b158604d16111a682e84390503d) via raw.githubusercontent.com on 2026-12-29: PNG 1024x1024 RGBA, 174347 bytes, Git blob c059d7f8472bffe5ba914e0aa2e470c0f4f90957, SHA-256 13063c317975f9e06426471a6797fb8689ad93cadbcf457e33d62269f15d2b0a; the hash matched the cloned tag. Stored unmodified as assets/articles/source-media/trollvnc-3-2-official-app-icon.png and visually inspected (two white monitor outlines above the letters VNC on a teal gradient). The repository's only other artwork is HavocMarketing.png, a 240x240 copy of the same icon. The README's interface screenshot is hosted on github.com/user-attachments, which this environment cannot download from (retrieval blocked), so it was not inspected or embedded. The Havoc listing could not be loaded either (retrieval blocked). Apple's iPhone Mirroring article images were not reproduced. No generated, composite or substitute image was used. The square icon fails the 1.20-2.20 social-card ratio, so the social preview uses the Next Jailbreak brand card."
+    },
+    "community.dopamine.terminus-forks": {
+      "credit_label": "tqmane/Dopamine 4.x fork — Dopamine app icon (byte-identical to official opa334/Dopamine 3.0.13); Terminus Demo icon from Revealer-team/Terminus",
+      "source_page_url": "https://github.com/tqmane/Dopamine/blob/cde93261f97aa8b9c370be3ec1fd8a32657fc52e/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64@3x.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/tqmane/Dopamine/cde93261f97aa8b9c370be3ec1fd8a32657fc52e/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64@3x.png",
+        "alt": "Dopamine app icon: a white ring with a curled end on a teal-to-green gradient, as shipped unchanged in the tqmane/Dopamine 4.x fork",
+        "local_path": "assets/articles/source-media/dopamine-3-0-13-official-app-icon.png",
+        "git_blob_sha": "8c1f831d43aee23aec3079608400467b9c6985fc",
+        "sha256": "f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6",
+        "width": 192,
+        "height": 192
+      },
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/Revealer-team/Terminus/b13ceb9300d336c7758c9d3368265a59d7bbccf7/demo/app/Assets.xcassets/AppIcon.appiconset/appicon-1024.png",
+          "alt": "App icon of the Terminus Demo app: a green letter R between curly braces on a near-black background",
+          "local_path": "assets/articles/source-media/terminus-demo-revealer-app-icon.png",
+          "git_blob_sha": "503e8f4c13ab67030ee31fa0bfc447ff6666b36a",
+          "sha256": "7be24c9932f5fca6d37df848a5fba05674bc147ef324b63cd116d85d3d87fb4f",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "retrieval_note": "Hero: Dopamine app icon Icon-64@3x.png from tqmane/Dopamine 4.x at commit cde93261f97aa8b9c370be3ec1fd8a32657fc52e, downloaded via raw.githubusercontent.com on 2026-12-30: PNG 192x192 RGBA, 164312 bytes, Git blob 8c1f831d43aee23aec3079608400467b9c6985fc, SHA-256 f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6. Byte-identical to the official opa334/Dopamine 3.0.13 icon (same Git blob) already stored as assets/articles/source-media/dopamine-3-0-13-official-app-icon.png, so that file is reused and the article states the match. Visually inspected. Additional: Terminus Demo app icon demo/app/Assets.xcassets/AppIcon.appiconset/appicon-1024.png from Revealer-team/Terminus at b13ceb9300d336c7758c9d3368265a59d7bbccf7 via raw.githubusercontent.com: PNG 1024x1024 RGB, 392251 bytes, Git blob 503e8f4c13ab67030ee31fa0bfc447ff6666b36a, SHA-256 7be24c9932f5fca6d37df848a5fba05674bc147ef324b63cd116d85d3d87fb4f; hash matched the cloned repository; visually inspected; stored unmodified as assets/articles/source-media/terminus-demo-revealer-app-icon.png. No fork repository contains screenshots. Issue and release attachments on github.com could not be downloaded from this environment (retrieval blocked). No generated, composite or substitute image was used. Both images are square and fail the 1.20-2.20 social-card ratio, so the social preview uses the Next Jailbreak brand card."
     }
   },
-  "updated_at": "2026-12-29T14:25:00+03:00"
+  "updated_at": "2026-12-30T00:35:00+03:00"
 }

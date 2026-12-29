@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Dopamine 4.0.0 for iOS 27? The Unofficial Terminus Forks Explained</title>
+      <link>https://nextjailbreak.com/dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/</guid>
+      <pubDate>Tue, 29 Dec 2026 21:35:00 GMT</pubDate>
+      <description>No official Dopamine supports iOS 27. We checked the Terminus-based 4.0.0 forks: which A13 builds they target, what was tested, signing limits and real risks.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>Dual Capture Enabler 1.0.0: iOS 26 Dual Capture Video on Jailbroken iPhones</title>
       <link>https://nextjailbreak.com/dual-capture-enabler-1-0-0-ios-26-jailbreak/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/dual-capture-enabler-1-0-0-ios-26-jailbreak/</guid>
@@ -238,14 +246,6 @@
       <pubDate>Tue, 22 Dec 2026 13:06:09 GMT</pubDate>
       <description>Hushline 1.0.0 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.</description>
       <category>System &amp; Utilities</category>
-    </item>
-    <item>
-      <title>How to Install Theos and Build a Rootless or RootHide Tweak</title>
-      <link>https://nextjailbreak.com/install-theos-build-rootless-tweak-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/install-theos-build-rootless-tweak-guide/</guid>
-      <pubDate>Tue, 22 Dec 2026 03:25:00 GMT</pubDate>
-      <description>Install Theos on macOS, Linux or WSL, build a rootless or RootHide tweak for iOS 15+, and fix the Xcode 27, arm64e and fakeroot issues Theos changed in December 2026.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
     
   </channel>

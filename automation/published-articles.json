@@ -2,6 +2,72 @@
   "entries": [
     {
       "action": "publish",
+      "additional_media": [
+        {
+          "credit": "Terminus Demo app icon from the Revealer-team/Terminus source at commit b13ceb9",
+          "image": "assets/articles/source-media/terminus-demo-revealer-app-icon.png",
+          "sha256": "7be24c9932f5fca6d37df848a5fba05674bc147ef324b63cd116d85d3d87fb4f",
+          "source_url": "https://raw.githubusercontent.com/Revealer-team/Terminus/b13ceb9300d336c7758c9d3368265a59d7bbccf7/demo/app/Assets.xcassets/AppIcon.appiconset/appicon-1024.png",
+          "git_blob_sha": "503e8f4c13ab67030ee31fa0bfc447ff6666b36a",
+          "alt": "App icon of the Terminus Demo app: a green letter R between curly braces on a near-black background"
+        }
+      ],
+      "article_sha256": "ebdb67755a942c2dcaffb6257f480d53f174866407f8db9b6afbc46a63567f87",
+      "candidate_fingerprint": "jailbreak-development.dopamine-terminus-forks-4.0.0-ios-27-2026-12-30",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Official: opa334/Dopamine newest tag 3.0.13 (commit 2026-11-03); 3.x head 85bbf53 (2026-12-24) README range '26.0 - 26.0.1 (A12/A13)', no Terminus exploit, Momentarius manifest A12/A13 15.0-26.0.1; post-3.0.13 commits 2026-12-20..24 (launchdhook XPC leak/proc checks #1106, systemhook persona fix #1105, libjailbreak proc_vwritebuf recursion #1104, Xcode 27 compile fix, RTL fixes); no 3.0.14 tag. Forks: tqmane/Dopamine 4.x (51b393d 2026-12-26 'Add Terminus kernel exploit for iOS 27 (A13), bump to 4.0.0', MARKETING_VERSION 3.0.13->4.0.0; head cde9326 2026-12-29; Terminus manifest iPhone12,1/12,3/12,5/12,8 on 27.2.1 and iPhone12,8 on 27.0.1; README claims 27.0-27.2.1 (A13); 27 of 51 commits since 85bbf53 target 24A446, two changes reverted after panics; no tag). sijan2/Dopamine pre-release 4.0.0-iphone12-3-b1 (2026-12-27, tag at 7544e0a): iPhone12,3 24B119 tested on one device, untested iPhone12,5 27.2.1; unsigned Dopamine.ipa SHA-256 4e12d7dc6c383123b863bbbe1f7cef9d7f26e5e7719105dbe0d226319bd58668 per release page; notes say TrollStore does not work on iOS 27. ezvxxx/DopaminePW head 1c86213 (2026-12-29): Terminus manifest iPhone12,1/12,3/12,5/12,8 + iPad12,1/12,2 on 27.0-27.2.1; lara-f2 fallback for 24A435/24A437/24A446 (commit 1c2daef: not build- or device-verified); main-latest tag -> 1c86213, workflow publishes ad-hoc signed Dopamine.ipa; release text: device-validated iPhone12,3/12,5 on 24B119, others build-verified only; subtitle 'ТГК: @EveliksPL'. HHNiOS/Dopamine_Terminus head 64f8e49 (2026-12-29): terminus and momentarius manifests A12+A13 27.0-27.2.1 (momentarius End edited 26.0.1->27.2.1); README 'Experimental Research Build — Not for Daily Use'; tags 3.0/3.0.1; Actions artifacts. Nouvborne/Dopamine-a13 head 08ae9ee: iPhone12,1 24A446 branch, README copied from sijan2. Upstream staturnzz/momentarius unchanged since 2026-08-07. Terminus main b13ceb9 (2026-12-28): 20 commits after e504be3, no runtime device profiles, socket carrier, validated pairs add iPhone12,5 24B156 (8 total), main-latest tag -> b13ceb9 with unsigned Terminus.ipa/Demo.ipa workflow; ANE bug fixed 27.3b1 24C5037i, LZFSE KASLR leak fixed 27.3. iPadOS 27 drops A12/A12X iPads (MacRumors); A12Z 2020 iPad Pro remains. Signing per 2026-12-28 ipsw.io check: Terminus builds unsigned for iPhone 11; 24C69 and 24C101 signed. Nothing built, downloaded, signed, installed or run.",
+      "description": "No official Dopamine supports iOS 27. We checked the Terminus-based 4.0.0 forks: which A13 builds they target, what was tested, signing limits and real risks.",
+      "developer": "tqmane; sijan2 (Sijan Mainali); ezvxxx (Eveliks); HHNiOS; Nouvborne; Terminus by The Revealer Project; Dopamine by opa334",
+      "entry_type": "development",
+      "href": "dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/",
+      "image": "assets/articles/source-media/dopamine-3-0-13-official-app-icon.png",
+      "media_alt": "Dopamine app icon: a white ring with a curled end on a teal-to-green gradient, as shipped unchanged in the tqmane/Dopamine 4.x fork",
+      "media_credit": "Dopamine app icon as shipped in tqmane/Dopamine 4.x at commit cde9326 (byte-identical to the official opa334/Dopamine 3.0.13 icon)",
+      "media_retrieval_status": "Hero: Dopamine app icon Icon-64@3x.png from tqmane/Dopamine 4.x at commit cde93261f97aa8b9c370be3ec1fd8a32657fc52e, downloaded via raw.githubusercontent.com on 2026-12-30: PNG 192x192 RGBA, 164312 bytes, Git blob 8c1f831d43aee23aec3079608400467b9c6985fc, SHA-256 f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6. Byte-identical to the official opa334/Dopamine 3.0.13 icon (same Git blob) already stored as assets/articles/source-media/dopamine-3-0-13-official-app-icon.png, so that file is reused and the article states the match. Visually inspected. Additional: Terminus Demo app icon demo/app/Assets.xcassets/AppIcon.appiconset/appicon-1024.png from Revealer-team/Terminus at b13ceb9300d336c7758c9d3368265a59d7bbccf7 via raw.githubusercontent.com: PNG 1024x1024 RGB, 392251 bytes, Git blob 503e8f4c13ab67030ee31fa0bfc447ff6666b36a, SHA-256 7be24c9932f5fca6d37df848a5fba05674bc147ef324b63cd116d85d3d87fb4f; hash matched the cloned repository; visually inspected; stored unmodified as assets/articles/source-media/terminus-demo-revealer-app-icon.png. No fork repository contains screenshots. Issue and release attachments on github.com could not be downloaded from this environment (retrieval blocked). No generated, composite or substitute image was used. Both images are square and fail the 1.20-2.20 social-card ratio, so the social preview uses the Next Jailbreak brand card.",
+      "media_sha256": "f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6",
+      "media_source_url": "https://raw.githubusercontent.com/tqmane/Dopamine/cde93261f97aa8b9c370be3ec1fd8a32657fc52e/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64@3x.png",
+      "modified_at": "2026-12-30T00:35:00+03:00",
+      "name": "Dopamine Terminus forks",
+      "package": "community.dopamine.terminus-forks",
+      "published_at": "2026-12-30T00:35:00+03:00",
+      "quality_target": 9,
+      "release": "Unofficial 'Dopamine 4.0.0' forks first appeared 2026-12-26 (tqmane/Dopamine 51b393d); sijan2 pre-release 4.0.0-iphone12-3-b1 on 2026-12-27; DopaminePW and HHNiOS forks updated through 2026-12-29. Official Dopamine remains 3.0.13.",
+      "route": "dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/",
+      "run_id": "scheduled-2026-12-29T21:01:00Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "dopamine-4-0-0-terminus-forks-ios-27-unofficial-status",
+      "source_name": "opa334/Dopamine, Terminus and five community forks",
+      "source_page_url": "https://github.com/tqmane/Dopamine/tree/4.x",
+      "source_secondary_url": "https://github.com/sijan2/Dopamine/releases/tag/4.0.0-iphone12-3-b1",
+      "source_url": "https://github.com/tqmane/Dopamine/commit/51b393d3ade38014cbf8853c243c20a6474e182c",
+      "source_visual_origin": "tqmane/Dopamine 4.x repository asset (Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64@3x.png)",
+      "source_visual_url": "https://raw.githubusercontent.com/tqmane/Dopamine/cde93261f97aa8b9c370be3ec1fd8a32657fc52e/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64@3x.png",
+      "sources": [
+        "https://github.com/opa334/Dopamine/blob/85bbf5362027148520763b7e405b79a1bc48183a/README.md",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Exploits/momentarius/Info.plist",
+        "https://github.com/opa334/Dopamine/commits/3.x",
+        "https://github.com/Revealer-team/Terminus/blob/b13ceb9300d336c7758c9d3368265a59d7bbccf7/readme.md",
+        "https://github.com/Revealer-team/Terminus/blob/b13ceb9300d336c7758c9d3368265a59d7bbccf7/.github/workflows/build.yml",
+        "https://github.com/tqmane/Dopamine/commit/51b393d3ade38014cbf8853c243c20a6474e182c",
+        "https://github.com/tqmane/Dopamine/blob/cde93261f97aa8b9c370be3ec1fd8a32657fc52e/Application/Dopamine/Exploits/Terminus/Info.plist",
+        "https://github.com/sijan2/Dopamine/releases/tag/4.0.0-iphone12-3-b1",
+        "https://github.com/ezvxxx/DopaminePW/blob/1c8621301326a995ea61e64686105669ca329703/IPHONE12-3.md",
+        "https://github.com/ezvxxx/DopaminePW/blob/1c8621301326a995ea61e64686105669ca329703/.github/workflows/build.yml",
+        "https://github.com/ezvxxx/DopaminePW/commit/1c2daef2ffeb8c7be4fd2e21430b7b6f212c6016",
+        "https://github.com/HHNiOS/Dopamine_Terminus/blob/64f8e499c6cf19dcc8e8659ac3eec5b011663945/README.md",
+        "https://github.com/Nouvborne/Dopamine-a13",
+        "https://github.com/staturnzz/momentarius",
+        "https://www.macrumors.com/2026/06/08/ipados-27-drops-support-for-a-wave-of-ipads/"
+      ],
+      "title": "Dopamine 4.0.0 for iOS 27? The Unofficial Terminus Forks Explained",
+      "version": "Unofficial 4.0.0 forks: tqmane cde9326 / sijan2 4.0.0-iphone12-3-b1 / DopaminePW 1c86213 / HHNiOS 64f8e49; official Dopamine 3.0.13; Terminus b13ceb9"
+    },
+    {
+      "action": "publish",
       "additional_media": [],
       "article_sha256": "11f304b65972a195578f7f252bda8e3c504aa5ce5aa01796be26824619feae3f",
       "candidate_fingerprint": "individual-update.dualcaptureenabler-1.0.0-initial-release-2026-12-27",
@@ -11324,6 +11390,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/",
+      "modified_at": "2026-12-30T00:35:00+03:00",
+      "package": "community.dopamine.terminus-forks",
+      "published_at": "2026-12-30T00:35:00+03:00",
+      "version": "Unofficial 4.0.0 forks: tqmane cde9326 / sijan2 4.0.0-iphone12-3-b1 / DopaminePW 1c86213 / HHNiOS 64f8e49; official Dopamine 3.0.13; Terminus b13ceb9"
+    },
+    {
+      "action": "publish",
       "channel": "scheduled-individual-tweak-update",
       "href": "dual-capture-enabler-1-0-0-ios-26-jailbreak/",
       "modified_at": "2026-12-29T18:25:00+03:00",
@@ -16147,5 +16222,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-29T18:25:00+03:00"
+  "updated_at": "2026-12-30T00:35:00+03:00"
 }
