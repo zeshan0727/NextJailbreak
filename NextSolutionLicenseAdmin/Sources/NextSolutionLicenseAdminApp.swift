@@ -605,6 +605,18 @@ struct LicenseFeedEvent: Decodable, Hashable {
     let activated: Bool?
 }
 
+struct LicensePayment: Codable, Equatable {
+    var amount: String?
+    var currency: String?
+    var model: String?
+    var ios: String?
+
+    var label: String {
+        guard let amount, !amount.isEmpty else { return "Paid" }
+        return (currency ?? "USD") == "USD" ? "Paid $\(amount)" : "Paid \(amount) \(currency ?? "")"
+    }
+}
+
 struct LicenseFeed: Decodable {
     let events: [LicenseFeedEvent]
 }
@@ -617,7 +629,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.1.4", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.5", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -695,7 +707,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.1.4", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.1.5", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -876,6 +888,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var knownDevices: [KnownDevice] = []
     /// The admin's own iPhones (masked IDs), listed apart from customers on the Devices tab.
     @Published private(set) var myDeviceKeys: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "NSAdminMyDevicesV1") ?? ["NJ-6FC3-••••-••••-••••-••••-CD22"])
+    /// Names typed by the admin, by masked device ID. They stay on this iPhone and are never uploaded.
+    @Published private(set) var customerNames: [String: String] = (UserDefaults.standard.dictionary(forKey: "NSAdminCustomerNamesV1") as? [String: String]) ?? [:]
+    /// Last PayPal payment per tweak and device, collected from the license feed.
+    @Published private(set) var payments: [String: LicensePayment] = AppModel.loadPayments()
     @Published var selectedTab: AppTab = .requests
     @Published var selectedProduct: ProductConfig = .nextLock
     @Published var deviceID = ""
@@ -914,6 +930,39 @@ final class AppModel: ObservableObject {
     func setMyDevice(_ key: String, _ mine: Bool) {
         if mine { myDeviceKeys.insert(key) } else { myDeviceKeys.remove(key) }
         UserDefaults.standard.set(myDeviceKeys.sorted(), forKey: "NSAdminMyDevicesV1")
+    }
+
+    func setCustomerName(_ key: String, _ name: String) {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        customerNames[key] = clean.isEmpty ? nil : clean
+        UserDefaults.standard.set(customerNames, forKey: "NSAdminCustomerNamesV1")
+    }
+
+    func payment(for item: ActiveDeviceItem) -> LicensePayment? { payments["\(item.productID)|\(item.deviceKey)"] }
+
+    private static let paymentsKey = "NSAdminPaymentsV1"
+
+    private static func loadPayments() -> [String: LicensePayment] {
+        guard let data = UserDefaults.standard.data(forKey: paymentsKey),
+              let saved = try? JSONDecoder().decode([String: LicensePayment].self, from: data) else { return [:] }
+        return saved
+    }
+
+    /// The feed keeps only recent events, so payments are also saved on this iPhone.
+    private func recordPayments(_ events: [LicenseFeedEvent]) {
+        var updated = payments
+        for event in events.reversed() {
+            guard event.test != true, let product = event.product, let device = event.device else { continue }
+            let key = "\(product)|\(GitHubLicenseAPI.maskedDevice(device))"
+            switch event.kind {
+            case "paid": updated[key] = LicensePayment(amount: event.amount, currency: event.currency, model: event.model, ios: event.ios)
+            case "revoked": updated[key] = nil
+            default: break
+            }
+        }
+        guard updated != payments else { return }
+        payments = updated
+        if let data = try? JSONEncoder().encode(updated) { UserDefaults.standard.set(data, forKey: Self.paymentsKey) }
     }
 
     func normalizeDevice(_ value: String) -> String {
@@ -972,6 +1021,7 @@ final class AppModel: ObservableObject {
         if !silent { feedStatus = "Checking automatic activations…" }
         do {
             let events = try await feedAPI.fetch()
+            recordPayments(events)
             var seenList = UserDefaults.standard.stringArray(forKey: feedSeenKey) ?? []
             var seen = Set(seenList)
             var imported = 0
@@ -1280,6 +1330,7 @@ final class AppModel: ObservableObject {
                     ))
                 }
             }
+            if let events = try? await feedAPI.fetch() { recordPayments(events) }
             activeDevices = items.sorted {
                 if $0.product == $1.product { return $0.displayDeviceID < $1.displayDeviceID }
                 return $0.product < $1.product
@@ -1677,6 +1728,25 @@ func shortActivationDate(_ value: String) -> String {
     return formatter.string(from: date)
 }
 
+/// "iPhone13,2" -> "iPhone 12". Unknown identifiers are shown as they are.
+func deviceDisplayName(_ identifier: String) -> String {
+    let names: [String: String] = [
+        "iPhone8,1": "iPhone 6s", "iPhone8,2": "iPhone 6s Plus", "iPhone8,4": "iPhone SE",
+        "iPhone9,1": "iPhone 7", "iPhone9,3": "iPhone 7", "iPhone9,2": "iPhone 7 Plus", "iPhone9,4": "iPhone 7 Plus",
+        "iPhone10,1": "iPhone 8", "iPhone10,4": "iPhone 8", "iPhone10,2": "iPhone 8 Plus", "iPhone10,5": "iPhone 8 Plus",
+        "iPhone10,3": "iPhone X", "iPhone10,6": "iPhone X", "iPhone11,2": "iPhone XS",
+        "iPhone11,4": "iPhone XS Max", "iPhone11,6": "iPhone XS Max", "iPhone11,8": "iPhone XR",
+        "iPhone12,1": "iPhone 11", "iPhone12,3": "iPhone 11 Pro", "iPhone12,5": "iPhone 11 Pro Max", "iPhone12,8": "iPhone SE 2",
+        "iPhone13,1": "iPhone 12 mini", "iPhone13,2": "iPhone 12", "iPhone13,3": "iPhone 12 Pro", "iPhone13,4": "iPhone 12 Pro Max",
+        "iPhone14,4": "iPhone 13 mini", "iPhone14,5": "iPhone 13", "iPhone14,2": "iPhone 13 Pro", "iPhone14,3": "iPhone 13 Pro Max",
+        "iPhone14,6": "iPhone SE 3", "iPhone14,7": "iPhone 14", "iPhone14,8": "iPhone 14 Plus",
+        "iPhone15,2": "iPhone 14 Pro", "iPhone15,3": "iPhone 14 Pro Max", "iPhone15,4": "iPhone 15", "iPhone15,5": "iPhone 15 Plus",
+        "iPhone16,1": "iPhone 15 Pro", "iPhone16,2": "iPhone 15 Pro Max",
+        "iPhone17,1": "iPhone 16 Pro", "iPhone17,2": "iPhone 16 Pro Max", "iPhone17,3": "iPhone 16", "iPhone17,4": "iPhone 16 Plus", "iPhone17,5": "iPhone 16e"
+    ]
+    return names[identifier] ?? identifier
+}
+
 /// Every revoke in NS Admin goes through this: the action runs only after "confirm" is typed.
 struct RevokeRequest: Identifiable {
     let id = UUID()
@@ -1755,8 +1825,21 @@ struct MyDevice: Identifiable {
     let items: [ActiveDeviceItem]
 }
 
+/// One customer iPhone with every tweak it has.
+struct CustomerDevice: Identifiable {
+    let id: String
+    let items: [ActiveDeviceItem]
+
+    var latest: String { items.compactMap(\.activatedAt).max() ?? "" }
+    var isTest: Bool { id.hasPrefix("NJ-7E57-") }
+}
+
 struct ActiveDevicesView: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage("NSAdminDevicesByCustomer") private var byCustomer = false
+    @State private var openCustomers: Set<String>?
+    @State private var naming: CustomerDevice?
+    @State private var nameDraft = ""
     @State private var collapsed: Set<String> = []
     @State private var revokeRequest: RevokeRequest?
 
@@ -1774,6 +1857,134 @@ struct ActiveDevicesView: View {
             .sorted { $0.name < $1.name }
             .map { product in DeviceGroup(product: product, items: others.filter { $0.productID == product.id }) }
             .filter { !$0.items.isEmpty }
+    }
+
+    /// Newest activation first; test devices are listed apart and not counted.
+    private var customerDevices: [CustomerDevice] {
+        Dictionary(grouping: customers, by: \.deviceKey)
+            .map { CustomerDevice(id: $0.key, items: $0.value.sorted { ($0.activatedAt ?? "", $1.product) > ($1.activatedAt ?? "", $0.product) }) }
+            .sorted { ($0.latest, $1.id) > ($1.latest, $0.id) }
+    }
+
+    private func isOpen(_ customer: CustomerDevice, in list: [CustomerDevice]) -> Bool {
+        openCustomers?.contains(customer.id) ?? list.prefix(2).contains { $0.id == customer.id }
+    }
+
+    private func toggleCustomer(_ customer: CustomerDevice, in list: [CustomerDevice]) {
+        var open = openCustomers ?? Set(list.prefix(2).map(\.id))
+        if open.contains(customer.id) { open.remove(customer.id) } else { open.insert(customer.id) }
+        openCustomers = open
+    }
+
+    @ViewBuilder
+    private var customerSections: some View {
+        let everyone = customerDevices
+        let real = everyone.filter { !$0.isTest }
+        let tests = everyone.filter { $0.isTest }
+        let licenses = real.reduce(0) { $0 + $1.items.count }
+        Section {
+            Text(real.isEmpty
+                 ? "No customer licenses yet"
+                 : "\(real.count) customer\(real.count == 1 ? "" : "s") \u{00B7} \(licenses) license\(licenses == 1 ? "" : "s") \u{00B7} newest first")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Customers").textCase(nil)
+        } footer: {
+            if !real.isEmpty {
+                Text("Press and hold a customer to add a name. Names stay on this iPhone.")
+            }
+        }
+        ForEach(real) { customer in customerSection(customer, in: real) }
+        if !tests.isEmpty {
+            Section {
+                Text("\(tests.count) test device\(tests.count == 1 ? "" : "s"), not counted as customers")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Test Devices").textCase(nil)
+            }
+            ForEach(tests) { customer in customerSection(customer, in: real) }
+        }
+    }
+
+    private func customerSection(_ customer: CustomerDevice, in list: [CustomerDevice]) -> some View {
+        let open = isOpen(customer, in: list)
+        return Section {
+            Button {
+                withAnimation { toggleCustomer(customer, in: list) }
+            } label: {
+                CustomerHeader(customer: customer, expanded: open)
+            }
+            .buttonStyle(.plain)
+            .contextMenu {
+                Button {
+                    nameDraft = model.customerNames[customer.id] ?? ""
+                    naming = customer
+                } label: {
+                    Label(model.customerNames[customer.id] == nil ? "Add Name" : "Edit Name", systemImage: "pencil")
+                }
+                Button {
+                    UIPasteboard.general.string = customer.items.compactMap(\.rawDeviceID).first ?? customer.id
+                } label: {
+                    Label("Copy ID", systemImage: "doc.on.doc")
+                }
+                Button {
+                    withAnimation { model.setMyDevice(customer.id, true) }
+                } label: {
+                    Label("This is mine", systemImage: "iphone")
+                }
+            }
+            if open {
+                ForEach(customer.items) { item in
+                    CustomerTweakRow(item: item) { askToRevoke(item) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var tweakSections: some View {
+        Section {
+            Text(customers.isEmpty
+                 ? "No customer licenses yet"
+                 : "\(customers.count) active \u{00B7} \(groups.count) tweak\(groups.count == 1 ? "" : "s")")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Customers").textCase(nil)
+        } footer: {
+            if !customers.isEmpty {
+                Text("Press and hold a device to mark it as yours.")
+            }
+        }
+        ForEach(groups) { group in
+            Section {
+                Button {
+                    withAnimation { toggle(group.id) }
+                } label: {
+                    TweakGroupHeader(product: group.product, count: group.items.count, expanded: !collapsed.contains(group.id))
+                }
+                .buttonStyle(.plain)
+                if !collapsed.contains(group.id) {
+                    ForEach(group.items) { item in
+                        ActiveDeviceRow(item: item) { askToRevoke(item) }
+                            .contextMenu {
+                                Button {
+                                    withAnimation { model.setMyDevice(item.deviceKey, true) }
+                                } label: {
+                                    Label("This is mine", systemImage: "iphone")
+                                }
+                                Button {
+                                    UIPasteboard.general.string = item.rawDeviceID ?? item.displayDeviceID
+                                } label: {
+                                    Label("Copy ID", systemImage: "doc.on.doc")
+                                }
+                            }
+                    }
+                }
+            }
+        }
     }
 
     private func toggle(_ id: String) {
@@ -1810,49 +2021,19 @@ struct ActiveDevicesView: View {
                         .padding(.vertical, 20)
                     }
                 } else {
+                    Section {
+                        Picker("Group by", selection: $byCustomer) {
+                            Text("By Tweak").tag(false)
+                            Text("By Customer").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                    }
                     ForEach(myDevices) { device in
                         MyDeviceSection(device: device, onRevoke: askToRevoke)
                     }
-                    Section {
-                        Text(customers.isEmpty
-                             ? "No customer licenses yet"
-                             : "\(customers.count) active \u{00B7} \(groups.count) tweak\(groups.count == 1 ? "" : "s")")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    } header: {
-                        Text("Customers").textCase(nil)
-                    } footer: {
-                        if !customers.isEmpty {
-                            Text("Press and hold a device to mark it as yours.")
-                        }
-                    }
-                    ForEach(groups) { group in
-                        Section {
-                            Button {
-                                withAnimation { toggle(group.id) }
-                            } label: {
-                                TweakGroupHeader(product: group.product, count: group.items.count, expanded: !collapsed.contains(group.id))
-                            }
-                            .buttonStyle(.plain)
-                            if !collapsed.contains(group.id) {
-                                ForEach(group.items) { item in
-                                    ActiveDeviceRow(item: item) { askToRevoke(item) }
-                                        .contextMenu {
-                                            Button {
-                                                withAnimation { model.setMyDevice(item.deviceKey, true) }
-                                            } label: {
-                                                Label("This is mine", systemImage: "iphone")
-                                            }
-                                            Button {
-                                                UIPasteboard.general.string = item.rawDeviceID ?? item.displayDeviceID
-                                            } label: {
-                                                Label("Copy ID", systemImage: "doc.on.doc")
-                                            }
-                                        }
-                                }
-                            }
-                        }
-                    }
+                    if byCustomer { customerSections } else { tweakSections }
                 }
 
                 if !model.devicesStatus.isEmpty {
@@ -1891,7 +2072,109 @@ struct ActiveDevicesView: View {
             .sheet(item: $revokeRequest) { request in
                 RevokeConfirmSheet(request: request)
             }
+            .alert("Customer Name", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }), presenting: naming) { customer in
+                TextField("Name", text: $nameDraft)
+                Button("Save") { model.setCustomerName(customer.id, nameDraft) }
+                Button("Cancel", role: .cancel) { }
+            } message: { customer in
+                Text("\(customer.id)\nSaved only on this iPhone. Leave it empty to remove the name.")
+            }
         }
+    }
+}
+
+struct CustomerHeader: View {
+    @EnvironmentObject var model: AppModel
+    let customer: CustomerDevice
+    let expanded: Bool
+
+    private var name: String? { model.customerNames[customer.id] }
+
+    private var details: String {
+        let paid = customer.items.compactMap { model.payment(for: $0) }
+        let device = customer.items.compactMap(\.deviceModel).first { !$0.isEmpty } ?? paid.compactMap(\.model).first { !$0.isEmpty }
+        let ios = customer.items.compactMap(\.iosVersion).first { !$0.isEmpty } ?? paid.compactMap(\.ios).first { !$0.isEmpty }
+        return [device.map(deviceDisplayName) ?? "Model not recorded", ios.map { "iOS \($0)" }]
+            .compactMap { $0 }
+            .joined(separator: " \u{00B7} ")
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: customer.isTest ? "testtube.2" : "person.fill")
+                .font(.body)
+                .foregroundStyle(customer.isTest ? Color.purple : Color.indigo)
+                .frame(width: 34, height: 34)
+                .background((customer.isTest ? Color.purple : Color.indigo).opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                if let name {
+                    Text(name).font(.headline).lineLimit(1)
+                    Text(customer.id)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                } else {
+                    Text(customer.id)
+                        .font(.system(.subheadline, design: .monospaced).weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                Text(details)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 6)
+            Text("\(customer.items.count)")
+                .font(.subheadline.bold())
+                .foregroundStyle(.green)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .background(Color.green.opacity(0.14), in: Capsule())
+            Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(.tertiary)
+        }
+        .contentShape(Rectangle())
+        .padding(.vertical, 2)
+    }
+}
+
+struct CustomerTweakRow: View {
+    @EnvironmentObject var model: AppModel
+    let item: ActiveDeviceItem
+    let onRevoke: () -> Void
+
+    private var iconURL: URL? { ProductConfig.all.first { $0.id == item.productID }?.iconURL }
+
+    var body: some View {
+        let payment = model.payment(for: item)
+        HStack(spacing: 10) {
+            AsyncImage(url: iconURL) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.secondary.opacity(0.2))
+            }
+            .frame(width: 28, height: 28)
+            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.product).font(.subheadline.weight(.semibold))
+                HStack(spacing: 4) {
+                    if let date = item.activatedAt {
+                        Text(shortActivationDate(date) + " \u{00B7}").foregroundStyle(.secondary)
+                    }
+                    Text(payment?.label ?? (item.deviceKey.hasPrefix("NJ-7E57-") ? "Test" : "Activated by you"))
+                        .foregroundStyle(payment == nil ? Color.secondary : Color.green)
+                }
+                .font(.caption)
+            }
+            Spacer(minLength: 6)
+            Button(role: .destructive, action: onRevoke) { Text("Revoke") }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(model.isWorking)
+        }
+        .padding(.vertical, 2)
     }
 }
 
@@ -2241,7 +2524,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledContent("App", value: "NS Admin")
-                    LabeledContent("Version", value: "1.1.4")
+                    LabeledContent("Version", value: "1.1.5")
                     LabeledContent("Developer", value: "Next Jailbreak")
                 }
             }
