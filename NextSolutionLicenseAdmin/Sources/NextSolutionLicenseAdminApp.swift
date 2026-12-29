@@ -605,16 +605,19 @@ struct LicenseFeedEvent: Decodable, Hashable {
     let activated: Bool?
 }
 
-struct LicensePayment: Codable, Equatable {
-    var amount: String?
-    var currency: String?
+/// One PayPal payment, kept on this iPhone because the feed only holds recent events.
+struct PaymentEntry: Codable, Hashable, Identifiable {
+    var id: String
+    var productID: String
+    var product: String
+    var deviceKey: String
+    var amount: Double
+    var currency: String
+    var at: Date
+    var reference: String
     var model: String?
     var ios: String?
-
-    var label: String {
-        guard let amount, !amount.isEmpty else { return "Paid" }
-        return (currency ?? "USD") == "USD" ? "Paid $\(amount)" : "Paid \(amount) \(currency ?? "")"
-    }
+    var refunded: Bool?
 }
 
 struct LicenseFeed: Decodable {
@@ -629,7 +632,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.1.5", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.0", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -707,7 +710,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.1.5", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.0", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -875,7 +878,6 @@ struct GitHubLicenseAPI {
 enum AppTab: Hashable {
     case requests
     case devices
-    case activate
     case settings
 }
 
@@ -890,8 +892,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var myDeviceKeys: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "NSAdminMyDevicesV1") ?? ["NJ-6FC3-••••-••••-••••-••••-CD22"])
     /// Names typed by the admin, by masked device ID. They stay on this iPhone and are never uploaded.
     @Published private(set) var customerNames: [String: String] = (UserDefaults.standard.dictionary(forKey: "NSAdminCustomerNamesV1") as? [String: String]) ?? [:]
-    /// Last PayPal payment per tweak and device, collected from the license feed.
-    @Published private(set) var payments: [String: LicensePayment] = AppModel.loadPayments()
+    /// Every PayPal payment seen in the license feed, newest first.
+    @Published private(set) var paymentLog: [PaymentEntry] = AppModel.loadPaymentLog()
+    /// Double payments the admin has already dealt with ("product|device").
+    @Published private(set) var settledDoubles: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "NSAdminSettledDoublesV1") ?? [])
+    @Published var showActivate = false
+    @Published var chosenProducts: Set<String> = []
+    @Published var lastChecked: Date?
+    @Published var isChecking = false
+    @Published var devicesError = ""
     @Published var selectedTab: AppTab = .requests
     @Published var selectedProduct: ProductConfig = .nextLock
     @Published var deviceID = ""
@@ -938,31 +947,63 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(customerNames, forKey: "NSAdminCustomerNamesV1")
     }
 
-    func payment(for item: ActiveDeviceItem) -> LicensePayment? { payments["\(item.productID)|\(item.deviceKey)"] }
+    func settleDouble(_ key: String) {
+        settledDoubles.insert(key)
+        UserDefaults.standard.set(settledDoubles.sorted(), forKey: "NSAdminSettledDoublesV1")
+    }
 
-    private static let paymentsKey = "NSAdminPaymentsV1"
+    private static let paymentLogKey = "NSAdminPaymentLogV1"
 
-    private static func loadPayments() -> [String: LicensePayment] {
-        guard let data = UserDefaults.standard.data(forKey: paymentsKey),
-              let saved = try? JSONDecoder().decode([String: LicensePayment].self, from: data) else { return [:] }
+    private static func loadPaymentLog() -> [PaymentEntry] {
+        guard let data = UserDefaults.standard.data(forKey: paymentLogKey),
+              let saved = try? JSONDecoder().decode([PaymentEntry].self, from: data) else { return [] }
         return saved
     }
 
-    /// The feed keeps only recent events, so payments are also saved on this iPhone.
     private func recordPayments(_ events: [LicenseFeedEvent]) {
-        var updated = payments
-        for event in events.reversed() {
-            guard event.test != true, let product = event.product, let device = event.device else { continue }
-            let key = "\(product)|\(GitHubLicenseAPI.maskedDevice(device))"
-            switch event.kind {
-            case "paid": updated[key] = LicensePayment(amount: event.amount, currency: event.currency, model: event.model, ios: event.ios)
-            case "revoked": updated[key] = nil
-            default: break
+        var log = Dictionary(paymentLog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let parser = ISO8601DateFormatter()
+        for event in events.reversed() where event.test != true {
+            guard let productID = event.product, let device = event.device else { continue }
+            let key = GitHubLicenseAPI.maskedDevice(device)
+            if event.kind == "paid" {
+                guard log[event.id] == nil else { continue }
+                log[event.id] = PaymentEntry(
+                    id: event.id, productID: productID, product: event.productName ?? productID, deviceKey: key,
+                    amount: Double(event.amount ?? "") ?? 0, currency: event.currency ?? "USD",
+                    at: event.at.flatMap { parser.date(from: $0) } ?? Date(), reference: event.payment ?? "",
+                    model: event.model, ios: event.ios, refunded: nil
+                )
+            } else if event.kind == "revoked", let reference = event.payment {
+                let refunded = log.values.filter { $0.productID == productID && $0.deviceKey == key && $0.reference == reference }
+                for entry in refunded { log[entry.id]?.refunded = true }
             }
         }
-        guard updated != payments else { return }
-        payments = updated
-        if let data = try? JSONEncoder().encode(updated) { UserDefaults.standard.set(data, forKey: Self.paymentsKey) }
+        let updated = log.values.sorted { $0.at > $1.at }
+        guard updated != paymentLog else { return }
+        paymentLog = updated
+        if let data = try? JSONEncoder().encode(updated) { UserDefaults.standard.set(data, forKey: Self.paymentLogKey) }
+    }
+
+    /// Payments, requests and licenses together: launch, pull to refresh and "Sync now".
+    func syncEverything() async {
+        guard !isChecking else { return }
+        isChecking = true
+        await syncFeed(silent: true)
+        await syncPayPalRequests(silent: true)
+        await refreshActiveDevices(showStatus: false)
+        if devicesError.isEmpty { lastChecked = Date() }
+        isChecking = false
+    }
+
+    /// Product IDs that are active for a full Device ID.
+    func ownedProducts(_ value: String) -> Set<String> {
+        let device = normalizeDevice(value)
+        guard GitHubLicenseAPI.validDevice(device) else { return [] }
+        return Set(ProductConfig.all.filter { product in
+            let license = api.licenseToken(deviceID: device, product: product).lowercased()
+            return activeDevices.contains { $0.productID == product.id && $0.licenseToken.lowercased() == license }
+        }.map(\.id))
     }
 
     func normalizeDevice(_ value: String) -> String {
@@ -1081,6 +1122,12 @@ final class AppModel: ObservableObject {
             automationStatus = "Clean-up sent. Every NJ-7E57 test device is revoked in about a minute."
             requests.removeAll { $0.isTest == true }
             saveRequests()
+            for delay in [25.0, 55.0] {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    await self.refreshActiveDevices(showStatus: false)
+                }
+            }
         } catch {
             automationStatus = error.localizedDescription
         }
@@ -1125,43 +1172,52 @@ final class AppModel: ObservableObject {
                    state: state, isTest: isTest, eventID: eventID, note: values["note"])
     }
 
-    func importClipboard() {
+    /// Tweaks offered on the Activate screen. A tweak this version doesn't know yet can still be activated from its request.
+    var activationChoices: [ProductConfig] {
+        ProductConfig.all.contains(selectedProduct) ? ProductConfig.all : ProductConfig.all + [selectedProduct]
+    }
+
+    func openActivation(deviceID: String = "", product: ProductConfig? = nil, payment: String = "") {
+        self.deviceID = deviceID
+        paymentReference = payment
+        selectedProduct = product ?? .nextLock
+        chosenProducts = product.map { [$0.id] } ?? []
+        operationStatus = ""
+        showActivate = true
+    }
+
+    /// Accepts a Device ID, any text that contains one, or a request link.
+    func pasteDevice() {
+        operationIsSuccess = false
         guard let text = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
-            operationStatus = "Clipboard is empty."
-            operationIsSuccess = false
-            return
-        }
-        if let url = URL(string: text), url.scheme?.lowercased() == "nextsolutionlicense" {
-            handle(url: url)
-            return
-        }
-        if let url = URL(string: text), url.host == "nextjailbreak.com", let components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
-            let values = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
-            let product = ProductConfig.resolve(name: values["product"] ?? "", packageID: values["package"] ?? "")
-            addRequest(
-                product: product,
-                deviceID: values["device"] ?? values["device_id"] ?? "",
-                payment: values["payment"] ?? values["transaction_id"] ?? "",
-                deviceModel: values["model"] ?? "",
-                iosVersion: values["ios"] ?? values["os"] ?? ""
-            )
+            operationStatus = "The clipboard is empty."
             return
         }
         let pattern = #"(NJ-[A-F0-9]{4}(-[A-F0-9]{4}){5}|NS-[A-F0-9]{4}(-[A-F0-9]{4}){3})"#
-        if let range = text.uppercased().range(of: pattern, options: .regularExpression) {
-            addRequest(product: .nextLock, deviceID: String(text.uppercased()[range]))
-        } else {
-            operationStatus = "No valid Device ID found in clipboard."
-            operationIsSuccess = false
+        let upper = text.uppercased()
+        guard let range = upper.range(of: pattern, options: .regularExpression) else {
+            operationStatus = "There is no full Device ID in the clipboard."
+            return
+        }
+        deviceID = String(upper[range])
+        operationStatus = ""
+        if let components = URLComponents(string: text), let items = components.queryItems {
+            let values = Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
+            if let name = values["product"], !name.isEmpty {
+                let product = ProductConfig.resolve(name: name, packageID: values["package"] ?? "")
+                selectedProduct = product
+                chosenProducts.insert(product.id)
+            }
+            if let payment = values["payment"] ?? values["transaction_id"], !payment.isEmpty { paymentReference = payment }
         }
     }
 
     func prefill(_ request: LicenseRequest) {
-        selectedProduct = ProductConfig.all.first(where: { $0.name == request.product || $0.packageID == request.packageID }) ?? ProductConfig.resolve(name: request.product, packageID: request.packageID)
-        deviceID = request.deviceID
-        paymentReference = request.paymentReference
-        operationStatus = ""
-        selectedTab = .activate
+        openActivation(
+            deviceID: request.deviceID,
+            product: ProductConfig.all.first(where: { $0.name == request.product || $0.packageID == request.packageID }) ?? ProductConfig.resolve(name: request.product, packageID: request.packageID),
+            payment: request.paymentReference
+        )
     }
 
     func delete(_ request: LicenseRequest) {
@@ -1169,81 +1225,73 @@ final class AppModel: ObservableObject {
         saveRequests()
     }
 
-    func performActivation(activate: Bool) async {
-        let device = normalizeDevice(deviceID)
-        guard GitHubLicenseAPI.validDevice(device) else {
-            operationStatus = "Invalid Device ID."
-            operationIsSuccess = false
-            return
-        }
+    private func activationToken() -> String? {
         let token = LicenseTokenStore.load()
         guard !token.isEmpty else {
             operationStatus = "Add your GitHub token in Settings first."
             operationIsSuccess = false
-            selectedTab = .settings
+            return nil
+        }
+        return token
+    }
+
+    /// Activates every chosen tweak for one iPhone, one after the other.
+    func activateChosen() async {
+        let device = normalizeDevice(deviceID)
+        operationIsSuccess = false
+        guard GitHubLicenseAPI.validDevice(device) else {
+            operationStatus = "This Device ID is not complete."
             return
         }
+        guard let token = activationToken() else { return }
+        let products = activationChoices.filter { chosenProducts.contains($0.id) }
+        guard !products.isEmpty else { return }
+        let details = requests.first { $0.deviceID == device && ($0.deviceModel ?? "").isEmpty == false }
         isWorking = true
-        operationStatus = activate ? "Activating…" : "Revoking…"
-        do {
-            let requestDetails = requests.first(where: { $0.deviceID == device && $0.product == selectedProduct.name })
-            _ = try await api.setActive(
-                activate,
-                deviceID: device,
-                product: selectedProduct,
-                token: token,
-                deviceModel: requestDetails?.deviceModel,
-                iosVersion: requestDetails?.iosVersion
-            )
-            rememberDevice(device, product: selectedProduct)
-            updateActiveSnapshot(
-                deviceID: device,
-                product: selectedProduct,
-                activate: activate,
-                deviceModel: requestDetails?.deviceModel,
-                iosVersion: requestDetails?.iosVersion
-            )
-            operationStatus = activate ? "Activated successfully." : "License revoked successfully."
-            operationIsSuccess = true
-            if let index = requests.firstIndex(where: { $0.deviceID == device && $0.product == selectedProduct.name }) {
-                requests[index].state = activate ? .activated : .revoked
-                if !paymentReference.isEmpty { requests[index].paymentReference = paymentReference }
-                saveRequests()
+        defer { isWorking = false }
+        var done: [String] = []
+        for product in products {
+            operationStatus = "Activating \(product.name)\u{2026}"
+            do {
+                _ = try await api.setActive(true, deviceID: device, product: product, token: token,
+                                            deviceModel: details?.deviceModel, iosVersion: details?.iosVersion)
+                rememberDevice(device, product: product)
+                updateActiveSnapshot(deviceID: device, product: product, activate: true,
+                                     deviceModel: details?.deviceModel, iosVersion: details?.iosVersion)
+                if let index = requests.firstIndex(where: { $0.deviceID == device && $0.product == product.name }) {
+                    requests[index].state = .activated
+                    if !paymentReference.isEmpty { requests[index].paymentReference = paymentReference }
+                    saveRequests()
+                }
+                chosenProducts.remove(product.id)
+                done.append(product.name)
+            } catch {
+                let problem = "\(product.name): \(error.localizedDescription)"
+                operationStatus = done.isEmpty ? problem : "\(done.joined(separator: ", ")) activated. \(problem)"
+                return
             }
-        } catch {
-            operationStatus = error.localizedDescription
-            operationIsSuccess = false
         }
-        isWorking = false
+        operationStatus = "\(done.joined(separator: ", ")) activated."
+        operationIsSuccess = true
     }
 
     func checkActivation() async {
         let device = normalizeDevice(deviceID)
+        operationIsSuccess = false
         guard GitHubLicenseAPI.validDevice(device) else {
-            operationStatus = "Invalid Device ID."
-            operationIsSuccess = false
+            operationStatus = "This Device ID is not complete."
             return
         }
-        let token = LicenseTokenStore.load()
-        guard !token.isEmpty else {
-            operationStatus = "Add your GitHub token in Settings first."
-            operationIsSuccess = false
-            selectedTab = .settings
-            return
-        }
+        guard activationToken() != nil else { return }
         isWorking = true
-        operationStatus = "Checking…"
-        do {
-            let active = try await api.isActive(deviceID: device, product: selectedProduct, token: token)
-            rememberDevice(device, product: selectedProduct)
-            updateActiveSnapshot(deviceID: device, product: selectedProduct, activate: active)
-            operationStatus = active ? "This device is ACTIVE." : "This device is NOT active."
-            operationIsSuccess = active
-        } catch {
-            operationStatus = error.localizedDescription
-            operationIsSuccess = false
-        }
+        operationStatus = "Checking\u{2026}"
+        await refreshActiveDevices(showStatus: false)
         isWorking = false
+        guard devicesError.isEmpty else { operationStatus = devicesError; return }
+        let owned = ownedProducts(device)
+        let names = ProductConfig.all.filter { owned.contains($0.id) }.map(\.name)
+        operationStatus = names.isEmpty ? "No tweak is active on this iPhone." : "Active: \(names.joined(separator: ", "))."
+        operationIsSuccess = !names.isEmpty
     }
 
     func rememberDevice(_ value: String, product: ProductConfig) {
@@ -1286,13 +1334,13 @@ final class AppModel: ObservableObject {
         } else {
             activeDevices.removeAll { $0.productID == product.id && $0.licenseToken == license }
         }
-        devicesStatus = "\(activeDevices.count) active device\(activeDevices.count == 1 ? "" : "s")."
     }
 
     func refreshActiveDevices(showStatus: Bool = true) async {
         let token = LicenseTokenStore.load()
         guard !token.isEmpty else {
             devicesStatus = "Add your GitHub token in Settings first."
+            devicesError = devicesStatus
             if showStatus { selectedTab = .settings }
             return
         }
@@ -1335,9 +1383,11 @@ final class AppModel: ObservableObject {
                 if $0.product == $1.product { return $0.displayDeviceID < $1.displayDeviceID }
                 return $0.product < $1.product
             }
-            devicesStatus = "\(activeDevices.count) active device\(activeDevices.count == 1 ? "" : "s")."
+            devicesStatus = ""
+            devicesError = ""
         } catch {
-            devicesStatus = error.localizedDescription
+            devicesStatus = ""
+            devicesError = error.localizedDescription
         }
         isRefreshingDevices = false
     }
@@ -1363,9 +1413,11 @@ final class AppModel: ObservableObject {
                 requests[index].state = .revoked
                 saveRequests()
             }
-            devicesStatus = "Revoked successfully. \(activeDevices.count) active device\(activeDevices.count == 1 ? "" : "s") remaining."
+            devicesStatus = ""
+            devicesError = ""
         } catch {
-            devicesStatus = error.localizedDescription
+            devicesStatus = ""
+            devicesError = error.localizedDescription
         }
         isWorking = false
     }
@@ -1414,7 +1466,8 @@ final class AppModel: ObservableObject {
                     deviceID: candidate.deviceID,
                     payment: candidate.transactionID,
                     deviceModel: candidate.deviceModel,
-                    iosVersion: candidate.iosVersion
+                    iosVersion: candidate.iosVersion,
+                    switchTab: false
                 )
             }
             lastRequestSync = Date()
@@ -1504,1031 +1557,6 @@ struct NextSolutionLicenseAdminApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: AdminAlerts.openURLNotification)) { note in
                     if let url = note.object as? URL { model.handle(url: url) }
                 }
-        }
-    }
-}
-
-struct RootView: View {
-    @EnvironmentObject var model: AppModel
-
-    var body: some View {
-        TabView(selection: $model.selectedTab) {
-            RequestsView()
-                .tabItem { Label("Requests", systemImage: "tray.full") }
-                .tag(AppTab.requests)
-            ActiveDevicesView()
-                .tabItem { Label("Devices", systemImage: "iphone") }
-                .tag(AppTab.devices)
-            ActivationView()
-                .tabItem { Label("Activate", systemImage: "checkmark.shield") }
-                .tag(AppTab.activate)
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }
-                .tag(AppTab.settings)
-        }
-        .tint(.indigo)
-        .task {
-            // Asking once puts NS Admin in Settings → Notifications, which NS Admin Helper needs.
-            _ = await AdminAlerts.requestPermission()
-            await model.refreshAlertStatus()
-            await model.syncFeed(silent: true)
-            await model.syncPayPalRequests(silent: true)
-        }
-    }
-}
-
-struct RequestsView: View {
-    @EnvironmentObject var model: AppModel
-
-    private var pending: [LicenseRequest] { model.requests.filter { $0.state == .pending } }
-    private var completed: [LicenseRequest] { model.requests.filter { $0.state != .pending } }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                if !model.paypalSyncStatus.isEmpty || model.lastRequestSync != nil {
-                    Section("PayPal Sync") {
-                        if model.isSyncingRequests {
-                            HStack(spacing: 10) {
-                                ProgressView()
-                                Text("Checking payments…")
-                            }
-                        }
-                        if !model.paypalSyncStatus.isEmpty {
-                            Text(model.paypalSyncStatus)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        if let synced = model.lastRequestSync {
-                            LabeledContent("Last Sync", value: synced.formatted(date: .abbreviated, time: .shortened))
-                                .font(.footnote)
-                        }
-                    }
-                }
-
-                if !model.feedStatus.isEmpty {
-                    Section("Automatic Activation") {
-                        Text(model.feedStatus)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if pending.isEmpty {
-                    Section {
-                        VStack(spacing: 12) {
-                            Image(systemName: "tray")
-                                .font(.system(size: 34))
-                                .foregroundStyle(.secondary)
-                            Text("No pending requests")
-                                .font(.headline)
-                            Text("Paid licenses of every tweak activate automatically and appear in History. Pull to refresh, or import a request link from the clipboard.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 20)
-                    }
-                } else {
-                    Section("Pending") {
-                        ForEach(pending) { request in
-                            RequestRow(request: request)
-                        }
-                    }
-                }
-
-                if !completed.isEmpty {
-                    Section("History") {
-                        ForEach(completed.prefix(40)) { request in
-                            RequestRow(request: request)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("License Requests")
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        Task {
-                            await model.syncFeed()
-                            await model.syncPayPalRequests()
-                        }
-                    } label: {
-                        if model.isSyncingRequests {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                    }
-                    .disabled(model.isSyncingRequests)
-                    .accessibilityLabel("Sync paid PayPal requests")
-
-                    Button {
-                        model.importClipboard()
-                    } label: {
-                        Image(systemName: "doc.on.clipboard")
-                    }
-                    .accessibilityLabel("Import request from clipboard")
-                }
-            }
-            .refreshable {
-                await model.syncFeed()
-                await model.syncPayPalRequests()
-            }
-        }
-    }
-}
-
-struct RequestRow: View {
-    @EnvironmentObject var model: AppModel
-    let request: LicenseRequest
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                Text(request.product).font(.headline)
-                if request.isTest == true {
-                    Text("TEST")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.purple.opacity(0.25)))
-                        .foregroundStyle(.purple)
-                }
-                Spacer()
-                Text(request.state.rawValue.capitalized)
-                    .font(.caption.bold())
-                    .foregroundStyle(request.state == .activated ? .green : request.state == .revoked ? .red : .orange)
-            }
-            Text(request.deviceID)
-                .font(.system(.body, design: .monospaced).weight(.semibold))
-                .textSelection(.enabled)
-            if let modelName = request.deviceModel, !modelName.isEmpty {
-                Label(modelName, systemImage: "iphone")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if let ios = request.iosVersion, !ios.isEmpty {
-                Label("iOS \(ios)", systemImage: "gearshape.2")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if !request.paymentReference.isEmpty {
-                Label(request.paymentReference, systemImage: "creditcard")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if let note = request.note, !note.isEmpty {
-                Label(note, systemImage: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Text(request.receivedAt.formatted(date: .abbreviated, time: .shortened))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            HStack {
-                Button("Copy ID") { UIPasteboard.general.string = request.deviceID }
-                    .buttonStyle(.bordered)
-                Button(request.state == .pending ? "Review" : "Open") { model.prefill(request) }
-                    .buttonStyle(.borderedProminent)
-                Spacer()
-                Button(role: .destructive) { model.delete(request) } label: { Image(systemName: "trash") }
-                    .buttonStyle(.borderless)
-            }
-        }
-        .padding(.vertical, 5)
-    }
-}
-
-extension ProductConfig {
-    var iconURL: URL? {
-        switch id {
-        case "nextnotify": return URL(string: "https://nextjailbreak.com/icons/next-notify.png")
-        case "moduleglass": return URL(string: "https://nextjailbreak.com/icons/nextaura/cc-module-backgrounds.png")
-        case "quickfloat": return URL(string: "https://nextjailbreak.com/icons/quickfloat-folders.png")
-        case "nextlock": return URL(string: "https://nextjailbreak.com/NextLockIcon.png")
-        case "rotor": return URL(string: "https://nextjailbreak.com/icons/rotor.png")
-        case "nextcontrol": return URL(string: "https://nextjailbreak.com/icons/next-control.png")
-        case "nextsettings": return URL(string: "https://nextjailbreak.com/icons/next-settings.png")
-        default: return nil
-        }
-    }
-
-    var activationLabel: String {
-        ProductConfig.automatic.contains { $0.id == id } ? "automatic" : "approved by you"
-    }
-}
-
-func shortActivationDate(_ value: String) -> String {
-    let parser = ISO8601DateFormatter()
-    guard let date = parser.date(from: value) else { return value }
-    let formatter = DateFormatter()
-    formatter.dateFormat = "MMM d, yyyy"
-    return formatter.string(from: date)
-}
-
-/// "iPhone13,2" -> "iPhone 12". Unknown identifiers are shown as they are.
-func deviceDisplayName(_ identifier: String) -> String {
-    let names: [String: String] = [
-        "iPhone8,1": "iPhone 6s", "iPhone8,2": "iPhone 6s Plus", "iPhone8,4": "iPhone SE",
-        "iPhone9,1": "iPhone 7", "iPhone9,3": "iPhone 7", "iPhone9,2": "iPhone 7 Plus", "iPhone9,4": "iPhone 7 Plus",
-        "iPhone10,1": "iPhone 8", "iPhone10,4": "iPhone 8", "iPhone10,2": "iPhone 8 Plus", "iPhone10,5": "iPhone 8 Plus",
-        "iPhone10,3": "iPhone X", "iPhone10,6": "iPhone X", "iPhone11,2": "iPhone XS",
-        "iPhone11,4": "iPhone XS Max", "iPhone11,6": "iPhone XS Max", "iPhone11,8": "iPhone XR",
-        "iPhone12,1": "iPhone 11", "iPhone12,3": "iPhone 11 Pro", "iPhone12,5": "iPhone 11 Pro Max", "iPhone12,8": "iPhone SE 2",
-        "iPhone13,1": "iPhone 12 mini", "iPhone13,2": "iPhone 12", "iPhone13,3": "iPhone 12 Pro", "iPhone13,4": "iPhone 12 Pro Max",
-        "iPhone14,4": "iPhone 13 mini", "iPhone14,5": "iPhone 13", "iPhone14,2": "iPhone 13 Pro", "iPhone14,3": "iPhone 13 Pro Max",
-        "iPhone14,6": "iPhone SE 3", "iPhone14,7": "iPhone 14", "iPhone14,8": "iPhone 14 Plus",
-        "iPhone15,2": "iPhone 14 Pro", "iPhone15,3": "iPhone 14 Pro Max", "iPhone15,4": "iPhone 15", "iPhone15,5": "iPhone 15 Plus",
-        "iPhone16,1": "iPhone 15 Pro", "iPhone16,2": "iPhone 15 Pro Max",
-        "iPhone17,1": "iPhone 16 Pro", "iPhone17,2": "iPhone 16 Pro Max", "iPhone17,3": "iPhone 16", "iPhone17,4": "iPhone 16 Plus", "iPhone17,5": "iPhone 16e"
-    ]
-    return names[identifier] ?? identifier
-}
-
-/// Every revoke in NS Admin goes through this: the action runs only after "confirm" is typed.
-struct RevokeRequest: Identifiable {
-    let id = UUID()
-    let title: String
-    let detail: String
-    let warning: String
-    let action: () async -> Void
-}
-
-struct RevokeConfirmSheet: View {
-    let request: RevokeRequest
-    @Environment(\.dismiss) private var dismiss
-    @State private var typed = ""
-
-    private var confirmed: Bool {
-        typed.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "confirm"
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(request.title).font(.title3.bold())
-                        Text(request.detail)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                    Label(request.warning, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                }
-                Section {
-                    TextField("confirm", text: $typed)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .font(.system(.body, design: .monospaced))
-                } header: {
-                    Text("Type confirm to revoke")
-                } footer: {
-                    Text("Revoke stays greyed out until \u{201C}confirm\u{201D} is typed.")
-                }
-                Section {
-                    Button(role: .destructive) {
-                        let action = request.action
-                        dismiss()
-                        Task { await action() }
-                    } label: {
-                        Label("Revoke", systemImage: "xmark.shield.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .disabled(!confirmed)
-                }
-            }
-            .navigationTitle("Confirm Revoke")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-}
-
-struct DeviceGroup: Identifiable {
-    let product: ProductConfig
-    let items: [ActiveDeviceItem]
-    var id: String { product.id }
-}
-
-struct MyDevice: Identifiable {
-    let id: String
-    let items: [ActiveDeviceItem]
-}
-
-/// One customer iPhone with every tweak it has.
-struct CustomerDevice: Identifiable {
-    let id: String
-    let items: [ActiveDeviceItem]
-
-    var latest: String { items.compactMap(\.activatedAt).max() ?? "" }
-    var isTest: Bool { id.hasPrefix("NJ-7E57-") }
-}
-
-struct ActiveDevicesView: View {
-    @EnvironmentObject var model: AppModel
-    @AppStorage("NSAdminDevicesByCustomer") private var byCustomer = false
-    @State private var openCustomers: Set<String>?
-    @State private var naming: CustomerDevice?
-    @State private var nameDraft = ""
-    @State private var collapsed: Set<String> = []
-    @State private var revokeRequest: RevokeRequest?
-
-    private var customers: [ActiveDeviceItem] { model.activeDevices.filter { !model.isMyDevice($0) } }
-
-    private var myDevices: [MyDevice] {
-        Dictionary(grouping: model.activeDevices.filter { model.isMyDevice($0) }, by: \.deviceKey)
-            .map { MyDevice(id: $0.key, items: $0.value.sorted { $0.product < $1.product }) }
-            .sorted { $0.id < $1.id }
-    }
-
-    private var groups: [DeviceGroup] {
-        let others = customers
-        return ProductConfig.all
-            .sorted { $0.name < $1.name }
-            .map { product in DeviceGroup(product: product, items: others.filter { $0.productID == product.id }) }
-            .filter { !$0.items.isEmpty }
-    }
-
-    /// Newest activation first; test devices are listed apart and not counted.
-    private var customerDevices: [CustomerDevice] {
-        Dictionary(grouping: customers, by: \.deviceKey)
-            .map { CustomerDevice(id: $0.key, items: $0.value.sorted { ($0.activatedAt ?? "", $1.product) > ($1.activatedAt ?? "", $0.product) }) }
-            .sorted { ($0.latest, $1.id) > ($1.latest, $0.id) }
-    }
-
-    private func isOpen(_ customer: CustomerDevice, in list: [CustomerDevice]) -> Bool {
-        openCustomers?.contains(customer.id) ?? list.prefix(2).contains { $0.id == customer.id }
-    }
-
-    private func toggleCustomer(_ customer: CustomerDevice, in list: [CustomerDevice]) {
-        var open = openCustomers ?? Set(list.prefix(2).map(\.id))
-        if open.contains(customer.id) { open.remove(customer.id) } else { open.insert(customer.id) }
-        openCustomers = open
-    }
-
-    @ViewBuilder
-    private var customerSections: some View {
-        let everyone = customerDevices
-        let real = everyone.filter { !$0.isTest }
-        let tests = everyone.filter { $0.isTest }
-        let licenses = real.reduce(0) { $0 + $1.items.count }
-        Section {
-            Text(real.isEmpty
-                 ? "No customer licenses yet"
-                 : "\(real.count) customer\(real.count == 1 ? "" : "s") \u{00B7} \(licenses) license\(licenses == 1 ? "" : "s") \u{00B7} newest first")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-        } header: {
-            Text("Customers").textCase(nil)
-        } footer: {
-            if !real.isEmpty {
-                Text("Press and hold a customer to add a name. Names stay on this iPhone.")
-            }
-        }
-        ForEach(real) { customer in customerSection(customer, in: real) }
-        if !tests.isEmpty {
-            Section {
-                Text("\(tests.count) test device\(tests.count == 1 ? "" : "s"), not counted as customers")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Test Devices").textCase(nil)
-            }
-            ForEach(tests) { customer in customerSection(customer, in: real) }
-        }
-    }
-
-    private func customerSection(_ customer: CustomerDevice, in list: [CustomerDevice]) -> some View {
-        let open = isOpen(customer, in: list)
-        return Section {
-            Button {
-                withAnimation { toggleCustomer(customer, in: list) }
-            } label: {
-                CustomerHeader(customer: customer, expanded: open)
-            }
-            .buttonStyle(.plain)
-            .contextMenu {
-                Button {
-                    nameDraft = model.customerNames[customer.id] ?? ""
-                    naming = customer
-                } label: {
-                    Label(model.customerNames[customer.id] == nil ? "Add Name" : "Edit Name", systemImage: "pencil")
-                }
-                Button {
-                    UIPasteboard.general.string = customer.items.compactMap(\.rawDeviceID).first ?? customer.id
-                } label: {
-                    Label("Copy ID", systemImage: "doc.on.doc")
-                }
-                Button {
-                    withAnimation { model.setMyDevice(customer.id, true) }
-                } label: {
-                    Label("This is mine", systemImage: "iphone")
-                }
-            }
-            if open {
-                ForEach(customer.items) { item in
-                    CustomerTweakRow(item: item) { askToRevoke(item) }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var tweakSections: some View {
-        Section {
-            Text(customers.isEmpty
-                 ? "No customer licenses yet"
-                 : "\(customers.count) active \u{00B7} \(groups.count) tweak\(groups.count == 1 ? "" : "s")")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-        } header: {
-            Text("Customers").textCase(nil)
-        } footer: {
-            if !customers.isEmpty {
-                Text("Press and hold a device to mark it as yours.")
-            }
-        }
-        ForEach(groups) { group in
-            Section {
-                Button {
-                    withAnimation { toggle(group.id) }
-                } label: {
-                    TweakGroupHeader(product: group.product, count: group.items.count, expanded: !collapsed.contains(group.id))
-                }
-                .buttonStyle(.plain)
-                if !collapsed.contains(group.id) {
-                    ForEach(group.items) { item in
-                        ActiveDeviceRow(item: item) { askToRevoke(item) }
-                            .contextMenu {
-                                Button {
-                                    withAnimation { model.setMyDevice(item.deviceKey, true) }
-                                } label: {
-                                    Label("This is mine", systemImage: "iphone")
-                                }
-                                Button {
-                                    UIPasteboard.general.string = item.rawDeviceID ?? item.displayDeviceID
-                                } label: {
-                                    Label("Copy ID", systemImage: "doc.on.doc")
-                                }
-                            }
-                    }
-                }
-            }
-        }
-    }
-
-    private func toggle(_ id: String) {
-        if collapsed.contains(id) { collapsed.remove(id) } else { collapsed.insert(id) }
-    }
-
-    private func askToRevoke(_ item: ActiveDeviceItem) {
-        let details = [item.deviceModel, item.iosVersion.map { "iOS \($0)" }].compactMap { $0 }.filter { !$0.isEmpty }
-        revokeRequest = RevokeRequest(
-            title: "Revoke \(item.product)?",
-            detail: ([item.displayDeviceID] + details).joined(separator: " \u{00B7} "),
-            warning: "\(item.product) turns off on this iPhone at its next license check. To undo it, you'd have to activate this Device ID again.",
-            action: { await model.revokeActiveDevice(item) }
-        )
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                if model.activeDevices.isEmpty {
-                    Section {
-                        VStack(spacing: 12) {
-                            Image(systemName: "iphone.slash")
-                                .font(.system(size: 34))
-                                .foregroundStyle(.secondary)
-                            Text(model.isRefreshingDevices ? "Refreshing\u{2026}" : "No active devices")
-                                .font(.headline)
-                            Text("Pull to refresh. Active licenses are read directly from the Next Jailbreak registry.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 20)
-                    }
-                } else {
-                    Section {
-                        Picker("Group by", selection: $byCustomer) {
-                            Text("By Tweak").tag(false)
-                            Text("By Customer").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    }
-                    ForEach(myDevices) { device in
-                        MyDeviceSection(device: device, onRevoke: askToRevoke)
-                    }
-                    if byCustomer { customerSections } else { tweakSections }
-                }
-
-                if !model.devicesStatus.isEmpty {
-                    Section("Status") {
-                        HStack(spacing: 10) {
-                            if model.isRefreshingDevices || model.isWorking { ProgressView() }
-                            Text(model.devicesStatus)
-                        }
-                    }
-                }
-
-                Section {
-                    Text("Full Device IDs stay only inside NS Admin. The public license registry stores SHA-256 activation tokens plus a masked display ID for new activations. Legacy licenses can still be revoked directly by token.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle("Active Devices")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        Task { await model.refreshActiveDevices() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(model.isRefreshingDevices || model.isWorking)
-                    .accessibilityLabel("Refresh active devices")
-                }
-            }
-            .refreshable { await model.refreshActiveDevices() }
-            .task {
-                if model.activeDevices.isEmpty {
-                    await model.refreshActiveDevices(showStatus: false)
-                }
-            }
-            .sheet(item: $revokeRequest) { request in
-                RevokeConfirmSheet(request: request)
-            }
-            .alert("Customer Name", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }), presenting: naming) { customer in
-                TextField("Name", text: $nameDraft)
-                Button("Save") { model.setCustomerName(customer.id, nameDraft) }
-                Button("Cancel", role: .cancel) { }
-            } message: { customer in
-                Text("\(customer.id)\nSaved only on this iPhone. Leave it empty to remove the name.")
-            }
-        }
-    }
-}
-
-struct CustomerHeader: View {
-    @EnvironmentObject var model: AppModel
-    let customer: CustomerDevice
-    let expanded: Bool
-
-    private var name: String? { model.customerNames[customer.id] }
-
-    private var details: String {
-        let paid = customer.items.compactMap { model.payment(for: $0) }
-        let device = customer.items.compactMap(\.deviceModel).first { !$0.isEmpty } ?? paid.compactMap(\.model).first { !$0.isEmpty }
-        let ios = customer.items.compactMap(\.iosVersion).first { !$0.isEmpty } ?? paid.compactMap(\.ios).first { !$0.isEmpty }
-        return [device.map(deviceDisplayName) ?? "Model not recorded", ios.map { "iOS \($0)" }]
-            .compactMap { $0 }
-            .joined(separator: " \u{00B7} ")
-    }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: customer.isTest ? "testtube.2" : "person.fill")
-                .font(.body)
-                .foregroundStyle(customer.isTest ? Color.purple : Color.indigo)
-                .frame(width: 34, height: 34)
-                .background((customer.isTest ? Color.purple : Color.indigo).opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                if let name {
-                    Text(name).font(.headline).lineLimit(1)
-                    Text(customer.id)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                } else {
-                    Text(customer.id)
-                        .font(.system(.subheadline, design: .monospaced).weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                Text(details)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 6)
-            Text("\(customer.items.count)")
-                .font(.subheadline.bold())
-                .foregroundStyle(.green)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 3)
-                .background(Color.green.opacity(0.14), in: Capsule())
-            Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                .font(.caption.bold())
-                .foregroundStyle(.tertiary)
-        }
-        .contentShape(Rectangle())
-        .padding(.vertical, 2)
-    }
-}
-
-struct CustomerTweakRow: View {
-    @EnvironmentObject var model: AppModel
-    let item: ActiveDeviceItem
-    let onRevoke: () -> Void
-
-    private var iconURL: URL? { ProductConfig.all.first { $0.id == item.productID }?.iconURL }
-
-    var body: some View {
-        let payment = model.payment(for: item)
-        HStack(spacing: 10) {
-            AsyncImage(url: iconURL) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.secondary.opacity(0.2))
-            }
-            .frame(width: 28, height: 28)
-            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.product).font(.subheadline.weight(.semibold))
-                HStack(spacing: 4) {
-                    if let date = item.activatedAt {
-                        Text(shortActivationDate(date) + " \u{00B7}").foregroundStyle(.secondary)
-                    }
-                    Text(payment?.label ?? (item.deviceKey.hasPrefix("NJ-7E57-") ? "Test" : "Activated by you"))
-                        .foregroundStyle(payment == nil ? Color.secondary : Color.green)
-                }
-                .font(.caption)
-            }
-            Spacer(minLength: 6)
-            Button(role: .destructive, action: onRevoke) { Text("Revoke") }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(model.isWorking)
-        }
-        .padding(.vertical, 2)
-    }
-}
-
-/// One of the admin's own iPhones with every tweak it has, kept out of the customer lists.
-struct MyDeviceSection: View {
-    @EnvironmentObject var model: AppModel
-    let device: MyDevice
-    let onRevoke: (ActiveDeviceItem) -> Void
-
-    private var summary: String {
-        let model = device.items.compactMap(\.deviceModel).first { !$0.isEmpty }
-        let ios = device.items.compactMap(\.iosVersion).first { !$0.isEmpty }.map { "iOS \($0)" }
-        let count = "\(device.items.count) tweak\(device.items.count == 1 ? "" : "s") active"
-        return [model, ios, count].compactMap { $0 }.joined(separator: " \u{00B7} ")
-    }
-
-    var body: some View {
-        Section {
-            HStack(spacing: 12) {
-                Image(systemName: "iphone")
-                    .font(.title3)
-                    .foregroundStyle(.tint)
-                    .frame(width: 34, height: 34)
-                    .background(Color.indigo.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(device.id)
-                        .font(.system(.subheadline, design: .monospaced).weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Text(summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-            .padding(.vertical, 2)
-            .contextMenu {
-                Button {
-                    withAnimation { model.setMyDevice(device.id, false) }
-                } label: {
-                    Label("Move to Customers", systemImage: "person.2")
-                }
-                Button {
-                    UIPasteboard.general.string = device.items.compactMap(\.rawDeviceID).first ?? device.id
-                } label: {
-                    Label("Copy ID", systemImage: "doc.on.doc")
-                }
-            }
-            ForEach(device.items) { item in
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.product).font(.subheadline.weight(.semibold))
-                        if let date = item.activatedAt {
-                            Text(shortActivationDate(date))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer(minLength: 6)
-                    Button(role: .destructive) { onRevoke(item) } label: { Text("Revoke") }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(model.isWorking)
-                }
-                .padding(.vertical, 2)
-            }
-        } header: {
-            HStack {
-                Text("My iPhone")
-                Spacer()
-                Text("Not counted as a customer")
-            }
-            .textCase(nil)
-        }
-    }
-}
-
-struct TweakGroupHeader: View {
-    let product: ProductConfig
-    let count: Int
-    let expanded: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            AsyncImage(url: product.iconURL) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.secondary.opacity(0.2))
-            }
-            .frame(width: 34, height: 34)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(product.name).font(.headline)
-                Text("\(product.price) \u{00B7} \(product.activationLabel)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text("\(count)")
-                .font(.subheadline.bold())
-                .foregroundStyle(.green)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 3)
-                .background(Color.green.opacity(0.14), in: Capsule())
-            Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                .font(.caption.bold())
-                .foregroundStyle(.tertiary)
-        }
-        .contentShape(Rectangle())
-        .padding(.vertical, 2)
-    }
-}
-
-struct ActiveDeviceRow: View {
-    @EnvironmentObject var model: AppModel
-    let item: ActiveDeviceItem
-    let onRevoke: () -> Void
-
-    private var details: [String] {
-        [item.deviceModel, item.iosVersion.map { "iOS \($0)" }, item.activatedAt.map(shortActivationDate)]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.displayDeviceID)
-                    .font(.system(.subheadline, design: .monospaced).weight(.semibold))
-                if !details.isEmpty {
-                    Text(details.joined(separator: " \u{00B7} "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                if item.rawDeviceID == nil {
-                    Text(item.displayDeviceID.hasPrefix("Legacy") ? "Legacy activation \u{00B7} raw Device ID was never stored" : "Device ID masked in public registry")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 6)
-            VStack(spacing: 6) {
-                Button(role: .destructive, action: onRevoke) {
-                    Text("Revoke")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(model.isWorking)
-                if let raw = item.rawDeviceID {
-                    Button("Copy ID") { UIPasteboard.general.string = raw }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                }
-            }
-        }
-        .padding(.vertical, 3)
-    }
-}
-
-struct ActivationView: View {
-    @EnvironmentObject var model: AppModel
-    @State private var revokeRequest: RevokeRequest?
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("License") {
-                    Picker("Tweak", selection: $model.selectedProduct) {
-                        ForEach(ProductConfig.all) { product in
-                            Text("\(product.name) · \(product.price)").tag(product)
-                        }
-                        // A request for a tweak this version doesn't know yet can still be activated.
-                        if !ProductConfig.all.contains(model.selectedProduct) {
-                            Text(model.selectedProduct.name).tag(model.selectedProduct)
-                        }
-                    }
-                    TextField("NJ-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", text: $model.deviceID)
-                        .font(.system(.body, design: .monospaced))
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                    TextField("PayPal reference (optional)", text: $model.paymentReference)
-                        .autocorrectionDisabled()
-                }
-
-                Section {
-                    Button {
-                        Task { await model.performActivation(activate: true) }
-                    } label: {
-                        Label("Activate Device", systemImage: "checkmark.shield.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .disabled(model.isWorking)
-
-                    Button {
-                        Task { await model.checkActivation() }
-                    } label: {
-                        Label("Check Activation", systemImage: "arrow.clockwise")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .disabled(model.isWorking)
-
-                    Button(role: .destructive) {
-                        let product = model.selectedProduct
-                        let device = model.deviceID.trimmingCharacters(in: .whitespacesAndNewlines)
-                        revokeRequest = RevokeRequest(
-                            title: "Revoke \(product.name)?",
-                            detail: device.isEmpty ? "No Device ID entered" : device,
-                            warning: "\(product.name) turns off on that iPhone at its next license check. To undo it, you'd have to activate this Device ID again.",
-                            action: { await model.performActivation(activate: false) }
-                        )
-                    } label: {
-                        Label("Revoke Device", systemImage: "xmark.shield.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .disabled(model.isWorking)
-                    .sheet(item: $revokeRequest) { request in
-                        RevokeConfirmSheet(request: request)
-                    }
-                }
-
-                if !model.operationStatus.isEmpty {
-                    Section("Result") {
-                        HStack(alignment: .top, spacing: 10) {
-                            if model.isWorking {
-                                ProgressView()
-                            } else {
-                                Image(systemName: model.operationIsSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                    .foregroundStyle(model.operationIsSuccess ? .green : .orange)
-                            }
-                            Text(model.operationStatus)
-                        }
-                    }
-                }
-
-                Section {
-                    Text("Activation writes only the SHA-256 license token to the selected tweak registry. The raw Device ID stays in this admin app and is never published.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle("Activate License")
-        }
-    }
-}
-
-struct SettingsView: View {
-    @EnvironmentObject var model: AppModel
-    @State private var revokeRequest: RevokeRequest?
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("GitHub Access") {
-                    SecureField("Fine-grained GitHub token", text: $model.tokenDraft)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Button("Save GitHub Token") { model.saveToken() }
-                    Button("Test Connection") { Task { await model.testConnection() } }
-                        .disabled(model.isWorking)
-                    Button("Remove Token", role: .destructive) { model.clearToken() }
-                }
-
-                Section("Required Permission") {
-                    Text("Use a fine-grained GitHub personal access token restricted to zeshan0727/NextJailbreak with Repository contents: Read and write (also used for Send Test Purchase). NS Admin uses iOS Keychain when available; TrollStore signatures without Keychain access automatically use the app private sandbox with iOS Data Protection.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                if !model.settingsStatus.isEmpty {
-                    Section("Status") {
-                        Text(model.settingsStatus)
-                        LabeledContent("Stored in", value: LicenseTokenStore.storageBackend())
-                    }
-                }
-
-                Section("Automatic Activation") {
-                    Text("PayPal announces each payment right away, and GitHub also checks PayPal on a schedule as a backup. Each verified payment for a paid tweak is activated automatically, added to History and announced by NS Admin Helper within a few minutes. Refunds revoke the license. Needs the PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET secrets in the NextJailbreak repo.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Button("Send Module Glass Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .moduleGlass) } }
-                    Button("Send QuickFloat Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .quickFloat) } }
-                    Button("Send Next Notify Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextNotify) } }
-                    Button("Send NextLock Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextLock) } }
-                    Button("Send Rotor Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .rotor) } }
-                    Button("Send Next Control Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextControl) } }
-                    Button("Send Next Settings Test Purchase (no money)") { Task { await model.sendTestPurchase(product: .nextSettings) } }
-                    Button("Sync Automatic Activations Now") { Task { await model.syncFeed() } }
-                    Button("Revoke All Test Devices", role: .destructive) {
-                        revokeRequest = RevokeRequest(
-                            title: "Revoke all test devices?",
-                            detail: "Every NJ-7E57 test Device ID, in every tweak",
-                            warning: "Test licenses are removed from all license lists. Real customer licenses are not touched.",
-                            action: { await model.cleanUpTestDevices() }
-                        )
-                    }
-                    .sheet(item: $revokeRequest) { request in
-                        RevokeConfirmSheet(request: request)
-                    }
-                    Link("Open License Workflow Runs", destination: URL(string: "https://github.com/zeshan0727/NextJailbreak/actions/workflows/license-paypal-sync.yml")!)
-                    if !model.automationStatus.isEmpty {
-                        Text(model.automationStatus).font(.footnote)
-                    }
-                    if !model.feedStatus.isEmpty {
-                        Text(model.feedStatus).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-
-                Section("Alerts") {
-                    LabeledContent("NS Admin notifications", value: model.alertStatus.isEmpty ? "Checking…" : model.alertStatus)
-                    Button("Allow Notifications") { Task { await model.allowAlerts() } }
-                    Button("Send Test Notification") { Task { await model.sendLocalAlertTest() } }
-                    Text("New purchases reach this iPhone through NS Admin Helper (a small jailbreak package), even when NS Admin is closed. Tapping an alert opens the request here.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("PayPal Request Sync") {
-                    TextField("Live PayPal Client ID", text: $model.paypalClientIDDraft)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField("Live PayPal Client Secret", text: $model.paypalClientSecretDraft)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Button("Save PayPal Credentials") { model.savePayPalCredentials() }
-                    Button("Sync Paid Requests Now") {
-                        Task { await model.syncPayPalRequests() }
-                    }
-                    .disabled(model.isSyncingRequests)
-                    Button("Remove PayPal Credentials", role: .destructive) { model.clearPayPalCredentials() }
-
-                    Text("NS Admin uses PayPal Transaction Search to import successful NextLock payments from the last 30 days. The Client Secret stays in this app's protected private storage. PayPal can take up to about three hours to expose a new payment through Transaction Search.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-
-                    if !model.paypalSyncStatus.isEmpty {
-                        Text(model.paypalSyncStatus)
-                            .font(.footnote)
-                    }
-                }
-
-                Section("Request Handoff") {
-                    Text("Paid NextLock requests sync from PayPal only after LIVE PayPal API credentials are saved above. Deep links remain supported as a fallback: nextsolutionlicense://request.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("About") {
-                    LabeledContent("App", value: "NS Admin")
-                    LabeledContent("Version", value: "1.1.5")
-                    LabeledContent("Developer", value: "Next Jailbreak")
-                }
-            }
-            .navigationTitle("Settings")
         }
     }
 }
