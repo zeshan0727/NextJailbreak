@@ -45,7 +45,7 @@
         },
         {
           "class": "DepictionMarkdownView",
-          "markdown": "- **Gel keys**: rounded and glossy, with a letter that pops up\n- **Glass rows**: one bar for each row, and a light that slides\n- **Drops**: round keys, violet Shift and red Delete\n- **Cockpit**: dark metal, small lights and a word counter"
+          "markdown": "- **Gel keys**: rounded and glossy, with a letter that pops up\n- **Glass rows**: one bar for each row, and a light that slides\n- **Drops**: round keys, violet Shift and red Delete\n- **Cockpit**: dark metal, small lights and a word counter\n- Pop-ups and the return key in the color of the app's icon. Cockpit stays amber"
         },
         {
           "class": "DepictionSubheaderView",
@@ -71,7 +71,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.0.0"
+          "text": "1.0.1"
         },
         {
           "class": "DepictionTableTextView",
@@ -114,6 +114,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.1",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- The letter that pops up and the return key take the color of the app's icon: green in WhatsApp, red in YouTube\n- Glass rows: the sliding light follows the app too\n- New switch in Settings: Color from the app. Off brings back the blue"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.0.0",

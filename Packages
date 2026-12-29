@@ -505,13 +505,13 @@ Icon: https://nextjailbreak.com/icons/next-keys.png
 Depiction: https://nextjailbreak.com/depictions/next-keys.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-keys.json
 Architecture: iphoneos-arm64e
-Version: 1.0.0
-Installed-Size: 1200
-Filename: ./debfiles/NextKeys_1.0.0_RootHide.deb
-Size: 752024
-MD5sum: debb59616f5e2ba137add7ed2ec4c3e4
-SHA1: c1270e8e215ce32ec21e0f36b190e4359ae716b6
-SHA256: 784f44e3c17b6f8c38fa729ca03e60c9ac6c67d1ca88f4dfa12fbc7c0e6bf9ef
+Version: 1.0.1
+Installed-Size: 1260
+Filename: ./debfiles/NextKeys_1.0.1_RootHide.deb
+Size: 766752
+MD5sum: 211455f268248aca81a822fc9e8c23c3
+SHA1: 8449f8fae8b7475fd77e7b1f45a41844696b67bf
+SHA256: 328ec7a8ed69152428c385b2fb8b067a8da081b6d43b23de3052d254fb1eeea2
 
 Package: com.nextsolution.nextkeys
 Name: Next Keys
@@ -525,10 +525,10 @@ Icon: https://nextjailbreak.com/icons/next-keys.png
 Depiction: https://nextjailbreak.com/depictions/next-keys.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-keys.json
 Architecture: iphoneos-arm64
-Version: 1.0.0
-Installed-Size: 1200
-Filename: ./debfiles/NextKeys_1.0.0_Rootless.deb
-Size: 752236
-MD5sum: 1aa9448f56d8c31367ca05f4e9c56734
-SHA1: cdacfeda6581d85d14cb8ba2eaa0123cc7e68c89
-SHA256: 49c3fd1a12a6ad6e648db1a9fc9fcd9d6bdcd3b586ce88c8b3b10689f37a3440
+Version: 1.0.1
+Installed-Size: 1260
+Filename: ./debfiles/NextKeys_1.0.1_Rootless.deb
+Size: 766784
+MD5sum: 84490ca0b67d77ab23db8209b137aaf8
+SHA1: e2162d67414078ed5a39e74a0d1872ce47afc060
+SHA256: cb5c8824cae776e7bbd11f4ee14d2fb9dc765f243b565a36345c4e420956745a
