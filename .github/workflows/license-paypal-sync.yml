@@ -53,9 +53,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Only the license files and the sync script: the full site takes about 35 seconds to
+      # download, and a customer is waiting for the activation meanwhile.
       - uses: actions/checkout@v4
         with:
           ref: main
+          sparse-checkout: |
+            /licenses/
+            /scripts/license_paypal_sync.py
+          sparse-checkout-cone-mode: false
 
       - name: Sync licenses
         env:
