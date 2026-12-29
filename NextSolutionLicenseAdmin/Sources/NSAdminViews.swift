@@ -383,6 +383,8 @@ struct RootView: View {
     @AppStorage("NSAdminAppearance") private var appearance = Appearance.system.rawValue
     @State private var keyboardUp = false
 
+    init() { UINavigationBar.appearance().tintColor = UIColor(Theme.accentText) }
+
     private func page<Content: View>(_ tab: AppTab, _ content: Content) -> some View {
         let shown = model.selectedTab == tab
         return content
@@ -1494,7 +1496,7 @@ private struct SettingsForm<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        Form { content.listRowBackground(Theme.card) }
+        Form { content }
             .scrollContentBackground(.hidden)
             .background(Theme.bg.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 90) }
@@ -1509,19 +1511,22 @@ struct GitHubSettings: View {
     var body: some View {
         SettingsForm(title: "GitHub") {
             Section {
-                SecureField("Fine-grained GitHub token", text: $model.tokenDraft)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Button("Save Token") { model.saveToken() }
-                Button("Test Connection") { Task { await model.testConnection() } }.disabled(model.isWorking)
-                Button("Remove Token", role: .destructive) { model.clearToken() }
+                Group {
+                    SecureField("Fine-grained GitHub token", text: $model.tokenDraft)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Save Token") { model.saveToken() }
+                    Button("Test Connection") { Task { await model.testConnection() } }.disabled(model.isWorking)
+                    Button("Remove Token", role: .destructive) { model.clearToken() }
+                }
+                .listRowBackground(Theme.card)
             } footer: {
                 Text("Use a token limited to zeshan0727/NextJailbreak with Repository contents: Read and write.")
             }
             if !model.settingsStatus.isEmpty {
                 Section("Status") {
-                    Text(model.settingsStatus)
-                    LabeledContent("Stored in", value: LicenseTokenStore.storageBackend())
+                    Text(model.settingsStatus).listRowBackground(Theme.card)
+                    LabeledContent("Stored in", value: LicenseTokenStore.storageBackend()).listRowBackground(Theme.card)
                 }
             }
         }
@@ -1534,20 +1539,23 @@ struct PayPalSettings: View {
     var body: some View {
         SettingsForm(title: "PayPal") {
             Section {
-                TextField("Live Client ID", text: $model.paypalClientIDDraft)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                SecureField("Live Client Secret", text: $model.paypalClientSecretDraft)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Button("Save") { model.savePayPalCredentials() }
-                Button("Check NextLock Payments Now") { Task { await model.syncPayPalRequests() } }.disabled(model.isSyncingRequests)
-                Button("Remove", role: .destructive) { model.clearPayPalCredentials() }
+                Group {
+                    TextField("Live Client ID", text: $model.paypalClientIDDraft)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField("Live Client Secret", text: $model.paypalClientSecretDraft)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Save") { model.savePayPalCredentials() }
+                    Button("Check NextLock Payments Now") { Task { await model.syncPayPalRequests() } }.disabled(model.isSyncingRequests)
+                    Button("Remove", role: .destructive) { model.clearPayPalCredentials() }
+                }
+                .listRowBackground(Theme.card)
             } footer: {
                 Text("Optional. Paid licenses already activate by themselves through GitHub. This only looks up NextLock payments of the last 30 days, and PayPal can take about three hours to list a new one.")
             }
             if !model.paypalSyncStatus.isEmpty {
-                Section("Status") { Text(model.paypalSyncStatus) }
+                Section("Status") { Text(model.paypalSyncStatus).listRowBackground(Theme.card) }
             }
         }
     }
@@ -1559,9 +1567,12 @@ struct AlertSettings: View {
     var body: some View {
         SettingsForm(title: "Notifications") {
             Section {
-                LabeledContent("Status", value: model.alertStatus.isEmpty ? "Checking\u{2026}" : model.alertStatus)
-                Button("Allow Notifications") { Task { await model.allowAlerts() } }
-                Button("Send Test Notification") { Task { await model.sendLocalAlertTest() } }
+                Group {
+                    LabeledContent("Status", value: model.alertStatus.isEmpty ? "Checking\u{2026}" : model.alertStatus)
+                    Button("Allow Notifications") { Task { await model.allowAlerts() } }
+                    Button("Send Test Notification") { Task { await model.sendLocalAlertTest() } }
+                }
+                .listRowBackground(Theme.card)
             } footer: {
                 Text("New purchases reach this iPhone through NS Admin Helper, even when NS Admin is closed.")
             }

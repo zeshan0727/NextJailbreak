@@ -632,7 +632,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.2.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.1", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -710,7 +710,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.2.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.1", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -1471,9 +1471,14 @@ final class AppModel: ObservableObject {
                 )
             }
             lastRequestSync = Date()
-            paypalSyncStatus = imported > 0
-                ? "Imported \(imported) new paid NextLock request\(imported == 1 ? "" : "s")."
-                : "PayPal synced successfully, but no new paid NextLock request with a valid NS Device ID was found. Payments can take up to about three hours to appear in Transaction Search."
+            let found = "\(candidates.count) NextLock payment\(candidates.count == 1 ? "" : "s") in the last 30 days"
+            if candidates.isEmpty {
+                paypalSyncStatus = "Connected to PayPal. No NextLock payment in the last 30 days."
+            } else if imported == 0 {
+                paypalSyncStatus = "Connected to PayPal. \(found), all already in NS Admin."
+            } else {
+                paypalSyncStatus = "Connected to PayPal. \(found), \(imported) new. New ones are on Home."
+            }
         } catch {
             if !silent { paypalSyncStatus = error.localizedDescription }
         }
