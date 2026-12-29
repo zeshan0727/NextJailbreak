@@ -2179,16 +2179,26 @@
           "sha256": "1e102b793a1e1ec80286b4774eac4ec90aa124082a5955a3f3e73128b2389ea0",
           "width": 1320,
           "height": 2868
+        },
+        {
+          "url": "https://media.havoc.app/6b3164c20032403f2b39b7ea",
+          "local_path": "assets/articles/source-media/panoramicview-1-3-2-official-drag-to-share.webp",
+          "alt": "PanoramicView’s official illustration of dragging a photo down to the AirDrop, Mail, Notes and Journal share targets",
+          "width": 800,
+          "height": 1738,
+          "sha256": "668829a3d51b6c9167e823402cf75a77e5921aaa4789abd3041944bcb5da818e",
+          "source_sha256": "f48958de566259d2f349c62f73c31c39ed383283554b592938f5d40b000b604b",
+          "optimization": "Uncropped WebP resize of original Havoc PNG"
         }
       ],
-      "retrieval_note": "Retrieved from the ordinary Havoc package HTML and __NEXT_DATA__ pageProps content for version 1.1.0; both PNGs were downloaded unchanged and visually inspected.",
+      "retrieval_note": "Live Havoc metadata verified 1.3.2 and the unchanged banner and pair screenshot. Downloaded and inspected the current official Share from Drag and Drop illustration, embedded as an uncropped WebP.",
       "latest_project_state": {
-        "version": "1.1.0",
-        "published_at": "2026-11-25T05:29:51.910Z",
+        "version": "1.3.2",
+        "published_at": "2026-12-28T03:49:11.818Z",
         "package_id": "com.82flex.panoramicview",
         "firmware_scope": "Havoc metadata iOS 15.0–26.0.1",
-        "jailbreak_environment": "Dopamine; Rootless and RootHide",
-        "device_scope": "Regular iPhone including Home-button models; iPhone Duo and iPad unsupported"
+        "jailbreak_environment": "Dopamine; conventional rootless or RootHide",
+        "device_scope": "Regular iPhone, including Home-button models; no iPhone Duo or iPad"
       }
     },
     "com.rileytestut.altdaemon": {
@@ -2751,5 +2761,5 @@
       "retrieval_note": "Downloaded the official TrollVNC app icon Artworks/AppIcon.png from OwnGoalStudio/TrollVNC at tag v3.2-272 (commit 17c37b2ff1797b158604d16111a682e84390503d) via raw.githubusercontent.com on 2026-12-29: PNG 1024x1024 RGBA, 174347 bytes, Git blob c059d7f8472bffe5ba914e0aa2e470c0f4f90957, SHA-256 13063c317975f9e06426471a6797fb8689ad93cadbcf457e33d62269f15d2b0a; the hash matched the cloned tag. Stored unmodified as assets/articles/source-media/trollvnc-3-2-official-app-icon.png and visually inspected (two white monitor outlines above the letters VNC on a teal gradient). The repository's only other artwork is HavocMarketing.png, a 240x240 copy of the same icon. The README's interface screenshot is hosted on github.com/user-attachments, which this environment cannot download from (retrieval blocked), so it was not inspected or embedded. The Havoc listing could not be loaded either (retrieval blocked). Apple's iPhone Mirroring article images were not reproduced. No generated, composite or substitute image was used. The square icon fails the 1.20-2.20 social-card ratio, so the social preview uses the Next Jailbreak brand card."
     }
   },
-  "updated_at": "2026-12-29T12:35:00+03:00"
+  "updated_at": "2026-12-29T14:25:00+03:00"
 }
