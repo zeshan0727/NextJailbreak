@@ -67,7 +67,7 @@ jobs:
             git checkout -q -B publish FETCH_HEAD
             NAME="$(python3 ../signing/catalog.py ../signing/request.json)"
             git add install
-            git commit -qm "App Bucket: $NAME re-signed with the latest general profile"
+            git commit -qm "App Bucket: $NAME signed with the latest general profile"
             git push -q origin HEAD:main && exit 0
             sleep 4
           done
@@ -79,6 +79,10 @@ jobs:
             sleep 10
           done
           echo '::error::Not live yet'; exit 1
+      - name: Remove the temporary source branch
+        run: |
+          B="$(python3 -c "import json; print((json.load(open('signing/request.json')).get('source') or {}).get('branch', ''))")"
+          case "$B" in signing/inbox-*) git push -q origin --delete "$B" ;; esac
       - name: Remove private files
         if: always()
         run: |

@@ -103,17 +103,21 @@ def allowed(value, by):
 
 
 req = json.loads((HERE / 'request.json').read_text())
-entry = [a for a in json.loads(pathlib.Path('site/install/apps.json').read_text())['apps'] if a['id'] == req['id']]
-assert len(entry) == 1 and (entry[0]['version'], str(entry[0]['build'])) == (req['version'], req['build']), 'App Bucket entry changed'
-entry = entry[0]; bid = entry['bundleId']
-
-src = req.get('source') or {'url': entry['downloadURL'], 'sha256': entry['sha256']}
+listed = json.loads(pathlib.Path('site/install/apps.json').read_text())['apps']; add = req.get('new')
+entry = [a for a in listed if a['id'] == req['id']]
+if add:  # a new entry, signed under its own bundle ID
+    bid = add['bundleId']; original = add['originalId']; src = req['source']
+    assert not entry and bid.lower() not in {a['bundleId'].lower() for a in listed}, 'Already on the App Bucket'
+else:
+    assert len(entry) == 1 and (entry[0]['version'], str(entry[0]['build'])) == (req['version'], req['build']), 'App Bucket entry changed'
+    entry = entry[0]; bid = original = entry['bundleId']
+    src = req.get('source') or {'url': entry['downloadURL'], 'sha256': entry['sha256']}
 run('curl', '-fsSL', '--retry', '5', '--retry-all-errors', src['url'], '-o', T / 'input.ipa')
 assert hashlib.sha256((T / 'input.ipa').read_bytes()).hexdigest() == src['sha256'], 'The IPA is not the expected file'
 w = fresh('unpacked'); run('unzip', '-q', T / 'input.ipa', '-d', w)
 apps = list((w / 'Payload').glob('*.app')); assert len(apps) == 1
 app = apps[0]; info = plistlib.loads((app / 'Info.plist').read_bytes())
-assert (info['CFBundleIdentifier'], info['CFBundleShortVersionString'], str(info['CFBundleVersion'])) == (bid, req['version'], req['build'])
+assert (info['CFBundleIdentifier'], info['CFBundleShortVersionString'], str(info['CFBundleVersion'])) == (original, req['version'], req['build'])
 say('App', info.get('CFBundleDisplayName'), bid, req['version'], req['build'], 'min iOS', info.get('MinimumOSVersion'))
 
 new = profile(T / 'general.mobileprovision'); pe = new['Entitlements']
@@ -153,6 +157,8 @@ for b in bundles:
     if not exe or not (b / exe).exists():
         continue
     mains.add((b / exe).resolve()); x = i['CFBundleIdentifier']; ent = keep(b, x)
+    if b.suffix in ('.appex', '.app') and (x + '.').startswith(original + '.'):
+        x = bid + x[len(original):]
     if b.suffix in ('.appex', '.app'):
         assert b == app or x.startswith(bid + '.'), 'Nested ID ' + x
         for k, v in {'application-identifier': f'{TEAM}.{x}', 'com.apple.developer.team-identifier': TEAM,
@@ -171,7 +177,7 @@ if [d for d in dropped if d[1] not in req['allow_dropped']]:
 
 out = T / 'signed.ipa'
 r = subprocess.run([os.environ['ZSIGN'], '-f', '-k', str(T / 'sign.p12'), '-p', os.environ['P12_PASSWORD'], '-m', str(T / 'general.mobileprovision'),
-                    '-z', '6', '-o', str(out), str(T / 'input.ipa')], capture_output=True, text=True)
+                    '-b', bid, '-z', '6', '-o', str(out), str(T / 'input.ipa')], capture_output=True, text=True)
 if r.returncode or not out.exists():
     say(r.stdout[-1500:], r.stderr[-500:]); sys.exit('Signing failed')
 
@@ -185,7 +191,7 @@ for q, ent in plan + loose:
         sealed += check_files(p)
 a, z = ({str(p.relative_to(x)) for p in x.rglob('*') if '_CodeSignature' not in p.parts} for x in (app, capp))
 assert a == z, sorted(a ^ z)[:5]
-i = plistlib.loads((capp / 'Info.plist').read_bytes()); assert i == info, 'App details changed'
+i = plistlib.loads((capp / 'Info.plist').read_bytes()); assert i == {**info, 'CFBundleIdentifier': bid}, 'App details changed'
 say('Checked', len(plan) + len(loose), 'code files and', sealed, 'sealed files')
 want = (HERE / 'general-profile.sha256').read_text().strip()
 assert hashlib.sha256((capp / 'embedded.mobileprovision').read_bytes()).hexdigest() == want
@@ -195,5 +201,5 @@ sha = hashlib.sha256(out.read_bytes()).hexdigest(); slug = req['id']; v = f"{req
 key = f"apps/ipa/{slug}/{req['version']}/{slug}-{v}-{sha[:12]}.ipa"
 with open(os.environ['GITHUB_ENV'], 'a') as f:
     print(f"APP_ID={slug}\nSHA={sha}\nSIZE={out.stat().st_size}\nKEY={key}\nURL=https://files.nextsolution.cc/{key}\n"
-          f"MANIFEST=install/manifests/{slug}-{v}-{sha[:12]}.plist", file=f)
+          f"MANIFEST=install/manifests/{slug}-{v}-{sha[:12]}.plist\nMIN_OS={info['MinimumOSVersion']}", file=f)
 say('Signed SHA-256', sha, 'size', out.stat().st_size)
