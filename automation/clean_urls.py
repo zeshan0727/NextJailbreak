@@ -9,7 +9,9 @@ social preview metadata to GitHub-Pages-safe values.
 
 from __future__ import annotations
 
+import hashlib
 import html
+from io import BytesIO
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
@@ -19,6 +21,13 @@ SITE = "https://nextjailbreak.com"
 SOCIAL_IMAGE = f"{SITE}/assets/brand/next-jailbreak-social-card-whatsapp.jpg"
 SOCIAL_IMAGE_WIDTH = "1200"
 SOCIAL_IMAGE_HEIGHT = "630"
+
+# Articles published on or after this date get a 1200x630 preview built from
+# their own photo when that photo cannot be used as it is. Older articles keep
+# the preview they already have.
+ARTICLE_CARD_SINCE = "2026-12-29"
+ARTICLE_CARD_DIR = "assets/articles/social"
+ARTICLE_CARD_MAX_BYTES = 230 * 1024
 
 ATTR_RE = re.compile(
     r"(?P<prefix>\b(?:href|src|poster|action)\s*=\s*)(?P<quote>[\"'])(?P<url>.*?)(?P=quote)",
@@ -237,6 +246,101 @@ def _social_ready_preview(url: str) -> bool:
     return 1.20 <= ratio <= 2.20
 
 
+def _published_date(text: str) -> str:
+    match = re.search(r'"datePublished"\s*:\s*"(\d{4}-\d{2}-\d{2})', text)
+    if match:
+        return match.group(1)
+    return (_meta_value(text, attr="property", key="article:published_time") or "")[:10]
+
+
+def _local_photo_path(url: str) -> Path | None:
+    """Resolve an article photo stored on this site, leaving out brand artwork."""
+    value = _absolute_preview_url(url)
+    if not value:
+        return None
+    parsed = urlsplit(value)
+    if parsed.netloc.lower() not in {"nextjailbreak.com", "www.nextjailbreak.com"}:
+        return None
+    if not parsed.path.startswith(("/assets/", "/depictions/")) or parsed.path.startswith("/assets/brand/"):
+        return None
+    candidate = (ROOT / parsed.path.lstrip("/")).resolve()
+    if ROOT.resolve() not in candidate.parents or not candidate.is_file():
+        return None
+    return candidate
+
+
+def _render_article_card(source: Path) -> bytes:
+    """Fit the whole photo on a 1200x630 JPEG, over a dark blurred copy of itself."""
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+
+    size = (int(SOCIAL_IMAGE_WIDTH), int(SOCIAL_IMAGE_HEIGHT))
+    with Image.open(source) as opened:
+        photo = ImageOps.exif_transpose(opened).convert("RGBA")
+    flat = Image.new("RGBA", photo.size, (16, 20, 26, 255))
+    flat.alpha_composite(photo)
+    ratio = photo.width / photo.height
+    if 1.6 <= ratio <= 2.2:
+        card = ImageOps.fit(flat.convert("RGB"), size, method=Image.Resampling.LANCZOS)
+    else:
+        backdrop = ImageOps.fit(flat.convert("RGB"), size, method=Image.Resampling.LANCZOS)
+        backdrop = backdrop.filter(ImageFilter.GaussianBlur(48))
+        card = ImageEnhance.Brightness(backdrop).enhance(0.45)
+        box = (size[0], size[1]) if ratio > 2.2 else (size[0] - 120, size[1] - 90)
+        scale = min(box[0] / photo.width, box[1] / photo.height, 2.0)
+        fitted = photo.resize(
+            (max(1, round(photo.width * scale)), max(1, round(photo.height * scale))),
+            Image.Resampling.LANCZOS,
+        )
+        card.paste(fitted, ((size[0] - fitted.width) // 2, (size[1] - fitted.height) // 2), fitted)
+
+    payload = b""
+    for quality in (86, 80, 74, 68, 60, 52, 44):
+        buffer = BytesIO()
+        card.save(buffer, format="JPEG", quality=quality, optimize=True, progressive=True)
+        payload = buffer.getvalue()
+        if len(payload) <= ARTICLE_CARD_MAX_BYTES:
+            break
+    return payload
+
+
+def _build_article_card(text: str, candidates: list[str]) -> str | None:
+    """Make a preview from the article's own photo; None keeps the branded card."""
+    if _published_date(text) < ARTICLE_CARD_SINCE:
+        return None
+    slug = urlsplit(_canonical_value(text) or "").path.strip("/")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", slug):
+        return None
+
+    article = re.search(r"<article\b.*?</article>", text, re.IGNORECASE | re.DOTALL)
+    body_images = re.findall(
+        r'<img\b[^>]*?\ssrc=["\']([^"\']+)["\']', article.group(0) if article else "", re.IGNORECASE
+    )
+    photos: list[tuple[Path, tuple[int, int]]] = []
+    for value in [*candidates, *body_images]:
+        path = _local_photo_path(value)
+        dims = _preview_dimensions(path) if path else None
+        if path and dims and path not in [known for known, _ in photos]:
+            photos.append((path, dims))
+    if not photos:
+        return None
+
+    # The first photo large enough to stay sharp wins; otherwise the first one.
+    source = next((path for path, dims in photos if min(dims) >= 315), photos[0][0])
+    try:
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()[:10]
+        relative = f"{ARTICLE_CARD_DIR}/{slug}-{digest}.jpg"
+        target = ROOT / relative
+        if not target.is_file():
+            payload = _render_article_card(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(payload)
+    except Exception as error:  # A preview must never stop an article from publishing.
+        print(f"article preview skipped for {slug}: {error}")
+        return None
+    url = f"{SITE}/{relative}"
+    return url if _social_ready_preview(url) else None
+
+
 def _article_preview_image(text: str) -> str:
     candidates: list[str] = []
 
@@ -279,7 +383,7 @@ def _article_preview_image(text: str) -> str:
         if resolved and resolved != SOCIAL_IMAGE and _social_ready_preview(resolved):
             return resolved
 
-    return SOCIAL_IMAGE
+    return _build_article_card(text, candidates) or SOCIAL_IMAGE
 
 
 def _remove_meta(text: str, *, attr: str, key: str) -> str:
