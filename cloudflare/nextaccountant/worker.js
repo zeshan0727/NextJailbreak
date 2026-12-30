@@ -288,6 +288,13 @@ const api = {
     if (!env.OPENAI_API_KEY) throw new Fail(503, NO_KEY); const model = await aiModel(env), res = await fetch(aiUrl(env), { method: 'POST', headers: aiHead(env), body: JSON.stringify({ model, store: false, input: 'Reply with the single word OK.', max_output_tokens: 200 }) }), t = await res.text();
     if (!res.ok) throw new Fail(502, AI.explain(res.status, t)); await log(env, u, 'AI key checked', model); return json({ ok: 1, model });
   }],
+  'POST aisif': [W, async (env, u, r, b) => { // masked SIF checker summary in, structured review out
+    if (!env.OPENAI_API_KEY) throw new Fail(503, NO_KEY); const text = String(b.text || '').slice(0, 24000); if (text.length < 20) throw new Fail(400, 'Nothing to review.');
+    if (await env.DB.prepare("SELECT COUNT(*) n FROM WebLog WHERE Action='AI SIF review' AND At>=?").bind(iso().slice(0, 10)).first('n') >= 100) throw new Fail(429, 'Today\'s limit of 100 SIF reviews is used up. This protects your OpenAI credit.');
+    const model = await aiModel(env); let res, t; try { res = await fetch(aiUrl(env), { method: 'POST', headers: aiHead(env), signal: AbortSignal.timeout(120000), body: JSON.stringify({ model, store: false, input: [{ role: 'user', content: [{ type: 'input_text', text: AI.SIF.prompt.join('\n') + '\n\nChecker results:\n' + text }] }], text: { format: { type: 'json_schema', name: AI.SIF.name, description: AI.SIF.about, strict: true, schema: AI.SIF.schema } } }) }); t = await res.text(); } catch { throw new Fail(504, 'OpenAI did not answer in time. The checks on screen still apply.'); }
+    if (!res.ok) { await log(env, u, 'AI SIF review failed', String(res.status)); throw new Fail(502, AI.explain(res.status, t)); }
+    let out, x; try { x = JSON.parse(t); out = JSON.parse(AI.outputText(x)); } catch { } await log(env, u, 'AI SIF review', JSON.stringify({ model, in: x?.usage?.input_tokens || 0, out: x?.usage?.output_tokens || 0 })); if (!out) throw new Fail(502, 'OpenAI returned no usable answer. The checks on screen still apply.'); return json({ model, result: out });
+  }],
   // The file arrives as base64 text and is streamed straight through between the two halves of the request, so the server never holds or stores it.
   'PUT ai': [W, async (env, u, r) => {
     if (!env.OPENAI_API_KEY) throw new Fail(503, NO_KEY); let m; try { m = JSON.parse(decodeURIComponent(r.headers.get('x-ai') || '')); } catch { throw new Fail(400, 'Bad request.'); }

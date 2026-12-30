@@ -116,3 +116,11 @@ export function explain(status, body) { // plain words; never repeats the key
   if (status >= 500) return 'OpenAI has a temporary problem. Try again in a few minutes.';
   return `OpenAI could not read this (${status}). ${msg}`;
 }
+
+// WPS salary file review: the browser runs the checks and sends a masked summary (no QIDs, IBANs as bank code and last 4 digits).
+export const SIF = { name: 'accountants_sif_review', about: 'Review of a Qatar WPS salary information file against the approved payroll and employee records.',
+  schema: shape({ verdict: { type: 'string', enum: ['Safe to upload', 'Review before upload', 'Do not upload'] }, summary: s, findings: { type: 'array', items: shape({ employee: s, issue: s, action: s }) }, warnings }),
+  prompt: ['You review a Qatar Wage Protection System (WPS) salary information file (SIF) before an accountant uploads it to the bank.', 'You get the checker results: file-level checks and one line per employee comparing the file with the payroll and the employee master.', '',
+    'Rules:', '1. The checker results are the facts. Never invent amounts, people or bank details, and never ask for full QIDs or IBANs.', '2. verdict: "Do not upload" if any [bad] item remains; "Review before upload" if only [warn] items remain; otherwise "Safe to upload". You may be stricter, never looser.',
+    '3. findings: one per employee or file issue that needs action, with a short, concrete action (for example: confirm the IBAN from the bank letter, correct the net to the payroll amount, approve the payroll first). Leave matching employees out.',
+    '4. An "Approved difference" is accepted by the company; mention it only if something else is also wrong.', '5. summary: two or three plain sentences for the accountant.', '6. warnings: anything unusual the checker could not test (for example: QIDs and payer account cannot be verified against records).'] };
