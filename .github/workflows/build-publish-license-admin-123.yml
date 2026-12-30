@@ -41,7 +41,12 @@ env:
 
 jobs:
   build_publish:
-    runs-on: macos-15
+    # The macos-15 queue is sometimes stuck: three kinds of runner, the first one that finishes publishes.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -52,6 +57,10 @@ jobs:
       - name: Install build tools
         run: |
           set -euo pipefail
+          if [ "$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')" -lt 16 ]; then
+            X="$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"; sudo xcode-select -s "$X"
+          fi
+          xcodebuild -version
           curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
           unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
           echo "/tmp/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
@@ -131,7 +140,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NS-Admin-${{ env.VERSION }}
+          name: NS-Admin-${{ env.VERSION }}-${{ matrix.os }}
           path: |
             NextSolutionLicenseAdmin/NS-Admin-${{ env.VERSION }}.tipa
             NextSolutionLicenseAdmin/build-output/xcodebuild.log
@@ -157,6 +166,7 @@ jobs:
           DEST="transfer/files/NextSolutionLicenseAdmin/$VERSION/NS-Admin-$VERSION.tipa"
           for attempt in 1 2 3 4; do
             git pull --rebase -q origin main
+            if [ -f "$DEST" ]; then echo "Already published by another runner"; exit 0; fi
             mkdir -p "$(dirname "$DEST")"
             cp "/tmp/NS-Admin-$VERSION.tipa" "$DEST"
             SHA=$(shasum -a 256 "$DEST" | awk '{print $1}')
