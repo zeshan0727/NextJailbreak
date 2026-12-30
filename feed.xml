@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>How to Use apt from Terminal on a Rootless or RootHide Jailbreak</title>
+      <link>https://nextjailbreak.com/use-apt-terminal-rootless-roothide-jailbreak-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/use-apt-terminal-rootless-roothide-jailbreak-guide/</guid>
+      <pubDate>Wed, 30 Dec 2026 03:50:00 GMT</pubDate>
+      <description>Install, upgrade, hold and remove tweaks with apt in NewTerm or SSH on Dopamine and RootHide: where sources live, sudo, pinning, respring and common errors.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>Dopamine 4.0.0 for iOS 27? The Unofficial Terminus Forks Explained</title>
       <link>https://nextjailbreak.com/dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/</guid>
@@ -235,14 +243,6 @@
       <guid isPermaLink="true">https://nextjailbreak.com/snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/</guid>
       <pubDate>Thu, 24 Dec 2026 11:26:00 GMT</pubDate>
       <description>Compare three jailbreak theme engines by firmware, package type and theme features. See what SnowBoard 2.0.6 fixes and how to switch engines safely.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>BHTwitter vs NeoFreeBird: Which X (Twitter) Tweak Should You Use?</title>
-      <link>https://nextjailbreak.com/bhtwitter-vs-neofreebird-x-twitter-tweak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/bhtwitter-vs-neofreebird-x-twitter-tweak-comparison/</guid>
-      <pubDate>Thu, 24 Dec 2026 09:50:00 GMT</pubDate>
-      <description>BHTwitter 4.4 vs NeoFreeBird 7.5.0: updates, X sign-in and posting, rootless and rootful debs, IPA and TrollStore builds, iOS limits and fixes.</description>
       <category>Tweak Roundup &amp; Comparison</category>
     </item>
   </channel>

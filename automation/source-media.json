@@ -2785,7 +2785,28 @@
         }
       ],
       "retrieval_note": "Hero: Dopamine app icon Icon-64@3x.png from tqmane/Dopamine 4.x at commit cde93261f97aa8b9c370be3ec1fd8a32657fc52e, downloaded via raw.githubusercontent.com on 2026-12-30: PNG 192x192 RGBA, 164312 bytes, Git blob 8c1f831d43aee23aec3079608400467b9c6985fc, SHA-256 f15f69564c1fbca6405866e8de3dd105bfd7f30a7b57dd751383200bad9eeaf6. Byte-identical to the official opa334/Dopamine 3.0.13 icon (same Git blob) already stored as assets/articles/source-media/dopamine-3-0-13-official-app-icon.png, so that file is reused and the article states the match. Visually inspected. Additional: Terminus Demo app icon demo/app/Assets.xcassets/AppIcon.appiconset/appicon-1024.png from Revealer-team/Terminus at b13ceb9300d336c7758c9d3368265a59d7bbccf7 via raw.githubusercontent.com: PNG 1024x1024 RGB, 392251 bytes, Git blob 503e8f4c13ab67030ee31fa0bfc447ff6666b36a, SHA-256 7be24c9932f5fca6d37df848a5fba05674bc147ef324b63cd116d85d3d87fb4f; hash matched the cloned repository; visually inspected; stored unmodified as assets/articles/source-media/terminus-demo-revealer-app-icon.png. No fork repository contains screenshots. Issue and release attachments on github.com could not be downloaded from this environment (retrieval blocked). No generated, composite or substitute image was used. Both images are square and fail the 1.20-2.20 social-card ratio, so the social preview uses the Next Jailbreak brand card."
+    },
+    "guide.apt-terminal-rootless-roothide": {
+      "credit_label": "HASHBANG Productions — official NewTerm source-repository banner",
+      "source_page_url": "https://github.com/hbang/NewTerm/blob/cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3/assets/banner.jpg",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/hbang/NewTerm/cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3/assets/banner.jpg",
+        "alt": "Official NewTerm banner: the black NewTerm app icon with a white prompt symbol and the word NewTerm in white, over a blurred terminal window",
+        "local_path": "assets/articles/source-media/newterm-3-official-banner.jpg",
+        "git_blob_sha": "ff9b9bb7f1a3d2c9518f840417c48f5a541fae50",
+        "sha256": "97202b31c81ed14823c26e4b77d1c9fb309f24411964fd5d7a8daed03bd175af",
+        "width": 2560,
+        "height": 1280,
+        "card_local_path": "assets/articles/source-media/newterm-3-official-banner-social.jpg",
+        "card_sha256": "0c1f6b84065f372fcde1942e09ae5d856ab9f5aad1692b6995c4fde0b7a41f84",
+        "card_crop": "full frame downscaled to 1200x600 (no crop, no other changes)",
+        "remote_embedded": false,
+        "retrieval_status": "Retrieved from the official NewTerm source repository at commit cf74efb, hash-matched to the stored copy, inspected and stored locally."
+      },
+      "screenshots": [],
+      "retrieval_note": "Reused the official NewTerm banner assets/banner.jpg from the hbang/NewTerm repository at commit cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3 (Git blob ff9b9bb7f1a3d2c9518f840417c48f5a541fae50). Re-downloaded it via raw.githubusercontent.com on 2026-12-30: JPEG 2560x1280, SHA-256 97202b31c81ed14823c26e4b77d1c9fb309f24411964fd5d7a8daed03bd175af, identical to the copy already stored as assets/articles/source-media/newterm-3-official-banner.jpg, which is reused unmodified and was visually inspected. New social/card derivative assets/articles/source-media/newterm-3-official-banner-social.jpg: the same full frame downscaled to 1200x600 (ratio 2.00, 38243 bytes, SHA-256 0c1f6b84065f372fcde1942e09ae5d856ab9f5aad1692b6995c4fde0b7a41f84), no crop and no other change. apt is a command-line tool: Procursus publishes no images, and neither NewTerm, Sileo nor the APT project publishes a screenshot of an apt session on a jailbroken iPhone, so no session screenshot exists to embed and none was made."
     }
   },
-  "updated_at": "2026-12-30T00:35:00+03:00"
+  "updated_at": "2026-12-30T06:50:00+03:00"
 }

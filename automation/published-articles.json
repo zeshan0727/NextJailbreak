@@ -2,6 +2,77 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.apt-terminal-rootless-roothide-procursus-apt-2.9.4-dopamine-3.0.13-sileo-2.5.1-2026-12-30",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "Procursus build recipe (main b618522, 2026-05-30): apt 2.9.4 built with STATE/CACHE/LOG/CONF dirs under /var/jb on rootless; dpkg 1.22.6 (admindir /var/jb/Library/dpkg); sudo 1.9.15p5; uikittools 2.1.8 (sbreload, uicache). Bootstrap package list includes apt, sudo, uikittools, zsh, vi, openssh-server and the procursus, havoc and chariz keyrings; bootstrap writes sources.list.d/procursus.sources (Suites = CF version) and preferences.d/procursus pinning o=Procursus at 1001 (apt_preferences: P>=1000 allows downgrades). Dopamine 3.0.13 (tag 2026-11-03) extracts the Procursus bootstrap (1800 for iOS 15, 1900 for iOS 16+), writes /var/jb/etc/apt/sources.list.d/default.sources (Chariz, Havoc, BigBoss, ElleKit) and has Change \"mobile\" Password ('can also be used for root access using sudo'). RootHide: bootstrap tools use jbroot as / and /rootfs for the real root (roothide.md c53cc19); RootHide Bootstrap (main 0530724) writes jbroot /etc/apt/sources.list.d/default.sources and has Reset Mobile Password. Sileo 2.5.1 reads all .list/.sources in sources.list.d and sileo.list.d, writes only sileo.sources and can edit only that file on Procursus; runs apt-get with --allow-unauthenticated, then uicache -p for changed apps and apt-get clean, and honours finish:restart. Zebra 1.1.37 (v1 e2f3c27) keeps /var/mobile/Library/Application Support/xyz.willy.Zebra/sources.list and runs apt with Dir::State::lists=/var/empty. NewTerm 3 Beta (control 3.0~beta1, iOS 14+) runs login -fp with the current user (mobile). APT 2.9.4 docs/source: apt-secure refuses unsigned repos by default (Allow-Insecure per source, never Trusted), sources.list.d filename rule, flat repo Suites ./ with no components, Enabled: no, history.log under Dir::Log. Not run on a device for this guide.",
+      "description": "Install, upgrade, hold and remove tweaks with apt in NewTerm or SSH on Dopamine and RootHide: where sources live, sudo, pinning, respring and common errors.",
+      "developer": "APT project (Debian) and Procursus Team; Dopamine by opa334; RootHide; Sileo Team; Zebra Team; HASHBANG Productions (NewTerm)",
+      "entry_type": "evergreen-guide",
+      "href": "use-apt-terminal-rootless-roothide-jailbreak-guide/",
+      "image": "assets/articles/source-media/newterm-3-official-banner-social.jpg",
+      "media_alt": "Official NewTerm banner with the NewTerm app icon and name over a blurred terminal window",
+      "media_credit": "HASHBANG Productions — official NewTerm banner assets/banner.jpg from the hbang/NewTerm repository at commit cf74efb, unmodified",
+      "media_git_blob_sha": "ff9b9bb7f1a3d2c9518f840417c48f5a541fae50",
+      "media_retrieval_status": "Reused the official NewTerm banner assets/banner.jpg from the hbang/NewTerm repository at commit cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3 (Git blob ff9b9bb7f1a3d2c9518f840417c48f5a541fae50). Re-downloaded it via raw.githubusercontent.com on 2026-12-30: JPEG 2560x1280, SHA-256 97202b31c81ed14823c26e4b77d1c9fb309f24411964fd5d7a8daed03bd175af, identical to the copy already stored as assets/articles/source-media/newterm-3-official-banner.jpg, which is reused unmodified and was visually inspected. New social/card derivative assets/articles/source-media/newterm-3-official-banner-social.jpg: the same full frame downscaled to 1200x600 (ratio 2.00, 38243 bytes, SHA-256 0c1f6b84065f372fcde1942e09ae5d856ab9f5aad1692b6995c4fde0b7a41f84), no crop and no other change. apt is a command-line tool: Procursus publishes no images, and neither NewTerm, Sileo nor the APT project publishes a screenshot of an apt session on a jailbroken iPhone, so no session screenshot exists to embed and none was made.",
+      "media_sha256": "97202b31c81ed14823c26e4b77d1c9fb309f24411964fd5d7a8daed03bd175af",
+      "media_source_url": "https://raw.githubusercontent.com/hbang/NewTerm/cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3/assets/banner.jpg",
+      "modified_at": "2026-12-30T06:50:00+03:00",
+      "name": "Use apt from Terminal on a rootless or RootHide jailbreak guide",
+      "package": "guide.apt-terminal-rootless-roothide",
+      "published_at": "2026-12-30T06:50:00+03:00",
+      "quality_target": 9,
+      "release": "Guide 2026-12-30 / Procursus apt 2.9.4 / Dopamine 3.0.13 / Sileo 2.5.1 / Zebra 1.1.37",
+      "route": "use-apt-terminal-rootless-roothide-jailbreak-guide/",
+      "run_id": "scheduled-2026-12-30T03:01:00Z",
+      "selection_pool": "scheduled-evergreen-guide",
+      "slug": "use-apt-terminal-rootless-roothide-jailbreak-guide",
+      "source_name": "Procursus build recipes; Dopamine 3.0.13 source; RootHide Bootstrap and developer docs; Sileo 2.5.1, Zebra 1.1.37 and NewTerm source; APT 2.9.4 manuals and source",
+      "source_page_url": "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/makefiles/apt.mk",
+      "source_secondary_url": "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Jailbreak/DOBootstrapper.m",
+      "source_url": "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/makefiles/apt.mk",
+      "source_visual_origin": "official-project-banner",
+      "source_visual_url": "https://raw.githubusercontent.com/hbang/NewTerm/cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3/assets/banner.jpg",
+      "sources": [
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/makefiles/apt.mk",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/Makefile",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/build_info/procursus.preferences",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/build_misc/prep_bootstrap.sh",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/makefiles/dpkg.mk",
+        "https://github.com/ProcursusTeam/Procursus/blob/b6185221bf1ce3dda8b4baeee61e75e3f7c7d399/makefiles/uikittools.mk",
+        "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Jailbreak/DOBootstrapper.m",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/en.lproj/Localizable.strings",
+        "https://github.com/roothide/Developer/blob/c53cc199f1bab7d7ea2fd70f0a14e215b1f3461b/roothide.md",
+        "https://github.com/roothide/Bootstrap/blob/053072440b88c9533c43df8cdcceb693d7a78ba4/Bootstrap/sources.h",
+        "https://github.com/roothide/Bootstrap/blob/053072440b88c9533c43df8cdcceb693d7a78ba4/Bootstrap/ViewController.m",
+        "https://github.com/Sileo/Sileo/blob/2.5.1/Sileo/Backend/Repo%20Manager/RepoManager.swift",
+        "https://github.com/Sileo/Sileo/blob/2.5.1/Sileo/Backend/APT%20Wrapper/APTWrapper.swift",
+        "https://github.com/Sileo/Sileo/blob/2.5.1/Sileo/Backend/Root%20Wrapper/CommandPaths.swift",
+        "https://github.com/Sileo/Sileo/blob/2.5.1/Sileo/UI/SourcesViewController/SourcesViewController.swift",
+        "https://github.com/zbrateam/Zebra/blob/e2f3c2725db8f98989ffd892c5913a58fb34fa70/Zebra/ZBAppDelegate.m",
+        "https://github.com/zbrateam/Zebra/blob/e2f3c2725db8f98989ffd892c5913a58fb34fa70/Zebra/Queue/ZBQueue.m",
+        "https://github.com/hbang/NewTerm/blob/cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3/Common/Controllers/SubProcess.swift",
+        "https://github.com/hbang/NewTerm/blob/cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3/control",
+        "https://manpages.debian.org/testing/apt/apt.8.en.html",
+        "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+        "https://manpages.debian.org/stable/apt-cache",
+        "https://manpages.debian.org/unstable/apt/sources.list.5.en.html",
+        "https://github.com/Debian/apt/blob/2.9.4/doc/apt.8.xml",
+        "https://github.com/Debian/apt/blob/2.9.4/doc/apt_preferences.5.xml",
+        "https://github.com/Debian/apt/blob/2.9.4/doc/apt-secure.8.xml",
+        "https://github.com/Debian/apt/blob/2.9.4/apt-pkg/contrib/fileutl.cc",
+        "https://github.com/Debian/apt/blob/2.9.4/apt-pkg/deb/debsystem.cc",
+        "https://github.com/Debian/apt/blob/2.9.4/apt-pkg/init.cc"
+      ],
+      "title": "How to Use apt from Terminal on a Rootless or RootHide Jailbreak",
+      "version": "Procursus apt 2.9.4 / Dopamine 3.0.13 / Sileo 2.5.1"
+    },
+    {
+      "action": "publish",
       "additional_media": [
         {
           "alt": "App icon of the Terminus Demo app: a green letter R between curly braces on a near-black background",
@@ -11415,6 +11486,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "use-apt-terminal-rootless-roothide-jailbreak-guide/",
+      "modified_at": "2026-12-30T06:50:00+03:00",
+      "package": "guide.apt-terminal-rootless-roothide",
+      "published_at": "2026-12-30T06:50:00+03:00",
+      "version": "Procursus apt 2.9.4 / Dopamine 3.0.13 / Sileo 2.5.1"
+    },
+    {
+      "action": "publish",
       "channel": "scheduled-current-jailbreak-development",
       "href": "dopamine-4-0-0-terminus-forks-ios-27-unofficial-status/",
       "modified_at": "2026-12-30T00:35:00+03:00",
@@ -16256,5 +16336,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-29T23:14:27+00:00"
+  "updated_at": "2026-12-30T06:50:00+03:00"
 }
