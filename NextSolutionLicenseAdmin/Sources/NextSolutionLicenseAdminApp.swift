@@ -68,9 +68,41 @@ struct ProductConfig: Identifiable, Hashable {
         price: "$1.00"
     )
 
-    static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat, .nextNotify, .rotor, .nextControl, .nextSettings]
+    static let nextScenes = ProductConfig(
+        id: "nextscenes",
+        name: "Next Scenes",
+        packageID: "com.nextsolution.nextscenes",
+        registryPath: "licenses/nextscenes.json",
+        price: "$1.99"
+    )
+
+    static let nextMessages = ProductConfig(
+        id: "nextmessages",
+        name: "Next Messages",
+        packageID: "com.nextsolution.nextmessages",
+        registryPath: "licenses/nextmessages.json",
+        price: "$1.99"
+    )
+
+    static let nextPhone = ProductConfig(
+        id: "nextphone",
+        name: "Next Phone",
+        packageID: "com.nextsolution.nextphone",
+        registryPath: "licenses/nextphone.json",
+        price: "$1.99"
+    )
+
+    static let nextPhotos = ProductConfig(
+        id: "nextphotos",
+        name: "Next Photos",
+        packageID: "com.nextsolution.nextphotos",
+        registryPath: "licenses/nextphotos.json",
+        price: "$1.99"
+    )
+
+    static let all: [ProductConfig] = [.nextLock, .moduleGlass, .quickFloat, .nextNotify, .rotor, .nextControl, .nextSettings, .nextScenes, .nextMessages, .nextPhone, .nextPhotos]
     /// Products whose PayPal payments the GitHub license sync activates automatically.
-    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat, .nextNotify, .nextLock, .rotor, .nextControl, .nextSettings]
+    static let automatic: [ProductConfig] = [.moduleGlass, .quickFloat, .nextNotify, .nextLock, .rotor, .nextControl, .nextSettings, .nextScenes, .nextMessages, .nextPhone, .nextPhotos]
 
     static func resolve(name: String = "", packageID: String = "") -> ProductConfig {
         let normalized = name
@@ -103,6 +135,18 @@ struct ProductConfig: Identifiable, Hashable {
         }
         if normalized == "nextsettings" || package == nextSettings.packageID.lowercased() {
             return .nextSettings
+        }
+        if normalized == "nextscenes" || package == nextScenes.packageID.lowercased() {
+            return .nextScenes
+        }
+        if normalized == "nextmessages" || package == nextMessages.packageID.lowercased() {
+            return .nextMessages
+        }
+        if normalized == "nextphone" || package == nextPhone.packageID.lowercased() {
+            return .nextPhone
+        }
+        if normalized == "nextphotos" || package == nextPhotos.packageID.lowercased() {
+            return .nextPhotos
         }
         // A tweak this version doesn't know yet keeps its own name instead of showing up as NextLock.
         let id = String(normalized.filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
@@ -632,7 +676,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.2.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.2", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -710,7 +754,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.2.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.2", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request

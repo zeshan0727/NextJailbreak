@@ -34,6 +34,10 @@ on:
           - rotor
           - nextcontrol
           - nextsettings
+          - nextscenes
+          - nextmessages
+          - nextphone
+          - nextphotos
         default: moduleglass
   repository_dispatch:
     types:

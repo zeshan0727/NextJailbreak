@@ -109,6 +109,42 @@ PRODUCTS = {
         "legacy_price": Decimal("1.00"),
         "price_since": dt.datetime(2026, 12, 28, tzinfo=dt.timezone.utc),
     },
+    "nextscenes": {
+        "name": "Next Scenes",
+        "markers": {"NEXTSCENES"},
+        "package": "com.nextsolution.nextscenes",
+        "registry": ROOT / "licenses" / "nextscenes.json",
+        "price": Decimal("1.99"),
+        "legacy_price": Decimal("1.99"),
+        "price_since": dt.datetime(2026, 12, 30, tzinfo=dt.timezone.utc),
+    },
+    "nextmessages": {
+        "name": "Next Messages",
+        "markers": {"NEXTMESSAGES"},
+        "package": "com.nextsolution.nextmessages",
+        "registry": ROOT / "licenses" / "nextmessages.json",
+        "price": Decimal("1.99"),
+        "legacy_price": Decimal("1.99"),
+        "price_since": dt.datetime(2026, 12, 30, tzinfo=dt.timezone.utc),
+    },
+    "nextphone": {
+        "name": "Next Phone",
+        "markers": {"NEXTPHONE"},
+        "package": "com.nextsolution.nextphone",
+        "registry": ROOT / "licenses" / "nextphone.json",
+        "price": Decimal("1.99"),
+        "legacy_price": Decimal("1.99"),
+        "price_since": dt.datetime(2026, 12, 30, tzinfo=dt.timezone.utc),
+    },
+    "nextphotos": {
+        "name": "Next Photos",
+        "markers": {"NEXTPHOTOS"},
+        "package": "com.nextsolution.nextphotos",
+        "registry": ROOT / "licenses" / "nextphotos.json",
+        "price": Decimal("1.99"),
+        "legacy_price": Decimal("1.99"),
+        "price_since": dt.datetime(2026, 12, 30, tzinfo=dt.timezone.utc),
+    },
 }
 
 # PayPal transaction event codes (https://developer.paypal.com/docs/transaction-search/transaction-event-codes/)

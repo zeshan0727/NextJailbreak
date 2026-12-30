@@ -1,5 +1,6 @@
-name: Build and Publish NS Admin 1.2.1
+name: Build and Publish NS Admin 1.2.2
 
+# 1.2.2: Next Scenes, Next Messages, Next Phone and Next Photos ($1.99 each).
 # 1.2.1: settings pages without the white box behind notes, clearer PayPal check result.
 # 1.2.0: new design in light and dark (Home, Customers, Activate, Settings), several tweaks activated at once.
 # 1.1.5: Devices can also be grouped by customer, with names kept on the iPhone and the amount paid.
@@ -24,18 +25,18 @@ on:
       - 'NextSolutionLicenseAdmin/Sources/**'
       - 'NextSolutionLicenseAdmin/Info.plist'
       - 'NextSolutionLicenseAdmin/project.yml'
-      - '.github/workflows/build-publish-license-admin-121.yml'
+      - '.github/workflows/build-publish-license-admin-122.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: nextsolution-license-admin-121
+  group: nextsolution-license-admin-122
   cancel-in-progress: true
 
 env:
-  VERSION: "1.2.1"
-  BUILD: "121"
+  VERSION: "1.2.2"
+  BUILD: "122"
 
 jobs:
   build_publish:
@@ -63,9 +64,9 @@ jobs:
           grep -q 'license-test' "$SRC"
           grep -q 'AdminAppDelegate' "$SRC"
           grep -q 'price: "$1.99"' "$SRC"
-          grep -q 'NSAdmin/1.2.1' "$SRC"
-          grep -q 'MARKETING_VERSION: "1.2.1"' NextSolutionLicenseAdmin/project.yml
-          grep -q 'CURRENT_PROJECT_VERSION: "121"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'NSAdmin/1.2.2' "$SRC"
+          grep -q 'MARKETING_VERSION: "1.2.2"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'CURRENT_PROJECT_VERSION: "122"' NextSolutionLicenseAdmin/project.yml
           grep -q 'struct ActivateView' NextSolutionLicenseAdmin/Sources/NSAdminViews.swift
           xcodegen --version
 
