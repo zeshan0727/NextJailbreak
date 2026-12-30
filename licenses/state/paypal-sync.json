@@ -70,6 +70,13 @@
       "status": "activated",
       "test": true
     },
+    "5153da8e41a6112472b7c6b14d786857ece9857593f94e15d0f1e9da10b2b9d9": {
+      "at": "2026-12-30T20:51:31Z",
+      "device": "NJ-D671-0EB5-894D-3E27-0162-2507",
+      "product": "nextmessages",
+      "status": "activated",
+      "test": false
+    },
     "5adc54b3011ca207f86cfac4be33d51c47af1ed286142e30930cedae6be4c793": {
       "at": "2026-12-28T22:17:43Z",
       "device": "NJ-51FB-6B8E-C748-7FC8-068D-7C37",
@@ -171,5 +178,5 @@
   },
   "schema": 1,
   "tests": [],
-  "updatedAt": "2026-12-29T15:17:51Z"
+  "updatedAt": "2026-12-30T20:51:31Z"
 }

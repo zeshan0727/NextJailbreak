@@ -1,18 +1,26 @@
 {
-  "active": [
-    "b0d7f5494a9d3d5dec9096323cde4b5b7fcdd9696ea5e9e3e67c1c0536b2dd6b"
+  "active" : [
+    "b0d7f5494a9d3d5dec9096323cde4b5b7fcdd9696ea5e9e3e67c1c0536b2dd6b",
+    "c4d222c7f6a44d34595a0313b86910537f1537190f136f46ec7f47648037de28"
   ],
-  "currency": "USD",
-  "devices": [
+  "currency" : "USD",
+  "devices" : [
     {
-      "token": "b0d7f5494a9d3d5dec9096323cde4b5b7fcdd9696ea5e9e3e67c1c0536b2dd6b",
-      "maskedDeviceID": "NJ-6FC3-••••-••••-••••-••••-CD22",
-      "activatedAt": "2026-12-30T17:31:28Z"
+      "activatedAt" : "2026-12-30T17:31:28Z",
+      "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "token" : "b0d7f5494a9d3d5dec9096323cde4b5b7fcdd9696ea5e9e3e67c1c0536b2dd6b"
+    },
+    {
+      "activatedAt" : "2026-12-30T20:51:31Z",
+      "deviceModel" : "iPhone15,3",
+      "iosVersion" : "16.4.1",
+      "maskedDeviceID" : "NJ-D671-••••-••••-••••-••••-2507",
+      "token" : "c4d222c7f6a44d34595a0313b86910537f1537190f136f46ec7f47648037de28"
     }
   ],
-  "package": "com.nextsolution.nextmessages",
-  "price": "1.99",
-  "product": "Next Messages",
-  "schema": 1,
-  "updatedAt": "2026-12-30T17:31:28Z"
+  "package" : "com.nextsolution.nextmessages",
+  "price" : "1.99",
+  "product" : "Next Messages",
+  "schema" : 1,
+  "updatedAt" : "2026-12-30T20:51:31Z"
 }
