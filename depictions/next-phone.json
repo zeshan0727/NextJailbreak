@@ -1,0 +1,142 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#13984F",
+  "headerImage": "https://nextjailbreak.com/depictions/next-phone/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-phone/01-looks.jpg",
+              "accessibilityText": "The three looks: Side rail, Thumb dial and Racks"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-phone/02-calls.jpg",
+              "accessibilityText": "The incoming call page and the page during a call"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-phone/03-keypad.jpg",
+              "accessibilityText": "The keypad with a button for SIM 1 and SIM 2"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-phone/04-person.jpg",
+              "accessibilityText": "The page of a person with calls, note and actions"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-phone/05-colors.jpg",
+              "accessibilityText": "Recents with red, blue and green call buttons"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nA new Phone app and a new call screen, made for one or two SIMs.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Next Phone and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Next Phone turns on by itself."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Three looks for Recents",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Side rail**: favorites and filters at the side\n- **Thumb dial**: turn the wheel, touch to call\n- **Racks**: a colored shelf for every kind of call"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "A new call screen",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Pull the ball to answer or decline\n- Your last call and your note before you pick up\n- Short answers, reminders, mute, speaker and hold"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Two SIMs",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- A call button for each SIM on the keypad\n- Pull a call to choose the SIM"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "People",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- A page for everyone with calls, time and a note\n- Type a name on the keypad to find it\n- Calls from other apps with their own icon"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 16"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Phone"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-phone-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-phone.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}

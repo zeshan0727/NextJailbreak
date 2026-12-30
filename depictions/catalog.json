@@ -10,6 +10,38 @@
    "icon": "https://nextjailbreak.com/icons/next-alerts.png"
   },
   {
+   "id": "com.nextsolution.nextscenes",
+   "name": "Next Scenes",
+   "line": "A complete glossy Lock Screen",
+   "price": "$1.99",
+   "url": "https://nextjailbreak.com/next-scenes-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-scenes.png"
+  },
+  {
+   "id": "com.nextsolution.nextmessages",
+   "name": "Next Messages",
+   "line": "A glossy new look for the Messages app",
+   "price": "$1.99",
+   "url": "https://nextjailbreak.com/next-messages-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-messages.png"
+  },
+  {
+   "id": "com.nextsolution.nextphone",
+   "name": "Next Phone",
+   "line": "A glossy new look for the Phone app and calls",
+   "price": "$1.99",
+   "url": "https://nextjailbreak.com/next-phone-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-phone.png"
+  },
+  {
+   "id": "com.nextsolution.nextphotos",
+   "name": "Next Photos",
+   "line": "A glossy new look for the Photos app",
+   "price": "$1.99",
+   "url": "https://nextjailbreak.com/next-photos-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-photos.png"
+  },
+  {
    "id": "com.nextsolution.nextcontrol",
    "name": "Next Control",
    "line": "Control Center in four new glossy designs",

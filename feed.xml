@@ -6,6 +6,38 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Next Scenes: A Complete Glossy Lock Screen for iOS 16</title>
+      <link>https://nextjailbreak.com/next-scenes-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-scenes-tweak/</guid>
+      <pubDate>Wed, 30 Dec 2026 17:07:00 GMT</pubDate>
+      <description>Next Scenes replaces the iPhone Lock Screen with a rolling clock, four gauges, music, your next event and notifications you can answer. iOS 16, 1.99 USD.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
+      <title>Next Messages: A Glossy New Look for the iPhone Messages App</title>
+      <link>https://nextjailbreak.com/next-messages-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-messages-tweak/</guid>
+      <pubDate>Wed, 30 Dec 2026 17:05:00 GMT</pubDate>
+      <description>Next Messages gives Apple's Messages three new looks, a page for login codes, bank messages added up and a glossy chat page. iOS 16, 1.99 USD.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
+      <title>Next Phone: A Glossy New Look for iPhone Calls and Recents</title>
+      <link>https://nextjailbreak.com/next-phone-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-phone-tweak/</guid>
+      <pubDate>Wed, 30 Dec 2026 17:03:00 GMT</pubDate>
+      <description>Next Phone gives the iPhone Phone app three new looks, a call screen you pull to answer, a keypad for two SIMs and a page for every person. iOS 16.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
+      <title>Next Photos: A Glossy New Look for the iPhone Photos App</title>
+      <link>https://nextjailbreak.com/next-photos-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-photos-tweak/</guid>
+      <pubDate>Wed, 30 Dec 2026 17:01:00 GMT</pubDate>
+      <description>Next Photos gives Apple's Photos three new libraries, a photo page with gauges, a panel with every action and a Clean up page. iOS 16, 1.99 USD.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
       <title>Refract 1.1.0: Experimental iOS 16 on iPhone 6 With a Rootless Jailbreak</title>
       <link>https://nextjailbreak.com/refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/</guid>
@@ -220,38 +252,6 @@
       <pubDate>Fri, 25 Dec 2026 15:45:00 GMT</pubDate>
       <description>BoringSSLCertFix 1.2 backports the Apple CVE-2026-114015 certificate fix to jailbroken iOS 12–27.3. Versions, rootless and rootful packages, limits and checks.</description>
       <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>Dopamine 3.0.13 vs palera1n 3.0 Beta 5: Which Jailbreak Fits?</title>
-      <link>https://nextjailbreak.com/dopamine-vs-palera1n-jailbreak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/dopamine-vs-palera1n-jailbreak-comparison/</guid>
-      <pubDate>Fri, 25 Dec 2026 11:23:00 GMT</pubDate>
-      <description>Compare stable Dopamine 3.0.13 with palera1n 3.0 beta 5 and stable 2.4 by exact chip and firmware support, reboot workflow, A11 passcode limits and Linux fixes.</description>
-      <category>Jailbreak Comparison</category>
-    </item>
-    <item>
-      <title>NextLock 1.3: 3D Clock Styles, Any Font and Any Size for Your Lock Screen</title>
-      <link>https://nextjailbreak.com/nextlock-tweak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/nextlock-tweak/</guid>
-      <pubDate>Fri, 25 Dec 2026 07:15:00 GMT</pubDate>
-      <description>NextLock gives the iPhone Lock Screen time and date 20 3D styles, any font, size and place, plus photo frames and stickers. iOS 15+, RootHide and rootless, $1.99.</description>
-      <category>Next Jailbreak Original</category>
-    </item>
-    <item>
-      <title>How to Remove the palera1n Jailbreak Without Restoring</title>
-      <link>https://nextjailbreak.com/remove-palera1n-jailbreak-force-revert-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/remove-palera1n-jailbreak-force-revert-guide/</guid>
-      <pubDate>Fri, 25 Dec 2026 03:45:00 GMT</pubDate>
-      <description>Remove palera1n 2.4 or 3.0 beta 5 and keep your data: the Restore System button in the loader, palera1n --force-revert for rootless or rootful, and fixes.</description>
-      <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>vphone 3.4 Setup Guide: Template Upgrades, 120 Hz and Moving From 3.3</title>
-      <link>https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/vphone-cli-ios-27-rc-jailbreak-vm-apple-silicon/</guid>
-      <pubDate>Thu, 24 Dec 2026 21:35:00 GMT</pubDate>
-      <description>vphone 3.4.1 upgrades old templates without a restore, runs cloudOS 27.2 guests at 120 Hz and needs a bundle move from 3.3. Downloads, fixes and limits.</description>
-      <category>Current Jailbreak Development</category>
     </item>
   </channel>
 </rss>

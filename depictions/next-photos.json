@@ -1,0 +1,142 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#C2721C",
+  "headerImage": "https://nextjailbreak.com/depictions/next-photos/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-photos/01-looks.jpg",
+              "accessibilityText": "The three libraries: Side rail, Date reel and Racks"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-photos/02-photo.jpg",
+              "accessibilityText": "An open photo with gauges and a film strip"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-photos/03-hold.jpg",
+              "accessibilityText": "The panel that opens when you hold a photo"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-photos/04-clean.jpg",
+              "accessibilityText": "The Clean up page with duplicates, big videos and old screenshots"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-photos/05-ai.jpg",
+              "accessibilityText": "Search in full sentences and questions about a photo"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nThree new libraries, a new photo page and a Clean up page for Apple's Photos.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Next Photos and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Next Photos turns on by itself."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Three libraries",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Side rail**: albums at the side\n- **Date reel**: turn the date on rollers\n- **Racks**: a colored shelf for every kind of photo\n- Seven layouts for the tiles"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "A new photo page",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Size, lens and speed as gauges\n- A film strip to move along\n- Hold a photo for every action on one panel"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Clean up",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Duplicates, big videos, old screenshots, blurry photos\n- You check everything first"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "AI if you want it",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Works with your own OpenAI key only\n- Search in sentences, ask about a photo, edit with words\n- A daily limit, and the Hidden album is never used"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 16"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Photos"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-photos-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-photos.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}

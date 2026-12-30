@@ -2,6 +2,118 @@
   "entries": [
     {
       "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 16, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Scenes replaces the iPhone Lock Screen with a rolling clock, four gauges, music, your next event and notifications you can answer. iOS 16, 1.99 USD.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-scenes-tweak/",
+      "image": "depictions/next-scenes/card.jpg",
+      "media_alt": "Next Scenes banner with the app icon and three of its pages",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-30T20:07:00+03:00",
+      "name": "Next Scenes",
+      "package": "com.nextsolution.nextscenes",
+      "published_at": "2026-12-30T20:07:00+03:00",
+      "release": "Next Scenes 1.0.0",
+      "route": "/next-scenes-tweak/",
+      "slug": "next-scenes-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-scenes.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Scenes: A Complete Glossy Lock Screen for iOS 16",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 16, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Messages gives Apple's Messages three new looks, a page for login codes, bank messages added up and a glossy chat page. iOS 16, 1.99 USD.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-messages-tweak/",
+      "image": "depictions/next-messages/card.jpg",
+      "media_alt": "Next Messages banner with the app icon and three of its pages",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-30T20:05:00+03:00",
+      "name": "Next Messages",
+      "package": "com.nextsolution.nextmessages",
+      "published_at": "2026-12-30T20:05:00+03:00",
+      "release": "Next Messages 1.0.0",
+      "route": "/next-messages-tweak/",
+      "slug": "next-messages-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-messages.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Messages: A Glossy New Look for the iPhone Messages App",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 16, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Phone gives the iPhone Phone app three new looks, a call screen you pull to answer, a keypad for two SIMs and a page for every person. iOS 16.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-phone-tweak/",
+      "image": "depictions/next-phone/card.jpg",
+      "media_alt": "Next Phone banner with the app icon and three of its pages",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-30T20:03:00+03:00",
+      "name": "Next Phone",
+      "package": "com.nextsolution.nextphone",
+      "published_at": "2026-12-30T20:03:00+03:00",
+      "release": "Next Phone 1.0.0",
+      "route": "/next-phone-tweak/",
+      "slug": "next-phone-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-phone.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Phone: A Glossy New Look for iPhone Calls and Recents",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 16, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Photos gives Apple's Photos three new libraries, a photo page with gauges, a panel with every action and a Clean up page. iOS 16, 1.99 USD.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-photos-tweak/",
+      "image": "depictions/next-photos/card.jpg",
+      "media_alt": "Next Photos banner with the app icon and three of its pages",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-30T20:01:00+03:00",
+      "name": "Next Photos",
+      "package": "com.nextsolution.nextphotos",
+      "published_at": "2026-12-30T20:01:00+03:00",
+      "release": "Next Photos 1.0.0",
+      "route": "/next-photos-tweak/",
+      "slug": "next-photos-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-photos.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Photos: A Glossy New Look for the iPhone Photos App",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
       "additional_media": [
         {
           "url": "https://raw.githubusercontent.com/CelestialSayuki/refract/99cd5a216363e69fb06161678397c4dc1c92a98c/core/boot_art/750x1334-dark.png",
@@ -11621,6 +11733,42 @@
   "events": [
     {
       "action": "publish",
+      "channel": "original-release",
+      "href": "next-scenes-tweak/",
+      "modified_at": "2026-12-30T20:07:00+03:00",
+      "package": "com.nextsolution.nextscenes",
+      "published_at": "2026-12-30T20:07:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "channel": "original-release",
+      "href": "next-messages-tweak/",
+      "modified_at": "2026-12-30T20:05:00+03:00",
+      "package": "com.nextsolution.nextmessages",
+      "published_at": "2026-12-30T20:05:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "channel": "original-release",
+      "href": "next-phone-tweak/",
+      "modified_at": "2026-12-30T20:03:00+03:00",
+      "package": "com.nextsolution.nextphone",
+      "published_at": "2026-12-30T20:03:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
+      "channel": "original-release",
+      "href": "next-photos-tweak/",
+      "modified_at": "2026-12-30T20:01:00+03:00",
+      "package": "com.nextsolution.nextphotos",
+      "published_at": "2026-12-30T20:01:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
       "channel": "scheduled-individual-tweak-update",
       "href": "refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/",
       "modified_at": "2026-12-30T18:55:00+03:00",
@@ -16501,5 +16649,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-30T18:55:00+03:00"
+  "updated_at": "2026-12-30T20:07:00+03:00"
 }

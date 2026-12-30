@@ -532,3 +532,163 @@ Size: 766784
 MD5sum: 84490ca0b67d77ab23db8209b137aaf8
 SHA1: e2162d67414078ed5a39e74a0d1872ce47afc060
 SHA256: cb5c8824cae776e7bbd11f4ee14d2fb9dc765f243b565a36345c4e420956745a
+
+Package: com.nextsolution.nextscenes
+Name: Next Scenes
+Description: A complete glossy Lock Screen. A rolling clock, four gauges you choose, music, your next event, notifications that scroll, open and reply, and buttons that open with a firm press. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-scenes-tweak/
+Icon: https://nextjailbreak.com/icons/next-scenes.png
+Depiction: https://nextjailbreak.com/depictions/next-scenes.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-scenes.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 2028
+Filename: ./debfiles/NextScenes_1.0.0_RootHide.deb
+Size: 408652
+MD5sum: 37cce6c7b89a4874be1c3da87802288b
+SHA1: c4142f713ab1fab866abce4439ffc18f2872dd33
+SHA256: 696dbb5790b1ba2b9697d0fde74fc1ad0086872ece8783e4bdb5fb764e42becb
+
+Package: com.nextsolution.nextscenes
+Name: Next Scenes
+Description: A complete glossy Lock Screen. A rolling clock, four gauges you choose, music, your next event, notifications that scroll, open and reply, and buttons that open with a firm press. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-scenes-tweak/
+Icon: https://nextjailbreak.com/icons/next-scenes.png
+Depiction: https://nextjailbreak.com/depictions/next-scenes.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-scenes.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 2028
+Filename: ./debfiles/NextScenes_1.0.0_Rootless.deb
+Size: 409646
+MD5sum: c8d3e80e24bf019772d0fbb991f4e473
+SHA1: f25067a4342d45ac8a6116502de6f647e653bad1
+SHA256: fbfb11587140773f0441ae4e7f9182bc681bf75e22ebd85bc5d0f8dcb3ed74e5
+
+Package: com.nextsolution.nextmessages
+Name: Next Messages
+Description: A glossy new look for Apple's Messages. Three looks for your chats, login codes on a page of their own, bank messages added up on the iPhone, and a glossy chat page with short answers. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-messages-tweak/
+Icon: https://nextjailbreak.com/icons/next-messages.png
+Depiction: https://nextjailbreak.com/depictions/next-messages.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-messages.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 1564
+Filename: ./debfiles/NextMessages_1.0.0_RootHide.deb
+Size: 330068
+MD5sum: a109f9130ecde08f1b013bec05c155c3
+SHA1: 5ad53f8c7362d52780d699ff5e335707839eb65b
+SHA256: bf1884f6f4b933042affb504bd0d0e436696db11da1b34ce2c9a35f1fc6df50e
+
+Package: com.nextsolution.nextmessages
+Name: Next Messages
+Description: A glossy new look for Apple's Messages. Three looks for your chats, login codes on a page of their own, bank messages added up on the iPhone, and a glossy chat page with short answers. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-messages-tweak/
+Icon: https://nextjailbreak.com/icons/next-messages.png
+Depiction: https://nextjailbreak.com/depictions/next-messages.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-messages.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 1564
+Filename: ./debfiles/NextMessages_1.0.0_Rootless.deb
+Size: 329966
+MD5sum: a47b8e1e08d4be6d469554abf2c911ba
+SHA1: 1c22011d0278b6410dbf5d067c0cb820e03432f7
+SHA256: 81395fe7676baff938424e76e1af67619aa7620db305350f07477d5763b8267c
+
+Package: com.nextsolution.nextphone
+Name: Next Phone
+Description: A glossy new look for Apple's Phone app and the call screen. Three looks for Recents, a keypad with a button for each SIM, a page for every person, and calls from other apps with their own icons. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-phone-tweak/
+Icon: https://nextjailbreak.com/icons/next-phone.png
+Depiction: https://nextjailbreak.com/depictions/next-phone.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-phone.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 1848
+Filename: ./debfiles/NextPhone_1.0.0_RootHide.deb
+Size: 421276
+MD5sum: b8e0a416c653a04e6d149d4b246bc0a4
+SHA1: 5a47df4aba698204b07bb4a67a6ceb0423637ec5
+SHA256: 3ab71ac9f2b34ffe47bb010dfd8ca110e39a8fafa9c2a319b0d08755fe6a978b
+
+Package: com.nextsolution.nextphone
+Name: Next Phone
+Description: A glossy new look for Apple's Phone app and the call screen. Three looks for Recents, a keypad with a button for each SIM, a page for every person, and calls from other apps with their own icons. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-phone-tweak/
+Icon: https://nextjailbreak.com/icons/next-phone.png
+Depiction: https://nextjailbreak.com/depictions/next-phone.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-phone.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 1848
+Filename: ./debfiles/NextPhone_1.0.0_Rootless.deb
+Size: 420986
+MD5sum: cc8aa7b1944bba7f8a03973f298e4a19
+SHA1: d4479fadeefabda82d2a46e0ab7fe687852b763b
+SHA256: b1a4488caa0f1738b69bc48542cdbac9cf651122d3d458b5e047e7b2f98464d4
+
+Package: com.nextsolution.nextphotos
+Name: Next Photos
+Description: A glossy new look for Apple's Photos. Three library looks, a photo page with gauges and a film strip, a panel with everything you can do with a photo, and a Clean up page for duplicates, big videos and old screenshots. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-photos-tweak/
+Icon: https://nextjailbreak.com/icons/next-photos.png
+Depiction: https://nextjailbreak.com/depictions/next-photos.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-photos.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 2956
+Filename: ./debfiles/NextPhotos_1.0.0_RootHide.deb
+Size: 665064
+MD5sum: 1990d8ae356ee3e5f637fd10a51cf00d
+SHA1: b0c279bb154a7baf5a0909f67b96e5b36e7bba01
+SHA256: bbbe3b141a3149f94a56f1825bc43d60402a188d463b96e7adc3a28350375a04
+
+Package: com.nextsolution.nextphotos
+Name: Next Photos
+Description: A glossy new look for Apple's Photos. Three library looks, a photo page with gauges and a film strip, a panel with everything you can do with a photo, and a Clean up page for duplicates, big videos and old screenshots. Light and dark. One-time $1.99 license per device.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-photos-tweak/
+Icon: https://nextjailbreak.com/icons/next-photos.png
+Depiction: https://nextjailbreak.com/depictions/next-photos.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-photos.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 2956
+Filename: ./debfiles/NextPhotos_1.0.0_Rootless.deb
+Size: 664618
+MD5sum: 042b90dda997757b7e06ca462d425b4b
+SHA1: 482ac1b65db7768658c46a220c385596d20167c1
+SHA256: 53eb75bccf352b58c4678f073d59af2c82ffc9ec81908da5013f94dbdf77a23a

@@ -1,0 +1,142 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#5A3FC8",
+  "headerImage": "https://nextjailbreak.com/depictions/next-scenes/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-scenes/01-lock.jpg",
+              "accessibilityText": "The Next Scenes Lock Screen with rolling clock, gauges, music and notifications"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-scenes/02-day-night.jpg",
+              "accessibilityText": "The Lock Screen in dark and in light mode"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-scenes/03-notifications.jpg",
+              "accessibilityText": "Notifications with Reply, Open and Clear, and the four gauges"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-scenes/04-rings.jpg",
+              "accessibilityText": "The settings pages for the rings and the buttons"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-scenes/05-clear.jpg",
+              "accessibilityText": "The Lock Screen without notifications"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nA complete new Lock Screen on one page: rolling clock, gauges, music, next event and notifications.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Next Scenes and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Next Scenes turns on by itself."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "One page",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Clock on rollers, date, alarm and both SIMs\n- Four gauges, your next event and music"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Notifications",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Scroll, open, reply and clear in place\n- A rail with the apps that are waiting\n- A long pull down clears everything"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Yours to change",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- 16 readings for the four rings\n- Four buttons that open with a firm press or a tap\n- Swipes and status bar can be changed or hidden"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Light and dark",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Follows your iPhone, or your own wallpaper\n- One switch gives you Apple's Lock Screen back"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 16"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Scenes"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-scenes-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-scenes.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}

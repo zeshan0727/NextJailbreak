@@ -1,9 +1,9 @@
 Origin: Next Jailbreak
 Label: Next Jailbreak Repo
 Suite: stable
-Version: 1.1.49
+Version: 1.1.50
 Codename: nextsolution
-Date: Tue, 29 Dec 2026 11:45:00 GMT
+Date: Wed, 30 Dec 2026 17:07:00 GMT
 Architectures: iphoneos-arm64 iphoneos-arm64e
 Components: main
 Description: Next Jailbreak applications and premium tweaks for RootHide and rootless jailbreaks

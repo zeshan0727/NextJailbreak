@@ -1,0 +1,142 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#1577E6",
+  "headerImage": "https://nextjailbreak.com/depictions/next-messages/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-messages/01-looks.jpg",
+              "accessibilityText": "The three looks: Side rail, Thumb dial and Racks"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-messages/02-chat.jpg",
+              "accessibilityText": "A chat with colored bubbles and short answers above the field"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-messages/03-codes.jpg",
+              "accessibilityText": "The Codes page with a copy button for every code"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-messages/04-bank.jpg",
+              "accessibilityText": "The Bank page with the month, a chart and the payments"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-messages/05-swipe.jpg",
+              "accessibilityText": "A chat pulled to the right with Call and Pin"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nThree new looks for your chats, with login codes and bank messages in places of their own.\n\n**$1.99 lifetime license for one iPhone.** Open Settings → Next Messages and tap **Buy license**. The buy page opens with your Device ID filled in. After you pay with PayPal, Next Messages turns on by itself."
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Three looks",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Side rail**: people and folders at the side\n- **Thumb dial**: turn the wheel, touch to write\n- **Racks**: a colored shelf for every kind of chat"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Codes and bank",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Every login code on one page, one touch copies it\n- Bank messages added up by day, week and month\n- English and Arabic, read only on your iPhone"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "A glossy chat",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Colored bubbles in light and dark\n- Your own short answers above the field"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Quick actions",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Pull a chat to call, pin or delete\n- 5 seconds to undo\n- One switch gives you Apple's Messages back"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 16"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "$1.99 · lifetime, one iPhone"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Messages"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-messages-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-messages.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. The rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}
