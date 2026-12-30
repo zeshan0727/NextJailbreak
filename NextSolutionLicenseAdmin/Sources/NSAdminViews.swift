@@ -980,7 +980,7 @@ struct CustomerView: View {
                 ErrorCard()
                 doublePayments
                 if !device.items.isEmpty { active(device) }
-                if !isTestKey(key) && !isMine { inactive(device.owned) }
+                if !isTestKey(key) { inactive(device.owned) }
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
@@ -1093,21 +1093,36 @@ struct CustomerView: View {
         }
     }
 
+    private func priceNote(_ product: ProductConfig, _ owned: Set<String>) -> String {
+        if isMine { return "Free for you" }
+        return owned.isEmpty ? product.price : "\(halfPrice(product.price)) for this customer"
+    }
+
     @ViewBuilder
     private func inactive(_ owned: Set<String>) -> some View {
         let products = ProductConfig.all.filter { !owned.contains($0.id) }
         if !products.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Not active").font(.headline).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                HStack {
+                    Text("Not active").font(.headline).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 6)
+                    if products.count > 1 {
+                        SmallButton(title: "Activate all \(products.count)", text: Theme.onAccent, fill: Theme.accent) {
+                            model.openActivation(deviceID: model.fullDeviceID(key) ?? "", products: products)
+                        }
+                    }
+                }
                 ForEach(products) { product in
-                    row(product.id, product.name, owned.isEmpty ? product.price : "\(halfPrice(product.price)) for this customer") {
+                    row(product.id, product.name, priceNote(product, owned)) {
                         SmallButton(title: "Activate", text: Theme.accentText, fill: Theme.accentFill) {
                             model.openActivation(deviceID: model.fullDeviceID(key) ?? "", product: product)
                         }
                     }
                 }
                 if model.fullDeviceID(key) == nil {
-                    Text("Activating needs the customer's full Device ID, which this iPhone has not seen yet.")
+                    Text(isMine
+                         ? "NS Admin has not seen your full Device ID yet. Copy it in Settings \u{2192} any of your paid tweaks, then tap Paste on the next page."
+                         : "Activating needs the customer's full Device ID, which this iPhone has not seen yet.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                         .padding(.top, 8)

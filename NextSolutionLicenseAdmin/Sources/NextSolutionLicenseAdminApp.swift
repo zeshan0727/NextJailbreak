@@ -676,7 +676,7 @@ struct LicenseFeedAPI {
     func fetch() async throws -> [LicenseFeedEvent] {
         guard let url = URL(string: "\(Self.feedURL)?t=\(Int(Date().timeIntervalSince1970))") else { throw LicenseAdminError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("NSAdmin/1.2.2", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.3", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LicenseAdminError.invalidResponse }
         if http.statusCode == 404 { return [] }
@@ -754,7 +754,7 @@ struct GitHubLicenseAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("NSAdmin/1.2.2", forHTTPHeaderField: "User-Agent")
+        request.setValue("NSAdmin/1.2.3", forHTTPHeaderField: "User-Agent")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.httpBody = body
         return request
@@ -1221,11 +1221,11 @@ final class AppModel: ObservableObject {
         ProductConfig.all.contains(selectedProduct) ? ProductConfig.all : ProductConfig.all + [selectedProduct]
     }
 
-    func openActivation(deviceID: String = "", product: ProductConfig? = nil, payment: String = "") {
+    func openActivation(deviceID: String = "", product: ProductConfig? = nil, products: [ProductConfig] = [], payment: String = "") {
         self.deviceID = deviceID
         paymentReference = payment
         selectedProduct = product ?? .nextLock
-        chosenProducts = product.map { [$0.id] } ?? []
+        chosenProducts = Set(products.map(\.id)).union(product.map { [$0.id] } ?? [])
         operationStatus = ""
         showActivate = true
     }

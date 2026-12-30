@@ -1,5 +1,6 @@
-name: Build and Publish NS Admin 1.2.2
+name: Build and Publish NS Admin 1.2.3
 
+# 1.2.3: icons of the four new tweaks, and Activate all for your own iPhone and for customers.
 # 1.2.2: Next Scenes, Next Messages, Next Phone and Next Photos ($1.99 each, 50% off for owners).
 # 1.2.1: settings pages without the white box behind notes, clearer PayPal check result.
 # 1.2.0: new design in light and dark (Home, Customers, Activate, Settings), several tweaks activated at once.
@@ -25,18 +26,18 @@ on:
       - 'NextSolutionLicenseAdmin/Sources/**'
       - 'NextSolutionLicenseAdmin/Info.plist'
       - 'NextSolutionLicenseAdmin/project.yml'
-      - '.github/workflows/build-publish-license-admin-122.yml'
+      - '.github/workflows/build-publish-license-admin-123.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: nextsolution-license-admin-122
+  group: nextsolution-license-admin-123
   cancel-in-progress: true
 
 env:
-  VERSION: "1.2.2"
-  BUILD: "122"
+  VERSION: "1.2.3"
+  BUILD: "123"
 
 jobs:
   build_publish:
@@ -64,11 +65,15 @@ jobs:
           grep -q 'license-test' "$SRC"
           grep -q 'AdminAppDelegate' "$SRC"
           grep -q 'price: "$1.99"' "$SRC"
-          grep -q 'NSAdmin/1.2.2' "$SRC"
-          grep -q 'MARKETING_VERSION: "1.2.2"' NextSolutionLicenseAdmin/project.yml
-          grep -q 'CURRENT_PROJECT_VERSION: "122"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'NSAdmin/1.2.3' "$SRC"
+          grep -q 'MARKETING_VERSION: "1.2.3"' NextSolutionLicenseAdmin/project.yml
+          grep -q 'CURRENT_PROJECT_VERSION: "123"' NextSolutionLicenseAdmin/project.yml
           grep -q 'struct ActivateView' NextSolutionLicenseAdmin/Sources/NSAdminViews.swift
           xcodegen --version
+          # every tweak in the app has its icon
+          for id in $(python3 -c "import re;print(*sorted(set(re.findall(r'registryPath: \"licenses/([a-z]+)[.]json', open('$SRC').read()))))"); do
+            test -s "NextSolutionLicenseAdmin/Resources/tweak-$id.png" || { echo "No icon for $id"; exit 1; }
+          done
 
       - name: Generate icon assets
         run: |
@@ -167,7 +172,7 @@ jobs:
             'type': 'tipa', 'platform': 'TrollStore / iOS 16+', 'version': version,
             'url': f'https://nextjailbreak.com/transfer/files/NextSolutionLicenseAdmin/{version}/NS-Admin-{version}.tipa',
             'sha256': sys.argv[1],
-            'notes': 'New design in light and dark: Home with payments and activity, customers with all their tweaks, several tweaks activated at once, simpler settings. Devices by tweak or by customer, with names you can add. Next Control and Next Settings ($1.00): manual activation by Device ID, device list and test purchase. Requests always fill in the right tweak. Rotor ($1.99) licenses and test purchase. Your own iPhone in its own section, NextLock automatic activation and test purchase. Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs.'
+            'notes': 'Icons for all tweaks and Activate all. New design in light and dark: Home with payments and activity, customers with all their tweaks, several tweaks activated at once, simpler settings. Devices by tweak or by customer, with names you can add. Next Control and Next Settings ($1.00): manual activation by Device ID, device list and test purchase. Requests always fill in the right tweak. Rotor ($1.99) licenses and test purchase. Your own iPhone in its own section, NextLock automatic activation and test purchase. Devices grouped by tweak, type confirm before any revoke, NextLock $1.99. Next Notify ($2.99) and QuickFloat Folders ($0.99) licenses, per-product test purchases, automatic Module Glass activation feed, Send Test Purchase, NS Admin alerts with NS Admin Helper, $1.99 Module Glass, masked NJ IDs.'
           }
           files = [x for x in data.get('files', []) if not (x.get('id', '').startswith('nextsolution-license-admin-') or x.get('id', '').startswith('ns-admin-'))]
           data['updatedAt'] = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
