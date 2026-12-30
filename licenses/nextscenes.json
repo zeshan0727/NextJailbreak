@@ -1,10 +1,18 @@
 {
-  "active": [],
+  "active": [
+    "e54cb850f5520040cfe5f4f1133dc30f449bd1bf4d82b2ce3234ff555253254a"
+  ],
   "currency": "USD",
-  "devices": [],
+  "devices": [
+    {
+      "token": "e54cb850f5520040cfe5f4f1133dc30f449bd1bf4d82b2ce3234ff555253254a",
+      "maskedDeviceID": "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "activatedAt": "2026-12-30T17:31:28Z"
+    }
+  ],
   "package": "com.nextsolution.nextscenes",
   "price": "1.99",
   "product": "Next Scenes",
   "schema": 1,
-  "updatedAt": "2026-12-30T16:36:13Z"
+  "updatedAt": "2026-12-30T17:31:28Z"
 }

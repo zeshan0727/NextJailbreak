@@ -1,10 +1,18 @@
 {
-  "active": [],
+  "active": [
+    "03ca5386f5784cc76bb8a39a0881bc465a2ad73e6d19f59f465842d95aeff82f"
+  ],
   "currency": "USD",
-  "devices": [],
+  "devices": [
+    {
+      "token": "03ca5386f5784cc76bb8a39a0881bc465a2ad73e6d19f59f465842d95aeff82f",
+      "maskedDeviceID": "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "activatedAt": "2026-12-30T17:31:28Z"
+    }
+  ],
   "package": "com.nextsolution.nextphotos",
   "price": "1.99",
   "product": "Next Photos",
   "schema": 1,
-  "updatedAt": "2026-12-30T16:36:13Z"
+  "updatedAt": "2026-12-30T17:31:28Z"
 }

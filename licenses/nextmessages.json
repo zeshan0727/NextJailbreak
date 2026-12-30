@@ -1,10 +1,18 @@
 {
-  "active": [],
+  "active": [
+    "b0d7f5494a9d3d5dec9096323cde4b5b7fcdd9696ea5e9e3e67c1c0536b2dd6b"
+  ],
   "currency": "USD",
-  "devices": [],
+  "devices": [
+    {
+      "token": "b0d7f5494a9d3d5dec9096323cde4b5b7fcdd9696ea5e9e3e67c1c0536b2dd6b",
+      "maskedDeviceID": "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "activatedAt": "2026-12-30T17:31:28Z"
+    }
+  ],
   "package": "com.nextsolution.nextmessages",
   "price": "1.99",
   "product": "Next Messages",
   "schema": 1,
-  "updatedAt": "2026-12-30T16:36:13Z"
+  "updatedAt": "2026-12-30T17:31:28Z"
 }

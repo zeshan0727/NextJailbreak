@@ -1,10 +1,18 @@
 {
-  "active": [],
+  "active": [
+    "31a27c31a5ed1bd6f3abcbac7382459ced427cc2c33fb39d780b31a219ed7b38"
+  ],
   "currency": "USD",
-  "devices": [],
+  "devices": [
+    {
+      "token": "31a27c31a5ed1bd6f3abcbac7382459ced427cc2c33fb39d780b31a219ed7b38",
+      "maskedDeviceID": "NJ-6FC3-••••-••••-••••-••••-CD22",
+      "activatedAt": "2026-12-30T17:31:28Z"
+    }
+  ],
   "package": "com.nextsolution.nextphone",
   "price": "1.99",
   "product": "Next Phone",
   "schema": 1,
-  "updatedAt": "2026-12-30T16:36:13Z"
+  "updatedAt": "2026-12-30T17:31:28Z"
 }
