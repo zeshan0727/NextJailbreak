@@ -1704,12 +1704,12 @@
         "https://fouadraheb.com/apt/package/com.fouadraheb.regram"
       ],
       "official_source": true,
-      "retrieval_status": "Rechecked December 16, 2026. Rocket’s current official package page still links the same Reels action-menu screenshot URL, which was visually inspected again; retained the previously hash-verified exact Rocket banner and screenshot. Regram’s direct official image endpoint was inaccessible to the current verifier, so retained the previously retrieved and hash-verified official Profile Analyzer screenshot instead of fabricating or substituting media.",
-      "verified_at": "2026-12-16T12:04:41+03:00",
+      "retrieval_status": "Downloaded and visually inspected Rocket’s official orange banner and Reels menu and Fouad Raheb’s official Profile Analyzer dashboard on 2026-12-30; all three source downloads match the existing Git assets byte-for-byte.",
+      "verified_at": "2026-12-30T14:30:00+03:00",
       "hero": {
         "url": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
         "source_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
-        "alt": "Official Rocket for Instagram social banner",
+        "alt": "Rocket developer banner with the Rocket wordmark on an orange background",
         "local_path": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
         "git_blob_sha": "38e94fe9ccb3583c56b303379c66e568b057523e",
         "sha256": "3debfb5ae7d3a6b01906512ff54cf99c120b9adb276353be56cf9b51bd7f7a49"
@@ -2846,5 +2846,5 @@
       "retrieval_note": "Downloaded the official ChargeLimiter banner banner.jpg from lich4/ChargeLimiter at tag 1.7 (commit 3cd298edd1680ab94cf135c1e2e8a51d28fdbb61) via raw.githubusercontent.com on 2026-12-30: JPEG 2556x1438, 86044 bytes, Git blob 6f32bcc959e475324a92ca72efb22e6e6ef8a469 (matched the cloned tag), SHA-256 b6b70a82df718fdbfb83045fde0626d0839bef3f50474d9567d5dfb74186bdbb; stored unmodified as assets/articles/source-media/chargelimiter-1-7-official-banner.jpg and visually inspected (white battery icon with a lightning bolt beside the words Charge Limiter on a green gradient). Also embedded: the repository screenshot screenshots/screenshots_en0.png at the same tag (PNG 300x534, Git blob 236d9348219756afb5ccab1e464a9bdc61e35e3b, SHA-256 f9059b1a1152d50d12e41bf07a0b633a8fabf5a0ebd9862873a7b5b5b186c79c; it shows the v1.5 settings screen), stored unmodified as assets/articles/source-media/chargelimiter-official-settings-screen-v1-5.png; and Battman's Screenshots/ChargingLimit.png from Torrekie/Battman at tag v1.1.0.2 (commit 27e5ce0686136ea9e808b110bc6483c9b8a74443, Git blob 33a5431bfa0f038529125c6cae7effc58ea97cb9, SHA-256 3cd5e7d6f372f6da48eb762ab95a7690ed25f760f8e735125990a3c4df1800df), byte-identical to the already stored assets/articles/source-media/battman-1-1-0-official-charging-limit.png, which is reused. All three were visually inspected. The ChargeLimiter screenshot with the device serial number (screenshots_en3.png) was deliberately not used. Apple's support article images were not reproduced. No generated, composite or substitute image was used. The banner is local, 86 KB and 1.78:1, so it qualifies directly as the social preview image."
     }
   },
-  "updated_at": "2026-12-30T12:25:00+03:00"
+  "updated_at": "2026-12-30T14:30:00+03:00"
 }
