@@ -26,6 +26,14 @@ SOCIAL_IMAGE_HEIGHT = "630"
 # their own photo when that photo cannot be used as it is. Older articles keep
 # the preview they already have.
 ARTICLE_CARD_SINCE = "2026-12-29"
+# Older articles that should get one too.
+ARTICLE_CARD_SLUGS = {
+    "next-alerts-tweak",
+    "next-control-tweak",
+    "next-keys-tweak",
+    "next-settings-tweak",
+    "next-tabs-tweak",
+}
 ARTICLE_CARD_DIR = "assets/articles/social"
 ARTICLE_CARD_MAX_BYTES = 230 * 1024
 
@@ -266,6 +274,9 @@ def _local_photo_path(url: str) -> Path | None:
     candidate = (ROOT / parsed.path.lstrip("/")).resolve()
     if ROOT.resolve() not in candidate.parents or not candidate.is_file():
         return None
+    # Tweak pages open with a thin header strip; the wide card beside it fits better.
+    if candidate.name == "header.jpg" and candidate.with_name("card.jpg").is_file():
+        return candidate.with_name("card.jpg")
     return candidate
 
 
@@ -305,9 +316,9 @@ def _render_article_card(source: Path) -> bytes:
 
 def _build_article_card(text: str, candidates: list[str]) -> str | None:
     """Make a preview from the article's own photo; None keeps the branded card."""
-    if _published_date(text) < ARTICLE_CARD_SINCE:
-        return None
     slug = urlsplit(_canonical_value(text) or "").path.strip("/")
+    if _published_date(text) < ARTICLE_CARD_SINCE and slug not in ARTICLE_CARD_SLUGS:
+        return None
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", slug):
         return None
 
