@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Battman vs ChargeLimiter vs iOS Charge Limit: Cap Charging on a Jailbroken iPhone</title>
+      <link>https://nextjailbreak.com/battman-vs-chargelimiter-vs-ios-charge-limit-jailbreak-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/battman-vs-chargelimiter-vs-ios-charge-limit-jailbreak-comparison/</guid>
+      <pubDate>Wed, 30 Dec 2026 09:25:00 GMT</pubDate>
+      <description>Battman 1.1.0.2 vs the archived ChargeLimiter 1.7 vs Apple's Charge Limit: which can stop your iPhone at 80% on a jailbreak or TrollStore, with setup and fixes.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
       <title>How to Use apt from Terminal on a Rootless or RootHide Jailbreak</title>
       <link>https://nextjailbreak.com/use-apt-terminal-rootless-roothide-jailbreak-guide/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/use-apt-terminal-rootless-roothide-jailbreak-guide/</guid>
@@ -236,14 +244,6 @@
       <pubDate>Thu, 24 Dec 2026 15:30:00 GMT</pubDate>
       <description>MacStatusBar&amp;Dock 1.9.4 adds desktop icons and Finder windows on external displays. Check the 1.9 Web Apps changes, iPadOS 15–18 limits, checksum and fixes.</description>
       <category>Individual Tweak Update</category>
-    </item>
-    <item>
-      <title>SnowBoard 2.0.6 vs LumenBoard 1.2.1 vs MarkTheme 0.3.3: Which Theme Engine Fits?</title>
-      <link>https://nextjailbreak.com/snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/snowboard-vs-lumenboard-vs-marktheme-theme-engine-comparison/</guid>
-      <pubDate>Thu, 24 Dec 2026 11:26:00 GMT</pubDate>
-      <description>Compare three jailbreak theme engines by firmware, package type and theme features. See what SnowBoard 2.0.6 fixes and how to switch engines safely.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
   </channel>
 </rss>

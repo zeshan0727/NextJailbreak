@@ -2806,7 +2806,45 @@
       },
       "screenshots": [],
       "retrieval_note": "Reused the official NewTerm banner assets/banner.jpg from the hbang/NewTerm repository at commit cf74efb27e65a5cc7021c317c18d26b3e5cc6cb3 (Git blob ff9b9bb7f1a3d2c9518f840417c48f5a541fae50). Re-downloaded it via raw.githubusercontent.com on 2026-12-30: JPEG 2560x1280, SHA-256 97202b31c81ed14823c26e4b77d1c9fb309f24411964fd5d7a8daed03bd175af, identical to the copy already stored as assets/articles/source-media/newterm-3-official-banner.jpg, which is reused unmodified and was visually inspected. New social/card derivative assets/articles/source-media/newterm-3-official-banner-social.jpg: the same full frame downscaled to 1200x600 (ratio 2.00, 38243 bytes, SHA-256 0c1f6b84065f372fcde1942e09ae5d856ab9f5aad1692b6995c4fde0b7a41f84), no crop and no other change. apt is a command-line tool: Procursus publishes no images, and neither NewTerm, Sileo nor the APT project publishes a screenshot of an apt session on a jailbroken iPhone, so no session screenshot exists to embed and none was made."
+    },
+    "comparison.battman-chargelimiter-ios-charge-limit": {
+      "credit_label": "lich4 — official ChargeLimiter banner (lich4/ChargeLimiter, tag 1.7); Torrekie — official Battman Charging Limit screenshot (Torrekie/Battman, tag v1.1.0.2)",
+      "source_page_url": "https://github.com/lich4/ChargeLimiter/blob/1.7/banner.jpg",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/lich4/ChargeLimiter/3cd298edd1680ab94cf135c1e2e8a51d28fdbb61/banner.jpg",
+        "alt": "Official ChargeLimiter banner: a white battery icon with a green lightning bolt beside the words Charge Limiter, on a green gradient",
+        "local_path": "assets/articles/source-media/chargelimiter-1-7-official-banner.jpg",
+        "git_blob_sha": "6f32bcc959e475324a92ca72efb22e6e6ef8a469",
+        "sha256": "b6b70a82df718fdbfb83045fde0626d0839bef3f50474d9567d5dfb74186bdbb",
+        "width": 2556,
+        "height": 1438,
+        "remote_embedded": false,
+        "retrieval_status": "Retrieved from the official ChargeLimiter repository at tag 1.7, Git-blob-matched to the cloned tag, inspected and stored locally unmodified; used directly as the social preview (86 KB, 1.78:1)."
+      },
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/Torrekie/Battman/27e5ce0686136ea9e808b110bc6483c9b8a74443/Screenshots/ChargingLimit.png",
+          "alt": "Battman Charging Limit screen with a seven-day battery graph and the experimental limit controls",
+          "local_path": "assets/articles/source-media/battman-1-1-0-official-charging-limit.png",
+          "git_blob_sha": "33a5431bfa0f038529125c6cae7effc58ea97cb9",
+          "sha256": "3cd5e7d6f372f6da48eb762ab95a7690ed25f760f8e735125990a3c4df1800df",
+          "width": 764,
+          "height": 1650,
+          "reused": true
+        },
+        {
+          "url": "https://raw.githubusercontent.com/lich4/ChargeLimiter/3cd298edd1680ab94cf135c1e2e8a51d28fdbb61/screenshots/screenshots_en0.png",
+          "alt": "ChargeLimiter settings screen (v1.5 interface) with Enable, mode, update frequency, capacity sliders and temperature control",
+          "local_path": "assets/articles/source-media/chargelimiter-official-settings-screen-v1-5.png",
+          "git_blob_sha": "236d9348219756afb5ccab1e464a9bdc61e35e3b",
+          "sha256": "f9059b1a1152d50d12e41bf07a0b633a8fabf5a0ebd9862873a7b5b5b186c79c",
+          "width": 300,
+          "height": 534
+        }
+      ],
+      "retrieval_note": "Downloaded the official ChargeLimiter banner banner.jpg from lich4/ChargeLimiter at tag 1.7 (commit 3cd298edd1680ab94cf135c1e2e8a51d28fdbb61) via raw.githubusercontent.com on 2026-12-30: JPEG 2556x1438, 86044 bytes, Git blob 6f32bcc959e475324a92ca72efb22e6e6ef8a469 (matched the cloned tag), SHA-256 b6b70a82df718fdbfb83045fde0626d0839bef3f50474d9567d5dfb74186bdbb; stored unmodified as assets/articles/source-media/chargelimiter-1-7-official-banner.jpg and visually inspected (white battery icon with a lightning bolt beside the words Charge Limiter on a green gradient). Also embedded: the repository screenshot screenshots/screenshots_en0.png at the same tag (PNG 300x534, Git blob 236d9348219756afb5ccab1e464a9bdc61e35e3b, SHA-256 f9059b1a1152d50d12e41bf07a0b633a8fabf5a0ebd9862873a7b5b5b186c79c; it shows the v1.5 settings screen), stored unmodified as assets/articles/source-media/chargelimiter-official-settings-screen-v1-5.png; and Battman's Screenshots/ChargingLimit.png from Torrekie/Battman at tag v1.1.0.2 (commit 27e5ce0686136ea9e808b110bc6483c9b8a74443, Git blob 33a5431bfa0f038529125c6cae7effc58ea97cb9, SHA-256 3cd5e7d6f372f6da48eb762ab95a7690ed25f760f8e735125990a3c4df1800df), byte-identical to the already stored assets/articles/source-media/battman-1-1-0-official-charging-limit.png, which is reused. All three were visually inspected. The ChargeLimiter screenshot with the device serial number (screenshots_en3.png) was deliberately not used. Apple's support article images were not reproduced. No generated, composite or substitute image was used. The banner is local, 86 KB and 1.78:1, so it qualifies directly as the social preview image."
     }
   },
-  "updated_at": "2026-12-30T06:50:00+03:00"
+  "updated_at": "2026-12-30T12:25:00+03:00"
 }

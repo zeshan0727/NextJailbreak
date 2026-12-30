@@ -2,6 +2,68 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.battman-1.1.0.2-vs-chargelimiter-1.7-vs-ios-charge-limit-2026-12-30",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "Battman 1.1.0.2 (Torrekie; hotfix; annotated tag v1.1.0.2 dated 2026-12-06 23:33 +0800, commit 27e5ce0; CHANGELOG still marks it Unreleased but newreleases.io lists the v1.1.0.2 GitHub release with assets com.torrekie.battman_1.1.0.2_iphoneos-arm.deb (rooted, typically iOS 12-14.x), _iphoneos-arm64.deb (rootless, iOS 15+), Battman.tipa (TrollStore, iOS 14+), SDK/examples tarballs; deb depends libintl8 or libintl; do not install deb and tipa together). Hardware baseline A11 or newer; A10 and older unsupported (README: A7-A10 use AppleHPM not AppleSMC, not integrated). Release table: iOS 12-13 jailbreak; 14.0-16.0 jailbreak/TrollStore for A11-A15 (A14 from 14, A15 from 15); A16+ on 16 untested; iOS 17.0+ untested on every chip; RootHide not considered; not a complete tested-device list. Charging Limit (Experimental): Limit charging at (%), Resume charging at (%) in cycle mode, When limit is reached hold/cycle, Drain Mode Discharge Keep A/C or Block A/C, Override OBC On Cycle; daemon is a regular background process, not LaunchDaemons, so reboot or ldrestart stops it; docs advise Apple's OBC behaves better with calibrated genuine battery. Charging Management: Block Charging (SMC), Block Power Supply, OBC schedule via PowerUI, Low Power Mode rules (global, included in backups). 1.1.0.2 fixes: shared read-only Powerlog lookup, Wipe All Battman Data preserves container metadata and attempts removal of the empty Class 12 Powerlog container behind iOS 17.0 TrollStore backup failures (issue #57; untested on an affected device). Licence: Torrekie Non-Commercial Attribution License; Havoc channel described as .deb only (listing not verified). ChargeLimiter 1.7 (lich4; tag 1.7 commit 3cd298e dated 2024-10-01; later main commits to 2024-10-10; repository archived 2024-10-17; GPLv3, free, no ads): README supports iOS 12-17.0, rootful arm.deb, rootless arm64.deb, TrollStore .tipa; tested iPhone 6/7 iOS 12/13 (checkra1n/unc0ver/Odyssey) and iPhone 7/X/11 iOS 15/16 (palera1n/Dopamine/TrollStore); not compatible with Optimized Battery Charging; not recommended on iPhone 15+; 120-second delay on iPhone 8+; ChargeInhibit/DisableInflow/LimitInflow; defaults charge_below 20, charge_above 80, charge_temp_above 35 C, charge_temp_below 10 C; deb installs KeepAlive/RunAtLoad launch daemon chaoge.ChargeLimiter; TrollStore daemon does not restart itself; project has a RootHide Xcode scheme but README lists no RootHide package. Apple Charge Limit (support.apple.com/108055, dated 2025-12-08): iPhone 15 models and later, 80-100% in 5% steps, Settings > Battery > Charging; resumes after a >5% drop; occasionally charges to 100% for calibration; OBC only at 100%; iPhone 14 and earlier: OBC only. TrollStore 14.0b2-16.6.1, 16.7 RC, 17.0. Dopamine 3.0.13: iOS 15.0-17.3.1 arm64e, 15.0-18.7.1 and 26.0-26.0.1 A12/A13, 15.0-18.7.1 arm64. Not installed or tested on a device.",
+      "description": "Battman 1.1.0.2 vs the archived ChargeLimiter 1.7 vs Apple's Charge Limit: which can stop your iPhone at 80% on a jailbreak or TrollStore, with setup and fixes.",
+      "developer": "Torrekie (Battman); lich4 (ChargeLimiter); Apple (Charge Limit)",
+      "entry_type": "roundup-comparison",
+      "href": "battman-vs-chargelimiter-vs-ios-charge-limit-jailbreak-comparison/",
+      "image": "assets/articles/source-media/chargelimiter-1-7-official-banner.jpg",
+      "media_alt": "Official ChargeLimiter banner: a white battery icon with a green lightning bolt beside the words Charge Limiter, on a green gradient",
+      "media_credit": "lich4 — official ChargeLimiter banner banner.jpg from lich4/ChargeLimiter at tag 1.7 (GPLv3 repository), unmodified",
+      "media_git_blob_sha": "6f32bcc959e475324a92ca72efb22e6e6ef8a469",
+      "media_retrieval_status": "Downloaded the official ChargeLimiter banner banner.jpg from lich4/ChargeLimiter at tag 1.7 (commit 3cd298edd1680ab94cf135c1e2e8a51d28fdbb61) via raw.githubusercontent.com on 2026-12-30: JPEG 2556x1438, 86044 bytes, Git blob 6f32bcc959e475324a92ca72efb22e6e6ef8a469 (matched the cloned tag), SHA-256 b6b70a82df718fdbfb83045fde0626d0839bef3f50474d9567d5dfb74186bdbb; stored unmodified as assets/articles/source-media/chargelimiter-1-7-official-banner.jpg and visually inspected (white battery icon with a lightning bolt beside the words Charge Limiter on a green gradient). Also embedded: the repository screenshot screenshots/screenshots_en0.png at the same tag (PNG 300x534, Git blob 236d9348219756afb5ccab1e464a9bdc61e35e3b, SHA-256 f9059b1a1152d50d12e41bf07a0b633a8fabf5a0ebd9862873a7b5b5b186c79c; it shows the v1.5 settings screen), stored unmodified as assets/articles/source-media/chargelimiter-official-settings-screen-v1-5.png; and Battman's Screenshots/ChargingLimit.png from Torrekie/Battman at tag v1.1.0.2 (commit 27e5ce0686136ea9e808b110bc6483c9b8a74443, Git blob 33a5431bfa0f038529125c6cae7effc58ea97cb9, SHA-256 3cd5e7d6f372f6da48eb762ab95a7690ed25f760f8e735125990a3c4df1800df), byte-identical to the already stored assets/articles/source-media/battman-1-1-0-official-charging-limit.png, which is reused. All three were visually inspected. The ChargeLimiter screenshot with the device serial number (screenshots_en3.png) was deliberately not used. Apple's support article images were not reproduced. No generated, composite or substitute image was used. The banner is local, 86 KB and 1.78:1, so it qualifies directly as the social preview image.",
+      "media_sha256": "b6b70a82df718fdbfb83045fde0626d0839bef3f50474d9567d5dfb74186bdbb",
+      "media_source_url": "https://raw.githubusercontent.com/lich4/ChargeLimiter/3cd298edd1680ab94cf135c1e2e8a51d28fdbb61/banner.jpg",
+      "modified_at": "2026-12-30T12:25:00+03:00",
+      "name": "Battman vs ChargeLimiter vs iOS Charge Limit",
+      "package": "comparison.battman-chargelimiter-ios-charge-limit",
+      "packages": [
+        "com.torrekie.battman",
+        "chaoge.ChargeLimiter",
+        "apple.charge-limit"
+      ],
+      "published_at": "2026-12-30T12:25:00+03:00",
+      "quality_target": 9,
+      "release": "Battman 1.1.0.2, tagged 2026-12-06; ChargeLimiter 1.7, tagged 2024-10-01 (repository archived 2024-10-17); Apple Charge Limit (iPhone 15 and later), support article dated 2025-12-08",
+      "route": "battman-vs-chargelimiter-vs-ios-charge-limit-jailbreak-comparison/",
+      "run_id": "scheduled-2026-12-30T09:01:00Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "battman-vs-chargelimiter-vs-ios-charge-limit-jailbreak-comparison",
+      "source_name": "Battman 1.1.0.2 tagged source, changelog, user manual, SUPPORT.md and release notes; ChargeLimiter 1.7 tagged source, README and changelog; Apple Charge Limit support article; TrollStore and Dopamine READMEs",
+      "source_page_url": "https://github.com/Torrekie/Battman/releases/tag/v1.1.0.2",
+      "source_secondary_url": "https://github.com/lich4/ChargeLimiter",
+      "source_url": "https://github.com/Torrekie/Battman/blob/v1.1.0.2/CHANGELOG.md",
+      "source_visual_origin": "official-release-artwork",
+      "source_visual_url": "https://raw.githubusercontent.com/lich4/ChargeLimiter/3cd298edd1680ab94cf135c1e2e8a51d28fdbb61/banner.jpg",
+      "sources": [
+        "https://github.com/Torrekie/Battman/releases/tag/v1.1.0.2",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/CHANGELOG.md",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/README.md",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/docs/battman-user-manuals/docs/controls/charging-limits.md",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/docs/battman-user-manuals/docs/controls/charging-managements.md",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/docs/battman-user-manuals/docs/installation/index.md",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/SUPPORT.md",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/Packaging/Release/release-notes.md.in",
+        "https://github.com/Torrekie/Battman/blob/v1.1.0.2/Battman/ChargingLimitViewController.m",
+        "https://github.com/lich4/ChargeLimiter",
+        "https://github.com/lich4/ChargeLimiter/blob/1.7/ChangeLog.md",
+        "https://github.com/lich4/ChargeLimiter/blob/1.7/ChargeLimiter/daemon.mm",
+        "https://github.com/lich4/ChargeLimiter/blob/1.7/ChargeLimiter/Package_rootless/Library/LaunchDaemons/chaoge.ChargeLimiter.plist",
+        "https://support.apple.com/108055",
+        "https://github.com/opa334/TrollStore/blob/main/README.md",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md"
+      ],
+      "title": "Battman vs ChargeLimiter vs iOS Charge Limit: Cap Charging on a Jailbroken iPhone",
+      "version": "Battman 1.1.0.2 / ChargeLimiter 1.7 / Apple Charge Limit (iPhone 15+)"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.apt-terminal-rootless-roothide-procursus-apt-2.9.4-dopamine-3.0.13-sileo-2.5.1-2026-12-30",
       "category": {
         "id": "evergreen-jailbreak-guide",
@@ -11486,6 +11548,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "battman-vs-chargelimiter-vs-ios-charge-limit-jailbreak-comparison/",
+      "modified_at": "2026-12-30T12:25:00+03:00",
+      "package": "comparison.battman-chargelimiter-ios-charge-limit",
+      "published_at": "2026-12-30T12:25:00+03:00",
+      "version": "Battman 1.1.0.2 / ChargeLimiter 1.7 / Apple Charge Limit (iPhone 15+)"
+    },
+    {
+      "action": "publish",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "use-apt-terminal-rootless-roothide-jailbreak-guide/",
       "modified_at": "2026-12-30T06:50:00+03:00",
@@ -16336,5 +16407,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-30T06:50:00+03:00"
+  "updated_at": "2026-12-30T12:25:00+03:00"
 }
