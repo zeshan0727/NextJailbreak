@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Refract 1.1.0: Experimental iOS 16 on iPhone 6 With a Rootless Jailbreak</title>
+      <link>https://nextjailbreak.com/refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/</guid>
+      <pubDate>Wed, 30 Dec 2026 15:55:00 GMT</pubDate>
+      <description>Refract 1.1.0 ports iOS 13.7–16.7.16 to the iPhone 6 and A7/A8 iPads as a tethered dual boot with palera1n rootless. What changed, what works, what is experimental.</description>
+      <category>Individual Tweak Update</category>
+    </item>
+    <item>
       <title>Regram 7.4.1 vs Rocket 4.27.8: Which Instagram Tweak Fits?</title>
       <link>https://nextjailbreak.com/regram-vs-rocket-instagram-tweak-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/regram-vs-rocket-instagram-tweak-comparison/</guid>
@@ -244,14 +252,6 @@
       <pubDate>Thu, 24 Dec 2026 21:35:00 GMT</pubDate>
       <description>vphone 3.4.1 upgrades old templates without a restore, runs cloudOS 27.2 guests at 120 Hz and needs a bundle move from 3.3. Downloads, fixes and limits.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>MacStatusBar&amp;Dock 1.9.4 Adds Desktop Icons to iPad External Displays</title>
-      <link>https://nextjailbreak.com/macstatusbar-dock-1-3-5-ipad-jailbreak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/macstatusbar-dock-1-3-5-ipad-jailbreak/</guid>
-      <pubDate>Thu, 24 Dec 2026 15:30:00 GMT</pubDate>
-      <description>MacStatusBar&amp;Dock 1.9.4 adds desktop icons and Finder windows on external displays. Check the 1.9 Web Apps changes, iPadOS 15–18 limits, checksum and fixes.</description>
-      <category>Individual Tweak Update</category>
     </item>
   </channel>
 </rss>

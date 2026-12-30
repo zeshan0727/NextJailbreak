@@ -1,6 +1,71 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "additional_media": [
+        {
+          "url": "https://raw.githubusercontent.com/CelestialSayuki/refract/99cd5a216363e69fb06161678397c4dc1c92a98c/core/boot_art/750x1334-dark.png",
+          "local_path": "assets/articles/source-media/refract-1-1-0-official-iphone-6-boot-screen-dark.jpg",
+          "alt": "Official Refract dark-theme boot screen for the iPhone 6: the crystal splitting a light beam into a rainbow above the word Refract, on a dark blue background",
+          "sha256": "58f2df06d7adae37fc1482f565650a6482afc7c4db934db114a3b1bc215d4c84",
+          "source_sha256": "f81bc7ce4f37a04379f3e49c9940daeccfcc4cc48a77187765ee4e25815de279",
+          "git_blob_sha": "a092b39cface82fc7c86f9cd8a1f2bc59ec08250",
+          "width": 750,
+          "height": 1334
+        }
+      ],
+      "article_sha256": "d5de74e43bf7a24af0180b6e6749896accef5cc69d3af7a55bd959a343a9c475",
+      "candidate_fingerprint": "individual-update.refract-1.1.0-2026-12-30",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Refract 1.1.0 (CelestialSayuki; GPL-3.0; source only; tag v1.1.0 commit 99cd5a2 dated 2026-12-30 23:02 +0800; v1.0.4 2026-12-30 03:24 +0800; v1.0.0 2026-12-27 00:28 +0800; formerly n56-patcher, repo created 2026-11-02). Host: macOS with Xcode iPhoneOS SDK for the full flow, Python 3.10+, Linux with sudo for write stages. Boots ported systems from DFU via checkm8/gaster on every boot (tethered); original system stays bootable on default new-volume installs; overwrite (s1/s2) install discards original system and is untested on N56/N61 iOS 14-16. Targets: iPhone 6 Plus N56 and iPhone 6 N61 (A8, original iOS 12.5.8) -> iOS 13.7, 14.8, 15.8.8, 16.7.16 (all experimental); iPad Air Cellular J72 (A7) iPadOS 13.7/14.8/15.8.8 verified, 16.7.16 experimental; iPad Air Wi-Fi J71 13.7/14.8/15.8.8 experimental never run; iPad mini 2 Wi-Fi J85 15.8.8 verified, 13.7/14.8/macOS 12.6 experimental; iPad Air 2 J81 macOS 12.6, J82 experimental; iPad mini 4 J96/J97 macOS 12.6 experimental (J97 never tried). Only J72 13.7/14.8/15.8.8 and J85 15.8.8 verified; others need --allow-experimental. Jailbreak: iOS 13/14 checkra1n + Cydia + USB SSH; iOS 15 palera1n rootless (rootful optional); iOS 16 palera1n rootless + Sileo + SSH (sshd port 22 key or root/alpine; ssh_usb_only -> 127.0.0.1:44 key only). N56 iOS 16: tvOS 16.6 Apple TV HD kernel + iPhone 8 Plus 16.7.16 userland; works list verified on device before the 2026-12-25 driver-carry change and not retested since; Touch ID unverified. Not run or tested by Next Jailbreak.",
+      "description": "Refract 1.1.0 ports iOS 13.7–16.7.16 to the iPhone 6 and A7/A8 iPads as a tethered dual boot with palera1n rootless. What changed, what works, what is experimental.",
+      "developer": "CelestialSayuki",
+      "entry_type": "individual-update",
+      "href": "refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/",
+      "image": "assets/articles/source-media/refract-1-1-0-official-macos-boot-screen.jpg",
+      "media_alt": "Official Refract boot screen artwork: a glass crystal splitting a beam of light into a rainbow above the word Refract, on a pale sky background with floating glass shards",
+      "media_credit": "CelestialSayuki — official Refract boot screen core/boot_art/2048x1536.png from CelestialSayuki/refract at tag v1.1.0 (GPL-3.0), resized to 1600x1200 JPEG",
+      "media_git_blob_sha": "59b4f83004ed8fb67da0ff964aedb4fca1857b0e",
+      "media_retrieval_status": "Downloaded core/boot_art/2048x1536.png (Refract's landscape boot screen used for the macOS 12 iPad port) from CelestialSayuki/refract at tag v1.1.0 (commit 99cd5a216363e69fb06161678397c4dc1c92a98c) via raw.githubusercontent.com on 2026-12-30: PNG 2048x1536, 1351875 bytes, Git blob 59b4f83004ed8fb67da0ff964aedb4fca1857b0e, SHA-256 cb239e167b64e63692c2731ca234ff49d54afa4086deee3909b892e52fc57df4 (byte-identical to the cloned tag); visually inspected (glass crystal splitting a light beam into a rainbow above the word Refract on a pale sky background); resized with Lanczos to 1600x1200 and saved as JPEG quality 85 at assets/articles/source-media/refract-1-1-0-official-macos-boot-screen.jpg (78303 bytes, SHA-256 451cbe3778b6b72fe78f61f70fbdb903075de089f78067e5a80ab0a1373c5cf6), also used as the social preview (1.33:1, under 240 KB). Also embedded: core/boot_art/750x1334-dark.png (the dark iPhone 6 boot screen) at the same tag: PNG 750x1334, 643750 bytes, Git blob a092b39cface82fc7c86f9cd8a1f2bc59ec08250, SHA-256 f81bc7ce4f37a04379f3e49c9940daeccfcc4cc48a77187765ee4e25815de279, converted without resizing to JPEG quality 84 at assets/articles/source-media/refract-1-1-0-official-iphone-6-boot-screen-dark.jpg (SHA-256 58f2df06d7adae37fc1482f565650a6482afc7c4db934db114a3b1bc215d4c84). No composites or generated art. The repository has no device screenshots of a ported system; the official website linked from the README was not checked.",
+      "media_sha256": "451cbe3778b6b72fe78f61f70fbdb903075de089f78067e5a80ab0a1373c5cf6",
+      "media_source_sha256": "cb239e167b64e63692c2731ca234ff49d54afa4086deee3909b892e52fc57df4",
+      "media_source_url": "https://raw.githubusercontent.com/CelestialSayuki/refract/99cd5a216363e69fb06161678397c4dc1c92a98c/core/boot_art/2048x1536.png",
+      "modified_at": "2026-12-30T18:55:00+03:00",
+      "name": "Refract",
+      "package": "github.celestialsayuki.refract",
+      "published_at": "2026-12-30T18:55:00+03:00",
+      "quality_target": 9,
+      "release": "1.1.0: tag v1.1.0, commit 99cd5a216363e69fb06161678397c4dc1c92a98c, 2026-12-30T23:02:05+08:00 (VERSION file 1.1.0). Previous: v1.0.4 2026-12-30T03:24:00+08:00, v1.0.3 2026-12-29T01:59:29+08:00, v1.0.0 2026-12-27T00:28:52+08:00. No written changelog file; changes taken from commit messages v1.0.4..v1.1.0.",
+      "route": "refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/",
+      "run_id": "scheduled-2026-12-30T15:01:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "refract-1-1-0-ios-16-iphone-6-rootless-jailbreak",
+      "source_name": "CelestialSayuki/refract v1.1.0 tagged source, English README, N56 device documents, volumes document and commit history",
+      "source_page_url": "https://github.com/CelestialSayuki/refract",
+      "source_secondary_url": "https://github.com/CelestialSayuki/refract/compare/v1.0.4...v1.1.0",
+      "source_url": "https://github.com/CelestialSayuki/refract/blob/v1.1.0/README.en.md",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/CelestialSayuki/refract/99cd5a216363e69fb06161678397c4dc1c92a98c/core/boot_art/2048x1536.png",
+      "sources": [
+        "https://github.com/CelestialSayuki/refract/blob/v1.1.0/README.en.md",
+        "https://github.com/CelestialSayuki/refract/compare/v1.0.4...v1.1.0",
+        "https://github.com/CelestialSayuki/refract/blob/v1.1.0/docs/n56/README.md",
+        "https://github.com/CelestialSayuki/refract/blob/v1.1.0/docs/n56/16.md",
+        "https://github.com/CelestialSayuki/refract/blob/v1.1.0/docs/volumes.md",
+        "https://github.com/CelestialSayuki/refract/commit/0ae817a7585e1080efdd5acf6be9b371d7377a29",
+        "https://github.com/CelestialSayuki/refract/commit/e75869c47b72a43b424c6eeccd472c3a02d6bb60",
+        "https://github.com/CelestialSayuki/refract/commit/e8ef5fb87b81af2dce8648d9a149d5c71d66b466",
+        "https://github.com/CelestialSayuki/refract/commit/174fff9ef16f8d7d4598082b078c298793c5a466",
+        "https://github.com/CelestialSayuki/refract/commit/08243da4f441f8ed7a4b11645a3c5732a8e7bb5f"
+      ],
+      "title": "Refract 1.1.0: Experimental iOS 16 on iPhone 6 With a Rootless Jailbreak",
+      "version": "1.1.0"
+    },
+    {
       "action": "update",
       "additional_media": [
         "assets/articles/source-media/regram-official-profile-analyzer-dashboard.webp",
@@ -11555,6 +11620,15 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "refract-1-1-0-ios-16-iphone-6-rootless-jailbreak/",
+      "modified_at": "2026-12-30T18:55:00+03:00",
+      "package": "github.celestialsayuki.refract",
+      "published_at": "2026-12-30T18:55:00+03:00",
+      "version": "1.1.0"
+    },
+    {
       "action": "update",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "regram-vs-rocket-instagram-tweak-comparison/",
@@ -16427,5 +16501,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-30T14:30:00+03:00"
+  "updated_at": "2026-12-30T18:55:00+03:00"
 }
