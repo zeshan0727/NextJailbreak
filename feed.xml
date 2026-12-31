@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Colorful Wallpaper X 5.8.2: Fixes, Supported Jailbreaks and RootHide Build</title>
+      <link>https://nextjailbreak.com/colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update/</guid>
+      <pubDate>Thu, 31 Dec 2026 15:45:00 GMT</pubDate>
+      <description>Colorful Wallpaper X 5.8.2 fixes an App Switcher band and a stuck iOS 16 Low Power Mode toggle. Check supported jailbreaks, iOS 26 limits and the RootHide build.</description>
+      <category>Individual Tweak Update</category>
+    </item>
+    <item>
       <title>Dodo vs Analog vs Acies: Pick One iPhone Lock Screen Tweak</title>
       <link>https://nextjailbreak.com/dodo-vs-analog-vs-acies-lock-screen-tweaks/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/dodo-vs-analog-vs-acies-lock-screen-tweaks/</guid>
@@ -252,14 +260,6 @@
       <pubDate>Sun, 27 Dec 2026 03:25:00 GMT</pubDate>
       <description>SSH into Dopamine, palera1n or RootHide over a USB cable with iproxy from libusbmuxd 2.1.1: set it up on Windows, macOS or Linux, copy files and fix errors.</description>
       <category>Evergreen Jailbreak Guide</category>
-    </item>
-    <item>
-      <title>DarkSword and Coruna on Hacked News Sites: What Jailbreakers Should Do</title>
-      <link>https://nextjailbreak.com/darksword-coruna-news-site-attacks-jailbroken-iphones/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/darksword-coruna-news-site-attacks-jailbroken-iphones/</guid>
-      <pubDate>Sat, 26 Dec 2026 21:50:00 GMT</pubDate>
-      <description>Hacked news sites served DarkSword to iOS 18.4–18.7.2 and Coruna to 13.0–17.2.1, the builds Dopamine relies on. Exposure by jailbreak and what to do.</description>
-      <category>Current Jailbreak Development</category>
     </item>
   </channel>
 </rss>
