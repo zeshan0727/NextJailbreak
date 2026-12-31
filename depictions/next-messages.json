@@ -84,7 +84,7 @@
         {
           "class": "DepictionTableTextView",
           "title": "Version",
-          "text": "1.0.0"
+          "text": "1.0.1"
         },
         {
           "class": "DepictionTableTextView",
@@ -127,6 +127,15 @@
       "class": "DepictionStackView",
       "tabname": "Changelog",
       "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.1",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- A small SIM card on the picture now shows which SIM a chat uses: blue for the first, violet for the second\n- It replaces the 1 and 2 that looked like a count of new messages. Numbers now only count new messages\n- The SIM also shows on chats with new messages and on login codes, and only when two SIMs are active"
+        },
         {
           "class": "DepictionSubheaderView",
           "title": "1.0.0",

@@ -585,13 +585,13 @@ Icon: https://nextjailbreak.com/icons/next-messages.png
 Depiction: https://nextjailbreak.com/depictions/next-messages.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-messages.json
 Architecture: iphoneos-arm64e
-Version: 1.0.0
+Version: 1.0.1
 Installed-Size: 1564
-Filename: ./debfiles/NextMessages_1.0.0_RootHide.deb
-Size: 330068
-MD5sum: a109f9130ecde08f1b013bec05c155c3
-SHA1: 5ad53f8c7362d52780d699ff5e335707839eb65b
-SHA256: bf1884f6f4b933042affb504bd0d0e436696db11da1b34ce2c9a35f1fc6df50e
+Filename: ./debfiles/NextMessages_1.0.1_RootHide.deb
+Size: 328820
+MD5sum: 6010aa2287b1c7c6f166d97364f222f0
+SHA1: efe0f33786b8873cd600bce8226cdfd09b878843
+SHA256: dbc7888f89ac46c636e6cd9612d67c31ed325cfce1b90144ac2f40395ac940af
 
 Package: com.nextsolution.nextmessages
 Name: Next Messages
@@ -605,13 +605,13 @@ Icon: https://nextjailbreak.com/icons/next-messages.png
 Depiction: https://nextjailbreak.com/depictions/next-messages.html
 SileoDepiction: https://nextjailbreak.com/depictions/next-messages.json
 Architecture: iphoneos-arm64
-Version: 1.0.0
+Version: 1.0.1
 Installed-Size: 1564
-Filename: ./debfiles/NextMessages_1.0.0_Rootless.deb
-Size: 329966
-MD5sum: a47b8e1e08d4be6d469554abf2c911ba
-SHA1: 1c22011d0278b6410dbf5d067c0cb820e03432f7
-SHA256: 81395fe7676baff938424e76e1af67619aa7620db305350f07477d5763b8267c
+Filename: ./debfiles/NextMessages_1.0.1_Rootless.deb
+Size: 329548
+MD5sum: 7e62cb1d81992b875310ad3036e8652e
+SHA1: 6a42c7c008879eacf90d6abf2cf647980bd5af6c
+SHA256: 7d61f3e4f132d7bbe2bf4a98524bcbcd1cd8df470b5715593ac3477e1796d50e
 
 Package: com.nextsolution.nextphone
 Name: Next Phone
