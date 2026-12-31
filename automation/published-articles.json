@@ -3,6 +3,57 @@
     {
       "action": "publish",
       "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "entry_type": "roundup-comparison",
+      "candidate_fingerprint": "roundup.ginsu-dodo-5.0.8-analog-3.0.0-acies-2.0.0-2026-12-31",
+      "package": "comparison.ginsu-dodo-analog-acies",
+      "packages": [
+        "com.ginsu.dodo",
+        "com.ginsu.analog",
+        "com.ginsu.acies"
+      ],
+      "href": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
+      "route": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
+      "slug": "dodo-vs-analog-vs-acies-lock-screen-tweaks",
+      "name": "Dodo vs Analog vs Acies",
+      "title": "Dodo vs Analog vs Acies: Pick One iPhone Lock Screen Tweak",
+      "description": "Compare Ginsu’s Dodo 5.0.8, Analog 3.0.0 and Acies 2.0.0 by clock, notifications and media controls, with jailbreak requirements and troubleshooting.",
+      "developer": "Ginsu (Noah Little)",
+      "version": "Dodo 5.0.8 / Analog 3.0.0 / Acies 2.0.0",
+      "release": "Developer announcement and package verification December 31, 2026; no exact individual package release dates established.",
+      "compat": "iOS 15+ with an existing compatible rootful or conventional rootless jailbreak; no native RootHide build listed for these versions. Not standalone TrollStore apps.",
+      "published_at": "2026-12-31T14:25:00+03:00",
+      "modified_at": "2026-12-31T14:25:00+03:00",
+      "source_url": "https://noahlittle.net/repo/Packages",
+      "source_page_url": "https://www.reddit.com/r/jailbreak/comments/1yxzf6e/free_release_ive_updated_a_bunch_of_my_tweaks_to/",
+      "sources": [
+        "https://noahlittle.net/repo/Packages",
+        "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/sileo.json",
+        "https://noahlittle.net/repo/packageInfo/com.ginsu.analog/sileo.json",
+        "https://noahlittle.net/repo/packageInfo/com.ginsu.acies/sileo.json",
+        "https://www.reddit.com/r/jailbreak/comments/1yxzf6e/free_release_ive_updated_a_bunch_of_my_tweaks_to/"
+      ],
+      "image": "assets/articles/source-media/ginsu-official-dodo-banner.jpg",
+      "additional_media": [
+        "assets/articles/source-media/ginsu-official-dodo-lock-screen.jpg",
+        "assets/articles/source-media/ginsu-official-acies-player.jpg",
+        "assets/articles/source-media/ginsu-official-analog-minimal-face.jpg"
+      ],
+      "media_alt": "Ginsu’s Dodo artwork showing two iPhone Lock Screens with Dodo’s clock and quick-launch icons",
+      "media_credit": "Ginsu — official repo banner and screenshots, resized to JPEG",
+      "media_source_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/banner.png",
+      "media_sha256": "57b0a230507f64101de9561e6b16acefe8689467119fe89ccc7898415b2d1010",
+      "source_visual_origin": "official-developer-package-banner-and-screenshots",
+      "source_visual_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/banner.png",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "quality_target": 9
+    },
+    {
+      "action": "publish",
+      "category": {
         "id": "next-jailbreak-original",
         "label": "Next Jailbreak Original"
       },
@@ -11901,6 +11952,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
+      "package": "comparison.ginsu-dodo-analog-acies",
+      "published_at": "2026-12-31T14:25:00+03:00",
+      "modified_at": "2026-12-31T14:25:00+03:00",
+      "version": "Dodo 5.0.8 / Analog 3.0.0 / Acies 2.0.0"
+    },
+    {
+      "action": "publish",
       "channel": "original-release",
       "href": "next-bar-tweak/",
       "modified_at": "2026-12-31T13:39:00+03:00",
@@ -16858,5 +16918,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-31T13:39:00+03:00"
+  "updated_at": "2026-12-31T14:25:00+03:00"
 }

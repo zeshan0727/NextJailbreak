@@ -2916,7 +2916,56 @@
         }
       ],
       "retrieval_note": "Downloaded res/screenshot.png from the official owngoal-dev/TrollRecorder repository via raw.githubusercontent.com on 2026-12-31, at commit f09c3c7525f70017f710cfcac93f6504241f4272 (2024-03-08, where it was added) and again at tag v4.8-3683 (3faddac, the last tag that still contains it): both downloads byte-identical, PNG 4417x1024, 2382591 bytes, Git blob 53e22b359c7e629e7a8013cc117b84ace37a788e (matched the cloned tags), SHA-256 c8df0b8837e629eff4984ad92e054ce56d24e6400803489198f02686a76d18e9. It is a strip of nine developer screenshots with test recordings dated February-March 2024; the developer removed it on 2026-12-11 in commit b1b1dd0 as 'the old screenshot', and the article says so. Visually inspected. Two crops along the strip's 20-pixel gutters, no other change, saved as JPEG quality 85: screens 7-9 (Call Recording settings, Mixer & Combiner, Welcome to TrollRecorder) at assets/articles/source-media/trollrecorder-official-call-recording-settings-2024.jpg (1459x1024, 141703 bytes, SHA-256 756444aa00617c79dd4b829858c338df5ce67e2f44b479140947aaf7933e9486) and screens 1-2 (Recordings list and recording detail) at assets/articles/source-media/trollrecorder-official-recordings-list-2024.jpg (966x1024, 109728 bytes, SHA-256 71373ddd65fb815b0578595c7c348731e3b7ef5dc8b436c208b8ef2ba9e64129). Current TrollRecorder screenshots exist on the Havoc listings (media.havoc.app), which cannot be downloaded from this environment (retrieval blocked); AudioRecorder XS screenshots on limneos.net were not downloaded for the same reason; Apple's support images were not reproduced. No generated, composite or substitute image was used. The first crop is local, 142 KB and 1.42:1, so it qualifies as the social preview image."
+    },
+    "comparison.ginsu-dodo-analog-acies": {
+      "credit_label": "Ginsu (Noah Little) — official package depictions",
+      "source_page_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/sileo.json",
+      "secondary_source_page_urls": [
+        "https://noahlittle.net/repo/packageInfo/com.ginsu.analog/sileo.json",
+        "https://noahlittle.net/repo/packageInfo/com.ginsu.acies/sileo.json"
+      ],
+      "official_source": true,
+      "retrieval_status": "Downloaded and visually inspected Ginsu’s official package banner and three depiction screenshots; resized to JPEG without compositing or cropping.",
+      "verified_at": "2026-12-31T14:25:00+03:00",
+      "hero": {
+        "local_path": "assets/articles/source-media/ginsu-official-dodo-banner.jpg",
+        "source_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/banner.png",
+        "alt": "Ginsu’s Dodo artwork showing two iPhone Lock Screens with Dodo’s clock and quick-launch icons",
+        "w": 1200,
+        "h": 675,
+        "sha256": "57b0a230507f64101de9561e6b16acefe8689467119fe89ccc7898415b2d1010",
+        "git_blob_sha": "2ab59a9ab30f83971163d8c5d226ec2132fa167e"
+      },
+      "screenshots": [
+        {
+          "local_path": "assets/articles/source-media/ginsu-official-dodo-lock-screen.jpg",
+          "source_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/screenshots/IMG_3681.PNG",
+          "alt": "Dodo Lock Screen showing its time and weather, quick-launch app icons and a media suggestion",
+          "w": 500,
+          "h": 1082,
+          "sha256": "a73a211ae2eb56aa523bf0477802f5f3354733e245556c24fbf27c964e072aee",
+          "git_blob_sha": "d57f663a0812c87600ff0433de21e18988d361d8"
+        },
+        {
+          "local_path": "assets/articles/source-media/ginsu-official-acies-player.jpg",
+          "source_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.acies/screenshots/1_player.png",
+          "alt": "Acies Lock Screen player with purple album art, transport buttons and an audio output selector",
+          "w": 500,
+          "h": 1084,
+          "sha256": "5adcd8a161035a98801f6922933ac28b07e5a2541533b71b5f7b6fc4e0da87a7",
+          "git_blob_sha": "95ef2a2b067620150f3acc46ea187eda803d56ed"
+        },
+        {
+          "local_path": "assets/articles/source-media/ginsu-official-analog-minimal-face.jpg",
+          "source_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.analog/screenshots/1_minimal.png",
+          "alt": "Analog Minimal clock face with four numerals and a red second hand on the iPhone Lock Screen",
+          "w": 500,
+          "h": 1087,
+          "sha256": "101ae8a1f97aced93e00f6b1017628a5c249ed8a95cfff20b7b687f992f99b56",
+          "git_blob_sha": "2eb0ddbf14bde2f9998888321e61d56670106015"
+        }
+      ]
     }
   },
-  "updated_at": "2026-12-31T12:35:00+03:00"
+  "updated_at": "2026-12-31T14:25:00+03:00"
 }
