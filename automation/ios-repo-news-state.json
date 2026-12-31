@@ -120,6 +120,13 @@
       "reason": "resolved source does not independently identify the discovered package",
       "status": "failed"
     },
+    "https://www.ios-repo-updates.com/repository/chariz/package/com.adam.livingicons/": {
+      "checked_at": "2026-12-31T23:16:45+00:00",
+      "package": "com.adam.livingicons",
+      "status": "published",
+      "target_path": "haraka-2-0-5-update/",
+      "version": "2.0.5"
+    },
     "https://www.ios-repo-updates.com/repository/chariz/package/com.antonym.deck/": {
       "checked_at": "2026-11-06T15:04:00+00:00",
       "package": "com.antonym.deck",
@@ -419,7 +426,7 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2026-12-31T13:37:29.503528+00:00",
+      "checked_at": "2026-12-31T23:16:45.038683+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
@@ -480,7 +487,7 @@
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/yourepo/package/com.0xkuj.speedads2k26/": {
-      "checked_at": "2026-12-31T13:37:29.503528+00:00",
+      "checked_at": "2026-12-31T23:16:45.038683+00:00",
       "package": "com.0xkuj.speedads2k26",
       "status": "duplicate",
       "target_path": "speedads2k26-1-0-5-update/",
@@ -4738,6 +4745,95 @@
         "com.ps.videohfr: original source material is too thin for a high-value article"
       ],
       "reason": "no-high-quality-original-source-candidate"
+    },
+    {
+      "action": "published",
+      "api": {
+        "initial_verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_062abf93a8480940016b36e27a9a6487d184d3378e8f3a8bb5",
+          "usage": {
+            "input_tokens": 23009,
+            "input_tokens_details": {
+              "cache_write_tokens": 23006,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 23006
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 487,
+            "output_tokens_details": {
+              "reasoning_tokens": 404
+            },
+            "total_tokens": 23496
+          }
+        },
+        "repair": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_031ebc81fe800154016b36e27f943087d0a874d42d95d08bb6",
+          "usage": {
+            "input_tokens": 23066,
+            "input_tokens_details": {
+              "cache_write_tokens": 23063,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 23063
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2235,
+            "output_tokens_details": {
+              "reasoning_tokens": 50
+            },
+            "total_tokens": 25301
+          }
+        },
+        "verifier": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0cd5dbdf2759fd69016b36e28f2b0087d0837c7bdc07b75730",
+          "usage": {
+            "input_tokens": 23257,
+            "input_tokens_details": {
+              "cache_write_tokens": 23254,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 23254
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 297,
+            "output_tokens_details": {
+              "reasoning_tokens": 184
+            },
+            "total_tokens": 23554
+          }
+        },
+        "writer": {
+          "model": "gpt-5.6-luna",
+          "response_id": "resp_0a0d82a8aa2797b2016b36e26c111c87d2ac4291e85d964053",
+          "usage": {
+            "input_tokens": 21271,
+            "input_tokens_details": {
+              "cache_write_tokens": 21268,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 21268
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 2036,
+            "output_tokens_details": {
+              "reasoning_tokens": 78
+            },
+            "total_tokens": 23307
+          }
+        }
+      },
+      "at": "2026-12-31T23:16:45+00:00",
+      "package": "com.adam.livingicons",
+      "target_path": "haraka-2-0-5-update/",
+      "version": "2.0.5"
     }
   ],
   "schema_version": 1

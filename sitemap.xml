@@ -38,7 +38,7 @@
   </url>
   <url>
     <loc>https://nextjailbreak.com/next-messages-tweak/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2169,5 +2169,13 @@
   <url>
     <loc>https://nextjailbreak.com/dodo-vs-analog-vs-acies-lock-screen-tweaks/</loc>
     <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nextjailbreak.com/haraka-2-0-5-update/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>

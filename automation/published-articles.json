@@ -3,6 +3,7 @@
     {
       "action": "publish",
       "additional_media": [],
+      "article_image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame.jpg",
       "article_sha256": "2cdcf38fd738a65a01537b7e2031c9630cce362b5de39d3e3b616dd8cd3457bb",
       "candidate_fingerprint": "development.d0wnp0ur-sl0pra1n-ios-27-exploit-kit-iverify-report-uri-2026-12-31",
       "category": {
@@ -16,7 +17,6 @@
       "entry_type": "development",
       "href": "d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk/",
       "image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame-social.jpg",
-      "social_image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame-social.jpg",
       "media_alt": "Frame from the sl0pra1n demo: an iPhone shows a launcher page inside Safari with a Chain Status card reading LIVE, Ready YES and Boot Good, a clock card dated Friday 25 December, and icons for Native Files, Log, Console, Memory, Syscalls, Browser and Settings, with the Safari address bar at the bottom",
       "media_credit": "3j27/sl0pra1n — official demo animation sl0pra1n.gif (added in the first commit bb4bcc1, 2026-12-25; unchanged at f09e74d), frame 61 of 72 saved as JPEG; MIT license",
       "media_git_blob_sha": "a4392da6696a279f5df0ae03f0f26f8e181917f6",
@@ -33,6 +33,7 @@
       "run_id": "scheduled-2026-12-31T21:01:41Z",
       "selection_pool": "scheduled-current-jailbreak-development",
       "slug": "d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk",
+      "social_image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame-social.jpg",
       "source_name": "iVerify and Report URI reports, Reuters, Apple security notes, sl0pra1n, Terminus and Facet sources, ipsw.io",
       "source_page_url": "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit",
       "source_secondary_url": "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/",
@@ -59,8 +60,32 @@
         "https://www.ipsw.io/iOS/27.3.1"
       ],
       "title": "d0wnp0ur iOS 27 Exploit Kit and sl0pra1n: Should Jailbreakers Update?",
-      "version": "iVerify and Report URI 2026-12-31 / sl0pra1n f09e74d / Terminus 0d25e14 / iOS 27.3.1 (24C101)",
-      "article_image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame.jpg"
+      "version": "iVerify and Report URI 2026-12-31 / sl0pra1n f09e74d / Terminus 0d25e14 / iOS 27.3.1 (24C101)"
+    },
+    {
+      "category": {
+        "id": "system-utilities",
+        "label": "System & Utilities"
+      },
+      "description": "Haraka 2.0.5 iOS jailbreak tweak: verified features, compatibility, requirements and release details from the original developer source.",
+      "entry_type": "source-news",
+      "href": "haraka-2-0-5-update/",
+      "image": "assets/articles/source-media/haraka-2-0-5-update-adfd85bf0d.jpg",
+      "media_credit": "Source visual from chariz.com",
+      "media_source_url": "https://chariz.com/get/haraka",
+      "modified_at": "2026-12-31T23:16:45+00:00",
+      "name": "Haraka",
+      "package": "com.adam.livingicons",
+      "published_at": "2026-12-31T23:16:45+00:00",
+      "quality_target": 9,
+      "selection_pool": "ios-repo-discovery-original-source",
+      "source_name": "repo.chariz.com",
+      "source_page_url": "https://repo.chariz.com/Packages",
+      "source_url": "https://repo.chariz.com/Packages",
+      "source_visual_origin": "og:image",
+      "source_visual_url": "https://img.chariz.cloud/sileo-banner/haraka.jpg",
+      "title": "Haraka 2.0.5 Turns Home Screen Icons Into Animated Themes",
+      "version": "2.0.5"
     },
     {
       "action": "publish",
@@ -76,7 +101,6 @@
       "entry_type": "individual-update",
       "href": "colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update/",
       "image": "assets/articles/source-media/colorfulx-7-1-0-official-demo-controls.jpg",
-      "social_image": "assets/articles/source-media/colorfulx-7-1-0-official-demo-controls-social.jpg",
       "media_alt": "The ColorfulX demo app window: a purple animated gradient behind a settings panel with the Lavandula preset, Speed 3.0, BIAS 0.00089, Noise 64, Transition Speed 0.99, Scale 2.0 and a Frame Limit of 120",
       "media_credit": "Lakr233/ColorfulX (the drawing library OwnGoal Studio's ColorfulWallpaperX README calls “our drawing library”) — official Example/Screenshot.png at tag 7.1.0, MIT license, cropped to the app window and saved as JPEG",
       "media_git_blob_sha": "0b95f2a9a7ee641a393c77db7becc36a0e8147d4",
@@ -94,6 +118,7 @@
       "run_id": "scheduled-2026-12-31T15:01:00Z",
       "selection_pool": "scheduled-individual-tweak-update",
       "slug": "colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update",
+      "social_image": "assets/articles/source-media/colorfulx-7-1-0-official-demo-controls-social.jpg",
       "source_name": "Havoc listing and version history for Colorful Wallpaper X, OwnGoalStudio/ColorfulWallpaperX README and localization strings at tag v5.8.2, Lakr233/ColorfulX 7.1.0, Dopamine 3.0.13 README",
       "source_page_url": "https://havoc.app/package/colorfulx",
       "source_secondary_url": "https://havoc.app/package/colorfulx/changes",
@@ -115,33 +140,45 @@
     },
     {
       "action": "publish",
+      "additional_media": [
+        "assets/articles/source-media/ginsu-official-dodo-lock-screen.jpg",
+        "assets/articles/source-media/ginsu-official-acies-player.jpg",
+        "assets/articles/source-media/ginsu-official-analog-minimal-face.jpg"
+      ],
+      "candidate_fingerprint": "roundup.ginsu-dodo-5.0.8-analog-3.0.0-acies-2.0.0-2026-12-31",
       "category": {
         "id": "tweak-roundup-comparison",
         "label": "Tweak Roundup & Comparison"
       },
       "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "iOS 15+ with an existing compatible rootful or conventional rootless jailbreak; no native RootHide build listed for these versions. Not standalone TrollStore apps.",
+      "description": "Compare Ginsu’s Dodo 5.0.8, Analog 3.0.0 and Acies 2.0.0 by clock, notifications and media controls, with jailbreak requirements and troubleshooting.",
+      "developer": "Ginsu (Noah Little)",
       "entry_type": "roundup-comparison",
-      "candidate_fingerprint": "roundup.ginsu-dodo-5.0.8-analog-3.0.0-acies-2.0.0-2026-12-31",
+      "href": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
+      "image": "assets/articles/source-media/ginsu-official-dodo-banner.jpg",
+      "media_alt": "Ginsu’s Dodo artwork showing two iPhone Lock Screens with Dodo’s clock and quick-launch icons",
+      "media_credit": "Ginsu — official repo banner and screenshots, resized to JPEG",
+      "media_sha256": "57b0a230507f64101de9561e6b16acefe8689467119fe89ccc7898415b2d1010",
+      "media_source_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/banner.png",
+      "modified_at": "2026-12-31T14:25:00+03:00",
+      "name": "Dodo vs Analog vs Acies",
       "package": "comparison.ginsu-dodo-analog-acies",
       "packages": [
         "com.ginsu.dodo",
         "com.ginsu.analog",
         "com.ginsu.acies"
       ],
-      "href": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
-      "route": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
-      "slug": "dodo-vs-analog-vs-acies-lock-screen-tweaks",
-      "name": "Dodo vs Analog vs Acies",
-      "title": "Dodo vs Analog vs Acies: Pick One iPhone Lock Screen Tweak",
-      "description": "Compare Ginsu’s Dodo 5.0.8, Analog 3.0.0 and Acies 2.0.0 by clock, notifications and media controls, with jailbreak requirements and troubleshooting.",
-      "developer": "Ginsu (Noah Little)",
-      "version": "Dodo 5.0.8 / Analog 3.0.0 / Acies 2.0.0",
-      "release": "Developer announcement and package verification December 31, 2026; no exact individual package release dates established.",
-      "compat": "iOS 15+ with an existing compatible rootful or conventional rootless jailbreak; no native RootHide build listed for these versions. Not standalone TrollStore apps.",
       "published_at": "2026-12-31T14:25:00+03:00",
-      "modified_at": "2026-12-31T14:25:00+03:00",
-      "source_url": "https://noahlittle.net/repo/Packages",
+      "quality_target": 9,
+      "release": "Developer announcement and package verification December 31, 2026; no exact individual package release dates established.",
+      "route": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "dodo-vs-analog-vs-acies-lock-screen-tweaks",
       "source_page_url": "https://www.reddit.com/r/jailbreak/comments/1yxzf6e/free_release_ive_updated_a_bunch_of_my_tweaks_to/",
+      "source_url": "https://noahlittle.net/repo/Packages",
+      "source_visual_origin": "official-developer-package-banner-and-screenshots",
+      "source_visual_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/banner.png",
       "sources": [
         "https://noahlittle.net/repo/Packages",
         "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/sileo.json",
@@ -149,20 +186,8 @@
         "https://noahlittle.net/repo/packageInfo/com.ginsu.acies/sileo.json",
         "https://www.reddit.com/r/jailbreak/comments/1yxzf6e/free_release_ive_updated_a_bunch_of_my_tweaks_to/"
       ],
-      "image": "assets/articles/source-media/ginsu-official-dodo-banner.jpg",
-      "additional_media": [
-        "assets/articles/source-media/ginsu-official-dodo-lock-screen.jpg",
-        "assets/articles/source-media/ginsu-official-acies-player.jpg",
-        "assets/articles/source-media/ginsu-official-analog-minimal-face.jpg"
-      ],
-      "media_alt": "Ginsu’s Dodo artwork showing two iPhone Lock Screens with Dodo’s clock and quick-launch icons",
-      "media_credit": "Ginsu — official repo banner and screenshots, resized to JPEG",
-      "media_source_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/banner.png",
-      "media_sha256": "57b0a230507f64101de9561e6b16acefe8689467119fe89ccc7898415b2d1010",
-      "source_visual_origin": "official-developer-package-banner-and-screenshots",
-      "source_visual_url": "https://noahlittle.net/repo/packageInfo/com.ginsu.dodo/banner.png",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "quality_target": 9
+      "title": "Dodo vs Analog vs Acies: Pick One iPhone Lock Screen Tweak",
+      "version": "Dodo 5.0.8 / Analog 3.0.0 / Acies 2.0.0"
     },
     {
       "action": "publish",
@@ -318,15 +343,15 @@
       "action": "update",
       "additional_media": [
         {
+          "height": 1000,
           "image": "assets/articles/source-media/vphone-cli-ipados-guest-demo.jpeg",
           "media_alt": "Official vphone iPadOS guest screenshot showing an iPad Home Screen with clock, Notes, calendar, News and weather widgets and a full Dock",
           "media_credit": "Lakr233 — official vphone-cli iPadOS guest screenshot from tag 3.6.0",
+          "media_git_blob_sha": "ffc57186607b06a7a0a20138c68399dae79e2f71",
+          "media_sha256": "c5733739dc14b6100436ecb630b31aa4b2888c30d63e485884b4d01daf179599",
           "media_source_url": "https://raw.githubusercontent.com/Lakr233/vphone-cli/3.6.0/Documents/ipados-demo.jpeg",
           "source_page_url": "https://github.com/Lakr233/vphone-cli/blob/3.6.0/Documents/ipados-demo.jpeg",
-          "media_sha256": "c5733739dc14b6100436ecb630b31aa4b2888c30d63e485884b4d01daf179599",
-          "media_git_blob_sha": "ffc57186607b06a7a0a20138c68399dae79e2f71",
-          "width": 656,
-          "height": 1000
+          "width": 656
         }
       ],
       "candidate_fingerprint": "development.vphone-3.6.0-krw-phyrw-macos26-peers-2026-12-31",
@@ -507,14 +532,14 @@
       "action": "publish",
       "additional_media": [
         {
-          "url": "https://raw.githubusercontent.com/CelestialSayuki/refract/99cd5a216363e69fb06161678397c4dc1c92a98c/core/boot_art/750x1334-dark.png",
-          "local_path": "assets/articles/source-media/refract-1-1-0-official-iphone-6-boot-screen-dark.jpg",
           "alt": "Official Refract dark-theme boot screen for the iPhone 6: the crystal splitting a light beam into a rainbow above the word Refract, on a dark blue background",
+          "git_blob_sha": "a092b39cface82fc7c86f9cd8a1f2bc59ec08250",
+          "height": 1334,
+          "local_path": "assets/articles/source-media/refract-1-1-0-official-iphone-6-boot-screen-dark.jpg",
           "sha256": "58f2df06d7adae37fc1482f565650a6482afc7c4db934db114a3b1bc215d4c84",
           "source_sha256": "f81bc7ce4f37a04379f3e49c9940daeccfcc4cc48a77187765ee4e25815de279",
-          "git_blob_sha": "a092b39cface82fc7c86f9cd8a1f2bc59ec08250",
-          "width": 750,
-          "height": 1334
+          "url": "https://raw.githubusercontent.com/CelestialSayuki/refract/99cd5a216363e69fb06161678397c4dc1c92a98c/core/boot_art/750x1334-dark.png",
+          "width": 750
         }
       ],
       "article_sha256": "d5de74e43bf7a24af0180b6e6749896accef5cc69d3af7a55bd959a343a9c475",
@@ -586,6 +611,7 @@
       "entry_type": "comparison",
       "href": "regram-vs-rocket-instagram-tweak-comparison/",
       "image": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
+      "media_alt": "Rocket developer banner with the Rocket wordmark on an orange background",
       "media_credit": "Fouad Raheb and Rocket — official developer interface images and Rocket banner",
       "media_retrieval_status": "Downloaded and visually inspected Rocket’s official orange banner and Reels menu and Fouad Raheb’s official Profile Analyzer dashboard on 2026-12-30; all three source downloads match the existing Git assets byte-for-byte.",
       "media_source_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
@@ -604,16 +630,15 @@
       "source_url": "https://apt.getrocketapp.io/",
       "source_visual_origin": "official-developer-banner-and-interface-screenshots",
       "source_visual_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
-      "title": "Regram 7.4.1 vs Rocket 4.27.8: Which Instagram Tweak Fits?",
-      "version": "Regram 7.4.1; Rocket 4.27.8",
-      "media_alt": "Rocket developer banner with the Rocket wordmark on an orange background",
       "sources": [
         "https://fouadraheb.com/apps/regram",
         "https://github.com/FouadRaheb/Regram-for-Instagram",
         "https://apt.getrocketapp.io/",
         "https://apt.getrocketapp.io/changelogs/4EYOXC",
         "https://apt.getrocketapp.io/Packages"
-      ]
+      ],
+      "title": "Regram 7.4.1 vs Rocket 4.27.8: Which Instagram Tweak Fits?",
+      "version": "Regram 7.4.1; Rocket 4.27.8"
     },
     {
       "action": "publish",
@@ -12067,27 +12092,27 @@
       "action": "publish",
       "channel": "scheduled-current-jailbreak-development",
       "href": "d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk/",
+      "modified_at": "2027-01-01T00:45:00+03:00",
       "package": "research.iverify-reporturi.d0wnp0ur-sl0pra1n",
       "published_at": "2027-01-01T00:45:00+03:00",
-      "modified_at": "2027-01-01T00:45:00+03:00",
       "version": "iVerify and Report URI 2026-12-31 / sl0pra1n f09e74d / Terminus 0d25e14 / iOS 27.3.1 (24C101)"
     },
     {
       "action": "publish",
       "channel": "scheduled-individual-tweak-update",
       "href": "colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update/",
+      "modified_at": "2026-12-31T18:45:00+03:00",
       "package": "wiki.qaq.colorfulwallpaperx",
       "published_at": "2026-12-31T18:45:00+03:00",
-      "modified_at": "2026-12-31T18:45:00+03:00",
       "version": "5.8.2"
     },
     {
       "action": "publish",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "dodo-vs-analog-vs-acies-lock-screen-tweaks/",
+      "modified_at": "2026-12-31T14:25:00+03:00",
       "package": "comparison.ginsu-dodo-analog-acies",
       "published_at": "2026-12-31T14:25:00+03:00",
-      "modified_at": "2026-12-31T14:25:00+03:00",
       "version": "Dodo 5.0.8 / Analog 3.0.0 / Acies 2.0.0"
     },
     {
@@ -12178,14 +12203,14 @@
     },
     {
       "action": "update",
+      "candidate_fingerprint": "tweak-comparison.regram-7.4.1-vs-rocket-4.27.8-2026-12-30",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "regram-vs-rocket-instagram-tweak-comparison/",
-      "package": "com.fouadraheb.regram; me.alfhaily.rocket",
-      "published_at": "2026-10-18T08:58:53Z",
       "modified_at": "2026-12-30T14:30:00+03:00",
-      "run_id": "scheduled-2026-12-30T11:30:00Z-regram-rocket",
-      "candidate_fingerprint": "tweak-comparison.regram-7.4.1-vs-rocket-4.27.8-2026-12-30",
+      "package": "com.fouadraheb.regram; me.alfhaily.rocket",
       "previous_version": "Regram 7.4.1; Rocket 4.27.6",
+      "published_at": "2026-10-18T08:58:53Z",
+      "run_id": "scheduled-2026-12-30T11:30:00Z-regram-rocket",
       "version": "Regram 7.4.1; Rocket 4.27.8"
     },
     {
@@ -17046,8 +17071,17 @@
       "published_at": "2026-12-29T23:14:27+00:00",
       "run_id": "52634482083",
       "version": "1.0.0"
+    },
+    {
+      "action": "create",
+      "channel": "ios-repo-discovery-original-source",
+      "href": "haraka-2-0-5-update/",
+      "package": "com.adam.livingicons",
+      "published_at": "2026-12-31T23:16:45+00:00",
+      "run_id": "53053935533",
+      "version": "2.0.5"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-01T00:45:00+03:00"
+  "updated_at": "2026-12-31T23:16:45+00:00"
 }
