@@ -1,0 +1,151 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#1577E6",
+  "headerImage": "https://nextjailbreak.com/depictions/next-bar/header.jpg",
+  "tabs": [
+    {
+      "class": "DepictionStackView",
+      "tabname": "Details",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 14,
+          "itemSize": "{160, 346}",
+          "screenshots": [
+            {
+              "url": "https://nextjailbreak.com/depictions/next-bar/01-bar.jpg",
+              "accessibilityText": "The two capsules of Next Bar with time, date, network speed, SIM signals, Wi-Fi ring and battery"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-bar/02-pages.jpg",
+              "accessibilityText": "Next Bar on a white, black, green, yellow and blue page"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-bar/03-battery.jpg",
+              "accessibilityText": "The battery in seven colors from ice at 25 degrees to red at 41 degrees"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-bar/04-charging.jpg",
+              "accessibilityText": "A slim pill above the Dynamic Island with temperature and charging watts"
+            },
+            {
+              "url": "https://nextjailbreak.com/depictions/next-bar/05-settings.jpg",
+              "accessibilityText": "The settings page of Next Bar with a preview and switches"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "**BY NEXT JAILBREAK**\n\nTwo glass capsules instead of Apple's status bar, the same in every app and in the color of each page. **Free.**"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "On the bar",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- **Left**: time, date and network speed\n- **Right**: both SIMs, a ring for Wi-Fi or 5G, and the battery\n- Shorter during calls and when the Dynamic Island grows\n- Taps still scroll to the top"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Colors",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- The glass takes the color of each page\n- The battery shows its temperature, from ice to red\n- Yellow edge: Low Power Mode. Red edge: 20% or less\n- Light or dark glass for one app, or Apple's bar"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "While charging",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- A slim pill above the island: temperature and watts\n- What the charger gives now, and the most it can give\n- Paused when the battery takes no power"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "iPhones with a notch",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Short capsules: time, ring and battery\n- Apple's bar is back while the microphone or camera is in use\n- 12 mini, 13 mini and models with a Home button keep Apple's bar"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Private",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Next Bar never goes online\n- Of the page behind the bar it keeps only a color, never a picture"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "1.0.0"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Next Jailbreak"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Compatibility",
+          "text": "iPhone · RootHide & rootless · iOS 16"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Price",
+          "text": "Free"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Settings",
+          "text": "Settings → Next Bar"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Read the guide",
+          "action": "https://nextjailbreak.com/next-bar-tweak/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Full description",
+          "action": "https://nextjailbreak.com/depictions/next-bar.html"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "<small>Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. iPhones with a notch, the rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours. To recover, disable the tweak in safe mode or uninstall it in Sileo.</small>",
+          "useRawFormat": true
+        }
+      ]
+    },
+    {
+      "class": "DepictionStackView",
+      "tabname": "Changelog",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "1.0.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- First public release"
+        }
+      ]
+    }
+  ]
+}

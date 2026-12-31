@@ -10,6 +10,14 @@
    "icon": "https://nextjailbreak.com/icons/next-alerts.png"
   },
   {
+   "id": "com.nextsolution.nextbar",
+   "name": "Next Bar",
+   "line": "One glossy status bar in every app",
+   "price": "Free",
+   "url": "https://nextjailbreak.com/next-bar-tweak/",
+   "icon": "https://nextjailbreak.com/icons/next-bar.png"
+  },
+  {
    "id": "com.nextsolution.nextscenes",
    "name": "Next Scenes",
    "line": "A complete glossy Lock Screen",

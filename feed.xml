@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Next Bar: A Free Glossy Status Bar for Every App on iOS 16</title>
+      <link>https://nextjailbreak.com/next-bar-tweak/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/next-bar-tweak/</guid>
+      <pubDate>Thu, 31 Dec 2026 10:39:00 GMT</pubDate>
+      <description>Next Bar is a free status bar tweak for iOS 16: time, date, network speed, both SIMs, Wi-Fi and a battery that shows its heat. RootHide and rootless.</description>
+      <category>Next Jailbreak Original</category>
+    </item>
+    <item>
       <title>TrollRecorder vs AudioRecorder XS vs iOS Call Recording: Record Calls on a Jailbroken iPhone</title>
       <link>https://nextjailbreak.com/trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/</guid>
@@ -244,14 +252,6 @@
       <pubDate>Sat, 26 Dec 2026 21:50:00 GMT</pubDate>
       <description>Hacked news sites served DarkSword to iOS 18.4–18.7.2 and Coruna to 13.0–17.2.1, the builds Dopamine relies on. Exposure by jailbreak and what to do.</description>
       <category>Current Jailbreak Development</category>
-    </item>
-    <item>
-      <title>Apollo Reborn vs RedditFilter: Which Reddit Tweak Should You Use?</title>
-      <link>https://nextjailbreak.com/apollo-reborn-vs-redditfilter-reddit-tweak-comparison/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/apollo-reborn-vs-redditfilter-reddit-tweak-comparison/</guid>
-      <pubDate>Sat, 26 Dec 2026 09:30:00 GMT</pubDate>
-      <description>Apollo Reborn 4.3.0 vs RedditFilter 1.1.8: API keys or key-free sign-in, feed filters, rootless and rootful debs, sideload IPAs, limits and fixes.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
   </channel>
 </rss>

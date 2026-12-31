@@ -692,3 +692,43 @@ Size: 664618
 MD5sum: 042b90dda997757b7e06ca462d425b4b
 SHA1: 482ac1b65db7768658c46a220c385596d20167c1
 SHA256: 53eb75bccf352b58c4678f073d59af2c82ffc9ec81908da5013f94dbdf77a23a
+
+Package: com.nextsolution.nextbar
+Name: Next Bar
+Description: One glossy status bar in every app. Time, date and network speed on one capsule, both SIMs, a ring for Wi-Fi or mobile data and the battery on the other. The glass takes the color of each page, the battery shows its temperature, and a slim pill shows how fast you charge. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-bar-tweak/
+Icon: https://nextjailbreak.com/icons/next-bar.png
+Depiction: https://nextjailbreak.com/depictions/next-bar.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-bar.json
+Architecture: iphoneos-arm64e
+Version: 1.0.0
+Installed-Size: 972
+Filename: ./debfiles/NextBar_1.0.0_RootHide.deb
+Size: 175356
+MD5sum: 2dfc9eb0357583e171673887e21d2de3
+SHA1: 77981cf59055d47796f00180b5f58e583716215e
+SHA256: 5850e357ba8d656ad76d1f76ef7b368664afd19909f0273a9e9fa3222d3b351b
+
+Package: com.nextsolution.nextbar
+Name: Next Bar
+Description: One glossy status bar in every app. Time, date and network speed on one capsule, both SIMs, a ring for Wi-Fi or mobile data and the battery on the other. The glass takes the color of each page, the battery shows its temperature, and a slim pill shows how fast you charge. Free.
+Maintainer: Next Jailbreak
+Author: Next Jailbreak
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
+Homepage: https://nextjailbreak.com/next-bar-tweak/
+Icon: https://nextjailbreak.com/icons/next-bar.png
+Depiction: https://nextjailbreak.com/depictions/next-bar.html
+SileoDepiction: https://nextjailbreak.com/depictions/next-bar.json
+Architecture: iphoneos-arm64
+Version: 1.0.0
+Installed-Size: 972
+Filename: ./debfiles/NextBar_1.0.0_Rootless.deb
+Size: 175548
+MD5sum: e20bbccb3d4232e66578b9d5369b0358
+SHA1: ee335c630bea48d53ad6a848e1d9f9ab330acd9c
+SHA256: b2f0af6278ee57b7e88cbf6cd648c8e9950d8c5741ab6ad13d4724e5e433ba7f

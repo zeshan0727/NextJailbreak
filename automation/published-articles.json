@@ -2,6 +2,34 @@
   "entries": [
     {
       "action": "publish",
+      "category": {
+        "id": "next-jailbreak-original",
+        "label": "Next Jailbreak Original"
+      },
+      "channel": "original-release",
+      "compat": "iPhone, iOS 16, RootHide (iphoneos-arm64e) and rootless (iphoneos-arm64). Developed and tested on iPhone 14 Pro Max, iOS 16.0 with RootHide. iPhones with a notch, the rootless build and later iOS 16 versions are not yet confirmed on a device, so please tell us how it runs on yours.",
+      "description": "Next Bar is a free status bar tweak for iOS 16: time, date, network speed, both SIMs, Wi-Fi and a battery that shows its heat. RootHide and rootless.",
+      "developer": "Next Jailbreak",
+      "entry_type": "original-release",
+      "href": "next-bar-tweak/",
+      "image": "depictions/next-bar/card.jpg",
+      "media_alt": "Next Bar banner with the app icon and three status bars on white, black and green pages",
+      "media_credit": "Next Jailbreak",
+      "modified_at": "2026-12-31T13:39:00+03:00",
+      "name": "Next Bar",
+      "package": "com.nextsolution.nextbar",
+      "published_at": "2026-12-31T13:39:00+03:00",
+      "release": "Next Bar 1.0.0",
+      "route": "/next-bar-tweak/",
+      "slug": "next-bar-tweak",
+      "source_name": "Next Jailbreak repo",
+      "source_page_url": "https://nextjailbreak.com/depictions/next-bar.html",
+      "source_url": "https://repo.nextjailbreak.com/",
+      "title": "Next Bar: A Free Glossy Status Bar for Every App on iOS 16",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "roundup-comparison.trollrecorder-4.8.2-vs-audiorecorderxs-5.2-vs-ios-call-recording-2026-12-31",
       "category": {
         "id": "tweak-roundup-comparison",
@@ -11873,6 +11901,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "original-release",
+      "href": "next-bar-tweak/",
+      "modified_at": "2026-12-31T13:39:00+03:00",
+      "package": "com.nextsolution.nextbar",
+      "published_at": "2026-12-31T13:39:00+03:00",
+      "version": "1.0.0"
+    },
+    {
+      "action": "publish",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/",
       "modified_at": "2026-12-31T12:35:00+03:00",
@@ -16821,5 +16858,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-31T12:35:00+03:00"
+  "updated_at": "2026-12-31T13:39:00+03:00"
 }
