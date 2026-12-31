@@ -2,6 +2,69 @@
   "entries": [
     {
       "action": "publish",
+      "candidate_fingerprint": "roundup-comparison.trollrecorder-4.8.2-vs-audiorecorderxs-5.2-vs-ios-call-recording-2026-12-31",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "TrollRecorder 4.8.2 (build 3712; Lessica; GitHub tag v4.8.2-3712 on owngoal-dev/TrollRecorder, commit 92b2c90 dated 2026-12-19, release page 'released this 19 Dec'; Havoc lists 4.8.2-3712 dated 2026-12-21). Jailbreak edition (havoc.app/package/trollrecorderjb, $6.99, 50% off for buyers of the TrollStore edition): Havoc compatibility iOS 15.0-26.0.1, Supports Rootless: Yes, tested jailbreaks Dopamine, Dopamine (RootHide), Relaxin (RootHide), NathanLR, palera1n; README (rewritten 2026-12-19) says iOS 15.0 to 26.x on rootful, rootless (Dopamine, palera1n) or roothide (Dopamine-roothide, Relaxin) and lists RootHide Bootstrap and NathanLR as NOT supported (use the TrollStore version). TrollStore edition (havoc.app/package/trollrecorder, $6.99): iOS 15.0-17.0, TrollStore required; eSign and LiveContainer unsupported; no iOS 14. Core recording free; Pro up to 5 devices per Havoc account. AudioRecorder XS 5.2 (limneos): $3.99; page title 'iOS 12 to 26', body 'Supports iOS 12.0 to 27.0'; changelog has no dates, 5.0-62 added iOS 17 and 18 and rootless fixes, no entry names iOS 26/27; RootHide not mentioned; AudioRecorder TS .tipa builds on limneos.net/?page=ipa without version or iOS range. Apple call recording: iOS 18.1+ (Apple overview 121583 dated 2026-12-18), Phone calls and FaceTime audio, audible notice to all participants that repeats, saved to Notes > Call Recordings, transcripts in select regions/languages, Apple Intelligence summaries on supported iPhones; not available in Azerbaijan, Bahrain, Egypt, the EU, Iran, Iraq, Jordan, Kuwait, Morocco, Nigeria, Oman, Pakistan, Qatar, Russia, Saudi Arabia, South Africa, Turkey, UAE, Yemen; Settings > Apps > Phone > Audio Call Recording. Jailbreak context: Dopamine 3.0.13 supports arm64e iOS 15.0-17.3.1, A12/A13 iOS 15.0-18.7.1 and 26.0-26.0.1, arm64 iOS 15.0-18.7.1; TrollStore 2.1.1 supports 14.0b2-16.6.1, 16.7 RC (20H18), 17.0. Neither recorder nor Apple's feature was installed or tested on a device for this article.",
+      "description": "TrollRecorder 4.8.2 vs AudioRecorder XS 5.2 vs Apple's call recording: which one records calls on your jailbroken or TrollStore iPhone, and how to set it up.",
+      "developer": "Lessica (TrollRecorder); limneos (AudioRecorder XS); Apple (call recording)",
+      "entry_type": "roundup-comparison",
+      "href": "trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/",
+      "image": "assets/articles/source-media/trollrecorder-official-call-recording-settings-2024.jpg",
+      "media_alt": "Three TrollRecorder developer screens from 2024: Call Recording settings with Automatic Recording on, the Mixer and Combiner settings, and the Welcome to TrollRecorder screen",
+      "media_credit": "Lessica — developer screenshot res/screenshot.png from owngoal-dev/TrollRecorder (commit f09c3c7, 2024; removed 2026-12-11 as outdated), cropped only",
+      "media_git_blob_sha": "53e22b359c7e629e7a8013cc117b84ace37a788e",
+      "media_retrieval_status": "Downloaded res/screenshot.png from the official owngoal-dev/TrollRecorder repository via raw.githubusercontent.com on 2026-12-31, at commit f09c3c7525f70017f710cfcac93f6504241f4272 (2024-03-08, where it was added) and again at tag v4.8-3683 (3faddac, the last tag that still contains it): both downloads byte-identical, PNG 4417x1024, 2382591 bytes, Git blob 53e22b359c7e629e7a8013cc117b84ace37a788e (matched the cloned tags), SHA-256 c8df0b8837e629eff4984ad92e054ce56d24e6400803489198f02686a76d18e9. It is a strip of nine developer screenshots with test recordings dated February-March 2024; the developer removed it on 2026-12-11 in commit b1b1dd0 as 'the old screenshot', and the article says so. Visually inspected. Two crops along the strip's 20-pixel gutters, no other change, saved as JPEG quality 85: screens 7-9 (Call Recording settings, Mixer & Combiner, Welcome to TrollRecorder) at assets/articles/source-media/trollrecorder-official-call-recording-settings-2024.jpg (1459x1024, 141703 bytes, SHA-256 756444aa00617c79dd4b829858c338df5ce67e2f44b479140947aaf7933e9486) and screens 1-2 (Recordings list and recording detail) at assets/articles/source-media/trollrecorder-official-recordings-list-2024.jpg (966x1024, 109728 bytes, SHA-256 71373ddd65fb815b0578595c7c348731e3b7ef5dc8b436c208b8ef2ba9e64129). Current TrollRecorder screenshots exist on the Havoc listings (media.havoc.app), which cannot be downloaded from this environment (retrieval blocked); AudioRecorder XS screenshots on limneos.net were not downloaded for the same reason; Apple's support images were not reproduced. No generated, composite or substitute image was used. The first crop is local, 142 KB and 1.42:1, so it qualifies as the social preview image.",
+      "media_sha256": "756444aa00617c79dd4b829858c338df5ce67e2f44b479140947aaf7933e9486",
+      "media_source_url": "https://raw.githubusercontent.com/owngoal-dev/TrollRecorder/f09c3c7525f70017f710cfcac93f6504241f4272/res/screenshot.png",
+      "modified_at": "2026-12-31T12:35:00+03:00",
+      "name": "TrollRecorder vs AudioRecorder XS vs iOS Call Recording",
+      "package": "comparison.trollrecorder-audiorecorderxs-ios-call-recording",
+      "packages": [
+        "trollrecorderjb",
+        "trollrecorder",
+        "net.limneos.audiorecorderxs",
+        "apple.call-recording"
+      ],
+      "published_at": "2026-12-31T12:35:00+03:00",
+      "quality_target": 9,
+      "release": "TrollRecorder 4.8.2 tagged 2026-12-19 (GitHub), listed on Havoc 2026-12-21; AudioRecorder XS 5.2 (undated changelog); Apple call recording since iOS 18.1, support overview dated 2026-12-18",
+      "route": "trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/",
+      "run_id": "scheduled-2026-12-31T09:01:00Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison",
+      "source_name": "TrollRecorder README, commit history, tags and 4.8.2 release notes; TrollRecorder JB and TrollRecorder Havoc listings; 4.4 and 4.7.5 release notes (NewReleases copies); AudioRecorder XS product page, changelog and limneos IPA page; Apple iPhone User Guide, Apple Support 121583 and Personal Safety Guide on call recording; Dopamine 3.0.13 and TrollStore READMEs",
+      "source_page_url": "https://havoc.app/package/trollrecorderjb",
+      "source_secondary_url": "https://limneos.net/audiorecorderxs/",
+      "source_url": "https://github.com/owngoal-dev/TrollRecorder/blob/92b2c909be5e22b14783c62e23fea10024413e9e/README.md",
+      "source_visual_origin": "official-repository-developer-screenshot",
+      "source_visual_url": "https://raw.githubusercontent.com/owngoal-dev/TrollRecorder/f09c3c7525f70017f710cfcac93f6504241f4272/res/screenshot.png",
+      "sources": [
+        "https://github.com/owngoal-dev/TrollRecorder/blob/92b2c909be5e22b14783c62e23fea10024413e9e/README.md",
+        "https://github.com/owngoal-dev/TrollRecorder/releases/tag/v4.8.2-3712",
+        "https://havoc.app/package/trollrecorderjb",
+        "https://havoc.app/package/trollrecorder",
+        "https://newreleases.io/project/github/Lessica/TrollRecorder/release/v4.4-3627",
+        "https://newreleases.io/project/github/Lessica/TrollRecorder/release/v4.7.5-3677",
+        "https://github.com/owngoal-dev/TrollRecorder/commit/b1b1dd02e70c8dfae512f24ee828263138624288",
+        "https://github.com/owngoal-dev/TrollRecorder/blob/92b2c909be5e22b14783c62e23fea10024413e9e/EULA.md",
+        "https://limneos.net/audiorecorderxs/",
+        "https://limneos.net/cydia/changelog.php?package=net.limneos.audiorecorderxs",
+        "https://limneos.net/?page=ipa",
+        "https://support.apple.com/guide/iphone/record-and-transcribe-a-call-iph57c6590e9/ios",
+        "https://support.apple.com/en-us/121583",
+        "https://support.apple.com/guide/personal-safety/record-and-transcribe-a-call-on-iphone-ipsfa513e1a6/web",
+        "https://github.com/opa334/Dopamine/blob/3.0.13/README.md",
+        "https://github.com/opa334/TrollStore/blob/main/README.md"
+      ],
+      "title": "TrollRecorder vs AudioRecorder XS vs iOS Call Recording: Record Calls on a Jailbroken iPhone",
+      "version": "TrollRecorder 4.8.2 (build 3712) / AudioRecorder XS 5.2 / Apple call recording (iOS 18.1+)"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.legacy-ios-kit-main-63179c3-test-77bf052-a12a13-usbliter8-2026-12-31",
       "category": {
         "id": "evergreen-jailbreak-guide",
@@ -11810,6 +11873,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/",
+      "modified_at": "2026-12-31T12:35:00+03:00",
+      "package": "comparison.trollrecorder-audiorecorderxs-ios-call-recording",
+      "published_at": "2026-12-31T12:35:00+03:00",
+      "version": "TrollRecorder 4.8.2 (build 3712) / AudioRecorder XS 5.2 / Apple call recording (iOS 18.1+)"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "evergreen-guide.legacy-ios-kit-main-63179c3-test-77bf052-a12a13-usbliter8-2026-12-31",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "legacy-ios-kit-downgrade-save-blobs-jailbreak-guide/",
@@ -16749,5 +16821,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-31T06:30:00+03:00"
+  "updated_at": "2026-12-31T12:35:00+03:00"
 }

@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>TrollRecorder vs AudioRecorder XS vs iOS Call Recording: Record Calls on a Jailbroken iPhone</title>
+      <link>https://nextjailbreak.com/trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/trollrecorder-vs-audiorecorder-xs-vs-ios-call-recording-comparison/</guid>
+      <pubDate>Thu, 31 Dec 2026 09:35:00 GMT</pubDate>
+      <description>TrollRecorder 4.8.2 vs AudioRecorder XS 5.2 vs Apple's call recording: which one records calls on your jailbroken or TrollStore iPhone, and how to set it up.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
       <title>How to Use Legacy iOS Kit to Downgrade, Save Blobs and Jailbreak Old iPhones</title>
       <link>https://nextjailbreak.com/legacy-ios-kit-downgrade-save-blobs-jailbreak-guide/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/legacy-ios-kit-downgrade-save-blobs-jailbreak-guide/</guid>
@@ -244,14 +252,6 @@
       <pubDate>Sat, 26 Dec 2026 09:30:00 GMT</pubDate>
       <description>Apollo Reborn 4.3.0 vs RedditFilter 1.1.8: API keys or key-free sign-in, feed filters, rootless and rootful debs, sideload IPAs, limits and fixes.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to Buy Paid Jailbreak Tweaks and Restore Purchases in Sileo and Zebra</title>
-      <link>https://nextjailbreak.com/buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/buy-paid-jailbreak-tweaks-restore-purchases-sileo-zebra-guide/</guid>
-      <pubDate>Sat, 26 Dec 2026 03:50:00 GMT</pubDate>
-      <description>Buy paid tweaks from Havoc or Chariz in Sileo 2.5.1 or Zebra 1.1.37, restore them on a new device or after a rejailbreak, and fix sign-in, 418 and DRM errors.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
   </channel>
 </rss>
