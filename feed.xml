@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>d0wnp0ur iOS 27 Exploit Kit and sl0pra1n: Should Jailbreakers Update?</title>
+      <link>https://nextjailbreak.com/d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk/</guid>
+      <pubDate>Thu, 31 Dec 2026 21:45:00 GMT</pubDate>
+      <description>d0wnp0ur reuses the public sl0pra1n chain to attack Safari on iOS 27.0–27.2.1, the builds Terminus needs. What is fixed, who is exposed and what to do.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>Colorful Wallpaper X 5.8.2: Fixes, Supported Jailbreaks and RootHide Build</title>
       <link>https://nextjailbreak.com/colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update/</guid>
@@ -252,14 +260,6 @@
       <pubDate>Sun, 27 Dec 2026 09:30:00 GMT</pubDate>
       <description>AlwaysLit 1.0.0 vs Photon Neo 1.0.0: iOS 15–17.7.11 or 18–26.0.1, which iPhones and jailbreaks fit, AOD styles, notifications, battery, privacy and fixes.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>How to SSH into a Jailbroken iPhone over USB with iproxy</title>
-      <link>https://nextjailbreak.com/ssh-over-usb-iproxy-jailbroken-iphone-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/ssh-over-usb-iproxy-jailbroken-iphone-guide/</guid>
-      <pubDate>Sun, 27 Dec 2026 03:25:00 GMT</pubDate>
-      <description>SSH into Dopamine, palera1n or RootHide over a USB cable with iproxy from libusbmuxd 2.1.1: set it up on Windows, macOS or Linux, copy files and fix errors.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
   </channel>
 </rss>

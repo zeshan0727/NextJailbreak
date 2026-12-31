@@ -2,6 +2,68 @@
   "entries": [
     {
       "action": "publish",
+      "additional_media": [],
+      "article_sha256": "2cdcf38fd738a65a01537b7e2031c9630cce362b5de39d3e3b616dd8cd3457bb",
+      "candidate_fingerprint": "development.d0wnp0ur-sl0pra1n-ios-27-exploit-kit-iverify-report-uri-2026-12-31",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "iVerify (2026-12-31): d0wnp0ur targets iOS 27.0 and 27.0.1 (Safari exploit, then file read/upload attempts) and 27.2 and 27.2.1 (exploit tested from the start; file read/upload attempts from 19:49 on 2026-12-28); 27.3 and later receive some pages but the main bug is fixed; iVerify names CVE-2026-132519 and CVE-2026-113897 and recommends iOS/iPadOS 27.3.1 or later (iPadOS 26 at least 26.7.4). Tests: 3 of 21 file read+upload attempts on a virtual 27.0.1 iPhone, 1 of 6 memory-access attempts each on virtual 27.2 and 27.2.1, code in Safari plus harmless file read on a physical iPhone 17 Pro; no device seen losing cookies, messages or passwords. 449 changes by the evening of 2026-12-30 (busiest hour 06:00-07:00, 40 changes); moderate-confidence Turkish-speaking attribution; domains not published. Report URI: first seen 2026-12-28 11:17; named after sl0pra1n. Apple: CVE-2026-112615 and CVE-2026-113897 fixed in iOS 27.2 (2026-10-26); CVE-2026-111497 in 27.2.1 (2026-11-09); CVE-2026-132519 and CVE-2026-132470 in 27.3 (2026-12-14) and CVE-2026-132519 in iPadOS 26.7.4; CVE-2026-114015 in 27.3.1 24C101 (2026-12-21). sl0pra1n (3j27, MIT; first commit 2026-12-25; head f09e74d 2026-12-31 added a DFG path for 27.2.1): userspace only in the WebContent sandbox; KASLR leaks only, no kernel read/write; tested iPhone Air 24A437, iPhone 18 Pro Max 24B156, vPhone. Terminus head 0d25e14 (2026-12-30): iOS 27.0-27.2.1, 45 machine/build offset rows (iPhone12,1 to iPhone19,x and three iPads), README hardware run only iPhone12,5 on 24B156; ANE bug fixed in 27.3 beta 1. Facet v0.4.12 (2026-12-31) changelog: 0.4.x supports iOS/iPadOS 27.0-27.2.1, Terminus KRW for system fonts and RemoteCall. ipsw.io: iOS 27.2.1 not signed (35 devices), iOS 27.3.1 signed for all 35. Nothing run, visited or tested by Next Jailbreak.",
+      "description": "d0wnp0ur reuses the public sl0pra1n chain to attack Safari on iOS 27.0–27.2.1, the builds Terminus needs. What is fixed, who is exposed and what to do.",
+      "developer": "iVerify Threat Intelligence (Austin Larsen) and Report URI (Scott Helme); sl0pra1n by 3j27",
+      "entry_type": "development",
+      "href": "d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk/",
+      "image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame-social.jpg",
+      "social_image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame-social.jpg",
+      "media_alt": "Frame from the sl0pra1n demo: an iPhone shows a launcher page inside Safari with a Chain Status card reading LIVE, Ready YES and Boot Good, a clock card dated Friday 25 December, and icons for Native Files, Log, Console, Memory, Syscalls, Browser and Settings, with the Safari address bar at the bottom",
+      "media_credit": "3j27/sl0pra1n — official demo animation sl0pra1n.gif (added in the first commit bb4bcc1, 2026-12-25; unchanged at f09e74d), frame 61 of 72 saved as JPEG; MIT license",
+      "media_git_blob_sha": "a4392da6696a279f5df0ae03f0f26f8e181917f6",
+      "media_retrieval_status": "Downloaded sl0pra1n.gif from 3j27/sl0pra1n at commit f09e74d52fd5389ee3b5bc5e9b128b45b88c5a4f (2026-12-31) via raw.githubusercontent.com on 2027-01-01: GIF 600x1302, 72 frames, 2244046 bytes, Git blob ba9d9a5fb586c2d4814a23eda5ae71dba53395a8, SHA-256 2d2406273195380edc57423f14a27f65f7f9269178124a8f444ceb320dd90bc8 (byte-identical to the cloned repository; the file was added in the first commit bb4bcc1 on 2026-12-25 and is unchanged since). Inspected all frames on a contact sheet: Safari running the chain log, then the post-chain launcher page. Frame 61 of 72 (index 60: Chain Status LIVE / Ready YES / Boot Good card, clock card dated Friday 25 December, Native Files, Log, Console, Memory, Syscalls, Browser and Settings icons, Safari address bar) was converted to RGB and saved as JPEG quality 88 with no other changes at assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame.jpg (600x1302, 98871 bytes, SHA-256 a9724699be12cfcd8464346b040c493ca3f054ff63a112696f6ebed0f50219cd). An unscaled crop of the same frame (x 0-600, y 100-595) saved as JPEG quality 90 is the social preview at assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame-social.jpg (600x495, ratio 1.21, 67136 bytes, SHA-256 913dec86707a746f3085388b33104f77801b42ab17e81f10fbaa6475de676962). Nothing was run from the repository. iVerify's own figures (exposure chart, change-rate chart, timeline and kit-composition diagram) are hosted on framerusercontent.com, which this environment cannot download from (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used.",
+      "media_sha256": "a9724699be12cfcd8464346b040c493ca3f054ff63a112696f6ebed0f50219cd",
+      "media_source_url": "https://raw.githubusercontent.com/3j27/sl0pra1n/f09e74d52fd5389ee3b5bc5e9b128b45b88c5a4f/sl0pra1n.gif",
+      "modified_at": "2027-01-01T00:45:00+03:00",
+      "name": "d0wnp0ur iOS 27 exploit kit",
+      "package": "research.iverify-reporturi.d0wnp0ur-sl0pra1n",
+      "published_at": "2027-01-01T00:45:00+03:00",
+      "quality_target": 9,
+      "release": "iVerify report 'd0wnp0ur: Attackers Build an iOS 27 Exploit Kit Live' and Report URI post 'Discovering d0wnp0ur' dated 2026-12-31; Reuters story 2026-12-31; no jailbreak release (no official Dopamine for iOS 27; sl0pra1n and Terminus are proofs of concept).",
+      "route": "d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk/",
+      "run_id": "scheduled-2026-12-31T21:01:41Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk",
+      "source_name": "iVerify and Report URI reports, Reuters, Apple security notes, sl0pra1n, Terminus and Facet sources, ipsw.io",
+      "source_page_url": "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit",
+      "source_secondary_url": "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/",
+      "source_url": "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/3j27/sl0pra1n/f09e74d52fd5389ee3b5bc5e9b128b45b88c5a4f/sl0pra1n.gif",
+      "sources": [
+        "https://www.iverify.com/blog/attackers-build-d0wnp0ur-ios-27-exploit-kit",
+        "https://blog.report-uri.com/discovering-d0wnp0ur-a-new-ios-27-exploit-kit-in-the-wild/",
+        "https://www.cp24.com/news/world/2026/12/31/hackers-race-to-weaponize-recently-discovered-ios-vulnerabilities-researchers-say/",
+        "https://support.apple.com/en-us/150141",
+        "https://support.apple.com/en-us/150281",
+        "https://support.apple.com/en-us/149230",
+        "https://support.apple.com/en-us/149715",
+        "https://support.apple.com/en-us/150142",
+        "https://support.apple.com/en-us/105120",
+        "https://support.apple.com/en-us/100100",
+        "https://github.com/3j27/sl0pra1n/blob/f09e74d52fd5389ee3b5bc5e9b128b45b88c5a4f/README.md",
+        "https://github.com/Revealer-team/Terminus/blob/0d25e14ad7a8153f810f124566efbc7f89831f7a/readme.md",
+        "https://github.com/Revealer-team/Terminus/blob/0d25e14ad7a8153f810f124566efbc7f89831f7a/sources/kaslr/offsets.c",
+        "https://github.com/huami1314/Facet/blob/v0.4.12/CHANGELOG.md",
+        "https://github.com/huami1314/Facet/blob/v0.4.12/README.md",
+        "https://www.ipsw.io/iOS/27.2.1",
+        "https://www.ipsw.io/iOS/27.3.1"
+      ],
+      "title": "d0wnp0ur iOS 27 Exploit Kit and sl0pra1n: Should Jailbreakers Update?",
+      "version": "iVerify and Report URI 2026-12-31 / sl0pra1n f09e74d / Terminus 0d25e14 / iOS 27.3.1 (24C101)",
+      "article_image": "assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame.jpg"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "individual-update.colorful-wallpaper-x-5.8.2-2026-12-28",
       "category": {
         "id": "individual-tweak-update",
@@ -12003,6 +12065,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "d0wnp0ur-sl0pra1n-ios-27-exploit-kit-jailbreak-risk/",
+      "package": "research.iverify-reporturi.d0wnp0ur-sl0pra1n",
+      "published_at": "2027-01-01T00:45:00+03:00",
+      "modified_at": "2027-01-01T00:45:00+03:00",
+      "version": "iVerify and Report URI 2026-12-31 / sl0pra1n f09e74d / Terminus 0d25e14 / iOS 27.3.1 (24C101)"
+    },
+    {
+      "action": "publish",
       "channel": "scheduled-individual-tweak-update",
       "href": "colorful-wallpaper-x-5-8-2-animated-gradient-wallpaper-update/",
       "package": "wiki.qaq.colorfulwallpaperx",
@@ -16978,5 +17049,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-31T18:45:00+03:00"
+  "updated_at": "2027-01-01T00:45:00+03:00"
 }
