@@ -2,6 +2,92 @@
   "entries": [
     {
       "action": "publish",
+      "additional_media": [
+        {
+          "path": "assets/articles/source-media/ipatool-official-readme-demo-download-frame.png",
+          "alt": "Terminal window titled ipatool-demo: the command ipatool search --limit 1 TestFlight returns TestFlight with bundle ID com.apple.TestFlight, ID 899247664 and version 3.2.3, then ipatool download --bundle-identifier com.apple.TestFlight --output testflight.ipa finishes with success=true",
+          "source_url": "https://raw.githubusercontent.com/majd/ipatool/6a06ec4f3238f63b127b6bea27fc1af35348582e/resources/demo.gif",
+          "sha256": "81556e2162ec06d2af651d2de08586ddb09d026c81748107cf1f878a3b0d8e2f",
+          "source_sha256": "cc3cc09776fddc6a4b7a6c299505eb39b857e84b5146c869521f2dd91f9d39cb",
+          "credit": "majd/ipatool README demo (resources/demo.gif, tag v2.8.3), last frame"
+        },
+        {
+          "path": "assets/articles/source-media/muffinstore-1-3-official-app-icon.png",
+          "alt": "MuffinStore's app icon: a white box on a blue background, with an App Store logo on one side, a muffin-shaped mark on the other and a download arrow above it",
+          "source_url": "https://raw.githubusercontent.com/mineek/MuffinStore/557cb786a3747598ea9077fc2fbd5daeee335c66/Resources/AppIcon60x60@3x.png",
+          "sha256": "de9291a2aa9aeb0166c83135144745e3af053ace895614e5e179ea92663a4905",
+          "source_sha256": "de9291a2aa9aeb0166c83135144745e3af053ace895614e5e179ea92663a4905",
+          "credit": "mineek/MuffinStore app icon (tag 1.3), unchanged"
+        }
+      ],
+      "article_image": "assets/articles/source-media/asspp-4-2-2-official-readme-artwork.jpg",
+      "article_sha256": "556f9e78c36b038bf7f7272dfe86332ccd8202f871c7c18629321e89db5006f9",
+      "candidate_fingerprint": "roundup-comparison.muffinstore-1.3-vs-ipatool-2.8.3-vs-asspp-4.2.2-pancakestore-eol-2027-01-01",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "MuffinStore 1.3 (Mineek, GPL-3.0): tag 1.3 2026-07-12 (557cb78); main adds version-picker search a94daff 2026-08-09 and README credit change 0f980c3 2026-12-05. README: 'App Store app downgrader / installer through TrollStore, or a jailbreak'. Makefile TARGET iphone:clang:16.5:14.0, PACKAGE_FORMAT ipa; entitlements include platform-application, com.apple.private.security.no-sandbox, absolute-path read-write '/', com.apple.itunesstored.private, com.apple.private.uninstall.deletion. Source: SKUIItemStateCenter _performPurchases with buyParams price=0 and appExtVrsId (device's own App Store service, no separate Apple login); version list from third-party https://apis.bilin.eu.org/history/<appId> or manual version ID entry. TrollStore 2.1.1: iOS 14.0b2-16.6.1, 16.7 RC (20H18), 17.0. ipatool 2.8.3 (Majd Alfhaily, MIT): tag v2.8.3 2026-12-21 (6a06ec4, embed Apple root CA for authentication provisioning); v2.8.2 2026-12-19 (7631460 switches iOS build Unicorn to aarch64; 2.8.0/2.8.1 iOS builds used UNICORN_ARCH=x86 while SAP assets are macOS 27.0.1 arm64 since 2.8.0); v2.4.0 2026-08-28 abd86cb 'replace App Store login with SAP signing'; v2.6.0 2026-09-13 ad88910 iOS builds 'for jailbroken arm64 devices running iOS 15+'; releases page (stored copy 2026-10-27) lists ipatool-2.7.0-ios-arm64.tar.gz; main continues to 758c1a3 2026-12-30 (readable gateway errors 5094fc0 2026-12-29 is after 2.8.3). Commands: auth login (interactive, masked password), list-versions (externalVersionIdentifiers), get-version-metadata (displayVersion, releaseDate), download --external-version-id, --purchase; purchasing paid apps is not supported. Asspp 4.2.2 (Lakr Aream, MIT): tag 2026-10-20 (6682eb8); d54580f 'Integrate ApplePackage 2.0.2 signed authentication'; README requires iOS 17.0+/macOS 15.0+, install via SideStore/AltStore/TrollStore/signing service, same protocol as ipatool, protect device GUID, use secondary Apple ID (unconfirmed Activation Lock risk); on-device install via local itms-services; macOS install via Xcode devicectl; Acquire License only for free apps. PancakeStore 1.3.1 (jailbreak.party; tag 2026-07-27): README EoL 'as of 8/22/2026' (commit 5970056 2026-08-23) citing Apple server-side 'SEP-based device attestation' affecting PancakeStore and ipatool; 2026-12-18 update (405e356): no plans without full rewrite, forks at own risk. AppStoreTroller 0.0.1 (Mineek, 2025-03-23): rootless, iOS 15+ arm64/arm64e, hooks appstored to set User-Agent iOS/99.0.0 on MZBuy buyProduct requests when enabled. Nothing was installed, run, logged in or downgraded by Next Jailbreak.",
+      "description": "PancakeStore stopped working in August 2026. Compare MuffinStore 1.3, ipatool 2.8.3 and Asspp 4.2.2 for installing older App Store app versions on an iPhone.",
+      "developer": "Mineek (MuffinStore, AppStoreTroller); Majd Alfhaily (ipatool); Lakr Aream (Asspp); jailbreak.party: Skadz and lunginspector (PancakeStore)",
+      "entry_type": "roundup-comparison",
+      "href": "muffinstore-vs-ipatool-vs-asspp-downgrade-app-store-apps/",
+      "image": "assets/articles/source-media/asspp-4-2-2-official-readme-artwork-social.jpg",
+      "media_alt": "Asspp's pineapple app icon in the middle of tilted iPhone screenshots: App Store search results with version numbers, an app detail page showing a bundle ID and version 9.1.24, a download in progress, a store region menu listing CN, JP and US, and account screens, with the interface in Chinese",
+      "media_credit": "Lakr Aream — official Asspp README artwork (Resources/Screenshots/Apptisan_Asspp.png, tag 4.2.2, MIT), resized only",
+      "media_git_blob_sha": "090ee697453827104ebb65baab2677fffb4039ad",
+      "media_retrieval_status": "Downloaded three official repository assets via raw.githubusercontent.com on 2027-01-01, each byte-identical to the cloned repository and Git-blob-matched, and viewed before use. (1) Asspp README artwork Resources/Screenshots/Apptisan_Asspp.png at tag 4.2.2 (commit 6682eb8): PNG 3317x1660, 878981 bytes, Git blob fea8907f7d5cb178e697e674e7690d3aa2ea05a9, SHA-256 c4c511266ecaf01aeb51bf21fceb4e65333687e39cc6845dfeb7287e8265ea96; the developer's own arrangement of real Asspp screens around the app icon. Resized only (no crop) to assets/articles/source-media/asspp-4-2-2-official-readme-artwork.jpg (1600x801 JPEG q85, 146980 bytes, SHA-256 b5d24c9df934cc46a8f7f1346b388aefc6731238273dede724c1e3fcd98422cd) and assets/articles/source-media/asspp-4-2-2-official-readme-artwork-social.jpg (1200x601 JPEG q82, 86360 bytes, SHA-256 2a292e95fee4dbe43658b5b0a72cf76a543bc97a37224a4134ed735d761655f0). (2) ipatool README demo resources/demo.gif at tag v2.8.3 (commit 6a06ec4; file last changed 2022-12-08): GIF 584x369, 460 frames, 110503 bytes, Git blob 98b64562857adfc0549c87c54dc951ca22f0f80c, SHA-256 cc3cc09776fddc6a4b7a6c299505eb39b857e84b5146c869521f2dd91f9d39cb; last frame (460 of 460) saved unchanged as PNG at assets/articles/source-media/ipatool-official-readme-demo-download-frame.png (66373 bytes, SHA-256 81556e2162ec06d2af651d2de08586ddb09d026c81748107cf1f878a3b0d8e2f). (3) MuffinStore app icon Resources/AppIcon60x60@3x.png at tag 1.3 (commit 557cb78): PNG 180x180, 10930 bytes, Git blob 9451a5083bf8749cf4b7f480baf4aac8084f57dc, SHA-256 de9291a2aa9aeb0166c83135144745e3af053ace895614e5e179ea92663a4905, stored unchanged at assets/articles/source-media/muffinstore-1-3-official-app-icon.png. The ipatool repository's resources/settings-2fa.png was not used because it shows partly blurred personal account details. PancakeStore's PreviewIcon.png was viewed but not used. No generated, composite or substitute image was used. The Asspp social crop is local, under 240 KB, 1200x601 and ratio 2.0, so it qualifies as the social preview.",
+      "media_sha256": "b5d24c9df934cc46a8f7f1346b388aefc6731238273dede724c1e3fcd98422cd",
+      "media_source_url": "https://raw.githubusercontent.com/Lakr233/Asspp/6682eb8f831a7b5c62dc14ea97088769c6adba48/Resources/Screenshots/Apptisan_Asspp.png",
+      "modified_at": "2027-01-01T12:35:00+03:00",
+      "name": "MuffinStore vs ipatool vs Asspp",
+      "package": "comparison.muffinstore-ipatool-asspp-app-downgrade",
+      "packages": [
+        "dev.mineek.muffinstore",
+        "ipatool",
+        "asspp",
+        "pancakestore",
+        "dev.mineek.appstoretroller"
+      ],
+      "published_at": "2027-01-01T12:35:00+03:00",
+      "quality_target": 9,
+      "release": "MuffinStore 1.3 tagged 2026-07-12; ipatool 2.8.3 tagged 2026-12-21; Asspp 4.2.2 tagged 2026-10-20; PancakeStore 1.3.1 (2026-07-27) end-of-life since 2026-08-22; AppStoreTroller 0.0.1 (2025-03-23)",
+      "route": "muffinstore-vs-ipatool-vs-asspp-downgrade-app-store-apps/",
+      "run_id": "scheduled-2027-01-01T09:01:40Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "muffinstore-vs-ipatool-vs-asspp-downgrade-app-store-apps",
+      "social_image": "assets/articles/source-media/asspp-4-2-2-official-readme-artwork-social.jpg",
+      "source_name": "PancakeStore README end-of-life notice and December 2026 update; MuffinStore 1.3 source, tags and commits; MuffinStore Jailed README; ipatool v2.8.3 source, tags, commits and releases page; Asspp 4.2.2 README, source and commits; AppStoreTroller source; iDownloadBlog AppStoreTroller report; TrollStore README",
+      "source_page_url": "https://github.com/jailbreakdotparty/PancakeStore/blob/405e356d7b82b2a8b22fc30a8033a17dadd7a764/README.md",
+      "source_secondary_url": "https://github.com/majd/ipatool/tree/v2.8.3",
+      "source_url": "https://github.com/mineek/MuffinStore/tree/1.3",
+      "source_visual_origin": "official-project-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/Lakr233/Asspp/6682eb8f831a7b5c62dc14ea97088769c6adba48/Resources/Screenshots/Apptisan_Asspp.png",
+      "sources": [
+        "https://github.com/jailbreakdotparty/PancakeStore/blob/405e356d7b82b2a8b22fc30a8033a17dadd7a764/README.md",
+        "https://github.com/jailbreakdotparty/PancakeStore/commit/59700565fc71c1dabfcd63b2555a8c55a4b8fe48",
+        "https://github.com/mineek/MuffinStore/tree/1.3",
+        "https://github.com/mineek/MuffinStore/blob/557cb786a3747598ea9077fc2fbd5daeee335c66/MFSRootViewController.m",
+        "https://github.com/mineek/MuffinStore/commit/a94daffd04c146000d815caff7d84e27c1ac6973",
+        "https://github.com/mineek/MuffinStoreJailed-Public/blob/ea76354cba6a0bbf10446d4ce44e0c5cf69a0b2c/README.md",
+        "https://github.com/majd/ipatool/tree/v2.8.3",
+        "https://github.com/majd/ipatool/releases",
+        "https://github.com/majd/ipatool/commit/abd86cb01a295be2be92d528bb56996861ab620c",
+        "https://github.com/majd/ipatool/commit/ad88910ad654e0610a99bcb71e533115f2d14e1c",
+        "https://github.com/majd/ipatool/commit/7631460acbec5f9c45cb36cde95f35e060ea7f91",
+        "https://github.com/majd/ipatool/blob/v2.8.3/internal/sap/assets/assets.go",
+        "https://github.com/Lakr233/Asspp/blob/6682eb8f831a7b5c62dc14ea97088769c6adba48/README.md",
+        "https://github.com/Lakr233/Asspp/commit/d54580f7b6e7248c4a495b77ab3b3ee62277326c",
+        "https://github.com/mineek/AppStoreTroller/blob/7bd73d5eaa81a29a8d775a9151838539b1904766/Tweak.xm",
+        "https://www.idownloadblog.com/2025/03/24/appstoretroller/",
+        "https://github.com/opa334/TrollStore/blob/main/README.md"
+      ],
+      "title": "MuffinStore vs ipatool vs Asspp: Downgrade App Store Apps After PancakeStore's Shutdown",
+      "version": "MuffinStore 1.3 / ipatool 2.8.3 / Asspp 4.2.2 (PancakeStore 1.3.1 end-of-life)"
+    },
+    {
+      "action": "publish",
       "additional_media": [],
       "article_image": "assets/articles/source-media/libimobiledevice-official-brand-logo.png",
       "article_sha256": "d84aa782eb5caeb5035873e51a1a1fa02919a56290bcda0eaf211ff8a97c70e5",
@@ -12152,6 +12238,15 @@
   "events": [
     {
       "action": "publish",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "muffinstore-vs-ipatool-vs-asspp-downgrade-app-store-apps/",
+      "modified_at": "2027-01-01T12:35:00+03:00",
+      "package": "comparison.muffinstore-ipatool-asspp-app-downgrade",
+      "published_at": "2027-01-01T12:35:00+03:00",
+      "version": "MuffinStore 1.3 / ipatool 2.8.3 / Asspp 4.2.2 (PancakeStore 1.3.1 end-of-life)"
+    },
+    {
+      "action": "publish",
       "channel": "scheduled-evergreen-jailbreak-guide",
       "href": "back-up-iphone-before-jailbreak-guide/",
       "modified_at": "2027-01-01T06:30:00+03:00",
@@ -17154,5 +17249,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-01T06:30:00+03:00"
+  "updated_at": "2027-01-01T12:35:00+03:00"
 }

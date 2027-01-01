@@ -3042,7 +3042,59 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded brand-ontop-gradient-alpha.png from libimobiledevice/libimobiledevice.github.io at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a (2025-11-03) via raw.githubusercontent.com on 2027-01-01: PNG RGBA 2480x1875, 157260 bytes, Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, byte-identical to the cloned repository. The repository's config.production.yml uses this file as the site image and the 2020-06-26 \"New Logo and Website\" news post shows it as the new logo. Viewed before use; stored unchanged (no crop, resize or recompression) at assets/articles/source-media/libimobiledevice-official-brand-logo.png and shown on a white background with CSS only. It meets the social-preview rule (local, 157260 bytes, 2480x1875, ratio 1.32), so it is also the og:image. Apple's Finder, Apple Devices and iCloud backup screenshots are served from Apple's image servers, which this environment cannot download from (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used."
+    },
+    "comparison.muffinstore-ipatool-asspp-app-downgrade": {
+      "credit_label": "Lakr Aream — official Asspp README artwork (tag 4.2.2, MIT), resized; majd/ipatool README demo frame (tag v2.8.3, MIT); mineek/MuffinStore app icon (tag 1.3, GPL-3.0)",
+      "source_page_url": "https://github.com/Lakr233/Asspp/blob/6682eb8f831a7b5c62dc14ea97088769c6adba48/README.md",
+      "official_source": true,
+      "verified_at": "2027-01-01T12:35:00+03:00",
+      "hero": {
+        "url": "https://raw.githubusercontent.com/Lakr233/Asspp/6682eb8f831a7b5c62dc14ea97088769c6adba48/Resources/Screenshots/Apptisan_Asspp.png",
+        "alt": "Asspp's pineapple app icon in the middle of tilted iPhone screenshots: App Store search results with version numbers, an app detail page showing a bundle ID and version 9.1.24, a download in progress, a store region menu listing CN, JP and US, and account screens, with the interface in Chinese",
+        "local_path": "assets/articles/source-media/asspp-4-2-2-official-readme-artwork.jpg",
+        "git_blob_sha": "090ee697453827104ebb65baab2677fffb4039ad",
+        "source_git_blob_sha": "fea8907f7d5cb178e697e674e7690d3aa2ea05a9",
+        "source_sha256": "c4c511266ecaf01aeb51bf21fceb4e65333687e39cc6845dfeb7287e8265ea96",
+        "sha256": "b5d24c9df934cc46a8f7f1346b388aefc6731238273dede724c1e3fcd98422cd",
+        "width": 1600,
+        "height": 801,
+        "source_width": 3317,
+        "source_height": 1660,
+        "remote_embedded": false,
+        "social_local_path": "assets/articles/source-media/asspp-4-2-2-official-readme-artwork-social.jpg",
+        "social_sha256": "2a292e95fee4dbe43658b5b0a72cf76a543bc97a37224a4134ed735d761655f0",
+        "social_git_blob_sha": "2499542745c6e85daced59d8b80d179c5837ebf9",
+        "retrieval_status": "Retrieved from the official Asspp repository at tag 4.2.2, byte-matched to the cloned repository, viewed, resized only (1600x801 article image, 1200x601 social image); the social image is local, under 240 KB and ratio 2.0."
+      },
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/majd/ipatool/6a06ec4f3238f63b127b6bea27fc1af35348582e/resources/demo.gif",
+          "alt": "Terminal window titled ipatool-demo: the command ipatool search --limit 1 TestFlight returns TestFlight with bundle ID com.apple.TestFlight, ID 899247664 and version 3.2.3, then ipatool download --bundle-identifier com.apple.TestFlight --output testflight.ipa finishes with success=true",
+          "local_path": "assets/articles/source-media/ipatool-official-readme-demo-download-frame.png",
+          "git_blob_sha": "87076dacfc1adf1cc414e3ee45110ae00d6e3c2d",
+          "source_git_blob_sha": "98b64562857adfc0549c87c54dc951ca22f0f80c",
+          "source_sha256": "cc3cc09776fddc6a4b7a6c299505eb39b857e84b5146c869521f2dd91f9d39cb",
+          "sha256": "81556e2162ec06d2af651d2de08586ddb09d026c81748107cf1f878a3b0d8e2f",
+          "width": 584,
+          "height": 369,
+          "source_frame": "460 of 460 (index 459)",
+          "remote_embedded": false
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mineek/MuffinStore/557cb786a3747598ea9077fc2fbd5daeee335c66/Resources/AppIcon60x60@3x.png",
+          "alt": "MuffinStore's app icon: a white box on a blue background, with an App Store logo on one side, a muffin-shaped mark on the other and a download arrow above it",
+          "local_path": "assets/articles/source-media/muffinstore-1-3-official-app-icon.png",
+          "git_blob_sha": "9451a5083bf8749cf4b7f480baf4aac8084f57dc",
+          "source_git_blob_sha": "9451a5083bf8749cf4b7f480baf4aac8084f57dc",
+          "source_sha256": "de9291a2aa9aeb0166c83135144745e3af053ace895614e5e179ea92663a4905",
+          "sha256": "de9291a2aa9aeb0166c83135144745e3af053ace895614e5e179ea92663a4905",
+          "width": 180,
+          "height": 180,
+          "remote_embedded": false
+        }
+      ],
+      "retrieval_note": "Downloaded three official repository assets via raw.githubusercontent.com on 2027-01-01, each byte-identical to the cloned repository and Git-blob-matched, and viewed before use. (1) Asspp README artwork Resources/Screenshots/Apptisan_Asspp.png at tag 4.2.2 (commit 6682eb8): PNG 3317x1660, 878981 bytes, Git blob fea8907f7d5cb178e697e674e7690d3aa2ea05a9, SHA-256 c4c511266ecaf01aeb51bf21fceb4e65333687e39cc6845dfeb7287e8265ea96; the developer's own arrangement of real Asspp screens around the app icon. Resized only (no crop) to assets/articles/source-media/asspp-4-2-2-official-readme-artwork.jpg (1600x801 JPEG q85, 146980 bytes, SHA-256 b5d24c9df934cc46a8f7f1346b388aefc6731238273dede724c1e3fcd98422cd) and assets/articles/source-media/asspp-4-2-2-official-readme-artwork-social.jpg (1200x601 JPEG q82, 86360 bytes, SHA-256 2a292e95fee4dbe43658b5b0a72cf76a543bc97a37224a4134ed735d761655f0). (2) ipatool README demo resources/demo.gif at tag v2.8.3 (commit 6a06ec4; file last changed 2022-12-08): GIF 584x369, 460 frames, 110503 bytes, Git blob 98b64562857adfc0549c87c54dc951ca22f0f80c, SHA-256 cc3cc09776fddc6a4b7a6c299505eb39b857e84b5146c869521f2dd91f9d39cb; last frame (460 of 460) saved unchanged as PNG at assets/articles/source-media/ipatool-official-readme-demo-download-frame.png (66373 bytes, SHA-256 81556e2162ec06d2af651d2de08586ddb09d026c81748107cf1f878a3b0d8e2f). (3) MuffinStore app icon Resources/AppIcon60x60@3x.png at tag 1.3 (commit 557cb78): PNG 180x180, 10930 bytes, Git blob 9451a5083bf8749cf4b7f480baf4aac8084f57dc, SHA-256 de9291a2aa9aeb0166c83135144745e3af053ace895614e5e179ea92663a4905, stored unchanged at assets/articles/source-media/muffinstore-1-3-official-app-icon.png. The ipatool repository's resources/settings-2fa.png was not used because it shows partly blurred personal account details. PancakeStore's PreviewIcon.png was viewed but not used. No generated, composite or substitute image was used. The Asspp social crop is local, under 240 KB, 1200x601 and ratio 2.0, so it qualifies as the social preview."
     }
   },
-  "updated_at": "2027-01-01T06:30:00+03:00"
+  "updated_at": "2027-01-01T12:35:00+03:00"
 }

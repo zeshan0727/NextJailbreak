@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>MuffinStore vs ipatool vs Asspp: Downgrade App Store Apps After PancakeStore's Shutdown</title>
+      <link>https://nextjailbreak.com/muffinstore-vs-ipatool-vs-asspp-downgrade-app-store-apps/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/muffinstore-vs-ipatool-vs-asspp-downgrade-app-store-apps/</guid>
+      <pubDate>Fri, 01 Jan 2027 09:35:00 GMT</pubDate>
+      <description>PancakeStore stopped working in August 2026. Compare MuffinStore 1.3, ipatool 2.8.3 and Asspp 4.2.2 for installing older App Store app versions on an iPhone.</description>
+      <category>Tweak Roundup &amp; Comparison</category>
+    </item>
+    <item>
       <title>How to Back Up an iPhone Before Jailbreaking, and What the Backup Won't Save</title>
       <link>https://nextjailbreak.com/back-up-iphone-before-jailbreak-guide/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/back-up-iphone-before-jailbreak-guide/</guid>
@@ -236,14 +244,6 @@
       <pubDate>Mon, 28 Dec 2026 09:04:00 GMT</pubDate>
       <description>Next Alerts is a free tweak that replaces Lock Screen notifications with six designs. Read, reply or turn an app off in place. iOS 15+, RootHide and rootless.</description>
       <category>Next Jailbreak Original</category>
-    </item>
-    <item>
-      <title>How to Spot a Fake iOS Jailbreak and Remove Scam Profiles</title>
-      <link>https://nextjailbreak.com/spot-fake-ios-jailbreak-scam-guide/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/spot-fake-ios-jailbreak-scam-guide/</guid>
-      <pubDate>Mon, 28 Dec 2026 03:45:00 GMT</pubDate>
-      <description>Fake jailbreak sites push profiles, paywalls and iOS 27 claims. See what Dopamine, palera1n and Liter8 support, check downloads and remove scam profiles.</description>
-      <category>Evergreen Jailbreak Guide</category>
     </item>
   </channel>
 </rss>
