@@ -1,5 +1,6 @@
 {
   "active" : [
+    "6f6ede84f0e80c5f95f07ed51c1ee1e4b3ef5b4f6f2224c0a7ef64c6458aa585",
     "719949578a667405905b67407573145593ba5574960271c52dca92137bc7d125",
     "fd3997dd0ad1b116065eafaef083b1ab23e0698d45b62a28890bf9a182d414b2"
   ],
@@ -16,11 +17,18 @@
       "activatedAt" : "2026-12-28T13:07:42Z",
       "maskedDeviceID" : "NJ-6FC3-••••-••••-••••-••••-CD22",
       "token" : "fd3997dd0ad1b116065eafaef083b1ab23e0698d45b62a28890bf9a182d414b2"
+    },
+    {
+      "activatedAt" : "2027-01-01T04:47:42Z",
+      "deviceModel" : "iPhone8,1",
+      "iosVersion" : "15.8.8",
+      "maskedDeviceID" : "NJ-F2B0-••••-••••-••••-••••-4817",
+      "token" : "6f6ede84f0e80c5f95f07ed51c1ee1e4b3ef5b4f6f2224c0a7ef64c6458aa585"
     }
   ],
   "package" : "com.nextsolution.nextsettings",
   "price" : "1.00",
   "product" : "Next Settings",
   "schema" : 1,
-  "updatedAt" : "2026-12-29T15:13:21Z"
+  "updatedAt" : "2027-01-01T04:47:42Z"
 }

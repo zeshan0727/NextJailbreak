@@ -168,6 +168,13 @@
       "status": "activated",
       "test": false
     },
+    "ea3609e71e0441dfda0a2b7724cd51ade16e1f13e68ccfcea94abc53608455e1": {
+      "at": "2027-01-01T04:47:42Z",
+      "device": "NJ-F2B0-D251-DB6A-A2B2-356A-4817",
+      "product": "nextsettings",
+      "status": "activated",
+      "test": false
+    },
     "ef0a563517cdc15554b7b91b697b0a26a5d4bdd513d6a888547771998eae7a1f": {
       "at": "2026-12-18T19:25:59Z",
       "device": "NJ-7E57-0D83-B1F2-B02F-1208-1990",
@@ -178,5 +185,5 @@
   },
   "schema": 1,
   "tests": [],
-  "updatedAt": "2026-12-30T20:51:31Z"
+  "updatedAt": "2027-01-01T04:47:42Z"
 }
