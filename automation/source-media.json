@@ -3019,7 +3019,30 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded sl0pra1n.gif from 3j27/sl0pra1n at commit f09e74d52fd5389ee3b5bc5e9b128b45b88c5a4f (2026-12-31) via raw.githubusercontent.com on 2027-01-01: GIF 600x1302, 72 frames, 2244046 bytes, Git blob ba9d9a5fb586c2d4814a23eda5ae71dba53395a8, SHA-256 2d2406273195380edc57423f14a27f65f7f9269178124a8f444ceb320dd90bc8 (byte-identical to the cloned repository; the file was added in the first commit bb4bcc1 on 2026-12-25 and is unchanged since). Inspected all frames on a contact sheet: Safari running the chain log, then the post-chain launcher page. Frame 61 of 72 (index 60: Chain Status LIVE / Ready YES / Boot Good card, clock card dated Friday 25 December, Native Files, Log, Console, Memory, Syscalls, Browser and Settings icons, Safari address bar) was converted to RGB and saved as JPEG quality 88 with no other changes at assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame.jpg (600x1302, 98871 bytes, SHA-256 a9724699be12cfcd8464346b040c493ca3f054ff63a112696f6ebed0f50219cd). An unscaled crop of the same frame (x 0-600, y 100-595) saved as JPEG quality 90 is the social preview at assets/articles/source-media/sl0pra1n-demo-launcher-safari-frame-social.jpg (600x495, ratio 1.21, 67136 bytes, SHA-256 913dec86707a746f3085388b33104f77801b42ab17e81f10fbaa6475de676962). Nothing was run from the repository. iVerify's own figures (exposure chart, change-rate chart, timeline and kit-composition diagram) are hosted on framerusercontent.com, which this environment cannot download from (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used."
+    },
+    "guide.iphone-backup-before-jailbreak": {
+      "credit_label": "libimobiledevice project — official brand logo (libimobiledevice.github.io, commit 2dc7c82), LGPL-2.1 project",
+      "source_page_url": "https://github.com/libimobiledevice/libimobiledevice.github.io/blob/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+      "official_source": true,
+      "verified_at": "2027-01-01T06:30:00+03:00",
+      "hero": {
+        "url": "https://raw.githubusercontent.com/libimobiledevice/libimobiledevice.github.io/2dc7c82ed2f04491a1016f224919c3685e059d3a/assets/img/brand/brand-ontop-gradient-alpha.png",
+        "alt": "Official libimobiledevice logo: a multicoloured isometric letter L and i above the word libimobiledevice",
+        "local_path": "assets/articles/source-media/libimobiledevice-official-brand-logo.png",
+        "git_blob_sha": "4e7e867c62ad68239c7d23cf04d2fcd56a974faf",
+        "source_git_blob_sha": "4e7e867c62ad68239c7d23cf04d2fcd56a974faf",
+        "source_sha256": "6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa",
+        "sha256": "6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa",
+        "width": 2480,
+        "height": 1875,
+        "source_width": 2480,
+        "source_height": 1875,
+        "remote_embedded": false,
+        "retrieval_status": "Retrieved from the official libimobiledevice website repository at commit 2dc7c82, byte-matched to the cloned repository, viewed and stored unchanged; used as article figure and social preview (ratio 1.32)."
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded brand-ontop-gradient-alpha.png from libimobiledevice/libimobiledevice.github.io at commit 2dc7c82ed2f04491a1016f224919c3685e059d3a (2025-11-03) via raw.githubusercontent.com on 2027-01-01: PNG RGBA 2480x1875, 157260 bytes, Git blob 4e7e867c62ad68239c7d23cf04d2fcd56a974faf, SHA-256 6a07b8153383c31d5cfd5c0c2d9b83f9828302ca1b2d9778133c3e0ced8c21fa, byte-identical to the cloned repository. The repository's config.production.yml uses this file as the site image and the 2020-06-26 \"New Logo and Website\" news post shows it as the new logo. Viewed before use; stored unchanged (no crop, resize or recompression) at assets/articles/source-media/libimobiledevice-official-brand-logo.png and shown on a white background with CSS only. It meets the social-preview rule (local, 157260 bytes, 2480x1875, ratio 1.32), so it is also the og:image. Apple's Finder, Apple Devices and iCloud backup screenshots are served from Apple's image servers, which this environment cannot download from (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used."
     }
   },
-  "updated_at": "2027-01-01T00:45:00+03:00"
+  "updated_at": "2027-01-01T06:30:00+03:00"
 }
