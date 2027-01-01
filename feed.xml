@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Dopamine RootHide 3.0.13-31: Panic Fix, Support and Safe Update</title>
+      <link>https://nextjailbreak.com/dopamine-roothide-3-x-integration-status/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/dopamine-roothide-3-x-integration-status/</guid>
+      <pubDate>Fri, 01 Jan 2027 21:40:00 GMT</pubDate>
+      <description>Dopamine RootHide 3.0.13-31 fixes a verified-page kernel panic and adds an iOS 18 BlastDoor patch. What changed from 30, supported devices and safe update steps.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>Eagle 2.0: Experimental iOS 27 Dock and Island Themes, Devices and Limits</title>
       <link>https://nextjailbreak.com/eagle-2-0-ios-27-dock-island-themes/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/eagle-2-0-ios-27-dock-island-themes/</guid>
@@ -236,14 +244,6 @@
       <pubDate>Mon, 28 Dec 2026 13:16:00 GMT</pubDate>
       <description>Next Keys is a free tweak with four glossy looks for Apple's keyboard, a clipboard, a cursor pad and quick numbers. iOS 15 and 16, RootHide and rootless.</description>
       <category>Next Jailbreak Original</category>
-    </item>
-    <item>
-      <title>Triggr 2.1.0 vs RemoteCompanion 5.0.0: Which Activator Alternative Fits?</title>
-      <link>https://nextjailbreak.com/triggr-1-0-4-activator-automation-dopamine/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/triggr-1-0-4-activator-automation-dopamine/</guid>
-      <pubDate>Mon, 28 Dec 2026 11:23:00 GMT</pubDate>
-      <description>Compare local Triggr shortcuts with RemoteCompanion 5.0.0 Rules, including firmware limits and how to avoid running the same action twice.</description>
-      <category>Tweak Roundup &amp; Comparison</category>
     </item>
   </channel>
 </rss>

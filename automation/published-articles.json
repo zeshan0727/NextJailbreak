@@ -1,6 +1,57 @@
 {
   "entries": [
     {
+      "action": "update",
+      "candidate_fingerprint": "development.dopamine-roothide-3.0.13-31-verified-page-panic-telephony-blastdoor-2027-01-01",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "Tag 31 carries the same Dopamine support ranges as tag 30: arm64e iOS 15.0–17.3.1, A12/A13 iOS 15.0–18.7.1 and 26.0–26.0.1, arm64 iOS 15.0–18.7.1 (Dopamine.md unchanged between tags 30 and 31). Upstream base still Dopamine 3.0.13. No iOS 27 support. The new forced dyld patch for TelephonyBlastDoorService applies on iOS 18+; the MessagesAirlockService rule now starts at iOS 16 (was iOS 17). Both apply only while the RootHide 'Enable dyld patch' setting is off (default). Update is manual: RootHide's build hides the in-app update button for app updates; after installing the new IPA/TIPA the app offers Update Environment then Reboot, and the next jailbreak replaces basebin with the app's copy.",
+      "description": "Dopamine RootHide 3.0.13-31 fixes a verified-page kernel panic and adds an iOS 18 BlastDoor patch. What changed from 30, supported devices and safe update steps.",
+      "developer": "RootHide (roothider)",
+      "entry_type": "development-update",
+      "href": "dopamine-roothide-3-x-integration-status/",
+      "image": "assets/articles/source-media/dopamine-roothide-3-0-13-31-official-icon.png",
+      "media_alt": "The new Dopamine RootHide 3.0.13-31 app icon: a white ring with a RootHide label on a teal-to-green gradient",
+      "media_credit": "RootHide — default app icon (AppIcon.appiconset/Icon-64@3x.png) from the official Dopamine-roothide tag 31 source, stored unmodified",
+      "media_git_blob_sha": "867eeb6f2df833b641dc2c12de2568e4ae60fc1a",
+      "media_retrieval_status": "Downloaded Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64@3x.png from roothide/Dopamine-roothide at tag 31 (commit cc46a90e554886ecf6b8476d1a799001b4399a96) via raw.githubusercontent.com on 2027-01-02: PNG 192x192 RGB, 34180 bytes, SHA-256 4258b4f327d741831877c16bd8a7a0896bdb41a01a0c74201e46eb3a08ea653d, Git blob 867eeb6f2df833b641dc2c12de2568e4ae60fc1a (identical to the blob in the cloned tag). Visually inspected: white ring with a white RootHide label in dark green letters on a teal-to-green gradient (new-year icon added in commit 9ad40a8, replacing the release 30 icon). Stored unmodified at assets/articles/source-media/dopamine-roothide-3-0-13-31-official-icon.png. Square 192x192 image, so social metadata keeps the brand card. No composites or generated art. GitHub release asset list could not be loaded this run (fetch-service rate limit); the IPA/TIPA were not downloaded.",
+      "media_sha256": "4258b4f327d741831877c16bd8a7a0896bdb41a01a0c74201e46eb3a08ea653d",
+      "media_source_url": "https://raw.githubusercontent.com/roothide/Dopamine-roothide/31/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
+      "modified": "2027-01-01T21:40:00Z",
+      "modified_at": "2027-01-02T00:40:00+03:00",
+      "name": "Dopamine RootHide 3.0.13-31 release status",
+      "package": "github.roothide.dopamine-roothide",
+      "previous_version": "3.0.13-30",
+      "published_at": "2026-10-23T01:03:42Z",
+      "quality_target": 9,
+      "release": "3.0.13-31 / annotated tag 31 (tag object 1912aa33, commit cc46a90e 'bug fixes', tagged 2027-01-01 04:10:14 UTC by roothider; preceded by commit 9ad40a8 'new year icons' 02:14 UTC). GitHub search index lists 'Release 3.0.13-31 · roothide/Dopamine-roothide'. Asset names, sizes and digests not verified this run.",
+      "route": "dopamine-roothide-3-x-integration-status/",
+      "run_id": "scheduled-2027-01-01T21:01:39Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "dopamine-roothide-3-x-integration-status",
+      "source_name": "Official RootHide tag 31 source, 30…31 diff, support file and upstream Dopamine 3.0.13",
+      "source_page_url": "https://github.com/roothide/Dopamine-roothide/releases/tag/31",
+      "source_url": "https://github.com/roothide/Dopamine-roothide",
+      "source_visual_origin": "official-release-31-source-tag-app-icon",
+      "source_visual_url": "https://raw.githubusercontent.com/roothide/Dopamine-roothide/31/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-64%403x.png",
+      "sources": [
+        "https://github.com/roothide/Dopamine-roothide/releases/tag/31",
+        "https://github.com/roothide/Dopamine-roothide/compare/30...31",
+        "https://github.com/roothide/Dopamine-roothide/blob/31/BaseBin/libroothider/src/recdhash.m",
+        "https://github.com/roothide/Dopamine-roothide/blob/31/BaseBin/libroothider/src/common.m",
+        "https://github.com/roothide/Dopamine-roothide/blob/31/Dopamine.md",
+        "https://github.com/roothide/Dopamine-roothide/blob/31/Application/Dopamine/UI/Update/DOUpdateViewController.m",
+        "https://github.com/roothide/Dopamine-roothide/blob/31/Application/Dopamine/Jailbreak/DOBootstrapper.m",
+        "https://github.com/opa334/Dopamine/releases/tag/3.0.13",
+        "https://github.com/roothide/Developer"
+      ],
+      "title": "Dopamine RootHide 3.0.13-31: Panic Fix, Support and Safe Update",
+      "version": "3.0.13-31"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "individual-update.eagle-2.0-200-2026-12-31",
       "category": {
@@ -6478,40 +6529,6 @@
     },
     {
       "category": {
-        "id": "jailbreak-development",
-        "label": "Current Jailbreak Development"
-      },
-      "compat": "Tag 30 carries Dopamine ranges for arm64e iOS 15.0–17.3.1, A12/A13 iOS 15.0–18.7.1 and 26.0–26.0.1, and arm64 iOS 15.0–18.7.1. RootHide's release note does not announce a wider matrix; exact device, firmware and installation path must still be verified.",
-      "description": "Verify Dopamine RootHide 3.0.13-30 downloads, device and iOS support, changes from release 29, safe update steps and troubleshooting.",
-      "developer": "RootHide",
-      "entry_type": "development",
-      "href": "dopamine-roothide-3-x-integration-status/",
-      "image": "assets/articles/source-media/dopamine-roothide-3-x-official-icon.png",
-      "media_alt": "Official Dopamine RootHide app icon from release 3.0.13-30",
-      "media_credit": "RootHide — exact app icon from official release 30 source tag",
-      "media_git_blob_sha": "74b017bf008532c15a92f1d8420fcc2bd44efae7",
-      "media_retrieval_status": "Official release 30 source icon retrieved and SHA-256 matched to the existing archived project icon; embedded in the article and social metadata.",
-      "media_sha256": "572f64ad1e3c2b4b0809d53e769e88769d6292596d6a808fa113044fed7c0490",
-      "media_source_url": "https://raw.githubusercontent.com/roothide/Dopamine-roothide/30/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-83.5%402x.png",
-      "modified": "2026-11-06T21:05:00Z",
-      "modified_at": "2026-11-06T21:05:00Z",
-      "name": "Dopamine RootHide 3.0.13-30 release status",
-      "package": "github.roothide.dopamine-roothide",
-      "published_at": "2026-10-23T01:03:42Z",
-      "quality_target": 9,
-      "release": "3.0.13-30 / tag 30 with official IPA and TIPA assets",
-      "selection_pool": "scheduled-current-jailbreak-development",
-      "slug": "dopamine-roothide-3-x-integration-status",
-      "source_name": "Official RootHide release 30, asset metadata, tag comparison, carried support file and upstream Dopamine 3.0.13 release",
-      "source_page_url": "https://github.com/roothide/Dopamine-roothide/releases/tag/30",
-      "source_url": "https://github.com/roothide/Dopamine-roothide",
-      "source_visual_origin": "official-release-30-source-tag-app-icon",
-      "source_visual_url": "https://raw.githubusercontent.com/roothide/Dopamine-roothide/30/Application/Dopamine/Assets.xcassets/AppIcon.appiconset/Icon-83.5%402x.png",
-      "title": "Dopamine RootHide 3.0.13-30: Downloads, Support and Safe Update",
-      "version": "3.0.13-30"
-    },
-    {
-      "category": {
         "id": "individual-tweak-update",
         "label": "Individual Tweak Update"
       },
@@ -12289,6 +12306,18 @@
   ],
   "events": [
     {
+      "action": "update",
+      "candidate_fingerprint": "development.dopamine-roothide-3.0.13-31-verified-page-panic-telephony-blastdoor-2027-01-01",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "dopamine-roothide-3-x-integration-status/",
+      "modified_at": "2027-01-02T00:40:00+03:00",
+      "package": "github.roothide.dopamine-roothide",
+      "previous_version": "3.0.13-30",
+      "published_at": "2026-10-23T01:03:42Z",
+      "run_id": "scheduled-2027-01-01T21:01:39Z",
+      "version": "3.0.13-31"
+    },
+    {
       "action": "publish",
       "channel": "scheduled-individual-tweak-update",
       "href": "eagle-2-0-ios-27-dock-island-themes/",
@@ -17321,5 +17350,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-01T18:30:00+03:00"
+  "updated_at": "2027-01-02T00:40:00+03:00"
 }
