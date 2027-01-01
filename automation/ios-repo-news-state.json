@@ -121,11 +121,10 @@
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/chariz/package/com.adam.livingicons/": {
-      "checked_at": "2027-01-01T14:04:31.813299+00:00",
+      "checked_at": "2027-01-01T23:22:28.940686+00:00",
       "package": "com.adam.livingicons",
-      "status": "duplicate",
-      "target_path": "haraka-2-0-5-update/",
-      "version": "2.0.5"
+      "reason": "stale discovery rejected: candidate 2.0.5 is older than original-source version 2.0.6",
+      "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/chariz/package/com.antonym.deck/": {
       "checked_at": "2026-11-06T15:04:00+00:00",
@@ -426,7 +425,7 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2027-01-01T14:04:31.813299+00:00",
+      "checked_at": "2027-01-01T23:22:28.940686+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
@@ -487,7 +486,7 @@
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/yourepo/package/com.0xkuj.speedads2k26/": {
-      "checked_at": "2027-01-01T14:04:31.813299+00:00",
+      "checked_at": "2027-01-01T23:22:28.940686+00:00",
       "package": "com.0xkuj.speedads2k26",
       "status": "duplicate",
       "target_path": "speedads2k26-1-0-5-update/",
@@ -4844,6 +4843,14 @@
         "com.ps.injectionfoundation: original source material is too thin for a high-value article",
         "com.ps.letmeblock: original source material is too thin for a high-value article",
         "com.ps.videohfr: original source material is too thin for a high-value article"
+      ],
+      "reason": "no-high-quality-original-source-candidate"
+    },
+    {
+      "action": "no-op",
+      "at": "2027-01-01T23:22:28.940686+00:00",
+      "failures": [
+        "com.adam.livingicons: stale discovery rejected: candidate 2.0.5 is older than original-source version 2.0.6"
       ],
       "reason": "no-high-quality-original-source-candidate"
     }
