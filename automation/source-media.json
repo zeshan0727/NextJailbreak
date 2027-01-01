@@ -1714,8 +1714,8 @@
         "https://fouadraheb.com/apt/package/com.fouadraheb.regram"
       ],
       "official_source": true,
-      "retrieval_status": "Downloaded and visually inspected Rocket’s official orange banner and Reels menu and Fouad Raheb’s official Profile Analyzer dashboard on 2026-12-30; all three source downloads match the existing Git assets byte-for-byte.",
-      "verified_at": "2026-12-30T14:30:00+03:00",
+      "retrieval_status": "Re-downloaded and visually inspected Rocket’s official banner and Reels menu and Regram’s official Profile Analyzer screenshot on January 1, 2027. The original downloads match the existing stored assets.",
+      "verified_at": "2027-01-01T14:30:00+03:00",
       "hero": {
         "url": "assets/articles/source-media/rocket-4-24-0-official-banner.jpg",
         "source_url": "https://getrocketapp.io/assets/optimized/rocket-social-banner-v2.jpg",
@@ -3096,5 +3096,5 @@
       "retrieval_note": "Downloaded three official repository assets via raw.githubusercontent.com on 2027-01-01, each byte-identical to the cloned repository and Git-blob-matched, and viewed before use. (1) Asspp README artwork Resources/Screenshots/Apptisan_Asspp.png at tag 4.2.2 (commit 6682eb8): PNG 3317x1660, 878981 bytes, Git blob fea8907f7d5cb178e697e674e7690d3aa2ea05a9, SHA-256 c4c511266ecaf01aeb51bf21fceb4e65333687e39cc6845dfeb7287e8265ea96; the developer's own arrangement of real Asspp screens around the app icon. Resized only (no crop) to assets/articles/source-media/asspp-4-2-2-official-readme-artwork.jpg (1600x801 JPEG q85, 146980 bytes, SHA-256 b5d24c9df934cc46a8f7f1346b388aefc6731238273dede724c1e3fcd98422cd) and assets/articles/source-media/asspp-4-2-2-official-readme-artwork-social.jpg (1200x601 JPEG q82, 86360 bytes, SHA-256 2a292e95fee4dbe43658b5b0a72cf76a543bc97a37224a4134ed735d761655f0). (2) ipatool README demo resources/demo.gif at tag v2.8.3 (commit 6a06ec4; file last changed 2022-12-08): GIF 584x369, 460 frames, 110503 bytes, Git blob 98b64562857adfc0549c87c54dc951ca22f0f80c, SHA-256 cc3cc09776fddc6a4b7a6c299505eb39b857e84b5146c869521f2dd91f9d39cb; last frame (460 of 460) saved unchanged as PNG at assets/articles/source-media/ipatool-official-readme-demo-download-frame.png (66373 bytes, SHA-256 81556e2162ec06d2af651d2de08586ddb09d026c81748107cf1f878a3b0d8e2f). (3) MuffinStore app icon Resources/AppIcon60x60@3x.png at tag 1.3 (commit 557cb78): PNG 180x180, 10930 bytes, Git blob 9451a5083bf8749cf4b7f480baf4aac8084f57dc, SHA-256 de9291a2aa9aeb0166c83135144745e3af053ace895614e5e179ea92663a4905, stored unchanged at assets/articles/source-media/muffinstore-1-3-official-app-icon.png. The ipatool repository's resources/settings-2fa.png was not used because it shows partly blurred personal account details. PancakeStore's PreviewIcon.png was viewed but not used. No generated, composite or substitute image was used. The Asspp social crop is local, under 240 KB, 1200x601 and ratio 2.0, so it qualifies as the social preview."
     }
   },
-  "updated_at": "2027-01-01T12:35:00+03:00"
+  "updated_at": "2027-01-01T14:30:00+03:00"
 }
