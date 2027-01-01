@@ -1,6 +1,58 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "individual-update.eagle-2.0-200-2026-12-31",
+      "category": {
+        "id": "individual-tweak-update",
+        "label": "Individual Tweak Update"
+      },
+      "channel": "scheduled-individual-tweak-update",
+      "compat": "Eagle 2.0 (build 200), free, AGPL-3.0, unsigned IPA Eagle-2.0-200.ipa (22,730,376 bytes; GitHub-listed SHA-256 918691c17982df470892287432a89a9a6faed5427149d9c06da2a8d8f90005e5), sign with your own method; not a jailbreak. Bundle ID app.eagle.personalization (1.0.7 used com.leonardobaptiste.laracustom), deployment target iOS 16.0. README/release compatibility: compatible iOS 17.0-18.7.1 and 26.0-26.0.1 (26.0-26.0.1 excludes iPhone 17 family, iPhone Air, iPad Pro M5 - source rejects iPhone18,*/iPad17,* for Memory Integrity Enforcement); experimental iOS 16 (16.7.2 on iPhone XS Max tested) and iOS 27.0-27.2.1 with exceptions: 27.0.1 not yet on iPhone SE 2, iPhone 15 Pro Max, iPhone 18 Pro; 27.1 iPhone Duo only by build; 27.2.1 not yet on iPhone 11, 11 Pro, SE 2, iPad mini (A17 Pro). Not compatible: 15 and earlier, 18.7.2+, 26.0.2+; 27.3+ not ready for most models. iOS 27 route: Lara kernel route with Ed25519-signed per-model/build offset profiles from lara-f2.pages.dev (internet needed first time); Terminus exact-profile devices kept on diagnostics-only route. Restarts reported on iPhone 18 Pro Max; iPad effects unverified; release notes: exact build not yet confirmed on a physical iPhone. ipsw.io 2027-01-01: iOS 27.3.1 (24C101) signed for 35/35 devices; 27.2.1 unsigned (Next Jailbreak check 2027-01-01). Not downloaded, signed or run by Next Jailbreak.",
+      "description": "Eagle 2.0 adds experimental iOS 27.0–27.2.1 Dock and Island effects and your own photos or videos. See which devices work, the new app ID and the risks.",
+      "developer": "Leonardo Baptiste and Eagle contributors (modified version of Lara by rooootdev)",
+      "entry_type": "individual-update",
+      "href": "eagle-2-0-ios-27-dock-island-themes/",
+      "image": "assets/articles/source-media/eagle-2-0-official-project-hero.png",
+      "media_alt": "The official Eagle 2.0 project banner: the word Eagle in large white letters with “Personalize your iPhone.” and “Dock, Island, wallpapers, passcode and cards.” beside a white eagle head logo with lightning bolts on a black background",
+      "media_credit": "leonardob8777-bit/Eagle — official project banner docs/brand/hero.png at commit 934674d (added with the Eagle 2.0 README), AGPL-3.0 project, stored unmodified",
+      "media_git_blob_sha": "87dafc7444498acfa3016a0e2516a27998f6be70",
+      "media_retrieval_status": "Downloaded docs/brand/hero.png (the official Eagle project banner added with the 2.0 README) from leonardob8777-bit/Eagle at commit 934674deefffa894cd3eb35434edbb488c4d9853 (2026-12-31, 'Renew the project page for Eagle 2.0') via raw.githubusercontent.com on 2027-01-01: PNG 1800x760 RGBA, 131142 bytes, SHA-256 31a04e56a0df24c463e50f6681470cc838df74482a3bab117a9c48bcc39eb864, Git blob 87dafc7444498acfa3016a0e2516a27998f6be70 (identical to the blob in the cloned repository); visually inspected (Eagle wordmark, 'Personalize your iPhone.', 'Dock, Island, wallpapers, passcode and cards.', eagle-head logo with lightning). Stored unmodified at assets/articles/source-media/eagle-2-0-official-project-hero.png. For the social preview the same banner was flattened on black, cropped to x=70-1720 (1650x760, removing side margins and part of one lightning tip) and resized to 1200x553 as JPEG quality 86 at assets/articles/source-media/eagle-2-0-official-project-hero-social.jpg (43370 bytes, SHA-256 46de039399f832e68cbf98c7f0b57d185072cf39679d3ffc47886ae1607ea175, 2.17:1, under 240 KB). No composites or generated art. The repository and README contain no Eagle 2.0 interface screenshots; the IPA was not downloaded.",
+      "media_sha256": "31a04e56a0df24c463e50f6681470cc838df74482a3bab117a9c48bcc39eb864",
+      "media_source_sha256": "31a04e56a0df24c463e50f6681470cc838df74482a3bab117a9c48bcc39eb864",
+      "media_source_url": "https://raw.githubusercontent.com/leonardob8777-bit/Eagle/934674deefffa894cd3eb35434edbb488c4d9853/docs/brand/hero.png",
+      "modified_at": "2027-01-01T18:30:00+03:00",
+      "name": "Eagle",
+      "package": "app.eagle.personalization",
+      "previous_article": "eagle-1-0-5-darksword-island-dock-galleries/",
+      "published_at": "2027-01-01T18:30:00+03:00",
+      "quality_target": 9,
+      "release": "2.0 (build 200): GitHub release v2.0 published December 31, 2026 07:33 UTC; tag commit 5af3fbc 'Eagle 2.0 (200)' 2026-12-31 02:32:58 -0500; README renewed in 934674d. Previous public releases: v1.0.7 (2026-11-01, -0500), v1.0.6 (2026-10-16), v1.0.5 (2026-09-26). Development builds 1.0.8 (105-137) were not tagged. Terminus PR #15 iPhone16,2/24A446 route integrated 2026-12-26 (build 124); Lara iOS 27 route checkpoint 2026-12-28.",
+      "route": "eagle-2-0-ios-27-dock-island-themes/",
+      "run_id": "scheduled-2027-01-01T15:01:00Z",
+      "selection_pool": "scheduled-individual-tweak-update",
+      "slug": "eagle-2-0-ios-27-dock-island-themes",
+      "social_image": "assets/articles/source-media/eagle-2-0-official-project-hero-social.jpg",
+      "source_name": "Official Eagle 2.0 GitHub release, README and v2.0 source",
+      "source_page_url": "https://github.com/leonardob8777-bit/Eagle/releases/tag/v2.0",
+      "source_secondary_url": "https://github.com/leonardob8777-bit/Eagle/blob/934674deefffa894cd3eb35434edbb488c4d9853/README.md",
+      "source_url": "https://github.com/leonardob8777-bit/Eagle/releases/tag/v2.0",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/leonardob8777-bit/Eagle/934674deefffa894cd3eb35434edbb488c4d9853/docs/brand/hero.png",
+      "sources": [
+        "https://github.com/leonardob8777-bit/Eagle/releases/tag/v2.0",
+        "https://github.com/leonardob8777-bit/Eagle/blob/934674deefffa894cd3eb35434edbb488c4d9853/README.md",
+        "https://github.com/leonardob8777-bit/Eagle/tree/v2.0",
+        "https://github.com/leonardob8777-bit/Eagle/blob/v2.0/EagleSources/EagleAdapters/Access/EagleLaraKernelRoute.swift",
+        "https://github.com/leonardob8777-bit/Eagle/blob/v2.0/EagleSources/LaraKRW/lk_profile_updater.swift",
+        "https://github.com/leonardob8777-bit/Eagle/blob/v2.0/EagleSources/EagleCore/Access/EagleTerminusProfile.swift",
+        "https://github.com/Revealer-team/Terminus",
+        "https://www.ipsw.io/iOS/27.3.1"
+      ],
+      "title": "Eagle 2.0: Experimental iOS 27 Dock and Island Themes, Devices and Limits",
+      "version": "2.0 (200)"
+    },
+    {
       "action": "update",
       "additional_media": [
         "assets/articles/source-media/regram-official-profile-analyzer-dashboard.webp",
@@ -12237,6 +12289,15 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "channel": "scheduled-individual-tweak-update",
+      "href": "eagle-2-0-ios-27-dock-island-themes/",
+      "modified_at": "2027-01-01T18:30:00+03:00",
+      "package": "app.eagle.personalization",
+      "published_at": "2027-01-01T18:30:00+03:00",
+      "version": "2.0 (200)"
+    },
+    {
       "action": "update",
       "channel": "scheduled-tweak-roundup-comparison",
       "href": "regram-vs-rocket-instagram-tweak-comparison/",
@@ -17260,5 +17321,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-01T14:30:00+03:00"
+  "updated_at": "2027-01-01T18:30:00+03:00"
 }

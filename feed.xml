@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Eagle 2.0: Experimental iOS 27 Dock and Island Themes, Devices and Limits</title>
+      <link>https://nextjailbreak.com/eagle-2-0-ios-27-dock-island-themes/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/eagle-2-0-ios-27-dock-island-themes/</guid>
+      <pubDate>Fri, 01 Jan 2027 15:30:00 GMT</pubDate>
+      <description>Eagle 2.0 adds experimental iOS 27.0–27.2.1 Dock and Island effects and your own photos or videos. See which devices work, the new app ID and the risks.</description>
+      <category>Individual Tweak Update</category>
+    </item>
+    <item>
       <title>Regram 7.4.1 vs Rocket 4.28.0: Which Instagram Tweak Fits?</title>
       <link>https://nextjailbreak.com/regram-vs-rocket-instagram-tweak-comparison/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/regram-vs-rocket-instagram-tweak-comparison/</guid>
@@ -236,14 +244,6 @@
       <pubDate>Mon, 28 Dec 2026 11:23:00 GMT</pubDate>
       <description>Compare local Triggr shortcuts with RemoteCompanion 5.0.0 Rules, including firmware limits and how to avoid running the same action twice.</description>
       <category>Tweak Roundup &amp; Comparison</category>
-    </item>
-    <item>
-      <title>Next Alerts: Six New Designs for Your Lock Screen Notifications</title>
-      <link>https://nextjailbreak.com/next-alerts-tweak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/next-alerts-tweak/</guid>
-      <pubDate>Mon, 28 Dec 2026 09:04:00 GMT</pubDate>
-      <description>Next Alerts is a free tweak that replaces Lock Screen notifications with six designs. Read, reply or turn an app off in place. iOS 15+, RootHide and rootless.</description>
-      <category>Next Jailbreak Original</category>
     </item>
   </channel>
 </rss>
