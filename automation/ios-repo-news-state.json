@@ -121,9 +121,9 @@
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/chariz/package/com.adam.livingicons/": {
-      "checked_at": "2026-12-31T23:16:45+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "com.adam.livingicons",
-      "status": "published",
+      "status": "duplicate",
       "target_path": "haraka-2-0-5-update/",
       "version": "2.0.5"
     },
@@ -426,32 +426,32 @@
       "version": ""
     },
     "https://www.ios-repo-updates.com/repository/majd-alfhaily/package/me.alfhaily.rocket/": {
-      "checked_at": "2026-12-31T23:16:45.038683+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "me.alfhaily.rocket",
       "status": "duplicate",
       "target_path": "rocket-for-instagram-3-8-38-update/",
       "version": "3.8.38"
     },
     "https://www.ios-repo-updates.com/repository/poomsmart/package/com.ps.dualcaptureenabler/": {
-      "checked_at": "2026-12-31T13:37:29.503528+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "com.ps.dualcaptureenabler",
       "reason": "original source material is too thin for a high-value article",
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/poomsmart/package/com.ps.emojiattributes/": {
-      "checked_at": "2026-12-31T13:37:29.503528+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "com.ps.emojiattributes",
       "reason": "original source material is too thin for a high-value article",
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/poomsmart/package/com.ps.injectionfoundation/": {
-      "checked_at": "2026-12-31T13:37:29.503528+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "com.ps.injectionfoundation",
       "reason": "original source material is too thin for a high-value article",
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/poomsmart/package/com.ps.letmeblock/": {
-      "checked_at": "2026-12-31T13:37:29.503528+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "com.ps.letmeblock",
       "reason": "original source material is too thin for a high-value article",
       "status": "failed"
@@ -469,7 +469,7 @@
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/poomsmart/package/com.ps.videohfr/": {
-      "checked_at": "2026-12-31T13:37:29.503528+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "com.ps.videohfr",
       "reason": "original source material is too thin for a high-value article",
       "status": "failed"
@@ -487,7 +487,7 @@
       "status": "failed"
     },
     "https://www.ios-repo-updates.com/repository/yourepo/package/com.0xkuj.speedads2k26/": {
-      "checked_at": "2026-12-31T23:16:45.038683+00:00",
+      "checked_at": "2027-01-01T14:04:31.813299+00:00",
       "package": "com.0xkuj.speedads2k26",
       "status": "duplicate",
       "target_path": "speedads2k26-1-0-5-update/",
@@ -4834,6 +4834,18 @@
       "package": "com.adam.livingicons",
       "target_path": "haraka-2-0-5-update/",
       "version": "2.0.5"
+    },
+    {
+      "action": "no-op",
+      "at": "2027-01-01T14:04:31.813299+00:00",
+      "failures": [
+        "com.ps.dualcaptureenabler: original source material is too thin for a high-value article",
+        "com.ps.emojiattributes: original source material is too thin for a high-value article",
+        "com.ps.injectionfoundation: original source material is too thin for a high-value article",
+        "com.ps.letmeblock: original source material is too thin for a high-value article",
+        "com.ps.videohfr: original source material is too thin for a high-value article"
+      ],
+      "reason": "no-high-quality-original-source-candidate"
     }
   ],
   "schema_version": 1
