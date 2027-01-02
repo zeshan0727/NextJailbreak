@@ -1,6 +1,71 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "additional_media": [],
+      "article_image": "assets/articles/source-media/trollstore-2-1-1-official-icon.jpg",
+      "candidate_fingerprint": "development.trollstore-ios-26-demo-unreleased-ios-26-iphone-updates-stopped-26.7.3-2027-01-02",
+      "category": {
+        "id": "current-jailbreak-development",
+        "label": "Current Jailbreak Development"
+      },
+      "channel": "scheduled-current-jailbreak-development",
+      "compat": "TrollStore official (opa334/TrollStore): newest tag 2.1.1 (commit 88424f6, 2026-04-01), main unchanged since; README supports iOS 14.0 beta 2-16.6.1, 16.7 RC (20H18) and 17.0; 16.7.x and 17.0.1+ unsupported without a new CoreTrust bug; no iOS 26 code. iOS 26 demo: secondary reports (ifeng, 17173, smzdm, 2026-12-31) say @alfiecg_dev posted a video of TrollStore on iOS 26 on 2026-12-30; device and build not stated; 'TrollStore 3.0' name, iOS 26.7.1 ceiling, no iOS 27 support and @yvess000 CoreTrust credit appear only in smzdm and a Sina Weibo post without developer links (unconfirmed); developer post on X not retrievable. Apple: iOS 26.7.1 (2026-09-28, CVE-2026-86950 CoreGraphics, exploited before iOS 27), 26.7.2 (2026-10-26, 100+ fixes), 26.7.3 (2026-11-09, 8 fixes, iPhone 11 and later) is the last iOS 26 iPhone update; iPadOS 26.7.4 (2026-12-14, ~97 fixes incl. CVE-2026-132519, iPhones removed from the advisory 2026-12-16) and iPadOS 26.7.5 (2026-12-21, CVE-2026-114015) for five older iPads only; iOS 27.3.1 (2026-12-21) fixes CVE-2026-114015, CVE-2026-145459 (MobileBackup, exploited before 27.3) and CVE-2026-145443. Signing: ipsw.me iPhone Air lists only 27.3.1 and 27.3 signed; ipsw.io lists 26.7.3 (23H131) for iPhone 12 as not signed. Dopamine 3.x README (85bbf53): 26.0-26.0.1 on A12/A13 only. Erosion main (3a9d4e7, version 1.1, untagged): iOS 26.0-26.7.4 Library and PosterBoard, no MobileGestalt; OTA blocker added 2026-12-31 (MobileAsset catalog set to tvOS 26 developer seed); newest tag 1.0 (2026-12-08 UTC). Facet README v0.4.12: iOS 26.0-27.4 beta with hotd0g; 0.4.x Terminus tools 27.0-27.2.1 only. Nothing installed, run or tested by Next Jailbreak.",
+      "description": "Apple has shipped no iOS 26 security fix for iPhones since iOS 26.7.3 on November 9. TrollStore for iOS 26 is unreleased. Who should stay and who should update.",
+      "developer": "Apple (iOS 26 security releases); opa334 (TrollStore); demo reported from Alfie (@alfiecg_dev)",
+      "entry_type": "development",
+      "href": "stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/",
+      "image": "assets/articles/source-media/trollstore-2-1-1-official-icon.jpg",
+      "media_alt": "Official TrollStore app icon: a white grinning troll face on a bright blue gradient background",
+      "media_credit": "opa334/TrollStore — official TrollStore app icon (TrollStore/Resources/AppIcon60x60@3x.png) from the 2.1.1 source tag",
+      "media_git_blob_sha": "743db4fab0b86a8ed5db479e805e3e0c1f00bbe9",
+      "media_retrieval_status": "Downloaded TrollStore/Resources/AppIcon60x60@3x.png from opa334/TrollStore at tag 2.1.1 via raw.githubusercontent.com on 2027-01-02: JPEG data despite the .png name, 180x180, SHA-256 f2d2931f6be7fea1662d5d7069bf35ca6f7c43ca715b1edebb92f184a7c42b82, Git blob 743db4fab0b86a8ed5db479e805e3e0c1f00bbe9. It is byte-identical to the existing site asset assets/articles/source-media/trollstore-2-1-1-official-icon.jpg, which is reused unchanged and was visually inspected. The iOS 26 demo video and screenshots are on X (x.com robots-disallowed for our tools; retrieval blocked), so no frame from them was inspected or stored. No generated, composite or substitute image was used.",
+      "media_sha256": "f2d2931f6be7fea1662d5d7069bf35ca6f7c43ca715b1edebb92f184a7c42b82",
+      "media_source_url": "https://raw.githubusercontent.com/opa334/TrollStore/2.1.1/TrollStore/Resources/AppIcon60x60%403x.png",
+      "modified_at": "2027-01-02T03:11:00+03:00",
+      "name": "TrollStore on iOS 26 and iOS 26 iPhone updates",
+      "package": "development.trollstore-ios-26-demo-ios-26-iphone-updates",
+      "published_at": "2027-01-02T03:11:00+03:00",
+      "quality_target": 9,
+      "release": "No TrollStore release for iOS 26 (official TrollStore 2.1.1, 2026-04-01). iOS 26 demo reported 2026-12-30. Last iOS 26 iPhone update: iOS 26.7.3 (2026-11-09). Current signed iPhone release: iOS 27.3.1 (24C101, 2026-12-21).",
+      "route": "stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/",
+      "run_id": "scheduled-2027-01-01T23:14:10Z",
+      "selection_pool": "scheduled-current-jailbreak-development",
+      "slug": "stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3",
+      "social_image": "assets/brand/next-jailbreak-social-card-whatsapp.jpg",
+      "source_name": "Apple security notes, opa334/TrollStore, MacRumors, tech-ish, Dopamine and Erosion sources, ipsw.me",
+      "source_page_url": "https://www.macrumors.com/2026/12/22/apple-appears-to-have-ended-ios-26-updates/",
+      "source_secondary_url": "https://github.com/opa334/TrollStore/blob/2.1.1/README.md",
+      "source_url": "https://support.apple.com/en-us/149716",
+      "source_visual_origin": "official-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/opa334/TrollStore/2.1.1/TrollStore/Resources/AppIcon60x60%403x.png",
+      "sources": [
+        "https://github.com/opa334/TrollStore/blob/2.1.1/README.md",
+        "https://github.com/opa334/TrollStore/tags",
+        "https://support.apple.com/en-us/149226",
+        "https://seclists.org/fulldisclosure/2026/Oct/40",
+        "https://support.apple.com/en-us/149716",
+        "https://support.apple.com/en-us/150142",
+        "https://support.apple.com/en-us/150281",
+        "https://support.apple.com/en-us/100100",
+        "https://support.apple.com/en-us/118575",
+        "https://www.macrumors.com/2026/12/22/apple-appears-to-have-ended-ios-26-updates/",
+        "https://tech-ish.com/2026/12/27/iphones-on-ios-26-security-updates/",
+        "https://github.com/opa334/Dopamine/blob/85bbf5362027148520763b7e405b79a1bc48183a/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/blob/3a9d4e7573f64e88042c7927c6a12c7c156dcc2d/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/blob/3a9d4e7573f64e88042c7927c6a12c7c156dcc2d/Erosion/Tweaks/OTAView.swift",
+        "https://github.com/huami1314/Facet/blob/v0.4.12/README.md",
+        "https://github.com/lostfnm/hotd0g",
+        "https://ipsw.me/iPhone18,4/",
+        "https://www.ipsw.io/download/iPhone13,2/23H131",
+        "https://tech.ifeng.com/c/8zIsX0qZJHg",
+        "https://news.17173.com/content/12312026/153548619.shtml",
+        "https://post.smzdm.com/p/a6zzogoo/"
+      ],
+      "title": "Still on iOS 26 for TrollStore? No iPhone Fixes Since 26.7.3",
+      "version": "TrollStore 2.1.1 / iOS 26.7.3 (last iPhone iOS 26 update) / iOS 27.3.1 (24C101)"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "development.dopamine-roothide-3.0.13-31-verified-page-panic-telephony-blastdoor-2027-01-01",
       "category": {
@@ -12306,6 +12371,17 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "candidate_fingerprint": "development.trollstore-ios-26-demo-unreleased-ios-26-iphone-updates-stopped-26.7.3-2027-01-02",
+      "channel": "scheduled-current-jailbreak-development",
+      "href": "stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/",
+      "modified_at": "2027-01-02T03:11:00+03:00",
+      "package": "development.trollstore-ios-26-demo-ios-26-iphone-updates",
+      "published_at": "2027-01-02T03:11:00+03:00",
+      "run_id": "scheduled-2027-01-01T23:14:10Z",
+      "version": "TrollStore 2.1.1 / iOS 26.7.3 (last iPhone iOS 26 update) / iOS 27.3.1 (24C101)"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "development.dopamine-roothide-3.0.13-31-verified-page-panic-telephony-blastdoor-2027-01-01",
       "channel": "scheduled-current-jailbreak-development",
@@ -17350,5 +17426,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-02T00:40:00+03:00"
+  "updated_at": "2027-01-02T03:11:00+03:00"
 }

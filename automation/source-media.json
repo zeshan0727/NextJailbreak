@@ -3122,7 +3122,23 @@
       },
       "screenshots": [],
       "retrieval_note": "Downloaded docs/brand/hero.png (the official Eagle project banner added with the 2.0 README) from leonardob8777-bit/Eagle at commit 934674deefffa894cd3eb35434edbb488c4d9853 (2026-12-31, 'Renew the project page for Eagle 2.0') via raw.githubusercontent.com on 2027-01-01: PNG 1800x760 RGBA, 131142 bytes, SHA-256 31a04e56a0df24c463e50f6681470cc838df74482a3bab117a9c48bcc39eb864, Git blob 87dafc7444498acfa3016a0e2516a27998f6be70 (identical to the blob in the cloned repository); visually inspected (Eagle wordmark, 'Personalize your iPhone.', 'Dock, Island, wallpapers, passcode and cards.', eagle-head logo with lightning). Stored unmodified at assets/articles/source-media/eagle-2-0-official-project-hero.png. For the social preview the same banner was flattened on black, cropped to x=70-1720 (1650x760, removing side margins and part of one lightning tip) and resized to 1200x553 as JPEG quality 86 at assets/articles/source-media/eagle-2-0-official-project-hero-social.jpg (43370 bytes, SHA-256 46de039399f832e68cbf98c7f0b57d185072cf39679d3ffc47886ae1607ea175, 2.17:1, under 240 KB). No composites or generated art. The repository and README contain no Eagle 2.0 interface screenshots; the IPA was not downloaded."
+    },
+    "development.trollstore-ios-26-demo-ios-26-iphone-updates": {
+      "credit_label": "opa334/TrollStore — official TrollStore app icon from the 2.1.1 source tag",
+      "source_page_url": "https://github.com/opa334/TrollStore/blob/2.1.1/TrollStore/Resources/AppIcon60x60%403x.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/opa334/TrollStore/2.1.1/TrollStore/Resources/AppIcon60x60%403x.png",
+        "alt": "Official TrollStore app icon: a white grinning troll face on a bright blue gradient background",
+        "local_path": "assets/articles/source-media/trollstore-2-1-1-official-icon.jpg",
+        "git_blob_sha": "743db4fab0b86a8ed5db479e805e3e0c1f00bbe9",
+        "sha256": "f2d2931f6be7fea1662d5d7069bf35ca6f7c43ca715b1edebb92f184a7c42b82",
+        "width": 180,
+        "height": 180
+      },
+      "screenshots": [],
+      "retrieval_note": "Re-downloaded from raw.githubusercontent.com at tag 2.1.1 on 2027-01-02 and confirmed byte-identical (SHA-256 and Git blob) to the stored site asset, then visually inspected. The reported iOS 26 demo media is on X, which our tools could not open (retrieval blocked); nothing from it was stored."
     }
   },
-  "updated_at": "2027-01-02T00:40:00+03:00"
+  "updated_at": "2027-01-02T03:11:00+03:00"
 }

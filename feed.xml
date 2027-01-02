@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Still on iOS 26 for TrollStore? No iPhone Fixes Since 26.7.3</title>
+      <link>https://nextjailbreak.com/stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/</guid>
+      <pubDate>Sat, 02 Jan 2027 00:11:00 GMT</pubDate>
+      <description>Apple has shipped no iOS 26 security fix for iPhones since iOS 26.7.3 on November 9. TrollStore for iOS 26 is unreleased. Who should stay and who should update.</description>
+      <category>Current Jailbreak Development</category>
+    </item>
+    <item>
       <title>Dopamine RootHide 3.0.13-31: Panic Fix, Support and Safe Update</title>
       <link>https://nextjailbreak.com/dopamine-roothide-3-x-integration-status/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/dopamine-roothide-3-x-integration-status/</guid>
@@ -235,14 +243,6 @@
       <guid isPermaLink="true">https://nextjailbreak.com/next-tabs-tweak/</guid>
       <pubDate>Mon, 28 Dec 2026 13:18:00 GMT</pubDate>
       <description>Next Tabs is a free tweak that turns the iOS tab bar into a slim, glossy one. Slide between tabs, pick a color, choose your apps. iOS 15 to 17.</description>
-      <category>Next Jailbreak Original</category>
-    </item>
-    <item>
-      <title>Next Keys: Four Glossy Looks for the iPhone Keyboard</title>
-      <link>https://nextjailbreak.com/next-keys-tweak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/next-keys-tweak/</guid>
-      <pubDate>Mon, 28 Dec 2026 13:16:00 GMT</pubDate>
-      <description>Next Keys is a free tweak with four glossy looks for Apple's keyboard, a clipboard, a cursor pad and quick numbers. iOS 15 and 16, RootHide and rootless.</description>
       <category>Next Jailbreak Original</category>
     </item>
   </channel>
