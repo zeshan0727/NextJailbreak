@@ -3138,7 +3138,26 @@
       },
       "screenshots": [],
       "retrieval_note": "Re-downloaded from raw.githubusercontent.com at tag 2.1.1 on 2027-01-02 and confirmed byte-identical (SHA-256 and Git blob) to the stored site asset, then visually inspected. The reported iOS 26 demo media is on X, which our tools could not open (retrieval blocked); nothing from it was stored."
+    },
+    "guide.recovery-mode.exit-without-updating": {
+      "credit_label": "palera1n project — official Terminal screenshot (palera1n README, v2.4)",
+      "source_page_url": "https://github.com/palera1n/palera1n/blob/v2.4/assets/image-1.png",
+      "official_source": true,
+      "hero": {
+        "url": "https://raw.githubusercontent.com/palera1n/palera1n/v2.4/assets/image-1.png",
+        "alt": "macOS Terminal window running palera1n -l: the palera1n-c banner and credits, then the lines Waiting for devices, Entering recovery mode and Press Enter when ready for DFU mode, a button countdown reading Hold volume down + side button and Hold volume down button, then Device entered DFU mode successfully and About to execute checkra1n",
+        "local_path": "assets/articles/source-media/palera1n-2-4-official-terminal-screenshot.png",
+        "git_blob_sha": "2920da8a12fd47205d7e39af6aad298e735c41c4",
+        "sha256": "a12fc6618661f1b87e873eeacc4bda20fe323f3c209e0598166d90839f9d6c5f",
+        "width": 1276,
+        "height": 878,
+        "social_local_path": "assets/articles/source-media/palera1n-2-4-official-terminal-screenshot-social.jpg",
+        "social_sha256": "9062593a53ee84a6af71ff6bb6c4cc9ce455f9c45262ed49276043f940ee536b",
+        "social_crop": "x 43-1233, y 27-819 of the original 1276x878 PNG, flattened onto white, JPEG (existing crop, reused)"
+      },
+      "screenshots": [],
+      "retrieval_note": "Downloaded assets/image-1.png from palera1n/palera1n at tag v2.4 (commit 3ba32c4, 2026-07-27) via raw.githubusercontent.com on 2027-01-02: PNG RGBA 1276x878, Git blob 2920da8a12fd47205d7e39af6aad298e735c41c4, SHA-256 a12fc6618661f1b87e873eeacc4bda20fe323f3c209e0598166d90839f9d6c5f, byte-identical to the file in a fresh clone and to the existing site asset assets/articles/source-media/palera1n-2-4-official-terminal-screenshot.png, which is reused unchanged and was visually inspected. It is the screenshot the palera1n README embeds; it shows a run entering recovery mode and then DFU mode, which is why it illustrates this guide. Social preview and cards reuse the existing crop assets/articles/source-media/palera1n-2-4-official-terminal-screenshot-social.jpg (1190x792, 121872 bytes, ratio 1.50, SHA-256 9062593a53ee84a6af71ff6bb6c4cc9ce455f9c45262ed49276043f940ee536b), which meets the social-preview rule. Apple's recovery-mode screen illustrations are served from Apple's image servers, which this environment cannot download from (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used."
     }
   },
-  "updated_at": "2027-01-02T03:11:00+03:00"
+  "updated_at": "2027-01-02T06:40:00+03:00"
 }

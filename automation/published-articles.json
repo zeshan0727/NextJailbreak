@@ -3,6 +3,73 @@
     {
       "action": "publish",
       "additional_media": [],
+      "article_image": "assets/articles/source-media/palera1n-2-4-official-terminal-screenshot.png",
+      "article_sha256": "97fb4ab430d57da06d2d2e5115faeada03de3651e60aedfa054a81c6179d3f07",
+      "candidate_fingerprint": "evergreen-guide.exit-recovery-mode-without-updating-irecovery-1.4.0-palera1n-2.4-blobsaver-3.6.0-2027-01-02",
+      "category": {
+        "id": "evergreen-jailbreak-guide",
+        "label": "Evergreen Jailbreak Guide"
+      },
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "compat": "libirecovery 1.4.0 (tag 2026-11-17; Homebrew formula 1.4.0): irecovery -n sets auto-boot=true, saveenv, reboot ('reboot device into normal mode (exit recovery loop)'); -m prints Recovery/DFU mode; -q device info incl. ECID; not supported in Debug USB (KIS) mode; 1.4.0 device DB adds iPhone 17e, iPhone 18 Pro/Pro Max, iPhone Duo; udev rule 39-libirecovery.rules for Linux access. palera1n v2.4 (3ba32c4, 2026-07-27; macOS/Linux): -n/--exit-recovery uses the same three irecv commands; README: 'If your device is stuck in recovery, please run futurerestore --exit-recovery, or use irecovery -n, or palera1n -n' and 'If you're unable to get out of recovery via these methods please restore with iTunes or Finder'; dfuhelper resets auto-boot to true after entering recovery via lockdown. blobsaver v3.6.0 (2023-10-25; Windows .exe, Intel/Apple Silicon .dmg, Linux deb/rpm/tgz): Help -> 'Exit Recovery Mode...' (setenv auto-boot true, saveenv, reboot); error 'Unable to find a device, try using another tool to exit recovery mode.' futurerestore a15bfde: --exit-recovery (setAutoboot true + reset); README: no precompiled Windows beta builds. Legacy iOS Kit 63179c3: Main Menu 'Exit Recovery Mode' when device in Recovery, --exit-recovery, runs irecovery -n; DFU exit message for Home-button devices. Apple 118106 (2026-12-11): recovery-mode steps, computer shows update-or-restore message, choose Restore; 118107: computer restore erases and installs latest iOS. Signing (ipsw.io/signed refreshed 2027-01-01): iPhone 11 and later only iOS 27.3 (24C69) and 27.3.1 (24C101); no iOS 26 build signed for any iPhone; iOS 18.7.13/18.7.12 for iPhone XS/XS Max/XR; 16.7.16 for iPhone 8/8 Plus/X. TrollStore 2.1.1: 14.0b2-16.6.1, 16.7 RC, 17.0. Dopamine README 85bbf53: 15.0-18.7.1 and 26.0-26.0.1 on A12/A13. Nothing was run on a device by Next Jailbreak.",
+      "description": "Update and Restore in Finder both put iOS 27 on an iOS 26 iPhone in recovery mode. Run irecovery -n first to boot the iOS it already has.",
+      "developer": "libimobiledevice project (irecovery); palera1n team; airsquared (blobsaver); futurerestore project; LukeZGD (Legacy iOS Kit); Apple (Finder and Apple Devices recovery)",
+      "entry_type": "evergreen-guide",
+      "href": "exit-recovery-mode-without-updating-iphone-guide/",
+      "image": "assets/articles/source-media/palera1n-2-4-official-terminal-screenshot.png",
+      "media_alt": "macOS Terminal window running palera1n -l: the palera1n-c banner and credits, then the lines Waiting for devices, Entering recovery mode and Press Enter when ready for DFU mode, a button countdown reading Hold volume down + side button and Hold volume down button, then Device entered DFU mode successfully and About to execute checkra1n",
+      "media_credit": "palera1n project — official Terminal screenshot (assets/image-1.png) from the palera1n README at tag v2.4",
+      "media_git_blob_sha": "2920da8a12fd47205d7e39af6aad298e735c41c4",
+      "media_retrieval_status": "Downloaded assets/image-1.png from palera1n/palera1n at tag v2.4 (commit 3ba32c4, 2026-07-27) via raw.githubusercontent.com on 2027-01-02: PNG RGBA 1276x878, Git blob 2920da8a12fd47205d7e39af6aad298e735c41c4, SHA-256 a12fc6618661f1b87e873eeacc4bda20fe323f3c209e0598166d90839f9d6c5f, byte-identical to the file in a fresh clone and to the existing site asset assets/articles/source-media/palera1n-2-4-official-terminal-screenshot.png, which is reused unchanged and was visually inspected. It is the screenshot the palera1n README embeds; it shows a run entering recovery mode and then DFU mode, which is why it illustrates this guide. Social preview and cards reuse the existing crop assets/articles/source-media/palera1n-2-4-official-terminal-screenshot-social.jpg (1190x792, 121872 bytes, ratio 1.50, SHA-256 9062593a53ee84a6af71ff6bb6c4cc9ce455f9c45262ed49276043f940ee536b), which meets the social-preview rule. Apple's recovery-mode screen illustrations are served from Apple's image servers, which this environment cannot download from (retrieval blocked), so none was inspected or stored. No generated, composite or substitute image was used.",
+      "media_sha256": "a12fc6618661f1b87e873eeacc4bda20fe323f3c209e0598166d90839f9d6c5f",
+      "media_source_url": "https://raw.githubusercontent.com/palera1n/palera1n/v2.4/assets/image-1.png",
+      "modified_at": "2027-01-02T06:40:00+03:00",
+      "name": "Exit iPhone recovery mode without updating iOS",
+      "package": "guide.recovery-mode.exit-without-updating",
+      "published_at": "2027-01-02T06:40:00+03:00",
+      "quality_target": 9,
+      "release": "Evergreen guide. libirecovery 1.4.0 (2026-11-17) and master 0f3e935 (2026-12-30); palera1n v2.4 (3ba32c4); blobsaver v3.6.0 (2023-10-25); futurerestore a15bfde; Legacy iOS Kit 63179c3; Apple 118106 (2026-12-11) and 118107; signing as of 2027-01-01 (iOS 27.3.1 24C101 current).",
+      "route": "exit-recovery-mode-without-updating-iphone-guide/",
+      "run_id": "scheduled-2027-01-02T03:01:39Z",
+      "selection_pool": "scheduled-evergreen-jailbreak-guide",
+      "slug": "exit-recovery-mode-without-updating-iphone-guide",
+      "social_image": "assets/articles/source-media/palera1n-2-4-official-terminal-screenshot-social.jpg",
+      "source_name": "libirecovery, palera1n and blobsaver source, Apple Support, ipsw.io",
+      "source_page_url": "https://github.com/palera1n/palera1n/blob/v2.4/README.md",
+      "source_secondary_url": "https://support.apple.com/118106",
+      "source_url": "https://github.com/libimobiledevice/libirecovery/blob/1.4.0/tools/irecovery.c",
+      "source_visual_origin": "official-project-repository-asset",
+      "source_visual_url": "https://raw.githubusercontent.com/palera1n/palera1n/v2.4/assets/image-1.png",
+      "sources": [
+        "https://github.com/libimobiledevice/libirecovery/blob/1.4.0/tools/irecovery.c",
+        "https://github.com/libimobiledevice/libirecovery/blob/1.4.0/NEWS",
+        "https://github.com/libimobiledevice/libirecovery/blob/1.4.0/README.md",
+        "https://github.com/libimobiledevice/libirecovery/blob/1.4.0/udev/39-libirecovery.rules.in",
+        "https://github.com/Homebrew/homebrew-core/blob/main/Formula/lib/libirecovery.rb",
+        "https://github.com/palera1n/palera1n/blob/v2.4/README.md",
+        "https://github.com/palera1n/palera1n/blob/v2.4/src/devhelper.c",
+        "https://github.com/palera1n/palera1n/blob/v2.4/src/dfuhelper.c",
+        "https://github.com/airsquared/blobsaver/blob/v3.6.0/src/main/resources/airsquared/blobsaver/app/blobsaver.fxml",
+        "https://github.com/airsquared/blobsaver/blob/v3.6.0/src/main/java/airsquared/blobsaver/app/Controller.java",
+        "https://github.com/airsquared/blobsaver/releases",
+        "https://github.com/futurerestore/futurerestore/blob/a15bfde/README.md",
+        "https://github.com/futurerestore/futurerestore/blob/a15bfde/src/futurerestore.cpp",
+        "https://github.com/LukeZGD/Legacy-iOS-Kit/blob/63179c3/restore.sh",
+        "https://support.apple.com/118106",
+        "https://support.apple.com/118107",
+        "https://www.ipsw.io/signed",
+        "https://ipsw.me/iPhone18,4/",
+        "https://www.ipsw.io/iOS/18.7.13",
+        "https://www.ipsw.io/iOS/16.7.16",
+        "https://github.com/opa334/TrollStore/blob/2.1.1/README.md",
+        "https://github.com/opa334/Dopamine/blob/85bbf5362027148520763b7e405b79a1bc48183a/README.md"
+      ],
+      "title": "Stuck in Recovery Mode on iOS 26? How to Exit Without Updating",
+      "version": "irecovery 1.4.0 · palera1n 2.4 · blobsaver 3.6.0 · signed iOS 27.3 / 27.3.1"
+    },
+    {
+      "action": "publish",
+      "additional_media": [],
       "article_image": "assets/articles/source-media/trollstore-2-1-1-official-icon.jpg",
       "candidate_fingerprint": "development.trollstore-ios-26-demo-unreleased-ios-26-iphone-updates-stopped-26.7.3-2027-01-02",
       "category": {
@@ -12372,6 +12439,17 @@
   "events": [
     {
       "action": "publish",
+      "candidate_fingerprint": "evergreen-guide.exit-recovery-mode-without-updating-irecovery-1.4.0-palera1n-2.4-blobsaver-3.6.0-2027-01-02",
+      "channel": "scheduled-evergreen-jailbreak-guide",
+      "href": "exit-recovery-mode-without-updating-iphone-guide/",
+      "modified_at": "2027-01-02T06:40:00+03:00",
+      "package": "guide.recovery-mode.exit-without-updating",
+      "published_at": "2027-01-02T06:40:00+03:00",
+      "run_id": "scheduled-2027-01-02T03:01:39Z",
+      "version": "irecovery 1.4.0 · palera1n 2.4 · blobsaver 3.6.0 · signed iOS 27.3 / 27.3.1"
+    },
+    {
+      "action": "publish",
       "candidate_fingerprint": "development.trollstore-ios-26-demo-unreleased-ios-26-iphone-updates-stopped-26.7.3-2027-01-02",
       "channel": "scheduled-current-jailbreak-development",
       "href": "stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/",
@@ -17426,5 +17504,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-02T03:11:00+03:00"
+  "updated_at": "2027-01-02T06:40:00+03:00"
 }

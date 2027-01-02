@@ -6,6 +6,14 @@
     <description>Verified-source jailbreak tweak information and Next Jailbreak guides.</description>
     <language>en</language>
     <item>
+      <title>Stuck in Recovery Mode on iOS 26? How to Exit Without Updating</title>
+      <link>https://nextjailbreak.com/exit-recovery-mode-without-updating-iphone-guide/</link>
+      <guid isPermaLink="true">https://nextjailbreak.com/exit-recovery-mode-without-updating-iphone-guide/</guid>
+      <pubDate>Sat, 02 Jan 2027 03:40:00 GMT</pubDate>
+      <description>Update and Restore in Finder both put iOS 27 on an iOS 26 iPhone in recovery mode. Run irecovery -n first to boot the iOS it already has.</description>
+      <category>Evergreen Jailbreak Guide</category>
+    </item>
+    <item>
       <title>Still on iOS 26 for TrollStore? No iPhone Fixes Since 26.7.3</title>
       <link>https://nextjailbreak.com/stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/</link>
       <guid isPermaLink="true">https://nextjailbreak.com/stay-on-ios-26-for-trollstore-no-iphone-fixes-since-26-7-3/</guid>
@@ -235,14 +243,6 @@
       <guid isPermaLink="true">https://nextjailbreak.com/next-settings-tweak/</guid>
       <pubDate>Mon, 28 Dec 2026 13:20:00 GMT</pubDate>
       <description>Next Settings gives the whole iPhone Settings app a glossy look and two new first pages, Tiles and Side rail. iOS 15 to 17, RootHide and rootless, 1 USD.</description>
-      <category>Next Jailbreak Original</category>
-    </item>
-    <item>
-      <title>Next Tabs: A Slim Glossy Tab Bar for Your iPhone Apps</title>
-      <link>https://nextjailbreak.com/next-tabs-tweak/</link>
-      <guid isPermaLink="true">https://nextjailbreak.com/next-tabs-tweak/</guid>
-      <pubDate>Mon, 28 Dec 2026 13:18:00 GMT</pubDate>
-      <description>Next Tabs is a free tweak that turns the iOS tab bar into a slim, glossy one. Slide between tabs, pick a color, choose your apps. iOS 15 to 17.</description>
       <category>Next Jailbreak Original</category>
     </item>
   </channel>
