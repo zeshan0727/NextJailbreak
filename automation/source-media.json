@@ -3185,7 +3185,39 @@
         }
       ],
       "retrieval_note": "Downloaded docs/app-card-list.png from huami1314/Facet at tag v0.4.12 (commit 7d145a8, 2026-12-31) via raw.githubusercontent.com on 2027-01-02: PNG 1320x2868, Git blob d590c153507d4756ac21a6c94ecfec9839a120f4, SHA-256 b0ffca05a2c8c5000c0ab70c5edcb59e178b69c454674f7f9669df3f6eace58a, byte-identical to the file in a fresh clone of the tag, and visually inspected. Git history shows the screenshot was added with Facet 0.1.0 (commit bf1c15c, 2026-12-12) and is still embedded in the README at v0.4.12; the article says so. Social preview and cards use a genuine top crop (assets/articles/source-media/facet-0-4-12-official-wallet-card-face-hotd0g-social.jpg, x 0-1320, y 0-985, JPEG quality 86, 1320x985, ratio 1.34, SHA-256 d8d70ba90c4aca1c56cf4af1f16d664431f85554f9ef7648011fe067e8c43ff8) that keeps the hotd0g header card and excludes the pass list. The existing Erosion icon asset erosion-0-3-official-app-icon.png is reused unchanged after confirming that PreviewIcon.png at Erosion tag 1.1 has the same SHA-256 339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7. The Erosion repository contains no app screenshots. The earlier GoldenNugget figure was dropped: its file is the 'Scrapped' alternate-icon master (assets-src/scrapped-1024.png), not the main app icon. GitHub release pages for Erosion 1.1, GoldenNugget 10.3 and Facet 0.4.12 could not be read (fetch-service rate limit), so no release-page media or IPA checksums were used. No generated, composite or substitute image was used."
+    },
+    "comparison.mitsuha6-mitsuha-forever": {
+      "credit_label": "Ryan Nair via Chariz",
+      "source_page_url": "https://chariz.com/get/mitsuha6",
+      "secondary_source_page_urls": [
+        "https://chariz.com/get/mitsuha-forever"
+      ],
+      "official_source": true,
+      "retrieval_status": "Official files downloaded and visually inspected; Mitsuha 6 banner unmodified; Mitsuha Forever depiction artwork resized without cropping.",
+      "verified_at": "2027-01-02T14:28:00+03:00",
+      "hero": {
+        "name": "mitsuha-6-official-banner",
+        "source_url": "https://img.chariz.cloud/sileo-banner/mitsuha6.jpg",
+        "alt": "Mitsuha 6 app icon with orange and yellow waves over examples of the audio visualizer",
+        "w": 1920,
+        "h": 1080,
+        "sha256": "1cf556cc659257bcea874939dc0967f188c9318a06d8778e079024406d169292",
+        "local_path": "assets/articles/source-media/mitsuha-6-official-banner.jpg",
+        "git_blob_sha": "a10b47dc61447af7def408226e8fd3903cbd8907"
+      },
+      "screenshots": [
+        {
+          "name": "mitsuha-forever-official-home-screen",
+          "source_url": "https://cdn.chariz.cloud/screenshot/mitsuha-forever/mitsuha-forever-1.jpg",
+          "alt": "Mitsuha Forever artwork showing a waveform behind app icons on an older iPhone Home Screen",
+          "w": 540,
+          "h": 1169,
+          "sha256": "1fefeebd10a53bed21fa1a154b808f4c0969c65cae7cd47850f975ef35a3d769",
+          "local_path": "assets/articles/source-media/mitsuha-forever-official-home-screen.jpg",
+          "git_blob_sha": "0d2c2f2ea5f36165d4dff350d860143a0db3bc8a"
+        }
+      ]
     }
   },
-  "updated_at": "2027-01-02T12:40:00+03:00"
+  "updated_at": "2027-01-02T14:28:00+03:00"
 }

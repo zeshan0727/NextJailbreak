@@ -1,6 +1,53 @@
 {
   "entries": [
     {
+      "action": "publish",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "entry_type": "roundup-comparison",
+      "candidate_fingerprint": "roundup.mitsuha6-2.2-vs-mitsuha-forever-1.4.3-2027-01-02",
+      "package": "comparison.mitsuha6-mitsuha-forever",
+      "packages": [
+        "com.ryannair05.mitsuha6",
+        "com.ryannair05.mitsuhaforever"
+      ],
+      "href": "mitsuha-6-vs-mitsuha-forever-audio-visualizer/",
+      "route": "mitsuha-6-vs-mitsuha-forever-audio-visualizer/",
+      "slug": "mitsuha-6-vs-mitsuha-forever-audio-visualizer",
+      "name": "Mitsuha 6 vs Mitsuha Forever",
+      "title": "Mitsuha 6 vs Mitsuha Forever: Which iPhone Audio Visualizer Works?",
+      "description": "Compare Mitsuha 6 2.2 and Mitsuha Forever 1.4.3 by iOS version, jailbreak type and audio controls, and find out why your visualizer might stay flat.",
+      "developer": "Ryan Nair",
+      "version": "Mitsuha 6 2.2 / Mitsuha Forever 1.4.3",
+      "release": "Chariz dates Mitsuha 6 2.2 to 2026-12-31 and Mitsuha Forever 1.4.3 to 2022-12-23.",
+      "compat": "Mitsuha 6 lists 15.0–17.4, with release notes claiming several surfaces on 17 and later; rootful and conventional rootless. Forever lists iOS 12.0–15.7, rootful. No separate native RootHide build verified.",
+      "published_at": "2027-01-02T14:28:00+03:00",
+      "modified_at": "2027-01-02T14:28:00+03:00",
+      "source_url": "https://chariz.com/get/mitsuha6/changelog",
+      "source_page_url": "https://chariz.com/get/mitsuha6",
+      "sources": [
+        "https://chariz.com/get/mitsuha6",
+        "https://chariz.com/get/mitsuha6/changelog",
+        "https://chariz.com/get/mitsuha-forever",
+        "https://chariz.com/get/audiosnapshotserver2",
+        "https://repo.chariz.com/Packages"
+      ],
+      "image": "assets/articles/source-media/mitsuha-6-official-banner.jpg",
+      "additional_media": [
+        "assets/articles/source-media/mitsuha-forever-official-home-screen.jpg"
+      ],
+      "media_alt": "Mitsuha 6 app icon with orange and yellow waves over examples of the audio visualizer",
+      "media_credit": "Ryan Nair via Chariz",
+      "media_source_url": "https://img.chariz.cloud/sileo-banner/mitsuha6.jpg",
+      "media_sha256": "1cf556cc659257bcea874939dc0967f188c9318a06d8778e079024406d169292",
+      "source_visual_origin": "official-developer-banner-and-interface-artwork",
+      "source_visual_url": "https://img.chariz.cloud/sileo-banner/mitsuha6.jpg",
+      "selection_pool": "scheduled-tweak-roundup-comparison"
+    },
+    {
       "action": "update",
       "additional_media": [
         {
@@ -12462,6 +12509,15 @@
   ],
   "events": [
     {
+      "action": "publish",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "mitsuha-6-vs-mitsuha-forever-audio-visualizer/",
+      "package": "comparison.mitsuha6-mitsuha-forever",
+      "published_at": "2027-01-02T14:28:00+03:00",
+      "modified_at": "2027-01-02T14:28:00+03:00",
+      "version": "Mitsuha 6 2.2 / Mitsuha Forever 1.4.3"
+    },
+    {
       "action": "update",
       "candidate_fingerprint": "roundup-comparison.erosion-1.1-goldennugget-10.3-facet-0.4.12-ios-27.3.1-2027-01-02",
       "channel": "scheduled-tweak-roundup-comparison",
@@ -17540,5 +17596,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-02T12:40:00+03:00"
+  "updated_at": "2027-01-02T14:28:00+03:00"
 }
