@@ -1,6 +1,82 @@
 {
   "entries": [
     {
+      "action": "update",
+      "additional_media": [
+        {
+          "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
+          "media_alt": "Official Erosion app icon: a white shovel on a brown rounded-square background",
+          "media_credit": "jailbreakdotparty/Erosion — official PreviewIcon.png, unchanged from tag 1.0 to tag 1.1",
+          "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
+          "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.1/PreviewIcon.png"
+        }
+      ],
+      "article_image": "assets/articles/source-media/facet-0-4-12-official-wallet-card-face-hotd0g.png",
+      "article_sha256": "5051e18bf16adab736ec79f71e79ba944c7d7fe0efe91a8bc68567ad544f9d4a",
+      "candidate_fingerprint": "roundup-comparison.erosion-1.1-goldennugget-10.3-facet-0.4.12-ios-27.3.1-2027-01-02",
+      "category": {
+        "id": "tweak-roundup-comparison",
+        "label": "Tweak Roundup & Comparison"
+      },
+      "channel": "scheduled-tweak-roundup-comparison",
+      "compat": "Erosion 1.1 (tag 6a51d85, 2027-01-01 PST; MARKETING_VERSION 1.1, deployment target iOS 18.0) README: iOS 18.0-18.7.12 PosterBoard/Dialer only; 26.0-26.7.4 Library + PosterBoard/Dialer, no MobileGestalt/Config; 27.0-27.2.1/27.3 beta 1 everything; 27.3 and 27.3.1 Library + PosterBoard/Dialer, no MobileGestalt. wqSupported = iOS 27 up to 27.2.x or build 24C5037i; librarySupported = iOS 26 and 27; isSupported returns true with the version gate commented 'this will be re-enabled once blobswap gets patched'. Tweaks on 26/27: Custom Wallpapers, Keypad Themer, Liquid Glass, Resolution (not iPad or Duo), Preferences, Software Updates (MobileAsset plist OTA blocker, reboot), File Operations; MobileGestalt/Configurations only with worse_query. LiveContainer or paid/enterprise certificates break the App Group; missing Siri entitlement breaks most tweaks. GoldenNugget Mobile 10.3 (tag fba5b0e, version commit db34d58 2027-01-01 +0300; MinimumOSVersion 26.0): README features 'iOS 26.2 - 27.0+', MobileGestalt never; blobswap direct writes for PosterBoard, status bar, Wallet skins and passcode themes; Protective backup + restore is the only apply method for the catalog and needs the LocalDevVPN tunnel and a pairing record; AirLift removed in 10.1; OTA daemon group 'does not guarantee that every update mechanism is blocked'; daemon changes blocked on iOS 26.6.1. Facet 0.4.12 (tag 7d145a8, 2026-12-31): every 0.4.x changelog entry 'Supports iOS/iPadOS 27.0-27.2.1'; README 'iOS 26.0 - 27.4 beta (requires hotd0g-compatible build) and TrollStore devices'; in-app osRange 'iOS 16.0 - 27.3'; Terminus kernel tools only on iOS 27 (fixed in 27.3 beta 1); OTA tool removed on iOS 27 as ineffective; no MobileGestalt editor. hotd0g README: iOS 15.0-27.3 RC; blobswap README: iOS 17.0-27.3. Nugget 7.4.1 unchanged: iOS 17.0-26.1, no iOS 27. Apple About iOS 27 Updates: 27.3.1 newest. Nothing was run on a device by Next Jailbreak.",
+      "description": "Erosion 1.1 is the only no-jailbreak tweak app of the three to list iOS 27.3.1 by name. What Facet and GoldenNugget 10.3 can do there and on iOS 26 and 27.2.1.",
+      "developer": "jailbreakdotparty / Erosion team; GoldensHQ (awesomenull); huamidev (huami1314); leminlimez",
+      "entry_type": "roundup-comparison",
+      "href": "nugget-vs-erosion-ios-customization-tool-comparison/",
+      "image": "assets/articles/source-media/facet-0-4-12-official-wallet-card-face-hotd0g-social.jpg",
+      "media_alt": "Facet's Wallet Card Face header: hotd0g direct write, no jailbreak, no computer needed, channel hotd0g ok, target /private/var/mobile/Library/Passes/Cards",
+      "media_credit": "huamidev (huami1314/Facet) — official Wallet Card Face screenshot from docs/app-card-list.png, shown in the README at tag v0.4.12",
+      "media_git_blob_sha": "d590c153507d4756ac21a6c94ecfec9839a120f4",
+      "media_retrieval_status": "Downloaded docs/app-card-list.png from huami1314/Facet at tag v0.4.12 (commit 7d145a8, 2026-12-31) via raw.githubusercontent.com on 2027-01-02: PNG 1320x2868, Git blob d590c153507d4756ac21a6c94ecfec9839a120f4, SHA-256 b0ffca05a2c8c5000c0ab70c5edcb59e178b69c454674f7f9669df3f6eace58a, byte-identical to the file in a fresh clone of the tag, and visually inspected. Git history shows the screenshot was added with Facet 0.1.0 (commit bf1c15c, 2026-12-12) and is still embedded in the README at v0.4.12; the article says so. Social preview and cards use a genuine top crop (assets/articles/source-media/facet-0-4-12-official-wallet-card-face-hotd0g-social.jpg, x 0-1320, y 0-985, JPEG quality 86, 1320x985, ratio 1.34, SHA-256 d8d70ba90c4aca1c56cf4af1f16d664431f85554f9ef7648011fe067e8c43ff8) that keeps the hotd0g header card and excludes the pass list. The existing Erosion icon asset erosion-0-3-official-app-icon.png is reused unchanged after confirming that PreviewIcon.png at Erosion tag 1.1 has the same SHA-256 339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7. The Erosion repository contains no app screenshots. The earlier GoldenNugget figure was dropped: its file is the 'Scrapped' alternate-icon master (assets-src/scrapped-1024.png), not the main app icon. GitHub release pages for Erosion 1.1, GoldenNugget 10.3 and Facet 0.4.12 could not be read (fetch-service rate limit), so no release-page media or IPA checksums were used. No generated, composite or substitute image was used.",
+      "media_sha256": "b0ffca05a2c8c5000c0ab70c5edcb59e178b69c454674f7f9669df3f6eace58a",
+      "media_source_url": "https://raw.githubusercontent.com/huami1314/Facet/v0.4.12/docs/app-card-list.png",
+      "modified_at": "2027-01-02T12:40:00+03:00",
+      "name": "Erosion vs GoldenNugget Mobile vs Facet no-jailbreak customization comparison",
+      "package": "editorial.nugget-vs-erosion",
+      "previous_version": "Nugget 7.4.1 / GoldenNugget Mobile 9.7.12 / Erosion 1.0",
+      "published_at": "2026-12-04T12:00:00+03:00",
+      "quality_target": 9,
+      "release": "Erosion 1.1 (tag 2027-01-01) / GoldenNugget Mobile 10.3 (2027-01-01) / Facet 0.4.12 (2026-12-31) / Nugget 7.4.1 (2026-09-24)",
+      "route": "nugget-vs-erosion-ios-customization-tool-comparison/",
+      "run_id": "scheduled-2027-01-02T09:01:39Z",
+      "selection_pool": "scheduled-tweak-roundup-comparison",
+      "slug": "nugget-vs-erosion-ios-customization-tool-comparison",
+      "social_image": "assets/articles/source-media/facet-0-4-12-official-wallet-card-face-hotd0g-social.jpg",
+      "social_sha256": "d8d70ba90c4aca1c56cf4af1f16d664431f85554f9ef7648011fe067e8c43ff8",
+      "source_name": "Official Erosion 1.1, GoldenNugget Mobile 10.3 and Facet v0.4.12 tags, READMEs, changelogs and feature source; hotd0g and blobswap READMEs; Nugget 7.4.1",
+      "source_page_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.1/README.md",
+      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.1",
+      "source_visual_origin": "official-project-readme-screenshot",
+      "source_visual_url": "https://github.com/huami1314/Facet/blob/v0.4.12/docs/app-card-list.png",
+      "sources": [
+        "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.1",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.1/README.md",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.1/Erosion/Handlers/Global/DeviceInfoHelpers.swift",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.1/Erosion/Tweaks/TweaksView.swift",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.1/Erosion/Tweaks/OTAView.swift",
+        "https://github.com/jailbreakdotparty/Erosion/blob/1.1/Erosion/ErosionManager.swift",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/10.3/README.md",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/10.3/docs/CHANGELOG_10.0.md",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/10.3/Nugget/Core/ApplyMethod.swift",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/10.3/Nugget/Core/TweakCatalogDaemons.swift",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/10.3/Nugget/Core/HotLoadRules.swift",
+        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/10.3/layout/Applications/GoldenNuggetMobile.app/Info.plist",
+        "https://github.com/huami1314/Facet/blob/v0.4.12/README.md",
+        "https://github.com/huami1314/Facet/blob/v0.4.12/CHANGELOG.md",
+        "https://github.com/huami1314/Facet/blob/v0.4.12/RELEASE_NOTES.md",
+        "https://github.com/huami1314/Facet/blob/v0.4.12/Sources/App/ToolsView.swift",
+        "https://github.com/lostfnm/hotd0g",
+        "https://github.com/rooootdev/blobswap",
+        "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
+        "https://github.com/leminlimez/Nugget/blob/v7.4.1/README.md",
+        "https://support.apple.com/en-us/150281",
+        "https://support.apple.com/en-gw/149076"
+      ],
+      "title": "Erosion 1.1 vs GoldenNugget vs Facet: Which Works on iOS 27.3.1?",
+      "version": "Erosion 1.1 / GoldenNugget Mobile 10.3 / Facet 0.4.12 / Nugget 7.4.1"
+    },
+    {
       "action": "publish",
       "additional_media": [],
       "article_image": "assets/articles/source-media/palera1n-2-4-official-terminal-screenshot.png",
@@ -3760,58 +3836,6 @@
       ],
       "title": "Regram 7.4.1 Fixes Instagram 458 Chats, Feature Flags and Launch Crashes",
       "version": "7.4.1"
-    },
-    {
-      "action": "update",
-      "additional_media": [],
-      "article_sha256": "7094cf387df487372a57ff8c49e5262ae13047f0d61c73e0f9d4bf5ce5b6c2bd",
-      "candidate_fingerprint": "roundup-comparison.nugget-7.4.1-goldennugget-9.7.12-erosion-1.0-2026-12-13",
-      "category": {
-        "id": "tweak-roundup-comparison",
-        "label": "Tweak Roundup & Comparison"
-      },
-      "channel": "scheduled-tweak-roundup-comparison",
-      "compat": "Nugget 7.4.1 documents Sparserestore on iOS 17.0–18.1.1 and BookRestore on iOS 18.2–26.1; MobileGestalt and AI Enabler end at 26.1 and iOS 27 is unsupported. GoldenNugget Mobile 9.7.12 has an iOS 26.0 app minimum, no MobileGestalt, a user-facing AirLift floor above 26.1 and AirLift disabled from iOS 27.2 beta 3. Erosion 1.0 lists iOS/iPadOS 26.0–26.7.3 with limited functionality, 27.0–27.2.1 and 27.3 beta 1; worse_query is patched from 27.3 beta 2.",
-      "description": "Compare Nugget 7.4.1, GoldenNugget Mobile 9.7.12 and Erosion 1.0 by exact firmware, host needs, MobileGestalt, signing and recovery.",
-      "developer": "leminlimez; GoldensHQ; jailbreakdotparty / Erosion team",
-      "entry_type": "roundup-comparison",
-      "href": "nugget-vs-erosion-ios-customization-tool-comparison/",
-      "image": "assets/articles/source-media/erosion-0-3-official-app-icon.png",
-      "media_alt": "Official Erosion 1.0 app icon showing a white shovel on a brown rounded-square background",
-      "media_credit": "jailbreakdotparty/Erosion — official application icon from the 1.0 tagged source",
-      "media_git_blob_sha": "289a8e3b85149f02e57ceb4637e0d74d732f3a76",
-      "media_retrieval_status": "Verified at the official Erosion 1.0 release tag: PreviewIcon.png is Git blob 289a8e3b85149f02e57ceb4637e0d74d732f3a76, matching the existing committed source asset embedded in the article and social metadata.",
-      "media_sha256": "339d4f9e1095eed22cebb854a84a70f913038a1a7a140d57ad2183b0368259b7",
-      "media_source_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
-      "modified_at": "2026-12-13T12:00:00+03:00",
-      "name": "Nugget vs GoldenNugget Mobile vs Erosion iOS customization comparison",
-      "package": "editorial.nugget-vs-erosion",
-      "previous_version": "Nugget 7.4.1 / Erosion 1.0",
-      "published_at": "2026-12-04T12:00:00+03:00",
-      "quality_target": 9,
-      "release": "Nugget 7.4.1 (2026-09-24) / GoldenNugget Mobile 9.7.12 (2026-12-05) / Erosion 1.0 (2026-12-08)",
-      "route": "nugget-vs-erosion-ios-customization-tool-comparison/",
-      "run_id": "scheduled-2026-12-13T09:00:00Z",
-      "selection_pool": "scheduled-tweak-roundup-comparison",
-      "slug": "nugget-vs-erosion-ios-customization-tool-comparison",
-      "source_name": "Official tagged Nugget 7.4.1, GoldenNugget Mobile 9.7.12 and Erosion 1.0 releases, READMEs and feature-source boundaries",
-      "source_page_url": "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
-      "source_url": "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
-      "source_visual_origin": "official-project-app-icon",
-      "source_visual_url": "https://github.com/jailbreakdotparty/Erosion/blob/1.0/PreviewIcon.png",
-      "sources": [
-        "https://github.com/leminlimez/Nugget/releases/tag/v7.4.1",
-        "https://github.com/leminlimez/Nugget/blob/v7.4.1/README.md",
-        "https://github.com/GoldensHQ/GoldenNugget-mobile/releases/tag/9.7.12",
-        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/README.md",
-        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/Nugget/Core/Airlift.swift",
-        "https://github.com/GoldensHQ/GoldenNugget-mobile/blob/9.7.12/layout/Applications/GoldenNuggetMobile.app/Info.plist",
-        "https://github.com/GoldensHQ/GoldenNugget-mobile/pull/21",
-        "https://github.com/jailbreakdotparty/Erosion/releases/tag/1.0",
-        "https://github.com/jailbreakdotparty/Erosion/blob/1.0/README.md"
-      ],
-      "title": "Nugget 7.4.1 vs GoldenNugget 9.7.12 vs Erosion 1.0",
-      "version": "Nugget 7.4.1 / GoldenNugget Mobile 9.7.12 / Erosion 1.0"
     },
     {
       "action": "create",
@@ -12438,6 +12462,18 @@
   ],
   "events": [
     {
+      "action": "update",
+      "candidate_fingerprint": "roundup-comparison.erosion-1.1-goldennugget-10.3-facet-0.4.12-ios-27.3.1-2027-01-02",
+      "channel": "scheduled-tweak-roundup-comparison",
+      "href": "nugget-vs-erosion-ios-customization-tool-comparison/",
+      "modified_at": "2027-01-02T12:40:00+03:00",
+      "package": "editorial.nugget-vs-erosion",
+      "previous_version": "Nugget 7.4.1 / GoldenNugget Mobile 9.7.12 / Erosion 1.0",
+      "published_at": "2026-12-04T12:00:00+03:00",
+      "run_id": "scheduled-2027-01-02T09:01:39Z",
+      "version": "Erosion 1.1 / GoldenNugget Mobile 10.3 / Facet 0.4.12 / Nugget 7.4.1"
+    },
+    {
       "action": "publish",
       "candidate_fingerprint": "evergreen-guide.exit-recovery-mode-without-updating-irecovery-1.4.0-palera1n-2.4-blobsaver-3.6.0-2027-01-02",
       "channel": "scheduled-evergreen-jailbreak-guide",
@@ -17504,5 +17540,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2027-01-02T06:40:00+03:00"
+  "updated_at": "2027-01-02T12:40:00+03:00"
 }
