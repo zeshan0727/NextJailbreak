@@ -11,7 +11,7 @@
 					<key>kind</key>
 					<string>software-package</string>
 					<key>url</key>
-					<string>https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48-ns12-e6911f142bae9e37aac662b23a8819571eef9de4420d1960bba1f9d20f0ade8d.ipa</string>
+					<string>https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48.ipa</string>
 				</dict>
 				<dict>
 					<key>kind</key>
@@ -19,7 +19,7 @@
 					<key>needs-shine</key>
 					<false/>
 					<key>url</key>
-					<string>https://nextjailbreak.com/install/icons/com-nextsolution-nextcast-22707ce0ba62.png</string>
+					<string>https://nextjailbreak.com/install/icons/com-nextsolution-nextcast-ea1fb97e53d7.png</string>
 				</dict>
 				<dict>
 					<key>kind</key>
@@ -27,7 +27,7 @@
 					<key>needs-shine</key>
 					<false/>
 					<key>url</key>
-					<string>https://nextjailbreak.com/install/icons/com-nextsolution-nextcast-22707ce0ba62.png</string>
+					<string>https://nextjailbreak.com/install/icons/com-nextsolution-nextcast-ea1fb97e53d7.png</string>
 				</dict>
 			</array>
 			<key>metadata</key>

@@ -1,6 +1,27 @@
 {
   "apps": [
     {
+      "id": "com-nextsolution-nextcast",
+      "name": "NexaPlay",
+      "version": "1.5.24",
+      "build": "48",
+      "platform": "iPhone",
+      "minimumOS": "iOS 16.0+",
+      "bundleId": "com.nextsolution.nextcast",
+      "icon": "/install/icons/com-nextsolution-nextcast-ea1fb97e53d7.png",
+      "manifest": "/install/com-nextsolution-nextcast.plist",
+      "available": true,
+      "status": "Ready to install",
+      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48.ipa",
+      "sha256": "ea1fb97e53d74abbdb592d5ba5e915f930141e69d51982b4915edf7cafebb890",
+      "sizeBytes": 29310492,
+      "storage": "Cloudflare R2",
+      "duplicateSigned": false,
+      "tweakCount": 0,
+      "customIcon": false,
+      "signedByNextSigner": false
+    },
+    {
       "id": "com-nextsolution-dopamine3",
       "name": "Dopamine",
       "version": "3.0.13",
@@ -119,27 +140,6 @@
       "tweakCount": 0,
       "customIcon": false,
       "signedByNextSigner": false
-    },
-    {
-      "id": "com-nextsolution-nextcast",
-      "name": "NexaPlay",
-      "version": "1.5.24",
-      "build": "48",
-      "platform": "iPhone",
-      "minimumOS": "iOS 16.0+",
-      "bundleId": "com.nextsolution.nextcast",
-      "icon": "/install/icons/com-nextsolution-nextcast-22707ce0ba62.png",
-      "manifest": "/install/com-nextsolution-nextcast.plist",
-      "available": true,
-      "status": "Ready to install",
-      "downloadURL": "https://files.nextsolution.cc/apps/ipa/com-nextsolution-nextcast/1.5.24/com-nextsolution-nextcast-1.5.24-48-ns12-e6911f142bae9e37aac662b23a8819571eef9de4420d1960bba1f9d20f0ade8d.ipa",
-      "sha256": "e6911f142bae9e37aac662b23a8819571eef9de4420d1960bba1f9d20f0ade8d",
-      "sizeBytes": 71213097,
-      "storage": "Cloudflare R2",
-      "duplicateSigned": false,
-      "tweakCount": 0,
-      "customIcon": false,
-      "signedByNextSigner": true
     },
     {
       "id": "com-nextsolution-township",
@@ -736,5 +736,5 @@
     }
   ],
   "catalog": "Next Jailbreak Private Apps",
-  "updated": "2026-12-29"
+  "updated": "2027-01-02"
 }
